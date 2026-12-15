@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Java NIO 핵심 지식 정리 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="Java NIO 핵심 지식 종합 정리: Channel, Buffer, Selector 세 가지 핵심 컴포넌트, 논블로킹 IO 구현, 제로 카피 기술, 전통 IO와의 성능 비교를 자세히 설명합니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="java--io--nio-basis.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">Java NIO 핵심 지식 정리</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/io/nio-basis.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/io/nio-basis.md</a></p>
+</blockquote>
+<p>NIO를 배우기 전에 컴퓨터 I/O 모델의 기초 이론 지식을 먼저 알아 둘 필요가 있습니다. 아직 모른다면 제가 쓴 글 <a href="https://javaguide.cn/java/io/io-model.html">Java IO 모델 상세 해설</a>을 참고하세요.</p>
+<h2 id="nio-소개">NIO 소개</h2>
+<p>전통적인 Java I/O 모델(BIO)에서는 I/O 작업이 블로킹 방식으로 이루어집니다. 즉, 스레드 하나가 I/O 작업을 수행하면 그 작업이 끝날 때까지 블로킹됩니다. 이런 블로킹 모델은 여러 동시 연결을 처리할 때 성능 병목이 될 수 있습니다. 연결마다 스레드를 하나씩 만들어야 하는데, 스레드의 생성과 전환에는 비용이 들기 때문입니다.</p>
+<p>이 문제를 해결하기 위해 Java 1.4 버전에서 새로운 I/O 모델인 <strong>NIO</strong>(New IO, Non-blocking IO라고도 함)가 도입되었습니다. NIO는 동기 블로킹 I/O의 부족한 점을 보완하며, 표준 Java 코드에서 논블로킹, 버퍼 지향, 채널 기반 I/O를 제공합니다. 소수의 스레드로 여러 연결을 처리할 수 있어 I/O 효율과 동시성이 크게 향상됩니다.</p>
+<p>아래 그림은 BIO, NIO, AIO가 클라이언트 요청을 처리하는 방식을 간단히 비교한 것입니다(AIO에 대한 소개는 제가 쓴 글 <a href="https://javaguide.cn/java/io/io-model.html">Java IO 모델 상세 해설</a>을 참고하세요. 핵심은 아니므로 알아만 두면 됩니다).</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/nio/bio-aio-nio.png" alt="BIO, NIO, AIO 비교"></p>
+<p>⚠️주의하세요. NIO를 사용한다고 해서 반드시 고성능이 되는 것은 아닙니다. 성능상의 이점은 주로 고동시성, 고지연 네트워크 환경에서 나타납니다. 연결 수가 적거나 동시성 수준이 낮거나 네트워크 전송 속도가 빠를 때는 NIO의 성능이 전통적인 BIO보다 반드시 낫다고 할 수 없습니다.</p>
+<h2 id="nio-핵심-컴포넌트">NIO 핵심 컴포넌트</h2>
+<p>NIO는 주로 다음 세 가지 핵심 컴포넌트로 구성됩니다.</p>
+<ul>
+<li><strong>Buffer(버퍼)</strong>: NIO는 데이터를 읽고 쓸 때 모두 버퍼를 통해 작업합니다. 읽기 작업에서는 Channel의 데이터를 Buffer에 채우고, 쓰기 작업에서는 Buffer의 데이터를 Channel에 씁니다.</li>
+<li><strong>Channel(채널)</strong>: Channel은 파일, 소켓 등의 엔티티에 대한 열린 연결을 나타내며, 구체적인 인터페이스에 따라 읽기, 쓰기 또는 둘 다를 지원할 수 있습니다.</li>
+<li><strong>Selector(셀렉터)</strong>: 스레드 하나가 여러 선택 가능 채널(<code>SelectableChannel</code>)의 준비(ready) 이벤트를 감시할 수 있게 하여 I/O 멀티플렉싱을 구현합니다. Selector는 이벤트가 준비되었는지 알려 줄 뿐, 처리 스레드를 할당하지는 않습니다.</li>
+</ul>
+<p>세 가지의 관계는 아래 그림과 같습니다(지금 이해되지 않아도 괜찮습니다. 뒤에서 자세히 설명합니다).</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/nio/channel-buffer-selector.png" alt="Buffer, Channel, Selector 세 가지의 관계"></p>
+<p>이제 이 세 컴포넌트를 자세히 알아보겠습니다.</p>
+<h3 id="buffer버퍼">Buffer(버퍼)</h3>
+<p>전통적인 BIO에서 데이터 읽기/쓰기는 스트림 지향이며, 바이트 스트림과 문자 스트림으로 나뉩니다.</p>
+<p>Java 1.4의 NIO 라이브러리에서는 모든 데이터를 버퍼로 처리합니다. 이것이 새 라이브러리와 기존 BIO의 중요한 차이이며, BIO의 버퍼 스트림과 약간 비슷합니다. NIO는 데이터를 읽을 때 버퍼로 직접 읽어 들이고, 데이터를 쓸 때는 버퍼에 씁니다. NIO로 데이터를 읽고 쓸 때는 모두 버퍼를 통해 작업합니다.</p>
+<p><code>Buffer</code>의 하위 클래스는 아래 그림과 같습니다. 그중 가장 많이 쓰이는 것은 <code>ByteBuffer</code>로, 바이트 데이터를 저장하고 조작하는 데 사용할 수 있습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/nio/buffer-subclasses.png" alt="Buffer의 하위 클래스"></p>
+<p>Buffer는 선형적이고 크기가 유한한 동일 타입 데이터의 시퀀스로 이해하면 됩니다. 일부 Buffer는 배열을 기반으로 하지만, 다이렉트 버퍼 같은 구현은 접근 가능한 내부 배열을 갖고 있지 않을 수 있습니다.</p>
+<p>버퍼를 더 명확히 이해하기 위해 <code>Buffer</code> 클래스에 정의된 네 개의 멤버 변수를 간단히 살펴보겠습니다.</p>
+<pre><code class="language-java">public abstract class Buffer {
+    // Invariants: mark &lt;= position &lt;= limit &lt;= capacity
+    private int mark = -1;
+    private int position = 0;
+    private int limit;
+    private int capacity;
+}</code></pre>
+<p>이 네 멤버 변수의 구체적인 의미는 다음과 같습니다.</p>
+<ol>
+<li>용량(<code>capacity</code>): <code>Buffer</code>가 저장할 수 있는 최대 데이터량으로, <code>Buffer</code> 생성 시 설정되며 변경할 수 없습니다.</li>
+<li>한계(<code>limit</code>): <code>Buffer</code>에서 데이터를 읽고 쓸 수 있는 경계입니다. 쓰기 모드에서 <code>limit</code>는 최대로 쓸 수 있는 데이터량을 나타내며 보통 <code>capacity</code>와 같습니다(<code>limit(int newLimit)</code> 메서드로 설정할 수 있습니다). 읽기 모드에서 <code>limit</code>는 Buffer에 실제로 쓰인 데이터 크기와 같습니다.</li>
+<li>위치(<code>position</code>): 다음에 읽거나 쓸 수 있는 데이터의 위치(인덱스)입니다. 쓰기 모드에서 읽기 모드로 전환(flip)할 때 <code>position</code>이 0으로 초기화되어 처음부터 읽고 쓸 수 있습니다.</li>
+<li>표시(<code>mark</code>): <code>Buffer</code>는 위치를 이 표시 지점으로 바로 되돌릴 수 있게 해 주며, 선택적인 속성입니다.</li>
+</ol>
+<p><code>mark</code>가 정의되어 있을 때 위 변수들은 다음 관계를 만족합니다. <strong>0 &lt;= mark &lt;= position &lt;= limit &lt;= capacity</strong>. <code>mark</code>가 정의되지 않은 상태에서 <code>reset()</code>을 호출하면 <code>InvalidMarkException</code>이 발생합니다.</p>
+<p>또한 Buffer에는 읽기 모드와 쓰기 모드가 있으며, 각각 Buffer에서 데이터를 읽거나 Buffer에 데이터를 쓰는 데 사용합니다. Buffer는 생성된 뒤 기본적으로 쓰기 모드이며, <code>flip()</code>을 호출하면 읽기 모드로 전환할 수 있습니다. 다시 쓰기 모드로 전환하려면 <code>clear()</code> 또는 <code>compact()</code> 메서드를 호출하면 됩니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/nio/JavaNIOBuffer.png" alt="position, limit, capacity 사이의 관계"></p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/nio/NIOBufferClassAttributes.png" alt="position, limit, capacity 사이의 관계"></p>
+<p><code>Buffer</code> 객체는 <code>new</code>로 생성자를 호출해 만들 수 없고, 정적 메서드로만 <code>Buffer</code>를 인스턴스화할 수 있습니다.</p>
+<p>여기서는 <code>ByteBuffer</code>를 예로 들어 설명합니다.</p>
+<pre><code class="language-java">// 힙 메모리 할당
+public static ByteBuffer allocate(int capacity);
+// 다이렉트 메모리 할당
+public static ByteBuffer allocateDirect(int capacity);</code></pre>
+<p>Buffer의 가장 핵심적인 두 메서드:</p>
+<ol>
+<li><code>get</code> : 버퍼의 데이터를 읽습니다.</li>
+<li><code>put</code>: 버퍼에 데이터를 씁니다.</li>
+</ol>
+<p>위 두 메서드 외에 다른 중요한 메서드는 다음과 같습니다.</p>
+<ul>
+<li><code>flip</code>: 버퍼를 쓰기 모드에서 읽기 모드로 전환합니다. <code>limit</code> 값을 현재 <code>position</code> 값으로 설정하고, <code>position</code> 값을 0으로 설정합니다.</li>
+<li><code>clear</code>: 버퍼를 비웁니다. 버퍼를 읽기 모드에서 쓰기 모드로 전환하고, <code>position</code> 값을 0으로, <code>limit</code> 값을 <code>capacity</code> 값으로 설정합니다.</li>
+<li>……</li>
+</ul>
+<p>Buffer 안의 데이터가 변하는 과정:</p>
+<pre><code class="language-java">import java.nio.*;
+
+public class CharBufferDemo {
+    public static void main(String[] args) {
+        // 용량이 8인 CharBuffer 할당
+        CharBuffer buffer = CharBuffer.allocate(8);
+        System.out.println(&quot;초기 상태：&quot;);
+        printState(buffer);
+
+        // buffer에 문자 3개 쓰기
+        buffer.put('a').put('b').put('c');
+        System.out.println(&quot;문자 3개를 쓴 후의 상태：&quot;);
+        printState(buffer);
+
+        // flip() 메서드를 호출해 buffer의 데이터를 읽을 준비를 합니다. position을 0으로, limit를 3으로 설정
+        buffer.flip();
+        System.out.println(&quot;flip() 메서드 호출 후의 상태：&quot;);
+        printState(buffer);
+
+        // 문자 읽기
+        while (buffer.hasRemaining()) {
+            System.out.print(buffer.get());
+        }
+
+        // clear() 메서드를 호출해 버퍼를 비웁니다. position 값을 0으로, limit 값을 capacity 값으로 설정
+        buffer.clear();
+        System.out.println(&quot;clear() 메서드 호출 후의 상태：&quot;);
+        printState(buffer);
+
+    }
+
+    // buffer의 capacity, limit, position 출력
+    private static void printState(CharBuffer buffer) {
+        System.out.print(&quot;capacity: &quot; + buffer.capacity());
+        System.out.print(&quot;, limit: &quot; + buffer.limit());
+        System.out.print(&quot;, position: &quot; + buffer.position());
+        System.out.println(&quot;\n&quot;);
+    }
+}</code></pre>
+<p>출력:</p>
+<pre><code class="language-bash">초기 상태：
+capacity: 8, limit: 8, position: 0
+
+문자 3개를 쓴 후의 상태：
+capacity: 8, limit: 8, position: 3
+
+buffer의 데이터를 읽을 준비를 합니다!
+
+flip() 메서드 호출 후의 상태：
+capacity: 8, limit: 3, position: 0
+
+읽은 데이터：abc
+
+clear() 메서드 호출 후의 상태：
+capacity: 8, limit: 8, position: 0</code></pre>
+<p>이해를 돕기 위해 <code>capacity</code>, <code>limit</code>, <code>position</code>이 각 단계마다 어떻게 변하는지 그림으로 그려 보았습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/nio/NIOBufferClassAttributesDataChanges.png" alt="capacity, limit, position의 단계별 변화"></p>
+<h3 id="channel채널">Channel(채널)</h3>
+<p>Channel은 통로로, 데이터 소스(파일, 네트워크 소켓 등)와의 연결을 만들어 줍니다. 이를 이용해 데이터를 읽고 쓸 수 있으며, 수도관을 열어 놓고 Channel 안에서 데이터가 자유롭게 흐르게 하는 것과 같습니다.</p>
+<p>BIO의 스트림은 단방향이며 <code>InputStream</code>(입력 스트림)과 <code>OutputStream</code>(출력 스트림)으로 나뉘어, 데이터가 한 방향으로만 전송됩니다. 채널은 종류에 따라 읽기, 쓰기 또는 읽기/쓰기 모두에 사용할 수 있습니다. 예를 들어 <code>FileChannel</code>의 읽기/쓰기 능력은 열 때의 방식에 따라 달라지고, <code>SocketChannel</code>은 읽기와 쓰기를 모두 지원합니다.</p>
+<p>Channel은 앞에서 소개한 Buffer와 함께 동작합니다. 읽기 작업에서는 Channel의 데이터를 Buffer에 채우고, 쓰기 작업에서는 Buffer의 데이터를 Channel에 씁니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/nio/channel-buffer.png" alt="Channel과 Buffer의 관계"></p>
+<p>또한 일부 Channel(예: <code>SocketChannel</code>)은 읽기와 쓰기를 동시에 지원하므로, 하위 운영체제의 양방향 통신 능력을 더 직접적으로 매핑할 수 있습니다.</p>
+<p><code>Channel</code>의 하위 클래스는 아래 그림과 같습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/nio/channel-subclasses.png" alt="Channel의 하위 클래스"></p>
+<p>그중 가장 많이 쓰이는 채널 유형은 다음과 같습니다.</p>
+<ul>
+<li><code>FileChannel</code>: 파일 접근 채널</li>
+<li><code>SocketChannel</code>, <code>ServerSocketChannel</code>: TCP 통신 채널</li>
+<li><code>DatagramChannel</code>: UDP 통신 채널</li>
+</ul>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/nio/channel-inheritance-relationship.png" alt="Channel 상속 관계도"></p>
+<p>Channel의 가장 핵심적인 두 메서드:</p>
+<ol>
+<li><code>read</code>: 데이터를 읽어 Buffer에 씁니다.</li>
+<li><code>write</code>: Buffer의 데이터를 Channel에 씁니다.</li>
+</ol>
+<p>여기서는 <code>FileChannel</code>을 예로 들어 파일 데이터를 읽는 방법을 보여 드립니다.</p>
+<pre><code class="language-java">RandomAccessFile reader = new RandomAccessFile(&quot;/Users/guide/Documents/test_read.in&quot;, &quot;r&quot;);
+FileChannel channel = reader.getChannel();
+ByteBuffer buffer = ByteBuffer.allocate(1024);
+channel.read(buffer);</code></pre>
+<h3 id="selector셀렉터">Selector(셀렉터)</h3>
+<p>Selector(셀렉터)는 NIO의 핵심 컴포넌트로, 스레드 하나가 여러 Channel을 처리할 수 있게 해 줍니다. Selector는 이벤트 기반의 I/O 멀티플렉싱 모델이며, 주요 동작 원리는 다음과 같습니다. Selector에 채널의 이벤트를 등록하면 Selector는 등록된 Channel들을 계속 폴링합니다. 어떤 Channel에 새로운 TCP 연결이 들어오거나 읽기/쓰기 이벤트가 발생하는 등의 이벤트가 생기면 그 Channel은 준비(ready) 상태가 되어 Selector에 의해 폴링 결과로 잡힙니다. Selector는 관련 Channel을 준비 집합에 추가합니다. SelectionKey를 통해 준비된 Channel의 집합을 얻을 수 있고, 이 준비된 Channel들에 대해 적절한 I/O 작업을 수행합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/nio/selector-channel-selectionkey.png" alt="Selector 동작 개념도"></p>
+<p>멀티플렉서인 Selector 하나가 여러 Channel을 동시에 감시할 수 있습니다. Selector의 하위 구현은 플랫폼의 <code>SelectorProvider</code>가 결정합니다. 예를 들어 Linux에서는 epoll을 사용할 수 있지만 다른 플랫폼에서는 각자의 구현을 사용합니다. 수용 가능한 연결 수는 여전히 파일 디스크립터, 메모리, 시스템 설정 등의 자원에 의해 제한됩니다.</p>
+<p>Selector가 감시할 수 있는 이벤트 유형은 네 가지입니다.</p>
+<ol>
+<li><code>SelectionKey.OP_ACCEPT</code>: 채널이 연결을 수락하는 이벤트를 나타내며, 주로 <code>ServerSocketChannel</code>에 사용됩니다.</li>
+<li><code>SelectionKey.OP_CONNECT</code>: 채널이 연결을 완료하는 이벤트를 나타내며, 주로 <code>SocketChannel</code>에 사용됩니다.</li>
+<li><code>SelectionKey.OP_READ</code>: 채널이 읽을 준비가 된 이벤트, 즉 읽을 데이터가 있음을 나타냅니다.</li>
+<li><code>SelectionKey.OP_WRITE</code>: 채널이 쓸 준비가 된 이벤트, 즉 데이터를 쓸 수 있음을 나타냅니다.</li>
+</ol>
+<p><code>Selector</code>는 추상 클래스이며, 이 클래스의 <code>open()</code> 정적 메서드를 호출해 Selector 인스턴스를 만들 수 있습니다. Selector는 여러 <code>SelectableChannel</code>의 <code>IO</code> 상태를 동시에 감시할 수 있으며, 논블로킹 <code>IO</code>의 핵심입니다.</p>
+<p>Selector 인스턴스 하나에는 <code>SelectionKey</code> 집합이 세 개 있습니다.</p>
+<ol>
+<li>전체 <code>SelectionKey</code> 집합: 이 Selector에 등록된 <code>Channel</code>을 나타내며, <code>keys()</code> 메서드로 반환받을 수 있습니다.</li>
+<li>선택된 <code>SelectionKey</code> 집합: <code>select()</code> 메서드로 얻을 수 있는, <code>IO</code> 처리가 필요한 모든 Channel을 나타내며, <code>selectedKeys()</code>로 반환받을 수 있습니다.</li>
+<li>취소된 <code>SelectionKey</code> 집합: 등록이 취소된 모든 <code>Channel</code>을 나타내며, 다음에 <code>select()</code> 메서드를 실행할 때 이 <code>Channel</code>들에 대응하는 <code>SelectionKey</code>가 완전히 삭제됩니다. 프로그램에서 이 집합에 직접 접근할 필요는 보통 없으며, 접근용 메서드도 공개되어 있지 않습니다.</li>
+</ol>
+<p>선택된 <code>SelectionKey</code> 집합을 순회하며 처리하는 방법을 간단히 보여 드리겠습니다.</p>
+<pre><code class="language-java">Set&lt;SelectionKey&gt; selectedKeys = selector.selectedKeys();
+Iterator&lt;SelectionKey&gt; keyIterator = selectedKeys.iterator();
+while (keyIterator.hasNext()) {
+    SelectionKey key = keyIterator.next();
+    if (key != null) {
+        if (key.isAcceptable()) {
+            // ServerSocketChannel이 새 연결을 수락했습니다
+        } else if (key.isConnectable()) {
+            // 새 연결이 수립되었음을 나타냅니다
+        } else if (key.isReadable()) {
+            // Channel에 준비된 데이터가 있어 읽을 수 있습니다
+        } else if (key.isWritable()) {
+            // Channel이 준비되어 데이터를 쓸 수 있습니다
+        }
+    }
+    keyIterator.remove();
+}</code></pre>
+<p>Selector는 <code>select()</code>와 관련된 여러 메서드도 제공합니다.</p>
+<ul>
+<li><code>int select()</code>: 등록된 모든 <code>Channel</code>을 감시하다가, 그중 처리해야 할 <code>IO</code> 작업이 생기면 이 메서드가 반환되고 해당 <code>SelectionKey</code>가 선택된 <code>SelectionKey</code> 집합에 추가됩니다. 반환값은 이번 작업에서 준비 집합이 갱신된 key의 개수입니다.</li>
+<li><code>int select(long timeout)</code>: 타임아웃을 설정할 수 있는 <code>select()</code> 작업입니다.</li>
+<li><code>int selectNow()</code>: 즉시 반환되는 <code>select()</code> 작업을 수행합니다. 인자 없는 <code>select()</code> 메서드와 달리 이 메서드는 스레드를 블로킹하지 않습니다.</li>
+<li><code>Selector wakeup()</code>: 아직 반환되지 않은 <code>select()</code> 메서드를 즉시 반환하게 합니다.</li>
+<li>……</li>
+</ul>
+<p>Selector로 네트워크 읽기/쓰기를 구현하는 간단한 예제:</p>
+<pre><code class="language-java">import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.ByteBuffer;
+import java.nio.channels.SelectionKey;
+import java.nio.channels.Selector;
+import java.nio.channels.ServerSocketChannel;
+import java.nio.channels.SocketChannel;
+import java.util.Iterator;
+import java.util.Set;
+
+public class NioSelectorExample {
+
+  public static void main(String[] args) {
+    try {
+      ServerSocketChannel serverSocketChannel = ServerSocketChannel.open();
+      serverSocketChannel.configureBlocking(false);
+      serverSocketChannel.socket().bind(new InetSocketAddress(8080));
+
+      Selector selector = Selector.open();
+      // ServerSocketChannel을 Selector에 등록하고 OP_ACCEPT 이벤트를 감시합니다
+      serverSocketChannel.register(selector, SelectionKey.OP_ACCEPT);
+
+      while (true) {
+        int readyChannels = selector.select();
+
+        if (readyChannels == 0) {
+          continue;
+        }
+
+        Set&lt;SelectionKey&gt; selectedKeys = selector.selectedKeys();
+        Iterator&lt;SelectionKey&gt; keyIterator = selectedKeys.iterator();
+
+        while (keyIterator.hasNext()) {
+          SelectionKey key = keyIterator.next();
+
+          if (key.isAcceptable()) {
+            // 연결 이벤트 처리
+            ServerSocketChannel server = (ServerSocketChannel) key.channel();
+            SocketChannel client = server.accept();
+            client.configureBlocking(false);
+
+            // 클라이언트 채널을 Selector에 등록하고 OP_READ 이벤트를 감시합니다
+            client.register(selector, SelectionKey.OP_READ);
+          } else if (key.isReadable()) {
+            // 읽기 이벤트 처리
+            SocketChannel client = (SocketChannel) key.channel();
+            ByteBuffer buffer = ByteBuffer.allocate(1024);
+            int bytesRead = client.read(buffer);
+
+            if (bytesRead &gt; 0) {
+              buffer.flip();
+              System.out.println(&quot;수신한 데이터：&quot; +new String(buffer.array(), 0, bytesRead));
+              // 전송할 데이터를 저장하고 OP_WRITE 이벤트를 감시합니다
+              key.attach(ByteBuffer.wrap(&quot;Hello, Client!&quot;.getBytes()));
+              key.interestOps(SelectionKey.OP_WRITE);
+            } else if (bytesRead &lt; 0) {
+              // 클라이언트가 연결을 끊음
+              client.close();
+            }
+          } else if (key.isWritable()) {
+            // 쓰기 이벤트 처리
+            SocketChannel client = (SocketChannel) key.channel();
+            ByteBuffer buffer = (ByteBuffer) key.attachment();
+            client.write(buffer);
+
+            // 논블로킹 write는 데이터 일부만 쓸 수도 있으므로, 모두 쓴 뒤에 OP_READ로 되돌립니다
+            if (!buffer.hasRemaining()) {
+              key.attach(null);
+              key.interestOps(SelectionKey.OP_READ);
+            }
+          }
+
+          keyIterator.remove();
+        }
+      }
+    } catch (IOException e) {
+      e.printStackTrace();
+    }
+  }
+}</code></pre>
+<p>예제에서는 8080 포트를 감시하는 간단한 서버를 만들고, Selector로 연결, 읽기, 쓰기 이벤트를 처리합니다. 클라이언트의 데이터를 받으면 서버는 그 데이터를 읽어 콘솔에 출력한 다음, 클라이언트에 &quot;Hello, Client!&quot;로 응답합니다.</p>
+<h2 id="nio-제로-카피">NIO 제로 카피</h2>
+<p>제로 카피는 IO 작업 성능을 높이는 데 흔히 쓰이는 수단으로, ActiveMQ, Kafka, RocketMQ, QMQ, Netty 등 대표적인 오픈소스 프로젝트에서 모두 제로 카피를 사용합니다.</p>
+<p>제로 카피란 컴퓨터가 IO 작업을 수행할 때 CPU가 데이터를 한 저장 영역에서 다른 저장 영역으로 복사할 필요가 없어, 컨텍스트 스위칭과 CPU 복사 시간을 줄일 수 있다는 뜻입니다. 즉, 제로 카피는 주로 운영체제가 I/O 작업을 처리할 때 데이터를 빈번하게 복사하는 문제를 해결합니다. 제로 카피의 대표적인 구현 기술로는 <code>mmap+write</code>, <code>sendfile</code>, <code>sendfile + DMA gather copy</code>가 있습니다.</p>
+<p>아래 표는 여러 제로 카피 기술을 비교한 것입니다.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>CPU 복사</th>
+<th>DMA 복사</th>
+<th>시스템 콜</th>
+<th>컨텍스트 스위칭</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>전통적인 방식</td>
+<td>2</td>
+<td>2</td>
+<td>read+write</td>
+<td>4</td>
+</tr>
+<tr>
+<td>mmap+write</td>
+<td>1</td>
+<td>2</td>
+<td>mmap+write</td>
+<td>4</td>
+</tr>
+<tr>
+<td>sendfile</td>
+<td>1</td>
+<td>2</td>
+<td>sendfile</td>
+<td>2</td>
+</tr>
+<tr>
+<td>sendfile + DMA gather copy</td>
+<td>0</td>
+<td>2</td>
+<td>sendfile</td>
+<td>2</td>
+</tr>
+</tbody></table>
+<p>전통적인 I/O 방식이든 제로 카피를 도입한 이후든, 2번의 DMA(Direct Memory Access) 복사는 반드시 필요함을 알 수 있습니다. 두 번의 DMA는 모두 하드웨어가 처리하기 때문입니다. 제로 카피는 주로 CPU 복사와 컨텍스트 스위칭을 줄여 줍니다.</p>
+<p>Java의 제로 카피 지원:</p>
+<ul>
+<li><code>MappedByteBuffer</code>는 Java NIO가 제공하는 메모리 맵 파일 구현으로, 파일의 일부를 메모리에 매핑할 수 있습니다. 하위 메커니즘은 운영체제에 따라 다르며, 예를 들어 Linux에서는 보통 <code>mmap</code>을 기반으로 합니다.</li>
+<li><code>FileChannel</code>의 <code>transferTo()/transferFrom()</code>은 채널 사이에서 바이트를 직접 전송할 수 있으며, 많은 운영체제가 이 전송을 최적화할 수 있습니다. 예를 들어 Linux에서는 <code>sendfile</code>을 사용할 수 있습니다. 구체적인 구현은 JDK와 운영체제에 따라 다릅니다. <code>FileChannel</code>의 사용법은 이 글을 참고하세요: <a href="https://www.cnblogs.com/robothy/p/14235598.html">Java NIO 파일 채널 FileChannel 사용법(중국어 글)</a>.</li>
+</ul>
+<p>코드 예시:</p>
+<pre><code class="language-java">private void loadFileIntoMemory(File xmlFile) throws IOException {
+  FileInputStream fis = new FileInputStream(xmlFile);
+  // FileChannel 객체 생성
+  FileChannel fc = fis.getChannel();
+  // FileChannel.map()은 파일을 다이렉트 메모리에 매핑하고 MappedByteBuffer 객체를 반환합니다
+  MappedByteBuffer mmb = fc.map(FileChannel.MapMode.READ_ONLY, 0, fc.size());
+  xmlFileBuffer = new byte[(int)fc.size()];
+  mmb.get(xmlFileBuffer);
+  fis.close();
+}</code></pre>
+<h2 id="정리">정리</h2>
+<p>이 글에서는 NIO의 핵심 지식인 NIO의 핵심 컴포넌트와 제로 카피를 주로 다뤘습니다.</p>
+<p>NIO로 네트워크 프로그램을 만들어야 한다면 네이티브 NIO를 직접 사용하는 것은 권장하지 않습니다. 프로그래밍이 복잡하고 기능이 너무 빈약하기 때문입니다. Netty처럼 NIO를 기반으로 한 성숙한 네트워크 프로그래밍 프레임워크를 사용하기를 권장합니다. Netty는 NIO를 기반으로 여러 프로토콜 지원, SSL/TLS 지원 등 다양한 최적화와 확장을 제공합니다.</p>
+<h2 id="참고">참고</h2>
+<ul>
+<li><p>Java NIO 간단 분석(중국어 글): <a href="https://tech.meituan.com/2016/11/04/nio.html">https://tech.meituan.com/2016/11/04/nio.html</a></p>
+</li>
+<li><p>면접관: Java NIO를 아시나요?(중국어 글) <a href="https://mp.weixin.qq.com/s/mZobf-U8OSYQfHfYBEB6KA">https://mp.weixin.qq.com/s/mZobf-U8OSYQfHfYBEB6KA</a></p>
+</li>
+<li><p>Java NIO: Buffer, Channel, Selector(중국어 글): <a href="https://www.javadoop.com/post/java-nio">https://www.javadoop.com/post/java-nio</a></p>
+</li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/io/nio-basis.md">java/io/nio-basis.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

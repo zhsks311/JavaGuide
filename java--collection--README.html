@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Java 컬렉션 전문 주제: List, Map, Queue, 동시성 컬렉션과 소스 코드 분석 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="Java 컬렉션 면접 및 소스 코드 학습 로드맵입니다. List, Set, Map, Queue, ArrayList, HashMap, ConcurrentHashMap, 블로킹 큐와 자주 마주치는 컬렉션 사용 문제를 다룹니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="java--collection--README.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">Java 컬렉션 전문 주제: List, Map, Queue, 동시성 컬렉션과 소스 코드 분석</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/collection/README.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/collection/README.md</a></p>
+</blockquote>
+<p>Java 컬렉션은 업무 개발에서 사용 빈도가 가장 높은 기본 라이브러리 중 하나이며, Java 면접에서 가장 자주 출제되는 모듈이기도 합니다. 컬렉션을 학습할 때는 각 컨테이너가 어떤 시나리오에 적합한지 알아야 할 뿐 아니라, 확장(resize), 해시 충돌, 이터레이터, 스레드 안전성, 동시성 컨테이너 뒤에 숨은 설계상의 트레이드오프도 이해해야 합니다.</p>
+<h2 id="이런-분께-적합합니다">이런 분께 적합합니다</h2>
+<ul>
+<li>Java 컬렉션 프레임워크를 체계적으로 익히고 싶은 백엔드 개발자.</li>
+<li>List, Map, Queue, 동시성 컬렉션, 소스 코드 분석 관련 면접 질문을 준비하는 분.</li>
+<li>평소 컬렉션을 자주 쓰지만 확장, 해시 충돌, fail-fast, 스레드 안전성 같은 세부 사항은 낯선 독자.</li>
+<li>JDK 소스 코드를 읽고, 자주 쓰는 컬렉션 클래스부터 소스 코드 분석 능력을 키우고 싶은 엔지니어.</li>
+</ul>
+<h2 id="학습-핵심-포인트">학습 핵심 포인트</h2>
+<ul>
+<li>List, Set, Map, Queue의 인터페이스 체계와 주요 구현 클래스의 위치 및 역할.</li>
+<li><code>ArrayList</code>, <code>LinkedList</code>, <code>HashMap</code>, <code>LinkedHashMap</code>의 내부 자료구조와 확장 메커니즘.</li>
+<li><code>ConcurrentHashMap</code>, <code>CopyOnWriteArrayList</code>, <code>ArrayBlockingQueue</code> 등 동시성 컨테이너의 스레드 안전 설계 방식.</li>
+<li>해시 충돌, 레드-블랙 트리 변환(treeify), fail-fast, 이터레이터를 통한 삭제, 컬렉션 빈 값 검사, 용량 예측 등 자주 만나는 세부 사항.</li>
+<li>소스 코드를 분석할 때 자료구조, 핵심 필드, 핵심 메서드, 동시성 제어의 네 가지 관점에서 접근하는 방법.</li>
+</ul>
+<h2 id="권장-읽기-순서">권장 읽기 순서</h2>
+<ol>
+<li><a href="java--collection--java-collection-questions-01.html">Java 컬렉션 자주 나오는 면접 질문 정리(상)</a>: 먼저 컬렉션 프레임워크와 주요 컨테이너에 대한 질문 목록을 잡습니다.</li>
+<li><a href="java--collection--java-collection-questions-02.html">Java 컬렉션 자주 나오는 면접 질문 정리(하)</a>: Map, Queue, 동시성 컬렉션, 소스 코드 세부 사항을 이어서 보충합니다.</li>
+<li><a href="java--collection--java-collection-precautions-for-use.html">Java 컬렉션 사용 시 주의사항 정리</a>: 프로젝트에서 실제로 실수하기 쉬운 사용 방식을 익힙니다.</li>
+<li><a href="java--collection--arraylist-source-code.html">ArrayList 소스 코드 분석</a>, <a href="java--collection--linkedlist-source-code.html">LinkedList 소스 코드 분석</a>, <a href="java--collection--hashmap-source-code.html">HashMap 소스 코드 분석</a>: 가장 많이 쓰는 컨테이너부터 소스 코드를 읽습니다.</li>
+<li><a href="java--collection--concurrent-hash-map-source-code.html">ConcurrentHashMap 소스 코드 분석</a>, <a href="java--collection--copyonwritearraylist-source-code.html">CopyOnWriteArrayList 소스 코드 분석</a>, <a href="java--collection--arrayblockingqueue-source-code.html">ArrayBlockingQueue 소스 코드 분석</a>: 이어서 동시성 컬렉션과 블로킹 큐로 들어갑니다.</li>
+</ol>
+<h2 id="핵심-문서">핵심 문서</h2>
+<h3 id="컬렉션-면접과-사용-규범">컬렉션 면접과 사용 규범</h3>
+<ul>
+<li><a href="java--collection--java-collection-questions-01.html">Java 컬렉션 자주 나오는 면접 질문 정리(상)</a>: 컬렉션 프레임워크, List, Set, Map, Queue의 기본 질문을 다룹니다.</li>
+<li><a href="java--collection--java-collection-questions-02.html">Java 컬렉션 자주 나오는 면접 질문 정리(하)</a>: 해시 테이블, 동시성 컬렉션, 컬렉션 소스 코드, 자주 틀리는 포인트를 이어서 정리합니다.</li>
+<li><a href="java--collection--java-collection-precautions-for-use.html">Java 컬렉션 사용 시 주의사항 정리</a>: 컬렉션 초기화, 빈 값 검사, 순회 중 삭제, 스레드 안전성, 성능 관련 주의사항을 정리합니다.</li>
+</ul>
+<h3 id="list와-map-소스-코드">List와 Map 소스 코드</h3>
+<ul>
+<li><a href="java--collection--arraylist-source-code.html">ArrayList 소스 코드 분석</a>: 동적 배열, 확장, 임의 접근, 이터레이터를 이해합니다.</li>
+<li><a href="java--collection--linkedlist-source-code.html">LinkedList 소스 코드 분석</a>: 이중 연결 리스트, 양 끝 연산, 적합한 사용 시나리오를 이해합니다.</li>
+<li><a href="java--collection--hashmap-source-code.html">HashMap 소스 코드 분석</a>: 배열, 연결 리스트, 레드-블랙 트리, 해시 교란 함수, 확장, 트리화를 이해합니다.</li>
+<li><a href="java--collection--linkedhashmap-source-code.html">LinkedHashMap 소스 코드 분석</a>: 접근 순서, 삽입 순서, LRU 시나리오를 이해합니다.</li>
+</ul>
+<p>내부 구조가 아직 낯설다면 <a href="cs-basics--data-structure--linear-data-structure.html">선형 자료구조 상세 설명</a>, <a href="cs-basics--data-structure--hash-table.html">해시 테이블 면접 질문 정리</a>, <a href="cs-basics--data-structure--red-black-tree.html">레드-블랙 트리 상세 설명</a>, <a href="cs-basics--data-structure--lru-cache.html">LRU 캐시 면접 질문 정리</a>를 먼저 보고 돌아오면 컬렉션 소스 코드가 훨씬 수월하게 읽힙니다.</p>
+<h3 id="동시성-컬렉션과-큐">동시성 컬렉션과 큐</h3>
+<ul>
+<li><a href="java--collection--concurrent-hash-map-source-code.html">ConcurrentHashMap 소스 코드 분석</a>: 세그먼트 락에서 CAS + synchronized로의 발전 과정을 이해합니다.</li>
+<li><a href="java--collection--copyonwritearraylist-source-code.html">CopyOnWriteArrayList 소스 코드 분석</a>: Copy-On-Write와 읽기가 많고 쓰기가 적은 시나리오를 이해합니다.</li>
+<li><a href="java--collection--arrayblockingqueue-source-code.html">ArrayBlockingQueue 소스 코드 분석</a>: 크기가 제한된 블로킹 큐, 락, 조건 큐를 이해합니다.</li>
+<li><a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/collection/priorityqueue-source-code.md">PriorityQueue 소스 코드 분석(유료)</a>: 힙 구조와 우선순위 큐를 이해합니다.</li>
+<li><a href="java--collection--delayqueue-source-code.html">DelayQueue 소스 코드 분석</a>: 지연 큐, 우선순위 큐, 스케줄링 작업 시나리오를 이해합니다.</li>
+</ul>
+<h2 id="자주-나오는-질문">자주 나오는 질문</h2>
+<ul>
+<li><code>ArrayList</code>와 <code>LinkedList</code>는 무엇이 다른가요? 왜 많은 시나리오에서 <code>ArrayList</code>를 더 권장할까요?</li>
+<li><code>HashMap</code>의 내부 자료구조는 무엇인가요? 언제 트리화되나요?</li>
+<li><code>HashMap</code>은 왜 스레드 안전하지 않나요? 확장 중에 어떤 문제가 생길 수 있나요?</li>
+<li><code>HashMap</code>과 <code>ConcurrentHashMap</code>은 무엇이 다른가요?</li>
+<li><code>ConcurrentHashMap</code>은 JDK 7과 JDK 8에서 구현이 어떻게 달라졌나요?</li>
+<li><code>CopyOnWriteArrayList</code>는 왜 읽기가 많고 쓰기가 적은 경우에 적합한가요?</li>
+<li>fail-fast와 fail-safe는 무엇이 다른가요?</li>
+<li>컬렉션을 순회하면서 요소를 안전하게 삭제하려면 어떻게 해야 하나요?</li>
+<li><code>ArrayBlockingQueue</code>, <code>PriorityQueue</code>, <code>DelayQueue</code>는 각각 어떤 시나리오에 적합한가요?</li>
+</ul>
+<h2 id="관련-주제">관련 주제</h2>
+<ul>
+<li><a href="java--README.html">Java 지식 체계</a></li>
+<li><a href="java--basis--README.html">Java 기초 주제</a></li>
+<li><a href="java--concurrent--README.html">Java 동시성 프로그래밍 주제</a></li>
+<li><a href="java--jvm--README.html">JVM 주제</a></li>
+<li><a href="cs-basics--data-structure--README.html">자료구조</a></li>
+<li><a href="cs-basics--data-structure--hash-table.html">해시 테이블 면접 질문 정리</a></li>
+<li><a href="cs-basics--data-structure--lru-cache.html">LRU 캐시 면접 질문 정리</a></li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/collection/README.md">java/collection/README.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

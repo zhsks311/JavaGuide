@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>기여 가이드 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="JavaGuide 오픈소스 프로젝트 기여 가이드로, 프로젝트 유지보수에 참여하고 PR을 제출하여 Contributor가 되는 전체 과정을 설명합니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="javaguide--contribution-guideline.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">기여 가이드</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/javaguide/contribution-guideline.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/javaguide/contribution-guideline.md</a></p>
+</blockquote>
+<p>안녕하세요, Guide입니다! JavaGuide의 &quot;오픈소스 실험실&quot;에 오신 것을 환영합니다.</p>
+<p>오픈소스 프로젝트의 유지보수에 참여하는 것은 기술 실전 경험일 뿐만 아니라 &quot;기술 환원&quot;을 실천하는 수행이기도 합니다.</p>
+<p>이곳에서 여러분이 쓴 글과 코드 한 줄 한 줄은 전 세계 수십만 명의 개발자에게 공개됩니다.</p>
+<h2 id="왜-javaguide-유지보수에-참여해야-할까요">왜 JavaGuide 유지보수에 참여해야 할까요?</h2>
+<p>많은 분들이 오픈소스 커뮤니티의 진입 장벽이 높다고 느끼지만 사실은 그렇지 않습니다. JavaGuide 유지보수에 참여하면 얻을 수 있는 이점은 매우 현실적입니다.</p>
+<ol>
+<li><strong>지식 포인트에 대한 깊이 있는 정렬</strong>: 오류를 바로잡거나 내용을 보완하는 과정에서 스스로 &quot;꿰뚫어 보는 학습&quot;을 하게 됩니다. 이렇게 얻은 기억은 달달 외우는 면접 단골 지식보다 훨씬 깊게 남습니다.</li>
+<li><strong>영향력 증명</strong>: JavaGuide는 어느덧 160k Star에 가까워졌습니다. 여러분의 <code>PR</code>이 채택되면 이름이 <code>Contributor</code> 목록에 영구히 남습니다. 취업 면접에서 매우 설득력 있는 **&quot;오픈소스 실전 증명&quot;**이 됩니다.</li>
+<li><strong>실물 보상</strong>: 기여를 자주 해주시는 분들께는 이어폰, 기계식 키보드 같은 하드코어 굿즈를 수시로 보내드리고 있으며, 직접적인 현금 보상도 있습니다.</li>
+</ol>
+<h2 id="어떤-방향으로-기여할-수-있나요">어떤 방향으로 기여할 수 있나요?</h2>
+<p>여건에 맞춰 다음 세 가지 차원 중에서 선택해 기여할 수 있습니다.</p>
+<ul>
+<li><strong>오류 수정(초급)</strong>: 문서의 오탈자, 잘못 쓰인 문장부호, 흐트러진 코드 서식을 찾아 고칩니다. 가장 쉬운 기여이지만 가장 따뜻한 기여이기도 합니다.</li>
+<li><strong>보완(중급)</strong>: 기존 면접 질문의 답변을 재구성합니다. 예를 들어 어떤 글의 논리가 끊겨 있거나 최신 기술 특성에 대한 분석이 빠져 있는 경우입니다.</li>
+<li><strong>신규 작성(전문가)</strong>: 대기업의 최신 면접 동향에 맞춰 빈출 면접 질문 해설이나 핵심 지식 포인트의 심층 분석을 새로 추가합니다.</li>
+</ul>
+<h2 id="기여를-매끄럽게-제출하려면">기여를 매끄럽게 제출하려면?</h2>
+<h3 id="간편-모드-이-페이지-편집-클릭3분이면-시작">간편 모드: &quot;이 페이지 편집&quot; 클릭(3분이면 시작)</h3>
+<p>이 사이트의 모든 페이지 <strong>왼쪽 아래</strong>에는 <strong>「이 페이지 편집」</strong> 버튼이 있습니다.</p>
+<ol>
+<li><strong>클릭하여 이동</strong>: GitHub 온라인 편집 화면으로 바로 이동합니다.</li>
+<li><strong>온라인 수정</strong>: 브라우저에서 바로 내용을 고칠 수 있어 <code>git clone</code>의 번거로움이 없습니다.</li>
+<li><strong>제출 요청</strong>: 커밋 메시지(Commit Message)를 작성하고 제출을 누르면 자동으로 <code>Pull Request</code>가 생성됩니다.</li>
+</ol>
+<p>이 방식은 오탈자 수정이나 소규모 내용 개선에 가장 적합합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/about/javaguide-contribution-edit-page.png" alt=""></p>
+<h3 id="고급-모드-fork--pr표준-오픈소스-절차">고급 모드: Fork + PR(표준 오픈소스 절차)</h3>
+<p>대규모 재구성이나 신규 내용 추가를 하려면 표준 GitHub 워크플로를 따르는 것을 권장합니다.</p>
+<ol>
+<li><strong>저장소 Fork</strong>: <a href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a> 오른쪽 위의 <code>Fork</code>를 클릭해 JavaGuide의 사본을 내 계정 아래로 복사합니다.</li>
+<li><strong>로컬 개발</strong>: 프로젝트를 로컬에 클론해 자유롭게 수정하고 내용을 작성할 수 있습니다. 수정이나 작성이 끝나면 사본 저장소에 바로 커밋하면 됩니다.</li>
+<li><strong>PR 생성</strong>: 커밋을 마쳤다면 <code>New Pull Request</code>를 클릭해 수정 사항을 JavaGuide의 메인 브랜치에 병합해 달라고 요청합니다.</li>
+</ol>
+<p><img src="https://oss.javaguide.cn/github/javaguide/about/javaguide-contribution-pr.png" alt=""></p>
+<p>Git 관련 기술은 매우 중요하므로, 정식으로 일하기 전에 반드시 능숙하게 익혀 두길 권합니다.</p>
+<p>관련 글을 두 편 썼으니 한번 읽어 보세요.</p>
+<ul>
+<li><a href="https://javaguide.cn/tools/git/git-intro.html">Git 핵심 개념 정리</a>(중국어 글)</li>
+<li><a href="https://javaguide.cn/tools/git/github-tips.html">GitHub 실용 팁 정리</a>(중국어 글)</li>
+</ul>
+<h3 id="issue를-제출해-논의-시작하기">Issue를 제출해 논의 시작하기</h3>
+<p>개선이 필요한 부분을 발견했지만 당장 코드를 작성할 시간이 없거나 새로운 주제를 제안하고 싶다면 <strong>Issue</strong>로 바로 논의를 시작해 주세요.</p>
+<p>권장 템플릿은 다음과 같습니다.</p>
+<blockquote>
+<p><strong>제목</strong>: Redis와 데이터베이스 이중 쓰기 일관성 방안 비교 및 선택 가이드 추가 제안</p>
+<p><strong>내용 설명</strong>: 캐시 일관성은 면접과 실무 모두에서 중요하고 어려운 주제인데, 현재 문서에는 체계적인 방안 비교가 부족합니다. 다음 내용을 보충하길 제안합니다.</p>
+<ol>
+<li><strong>방안 비교</strong>: &quot;데이터베이스를 먼저 갱신한 뒤 캐시 삭제&quot;, &quot;지연 이중 삭제&quot;, &quot;binlog 구독 후 비동기 삭제&quot; 등 방안의 장단점을 상세히 비교합니다.</li>
+<li><strong>극단적 시나리오 분석</strong>: 주-복제 지연이나 네트워크 지터 상황에서 최종 일관성을 최대한 보장하는 방법을 분석합니다.</li>
+</ol>
+<p><strong>담당 의향</strong>: 이 분야를 깊이 연구했고 비교 표와 흐름도도 정리해 두었습니다. 이를 JavaGuide에 기여하고 싶습니다.</p>
+</blockquote>
+<h2 id="기여-요건">기여 요건</h2>
+<h3 id="레이아웃이-곧-생산성">레이아웃이 곧 생산성</h3>
+<p>중국어와 영어 사이에는 공백을 넣고, 문장부호는 규칙에 맞게 써야 합니다. 다음 자료를 참고하세요(하나만 골라 읽어도 됩니다).</p>
+<ul>
+<li><a href="https://github.com/sparanoid/chinese-copywriting-guidelines">중국어 카피 레이아웃 가이드</a>(중국어 글)</li>
+<li><a href="https://github.com/yikeke/zh-style-guide/">중국어 기술 문서 작성 스타일 가이드</a>(중국어 글)</li>
+<li><a href="https://dawner.top/posts/chinese-copywriting-rules/">중국어 카피 레이아웃 세부 규칙 - Dawner</a>(중국어 글)</li>
+<li><a href="https://zhuanlan.zhihu.com/p/20506092">모두를 위한 중국어 레이아웃 가이드 - Zhihu</a>(중국어 글)</li>
+</ul>
+<h3 id="독창적인-내용">독창적인 내용</h3>
+<p>다른 사람의 글을 참고해 공부해도 좋지만 <strong>절대, 절대, 절대로 복사해서 붙여넣지 마세요!</strong></p>
+<p>여러분이 해야 할 일은 &quot;정보 운반자&quot;가 아니라 &quot;지식 필터&quot;가 되는 것입니다. 자기 말로 풀어 쓰고, 다른 글보다 더 쉽게 이해되도록 노력하며, 핵심 포인트를 부각하세요. <strong>이런 &quot;꿰뚫는&quot; 표현이야말로 독자에 대한 가장 큰 책임입니다.</strong></p>
+<h2 id="마치며">마치며</h2>
+<p>오픈소스는 혼자 싸우는 것이 아니라 여럿이 함께 갈고닦으며 나아가는 일입니다. <strong>Java 면접을 준비한다면 JavaGuide가 최고의 선택입니다!</strong> Contributor 목록에서 여러분의 이름을 만나길 기대합니다.</p>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/javaguide/contribution-guideline.md">javaguide/contribution-guideline.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

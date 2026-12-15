@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Java 스레드 풀 모범 사례 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="Java 스레드 풀 모범 사례를 정리합니다. 업무 처리량, 작업 소요 시간, 하위 시스템 용량으로 스레드 수와 큐 길이를 추정하는 방법과 함께 큐 적체, 거부 정책, 작업 타임아웃, 예외 처리, 동적 파라미터 조정, 모니터링, 가상 스레드 등 운영 환경의 문제를 다룹니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="java--concurrent--java-thread-pool-best-practices.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">Java 스레드 풀 모범 사례</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/concurrent/java-thread-pool-best-practices.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/concurrent/java-thread-pool-best-practices.md</a></p>
+</blockquote>
+<p><code>corePoolSize = 8</code>, <code>maximumPoolSize = 16</code>, <code>queueCapacity = 1000</code>이라는 설정을 보더라도, 머신에 CPU 코어가 8개 있다는 사실만으로는 이 설정이 적절한지 판단할 수 없습니다. 이미지 압축, 데이터베이스 일괄 조회, 외부 API 호출은 소요 시간의 구성이 서로 달라서 필요한 스레드 수가 크게 다를 수 있습니다. 작업이 얼마나 빠르게 들어오는지, 얼마나 오래 실행되는지, 얼마나 오래 대기해도 되는지, 그리고 데이터베이스와 하위 시스템이 얼마만큼의 동시성을 감당할 수 있는지가 모두 최종 설정에 영향을 줍니다.</p>
+<p>7대 파라미터, 작업 실행 흐름, 블로킹 큐와 거부 정책의 기초 지식은 먼저 <a href="java--concurrent--java-thread-pool-summary.html">Java 스레드 풀 상세 해설</a>을 보시기 바랍니다. 운영 환경에서는 파라미터 추정, 과부하, 작업 타임아웃, 모니터링도 다뤄야 하는데, 이런 문제는 업무 용량과 운영 데이터에 더 크게 좌우됩니다.</p>
+<h2 id="스레드-풀을-올바르게-선언하기">스레드 풀을 올바르게 선언하기</h2>
+<p>업무용 스레드 풀은 보통 스레드 수, 큐 용량, 스레드 이름, 거부 정책을 명시적으로 지정해야 합니다. <code>Executors</code>의 편의 메서드는 간편하지만, 일부 메서드는 사실상 무한한 큐를 만들거나 스레드 수가 계속 늘어나도록 허용하기 때문에 업무 피크 시간대에 대량의 작업이 쌓이거나 스레드가 지나치게 많이 생성되기 쉽습니다.</p>
+<ul>
+<li><code>newFixedThreadPool()</code>과 <code>newSingleThreadExecutor()</code>는 무한(Unbounded) <code>LinkedBlockingQueue</code>를 사용하므로, 작업이 계속 들어오면 큐가 끝없이 커질 수 있습니다.</li>
+<li><code>newCachedThreadPool()</code>은 <code>SynchronousQueue</code>를 사용하고 최대 스레드 수가 <code>Integer.MAX_VALUE</code>이므로, 제출 속도가 처리 속도보다 오랫동안 높으면 대량의 스레드가 생성될 수 있습니다.</li>
+<li><code>newScheduledThreadPool()</code>은 무한 <code>DelayedWorkQueue</code>를 사용하므로, 지연 작업이 계속 쌓이는 문제도 고려해야 합니다.</li>
+</ul>
+<p>따라서 일반적인 업무용 스레드 풀은 <code>ThreadPoolExecutor</code>를 직접 사용해 용량 제한을 설정에 명시하는 편이 낫습니다.</p>
+<pre><code class="language-java">ThreadFactory threadFactory = new NamingThreadFactory(&quot;order-query&quot;);
+
+ThreadPoolExecutor executor = new ThreadPoolExecutor(
+        8,
+        16,
+        60L,
+        TimeUnit.SECONDS,
+        new ArrayBlockingQueue&lt;&gt;(200),
+        threadFactory,
+        new ThreadPoolExecutor.AbortPolicy()
+);</code></pre>
+<p>예제의 <code>8</code>, <code>16</code>, <code>200</code>은 파라미터의 위치를 보여 주기 위한 값일 뿐 운영 환경에 그대로 쓰면 안 됩니다. 파라미터는 업무 용량과 부하 테스트 결과를 바탕으로 정해야 합니다.</p>
+<p>스레드 팩토리는 최소한 스레드에 업무적 의미가 있는 이름을 붙여야 합니다.</p>
+<pre><code class="language-java">import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.atomic.AtomicInteger;
+
+public final class NamingThreadFactory implements ThreadFactory {
+
+    private final AtomicInteger sequence = new AtomicInteger();
+    private final String prefix;
+
+    public NamingThreadFactory(String prefix) {
+        this.prefix = prefix;
+    }
+
+    @Override
+    public Thread newThread(Runnable task) {
+        Thread thread = new Thread(task);
+        thread.setName(prefix + &quot;-&quot; + sequence.incrementAndGet());
+        thread.setDaemon(false);
+        return thread;
+    }
+}</code></pre>
+<p>스레드 이름은 스레드 덤프, 로그, 모니터링 데이터에 나타납니다. <code>pool-1-thread-3</code>으로는 어떤 업무에 속하는지 판단하기 어렵지만, <code>order-query-3</code>이라면 조사 범위를 곧바로 좁힐 수 있습니다.</p>
+<h2 id="스레드-풀-파라미터는-어떻게-추정할까">스레드 풀 파라미터는 어떻게 추정할까?</h2>
+<p>CPU 집약적 작업은 보통 CPU 코어 수 근처에서 시작하고, I/O 집약적 작업은 더 많은 스레드를 설정할 수 있습니다. 이런 경험칙은 초기 판단에는 적합하지만, 실제 설정에서는 좀 더 구체적인 질문에 답해야 합니다. 피크 시간에 초당 몇 개의 작업이 제출되는가? 작업 하나는 얼마나 오래 실행되는가? 그중 I/O를 기다리는 시간은 얼마나 되는가? 하위 시스템은 얼마만큼의 동시성을 받아낼 수 있는가? 작업은 최대 얼마나 오래 대기해도 되는가?</p>
+<p>비교적 안정적인 피크 구간에서 초당 제출되는 작업 수를 $\lambda$, 작업의 평균 실행 시간을 $T$초라고 하면, 실행 중인 작업 수 $L$은 다음과 같이 먼저 추정할 수 있습니다.</p>
+<p>$$
+L \approx \lambda \times T
+$$</p>
+<p>예를 들어 어떤 API가 피크 시간에 초당 400개의 비동기 작업을 만들고 각 작업의 평균 실행 시간이 80 ms라면, 평균 동시성 요구량은 약 <code>400 × 0.08 = 32</code>입니다. 이는 추정의 출발점일 뿐이며, 이 값으로 스레드 수를 곧바로 32로 설정해서는 안 됩니다. 이유는 다음과 같습니다.</p>
+<ul>
+<li>평균 소요 시간은 느린 작업을 가려 버리며, P95, P99는 평균보다 훨씬 높을 수 있습니다.</li>
+<li>작업 소요 시간이 늘어나면 동시성 요구량도 함께 늘어납니다.</li>
+<li>CPU, 메모리, 컨텍스트 스위칭이 플랫폼 스레드의 수를 제한합니다.</li>
+<li>데이터베이스 커넥션 풀이나 하위 API가 더 낮은 동시성만 허용할 수 있습니다.</li>
+</ul>
+<p>『Java 동시성 프로그래밍 실전』(중국어 도서)에는 목표 CPU 이용률을 포함한 추정식이 나옵니다. 계산과 대기가 섞인 작업에서는 이 식으로 초기값을 정하는 데 도움을 받을 수 있습니다.</p>
+<p>$$
+N_{threads} \approx N_{cpu} \times U_{cpu} \times \left(1 + \frac{W}{C}\right)
+$$</p>
+<p>여기서 $N_{cpu}$는 CPU 코어 수, $U_{cpu}$는 목표 CPU 이용률, $W/C$는 작업의 대기 시간과 계산 시간의 비율입니다.</p>
+<p>대기 시간이 길수록 이론상 더 많은 스레드를 둘 수 있습니다. 일부 작업이 I/O를 기다리는 동안 다른 작업이 CPU를 계속 쓸 수 있기 때문입니다. 다만 대기의 원인이 데이터베이스 커넥션 풀 고갈, 하위 시스템의 Rate Limiting(요청 제한), 락 경쟁이라면 스레드를 늘려도 대기만 더 만들어 낼 뿐입니다. 공식은 이런 차이를 구분하지 못합니다.</p>
+<p>초기값을 정한 뒤에는 실제 트래픽에 가까운 부하 테스트로 점차 조정해야 합니다. 부하 테스트 중에는 애플리케이션 QPS만 보지 말고 처리량, P95/P99 지연, CPU, 컨텍스트 스위칭, 큐 대기 시간, 하위 시스템 커넥션 풀을 함께 관찰해야 합니다.</p>
+<h2 id="유한-큐는-얼마나-크게-설정해야-할까">유한 큐는 얼마나 크게 설정해야 할까?</h2>
+<p>큐는 주로 단기간의 트래픽 변동을 흡수하는 용도이며, 처리하지 못한 작업을 오랫동안 보관하는 용도가 아닙니다. 큐가 너무 작으면 약간의 흔들림에도 거부가 발생할 수 있습니다. 큐가 너무 크면 작업이 접수는 되었지만 실제로 실행되기 전에 이미 업무 타임아웃을 넘길 수 있고, 힙 메모리도 많이 차지합니다.</p>
+<p>먼저 순간 트래픽으로 필요한 버퍼 크기를 추정할 수 있습니다. $\lambda_{in}$은 작업 유입 속도, $\lambda_{out}$은 완료 속도, $\Delta t$는 순간 트래픽의 지속 시간입니다.</p>
+<p>$$
+Q \approx (\lambda_{in} - \lambda_{out}) \times \Delta t
+$$</p>
+<p>예를 들어 스레드 풀이 초당 약 500개의 작업을 완료할 수 있는데, 어떤 트래픽 피크가 2초 동안 제출 속도를 초당 600개로 끌어올린다면 그 시간 동안 약 200개의 작업이 더 쌓입니다. 이 숫자는 단기 버퍼 요구량을 말해 줄 뿐이며, 최종 용량은 작업의 시효성과 메모리 한도에도 제약을 받습니다.</p>
+<p>큐 대기 시간도 대략 판단해 볼 수 있습니다. 큐에 500개의 작업이 있고 스레드 풀이 초당 500개를 완료한다면, 큐 맨 뒤의 작업은 약 1초를 더 기다려야 합니다. API 전체 타임아웃이 800 ms뿐이라면 이 작업들은 큐에 들어가더라도 제때 응답하기 어렵습니다.</p>
+<p>작업 스레드가 <code>corePoolSize</code>에 도달하면 새 작업은 먼저 큐에 들어갑니다. 큐가 가득 찬 뒤에야 스레드 풀은 <code>maximumPoolSize</code>까지 스레드를 계속 생성합니다. 큐를 매우 크게 설정하면 스레드 수가 오랫동안 코어 스레드 수에 머물 수 있고, 최대 스레드 수가 적용될 기회가 거의 없습니다. 무한 큐에서는 <code>maximumPoolSize</code>가 사실상 확장에 관여하지 않습니다.</p>
+<p>큐 용량을 정할 때는 최소한 네 가지를 검증해야 합니다.</p>
+<ol>
+<li>피크 트래픽과 순간 트래픽의 지속 시간으로 필요한 버퍼 크기를 추정합니다.</li>
+<li>큐 맨 뒤 작업의 예상 대기 시간이 업무 기한을 넘는지 확인합니다.</li>
+<li>대기 중인 작업이 차지하는 메모리를 측정합니다. 특히 파일, 요청 본문, 큰 컬렉션을 들고 있는 작업은 주의해야 합니다.</li>
+<li>큐가 가득 차 작업이 거부되는 상황에서 서비스 저하(Fallback)와 알림이 동작하는지 검증합니다.</li>
+</ol>
+<h2 id="스레드-수는-왜-하위-시스템-용량과-함께-설계해야-할까">스레드 수는 왜 하위 시스템 용량과 함께 설계해야 할까?</h2>
+<p>많은 I/O 작업은 결국 데이터베이스, Redis, 외부 API에 접근합니다. 스레드 풀은 더 많은 작업이 동시에 호출을 시작하게 해 주지만, 하위 시스템의 처리 능력을 늘려 주지는 않습니다.</p>
+<p>주문 서비스가 4개 인스턴스로 배포되어 있고, 각 인스턴스가 어떤 데이터베이스 작업에 40개의 스레드를 설정했다면 이론상 동시에 160개의 데이터베이스 요청이 발생할 수 있습니다. 데이터베이스 커넥션 풀이 인스턴스당 20개 커넥션뿐이라면 많은 스레드가 커넥션을 얻는 지점에서 블로킹됩니다. 데이터베이스 자체가 안정적으로 80개의 동시 쿼리만 감당할 수 있다면, 커넥션 풀을 더 키우더라도 부하만 데이터베이스로 옮겨 갈 수 있습니다.</p>
+<p>설정할 때는 호출 체인 전체에서 동시성 예산을 배분해야 합니다.</p>
+<ul>
+<li>데이터베이스 커넥션은 웹 요청, 스케줄 작업, 다른 업무 스레드 풀의 몫을 남겨 두어야 하며, 하나의 스레드 풀에 전부 줄 수 없습니다.</li>
+<li>HTTP 클라이언트 커넥션 풀의 라우트당 제한과 전체 커넥션 수는 실제 호출 동시성과 맞아야 합니다.</li>
+<li>하위 시스템에 Rate Limiting 임계값이 있다면, 상위의 모든 인스턴스의 동시성 합계가 그 임계값을 오랫동안 넘어서는 안 됩니다.</li>
+<li>작업 하나가 여러 의존 대상에 직렬 또는 병렬로 접근한다면, 각 의존 대상의 점유 시간을 따로 계산해야 합니다.</li>
+</ul>
+<p>스레드를 늘린 뒤 활성 커넥션, 커넥션 획득 대기 시간, 하위 시스템 P99, 오류율이 함께 올라간다면 스레드를 더 늘려도 대체로 도움이 되지 않습니다. 이때는 무의미한 동시성을 줄이고, 느린 SQL, 하위 시스템 타임아웃, 핫스팟 자원을 처리해야 합니다.</p>
+<h2 id="큐에-적체가-생기면-어떻게-처리할까">큐에 적체가 생기면 어떻게 처리할까?</h2>
+<p>큐가 계속 커진다는 것은 작업 유입 속도가 이미 완료 속도를 넘어섰다는 뜻입니다. 트래픽이 갑자기 늘어도 적체가 생기고, 작업 자체가 느려져도 적체가 생기는데, 두 경우의 처리 방식은 다릅니다.</p>
+<table>
+<thead>
+<tr>
+<th>현상</th>
+<th>확인해야 할 증거</th>
+<th>처리 방향</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>제출 속도가 오르고 작업 실행 시간은 거의 그대로</td>
+<td>진입점 QPS, 이벤트 트래픽, 호출자 재시도</td>
+<td>진입점 Rate Limiting, 인스턴스 확장 또는 MQ로 피크 분산</td>
+</tr>
+<tr>
+<td>제출 속도는 안정적이고 작업 실행 시간이 오름</td>
+<td>스레드 스택, 느린 SQL, 락 대기, 하위 시스템 지연</td>
+<td>느린 작업과 하위 시스템 장애를 처리하고 서둘러 스레드를 늘리지 않음</td>
+</tr>
+<tr>
+<td>활성 스레드가 가득 차고 CPU가 계속 상한에 가까움</td>
+<td>CPU 사용률, 실행 큐, 컨텍스트 스위칭</td>
+<td>계산 최적화, 작업 분할 또는 머신 확장</td>
+</tr>
+<tr>
+<td>많은 스레드가 데이터베이스 커넥션을 대기</td>
+<td>커넥션 풀 활성 수, 대기 수, 커넥션 획득 타임아웃</td>
+<td>동시성 제한, SQL 최적화, 커넥션 예산 재분배</td>
+</tr>
+<tr>
+<td>큐 대기 시간이 이미 작업 유효 기간을 넘음</td>
+<td>큐 대기 P95/P99, 업무 타임아웃</td>
+<td>빠른 실패, 만료된 작업 폐기 또는 보상 흐름으로 전환</td>
+</tr>
+<tr>
+<td>큐와 거부가 늘어나는데 하위 시스템은 여유가 있음</td>
+<td>CPU, 커넥션 풀, 하위 시스템 지표가 정상</td>
+<td>부하 테스트 후 스레드 수, 큐 또는 인스턴스 수 조정</td>
+</tr>
+</tbody></table>
+<p>머신 확장은 서비스 전체 용량이 부족하고 작업을 수평으로 나눌 수 있을 때 적합합니다. 스레드 확장은 단일 인스턴스에 아직 CPU와 하위 시스템의 여유가 있는데 현재 동시성이 낮을 때 적합합니다. 작업이 이미 시효를 잃었다면 계속 큐에서 기다리는 것은 의미가 없습니다. 유실되면 안 되는 비동기 작업은 먼저 MQ나 데이터베이스에 기록한 뒤, 재시도 가능한 소비 흐름으로 처리해야 합니다.</p>
+<p>운영 중에 이미 스레드 풀 적체가 발생했다면 <a href="java--jvm--jvm-in-action.html#%EC%8A%A4%EB%A0%88%EB%93%9C-%ED%92%80-%ED%81%90%EA%B0%80-%EC%8C%93%EC%9D%B4%EB%A9%B4-%EC%96%B4%EB%96%BB%EA%B2%8C-%EC%A1%B0%EC%82%AC%ED%95%A0%EA%B9%8C">Java 백엔드 운영 문제 조사</a>를 참고해 제출 속도, 완료 속도, 스레드 스택, 하위 시스템 상태를 결합해 원인을 찾을 수 있습니다.</p>
+<h2 id="callerrunspolicy는-백프레셔를-만들-수-있을까">CallerRunsPolicy는 백프레셔를 만들 수 있을까?</h2>
+<p><code>CallerRunsPolicy</code>는 <code>execute()</code>를 호출한 스레드가 거부된 작업을 직접 실행하게 합니다. 이로 인해 제출 스레드가 느려지고 이후 작업의 제출 속도도 떨어질 수 있으므로, 어느 정도 피드백 조절 효과가 있습니다.</p>
+<p>효과는 제출하는 쪽이 누구인지에 따라 달라집니다. 메시지 소비 스레드나 배치 스케줄 스레드가 어쩔 수 없이 작업을 실행하게 되면 상위의 가져오기 속도가 자연스럽게 떨어질 수 있습니다. Tomcat 요청 스레드가 긴 작업을 실행하면 요청 스레드가 붙잡혀 API 지연과 요청 스레드 풀의 부담도 늘어납니다. 제출 스레드가 락이나 데이터베이스 트랜잭션을 쥐고 있다면, 호출 스레드에서 작업이 실행되는 동안 락과 트랜잭션의 점유 시간도 길어집니다.</p>
+<p>스레드 풀이 종료된 뒤에는 <code>CallerRunsPolicy</code>가 작업을 실행하지 않고 그대로 버립니다. 업무에서 작업 유실을 받아들일 수 없다면 거부 처리를 직접 구현해야 합니다. 거부 횟수를 기록하거나, 명확한 실패를 반환하거나, 작업을 신뢰할 수 있는 저장소에 기록하는 식입니다. 거부 정책만 바꿔서 작업 신뢰성 문제를 호출자에게 떠넘기면 안 됩니다.</p>
+<h2 id="업무별로-스레드-풀을-분리해야-할까">업무별로 스레드 풀을 분리해야 할까?</h2>
+<p>스레드 풀을 공유하면 한 종류의 느린 작업이 다른 업무의 실행 자원을 점유하게 됩니다. 결제 콜백, 리포트 내보내기, 일반 알림은 시효성, 실패 처리 방식, 의존 자원이 모두 달라서 같은 스레드 풀에 두면 통일된 스레드 수, 큐, 거부 정책을 설정하기 어렵습니다.</p>
+<p>분리가 곧 API마다 스레드 풀을 하나씩 만드는 것은 아닙니다. 보통 작업 우선순위, 소요 시간 특성, 하위 의존 대상을 기준으로 나눕니다. 같은 느린 서비스를 호출하는 작업은 따로 분리할 수 있고, 핵심 거래와 비핵심 알림은 큐를 공유하지 않으며, CPU 집약적 작업은 블로킹 I/O 작업과 섞지 않는 식입니다. 스레드 풀이 너무 많으면 스레드, 큐, 모니터링, 설정 비용이 늘어나므로 같은 종류의 작업은 하나의 풀을 재사용할 수 있습니다.</p>
+<p>기존 글에서 부모 작업과 자식 작업이 스레드 풀을 공유해서 일어난 사고 사례를 인용한 적이 있습니다(출처: <a href="https://heapdump.cn/article/646639">스레드 풀 부적절 사용으로 인한 운영 사고</a>, 중국어 글).</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/concurrent/production-accident-threadpool-sharing-example.png" alt="사례 코드 개요"></p>
+<p>스레드 풀에 $n$개의 작업 스레드가 있고 동시에 $n$개의 부모 작업이 실행되었다고 가정합니다. 각 부모 작업은 자식 작업을 제출한 뒤 자식 작업이 끝나기를 동기적으로 기다립니다. 자식 작업은 큐에 들어갔지만 실행할 수 있는 유휴 스레드가 없고, 부모 작업이 끝나지 않으면 작업 스레드도 해제되지 않아 결국 스레드 기아(Starvation) 데드락이 발생합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/concurrent/production-accident-threadpool-sharing-deadlock.png" alt="스레드 풀의 부적절한 사용으로 인한 데드락"></p>
+<p>부모 작업과 그것이 동기적으로 기다리는 자식 작업이 이 유한 스레드 풀 위에서 순환 대기를 만들어서는 안 됩니다. 부모 작업이 자식 로직을 직접 실행하게 하거나, 블로킹하지 않는 작업 조합 방식으로 바꾸거나, 정말 분리가 필요한 자식 작업에는 독립된 실행 자원을 할당할 수 있습니다.</p>
+<h2 id="작업이-타임아웃되면-자동으로-멈출까">작업이 타임아웃되면 자동으로 멈출까?</h2>
+<p><code>Future.get(timeout, unit)</code>은 호출 스레드가 결과를 기다리는 시간만 제한합니다. <code>TimeoutException</code>이 던져져도 백그라운드 작업은 계속 실행 중일 수 있습니다. <code>cancel(true)</code>를 호출하면 실행 스레드에 인터럽트를 시도할 수 있지만, 인터럽트는 협력적인 메커니즘이므로 작업이 인터럽트 상태를 확인하지 않거나 하위 호출이 인터럽트에 응답하지 않으면 작업은 계속 실행될 수 있습니다.</p>
+<pre><code class="language-java">Future&lt;String&gt; future = executor.submit(this::callRemoteService);
+
+try {
+    return future.get(200, TimeUnit.MILLISECONDS);
+} catch (TimeoutException e) {
+    future.cancel(true);
+    throw new IllegalStateException(&quot;호출 타임아웃&quot;, e);
+} catch (InterruptedException e) {
+    Thread.currentThread().interrupt();
+    throw new IllegalStateException(&quot;작업을 기다리는 중 인터럽트됨&quot;, e);
+} catch (ExecutionException e) {
+    throw new IllegalStateException(&quot;작업 실행 실패&quot;, e.getCause());
+}</code></pre>
+<p>이 코드만으로는 네트워크 타임아웃을 대체할 수 없습니다. HTTP, 데이터베이스, Redis 클라이언트에도 연결, 읽기, 전체 호출 타임아웃을 설정해야 합니다. 그렇지 않으면 스레드가 인터럽트에 응답하지 않는 하위 작업에서 계속 멈춰 있을 수 있습니다.</p>
+<p>작업 코드가 <code>InterruptedException</code>을 받으면 일반적으로 현재 작업을 끝내야 합니다. 현재 계층에서 끝낼 수 없다면 인터럽트 플래그를 복원해 상위 계층이 계속 처리하게 해야 합니다.</p>
+<pre><code class="language-java">try {
+    blockingCall();
+} catch (InterruptedException e) {
+    Thread.currentThread().interrupt();
+    return;
+}</code></pre>
+<p><code>CompletableFuture.orTimeout()</code>은 <code>CompletableFuture</code>가 타임아웃되면 예외로 완료되게 하지만, 하위 작업을 자동으로 종료하지는 않습니다. <code>CompletableFuture.cancel(true)</code>의 인자도 이 구현에서는 스레드 인터럽트를 일으키지 않습니다. <code>CompletableFuture</code>로 블로킹 작업을 조합할 때도 하위 호출에 타임아웃과 취소 방안을 설정해야 합니다.</p>
+<h2 id="비동기-작업의-예외는-왜-쉽게-사라질까">비동기 작업의 예외는 왜 쉽게 사라질까?</h2>
+<p><code>execute()</code>로 제출한 <code>Runnable</code>이 잡히지 않은 예외를 던지면 작업 스레드가 비정상 종료되며, 스레드의 <code>UncaughtExceptionHandler</code>가 이를 기록할 수 있습니다. <code>submit()</code>으로 제출하면 작업이 보통 <code>FutureTask</code>로 감싸지고 예외는 반환된 <code>Future</code>에 저장됩니다. 호출자가 <code>Future</code>를 보관하지도 않고 <code>get()</code>을 호출하지도 않으면 예외가 업무 로그에 남지 않을 수 있습니다.</p>
+<p><code>ThreadPoolExecutor.afterExecute()</code>에도 같은 차이가 있습니다. <code>submit()</code>을 사용하면 <code>afterExecute()</code>에 전달되는 <code>Throwable</code>은 보통 <code>null</code>이므로, 작업이 이미 완료된 <code>Future</code>인지 판단한 뒤 <code>get()</code>으로 예외를 꺼내야 합니다.</p>
+<p>예외 처리 방식은 프로젝트 안에서 통일하는 것이 좋습니다. 호출자가 <code>Future</code>를 소비하거나, 작업 진입점에서 예외를 직접 잡아 기록하거나, 스레드 풀을 확장해 중앙에서 처리하는 방식입니다. 로그에는 작업 유형, 업무 ID, Trace ID를 담아야 하며, 업무와 동떨어진 스택 트레이스만 찍어서는 안 됩니다.</p>
+<h2 id="스레드-풀에서는-어떤-지표를-모니터링해야-할까">스레드 풀에서는 어떤 지표를 모니터링해야 할까?</h2>
+<p><code>ThreadPoolExecutor</code>가 기본 제공하는 통계 정보로 현재 스레드 수, 활성 스레드 수, 역대 최대 스레드 수, 전체 작업 수, 완료된 작업 수, 큐 길이를 볼 수 있습니다. 이 값들은 대부분 근삿값이므로 모니터링과 추세 분석에는 적합하지만, 엄격한 일관성이 필요한 업무 판단에 쓰기에는 적합하지 않습니다.</p>
+<p>운영 모니터링은 최소한 다음을 포함해야 합니다.</p>
+<ul>
+<li><strong>작업 트래픽</strong>: 제출 속도, 실행 시작 속도, 완료 속도.</li>
+<li><strong>스레드 상태</strong>: 현재 스레드 수, 활성 스레드 수, 역대 최대 스레드 수, 활성도.</li>
+<li><strong>큐 상태</strong>: 현재 길이, 전체 용량, 사용률, 큐 대기 시간.</li>
+<li><strong>작업 결과</strong>: 실행 시간, 성공 수, 예외 수, 타임아웃 수, 취소 수, 거부 수.</li>
+<li><strong>연관 자원</strong>: CPU, 힙 메모리, 데이터베이스 커넥션 풀, HTTP 커넥션 풀, 하위 시스템 지연.</li>
+</ul>
+<p>전체 작업 수와 완료된 작업 수는 누적 값이므로, 일정 시간 동안의 차이를 계산해야 속도를 얻을 수 있습니다. 큐 길이도 변화 추세와 함께 봐야 합니다. 큐 길이가 모두 100이더라도 하나는 500에서 100으로 내려가는 중이고 다른 하나는 10에서 100으로 올라가는 중이라면 위험도가 같지 않습니다.</p>
+<p>큐 대기 시간과 실행 시간을 하나의 지표로 섞어서는 안 됩니다. 큐 대기 시간이 오르는데 실행 시간이 안정적이라면 대개 용량 부족이나 트래픽 급증입니다. 실행 시간이 먼저 오르고 그 뒤에 큐가 커지기 시작한다면 작업 로직과 하위 시스템을 우선 점검해야 합니다. 작업을 제출할 때 타임스탬프를 기록해 두고, 작업이 실제로 시작될 때와 끝날 때 각각 두 구간의 소요 시간을 계산하면 됩니다.</p>
+<p>한 수집 주기 안에서 큐가 갑자기 길어진 것은 단순한 트래픽 스파이크라서 곧 내려갈 수도 있습니다. 알림은 임계값 외에 지속 시간도 더하고, 적체가 저절로 해소될 수 있는지 확인해야 합니다. 큐가 오랫동안 높은 수위에 머물고 완료 속도가 연속해서 제출 속도보다 낮다면 오래된 작업이 점점 더 쌓이고 있다는 뜻입니다. P99 큐 대기 시간이 작업이 기다릴 수 있는 시간에 가까워지면 큐가 가득 차지 않았더라도 알림을 보내야 합니다. 거부 횟수는 따로 집계해야 합니다. 핵심 작업에서 거부가 발생하면 즉시 알리고, 버려도 되는 작업은 거부 비율과 지속 시간으로 임계값을 설정합니다.</p>
+<h2 id="동적-파라미터-조정은-어떤-문제를-해결할-수-있을까">동적 파라미터 조정은 어떤 문제를 해결할 수 있을까?</h2>
+<p>작업 소요 시간에 뚜렷한 변화가 없고 CPU, 커넥션 풀, 하위 시스템에도 여유가 있는데 현재 동시성이 제출 속도를 따라가지 못한다면 스레드 수를 조정할 수 있습니다. 스레드가 모두 데이터베이스 커넥션, 느린 SQL, 하위 시스템 타임아웃에 걸려 있다면, 스레드 수를 키워도 대기자만 한 무더기 늘어날 뿐입니다.</p>
+<p><code>ThreadPoolExecutor</code>의 일부 파라미터는 운영 중에 수정할 수 있지만 적용 방식은 서로 다릅니다. 실행 중에 <code>corePoolSize</code>, <code>maximumPoolSize</code>, <code>keepAliveTime</code>, 거부 정책, 스레드 팩토리를 수정할 수 있습니다. 코어 스레드 수를 키우면 큐에 작업이 남아 있는 한 스레드 풀이 필요에 따라 새 스레드를 만듭니다. 코어 스레드 수나 최대 스레드 수를 줄여도 실행 중인 작업은 중단되지 않으며, 초과된 작업 스레드는 유휴 상태가 된 뒤에 종료됩니다. 새로 설정한 스레드 팩토리는 이후에 생성되는 스레드에만 영향을 주며, 이미 존재하는 작업 스레드의 이름은 바꾸지 않습니다.</p>
+<p>코어 스레드 수와 최대 스레드 수를 수정할 때는 순서에 주의해야 합니다.</p>
+<ul>
+<li>새 코어 스레드 수가 이전 최대 스레드 수보다 크면, 먼저 최대 스레드 수를 키운 뒤 코어 스레드 수를 조정합니다.</li>
+<li>새 최대 스레드 수가 이전 코어 스레드 수보다 작으면, 먼저 코어 스레드 수를 줄인 뒤 최대 스레드 수를 조정합니다.</li>
+</ul>
+<p>그렇지 않으면 파라미터 검증에서 <code>IllegalArgumentException</code>이 던져집니다.</p>
+<p>JDK에는 기존 블로킹 큐의 용량을 수정하는 범용 메서드가 없습니다. 큐를 조정해야 한다면 검증된 가변 용량 큐나 동적 스레드 풀 프레임워크를 사용할 수 있습니다. <code>LinkedBlockingQueue</code> 구현을 직접 수정하려면 동시성 가시성, 큐 진입 조건, 깨움 로직을 함께 처리해야 하며, 용량 필드 하나만 바꿔서는 안 됩니다.</p>
+<p>메이퇀 기술팀은 <a href="https://tech.meituan.com/2020/04/02/java-pooling-pratice-in-meituan.html">Java 스레드 풀 구현 원리와 메이퇀 업무에서의 실천</a>(중국어 글)에서 스레드 풀 파라미터의 동적 설정과 모니터링 알림의 구현 아이디어를 소개했습니다. 오픈소스 솔루션으로는 <a href="https://github.com/opengoofy/hippo4j">Hippo4j</a>와 <a href="https://github.com/dromara/dynamic-tp">Dynamic TP</a> 모두 동적 설정, 모니터링, 알림 기능을 제공합니다. 도입하기 전에 프로젝트가 사용하는 스레드 풀 유형, 설정 센터, 프레임워크 버전, 장애 시 서비스 저하(Fallback) 방식을 확인해야 합니다.</p>
+<p>업무 피크 전에 파라미터를 미리 조정할 때는 과거 지표나 부하 테스트 결과를 근거로 삼는 것이 좋습니다. 조정 후 완료 속도가 오르지 않고 오히려 CPU 상승, 커넥션 풀 대기, 하위 시스템 오류율 증가가 나타난다면 파라미터를 롤백하고 작업 자체와 의존 대상을 계속 점검해야 합니다.</p>
+<p>운영 환경에서 수정할 때는 파라미터 상한과 하한, 변경 기록, 점진적 배포(Canary) 범위, 롤백 값을 남겨 두어야 합니다. 한 번에 가능한 한 하나의 주요 변수만 바꾸고, 작업 완료 속도, 큐 대기 시간, 거부 수, 하위 시스템 부하를 관찰한 뒤 계속 조정할지 결정합니다.</p>
+<h2 id="그-밖에-놓치기-쉬운-문제는">그 밖에 놓치기 쉬운 문제는?</h2>
+<h3 id="스레드-풀을-반복해서-만들지-않기">스레드 풀을 반복해서 만들지 않기</h3>
+<p>스레드 풀은 스레드를 재사용하기 위한 것이므로 요청마다, 또는 메서드 호출마다 새로 만들어서는 안 됩니다. 자주 만들면 스레드 시작과 소멸 비용이 늘어나고 종료 로직을 빠뜨리기도 쉽습니다. 애플리케이션 수준의 스레드 풀은 보통 컨테이너가 생명주기를 통합 관리하게 맡깁니다.</p>
+<p>Spring의 <code>@Async</code>, 스케줄 작업, 웹 컨테이너, 일부 클라이언트 내부에서도 스레드 풀을 사용합니다. 프로젝트에서 <code>new ThreadPoolExecutor()</code>를 명시적으로 호출하지 않았다고 해서 설정과 모니터링이 필요한 스레드 풀이 없다는 뜻은 아닙니다.</p>
+<h3 id="긴-작업이-공유-스레드-풀을-가득-채우지-않게-하기">긴 작업이 공유 스레드 풀을 가득 채우지 않게 하기</h3>
+<p>오랫동안 블로킹되는 작업은 작업 스레드를 점유하므로, 뒤따르는 짧은 작업은 큐에서 기다릴 수밖에 없습니다. 리포트 내보내기, 파일 처리, 느린 외부 API는 독립된 실행 자원을 쓰거나, 비동기 작업으로 바꾸고 사용자에게 작업 상태를 반환하는 방식이 적합합니다.</p>
+<p><code>CompletableFuture</code>는 작업 조합만 담당하며, 블로킹 네트워크 요청을 논블로킹 작업으로 바꿔 주지 않습니다. <code>Executor</code>를 명시하지 않은 비동기 메서드는 보통 공용 스레드 풀을 사용하는데, 공용 스레드 풀이 블로킹되면 애플리케이션의 다른 비동기 작업에도 영향을 줄 수 있습니다.</p>
+<h3 id="스레드-컨텍스트-정리하기">스레드 컨텍스트 정리하기</h3>
+<p>스레드 풀은 스레드를 재사용합니다. 앞선 작업이 <code>ThreadLocal</code>에 값을 쓰고 정리하지 않으면, 이후 작업이 같은 스레드에서 이전 값을 읽을 수 있고 큰 객체가 작업 스레드에 오랫동안 참조될 수도 있습니다.</p>
+<p>컨텍스트 전달과 정리는 통일된 작업 래퍼가 처리해야 하며, <code>finally</code>에서 원래 값을 복원하거나 삭제해야 합니다. 로그 MDC, 로그인 정보, 테넌트 정보 모두 이 문제를 고려해야 합니다. 스레드 간 전달 시나리오에서는 <a href="https://github.com/alibaba/transmittable-thread-local">TransmittableThreadLocal</a>도 사용할 수 있지만, 래핑 방식과 정리 시점은 여전히 확인해야 합니다.</p>
+<h3 id="스레드-풀을-올바르게-종료하기">스레드 풀을 올바르게 종료하기</h3>
+<p><code>shutdown()</code>은 새 작업을 더 이상 받지 않고 이미 제출된 작업은 계속 처리합니다. <code>shutdownNow()</code>는 실행 중인 작업에 인터럽트를 시도하고, 아직 실행을 시작하지 않은 작업을 반환합니다. 둘 다 스레드 풀이 완전히 종료될 때까지 기다리지 않습니다.</p>
+<pre><code class="language-java">executor.shutdown();
+try {
+    if (!executor.awaitTermination(30, TimeUnit.SECONDS)) {
+        executor.shutdownNow();
+        if (!executor.awaitTermination(30, TimeUnit.SECONDS)) {
+            System.err.println(&quot;스레드 풀이 정상적으로 종료되지 않았습니다&quot;);
+        }
+    }
+} catch (InterruptedException e) {
+    executor.shutdownNow();
+    Thread.currentThread().interrupt();
+}</code></pre>
+<p>작업이 인터럽트에 올바르게 응답해야 하며, 그렇지 않으면 <code>shutdownNow()</code>로도 즉시 멈춘다고 보장할 수 없습니다. 애플리케이션 종료 중에는 큐에 있는 작업을 잃어도 되는지도 결정해야 합니다. 유실되면 안 되는 업무 작업은 프로세스 메모리에만 존재해서는 안 됩니다.</p>
+<h2 id="가상-스레드를-쓰면-기존-스레드-풀이-더-필요할까">가상 스레드를 쓰면 기존 스레드 풀이 더 필요할까?</h2>
+<p>가상 스레드는 대량의 블로킹 대기를 포함하는 작업에 적합합니다. 생성과 전환 비용이 플랫폼 스레드보다 낮고, 보통 작업 하나당 가상 스레드 하나를 쓰는 방식을 취하므로 가상 스레드를 고정 크기 풀에 넣어 재사용해서는 안 됩니다.</p>
+<p>데이터베이스나 하위 API의 동시성을 제한해야 한다면 커넥션 풀, <code>Semaphore</code>, Rate Limiter 같은 메커니즘으로 구체적인 자원을 계속 제약해야 합니다. 가상 스레드가 아무리 많아도 데이터베이스 커넥션 수, CPU 코어 수, 하위 API 용량이 늘어나지는 않습니다.</p>
+<p>기존 플랫폼 스레드 풀은 여전히 CPU 집약적 작업, 고정된 스케줄링 스레드가 필요한 작업, 플랫폼 스레드와 작업 큐를 명시적으로 제어해야 하는 컴포넌트에 적합합니다. 프로젝트를 마이그레이션할지는 JDK 버전, 프레임워크 지원, 모니터링 도구, 기존 비동기 모델도 함께 봐야 합니다. 자세한 설명은 <a href="java--concurrent--virtual-thread.html">가상 스레드 자주 묻는 질문 정리</a>를 참고하세요.</p>
+<h2 id="면접에서-스레드-풀-파라미터-설정은-어떻게-답할까">면접에서 스레드 풀 파라미터 설정은 어떻게 답할까?</h2>
+<p>스레드 풀 파라미터에 답할 때는 작업과 시스템 용량에서 출발할 수 있습니다. 먼저 피크 시간의 작업 제출 속도와 작업 소요 시간으로 동시성 요구량을 추정하고, 계산 시간과 I/O 대기 시간을 구분합니다. 스레드 수는 CPU, 데이터베이스 커넥션 풀, HTTP 커넥션 풀, 하위 시스템의 Rate Limiting에도 제약을 받습니다. 큐는 단기 순간 트래픽만 흡수하며, 용량은 업무 대기 기한과 메모리 한도를 동시에 만족해야 합니다. 초기 파라미터를 정한 뒤에는 부하 테스트와 운영 모니터링으로 제출 속도, 완료 속도, 큐 대기 시간, 실행 시간, 거부 횟수를 관찰하며 점진적으로 조정합니다.</p>
+<p>면접관이 큐 적체를 계속 파고들면 스레드 풀을 키우겠다고만 답하지 마세요. 먼저 작업 제출 속도와 완료 속도를 비교하고, 그다음 실행 시간, 스레드 스택, CPU, 커넥션 풀, 하위 시스템 지연을 봅니다. 트래픽이 늘었다면 Rate Limiting이나 인스턴스 확장을 하고, 작업이 느려졌다면 SQL, 락, 하위 시스템 장애를 처리하며, 작업이 이미 만료되었다면 빠르게 실패시키거나 보상 흐름으로 넘깁니다. 동적 파라미터 조정은 용량 설정이 부적절한 문제만 처리할 수 있으며, 타임아웃, 격리, Rate Limiting, 하위 시스템 거버넌스를 대체할 수 없습니다.</p>
+<h2 id="참고">참고</h2>
+<ul>
+<li><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html">ThreadPoolExecutor API 문서</a></li>
+<li><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/Future.html">Future API 문서</a></li>
+<li><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/CompletableFuture.html">CompletableFuture API 문서</a></li>
+<li><a href="https://openjdk.org/jeps/444">JEP 444: Virtual Threads</a></li>
+<li><a href="https://tech.meituan.com/2020/04/02/java-pooling-pratice-in-meituan.html">Java 스레드 풀 구현 원리와 메이퇀 업무에서의 실천 (중국어 글)</a></li>
+<li>Java 동시성 프로그래밍 실전 (중국어 도서)</li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/concurrent/java-thread-pool-best-practices.md">java/concurrent/java-thread-pool-best-practices.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

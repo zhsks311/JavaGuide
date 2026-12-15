@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Java 컬렉션 면접 질문 정리(상) | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="Java 컬렉션 프레임워크 면접 질문 정리: Collection/List/Set/Queue 인터페이스를 깊이 있게 분석하고 ArrayList/LinkedList/HashMap 등 주요 컬렉션 클래스를 비교하여 컬렉션의 내부 데이터 구조와 사용 시나리오를 익힙니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="java--collection--java-collection-questions-01.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">Java 컬렉션 면접 질문 정리(상)</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/collection/java-collection-questions-01.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/collection/java-collection-questions-01.md</a></p>
+</blockquote>
+<!-- markdownlint-disable MD024 --><h2 id="컬렉션-개요">컬렉션 개요</h2>
+<h3 id="java-컬렉션-개요">Java 컬렉션 개요</h3>
+<p>Java 컬렉션은 컨테이너라고도 하며, 크게 두 개의 인터페이스에서 파생됩니다. 하나는 단일 요소를 저장하는 데 주로 쓰이는 <code>Collection</code> 인터페이스이고, 다른 하나는 키-값 쌍을 저장하는 데 주로 쓰이는 <code>Map</code> 인터페이스입니다. <code>Collection</code> 인터페이스 아래에는 다시 세 개의 주요 하위 인터페이스 <code>List</code>, <code>Set</code>, <code>Queue</code>가 있습니다.</p>
+<p>Java 컬렉션 프레임워크는 다음 그림과 같습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/collection/java-collection-hierarchy.png" alt="Java 컬렉션 프레임워크 개요"></p>
+<p>참고: 그림에는 주요 상속·파생 관계만 나타냈으며 모든 관계를 나열하지는 않았습니다. 예를 들어 <code>AbstractList</code>, <code>NavigableSet</code> 같은 추상 클래스와 기타 보조 클래스는 생략했습니다. 더 깊이 알고 싶다면 소스 코드를 직접 확인해 보세요.</p>
+<h3 id="list-set-queue-map의-차이점을-설명해-주세요">⭐️ List, Set, Queue, Map의 차이점을 설명해 주세요.</h3>
+<ul>
+<li><code>List</code>(순서를 다루는 좋은 도우미): 저장된 요소가 순서가 있고 중복될 수 있습니다.</li>
+<li><code>Set</code>(유일성을 중시): 저장된 요소가 중복될 수 없습니다.</li>
+<li><code>Queue</code>(줄 서기 기능을 구현하는 번호표 기계): 특정한 대기 규칙에 따라 순서를 정하며, 저장된 요소가 순서가 있고 중복될 수 있습니다.</li>
+<li><code>Map</code>(key로 검색하는 전문가): 키-값 쌍(key-value)으로 저장하며 수학의 함수 y=f(x)와 비슷합니다. &quot;x&quot;는 key, &quot;y&quot;는 value를 나타내고, key는 순서가 없고 중복될 수 없으며, value는 순서가 없고 중복될 수 있습니다. 각 키는 최대 하나의 값에 매핑됩니다. 여기서 “순서가 없다”는 것은 <code>HashMap</code> 같은 구현을 가리키며, 키-값 쌍 사이에 명시적인 순서 관계가 없다는 뜻입니다. <code>LinkedHashMap</code>이나 <code>TreeMap</code> 같은 구현은 순서가 있으며, 추가 데이터 구조(이중 연결 리스트 또는 레드-블랙 트리)를 통해 키-값 쌍의 순서를 유지합니다.</li>
+</ul>
+<h3 id="컬렉션-프레임워크의-내부-데이터-구조-정리">컬렉션 프레임워크의 내부 데이터 구조 정리</h3>
+<p>먼저 <code>Collection</code> 인터페이스 아래의 컬렉션을 살펴보겠습니다.</p>
+<h4 id="list">List</h4>
+<ul>
+<li><code>ArrayList</code>: <code>Object[]</code> 배열. 자세한 내용은 <a href="java--collection--arraylist-source-code.html">ArrayList 소스 코드 분석</a>을 참고하세요.</li>
+<li><code>Vector</code>: <code>Object[]</code> 배열.</li>
+<li><code>LinkedList</code>: 이중 연결 리스트(JDK1.6 이전에는 원형 연결 리스트였고, JDK1.7에서 원형 구조가 제거되었습니다). 자세한 내용은 <a href="java--collection--linkedlist-source-code.html">LinkedList 소스 코드 분석</a>을 참고하세요.</li>
+</ul>
+<h4 id="set">Set</h4>
+<ul>
+<li><code>HashSet</code>(순서 없음, 유일): <code>HashMap</code>을 기반으로 구현되었으며, 내부적으로 <code>HashMap</code>을 사용해 요소를 저장합니다.</li>
+<li><code>LinkedHashSet</code>: <code>LinkedHashSet</code>은 <code>HashSet</code>의 하위 클래스이며, 내부적으로 <code>LinkedHashMap</code>으로 구현되어 있습니다.</li>
+<li><code>TreeSet</code>(순서 있음, 유일): 레드-블랙 트리(자가 균형 정렬 이진 트리).</li>
+</ul>
+<h4 id="queue">Queue</h4>
+<ul>
+<li><code>PriorityQueue</code>: <code>Object[]</code> 배열로 최소 힙을 구현합니다. 자세한 내용은 <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/collection/priorityqueue-source-code.md">PriorityQueue 소스 코드 분석</a>을 참고하세요.</li>
+<li><code>DelayQueue</code>: <code>PriorityQueue</code>. 자세한 내용은 <a href="java--collection--delayqueue-source-code.html">DelayQueue 소스 코드 분석</a>을 참고하세요.</li>
+<li><code>ArrayDeque</code>: 확장 가능한 동적 양방향 배열.</li>
+</ul>
+<p>이번에는 <code>Map</code> 인터페이스 아래의 컬렉션을 살펴보겠습니다.</p>
+<h4 id="map">Map</h4>
+<ul>
+<li><code>HashMap</code>: JDK1.8 이전의 <code>HashMap</code>은 배열+연결 리스트로 구성되었습니다. 배열이 <code>HashMap</code>의 본체이고, 연결 리스트는 주로 해시 충돌을 해결하기 위해 존재합니다(“체이닝”으로 충돌 해결). JDK1.8 이후에는 해시 충돌을 해결하는 방식이 크게 달라져, 연결 리스트의 길이가 임계값(기본값 8)보다 크면(연결 리스트를 레드-블랙 트리로 바꾸기 전에 현재 배열의 길이가 64보다 작은지 확인하고, 작다면 레드-블랙 트리로 변환하는 대신 먼저 배열을 확장합니다) 연결 리스트를 레드-블랙 트리로 변환하여 검색 시간을 줄입니다. 자세한 내용은 <a href="java--collection--hashmap-source-code.html">HashMap 소스 코드 분석</a>을 참고하고, 기본 개념은 먼저 <a href="cs-basics--data-structure--hash-table.html">해시 테이블 면접 질문 정리</a>를 보세요.</li>
+<li><code>LinkedHashMap</code>: <code>LinkedHashMap</code>은 <code>HashMap</code>을 상속하므로 내부적으로는 여전히 체이닝 방식의 해시 구조, 즉 배열과 연결 리스트 또는 레드-블랙 트리로 구성됩니다. 또한 <code>LinkedHashMap</code>은 위 구조에 이중 연결 리스트를 추가하여 키-값 쌍의 삽입 순서를 유지할 수 있게 했습니다. 아울러 연결 리스트에 대한 연산을 통해 접근 순서와 관련된 로직도 구현했습니다. 자세한 내용은 <a href="java--collection--linkedhashmap-source-code.html">LinkedHashMap 소스 코드 분석</a>을 참고하고, LRU 직접 구현 문제는 <a href="cs-basics--data-structure--lru-cache.html">LRU 캐시 면접 질문 정리</a>를 보세요.</li>
+<li><code>Hashtable</code>: 배열+연결 리스트로 구성됩니다. 배열이 <code>Hashtable</code>의 본체이고, 연결 리스트는 주로 해시 충돌을 해결하기 위해 존재합니다.</li>
+<li><code>TreeMap</code>: 레드-블랙 트리(자가 균형 정렬 이진 트리).</li>
+</ul>
+<h3 id="컬렉션은-어떻게-선택하나요">컬렉션은 어떻게 선택하나요?</h3>
+<p>주로 컬렉션의 특징에 따라 적합한 컬렉션을 선택합니다. 예를 들면 다음과 같습니다.</p>
+<ul>
+<li>키 값으로 요소 값을 가져와야 한다면 <code>Map</code> 인터페이스 아래의 컬렉션을 선택합니다. 정렬이 필요하면 <code>TreeMap</code>, 정렬이 필요 없으면 <code>HashMap</code>, 스레드 안전성이 필요하면 <code>ConcurrentHashMap</code>을 선택합니다.</li>
+<li>요소 값만 저장하면 된다면 <code>Collection</code> 인터페이스를 구현한 컬렉션을 선택합니다. 요소의 유일성을 보장해야 하면 <code>TreeSet</code>이나 <code>HashSet</code>처럼 <code>Set</code> 인터페이스를 구현한 컬렉션을, 그렇지 않으면 <code>ArrayList</code>나 <code>LinkedList</code>처럼 <code>List</code> 인터페이스를 구현한 컬렉션을 선택한 뒤, 해당 컬렉션들의 특징에 따라 다시 고릅니다.</li>
+</ul>
+<h3 id="왜-컬렉션을-사용해야-하나요">왜 컬렉션을 사용해야 하나요?</h3>
+<p>같은 타입의 데이터를 한 묶음으로 저장해야 할 때 배열은 가장 흔하고 기본적인 컨테이너 중 하나입니다. 하지만 실제 개발에서는 저장할 데이터의 타입이 다양하고 개수도 정해져 있지 않기 때문에, 배열로 객체를 저장하는 데는 부족한 점이 있습니다. 이때 Java 컬렉션이 유용합니다. 배열과 비교하면 Java 컬렉션은 여러 데이터 객체를 저장하는 더 유연하고 효율적인 방법을 제공합니다. Java 컬렉션 프레임워크의 다양한 컬렉션 클래스와 인터페이스는 여러 타입과 개수의 객체를 저장할 수 있고, 다양한 연산 방식도 갖추고 있습니다. 배열에 비해 Java 컬렉션은 크기를 변경할 수 있고, 제네릭을 지원하며, 내장 알고리즘을 갖추고 있다는 장점이 있습니다. 종합하면 Java 컬렉션은 데이터 저장과 처리의 유연성을 높여 현대 소프트웨어 개발의 다양한 데이터 요구에 더 잘 대응하고, 고품질 코드 작성을 뒷받침합니다.</p>
+<h2 id="list-1">List</h2>
+<h3 id="arraylist와-array배열의-차이점은-무엇인가요">⭐️ ArrayList와 Array(배열)의 차이점은 무엇인가요?</h3>
+<p><code>ArrayList</code>는 내부적으로 동적 배열로 구현되어 있어 <code>Array</code>(정적 배열)보다 사용하기 더 유연합니다.</p>
+<ul>
+<li><code>ArrayList</code>는 실제로 저장된 요소에 따라 동적으로 확장되며, <code>trimToSize()</code>로 내부 배열을 직접 줄일 수도 있습니다. 반면 <code>Array</code>는 생성된 이후에는 길이를 바꿀 수 없습니다.</li>
+<li><code>ArrayList</code>는 제네릭을 사용해 타입 안전성을 보장할 수 있지만, <code>Array</code>는 그렇지 않습니다.</li>
+<li><code>ArrayList</code>에는 객체만 저장할 수 있습니다. 기본 타입 데이터는 해당하는 래퍼 클래스(Integer, Double 등)를 사용해야 합니다. <code>Array</code>는 기본 타입 데이터를 직접 저장할 수도 있고 객체를 저장할 수도 있습니다.</li>
+<li><code>ArrayList</code>는 삽입, 삭제, 순회 같은 일반적인 연산을 지원하며 <code>add()</code>, <code>remove()</code> 등 풍부한 API 메서드를 제공합니다. <code>Array</code>는 고정 길이 배열일 뿐이어서 인덱스로만 요소에 접근할 수 있고, 요소를 동적으로 추가하거나 삭제하는 기능이 없습니다.</li>
+<li><code>ArrayList</code>는 생성할 때 크기를 지정할 필요가 없지만, <code>Array</code>는 생성할 때 반드시 크기를 지정해야 합니다.</li>
+</ul>
+<p>다음은 둘의 사용법을 간단히 비교한 것입니다.</p>
+<p><code>Array</code>:</p>
+<pre><code class="language-java"> // String 타입 배열 초기화
+ String[] stringArr = new String[]{&quot;hello&quot;, &quot;world&quot;, &quot;!&quot;};
+ // 배열 요소의 값 수정
+ stringArr[0] = &quot;goodbye&quot;;
+ System.out.println(Arrays.toString(stringArr));// [goodbye, world, !]
+ // 배열의 요소를 삭제하려면 뒤의 요소를 직접 이동해야 함
+ for (int i = 0; i &lt; stringArr.length - 1; i++) {
+     stringArr[i] = stringArr[i + 1];
+ }
+ stringArr[stringArr.length - 1] = null;
+ System.out.println(Arrays.toString(stringArr));// [world, !, null]</code></pre>
+<p><code>ArrayList</code>:</p>
+<pre><code class="language-java">// String 타입 ArrayList 초기화
+ ArrayList&lt;String&gt; stringList = new ArrayList&lt;&gt;(Arrays.asList(&quot;hello&quot;, &quot;world&quot;, &quot;!&quot;));
+// ArrayList에 요소 추가
+ stringList.add(&quot;goodbye&quot;);
+ System.out.println(stringList);// [hello, world, !, goodbye]
+ // ArrayList의 요소 수정
+ stringList.set(0, &quot;hi&quot;);
+ System.out.println(stringList);// [hi, world, !, goodbye]
+ // ArrayList의 요소 삭제
+ stringList.remove(0);
+ System.out.println(stringList); // [world, !, goodbye]</code></pre>
+<h3 id="arraylist와-vector의-차이점은알아만-두면-됩니다">ArrayList와 Vector의 차이점은?(알아만 두면 됩니다)</h3>
+<ul>
+<li><code>ArrayList</code>는 <code>List</code>의 주요 구현 클래스로, 내부적으로 <code>Object[]</code>를 사용해 저장하며 조회가 빈번한 작업에 적합하고 스레드에 안전하지 않습니다.</li>
+<li><code>Vector</code>는 <code>List</code>의 오래된 구현 클래스로, 내부적으로 <code>Object[]</code>를 사용해 저장하며 스레드에 안전합니다.</li>
+</ul>
+<h3 id="vector와-stack의-차이점은알아만-두면-됩니다">Vector와 Stack의 차이점은?(알아만 두면 됩니다)</h3>
+<ul>
+<li><code>Vector</code>와 <code>Stack</code>은 모두 스레드에 안전하며, 둘 다 <code>synchronized</code> 키워드로 동기화 처리를 합니다.</li>
+<li><code>Stack</code>은 <code>Vector</code>를 상속한 후입선출 스택이고, <code>Vector</code>는 리스트입니다.</li>
+</ul>
+<p>Java 동시성 프로그래밍이 발전하면서 <code>Vector</code>와 <code>Stack</code>은 더 이상 쓰이지 않게 되었습니다. 안전한 멀티스레드 연산을 지원하려면 동시성 컬렉션 클래스(예: <code>ConcurrentHashMap</code>, <code>CopyOnWriteArrayList</code> 등)를 사용하거나 스레드 안전한 방법을 직접 구현하는 것을 권장합니다.</p>
+<h3 id="arraylist에-null-값을-추가할-수-있나요">ArrayList에 null 값을 추가할 수 있나요?</h3>
+<p><code>ArrayList</code>에는 <code>null</code> 값을 포함해 어떤 타입의 객체든 저장할 수 있습니다. 다만 <code>ArrayList</code>에 <code>null</code> 값을 추가하는 것은 권장하지 않습니다. <code>null</code> 값은 의미가 없고, null 검사를 깜빡하면 널 포인터 예외가 발생하는 등 코드를 유지보수하기 어렵게 만듭니다.</p>
+<p>예제 코드:</p>
+<pre><code class="language-java">ArrayList&lt;String&gt; listOfStrings = new ArrayList&lt;&gt;();
+listOfStrings.add(null);
+listOfStrings.add(&quot;java&quot;);
+System.out.println(listOfStrings);</code></pre>
+<p>출력:</p>
+<pre><code>[null, java]</code></pre>
+<h3 id="arraylist의-요소-삽입과-삭제의-시간-복잡도는">⭐️ ArrayList의 요소 삽입과 삭제의 시간 복잡도는?</h3>
+<p>삽입의 경우:</p>
+<ul>
+<li>앞쪽 삽입: 모든 요소를 차례로 한 칸씩 뒤로 옮겨야 하므로 시간 복잡도는 O(n)입니다.</li>
+<li>뒤쪽 삽입: <code>ArrayList</code>의 용량이 한계에 도달하지 않았다면 리스트 끝에 요소를 삽입하는 시간 복잡도는 O(1)입니다. 배열 끝에 요소 하나만 추가하면 되기 때문입니다. 용량이 한계에 도달해 확장이 필요하면 원래 배열을 더 큰 새 배열로 복사하는 O(n) 연산을 한 번 수행한 뒤, 요소를 추가하는 O(1) 연산을 수행합니다.</li>
+<li>지정한 위치에 삽입: 대상 위치 이후의 모든 요소를 한 칸씩 뒤로 옮긴 다음 새 요소를 지정한 위치에 넣어야 합니다. 이 과정에서 평균 n/2개의 요소를 옮겨야 하므로 시간 복잡도는 O(n)입니다.</li>
+</ul>
+<p>삭제의 경우:</p>
+<ul>
+<li>앞쪽 삭제: 모든 요소를 차례로 한 칸씩 앞으로 옮겨야 하므로 시간 복잡도는 O(n)입니다.</li>
+<li>뒤쪽 삭제: 삭제하는 요소가 리스트 끝에 있으면 시간 복잡도는 O(1)입니다.</li>
+<li>지정한 위치 삭제: 삭제로 비게 된 자리를 채우기 위해 대상 요소 이후의 모든 요소를 한 칸씩 앞으로 옮겨야 하므로 평균 n/2개의 요소를 옮기게 되며 시간 복잡도는 O(n)입니다.</li>
+</ul>
+<p>간단한 예를 들어 보겠습니다.</p>
+<pre><code class="language-java">// ArrayList의 내부 배열 크기는 10이고, 현재 7개의 요소가 저장되어 있음
++---+---+---+---+---+---+---+---+---+---+
+| 1 | 2 | 3 | 4 | 5 | 6 | 7 |   |   |   |
++---+---+---+---+---+---+---+---+---+---+
+  0   1   2   3   4   5   6   7   8   9
+// 인덱스 1 위치에 요소 8을 삽입하면, 그 뒤의 모든 요소가 오른쪽으로 한 칸씩 이동해야 함
++---+---+---+---+---+---+---+---+---+---+
+| 1 | 8 | 2 | 3 | 4 | 5 | 6 | 7 |   |   |
++---+---+---+---+---+---+---+---+---+---+
+  0   1   2   3   4   5   6   7   8   9
+// 인덱스 1 위치의 요소를 삭제하면, 그 뒤의 모든 요소가 왼쪽으로 한 칸씩 이동해야 함
++---+---+---+---+---+---+---+---+---+---+
+| 1 | 2 | 3 | 4 | 5 | 6 | 7 |   |   |   |
++---+---+---+---+---+---+---+---+---+---+
+  0   1   2   3   4   5   6   7   8   9</code></pre>
+<h3 id="linkedlist의-요소-삽입과-삭제의-시간-복잡도는">⭐️ LinkedList의 요소 삽입과 삭제의 시간 복잡도는?</h3>
+<ul>
+<li>앞쪽 삽입/삭제: 헤드 노드의 포인터만 수정하면 삽입/삭제가 완료되므로 시간 복잡도는 O(1)입니다.</li>
+<li>뒤쪽 삽입/삭제: 테일 노드의 포인터만 수정하면 삽입/삭제가 완료되므로 시간 복잡도는 O(1)입니다.</li>
+<li>지정한 위치 삽입/삭제: 먼저 지정한 위치까지 이동한 다음 해당 노드의 포인터를 수정하여 삽입/삭제를 완료합니다. 다만 헤드와 테일 포인터가 모두 있으므로 더 가까운 쪽 포인터에서 출발할 수 있어 평균 n/4개의 요소를 순회하게 되며, 시간 복잡도는 O(n)입니다.</li>
+</ul>
+<p>간단한 예를 들면, 노드 9를 삭제하려면 먼저 연결 리스트를 순회하여 해당 노드를 찾습니다. 그런 다음 관련 노드의 포인터 방향을 변경합니다. 구체적인 소스 코드는 <a href="https://javaguide.cn/java/collection/linkedlist-source-code.html">LinkedList 소스 코드 분석</a>을 참고하세요.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/collection/linkedlist-unlink.jpg" alt="unlink 메서드 로직"></p>
+<h3 id="linkedlist는-왜-randomaccess-인터페이스를-구현할-수-없나요">LinkedList는 왜 RandomAccess 인터페이스를 구현할 수 없나요?</h3>
+<p><code>RandomAccess</code>는 이를 구현한 클래스가 랜덤 액세스(즉 인덱스로 요소에 빠르게 접근)를 지원함을 나타내는 마커 인터페이스입니다. <code>LinkedList</code>의 내부 데이터 구조는 연결 리스트로 메모리 주소가 연속적이지 않고 포인터로만 위치를 찾을 수 있어 빠른 랜덤 액세스를 지원하지 않으므로 <code>RandomAccess</code> 인터페이스를 구현할 수 없습니다.</p>
+<h3 id="arraylist와-linkedlist의-차이점은">⭐️ ArrayList와 LinkedList의 차이점은?</h3>
+<ul>
+<li><strong>스레드 안전성 보장 여부:</strong> <code>ArrayList</code>와 <code>LinkedList</code>는 모두 동기화되지 않습니다. 즉 스레드 안전성을 보장하지 않습니다.</li>
+<li><strong>내부 데이터 구조:</strong> <code>ArrayList</code>는 내부적으로 <strong><code>Object</code> 배열</strong> 을 사용하고, <code>LinkedList</code>는 내부적으로 <strong>이중 연결 리스트</strong> 데이터 구조를 사용합니다(JDK1.6 이전에는 원형 연결 리스트였고 JDK1.7에서 원형 구조가 제거되었습니다. 이중 연결 리스트와 이중 원형 연결 리스트의 차이에 주의하세요. 아래에서 설명합니다!).</li>
+<li><strong>삽입과 삭제가 요소 위치의 영향을 받는지 여부:</strong><ul>
+<li><code>ArrayList</code>는 배열로 저장하므로 삽입과 삭제의 시간 복잡도가 요소 위치의 영향을 받습니다. 예를 들어 <code>add(E e)</code> 메서드를 실행하면 <code>ArrayList</code>는 기본적으로 지정한 요소를 리스트 끝에 추가하며, 이 경우 시간 복잡도는 O(1)입니다. 하지만 지정한 위치 i에 요소를 삽입하거나 삭제하려면(<code>add(int index, E element)</code>) 시간 복잡도가 O(n)이 됩니다. 이런 연산을 수행할 때 컬렉션의 i번째 요소와 그 뒤의 (n-i)개 요소를 모두 한 칸씩 뒤로/앞으로 옮겨야 하기 때문입니다.</li>
+<li><code>LinkedList</code>는 연결 리스트로 저장하므로 앞과 뒤에 요소를 삽입하거나 삭제하는 것(<code>add(E e)</code>, <code>addFirst(E e)</code>, <code>addLast(E e)</code>, <code>removeFirst()</code>, <code>removeLast()</code>)은 요소 위치의 영향을 받지 않아 시간 복잡도가 O(1)입니다. 지정한 위치 <code>i</code>에 요소를 삽입하거나 삭제하려면(<code>add(int index, E element)</code>, <code>remove(Object o)</code>, <code>remove(int index)</code>) 먼저 지정한 위치로 이동한 뒤 삽입 및 삭제를 해야 하므로 시간 복잡도가 O(n)입니다.</li>
+</ul>
+</li>
+<li><strong>빠른 랜덤 액세스 지원 여부:</strong> <code>LinkedList</code>는 효율적인 랜덤 요소 접근을 지원하지 않지만 <code>ArrayList</code>(<code>RandomAccess</code> 인터페이스 구현)는 지원합니다. 빠른 랜덤 액세스란 요소의 순번으로 요소 객체를 빠르게 가져오는 것입니다(<code>get(int index)</code> 메서드에 해당).</li>
+<li><strong>메모리 공간 사용:</strong> <code>ArrayList</code>의 공간 낭비는 주로 리스트 끝에 일정한 용량 공간을 미리 확보해 두는 데서 나타나고, LinkedList의 공간 비용은 각 요소가 ArrayList보다 더 많은 공간을 소비한다는 데서 나타납니다(직접 후속 노드와 직접 선행 노드, 그리고 데이터를 저장해야 하기 때문입니다).</li>
+</ul>
+<p>프로젝트에서 <code>LinkedList</code>를 쓰는 일은 보통 없습니다. <code>LinkedList</code>가 필요한 상황은 거의 모두 <code>ArrayList</code>로 대체할 수 있고, 성능도 대체로 더 좋습니다! <code>LinkedList</code>의 저자인 조슈아 블로크(Josh Bloch) 본인도 <code>LinkedList</code>를 한 번도 쓰지 않는다고 말했을 정도입니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/redisimage-20220412110853807.png" alt=""></p>
+<p>또한 <code>LinkedList</code>가 연결 리스트이니 요소 추가/삭제 상황에 가장 적합하다고 무의식적으로 생각해서는 안 됩니다. 위에서도 말했듯이 <code>LinkedList</code>는 앞과 뒤에 요소를 삽입하거나 삭제할 때만 시간 복잡도가 O(1)에 가깝고, 그 외의 경우 요소를 추가/삭제하는 평균 시간 복잡도는 모두 O(n)입니다.</p>
+<h4 id="보충-내용-이중-연결-리스트와-이중-원형-연결-리스트">보충 내용: 이중 연결 리스트와 이중 원형 연결 리스트</h4>
+<p><strong>이중 연결 리스트:</strong> 두 개의 포인터를 가지며, prev는 이전 노드를, next는 다음 노드를 가리킵니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/data-structure/bidirectional-linkedlist.png" alt="이중 연결 리스트"></p>
+<p><strong>이중 원형 연결 리스트:</strong> 마지막 노드의 next가 head를 가리키고 head의 prev가 마지막 노드를 가리켜 고리를 이룹니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/data-structure/bidirectional-circular-linkedlist.png" alt="이중 원형 연결 리스트"></p>
+<h4 id="보충-내용-randomaccess-인터페이스">보충 내용: RandomAccess 인터페이스</h4>
+<pre><code class="language-java">public interface RandomAccess {
+}</code></pre>
+<p>소스 코드를 보면 <code>RandomAccess</code> 인터페이스에는 실제로 아무것도 정의되어 있지 않습니다. 그래서 제 생각에 <code>RandomAccess</code> 인터페이스는 표식에 불과합니다. 무엇을 표시할까요? 이 인터페이스를 구현한 클래스가 랜덤 액세스 기능을 가지고 있음을 표시합니다.</p>
+<p><code>binarySearch()</code> 메서드에서는 전달된 list가 <code>RandomAccess</code>의 인스턴스인지 판단하여, 맞으면 <code>indexedBinarySearch()</code> 메서드를 호출하고, 아니면 <code>iteratorBinarySearch()</code> 메서드를 호출합니다.</p>
+<pre><code class="language-java">    public static &lt;T&gt;
+    int binarySearch(List&lt;? extends Comparable&lt;? super T&gt;&gt; list, T key) {
+        if (list instanceof RandomAccess || list.size()&lt;BINARYSEARCH_THRESHOLD)
+            return Collections.indexedBinarySearch(list, key);
+        else
+            return Collections.iteratorBinarySearch(list, key);
+    }</code></pre>
+<p><code>ArrayList</code>는 <code>RandomAccess</code> 인터페이스를 구현했고 <code>LinkedList</code>는 구현하지 않았습니다. 왜일까요? 저는 역시 내부 데이터 구조와 관련이 있다고 생각합니다! <code>ArrayList</code>의 내부는 배열이고 <code>LinkedList</code>의 내부는 연결 리스트입니다. 배열은 본래 랜덤 액세스를 지원하며 시간 복잡도가 O(1)이므로 빠른 랜덤 액세스라고 부릅니다. 연결 리스트는 특정 위치까지 순회해야 그 위치의 요소에 접근할 수 있고 시간 복잡도가 O(n)이므로 빠른 랜덤 액세스를 지원하지 않습니다. <code>ArrayList</code>가 <code>RandomAccess</code> 인터페이스를 구현했다는 것은 빠른 랜덤 액세스 기능이 있음을 나타냅니다. <code>RandomAccess</code> 인터페이스는 표식일 뿐이며, <code>ArrayList</code>가 <code>RandomAccess</code> 인터페이스를 구현해야만 빠른 랜덤 액세스 기능을 갖는다는 뜻은 아닙니다!</p>
+<h3 id="arraylist의-확장-메커니즘을-설명해-주세요">⭐️ ArrayList의 확장 메커니즘을 설명해 주세요</h3>
+<p>필자의 이 글을 참고하세요: <a href="https://javaguide.cn/java/collection/arraylist-source-code.html#arraylist-%E6%89%A9%E5%AE%B9%E6%9C%BA%E5%88%B6%E5%88%86%E6%9E%90">ArrayList 확장 메커니즘 분석</a>.</p>
+<h3 id="컬렉션의-fail-fast와-fail-safe는-무엇인가요">⭐️ 컬렉션의 fail-fast와 fail-safe는 무엇인가요?</h3>
+<p><code>fail-fast</code>(빠른 실패)와 <code>fail-safe</code>(안전한 실패)는 Java 컬렉션 프레임워크가 동시 수정 문제를 처리할 때 취하는 서로 전혀 다른 두 가지 설계 철학이자 오류 허용 전략입니다.</p>
+<p><code>fail-fast</code>에 대해서는 <code>medium</code>의 <code>fail-fast</code>와 <code>fail-safe</code>를 다룬 글의 설명을 인용합니다.</p>
+<blockquote>
+<p>Fail-fast systems are designed to immediately stop functioning upon encountering an unexpected condition. This immediate failure helps to catch errors early, making debugging more straightforward.</p>
+</blockquote>
+<p>빠른 실패의 개념은 발생할 수 있는 예외에 대해 미리 장애를 알리고 실행을 멈추는 것입니다. 오류를 최대한 일찍 발견하고 중단함으로써 장애가 시스템 전반으로 연쇄 확산될 위험을 낮춥니다.</p>
+<p><code>java.util</code> 패키지의 대부분 컬렉션(<code>ArrayList</code>, <code>HashMap</code> 등)은 스레드 안전을 지원하지 않습니다. 동시 작업으로 인한 스레드 안전 위험을 미리 발견하기 위해, <code>modCount</code>를 유지하여 수정 횟수를 기록하고 반복 중에 예상 수정 횟수 <code>expectedModCount</code>와 <code>modCount</code>가 일치하는지 비교함으로써 동시 작업이 있었는지 판단하는 방식이 제안되었습니다. 이렇게 빠른 실패를 구현하여, 예외 상황에서 불필요하고 복잡한 코드가 실행되는 것을 피할 수 있습니다.</p>
+<p><strong>ArrayList (fail-fast) 예시:</strong></p>
+<pre><code class="language-java">     // 스레드에 안전하지 않은 ArrayList 사용. fail-fast 컬렉션임
+      List&lt;Integer&gt; list = new ArrayList&lt;&gt;();
+      CountDownLatch latch = new CountDownLatch(2);
+
+      for (int i = 0; i &lt; 5; i++) {
+          list.add(i);
+      }
+      System.out.println(&quot;Initial list: &quot; + list);
+
+      Thread t1 = new Thread(() -&gt; {
+          try {
+              for (Integer i : list) {
+                  System.out.println(&quot;Iterator Thread (t1) sees: &quot; + i);
+                  Thread.sleep(100);
+              }
+          } catch (ConcurrentModificationException e) {
+              System.err.println(&quot;!!! Iterator Thread (t1) caught ConcurrentModificationException as expected.&quot;);
+          } catch (InterruptedException e) {
+              e.printStackTrace();
+          } finally {
+              latch.countDown();
+          }
+      });
+
+      Thread t2 = new Thread(() -&gt; {
+          try {
+              Thread.sleep(50);
+              System.out.println(&quot;-&gt; Modifier Thread (t2) is removing element 1...&quot;);
+              list.remove(Integer.valueOf(1));
+              System.out.println(&quot;-&gt; Modifier Thread (t2) finished removal.&quot;);
+          } catch (InterruptedException e) {
+              e.printStackTrace();
+          } finally {
+              latch.countDown();
+          }
+      });
+
+      t1.start();
+      t2.start();
+      latch.await();
+
+      System.out.println(&quot;Final list state: &quot; + list);</code></pre>
+<p>출력:</p>
+<pre><code>Initial list: [0, 1, 2, 3, 4]
+Iterator Thread (t1) sees: 0
+-&gt; Modifier Thread (t2) is removing element 1...
+-&gt; Modifier Thread (t2) finished removal.
+!!! Iterator Thread (t1) caught ConcurrentModificationException as expected.
+Final list state: [0, 2, 3, 4]</code></pre>
+<p>스레드 t2가 리스트를 수정한 후, 스레드 t1의 다음 반복 연산에서 즉시 <code>ConcurrentModificationException</code>이 발생했습니다. ArrayList의 이터레이터는 <code>next()</code>를 호출할 때마다 <code>modCount</code>가 변경되었는지 확인하기 때문입니다. 이터레이터가 모르는 사이에 컬렉션이 수정된 것을 발견하면 즉시 “빠르게 실패”하여, 일관성 없는 데이터에서 계속 작업하다가 예측할 수 없는 결과가 생기는 것을 막습니다.</p>
+<p>이에 대응하여 <code>for</code> 루프 내부의 이터레이터가 다음 요소를 가져올 때의 <code>next</code> 메서드도 소개합니다. 내부의 <code>checkForComodification</code>에 수정 횟수를 비교하는 로직이 있음을 확인할 수 있습니다.</p>
+<pre><code class="language-java"> public E next() {
+ 			//동시 수정이 있었는지 검사
+            checkForComodification();
+            //......
+            //다음 요소 반환
+            return (E) elementData[lastRet = i];
+        }
+
+final void checkForComodification() {
+		//현재 루프 순회 횟수와 예상 수정 횟수가 일치하지 않으면 ConcurrentModificationException을 던짐
+            if (modCount != expectedModCount)
+                throw new ConcurrentModificationException();
+        }
+
+</code></pre>
+<p>반면 <code>fail-safe</code>, 즉 안전한 실패는 예상치 못한 상황에서도 복구하여 계속 동작하는 것을 목표로 하며, 불확실하거나 불안정한 환경에 특히 적합합니다.</p>
+<blockquote>
+<p>Fail-safe systems take a different approach, aiming to recover and continue even in the face of unexpected conditions. This makes them particularly suited for uncertain or volatile environments.</p>
+</blockquote>
+<p>이 개념은 동시성 컨테이너에 자주 쓰이며, 가장 대표적인 구현이 <code>CopyOnWriteArrayList</code>입니다. 쓰기 시 복사(Copy-On-Write) 방식으로, 수정 연산을 할 때 스냅샷을 복사해 만들고 이 스냅샷을 기반으로 추가나 삭제 연산을 마친 뒤 <code>CopyOnWriteArrayList</code> 내부 배열 참조를 새 배열 공간으로 향하게 합니다. 이렇게 하면 반복 중 동시 수정에 방해받아 생기는 동시성 안전 문제를 피할 수 있습니다. 물론 이 방식에도 단점이 있는데, 순회 연산을 할 때 실시간 결과를 얻을 수 없다는 것입니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/collection/fail-fast-and-fail-safe-copyonwritearraylist.png" alt=""></p>
+<p>이에 대응하여 <code>CopyOnWriteArrayList</code>가 <code>fail-safe</code>를 구현하는 핵심 코드도 소개합니다. <code>getArray</code>로 배열 참조를 가져온 뒤 <code>Arrays.copyOf</code>로 배열의 스냅샷을 만들고, 이 스냅샷을 기반으로 추가 연산을 완료한 다음 내부 <code>array</code> 변수가 가리키는 참조 주소를 바꿈으로써 쓰기 시 복사를 완성하는 것을 볼 수 있습니다.</p>
+<pre><code class="language-java">public boolean add(E e) {
+        final ReentrantLock lock = this.lock;
+        lock.lock();
+        try {
+        	//기존 배열 가져오기
+            Object[] elements = getArray();
+            int len = elements.length;
+            //기존 배열을 바탕으로 메모리 스냅샷 복사
+            Object[] newElements = Arrays.copyOf(elements, len + 1);
+            //추가 연산 수행
+            newElements[len] = e;
+            //array가 새 배열을 가리키도록 설정
+            setArray(newElements);
+            return true;
+        } finally {
+            lock.unlock();
+        }
+    }</code></pre>
+<h2 id="set-1">Set</h2>
+<h3 id="comparable과-comparator의-차이점">Comparable과 Comparator의 차이점</h3>
+<p><code>Comparable</code> 인터페이스와 <code>Comparator</code> 인터페이스는 모두 Java에서 정렬에 사용되는 인터페이스로, 구현 클래스 객체 간의 크기 비교와 정렬 등에서 중요한 역할을 합니다.</p>
+<ul>
+<li><code>Comparable</code> 인터페이스는 실제로 <code>java.lang</code> 패키지에 속하며, 정렬에 사용하는 <code>compareTo(Object obj)</code> 메서드를 가지고 있습니다.</li>
+<li><code>Comparator</code> 인터페이스는 실제로 <code>java.util</code> 패키지에 속하며, 정렬에 사용하는 <code>compare(Object obj1, Object obj2)</code> 메서드를 가지고 있습니다.</li>
+</ul>
+<p>컬렉션에 사용자 정의 정렬을 적용해야 할 때는 보통 <code>compareTo()</code> 메서드나 <code>compare()</code> 메서드를 재정의합니다. 하나의 컬렉션에 두 가지 정렬 방식을 구현해야 할 때, 예를 들어 <code>song</code> 객체의 곡명과 가수명에 각각 다른 정렬 방법을 적용하려면 <code>compareTo()</code> 메서드를 재정의하고 직접 만든 <code>Comparator</code>를 사용하거나, 두 개의 <code>Comparator</code>로 곡명 정렬과 가수명 정렬을 구현할 수 있습니다. 두 번째 방법은 인자가 두 개인 <code>Collections.sort()</code>만 사용할 수 있다는 뜻입니다.</p>
+<h4 id="comparator-사용자-정의-정렬">Comparator 사용자 정의 정렬</h4>
+<pre><code class="language-java">ArrayList&lt;Integer&gt; arrayList = new ArrayList&lt;Integer&gt;();
+arrayList.add(-1);
+arrayList.add(3);
+arrayList.add(3);
+arrayList.add(-5);
+arrayList.add(7);
+arrayList.add(4);
+arrayList.add(-9);
+arrayList.add(-7);
+System.out.println(&quot;원본 배열:&quot;);
+System.out.println(arrayList);
+// void reverse(List list)：뒤집기
+Collections.reverse(arrayList);
+System.out.println(&quot;Collections.reverse(arrayList):&quot;);
+System.out.println(arrayList);
+
+// void sort(List list), 자연 순서의 오름차순으로 정렬
+Collections.sort(arrayList);
+System.out.println(&quot;Collections.sort(arrayList):&quot;);
+System.out.println(arrayList);
+// 사용자 정의 정렬 사용법
+Collections.sort(arrayList, new Comparator&lt;Integer&gt;() {
+    @Override
+    public int compare(Integer o1, Integer o2) {
+        return o2.compareTo(o1);
+    }
+});
+System.out.println(&quot;사용자 정의 정렬 후：&quot;);
+System.out.println(arrayList);</code></pre>
+<p>Output:</p>
+<pre><code>원본 배열:
+[-1, 3, 3, -5, 7, 4, -9, -7]
+Collections.reverse(arrayList):
+[-7, -9, 4, 7, -5, 3, 3, -1]
+Collections.sort(arrayList):
+[-9, -7, -5, -1, 3, 3, 4, 7]
+사용자 정의 정렬 후：
+[7, 4, 3, 3, -1, -5, -7, -9]</code></pre>
+<h4 id="compareto-메서드를-재정의하여-나이순으로-정렬">compareTo 메서드를 재정의하여 나이순으로 정렬</h4>
+<pre><code class="language-java">// person 객체는 Comparable 인터페이스를 구현하지 않았으므로 반드시 구현해야 오류가 나지 않고 treemap의 데이터가 순서대로 정렬됩니다
+// 앞의 예제의 String 클래스는 이미 Comparable 인터페이스를 기본 구현하고 있습니다. 자세한 내용은 String 클래스의 API 문서를 참고하세요. 그 밖에
+// Integer 클래스 등도 이미 Comparable 인터페이스를 구현했으므로 따로 구현할 필요가 없습니다
+public  class Person implements Comparable&lt;Person&gt; {
+    private String name;
+    private int age;
+
+    public Person(String name, int age) {
+        super();
+        this.name = name;
+        this.age = age;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public int getAge() {
+        return age;
+    }
+
+    public void setAge(int age) {
+        this.age = age;
+    }
+
+    /**
+     * T compareTo 메서드를 재정의하여 나이순으로 정렬
+     */
+    @Override
+    public int compareTo(Person o) {
+        if (this.age &gt; o.getAge()) {
+            return 1;
+        }
+        if (this.age &lt; o.getAge()) {
+            return -1;
+        }
+        return 0;
+    }
+}
+
+</code></pre>
+<pre><code class="language-java">    public static void main(String[] args) {
+        TreeMap&lt;Person, String&gt; pdata = new TreeMap&lt;Person, String&gt;();
+        pdata.put(new Person(&quot;장삼&quot;, 30), &quot;zhangsan&quot;);
+        pdata.put(new Person(&quot;이사&quot;, 20), &quot;lisi&quot;);
+        pdata.put(new Person(&quot;왕오&quot;, 10), &quot;wangwu&quot;);
+        pdata.put(new Person(&quot;소홍&quot;, 5), &quot;xiaohong&quot;);
+        // 모든 key를 순회하며 각 key의 나이와 이름 출력
+        Set&lt;Person&gt; keys = pdata.keySet();
+        for (Person key : keys) {
+            System.out.println(key.getAge() + &quot;-&quot; + key.getName());
+
+        }
+    }</code></pre>
+<p>Output：</p>
+<pre><code>5-소홍
+10-왕오
+20-이사
+30-장삼</code></pre>
+<h3 id="무순서성과-중복-불가성의-의미는-무엇인가요">무순서성과 중복 불가성의 의미는 무엇인가요</h3>
+<ul>
+<li>무순서성은 무작위성과 같지 않습니다. 무순서성이란 저장된 데이터가 내부 배열에 배열 인덱스 순서대로 추가되는 것이 아니라 데이터의 해시값에 의해 위치가 결정된다는 뜻입니다.</li>
+<li>중복 불가성이란 추가하는 요소를 <code>equals()</code>로 판단했을 때 false를 반환한다는 뜻이며, 이를 위해서는 <code>equals()</code> 메서드와 <code>hashCode()</code> 메서드를 함께 재정의해야 합니다.</li>
+</ul>
+<h3 id="hashset-linkedhashset-treeset-세-가지의-공통점과-차이점-비교">HashSet, LinkedHashSet, TreeSet 세 가지의 공통점과 차이점 비교</h3>
+<ul>
+<li><code>HashSet</code>, <code>LinkedHashSet</code>, <code>TreeSet</code>은 모두 <code>Set</code> 인터페이스의 구현 클래스이고, 모두 요소의 유일성을 보장하며, 모두 스레드에 안전하지 않습니다.</li>
+<li><code>HashSet</code>, <code>LinkedHashSet</code>, <code>TreeSet</code>의 주요 차이점은 내부 데이터 구조가 다르다는 것입니다. <code>HashSet</code>의 내부 데이터 구조는 해시 테이블(<code>HashMap</code> 기반 구현)입니다. <code>LinkedHashSet</code>의 내부 데이터 구조는 연결 리스트와 해시 테이블이며, 요소의 삽입 순서와 꺼내는 순서가 FIFO를 만족합니다. <code>TreeSet</code>의 내부 데이터 구조는 레드-블랙 트리이며, 요소가 정렬되어 있고 정렬 방식에는 자연 정렬과 사용자 정의 정렬이 있습니다.</li>
+<li>내부 데이터 구조가 다르므로 세 클래스의 활용 시나리오도 다릅니다. <code>HashSet</code>은 요소의 삽입 및 꺼내는 순서를 보장할 필요가 없는 경우에, <code>LinkedHashSet</code>은 요소의 삽입 및 꺼내는 순서가 FIFO를 만족해야 하는 경우에, <code>TreeSet</code>은 요소에 대한 사용자 정의 정렬 규칙을 지원해야 하는 경우에 사용합니다.</li>
+</ul>
+<h2 id="queue-1">Queue</h2>
+<h3 id="queue와-deque의-차이점">Queue와 Deque의 차이점</h3>
+<p><code>Queue</code>는 단방향 큐로, 한쪽 끝에서만 요소를 삽입하고 다른 쪽 끝에서 삭제할 수 있으며, 구현은 보통 <strong>선입선출(FIFO)</strong> 규칙을 따릅니다.</p>
+<p><code>Queue</code>는 <code>Collection</code>의 인터페이스를 확장한 것으로, <strong>용량 문제로 연산이 실패했을 때의 처리 방식</strong> 에 따라 두 종류의 메서드로 나뉩니다. 하나는 연산이 실패하면 예외를 던지고, 다른 하나는 특수한 값을 반환합니다.</p>
+<table>
+<thead>
+<tr>
+<th><code>Queue</code> 인터페이스</th>
+<th>예외 던짐</th>
+<th>특수 값 반환</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>큐 끝에 삽입</td>
+<td>add(E e)</td>
+<td>offer(E e)</td>
+</tr>
+<tr>
+<td>큐 앞에서 삭제</td>
+<td>remove()</td>
+<td>poll()</td>
+</tr>
+<tr>
+<td>큐 앞 요소 조회</td>
+<td>element()</td>
+<td>peek()</td>
+</tr>
+</tbody></table>
+<p><code>Deque</code>는 양방향 큐로, 큐의 양쪽 끝에서 요소를 삽입하거나 삭제할 수 있습니다.</p>
+<p><code>Deque</code>는 <code>Queue</code>의 인터페이스를 확장하여 큐의 앞과 뒤에서 삽입 및 삭제하는 메서드를 추가했으며, 마찬가지로 실패 시 처리 방식에 따라 두 종류로 나뉩니다.</p>
+<table>
+<thead>
+<tr>
+<th><code>Deque</code> 인터페이스</th>
+<th>예외 던짐</th>
+<th>특수 값 반환</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>큐 앞에 삽입</td>
+<td>addFirst(E e)</td>
+<td>offerFirst(E e)</td>
+</tr>
+<tr>
+<td>큐 끝에 삽입</td>
+<td>addLast(E e)</td>
+<td>offerLast(E e)</td>
+</tr>
+<tr>
+<td>큐 앞에서 삭제</td>
+<td>removeFirst()</td>
+<td>pollFirst()</td>
+</tr>
+<tr>
+<td>큐 끝에서 삭제</td>
+<td>removeLast()</td>
+<td>pollLast()</td>
+</tr>
+<tr>
+<td>큐 앞 요소 조회</td>
+<td>getFirst()</td>
+<td>peekFirst()</td>
+</tr>
+<tr>
+<td>큐 끝 요소 조회</td>
+<td>getLast()</td>
+<td>peekLast()</td>
+</tr>
+</tbody></table>
+<p>사실 <code>Deque</code>는 <code>push()</code>와 <code>pop()</code> 같은 다른 메서드도 제공하며, 이를 이용해 스택을 흉내 낼 수 있습니다.</p>
+<h3 id="arraydeque와-linkedlist의-차이점">ArrayDeque와 LinkedList의 차이점</h3>
+<p><code>ArrayDeque</code>와 <code>LinkedList</code>는 모두 <code>Deque</code> 인터페이스를 구현했으며 둘 다 큐의 기능을 갖고 있습니다. 그렇다면 둘은 무엇이 다를까요?</p>
+<ul>
+<li><p><code>ArrayDeque</code>는 가변 길이 배열과 두 개의 포인터로 구현되고, <code>LinkedList</code>는 연결 리스트로 구현됩니다.</p>
+</li>
+<li><p><code>ArrayDeque</code>는 <code>NULL</code> 데이터 저장을 지원하지 않지만 <code>LinkedList</code>는 지원합니다.</p>
+</li>
+<li><p><code>ArrayDeque</code>는 JDK1.6에서 도입되었고, <code>LinkedList</code>는 JDK1.2 때부터 이미 존재했습니다.</p>
+</li>
+<li><p><code>ArrayDeque</code>는 삽입할 때 확장 과정이 있을 수 있지만, 분할 상환(amortized)하면 삽입 연산은 여전히 O(1)입니다. <code>LinkedList</code>는 확장이 필요 없지만 데이터를 삽입할 때마다 새 힙 공간을 할당해야 하므로 분할 상환 성능이 상대적으로 더 느립니다.</p>
+</li>
+</ul>
+<p>성능 면에서 큐를 구현할 때는 <code>ArrayDeque</code>를 선택하는 것이 <code>LinkedList</code>보다 낫습니다. 또한 <code>ArrayDeque</code>는 스택을 구현하는 데에도 사용할 수 있습니다.</p>
+<h3 id="priorityqueue에-대해-설명해-주세요">PriorityQueue에 대해 설명해 주세요</h3>
+<p><code>PriorityQueue</code>는 JDK1.5에서 도입되었으며, <code>Queue</code>와의 차이점은 요소가 큐에서 나오는 순서가 우선순위와 관련되어 있다는 것입니다. 즉 항상 우선순위가 가장 높은 요소가 먼저 나옵니다.</p>
+<p>관련된 핵심 사항은 다음과 같습니다.</p>
+<ul>
+<li><code>PriorityQueue</code>는 이진 힙 데이터 구조로 구현되었으며, 내부적으로 가변 길이 배열로 데이터를 저장합니다.</li>
+<li><code>PriorityQueue</code>는 힙 요소의 상향 이동(sift-up)과 하향 이동(sift-down)을 통해 O(logn)의 시간 복잡도로 요소를 삽입하고 힙의 루트 요소를 삭제합니다.</li>
+<li><code>PriorityQueue</code>는 스레드에 안전하지 않으며 <code>NULL</code> 저장을 지원하지 않습니다. <code>Comparator</code>가 제공되지 않으면 요소가 <code>Comparable</code>을 구현해야 하고, <code>Comparator</code>가 제공되면 요소들이 해당 비교기로 서로 비교될 수 있어야 합니다.</li>
+<li><code>PriorityQueue</code>는 기본적으로 최소 힙이지만, 생성자 인자로 <code>Comparator</code>를 받아 요소 우선순위의 선후를 사용자 정의할 수 있습니다.</li>
+</ul>
+<p><code>PriorityQueue</code>는 면접에서 알고리즘을 직접 구현하는 문제에 자주 등장하며, 대표적인 예제로 힙 정렬, K번째로 큰 수 구하기, 가중치 그래프 순회 등이 있으므로 능숙하게 사용할 줄 알아야 합니다.</p>
+<p>힙과 Top K 알고리즘 템플릿을 먼저 보완하고 싶다면 <a href="cs-basics--data-structure--heap.html">힙 상세 설명</a>과 <a href="cs-basics--algorithms--top-k.html">Top K 문제 면접 질문 정리</a>를 참고하세요.</p>
+<h3 id="blockingqueue란-무엇인가요">BlockingQueue란 무엇인가요?</h3>
+<p><code>BlockingQueue</code>(블로킹 큐)는 <code>Queue</code>를 상속한 인터페이스입니다. 삽입과 제거 연산에 대해 예외 던지기, 특수 값 반환, 계속 블로킹, 시간 제한 대기의 네 가지 처리 방식을 각각 제공합니다. 그중 <code>take()</code>는 큐가 비어 있을 때 블로킹할 수 있고, <code>put()</code>은 용량이 제한된 큐가 가득 찼을 때 블로킹할 수 있습니다.</p>
+<pre><code class="language-java">public interface BlockingQueue&lt;E&gt; extends Queue&lt;E&gt; {
+  // ...
+}</code></pre>
+<p><code>BlockingQueue</code>는 생산자-소비자 모델에 자주 사용됩니다. 생산자 스레드는 큐에 데이터를 추가하고, 소비자 스레드는 큐에서 데이터를 꺼내 처리합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/collection/blocking-queue.png" alt="BlockingQueue"></p>
+<h3 id="blockingqueue의-구현-클래스에는-무엇이-있나요">BlockingQueue의 구현 클래스에는 무엇이 있나요?</h3>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/collection/blocking-queue-hierarchy.png" alt="BlockingQueue의 구현 클래스"></p>
+<p>Java에서 자주 쓰는 블로킹 큐 구현 클래스는 다음과 같습니다.</p>
+<ol>
+<li><code>ArrayBlockingQueue</code>: 배열로 구현한 유계(bounded) 블로킹 큐입니다. 생성할 때 용량을 지정해야 하며, 공정/비공정 두 가지 락 접근 방식을 지원합니다.</li>
+<li><code>LinkedBlockingQueue</code>: 단방향 연결 리스트로 구현한 선택적 유계 블로킹 큐입니다. 생성할 때 용량을 지정할 수 있으며 지정하지 않으면 기본값은 <code>Integer.MAX_VALUE</code>입니다. <code>ArrayBlockingQueue</code>와 달리 비공정 락 접근 방식만 지원합니다.</li>
+<li><code>PriorityBlockingQueue</code>: 우선순위 정렬을 지원하는 무계(unbounded) 블로킹 큐입니다. 요소는 <code>Comparable</code> 인터페이스를 구현하거나 생성자에 <code>Comparator</code> 객체를 전달해야 하며, null 요소는 삽입할 수 없습니다.</li>
+<li><code>SynchronousQueue</code>: 동기 큐로, 요소를 저장하지 않는 블로킹 큐입니다. 각 삽입 연산은 대응하는 삭제 연산을 기다려야 하고, 반대로 삭제 연산도 삽입 연산을 기다려야 합니다. 따라서 <code>SynchronousQueue</code>는 보통 스레드 간에 데이터를 직접 전달하는 데 사용됩니다.</li>
+<li><code>DelayQueue</code>: 지연 큐로, 큐 안의 요소는 지정된 지연 시간이 지나야만 큐에서 나올 수 있습니다.</li>
+<li>……</li>
+</ol>
+<p>일상적인 개발에서 이 큐들은 사실 많이 쓰이지 않으므로 알아만 두면 됩니다.</p>
+<h3 id="arrayblockingqueue와-linkedblockingqueue는-어떻게-다른가요">⭐️ ArrayBlockingQueue와 LinkedBlockingQueue는 어떻게 다른가요?</h3>
+<p><code>ArrayBlockingQueue</code>와 <code>LinkedBlockingQueue</code>는 Java 동시성 패키지에서 자주 쓰이는 두 가지 블로킹 큐 구현이며, 둘 다 스레드에 안전합니다. 하지만 다음과 같은 차이점이 있습니다.</p>
+<ul>
+<li>내부 구현: <code>ArrayBlockingQueue</code>는 배열 기반이고 <code>LinkedBlockingQueue</code>는 연결 리스트 기반입니다.</li>
+<li>유계 여부: <code>ArrayBlockingQueue</code>는 유계 큐이며 생성할 때 용량을 지정해야 합니다. <code>LinkedBlockingQueue</code>는 생성할 때 용량을 지정하지 않을 수 있으며 기본값은 <code>Integer.MAX_VALUE</code>, 즉 무계입니다. 하지만 큐 크기를 지정하여 유계로 만들 수도 있습니다.</li>
+<li>락 분리 여부: <code>ArrayBlockingQueue</code>의 락은 분리되어 있지 않아 생산과 소비가 같은 락을 사용합니다. <code>LinkedBlockingQueue</code>의 락은 분리되어 있어 생산에는 <code>putLock</code>, 소비에는 <code>takeLock</code>을 사용하므로 생산자와 소비자 스레드 사이의 락 경합을 방지할 수 있습니다.</li>
+<li>메모리 사용: <code>ArrayBlockingQueue</code>는 배열 메모리를 미리 할당해야 하지만 <code>LinkedBlockingQueue</code>는 연결 리스트 노드 메모리를 동적으로 할당합니다. 즉 <code>ArrayBlockingQueue</code>는 생성 시점에 일정한 메모리 공간을 차지하며, 신청한 메모리가 실제 사용량보다 큰 경우가 많습니다. 반면 <code>LinkedBlockingQueue</code>는 요소가 늘어남에 따라 점차 메모리 공간을 차지합니다.</li>
+</ul>
+<h2 id="데이터-구조-추가-읽을거리">데이터 구조 추가 읽을거리</h2>
+<p>Java 컬렉션 면접에서는 내부 데이터 구조까지 파고드는 질문이 자주 나옵니다. 아래 글들을 함께 복습하길 권합니다.</p>
+<ul>
+<li><a href="cs-basics--data-structure--linear-data-structure.html">선형 데이터 구조 상세 설명</a>: 배열, 연결 리스트, 스택, 큐와 <code>ArrayList</code>, <code>LinkedList</code>, <code>ArrayDeque</code>의 관계를 이해합니다.</li>
+<li><a href="cs-basics--data-structure--hash-table.html">해시 테이블 면접 질문 정리</a>: 해시 충돌, 확장, <code>HashMap</code>의 근본 아이디어를 이해합니다.</li>
+<li><a href="cs-basics--data-structure--red-black-tree.html">레드-블랙 트리 상세 설명</a>: <code>TreeMap</code>, <code>TreeSet</code> 및 <code>HashMap</code>이 연결 리스트를 트리화할 때 사용하는 레드-블랙 트리를 이해합니다.</li>
+<li><a href="cs-basics--data-structure--heap.html">힙 상세 설명</a>: <code>PriorityQueue</code>의 내부 구조와 Top K 문제 유형을 이해합니다.</li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/collection/java-collection-questions-01.md">java/collection/java-collection-questions-01.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

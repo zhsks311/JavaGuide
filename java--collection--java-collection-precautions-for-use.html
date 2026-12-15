@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Java 컬렉션 사용 시 주의사항 정리 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="Java 컬렉션 사용 시 주의사항 정리: 알리바바 개발 매뉴얼을 바탕으로 컬렉션 빈 값 검사, Arrays.asList의 함정, subList 문제, 동시성 컨테이너 선택 등 모범 사례를 정리하여 흔한 실수를 방지합니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="java--collection--java-collection-precautions-for-use.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">Java 컬렉션 사용 시 주의사항 정리</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/collection/java-collection-precautions-for-use.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/collection/java-collection-precautions-for-use.md</a></p>
+</blockquote>
+<p>이 글에서는 《알리바바 Java 개발 매뉴얼》을 바탕으로 컬렉션을 사용할 때 흔히 주의해야 할 사항과 그 구체적인 원리를 정리했습니다.</p>
+<p>코드를 작성할 때 이런 초보적인 문제가 생기지 않도록 여러 번 읽어 보시길 강력히 권합니다.</p>
+<h2 id="컬렉션-빈-값-검사">컬렉션 빈 값 검사</h2>
+<p>《알리바바 Java 개발 매뉴얼》의 설명은 다음과 같습니다.</p>
+<blockquote>
+<p><strong>모든 컬렉션 내부의 요소가 비어 있는지 판단할 때는 <code>size()==0</code> 방식이 아니라 <code>isEmpty()</code> 메서드를 사용합니다.</strong></p>
+</blockquote>
+<p><code>isEmpty()</code> 메서드가 가독성이 더 좋고, 시간 복잡도가 <code>O(1)</code>이기 때문입니다.</p>
+<p>우리가 사용하는 대부분 컬렉션의 <code>size()</code> 메서드도 시간 복잡도가 <code>O(1)</code>입니다. 하지만 <code>O(1)</code>이 아닌 경우도 많은데, 예를 들어 <code>java.util.concurrent</code> 패키지의 <code>ConcurrentLinkedQueue</code>가 그렇습니다. <code>ConcurrentLinkedQueue</code>의 <code>isEmpty()</code> 메서드는 <code>first()</code> 메서드로 판단하며, <code>first()</code> 메서드는 큐에서 값이 <code>null</code>이 아닌 첫 번째 노드를 반환합니다(노드 값이 <code>null</code>인 이유는 이터레이터에서 논리적 삭제를 사용하기 때문입니다).</p>
+<pre><code class="language-java">public boolean isEmpty() { return first() == null; }
+
+Node&lt;E&gt; first() {
+    restartFromHead:
+    for (;;) {
+        for (Node&lt;E&gt; h = head, p = h, q;;) {
+            boolean hasItem = (p.item != null);
+            if (hasItem || (q = p.next) == null) {  // 현재 노드 값이 null이 아니거나 큐의 끝에 도달
+                updateHead(h, p);  // head를 p로 설정
+                return hasItem ? p : null;
+            }
+            else if (p == q) continue restartFromHead;
+            else p = q;  // p = p.next
+        }
+    }
+}</code></pre>
+<p>요소를 삽입하거나 삭제할 때 항상 <code>updateHead(h, p)</code> 메서드가 실행되므로, 이 메서드의 실행 시간 복잡도는 대략 <code>O(1)</code>로 볼 수 있습니다. 반면 <code>size()</code> 메서드는 연결 리스트 전체를 순회해야 하므로 시간 복잡도가 <code>O(n)</code>입니다.</p>
+<pre><code class="language-java">public int size() {
+    int count = 0;
+    for (Node&lt;E&gt; p = first(); p != null; p = succ(p))
+        if (p.item != null)
+            if (++count == Integer.MAX_VALUE)
+                break;
+    return count;
+}</code></pre>
+<p>또한 <code>ConcurrentHashMap</code> 1.7에서도 <code>size()</code> 메서드와 <code>isEmpty()</code> 메서드의 시간 복잡도가 서로 다릅니다. <code>ConcurrentHashMap</code> 1.7은 요소 개수를 각 <code>Segment</code>에 저장하므로 <code>size()</code> 메서드는 모든 <code>Segment</code>의 개수를 집계해야 하지만, <code>isEmpty()</code>는 비어 있지 않은 첫 번째 <code>Segment</code>만 찾으면 됩니다. 반면 <code>ConcurrentHashMap</code> 1.8의 <code>size()</code> 메서드와 <code>isEmpty()</code>는 모두 <code>sumCount()</code> 메서드를 호출하여 <code>baseCount</code>와 <code>CounterCell[]</code>에 있는 카운트를 합산합니다. 다음은 <code>sumCount()</code> 메서드의 소스 코드입니다.</p>
+<pre><code class="language-java">final long sumCount() {
+    CounterCell[] as = counterCells; CounterCell a;
+    long sum = baseCount;
+    if (as != null)
+        for (int i = 0; i &lt; as.length; ++i)
+            if ((a = as[i]) != null)
+                sum += a.value;
+    return sum;
+}</code></pre>
+<p>동시성 환경에서 <code>ConcurrentHashMap</code> 1.8은 각 <code>Node</code>에 노드 수를 저장하는 대신 <code>baseCount</code>와 <code>CounterCell[]</code>을 사용하여 카운트 갱신 시의 경합을 분산합니다. <code>ConcurrentHashMap</code> 1.7에서는 요소 개수가 각 <code>Segment</code>에 저장되므로 <code>size()</code> 메서드는 모든 <code>Segment</code>의 개수를 집계해야 하고, <code>isEmpty()</code>는 비어 있지 않은 첫 번째 <code>Segment</code>만 찾으면 됩니다.</p>
+<h2 id="컬렉션을-map으로-변환">컬렉션을 Map으로 변환</h2>
+<p>《알리바바 Java 개발 매뉴얼》의 설명은 다음과 같습니다.</p>
+<blockquote>
+<p><strong><code>java.util.stream.Collectors</code> 클래스의 <code>toMap()</code> 메서드로 <code>Map</code> 컬렉션으로 변환할 때는 value가 null이면 NPE 예외가 발생한다는 점에 반드시 주의해야 합니다.</strong></p>
+</blockquote>
+<pre><code class="language-java">class Person {
+    private String name;
+    private String phoneNumber;
+     // getters and setters
+}
+
+List&lt;Person&gt; bookList = new ArrayList&lt;&gt;();
+bookList.add(new Person(&quot;jack&quot;,&quot;18163138123&quot;));
+bookList.add(new Person(&quot;martin&quot;,null));
+// 널 포인터 예외
+bookList.stream().collect(Collectors.toMap(Person::getName, Person::getPhoneNumber));</code></pre>
+<p>그 이유를 설명해 보겠습니다.</p>
+<p>먼저 <code>java.util.stream.Collectors</code> 클래스의 <code>toMap()</code> 메서드를 보면, 내부에서 <code>Map</code> 인터페이스의 <code>merge()</code> 메서드를 호출하는 것을 알 수 있습니다.</p>
+<pre><code class="language-java">public static &lt;T, K, U, M extends Map&lt;K, U&gt;&gt;
+Collector&lt;T, ?, M&gt; toMap(Function&lt;? super T, ? extends K&gt; keyMapper,
+                            Function&lt;? super T, ? extends U&gt; valueMapper,
+                            BinaryOperator&lt;U&gt; mergeFunction,
+                            Supplier&lt;M&gt; mapSupplier) {
+    BiConsumer&lt;M, T&gt; accumulator
+            = (map, element) -&gt; map.merge(keyMapper.apply(element),
+                                          valueMapper.apply(element), mergeFunction);
+    return new CollectorImpl&lt;&gt;(mapSupplier, accumulator, mapMerger(mergeFunction), CH_ID);
+}</code></pre>
+<p><code>Map</code> 인터페이스의 <code>merge()</code> 메서드는 다음과 같으며, 인터페이스의 기본(default) 구현입니다.</p>
+<blockquote>
+<p>Java 8의 새로운 기능을 아직 잘 모른다면 이 글을 참고하세요: <a href="https://mp.weixin.qq.com/s/ojyl7B6PiHaTWADqmUq2rw">《Java8 새로운 기능 정리》(중국어 글)</a>.</p>
+</blockquote>
+<pre><code class="language-java">default V merge(K key, V value,
+        BiFunction&lt;? super V, ? super V, ? extends V&gt; remappingFunction) {
+    Objects.requireNonNull(remappingFunction);
+    Objects.requireNonNull(value);
+    V oldValue = get(key);
+    V newValue = (oldValue == null) ? value :
+               remappingFunction.apply(oldValue, value);
+    if(newValue == null) {
+        remove(key);
+    } else {
+        put(key, newValue);
+    }
+    return newValue;
+}</code></pre>
+<p><code>merge()</code> 메서드는 먼저 <code>Objects.requireNonNull()</code> 메서드를 호출하여 value가 비어 있는지 판단합니다.</p>
+<pre><code class="language-java">public static &lt;T&gt; T requireNonNull(T obj) {
+    if (obj == null)
+        throw new NullPointerException();
+    return obj;
+}</code></pre>
+<blockquote>
+<p><code>Collectors</code>는 mergeFunction이 필요 없는 <code>toMap()</code> 메서드도 제공하지만, 이 경우 key 충돌이 발생하면 <code>duplicateKeyException</code> 예외가 던져집니다. 따라서 <code>toMap()</code> 메서드를 사용할 때는 mergeFunction을 반드시 지정할 것을 강력히 권장합니다.</p>
+</blockquote>
+<h2 id="컬렉션-순회">컬렉션 순회</h2>
+<p>《알리바바 Java 개발 매뉴얼》의 설명은 다음과 같습니다.</p>
+<blockquote>
+<p><strong>foreach 루프 안에서 요소의 <code>remove/add</code> 작업을 하지 마세요. 요소를 remove할 때는 <code>Iterator</code> 방식을 사용하고, 동시성 작업이라면 <code>Iterator</code> 객체에 락을 걸어야 합니다.</strong></p>
+</blockquote>
+<p>다만 <code>Iterator</code> 객체에만 락을 거는 것으로는 다른 스레드가 컬렉션을 수정하는 것을 막을 수 없습니다. <code>Collections.synchronizedXxx()</code>가 반환하는 동기화 래퍼를 예로 들면, 순회할 때는 래핑된 컬렉션 객체에 대해 동기화해야 하며, 모든 접근이 해당 래퍼를 통해 이루어지도록 해야 합니다.</p>
+<p>디컴파일해 보면 foreach 문법도 내부적으로는 <code>Iterator</code>에 의존한다는 것을 알 수 있습니다. 하지만 <code>remove/add</code> 작업은 <code>Iterator</code>의 <code>remove/add</code> 메서드가 아니라 컬렉션 자신의 메서드를 직접 호출합니다.</p>
+<p>그 결과 <code>Iterator</code>는 영문도 모른 채 요소가 <code>remove/add</code>되었음을 발견하고, 동시 수정 예외가 발생했음을 알리기 위해 <code>ConcurrentModificationException</code>을 던집니다. 이것이 단일 스레드 상태에서 발생하는 <strong>fail-fast 메커니즘</strong> 입니다.</p>
+<blockquote>
+<p><strong>fail-fast 메커니즘</strong>: 여러 스레드가 fail-fast 컬렉션을 수정할 때 <code>ConcurrentModificationException</code>이 발생할 수 있습니다. 앞에서 언급했듯이 단일 스레드에서도 이런 상황이 생길 수 있습니다.</p>
+<p>관련 글: <a href="https://www.cnblogs.com/54chensongxia/p/12470446.html">fail-fast란 무엇인가</a>(중국어 글).</p>
+</blockquote>
+<p>Java8부터는 <code>Collection#removeIf()</code> 메서드로 특정 조건을 만족하는 요소를 삭제할 수 있습니다. 예를 들면 다음과 같습니다.</p>
+<pre><code class="language-java">List&lt;Integer&gt; list = new ArrayList&lt;&gt;();
+for (int i = 1; i &lt;= 10; ++i) {
+    list.add(i);
+}
+list.removeIf(filter -&gt; filter % 2 == 0); /* list의 모든 짝수 삭제 */
+System.out.println(list); /* [1, 3, 5, 7, 9] */</code></pre>
+<p>위에서 소개한 <code>Iterator</code>를 직접 사용한 순회 외에도 다음과 같은 방법이 있습니다.</p>
+<ul>
+<li>일반 for 루프 사용</li>
+<li>상황에 따라 스냅샷 반복 또는 약한 일관성(weakly consistent) 반복을 지원하는 컬렉션 클래스 사용. 예를 들어 <code>CopyOnWriteArrayList</code>의 이터레이터는 스냅샷 기반이고, <code>ConcurrentHashMap</code>의 이터레이터는 약한 일관성을 가집니다.</li>
+<li>……</li>
+</ul>
+<h2 id="컬렉션-중복-제거">컬렉션 중복 제거</h2>
+<p>《알리바바 Java 개발 매뉴얼》의 설명은 다음과 같습니다.</p>
+<blockquote>
+<p><strong><code>Set</code> 요소의 유일성이라는 특성을 이용하면 컬렉션의 중복을 빠르게 제거할 수 있습니다. <code>List</code>의 <code>contains()</code>로 순회하면서 중복을 제거하거나 포함 여부를 판단하는 방식은 피하세요.</strong></p>
+</blockquote>
+<p>여기서는 <code>HashSet</code>과 <code>ArrayList</code>를 예로 설명합니다.</p>
+<pre><code class="language-java">// Set 중복 제거 코드 예시
+public static &lt;T&gt; Set&lt;T&gt; removeDuplicateBySet(List&lt;T&gt; data) {
+
+    if (CollectionUtils.isEmpty(data)) {
+        return new HashSet&lt;&gt;();
+    }
+    return new HashSet&lt;&gt;(data);
+}
+
+// List 중복 제거 코드 예시
+public static &lt;T&gt; List&lt;T&gt; removeDuplicateByList(List&lt;T&gt; data) {
+
+    if (CollectionUtils.isEmpty(data)) {
+        return new ArrayList&lt;&gt;();
+
+    }
+    List&lt;T&gt; result = new ArrayList&lt;&gt;(data.size());
+    for (T current : data) {
+        if (!result.contains(current)) {
+            result.add(current);
+        }
+    }
+    return result;
+}
+
+</code></pre>
+<p>두 방식의 핵심 차이는 <code>contains()</code> 메서드의 구현에 있습니다.</p>
+<p><code>HashSet</code>의 <code>contains()</code> 메서드는 내부적으로 <code>HashMap</code>의 <code>containsKey()</code> 메서드에 의존하며, 시간 복잡도는 O(1)에 가깝습니다(해시 충돌이 없을 때는 O(1)).</p>
+<pre><code class="language-java">private transient HashMap&lt;E,Object&gt; map;
+public boolean contains(Object o) {
+    return map.containsKey(o);
+}</code></pre>
+<p>N개의 요소를 Set에 삽입하면 시간 복잡도는 O(n)에 가깝습니다.</p>
+<p><code>ArrayList</code>의 <code>contains()</code> 메서드는 모든 요소를 순회하는 방식으로 동작하므로 시간 복잡도가 O(n)에 가깝습니다.</p>
+<pre><code class="language-java">public boolean contains(Object o) {
+    return indexOf(o) &gt;= 0;
+}
+public int indexOf(Object o) {
+    if (o == null) {
+        for (int i = 0; i &lt; size; i++)
+            if (elementData[i]==null)
+                return i;
+    } else {
+        for (int i = 0; i &lt; size; i++)
+            if (o.equals(elementData[i]))
+                return i;
+    }
+    return -1;
+}
+
+</code></pre>
+<h2 id="컬렉션을-배열로-변환">컬렉션을 배열로 변환</h2>
+<p>《알리바바 Java 개발 매뉴얼》의 설명은 다음과 같습니다.</p>
+<blockquote>
+<p><strong>컬렉션을 배열로 변환할 때는 반드시 컬렉션의 <code>toArray(T[] array)</code>를 사용하고, 타입이 완전히 같고 길이가 0인 빈 배열을 전달해야 합니다.</strong></p>
+</blockquote>
+<p><code>toArray(T[] array)</code> 메서드의 매개변수는 제네릭 배열입니다. <code>toArray</code> 메서드에 아무 매개변수도 전달하지 않으면 <code>Object</code> 타입 배열이 반환됩니다.</p>
+<pre><code class="language-java">String [] s= new String[]{
+    &quot;dog&quot;, &quot;lazy&quot;, &quot;a&quot;, &quot;over&quot;, &quot;jumps&quot;, &quot;fox&quot;, &quot;brown&quot;, &quot;quick&quot;, &quot;A&quot;
+};
+List&lt;String&gt; list = Arrays.asList(s);
+Collections.reverse(list);
+//타입을 지정하지 않으면 에러가 발생
+s=list.toArray(new String[0]);</code></pre>
+<p>JVM 최적화 덕분에 이제는 <code>Collection.toArray()</code> 메서드의 인자로 <code>new String[0]</code>을 사용하는 편이 더 좋습니다. <code>new String[0]</code>은 템플릿 역할을 하여 반환할 배열의 타입을 지정하며, 0은 공간을 절약하기 위한 것입니다. 반환 타입을 알려 주는 용도일 뿐이기 때문입니다. 자세한 내용은 <a href="https://shipilev.net/blog/2016/arrays-wisdom-ancients/">https://shipilev.net/blog/2016/arrays-wisdom-ancients/</a>를 참고하세요.</p>
+<h2 id="배열을-컬렉션으로-변환">배열을 컬렉션으로 변환</h2>
+<p>《알리바바 Java 개발 매뉴얼》의 설명은 다음과 같습니다.</p>
+<blockquote>
+<p><strong>유틸리티 클래스 <code>Arrays.asList()</code>로 배열을 컬렉션으로 변환할 때는 컬렉션을 수정하는 메서드를 사용할 수 없습니다. <code>add/remove/clear</code> 메서드는 <code>UnsupportedOperationException</code> 예외를 던집니다.</strong></p>
+</blockquote>
+<p>저도 예전 프로젝트에서 이와 비슷한 함정에 빠진 적이 있습니다.</p>
+<p><code>Arrays.asList()</code>는 평소 개발에서 꽤 자주 쓰이며, 배열을 <code>List</code> 컬렉션으로 변환할 수 있습니다.</p>
+<pre><code class="language-java">String[] myArray = {&quot;Apple&quot;, &quot;Banana&quot;, &quot;Orange&quot;};
+List&lt;String&gt; myList = Arrays.asList(myArray);
+//위의 두 문장은 아래 한 문장과 같음
+List&lt;String&gt; myList = Arrays.asList(&quot;Apple&quot;,&quot;Banana&quot;, &quot;Orange&quot;);</code></pre>
+<p>JDK 소스 코드의 이 메서드에 대한 설명:</p>
+<pre><code class="language-java">/**
+  *지정한 배열이 뒷받침하는 고정 크기 리스트를 반환합니다. 이 메서드는 배열 기반 API와 컬렉션 기반 API 사이의 가교 역할을 하며,
+  * Collection.toArray()와 함께 사용됩니다. 반환되는 List는 직렬화 가능하며 RandomAccess 인터페이스를 구현합니다.
+  */
+public static &lt;T&gt; List&lt;T&gt; asList(T... a) {
+    return new ArrayList&lt;&gt;(a);
+}</code></pre>
+<p>이제 사용 시 주의사항을 정리해 보겠습니다.</p>
+<p><strong>1、<code>Arrays.asList()</code>는 기본 타입 배열을 자동으로 박싱하여 리스트 요소로 펼치지 않습니다.</strong></p>
+<pre><code class="language-java">int[] myArray = {1, 2, 3};
+List myList = Arrays.asList(myArray);
+System.out.println(myList.size());//1
+System.out.println(myList.get(0));//배열의 주소값
+System.out.println(myList.get(1));//에러：ArrayIndexOutOfBoundsException
+int[] array = (int[]) myList.get(0);
+System.out.println(array[0]);//1</code></pre>
+<p>원시 데이터 타입 배열을 전달하면 <code>Arrays.asList()</code>가 실제로 받는 인자는 배열 안의 요소가 아니라 배열 객체 자체입니다! 이때 <code>List</code>의 유일한 요소는 그 배열이며, 위 코드의 결과가 이렇게 나오는 이유입니다.</p>
+<p>래퍼 타입 배열을 사용하면 이 문제를 해결할 수 있습니다.</p>
+<pre><code class="language-java">Integer[] myArray = {1, 2, 3};</code></pre>
+<p><strong>2、컬렉션의 수정 메서드 <code>add()</code>、<code>remove()</code>、<code>clear()</code>를 사용하면 예외가 발생합니다.</strong></p>
+<pre><code class="language-java">List myList = Arrays.asList(1, 2, 3);
+myList.add(4);//런타임 에러：UnsupportedOperationException
+myList.remove(1);//런타임 에러：UnsupportedOperationException
+myList.clear();//런타임 에러：UnsupportedOperationException</code></pre>
+<p><code>Arrays.asList()</code> 메서드가 반환하는 것은 <code>java.util.ArrayList</code>가 아니라 <code>java.util.Arrays</code>의 내부 클래스입니다. 이 내부 클래스는 컬렉션의 수정 메서드를 구현하지 않았고, 즉 이 메서드들을 재정의하지 않았습니다.</p>
+<pre><code class="language-java">List myList = Arrays.asList(1, 2, 3);
+System.out.println(myList.getClass());//class java.util.Arrays$ArrayList</code></pre>
+<p>아래는 <code>java.util.Arrays$ArrayList</code>의 간략한 소스 코드이며, 이 클래스가 재정의한 메서드가 무엇인지 확인할 수 있습니다.</p>
+<pre><code class="language-java">  private static class ArrayList&lt;E&gt; extends AbstractList&lt;E&gt;
+        implements RandomAccess, java.io.Serializable
+    {
+        ...
+
+        @Override
+        public E get(int index) {
+          ...
+        }
+
+        @Override
+        public E set(int index, E element) {
+          ...
+        }
+
+        @Override
+        public int indexOf(Object o) {
+          ...
+        }
+
+        @Override
+        public boolean contains(Object o) {
+           ...
+        }
+
+        @Override
+        public void forEach(Consumer&lt;? super E&gt; action) {
+          ...
+        }
+
+        @Override
+        public void replaceAll(UnaryOperator&lt;E&gt; operator) {
+          ...
+        }
+
+        @Override
+        public void sort(Comparator&lt;? super E&gt; c) {
+          ...
+        }
+    }</code></pre>
+<p><code>java.util.AbstractList</code>의 <code>add/remove/clear</code> 메서드를 보면 왜 <code>UnsupportedOperationException</code>이 발생하는지 알 수 있습니다.</p>
+<pre><code class="language-java">public E remove(int index) {
+    throw new UnsupportedOperationException();
+}
+public boolean add(E e) {
+    add(size(), e);
+    return true;
+}
+public void add(int index, E element) {
+    throw new UnsupportedOperationException();
+}
+
+public void clear() {
+    removeRange(0, size());
+}
+protected void removeRange(int fromIndex, int toIndex) {
+    ListIterator&lt;E&gt; it = listIterator(fromIndex);
+    for (int i=0, n=toIndex-fromIndex; i&lt;n; i++) {
+        it.next();
+        it.remove();
+    }
+}</code></pre>
+<p><strong>그렇다면 배열을 <code>List</code>로 어떻게 변환할까요?</strong></p>
+<p>아래 방법들이 반환하는 리스트가 반드시 수정 가능한 것은 아닙니다. 요소를 추가하거나 삭제해야 한다면 <code>new ArrayList&lt;&gt;(Arrays.asList(array))</code>로 가변 리스트를 만들 수 있습니다.</p>
+<p>1、유틸리티 메서드 직접 구현</p>
+<pre><code class="language-java">//JDK1.5+
+static &lt;T&gt; List&lt;T&gt; arrayToList(final T[] array) {
+  final List&lt;T&gt; l = new ArrayList&lt;T&gt;(array.length);
+
+  for (final T s : array) {
+    l.add(s);
+  }
+  return l;
+}
+
+
+Integer [] myArray = { 1, 2, 3 };
+System.out.println(arrayToList(myArray).getClass());//class java.util.ArrayList</code></pre>
+<p>2、가장 간단한 방법</p>
+<pre><code class="language-java">List list = new ArrayList&lt;&gt;(Arrays.asList(&quot;a&quot;, &quot;b&quot;, &quot;c&quot;))</code></pre>
+<p>3、Java8의 <code>Stream</code> 사용(권장)</p>
+<pre><code class="language-java">Integer [] myArray = { 1, 2, 3 };
+List myList = Arrays.stream(myArray).collect(Collectors.toList());
+//기본 타입도 변환할 수 있음（boxed의 박싱 연산에 의존）
+int [] myArray2 = { 1, 2, 3 };
+List myList = Arrays.stream(myArray2).boxed().collect(Collectors.toList());</code></pre>
+<p>4、Guava 사용</p>
+<p>불변 컬렉션에는 <a href="https://github.com/google/guava/blob/master/guava/src/com/google/common/collect/ImmutableList.java"><code>ImmutableList</code></a> 클래스와 그 <a href="https://github.com/google/guava/blob/master/guava/src/com/google/common/collect/ImmutableList.java#L101"><code>of()</code></a> 및 <a href="https://github.com/google/guava/blob/master/guava/src/com/google/common/collect/ImmutableList.java#L225"><code>copyOf()</code></a> 팩토리 메서드를 사용할 수 있습니다(인자는 null이 될 수 없음).</p>
+<pre><code class="language-java">List&lt;String&gt; il = ImmutableList.of(&quot;string&quot;, &quot;elements&quot;);  // from varargs
+List&lt;String&gt; il = ImmutableList.copyOf(aStringArray);      // from array</code></pre>
+<p>가변 컬렉션에는 <a href="https://github.com/google/guava/blob/master/guava/src/com/google/common/collect/Lists.java"><code>Lists</code></a> 클래스와 그 <a href="https://github.com/google/guava/blob/master/guava/src/com/google/common/collect/Lists.java#L87"><code>newArrayList()</code></a> 팩토리 메서드를 사용할 수 있습니다.</p>
+<pre><code class="language-java">List&lt;String&gt; l1 = Lists.newArrayList(anotherListOrCollection);    // from collection
+List&lt;String&gt; l2 = Lists.newArrayList(aStringArray);               // from array
+List&lt;String&gt; l3 = Lists.newArrayList(&quot;or&quot;, &quot;string&quot;, &quot;elements&quot;); // from varargs</code></pre>
+<p>5、Apache Commons Collections 사용</p>
+<pre><code class="language-java">List&lt;String&gt; list = new ArrayList&lt;String&gt;();
+CollectionUtils.addAll(list, str);</code></pre>
+<p>6、Java 9의 <code>List.of()</code> 메서드로 수정 불가능한 리스트 생성</p>
+<p><code>List.of()</code>가 반환하는 것은 가변 <code>ArrayList</code>가 아닙니다. <code>add()</code>, <code>remove()</code>, <code>set()</code> 같은 수정 메서드를 호출하면 모두 <code>UnsupportedOperationException</code>이 발생합니다. <code>Arrays.asList()</code>와 달리 요소 교체도 지원하지 않으며, <code>null</code> 요소를 포함할 수 없어 포함하면 생성 시 <code>NullPointerException</code>이 발생합니다.</p>
+<pre><code class="language-java">Integer[] array = {1, 2, 3};
+List&lt;Integer&gt; list = List.of(array);
+// list.add(4);    // UnsupportedOperationException 발생
+// list.set(0, 4); // UnsupportedOperationException 발생</code></pre>
+<p>가변 리스트가 필요하면 <code>ArrayList</code>로 복사하면 됩니다.</p>
+<pre><code class="language-java">List&lt;Integer&gt; mutableList = new ArrayList&lt;&gt;(list);
+mutableList.add(4);    // [1, 2, 3, 4]
+mutableList.set(0, 5); // [5, 2, 3, 4]</code></pre>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/collection/java-collection-precautions-for-use.md">java/collection/java-collection-precautions-for-use.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

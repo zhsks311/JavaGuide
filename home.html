@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Java 면접 가이드(JavaGuide 백엔드 공통 면접 질문 정리) | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="JavaGuide Java 면접 가이드. Java 면접 단골 지식과 백엔드 면접 질문을 체계적으로 정리했으며, Java 기초, 컬렉션, 동시성, JVM, Spring, MySQL, Redis, 시스템 설계, 분산을 아우르고 신입·경력 공채 준비에 활용할 수 있습니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="home.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">Java 면접 가이드(JavaGuide 백엔드 공통 면접 질문 정리)</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/home.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/home.md</a></p>
+</blockquote>
+<!-- markdownlint-disable MD024 --><p>JavaGuide는 체계적으로 정리된 <strong>Java 면접 가이드</strong>이자 <strong>백엔드 공통 면접 복습 자료</strong>입니다. Java 기초, 컬렉션, 동시성 프로그래밍, JVM, Spring/Spring Boot, MySQL, Redis, 분산, 고동시성, 고가용성, 시스템 설계 등 핵심 지식을 다룹니다.</p>
+<p>신입 공채, 경력 채용, 이직 면접을 준비하고 있다면 <a href="interview-preparation--backend-interview-plan.html">Java 백엔드 면접 통과 계획</a>부터 시작한 뒤, 아래 모듈에 따라 자주 나오는 Java 면접 단골 지식과 백엔드 면접 질문을 차근차근 복습하세요.</p>
+<p>이 사이트의 모든 콘텐츠는 무료로 오픈소스 공개되어 있으며, 함께 <a href="https://javaguide.cn/javaguide/contribution-guideline.html">유지·보완</a>해 주시기를 환영합니다.</p>
+<ul>
+<li><strong>프로젝트 주소</strong>: <a href="https://github.com/Snailclimb/JavaGuide">https://github.com/Snailclimb/JavaGuide</a></li>
+<li><strong>온라인 읽기</strong>: <a href="https://javaguide.cn/">https://javaguide.cn/</a></li>
+</ul>
+<h2 id="추가-자료">추가 자료</h2>
+<ul>
+<li><a href="open-source-project--README.html">Java 우수 오픈소스 프로젝트</a>: 학습, 실전, 이력서에 쓰기 좋은 Gitee/GitHub의 Java 오픈소스 프로젝트를 엄선했습니다.</li>
+<li><a href="books--README.html">우수 기술 서적 추천</a>: 컴퓨터 기초, 데이터베이스, 검색 엔진, 분산 시스템, 고가용성 아키텍처 등의 분야를 아우릅니다.</li>
+</ul>
+<h2 id="면접-준비">면접 준비</h2>
+<ul>
+<li><a href="interview-preparation--backend-interview-plan.html">⭐Java 백엔드 면접 통과 계획(백엔드 공통 체계 포함)</a> (꼭 보세요 :+1:)</li>
+<li><a href="interview-preparation--teach-you-how-to-prepare-for-the-interview-hand-in-hand.html">Java 면접을 효율적으로 준비하려면?</a></li>
+<li><a href="interview-preparation--key-points-of-interview.html">Java 백엔드 면접 핵심 정리</a></li>
+<li><a href="interview-preparation--java-roadmap.html">Java 학습 로드맵(최신판, 4만 자 이상)</a></li>
+<li><a href="interview-preparation--resume-guide.html">개발자 이력서 작성 가이드</a></li>
+<li><a href="interview-preparation--project-experience-guide.html">프로젝트 경험 가이드</a></li>
+<li><a href="interview-preparation--how-to-handle-interview-nerves.html">면접에서 너무 긴장될 때는?</a></li>
+<li><a href="interview-preparation--internship-experience.html">신입 공채에서 인턴 경험이 없다면? 인턴 경험은 어떻게 쓸까?</a></li>
+</ul>
+<h2 id="java">Java</h2>
+<h3 id="기초">기초</h3>
+<p><strong>지식 포인트/면접 질문 정리</strong> : (필독 :+1: )：</p>
+<ul>
+<li><a href="java--basis--java-basic-questions-01.html">Java 기초 주요 지식 포인트 &amp; 면접 질문 정리(상)</a></li>
+<li><a href="java--basis--java-basic-questions-02.html">Java 기초 주요 지식 포인트 &amp; 면접 질문 정리(중)</a></li>
+<li><a href="java--basis--java-basic-questions-03.html">Java 기초 주요 지식 포인트 &amp; 면접 질문 정리(하)</a></li>
+</ul>
+<p><strong>주요 지식 포인트 상세 설명</strong>：</p>
+<ul>
+<li><a href="java--basis--why-there-only-value-passing-in-java.html">왜 Java에는 값 전달만 있을까?</a></li>
+<li><a href="java--basis--serialization.html">Java 직렬화 상세 설명</a></li>
+<li><a href="java--basis--generics-and-wildcards.html">제네릭 &amp; 와일드카드 상세 설명</a></li>
+<li><a href="java--basis--reflection.html">Java 리플렉션 메커니즘 상세 설명</a></li>
+<li><a href="java--basis--proxy.html">Java 프록시 패턴 상세 설명</a></li>
+<li><a href="java--basis--bigdecimal.html">BigDecimal 상세 설명</a></li>
+<li><a href="java--basis--unsafe.html">Java 매직 클래스 Unsafe 상세 설명</a></li>
+<li><a href="java--basis--spi.html">Java SPI 메커니즘 상세 설명</a></li>
+<li><a href="java--basis--syntactic-sugar.html">Java 문법적 설탕(Syntactic Sugar) 상세 설명</a></li>
+</ul>
+<h3 id="컬렉션">컬렉션</h3>
+<p><strong>지식 포인트/면접 질문 정리</strong>：</p>
+<ul>
+<li><a href="java--collection--java-collection-questions-01.html">Java 컬렉션 주요 지식 포인트 &amp; 면접 질문 정리(상)</a> (필독 :+1:)</li>
+<li><a href="java--collection--java-collection-questions-02.html">Java 컬렉션 주요 지식 포인트 &amp; 면접 질문 정리(하)</a> (필독 :+1:)</li>
+<li><a href="java--collection--java-collection-precautions-for-use.html">Java 컬렉션 사용 시 주의사항 정리</a></li>
+</ul>
+<p><strong>소스 코드 분석</strong>：</p>
+<ul>
+<li><a href="java--collection--arraylist-source-code.html">ArrayList 핵심 소스 코드 + 확장 메커니즘 분석</a></li>
+<li><a href="java--collection--linkedlist-source-code.html">LinkedList 핵심 소스 코드 분석</a></li>
+<li><a href="java--collection--hashmap-source-code.html">HashMap 핵심 소스 코드 + 내부 자료구조 분석</a></li>
+<li><a href="java--collection--concurrent-hash-map-source-code.html">ConcurrentHashMap 핵심 소스 코드 + 내부 자료구조 분석</a></li>
+<li><a href="java--collection--linkedhashmap-source-code.html">LinkedHashMap 핵심 소스 코드 분석</a></li>
+<li><a href="java--collection--copyonwritearraylist-source-code.html">CopyOnWriteArrayList 핵심 소스 코드 분석</a></li>
+<li><a href="java--collection--arrayblockingqueue-source-code.html">ArrayBlockingQueue 핵심 소스 코드 분석</a></li>
+<li><a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/collection/priorityqueue-source-code.md">PriorityQueue 핵심 소스 코드 분석</a></li>
+<li><a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/collection/priorityqueue-source-code.md">DelayQueue 핵심 소스 코드 분석</a></li>
+</ul>
+<h3 id="io">IO</h3>
+<ul>
+<li><a href="java--io--io-basis.html">IO 기초 지식 정리</a></li>
+<li><a href="java--io--io-design-patterns.html">IO 디자인 패턴 정리</a></li>
+<li><a href="java--io--io-model.html">IO 모델 상세 설명</a></li>
+<li><a href="java--io--nio-basis.html">NIO 핵심 지식 정리</a></li>
+</ul>
+<h3 id="동시성">동시성</h3>
+<p><strong>지식 포인트/면접 질문 정리</strong> : (필독 :+1:)</p>
+<ul>
+<li><a href="java--concurrent--java-concurrent-questions-01.html">Java 동시성 주요 지식 포인트 &amp; 면접 질문 정리（상）</a></li>
+<li><a href="java--concurrent--java-concurrent-questions-02.html">Java 동시성 주요 지식 포인트 &amp; 면접 질문 정리（중）</a></li>
+<li><a href="java--concurrent--java-concurrent-questions-03.html">Java 동시성 주요 지식 포인트 &amp; 면접 질문 정리（하）</a></li>
+</ul>
+<p><strong>주요 지식 포인트 상세 설명</strong>：</p>
+<ul>
+<li><a href="java--concurrent--optimistic-lock-and-pessimistic-lock.html">낙관적 락과 비관적 락 상세 설명</a></li>
+<li><a href="java--concurrent--cas.html">CAS 상세 설명</a></li>
+<li><a href="java--concurrent--jmm.html">JMM(Java 메모리 모델) 상세 설명</a></li>
+<li><strong>스레드 풀</strong>：<a href="java--concurrent--java-thread-pool-summary.html">Java 스레드 풀 상세 설명</a>、<a href="java--concurrent--java-thread-pool-best-practices.html">Java 스레드 풀 모범 사례</a></li>
+<li><a href="java--concurrent--threadlocal.html">ThreadLocal 상세 설명</a></li>
+<li><a href="java--concurrent--java-concurrent-collections.html">Java 동시성 컨테이너 정리</a></li>
+<li><a href="java--concurrent--atomic-classes.html">Atomic 원자 클래스 정리</a></li>
+<li><a href="java--concurrent--aqs.html">AQS 상세 설명</a></li>
+<li><a href="java--concurrent--completablefuture-intro.html">CompletableFuture 상세 설명</a></li>
+</ul>
+<h3 id="jvm-필독-1">JVM (필독 :+1:)</h3>
+<p>JVM 파트는 주로 <a href="https://docs.oracle.com/javase/specs/jvms/se8/html/index.html">JVM 가상 머신 사양-Java8</a>과 저우즈밍 선생님의 <a href="https://book.douban.com/subject/34907497/">《Java 가상 머신 심층 이해(제3판)》</a> (중국어 도서)을 참고했습니다 (여러 번 읽기를 강력히 권장합니다!).</p>
+<ul>
+<li><strong><a href="java--jvm--jvm-interview-questions.html">⭐JVM 주요 면접 질문 정리</a></strong></li>
+<li><strong><a href="java--jvm--memory-area.html">Java 메모리 영역</a></strong></li>
+<li><strong><a href="java--jvm--jvm-garbage-collection.html">JVM 가비지 컬렉션</a></strong></li>
+<li><a href="java--jvm--class-file-structure.html">클래스 파일 구조</a></li>
+<li><strong><a href="java--jvm--class-loading-process.html">클래스 로딩 과정</a></strong></li>
+<li><a href="java--jvm--classloader.html">클래스 로더</a></li>
+<li><a href="java--jvm--jvm-parameters-intro.html">【작성 예정】가장 중요한 JVM 파라미터 정리(번역 반쯤 보완)</a></li>
+<li><a href="java--jvm--jvm-intro.html">【보너스】쉬운 말로 알아보는 JVM</a></li>
+<li><a href="java--jvm--jdk-monitoring-and-troubleshooting-tools.html">JDK 모니터링 및 장애 처리 도구</a></li>
+</ul>
+<h3 id="신규-기능">신규 기능</h3>
+<ul>
+<li><strong>Java 8</strong>：<a href="java--new-features--java8-tutorial-translate.html">Java 8 신규 기능 정리(번역)</a>、<a href="java--new-features--java8-common-new-features.html">Java8 주요 신규 기능 정리</a></li>
+<li><a href="java--new-features--java9.html">Java 9 신규 기능 개요</a></li>
+<li><a href="java--new-features--java10.html">Java 10 신규 기능 개요</a></li>
+<li><a href="java--new-features--java11.html">Java 11 신규 기능 개요</a></li>
+<li><a href="java--new-features--java12-13.html">Java 12 &amp; 13 신규 기능 개요</a></li>
+<li><a href="java--new-features--java14-15.html">Java 14 &amp; 15 신규 기능 개요</a></li>
+<li><a href="java--new-features--java16.html">Java 16 신규 기능 개요</a></li>
+<li><a href="java--new-features--java17.html">Java 17 신규 기능 개요</a></li>
+<li><a href="java--new-features--java18.html">Java 18 신규 기능 개요</a></li>
+<li><a href="java--new-features--java19.html">Java 19 신규 기능 개요</a></li>
+<li><a href="java--new-features--java20.html">Java 20 신규 기능 개요</a></li>
+<li><a href="java--new-features--java21.html">Java 21 신규 기능 개요</a></li>
+<li><a href="java--new-features--java22-23.html">Java 22 &amp; 23 신규 기능 개요</a></li>
+<li><a href="java--new-features--java24.html">Java 24 신규 기능 개요</a></li>
+<li><a href="java--new-features--java25.html">Java 25 신규 기능 개요</a></li>
+</ul>
+<h2 id="컴퓨터-기초">컴퓨터 기초</h2>
+<blockquote>
+<p>컴퓨터 기초(컴퓨터 네트워크, 운영체제, 자료구조와 알고리즘)는 별도 모듈로 분리되었습니다. 자세한 내용은 <a href="cs-basics--README.html">컴퓨터 기초 지식 정리</a>를 참고하세요.</p>
+</blockquote>
+<h2 id="데이터베이스">데이터베이스</h2>
+<h3 id="기초-1">기초</h3>
+<ul>
+<li><a href="database--basis.html">데이터베이스 기초 지식 정리</a></li>
+<li><a href="database--nosql.html">NoSQL 기초 지식 정리</a></li>
+<li><a href="database--character-set.html">문자 집합 상세 설명</a></li>
+<li>SQL :<ul>
+<li><a href="database--sql--sql-syntax-summary.html">SQL 문법 기초 지식 정리</a></li>
+<li><a href="database--sql--sql-questions-01.html">SQL 주요 면접 질문 정리</a></li>
+</ul>
+</li>
+</ul>
+<h3 id="mysql">MySQL</h3>
+<p><strong>지식 포인트/면접 질문 정리：</strong></p>
+<ul>
+<li><strong><a href="database--mysql--mysql-questions-01.html">MySQL 주요 지식 포인트 &amp; 면접 질문 정리</a></strong> (필독 :+1:)</li>
+<li><a href="database--mysql--mysql-high-performance-optimization-specification-recommendations.html">MySQL 고성능 최적화 규범 및 권장 사항 정리</a></li>
+</ul>
+<p><strong>주요 지식 포인트：</strong></p>
+<ul>
+<li><a href="database--mysql--mysql-index.html">MySQL 인덱스 상세 설명</a></li>
+<li><a href="database--mysql--mysql-index-invalidation.html">MySQL 인덱스 무효화 시나리오 정리</a></li>
+<li><a href="database--mysql--transaction-isolation-level.html">MySQL 트랜잭션 격리 수준 그림으로 보는 상세 설명)</a></li>
+<li><a href="database--mysql--mysql-logs.html">MySQL 3대 로그(binlog, redo log, undo log) 상세 설명</a></li>
+<li><a href="database--mysql--innodb-implementation-of-mvcc.html">InnoDB 스토리지 엔진의 MVCC 구현</a></li>
+<li><a href="database--mysql--how-sql-executed-in-mysql.html">MySQL에서 SQL 문의 실행 과정</a></li>
+<li><a href="database--mysql--mysql-query-cache.html">MySQL 쿼리 캐시 상세 설명</a></li>
+<li><a href="database--mysql--mysql-query-execution-plan.html">MySQL 실행 계획 분석</a></li>
+<li><a href="database--mysql--mysql-auto-increment-primary-key-continuous.html">MySQL 자동 증가 기본 키는 반드시 연속적일까</a></li>
+<li><a href="database--mysql--some-thoughts-on-database-storage-time.html">MySQL 시간 타입 데이터 저장 권장 사항</a></li>
+<li><a href="database--mysql--index-invalidation-caused-by-implicit-conversion.html">MySQL 암시적 형 변환으로 인한 인덱스 무효화</a></li>
+</ul>
+<h3 id="redis">Redis</h3>
+<p><strong>지식 포인트/면접 질문 정리</strong> : (필독 :+1: )：</p>
+<ul>
+<li><a href="database--redis--redis-questions-01.html">Redis 주요 지식 포인트 &amp; 면접 질문 정리(상)</a></li>
+<li><a href="database--redis--redis-questions-02.html">Redis 주요 지식 포인트 &amp; 면접 질문 정리(하)</a></li>
+</ul>
+<p><strong>주요 지식 포인트：</strong></p>
+<ul>
+<li><a href="database--redis--3-commonly-used-cache-read-and-write-strategies.html">자주 쓰는 3가지 캐시 읽기/쓰기 전략 상세 설명</a></li>
+<li><a href="database--redis--redis-stream-mq.html">Redis로 메시지 큐를 만들 수 있을까? 어떻게 구현할까?</a></li>
+<li><a href="database--redis--redis-data-structures-01.html">Redis 5가지 기본 자료구조 상세 설명</a></li>
+<li><a href="database--redis--redis-data-structures-02.html">Redis 3가지 특수 자료구조 상세 설명</a></li>
+<li><a href="database--redis--redis-persistence.html">Redis 영속화 메커니즘 상세 설명</a></li>
+<li><a href="database--redis--redis-memory-fragmentation.html">Redis 메모리 단편화 상세 설명</a></li>
+<li><a href="database--redis--redis-common-blocking-problems-summary.html">Redis 주요 블로킹 원인 정리</a></li>
+<li><a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/redis/redis-cluster.md">Redis 클러스터 상세 설명</a></li>
+</ul>
+<h3 id="mongodb">MongoDB</h3>
+<ul>
+<li><a href="database--mongodb--mongodb-questions-01.html">MongoDB 주요 지식 포인트 &amp; 면접 질문 정리(상)</a></li>
+<li><a href="database--mongodb--mongodb-questions-02.html">MongoDB 주요 지식 포인트 &amp; 면접 질문 정리(하)</a></li>
+</ul>
+<h2 id="검색-엔진">검색 엔진</h2>
+<p><a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/elasticsearch/elasticsearch-questions-01.md">Elasticsearch 주요 면접 질문 정리(유료)</a></p>
+<h2 id="개발-도구">개발 도구</h2>
+<h3 id="maven">Maven</h3>
+<ul>
+<li><a href="tools--maven--maven-core-concepts.html">Maven 핵심 개념 정리</a></li>
+<li><a href="tools--maven--maven-best-practices.html">Maven 모범 사례</a></li>
+</ul>
+<h3 id="gradle">Gradle</h3>
+<p><a href="tools--gradle--gradle-core-concepts.html">Gradle 핵심 개념 정리</a>(선택 사항, 현재 중국 내에서는 Maven을 쓰는 곳이 더 일반적입니다)</p>
+<h3 id="docker">Docker</h3>
+<ul>
+<li><a href="tools--docker--docker-intro.html">Docker 핵심 개념 정리</a></li>
+<li><a href="tools--docker--docker-in-action.html">Docker 실전</a></li>
+</ul>
+<h3 id="git">Git</h3>
+<ul>
+<li><a href="tools--git--git-intro.html">Git 핵심 개념 정리</a></li>
+<li><a href="tools--git--github-tips.html">GitHub 실용 팁 정리</a></li>
+</ul>
+<h2 id="시스템-설계">시스템 설계</h2>
+<ul>
+<li><a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/system-design-questions.md">⭐시스템 설계 주요 면접 질문 정리</a></li>
+<li><a href="https://interview.javaguide.cn/system-design/design-pattern.html">⭐디자인 패턴 주요 면접 질문 정리</a></li>
+</ul>
+<h3 id="기초-2">기초</h3>
+<ul>
+<li><a href="system-design--basis--RESTfulAPI.html">RestFul API 간단 튜토리얼</a></li>
+<li><a href="system-design--basis--software-engineering.html">소프트웨어 공학 간단 튜토리얼</a></li>
+<li><a href="system-design--basis--naming.html">코드 네이밍 가이드</a></li>
+<li><a href="system-design--basis--refactoring.html">코드 리팩터링 가이드</a></li>
+<li><a href="system-design--basis--unit-test.html">단위 테스트 가이드</a></li>
+</ul>
+<h3 id="주요-프레임워크">주요 프레임워크</h3>
+<h4 id="springspringboot-필독-1">Spring/SpringBoot (필독 :+1:)</h4>
+<p><strong>지식 포인트/면접 질문 정리</strong> :</p>
+<ul>
+<li><a href="system-design--framework--spring--spring-knowledge-and-questions-summary.html">Spring 주요 지식 포인트 &amp; 면접 질문 정리</a></li>
+<li><a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/framework/spring/springboot-knowledge-and-questions-summary.md">SpringBoot 주요 지식 포인트 &amp; 면접 질문 정리</a></li>
+<li><a href="system-design--framework--spring--spring-common-annotations.html">Spring/Spring Boot 주요 애너테이션 정리</a></li>
+<li><a href="https://github.com/Snailclimb/springboot-guide">SpringBoot 입문 가이드</a></li>
+</ul>
+<p><strong>주요 지식 포인트 상세 설명</strong>：</p>
+<ul>
+<li><a href="system-design--framework--spring--ioc-and-aop.html">IoC &amp; AOP 상세 설명(빠르게 이해하기)</a></li>
+<li><a href="system-design--framework--spring--spring-transaction.html">Spring 트랜잭션 상세 설명</a></li>
+<li><a href="system-design--framework--spring--spring-design-patterns-summary.html">Spring에서 사용된 디자인 패턴 상세 설명</a></li>
+<li><a href="system-design--framework--spring--spring-boot-auto-assembly-principles.html">SpringBoot 자동 설정 원리 상세 설명</a></li>
+</ul>
+<h4 id="mybatis">MyBatis</h4>
+<p><a href="system-design--framework--mybatis--mybatis-interview.html">MyBatis 주요 면접 질문 정리</a></p>
+<h3 id="보안">보안</h3>
+<h4 id="인증과-인가">인증과 인가</h4>
+<ul>
+<li><a href="system-design--security--basis-of-authority-certification.html">인증과 인가 기본 개념 상세 설명</a></li>
+<li><a href="system-design--security--jwt-intro.html">JWT 기본 개념 상세 설명</a></li>
+<li><a href="system-design--security--advantages-and-disadvantages-of-jwt.html">JWT의 장단점 분석 및 주요 문제 해결 방안</a></li>
+<li><a href="system-design--security--sso-intro.html">SSO 싱글 사인온 상세 설명</a></li>
+<li><a href="system-design--security--design-of-authority-system.html">권한 시스템 설계 상세 설명</a></li>
+</ul>
+<h4 id="데이터-보안">데이터 보안</h4>
+<ul>
+<li><a href="system-design--security--encryption-algorithms.html">주요 암호화 알고리즘 정리</a></li>
+<li><a href="system-design--security--sentive-words-filter.html">민감어 필터링 방안 정리</a></li>
+<li><a href="system-design--security--data-desensitization.html">데이터 마스킹 방안 정리</a></li>
+<li><a href="system-design--security--data-validation.html">왜 프런트엔드와 백엔드 모두에서 데이터 검증을 해야 할까</a></li>
+<li><a href="system-design--security--why-password-reset-instead-of-retrieval.html">왜 비밀번호를 잊었을 때 재설정만 가능하고 원래 비밀번호를 알려 주지 않을까?</a></li>
+</ul>
+<h3 id="스케줄링-작업">스케줄링 작업</h3>
+<p><a href="system-design--schedule-task.html">Java 스케줄링 작업 상세 설명</a></p>
+<h3 id="web-실시간-메시지-푸시">Web 실시간 메시지 푸시</h3>
+<p><a href="system-design--web-real-time-message-push.html">Web 실시간 메시지 푸시 상세 설명</a></p>
+<h2 id="분산">분산</h2>
+<ul>
+<li><a href="https://interview.javaguide.cn/distributed-system/distributed-system.html">⭐분산 고빈도 면접 질문</a></li>
+<li><a href="distributed-system--distributed-system-interview-questions.html">분산 시스템 면접 준비</a></li>
+<li><a href="distributed-system--microservices-interview-questions.html">마이크로서비스 면접 준비</a></li>
+<li><a href="distributed-system--distributed-system-intro.html">분산 시스템 입문</a></li>
+</ul>
+<h3 id="이론--알고리즘--프로토콜">이론 &amp; 알고리즘 &amp; 프로토콜</h3>
+<ul>
+<li><a href="distributed-system--protocol--cap-and-base-theorem.html">CAP 이론과 BASE 이론 해설</a></li>
+<li><a href="distributed-system--protocol--centralized-and-decentralized.html">분산 코디네이션 상세 설명</a></li>
+<li><a href="distributed-system--protocol--byzantine-generals-problem.html">비잔틴 장군 문제 상세 설명</a></li>
+<li><a href="distributed-system--protocol--paxos-algorithm.html">Paxos 알고리즘 해설</a></li>
+<li><a href="distributed-system--protocol--raft-algorithm.html">Raft 알고리즘 해설</a></li>
+<li><a href="distributed-system--protocol--zab.html">ZAB 프로토콜 해설</a></li>
+<li><a href="distributed-system--protocol--gossip-protocol.html">Gossip 프로토콜 상세 설명</a></li>
+<li><a href="distributed-system--protocol--consistent-hashing.html">일관된 해싱 알고리즘 상세 설명</a></li>
+</ul>
+<h3 id="rpc">RPC</h3>
+<ul>
+<li><a href="distributed-system--rpc--rpc-intro.html">RPC 기초 지식 정리</a></li>
+<li><a href="distributed-system--rpc--dubbo.html">Dubbo 주요 지식 포인트 &amp; 면접 질문 정리</a></li>
+</ul>
+<h3 id="zookeeper">ZooKeeper</h3>
+<blockquote>
+<p>이 두 글은 내용이 일부 겹칠 수 있으니 둘 다 읽어 보시길 권합니다.</p>
+</blockquote>
+<ul>
+<li><a href="distributed-system--distributed-process-coordination--zookeeper--zookeeper-intro.html">ZooKeeper 관련 개념 정리(입문)</a></li>
+<li><a href="distributed-system--distributed-process-coordination--zookeeper--zookeeper-plus.html">ZooKeeper 관련 개념 정리(심화)</a></li>
+</ul>
+<h3 id="api-게이트웨이">API 게이트웨이</h3>
+<ul>
+<li><a href="distributed-system--api-gateway.html">API 게이트웨이 기초 지식 정리</a></li>
+<li><a href="distributed-system--spring-cloud-gateway-questions.html">Spring Cloud Gateway 주요 지식 포인트 &amp; 면접 질문 정리</a></li>
+</ul>
+<h3 id="분산-id">분산 ID</h3>
+<ul>
+<li><a href="distributed-system--distributed-id.html">분산 ID 주요 지식 포인트 &amp; 면접 질문 정리</a></li>
+<li><a href="distributed-system--distributed-id-design.html">분산 ID 설계 가이드</a></li>
+</ul>
+<h3 id="분산-락">분산 락</h3>
+<ul>
+<li><a href="https://javaguide.cn/distributed-system/distributed-lock.html">분산 락 소개</a></li>
+<li><a href="https://javaguide.cn/distributed-system/distributed-lock-implementations.html">분산 락 주요 구현 방안 정리</a></li>
+</ul>
+<h3 id="분산-트랜잭션">분산 트랜잭션</h3>
+<p><a href="distributed-system--distributed-transaction.html">분산 트랜잭션 주요 지식 포인트 &amp; 면접 질문 정리</a></p>
+<h3 id="분산-설정-센터">분산 설정 센터</h3>
+<p><a href="distributed-system--distributed-configuration-center.html">분산 설정 센터 주요 지식 포인트 &amp; 면접 질문 정리</a></p>
+<h2 id="고성능">고성능</h2>
+<h3 id="데이터베이스-최적화">데이터베이스 최적화</h3>
+<ul>
+<li><a href="high-performance--read-and-write-separation-and-library-subtable.html">데이터베이스 읽기/쓰기 분리와 샤딩</a></li>
+<li><a href="high-performance--data-cold-hot-separation.html">데이터 핫/콜드 분리</a></li>
+<li><a href="high-performance--sql-optimization.html">주요 SQL 최적화 기법 정리</a></li>
+<li><a href="high-performance--deep-pagination-optimization.html">딥 페이징 소개 및 최적화 권장 사항</a></li>
+</ul>
+<h3 id="로드-밸런싱">로드 밸런싱</h3>
+<p><a href="high-performance--load-balancing.html">로드 밸런싱 주요 지식 포인트 &amp; 면접 질문 정리</a></p>
+<h3 id="cdn">CDN</h3>
+<p><a href="high-performance--cdn.html">CDN(콘텐츠 전송 네트워크) 주요 지식 포인트 &amp; 면접 질문 정리</a></p>
+<h3 id="메시지-큐">메시지 큐</h3>
+<ul>
+<li><a href="high-performance--message-queue--message-queue-interview-questions.html">메시지 큐 면접 준비</a></li>
+<li><a href="high-performance--message-queue--message-queue.html">메시지 큐 기초 지식 정리</a></li>
+<li><a href="high-performance--message-queue--disruptor-questions.html">Disruptor 주요 지식 포인트 &amp; 면접 질문 정리</a></li>
+<li><a href="high-performance--message-queue--rabbitmq-questions.html">RabbitMQ 주요 지식 포인트 &amp; 면접 질문 정리</a></li>
+<li><a href="high-performance--message-queue--rocketmq-questions.html">RocketMQ 주요 지식 포인트 &amp; 면접 질문 정리</a></li>
+<li><a href="high-performance--message-queue--kafka-questions-01.html">Kafka 주요 지식 포인트 &amp; 면접 질문 정리</a></li>
+</ul>
+<h2 id="고가용성">고가용성</h2>
+<p><a href="high-availability--high-availability-system-design.html">고가용성 시스템 설계 가이드</a></p>
+<h3 id="중복-설계">중복 설계</h3>
+<p><a href="high-availability--redundancy.html">중복 설계 상세 설명</a></p>
+<h3 id="rate-limiting">Rate Limiting</h3>
+<p><a href="high-availability--limit-request.html">서비스 Rate Limiting 상세 설명</a></p>
+<h3 id="서비스-저하--circuit-breaker">서비스 저하 &amp; Circuit Breaker</h3>
+<p><a href="high-availability--fallback-and-circuit-breaker.html">서비스 저하(Fallback) &amp; Circuit Breaker 상세 설명</a></p>
+<h3 id="타임아웃--재시도">타임아웃 &amp; 재시도</h3>
+<p><a href="high-availability--timeout-and-retry.html">타임아웃 &amp; 재시도 상세 설명</a></p>
+<h3 id="클러스터">클러스터</h3>
+<p>같은 서비스를 여러 개 배포해 단일 장애점(SPOF)을 피합니다.</p>
+<h3 id="재해-복구-설계와-지역-간-액티브-액티브">재해 복구 설계와 지역 간 액티브-액티브</h3>
+<p><strong>재해 복구</strong> = 재해 대응 + 백업.</p>
+<ul>
+<li><strong>백업</strong>: 시스템이 생성하는 모든 중요 데이터를 여러 벌 백업합니다.</li>
+<li><strong>재해 대응</strong>: 다른 지역에 완전히 동일한 시스템을 두 개 구축합니다. 어느 한 곳의 시스템이 갑자기 중단되면 전체 애플리케이션 시스템을 다른 쪽으로 전환할 수 있어서 시스템이 정상적으로 서비스를 제공할 수 있습니다.</li>
+</ul>
+<p><strong>지역 간 액티브-액티브</strong>는 서비스를 서로 다른 지역에 배포하고 동시에 외부에 서비스를 제공하는 것을 말합니다. 전통적인 재해 복구 설계와의 가장 큰 차이는 &quot;액티브-액티브&quot;에 있으며, 즉 모든 사이트가 동시에 외부에 서비스를 제공한다는 점입니다. 지역 간 액티브-액티브는 화재, 지진 같은 자연재해나 인재 등 돌발 상황에 대응하기 위한 것입니다.</p>
+<h2 id="star-추이">Star 추이</h2>
+<p><img src="https://api.star-history.com/svg?repos=Snailclimb/JavaGuide&amp;type=Date" alt="Stars"></p>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/home.md">home.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

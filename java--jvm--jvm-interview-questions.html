@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2026 최신 JVM 면접 질문 정리: 메모리 영역, 클래스 로딩, 가비지 컬렉션과 운영 장애 대응 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="2026 최신 JVM 면접 질문 정리. 런타임 메모리 영역, 객체 생성, 클래스 파일과 클래스 로딩, 가비지 컬렉션 알고리즘과 컬렉터, JVM 인자, JDK 진단 도구, OOM, 잦은 Full GC, CPU 급등 등 출제 빈도가 높은 핵심 주제를 다룹니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="java--jvm--jvm-interview-questions.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">2026 최신 JVM 면접 질문 정리: 메모리 영역, 클래스 로딩, 가비지 컬렉션과 운영 장애 대응</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/jvm/jvm-interview-questions.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/jvm/jvm-interview-questions.md</a></p>
+</blockquote>
+<p>JVM 면접은 &quot;힙과 스택은 어떻게 다른가요&quot;에서 끝나는 경우가 드뭅니다. 메모리 영역을 답하고 나면 면접관은 보통 객체가 어떻게 할당되는지, 어떤 객체를 회수할 수 있는지, GC 한 번이 왜 중단(pause)을 일으키는지, 그리고 운영 환경에서 OOM, 잦은 Full GC, CPU 급등이 발생했을 때 어떻게 조사하는지를 이어서 묻습니다.</p>
+<p>이 글은 JavaGuide JVM 주제의 면접 복습 진입점으로, 질문을 메모리와 객체, 클래스 파일과 클래스 로딩, 가비지 컬렉션, 인자와 진단 도구, 운영 장애 대응의 다섯 부분으로 정리했습니다. 각 질문의 완전한 답변은 해당 주제 글에 있습니다.</p>
+<p>시간이 빠듯하다면 먼저 <a href="https://interview.javaguide.cn/java/java-jvm.html">JVM 자주 나오는 면접 질문 정리</a>를 보고 답변이 불완전한 질문을 표시한 뒤, 이 글과 주제 글로 돌아와 세부 내용을 보충하세요.</p>
+<h2 id="jvm을-복습할-때-먼저-잡아야-할-질문은">JVM을 복습할 때 먼저 잡아야 할 질문은?</h2>
+<table>
+<thead>
+<tr>
+<th>모듈</th>
+<th>명확히 설명할 수 있어야 하는 내용</th>
+<th>자주 나오는 꼬리 질문 방향</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>메모리와 객체</td>
+<td>런타임 데이터 영역을 어떻게 나누는지, 객체를 어떻게 생성·저장·접근하는지</td>
+<td>힙, 스택, 메서드 영역, 다이렉트 메모리, 객체 헤더, TLAB, OOM</td>
+</tr>
+<tr>
+<td>클래스 파일과 클래스 로딩</td>
+<td><code>.class</code> 파일이 JVM에 어떻게 들어오는지, 클래스가 언제 초기화를 완료하는지</td>
+<td>상수 풀, 로딩 과정, 클래스 로더, 부모 위임, 클래스 격리</td>
+</tr>
+<tr>
+<td>가비지 컬렉션</td>
+<td>객체의 생존을 어떻게 판단하는지, 메모리를 어떻게 회수하는지, 중단은 어디서 발생하는지</td>
+<td>GC Roots, 참조 유형, 컬렉션 알고리즘, CMS, G1, ZGC, Full GC</td>
+</tr>
+<tr>
+<td>인자와 도구</td>
+<td>JDK, 컬렉터, 실행 중 현상에 따라 인자를 어떻게 선택하는지</td>
+<td><code>-Xms</code>, <code>-Xmx</code>, GC 로그, Heap Dump, jstat, jstack, JFR</td>
+</tr>
+<tr>
+<td>운영 장애 대응</td>
+<td>알림을 받은 뒤 증거를 어떻게 보존하고, 범위를 좁히고, 수정을 검증하는지</td>
+<td>CPU, Load, OOM, 메모리 누수, 잦은 GC, 스레드 블로킹</td>
+</tr>
+</tbody></table>
+<p>대부분의 객체 인스턴스는 힙에 할당되며, 활성 스레드나 static 필드 등의 위치가 객체에 대한 참조를 가질 수 있습니다. GC는 GC Roots에서 출발해 객체가 도달 가능한지 판단하고, 실제 회수는 구체적인 컬렉터가 수행합니다. 애플리케이션에서 메모리 상승이나 중단이 발생하면 GC 로그, 스레드 스택, 힙 덤프, 시스템 지표를 함께 보고 원인을 판단해야 하며, Full GC가 보인다고 바로 힙 크기부터 바꿔서는 안 됩니다.</p>
+<h2 id="jvm-메모리-영역과-객체">JVM 메모리 영역과 객체</h2>
+<p>런타임 데이터 영역은 이름만 답해서는 부족합니다. 각 영역을 어떤 스레드가 공유하는지, 무엇을 저장하는지, 생명주기가 어떤지, 어떤 예외를 던질 수 있는지가 모두 다음 꼬리 질문이 될 수 있습니다. 메서드 영역은 JVM 규격이 정의한 논리적 영역이고, 영구 세대와 메타스페이스는 HotSpot이 버전별로 구현한 방식이므로, 답변할 때 같은 개념으로 뭉뚱그리지 마세요.</p>
+<p>관련 내용: <a href="java--jvm--memory-area.html">Java 메모리 영역 상세 해설</a></p>
+<p>자주 나오는 면접 질문:</p>
+<ul>
+<li>JVM 런타임 데이터 영역은 어떤 부분으로 구성되나요? 어떤 영역이 스레드 전용인가요?</li>
+<li>프로그램 카운터, 가상 머신 스택, 네이티브 메서드 스택은 각각 어떤 역할을 하나요?</li>
+<li>Java 메서드가 호출되어 반환될 때까지 스택 프레임에는 어떤 변화가 생기나요?</li>
+<li><code>StackOverflowError</code>와 <code>OutOfMemoryError</code>는 각각 어떻게 발생할 수 있나요?</li>
+<li>Java 힙에는 주로 무엇이 저장되나요? 모든 객체가 반드시 힙에 할당되나요?</li>
+<li>메서드 영역, 영구 세대, 메타스페이스는 어떤 관계인가요? 영구 세대를 왜 제거했나요?</li>
+<li>런타임 상수 풀과 문자열 상수 풀은 어떻게 다른가요? 위치는 어떻게 바뀌어 왔나요?</li>
+<li>다이렉트 메모리는 JVM 런타임 데이터 영역에 속하나요? 왜 OOM이 날 수도 있나요?</li>
+<li>HotSpot이 객체 하나를 생성할 때 어떤 단계를 거치나요?</li>
+<li>포인터 충돌(Bump the Pointer)과 프리 리스트(Free List)는 어떻게 선택하나요? 동시에 객체를 할당할 때 CAS와 TLAB은 각각 무엇을 해결하나요?</li>
+<li>객체 헤더, 인스턴스 데이터, 정렬 패딩은 각각 무엇을 저장하나요?</li>
+<li>핸들 접근과 직접 포인터 접근은 어떻게 다른가요? HotSpot은 주로 어느 쪽을 쓰나요?</li>
+</ul>
+<p>OOM 질문을 만나면 먼저 고갈된 것이 Java 힙인지, 메타스페이스인지, 다이렉트 메모리인지, 아니면 스레드 생성에 필요한 네이티브 메모리인지 확인하세요. &quot;<code>-Xmx</code>를 키우면 됩니다&quot;라고만 답하면 무제한 컬렉션, 클래스 로더 누수, 해제되지 않은 다이렉트 메모리, 스레드 수 폭주 같은 원인을 놓치게 됩니다.</p>
+<h2 id="클래스-파일과-클래스-로딩">클래스 파일과 클래스 로딩</h2>
+<p>클래스 로딩 질문은 보통 &quot;클래스는 어떻게 로드되나요&quot;에서 시작해, 초기화 시점, 부모 위임, 서로 다른 클래스 로더 간의 격리로 꼬리 질문이 이어집니다. 여기에는 JVM 규격의 생명주기도 있고 HotSpot과 JDK 클래스 로더의 구체적인 구현도 있으므로, 버전 차이를 설명할 때는 사용하는 JDK를 분명히 말해야 합니다.</p>
+<p>관련 내용:</p>
+<ul>
+<li><a href="java--jvm--class-file-structure.html">클래스 파일 구조 상세 해설</a></li>
+<li><a href="java--jvm--class-loading-process.html">클래스 로딩 과정 상세 해설</a></li>
+<li><a href="java--jvm--classloader.html">클래스 로더 상세 해설</a></li>
+</ul>
+<p>자주 나오는 면접 질문:</p>
+<ul>
+<li>Class 파일은 어떤 부분으로 구성되나요? 매직 넘버, 버전 번호, 상수 풀은 각각 어떤 역할을 하나요?</li>
+<li>메서드의 바이트코드 명령은 Class 파일의 어느 위치에 저장되나요?</li>
+<li>클래스는 로딩부터 언로드까지 어떤 단계를 거치나요?</li>
+<li>로딩, 검증, 준비, 해석, 초기화는 각각 무슨 일을 하나요?</li>
+<li>준비 단계와 초기화 단계에서 static 변수에 값을 대입하는 것은 어떻게 다른가요?</li>
+<li>어떤 경우에 클래스 초기화가 촉발되나요? 컴파일 타임 상수에 접근하면 촉발되나요?</li>
+<li><code>&lt;clinit&gt;</code>과 생성자 <code>&lt;init&gt;</code>은 어떻게 다른가요?</li>
+<li>부트스트랩 클래스 로더, 플랫폼 클래스 로더, 애플리케이션 클래스 로더는 각각 어떤 클래스를 로드하나요? JDK 8의 확장 클래스 로더는 무엇이 다른가요?</li>
+<li>부모 위임 모델이란 무엇인가요? 핵심 클래스가 중복 로드되거나 교체되는 것을 어떻게 막나요?</li>
+<li>부모 위임은 어떻게 실행되나요? 부모 로더가 로딩을 완료하지 못하면 어떻게 되나요?</li>
+<li>어떤 시나리오에서 부모 위임을 깨나요? 스레드 컨텍스트 클래스 로더는 어떤 문제를 해결하나요?</li>
+<li>두 클래스의 완전한 이름(fully qualified name)이 같으면 반드시 같은 클래스인가요?</li>
+<li>커스텀 클래스 로더는 보통 <code>findClass()</code>와 <code>loadClass()</code> 중 무엇을 오버라이드하나요?</li>
+</ul>
+<p>부모 위임을 고정된 위쪽 방향 탐색 체인으로만 답하면 불완전합니다. 클래스의 정체성은 클래스의 완전한 이름과 그것을 로드한 클래스 로더가 함께 결정합니다. SPI, 애플리케이션 서버의 클래스 격리, 핫 디플로이 같은 시나리오는 서로 다른 로딩 방식을 사용하며, 목적도 완전히 같지는 않습니다.</p>
+<h2 id="가비지-컬렉션">가비지 컬렉션</h2>
+<p>가비지 컬렉션 질문은 객체 할당과 생존 판단에서 출발해 구체적인 컬렉터까지 설명해야 합니다. 처리량, 중단 시간, 메모리 사용량 사이에는 트레이드오프가 있으며, 컬렉터를 선택할 때는 JDK 버전, 힙 크기, 비즈니스의 지연 시간 요구도 고려해야 하고 알고리즘 이름만 비교해서는 안 됩니다.</p>
+<p>관련 내용: <a href="java--jvm--jvm-garbage-collection.html">JVM 가비지 컬렉션 상세 해설</a></p>
+<p>자주 나오는 면접 질문:</p>
+<ul>
+<li>새 세대와 올드 세대는 보통 어떻게 나누나요? 객체는 일반적으로 어떻게 할당되고 승격되나요?</li>
+<li>큰 객체와 오래 살아남은 객체는 어떻게 올드 세대로 들어가나요?</li>
+<li>공간 할당 보증이란 무엇인가요?</li>
+<li>참조 카운팅은 왜 객체 간 순환 참조를 해결하기 어려운가요?</li>
+<li>도달 가능성 분석은 객체의 생존을 어떻게 판단하나요? 어떤 객체를 GC Roots로 쓸 수 있나요?</li>
+<li>강한 참조, 소프트 참조, 약한 참조, 팬텀 참조는 어떻게 다른가요?</li>
+<li>Mark-Sweep, Copying, Mark-Compact 알고리즘은 각각 어떤 장단점이 있나요?</li>
+<li>세대별 컬렉션은 왜 새 세대와 올드 세대에 서로 다른 알고리즘을 선택하나요?</li>
+<li>Minor GC, Major GC, Full GC는 어떻게 다른가요? 이 용어들을 컬렉터와 로그에 맞춰 이해해야 하는 이유는 무엇인가요?</li>
+<li>Serial, Parallel, CMS, G1, ZGC의 목표와 적합한 시나리오는 어떻게 다른가요?</li>
+<li>CMS는 왜 메모리 단편화와 부유 가비지를 만드나요?</li>
+<li>G1은 Region, 회수 가치 예측, Mixed GC로 중단을 어떻게 제어하나요?</li>
+<li>ZGC는 긴 중단을 어떻게 줄이나요? 낮은 중단의 컬렉터는 어떤 대가를 치르나요?</li>
+<li>어떤 경우에 Full GC가 촉발될 수 있나요? 잦은 Full GC는 어떤 데이터부터 조사해야 하나요?</li>
+</ul>
+<p>GC 로그의 이벤트 이름, 메모리 구획, 인자는 JDK와 컬렉터에 따라 달라집니다. 면접에서는 먼저 자신의 실행 환경을 밝힌 뒤, 회수 한 번의 촉발 원인, 회수 범위, 중단 단계, 결과를 설명하면 좋습니다. 버전과 무관하게 고정된 결론을 외우면 꼬리 질문에서 서로 모순되기 쉽습니다.</p>
+<h2 id="jvm-인자와-진단-도구">JVM 인자와 진단 도구</h2>
+<p>인자 질문은 설정의 근거를 묻습니다. 힙 크기, young 영역 비율, 컬렉터, 로그 인자는 배포 메모리, 객체 할당 속도, 지연 시간 목표, JDK 버전과 함께 논의해야 합니다. 특히 G1은 young 영역 크기를 고정하는 데 초점을 둔 예전 설정을 그대로 가져다 쓰는 것을 보통 권장하지 않습니다.</p>
+<p>관련 내용:</p>
+<ul>
+<li><a href="java--jvm--jvm-parameters-intro.html">JVM 자주 쓰는 인자 정리</a></li>
+<li><a href="java--jvm--jdk-monitoring-and-troubleshooting-tools.html">JDK 모니터링 및 장애 처리 도구 정리</a></li>
+</ul>
+<p>자주 나오는 면접 질문:</p>
+<ul>
+<li><code>-Xms</code>, <code>-Xmx</code>, <code>-Xmn</code>, <code>-Xss</code>는 각각 무엇을 제어하나요?</li>
+<li>서버 애플리케이션은 왜 <code>-Xms</code>와 <code>-Xmx</code>를 같은 값으로 설정하는 경우가 많나요?</li>
+<li><code>-XX:MetaspaceSize</code>와 <code>-XX:MaxMetaspaceSize</code>는 어떻게 다른가요?</li>
+<li>애플리케이션에 맞는 가비지 컬렉터는 어떻게 선택하나요? 컬렉터를 바꾸기 전에 어떤 데이터를 수집해야 하나요?</li>
+<li>JDK 8과 JDK 9 이후에서 GC 로그는 어떻게 설정하나요?</li>
+<li>OOM이 발생했을 때 Heap Dump를 자동으로 생성하려면 어떻게 하나요? 저장 공간을 미리 확인해야 하는 이유는 무엇인가요?</li>
+<li><code>jps</code>, <code>jstat</code>, <code>jinfo</code>, <code>jmap</code>, <code>jstack</code>, <code>jcmd</code>는 각각 무엇을 조사하는 데 적합한가요?</li>
+<li><code>jstat</code>으로 GC 빈도, 각 영역의 용량, 객체 승격 상황을 어떻게 관찰하나요?</li>
+<li>스레드가 오래 블로킹되거나, 데드락이 있거나, CPU가 급등할 때 스레드 덤프는 어떤 정보를 제공하나요?</li>
+<li>Heap Dump와 스레드 덤프는 어떻게 다른가요? <code>kill -3</code>이 생성하는 것은 어느 쪽인가요?</li>
+<li>MAT로 Heap Dump를 분석할 때 Dominator Tree와 GC Roots까지의 참조 체인은 각각 어떤 용도인가요?</li>
+<li>JFR, JMC, VisualVM은 어떤 런타임 정보를 관찰하는 데 적합한가요? 온라인으로 수집할 때는 어떤 오버헤드를 고려해야 하나요?</li>
+</ul>
+<p>Heap Dump, 클래스 히스토그램, 고빈도 샘플링은 모두 운영 부하를 늘릴 수 있으며, 덤프 파일에 비즈니스 데이터가 포함될 수도 있습니다. 진단 명령을 실행하기 전에 영향 범위, 디스크 공간, 파일 저장 위치를 확인해야 하고, 긴급 재시작 전에도 최소한 알림 시각, 핵심 지표, 스레드 스택, 필요한 GC 정보는 보존해야 합니다.</p>
+<h2 id="jvm-운영-장애-대응">JVM 운영 장애 대응</h2>
+<p>운영 장애 대응에는 보통 &quot;명령 하나로 바로 원인이 나오는&quot; 정답이 없습니다. 알림을 받으면 먼저 시각, 영향 범위, 최근 변경 사항, 시스템 리소스를 확인한 다음 스레드 스택, GC 로그, 힙 덤프 중 무엇을 수집할지 결정합니다. 서비스가 이미 사용자에게 영향을 주고 있다면 피해 억제와 증거 보존을 함께 안배해야 하며, 모든 증거를 다 확보하겠다고 장애가 계속 커지도록 두어서는 안 됩니다.</p>
+<p>관련 내용: <a href="java--jvm--jvm-in-action.html">Java 백엔드 운영 장애 대응</a></p>
+<p>자주 나오는 면접 질문:</p>
+<ul>
+<li>CPU가 급등했을 때 프로세스에서 스레드와 구체적인 코드 스택까지 어떻게 찾아 들어가나요?</li>
+<li>CPU는 낮은데 Load가 높다면 어떤 스레드 상태와 시스템 지표를 확인해야 하나요?</li>
+<li>API 응답은 매우 느린데 CPU 사용률은 정상이라면, 락 대기, I/O, 커넥션 풀, 다운스트림 지연을 어떻게 구분하나요?</li>
+<li>메모리가 계속 오를 때 비즈니스 캐시 증가인지, 객체 할당이 너무 빠른 것인지, 메모리 누수인지 어떻게 판단하나요?</li>
+<li>Java 프로세스에서 OOM이 난 뒤 문제가 힙, 메타스페이스, 다이렉트 메모리, 네이티브 메모리 중 어디에서 발생했는지 어떻게 판단하나요?</li>
+<li>Young GC가 매우 잦지만 매번 회수는 빠르다면, 무엇을 중점적으로 확인해야 하나요?</li>
+<li>Full GC가 잦을 때 올드 세대 증가, 객체 승격, 회수 효과를 어떻게 관찰하나요?</li>
+<li>Heap Dump는 언제 생성해야 하나요? 운영 환경에서 <code>jmap -dump</code>를 바로 실행하면 어떤 위험이 있나요?</li>
+<li>스레드 풀 큐 적체는 CPU 사용률, 스레드 상태와 어떤 관계가 있나요?</li>
+<li>JVM 문제를 수정한 뒤에는 어떤 지표를 비교해서 변경이 효과가 있음을 확인해야 하나요?</li>
+<li>직접 겪어 보지 않은 JVM 장애 대응 문제는 면접에서 어떻게 설명하나요?</li>
+</ul>
+<p>조사 결과는 증거 체인을 이룰 수 있어야 합니다. 예를 들어 CPU가 급등했다면 먼저 CPU가 높은 Java 프로세스와 스레드를 찾고, 스레드 ID를 스레드 덤프에서 쓰는 형식으로 변환한 뒤, 여러 번 뜬 스레드 스택이 계속 같은 코드 구간에 머무는지 대조합니다. 메모리 문제는 GC 로그, 객체 히스토그램, Heap Dump, 네이티브 메모리를 함께 봐야 하며, JVM 힙 사용률만으로는 모든 OOM을 설명할 수 없습니다.</p>
+<h2 id="준비-시간에-따른-복습-계획">준비 시간에 따른 복습 계획</h2>
+<table>
+<thead>
+<tr>
+<th>남은 시간</th>
+<th>권장 계획</th>
+<th>복습 목표</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1~2일</td>
+<td>먼저 <a href="https://interview.javaguide.cn/java/java-jvm.html">JVM 자주 나오는 면접 질문 정리</a>를 훑어보고, 메모리 영역, 객체 생성, 클래스 로딩, 객체 생존 판단, 주요 컬렉터를 우선 보충합니다</td>
+<td>기본적인 빈출 질문에 답할 수 있고, 결론마다 대응하는 JDK와 컬렉터를 안다</td>
+</tr>
+<tr>
+<td>3~7일</td>
+<td>JVM 인자, GC 로그, JDK 진단 도구를 보충하고, CPU 급등, OOM, 잦은 Full GC의 조사 과정을 각각 소리 내어 설명해 봅니다</td>
+<td>알림 현상에서 지표와 도구를 고르고 작업의 위험을 설명할 수 있다</td>
+</tr>
+<tr>
+<td>1주 이상</td>
+<td>JVM 주제 글 전체를 읽고, 로컬이나 테스트 환경에서 GC 로그, 스레드 덤프, Heap Dump 중 하나를 분석해 봅니다. 프로젝트와 결합해 실제 JDK, 컬렉터, 힙 설정, 운영 지표를 기록합니다</td>
+<td>원리, 설정, 실행 중 현상, 검증 방법을 하나로 연결할 수 있다</td>
+</tr>
+</tbody></table>
+<p>경력직과 중·고급 포지션에서는 인자의 근거와 조사 증거를 계속 꼬리 질문으로 묻는 경우가 많습니다. 실제 운영 JVM 장애를 처리해 본 적이 없다면, 테스트 환경에서의 관찰과 주제 자료를 바탕으로 무엇을 먼저 수집하고 범위를 어떻게 좁힐지 설명하면 됩니다. 학습한 사례를 직접 겪은 운영 사고인 것처럼 말해서는 안 됩니다.</p>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/jvm/jvm-interview-questions.md">java/jvm/jvm-interview-questions.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

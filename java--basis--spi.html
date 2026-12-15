@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Java SPI 메커니즘 상세 설명 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="Java SPI 메커니즘의 원리와 활용을 종합적으로 설명합니다. ServiceLoader 서비스 탐색 메커니즘, JDBC/Dubbo/Spring에서의 SPI 활용, API와의 비교 및 모범 사례를 이해합니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="java--basis--spi.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">Java SPI 메커니즘 상세 설명</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/basis/spi.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/basis/spi.md</a></p>
+</blockquote>
+<blockquote>
+<p>이 글은 <a href="https://github.com/jjx0708">Kingshion</a>님이 기고했습니다.</p>
+</blockquote>
+<p>객체 지향 설계는 모듈 간에 구체적인 구현이 아닌 인터페이스를 기반으로 프로그래밍하도록 권장하여, 모듈 간 결합도를 낮추고 의존성 역전 원칙을 따르며 개방-폐쇄 원칙(확장에는 열려 있고 수정에는 닫혀 있음)을 지원합니다. 그러나 구체적인 구현에 직접 의존하면 구현을 교체할 때 코드를 수정해야 하므로 개방-폐쇄 원칙을 위반하게 됩니다. 이 문제를 해결하기 위해 SPI가 등장했으며, SPI는 프로그램 외부에서 구체적인 구현을 동적으로 지정할 수 있게 하는 서비스 탐색 메커니즘을 제공합니다. 이는 제어의 역전(IoC) 사상과 비슷하게, 컴포넌트 조립의 제어권을 프로그램 바깥으로 넘깁니다.</p>
+<p>SPI 메커니즘은 Java 클래스 로딩 체계에서 부모 위임 모델이 가져오는 제약도 해결합니다. <a href="https://javaguide.cn/java/jvm/classloader.html">부모 위임 모델</a>은 핵심 라이브러리의 안전성과 일관성을 보장하지만, 핵심 라이브러리나 확장 라이브러리가 애플리케이션 클래스패스에 있는 클래스(보통 서드파티가 구현한 것)를 로드하는 것을 제한합니다. SPI를 사용하면 핵심 또는 확장 라이브러리가 서비스 인터페이스를 정의하고, 서드파티 개발자가 구현을 제공하고 배포하며, SPI 서비스 로딩 메커니즘이 런타임에 이 구현들을 동적으로 찾아 로드합니다. 예를 들어 JDBC 4.0 이후 버전은 SPI를 이용해 데이터베이스 드라이버를 자동으로 찾아 로드하므로, 개발자는 드라이버 JAR 파일을 클래스패스에 두기만 하면 되고 <code>Class.forName()</code>으로 드라이버 클래스를 명시적으로 로드할 필요가 없습니다.</p>
+<h2 id="spi-소개">SPI 소개</h2>
+<h3 id="spi란-무엇인가">SPI란 무엇인가?</h3>
+<p>SPI는 Service Provider Interface의 약자로, 글자 그대로 &quot;서비스 제공자의 인터페이스&quot;입니다. 제 이해로는 서비스 제공자나 프레임워크 기능을 확장하는 개발자가 사용하도록 특별히 제공되는 인터페이스입니다.</p>
+<p>SPI는 서비스 인터페이스와 구체적인 서비스 구현을 분리하고, 서비스 호출자와 서비스 구현자를 느슨하게 결합하여 프로그램의 확장성과 유지보수성을 높입니다. 서비스 구현을 수정하거나 교체할 때 호출자를 수정할 필요가 없습니다.</p>
+<p>Spring 프레임워크, 데이터베이스 드라이버 로딩, 로깅 인터페이스, Dubbo의 확장 구현 등 많은 프레임워크가 Java의 SPI 메커니즘을 사용합니다.</p>
+<img src="https://oss.javaguide.cn/github/javaguide/java/basis/spi/22e1830e0b0e4115a882751f6c417857tplv-k3u1fbpfcp-zoom-1.jpeg" style="zoom:50%;" /><h3 id="spi와-api는-어떻게-다른가">SPI와 API는 어떻게 다른가?</h3>
+<p><strong>그렇다면 SPI와 API는 무엇이 다를까요?</strong></p>
+<p>SPI를 이야기하면 API(Application Programming Interface)를 빼놓을 수 없습니다. 넓은 의미에서 둘 다 인터페이스에 속하고 쉽게 혼동됩니다. 먼저 그림 한 장으로 설명하겠습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/basis/spi-vs-api.png" alt="SPI VS API"></p>
+<p>모듈 사이는 보통 인터페이스를 통해 통신하므로, 서비스 호출자와 서비스 구현자(서비스 제공자라고도 함) 사이에 &quot;인터페이스&quot;를 둡니다.</p>
+<ul>
+<li>구현자가 인터페이스와 구현을 함께 제공하는 경우, 구현자의 인터페이스를 호출하여 구현자가 제공하는 능력을 사용할 수 있으며, 이것이 <strong>API</strong>입니다. 이때 인터페이스와 구현은 모두 구현자의 패키지에 들어 있습니다. 호출자는 인터페이스를 통해 구현자의 기능을 호출할 뿐, 구체적인 구현 세부 사항을 신경 쓸 필요가 없습니다.</li>
+<li>인터페이스가 호출자 쪽에 있는 경우가 <strong>SPI</strong>입니다. 인터페이스 호출자가 인터페이스 규칙을 정하고, 여러 벤더가 이 규칙에 따라 인터페이스를 구현하여 서비스를 제공합니다.</li>
+</ul>
+<p>알기 쉬운 예를 들어 보겠습니다. H사는 기술 회사로, 새 칩을 설계했고 이제 양산이 필요합니다. 시중에는 칩 제조 회사가 여러 곳 있는데, 이때 H사가 칩 생산 표준(인터페이스 표준)을 정해 주기만 하면, 협력하는 칩 회사들(서비스 제공자)은 그 표준에 따라 각자의 특색 있는 칩을 납품합니다(서로 다른 방식으로 구현하지만 결과물은 동일합니다).</p>
+<h2 id="실전-시연">실전 시연</h2>
+<p>SLF4J(Simple Logging Facade for Java)는 Java의 로깅 파사드(인터페이스)이며, Logback, Log4j, Log4j2 등 여러 구체적인 구현이 있고 서로 교체할 수도 있습니다. 로깅 구현을 바꿀 때 프로젝트 코드를 수정할 필요 없이 Maven 의존성에서 pom 의존성 몇 가지만 수정하면 됩니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/basis/spi/image-20220723213306039-165858318917813.png" alt=""></p>
+<p>이것이 바로 SPI 메커니즘에 의존해 구현된 것입니다. 이제 간단한 버전의 로깅 프레임워크를 직접 구현해 보겠습니다.</p>
+<h3 id="service-provider-interface">Service Provider Interface</h3>
+<p><code>service-provider-interface</code>라는 Java 프로젝트를 새로 만들며, 디렉터리 구조는 다음과 같습니다. (Maven 프로젝트가 아니라 그냥 Java 프로젝트를 새로 만드세요. Maven 프로젝트는 컴파일 설정이 관련되는데, 사설 저장소가 있다면 바로 deploy하는 것이 편하지만 없다면 과정 중에 이상한 문제를 만날 수 있습니다.)</p>
+<pre><code>│  service-provider-interface.iml
+│
+├─.idea
+│  │  .gitignore
+│  │  misc.xml
+│  │  modules.xml
+│  └─ workspace.xml
+│
+└─src
+    └─edu
+        └─jiangxuan
+            └─up
+                └─spi
+                        Logger.java
+                        LoggerService.java
+                        Main.class</code></pre>
+<p><code>Logger</code> 인터페이스를 새로 만듭니다. 이것이 SPI, 즉 서비스 제공자 인터페이스이며, 이후의 서비스 제공자는 이 인터페이스에 맞춰 구현하게 됩니다.</p>
+<pre><code class="language-java">package edu.jiangxuan.up.spi;
+
+public interface Logger {
+    void info(String msg);
+    void debug(String msg);
+}</code></pre>
+<p>다음은 <code>LoggerService</code> 클래스로, 서비스 사용자(호출자)에게 특정 기능을 제공하는 역할을 합니다. 이 클래스는 Java SPI 메커니즘을 구현하는 핵심이기도 하므로, 의문이 있다면 일단 뒤를 계속 읽어 보세요.</p>
+<pre><code class="language-java">package edu.jiangxuan.up.spi;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.ServiceLoader;
+
+public class LoggerService {
+    private static final LoggerService SERVICE = new LoggerService();
+
+    private final Logger logger;
+
+    private final List&lt;Logger&gt; loggerList;
+
+    private LoggerService() {
+        ServiceLoader&lt;Logger&gt; loader = ServiceLoader.load(Logger.class);
+        List&lt;Logger&gt; list = new ArrayList&lt;&gt;();
+        for (Logger log : loader) {
+            list.add(log);
+        }
+        // LoggerList는 모든 ServiceProvider
+        loggerList = list;
+        if (!list.isEmpty()) {
+            // Logger는 하나만 취함
+            logger = list.get(0);
+        } else {
+            logger = null;
+        }
+    }
+
+    public static LoggerService getService() {
+        return SERVICE;
+    }
+
+    public void info(String msg) {
+        if (logger == null) {
+            System.out.println(&quot;info에서 Logger 서비스 제공자를 찾지 못했습니다&quot;);
+        } else {
+            logger.info(msg);
+        }
+    }
+
+    public void debug(String msg) {
+        if (loggerList.isEmpty()) {
+            System.out.println(&quot;debug에서 Logger 서비스 제공자를 찾지 못했습니다&quot;);
+        }
+        loggerList.forEach(log -&gt; log.debug(msg));
+    }
+}</code></pre>
+<p><code>Main</code> 클래스(서비스 사용자, 호출자)를 새로 만들고, 프로그램을 실행해 결과를 확인합니다.</p>
+<pre><code class="language-java">package org.spi.service;
+
+public class Main {
+    public static void main(String[] args) {
+        LoggerService service = LoggerService.getService();
+
+        service.info(&quot;Hello SPI&quot;);
+        service.debug(&quot;Hello SPI&quot;);
+    }
+}</code></pre>
+<p>프로그램 결과:</p>
+<blockquote>
+<p>info에서 Logger 서비스 제공자를 찾지 못했습니다
+debug에서 Logger 서비스 제공자를 찾지 못했습니다</p>
+</blockquote>
+<p>지금은 인터페이스만 있을 뿐 <code>Logger</code> 인터페이스에 대한 구현을 하나도 제공하지 않았으므로, 출력 결과에 기대한 내용이 출력되지 않았습니다.</p>
+<p>명령어를 사용하거나 IDEA에서 직접 프로그램 전체를 jar 파일로 패키징할 수 있습니다.</p>
+<h3 id="service-provider">Service Provider</h3>
+<p>이제 <code>Logger</code> 인터페이스를 구현하는 프로젝트를 새로 만듭니다.</p>
+<p><code>service-provider</code> 프로젝트를 새로 만들며 디렉터리 구조는 다음과 같습니다.</p>
+<pre><code>│  service-provider.iml
+│
+├─.idea
+│  │  .gitignore
+│  │  misc.xml
+│  │  modules.xml
+│  └─ workspace.xml
+│
+├─lib
+│      service-provider-interface.jar
+|
+└─src
+    ├─edu
+    │  └─jiangxuan
+    │      └─up
+    │          └─spi
+    │              └─service
+    │                      Logback.java
+    │
+    └─META-INF
+        └─services
+                edu.jiangxuan.up.spi.Logger
+
+</code></pre>
+<p><code>Logback</code> 클래스를 새로 만듭니다.</p>
+<pre><code class="language-java">package edu.jiangxuan.up.spi.service;
+
+import edu.jiangxuan.up.spi.Logger;
+
+public class Logback implements Logger {
+    @Override
+    public void info(String s) {
+        System.out.println(&quot;Logback info 로그 출력：&quot; + s);
+    }
+
+    @Override
+    public void debug(String s) {
+        System.out.println(&quot;Logback debug 로그 출력：&quot; + s);
+    }
+}
+
+</code></pre>
+<p><code>service-provider-interface</code>의 jar를 프로젝트에 가져옵니다.</p>
+<p>lib 디렉터리를 새로 만들고 jar 파일을 복사해 온 다음, 프로젝트에 추가합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/basis/spi/523d5e25198444d3b112baf68ce49daetplv-k3u1fbpfcp-watermark.png" alt=""></p>
+<p>그런 다음 OK를 클릭합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/basis/spi/f4ba0aa71e9b4d509b9159892a220850tplv-k3u1fbpfcp-watermark.png" alt=""></p>
+<p>이제 프로젝트에서 jar 안의 클래스와 메서드를 가져와 사용할 수 있습니다. JDK 유틸리티 클래스를 import하는 것과 같습니다.</p>
+<p><code>Logger</code> 인터페이스를 구현합니다. <code>src</code> 디렉터리 아래에 <code>META-INF/services</code> 폴더를 만들고, 그 안에 <code>edu.jiangxuan.up.spi.Logger</code>(SPI의 전체 클래스 이름)라는 파일을 만듭니다. 파일의 내용은 <code>edu.jiangxuan.up.spi.service.Logback</code>(Logback의 전체 클래스 이름, 즉 SPI 구현 클래스의 패키지 이름 + 클래스 이름)입니다.</p>
+<p><strong>이것이 JDK SPI 메커니즘 ServiceLoader가 약속한 표준입니다.</strong></p>
+<p>여기서 먼저 대략 설명하겠습니다. <code>ServiceLoader.load()</code>를 호출하면 서비스 로더가 생성됩니다. <code>ServiceLoader</code>를 순회하면 로더가 필요할 때 제공자를 찾아 인스턴스화합니다. <code>stream()</code>을 호출하면 <code>ServiceLoader.Provider</code>의 스트림을 얻으며, 먼저 <code>type()</code>으로 제공자 타입을 확인할 수 있고, <code>Provider.get()</code>을 호출해야 비로소 해당 서비스 제공자 인스턴스를 얻습니다. <code>ServiceLoader</code>는 이미 로드한 제공자를 캐시합니다. 클래스패스 위의 제공자는 설정 파일이 <code>META-INF/services</code>에 있으며, Java 9 이후의 명명된 모듈에서는 모듈 디스크립터의 <code>uses</code>와 <code>provides ... with ...</code>로 서비스 관계를 선언할 수도 있습니다.</p>
+<p>그래서 몇 가지 규칙이 요구됩니다. 파일 이름은 반드시 인터페이스의 전체 클래스 이름이어야 하고, 내용은 반드시 구현 클래스의 전체 클래스 이름이어야 합니다. 구현 클래스는 여러 개일 수 있으며 줄을 바꿔서 쓰면 됩니다. 구현 클래스가 여러 개이면 하나씩 순서대로 반복하며 로드합니다.</p>
+<p>이어서 <code>service-provider</code> 프로젝트도 마찬가지로 jar 파일로 패키징합니다. 이 jar 파일이 서비스 제공 측의 구현입니다. 보통 maven의 pom 의존성을 가져오는 것이 이와 비슷한데, 지금은 이 jar를 maven 공용 저장소에 배포하지 않았으므로 사용할 곳에 수동으로 프로젝트에 추가해야 합니다.</p>
+<h3 id="효과-시연">효과 시연</h3>
+<p>효과를 더 직관적으로 보여 주기 위해 테스트 전용 프로젝트 <code>java-spi-test</code>를 새로 만듭니다.</p>
+<p>먼저 <code>Logger</code> 인터페이스 jar를 가져오고, 그다음 구체적인 구현 클래스의 jar를 가져옵니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/basis/spi/image-20220723215812708-165858469599214.png" alt=""></p>
+<p>Main 메서드를 새로 만들어 테스트합니다.</p>
+<pre><code class="language-java">package edu.jiangxuan.up.service;
+
+import edu.jiangxuan.up.spi.LoggerService;
+
+public class TestJavaSPI {
+    public static void main(String[] args) {
+        LoggerService loggerService = LoggerService.getService();
+        loggerService.info(&quot;안녕하세요&quot;);
+        loggerService.debug(&quot;Java SPI 메커니즘 테스트&quot;);
+    }
+}</code></pre>
+<p>실행 결과는 다음과 같습니다.</p>
+<blockquote>
+<p>Logback info 로그 출력：안녕하세요
+Logback debug 로그 출력：Java SPI 메커니즘 테스트</p>
+</blockquote>
+<p>가져온 jar 안의 구현 클래스가 적용되었다는 뜻입니다.</p>
+<p>구체적인 구현 클래스의 jar를 가져오지 않으면 프로그램 실행 결과는 다음과 같습니다.</p>
+<blockquote>
+<p>info에서 Logger 서비스 제공자를 찾지 못했습니다
+debug에서 Logger 서비스 제공자를 찾지 못했습니다</p>
+</blockquote>
+<p>SPI 메커니즘을 사용하면 서비스(<code>LoggerService</code>)와 서비스 제공자 사이의 결합도가 매우 낮다는 것을 알 수 있습니다. 다른 구현으로 바꾸고 싶다면 <code>service-provider</code> 프로젝트에서 <code>Logger</code> 인터페이스의 구체적인 구현만 수정하면 되고, jar 파일 하나만 바꾸면 됩니다. 한 프로젝트 안에 여러 구현이 있어도 됩니다. 이것이 바로 SLF4J의 원리 아닐까요?</p>
+<p>어느 날 요구 사항이 바뀌어 로그를 메시지 큐로 출력하거나 다른 작업을 해야 한다면, Logback 구현은 전혀 수정할 필요 없이 서비스 구현(service-provider)을 새로 추가하기만 하면 됩니다. 이 프로젝트 안에 구현을 새로 추가해도 되고 외부에서 새 서비스 구현 jar를 가져와도 됩니다. 서비스(LoggerService)에서 구체적인 서비스 구현(service-provider) 하나를 골라 필요한 작업을 수행할 수 있습니다.</p>
+<p>그럼 이제 Java SPI 동작의 핵심 원리인 <strong>ServiceLoader</strong>를 구체적으로 살펴보겠습니다.</p>
+<h2 id="serviceloader">ServiceLoader</h2>
+<h3 id="serviceloader의-구체적인-구현">ServiceLoader의 구체적인 구현</h3>
+<blockquote>
+<p>아래에 보이는 것은 JDK 8의 <code>ServiceLoader</code> 구현입니다. Java 9 이후 버전에서는 모듈 레이어, <code>stream()</code>, <code>findFirst()</code>, provider method 등의 메커니즘이 추가되어 현재의 소스 구조는 다릅니다.</p>
+</blockquote>
+<p>Java의 SPI 메커니즘을 사용하려면 <code>ServiceLoader</code>에 의존해 구현해야 합니다. 그럼 <code>ServiceLoader</code>가 구체적으로 어떻게 동작하는지 살펴보겠습니다.</p>
+<p><code>ServiceLoader</code>는 JDK가 제공하는 유틸리티 클래스로, <code>package java.util;</code> 패키지 아래에 있습니다.</p>
+<pre><code>A facility to load implementations of a service.</code></pre>
+<p>이것은 JDK 공식 주석으로, <strong>서비스 구현을 로드하는 도구</strong>라는 뜻입니다.</p>
+<p>더 보면 이 클래스는 <code>final</code> 타입이어서 상속하여 수정할 수 없고, <code>Iterable</code> 인터페이스를 구현한다는 것을 알 수 있습니다. 이터레이터를 구현한 이유는 이후에 반복을 통해 해당 서비스 구현을 편리하게 얻을 수 있도록 하기 위함입니다.</p>
+<pre><code class="language-java">public final class ServiceLoader&lt;S&gt; implements Iterable&lt;S&gt;{ xxx...}</code></pre>
+<p>익숙한 상수 정의도 보입니다.</p>
+<p><code>private static final String PREFIX = &quot;META-INF/services/&quot;;</code></p>
+<p>다음은 <code>load</code> 메서드입니다. <code>load</code> 메서드는 두 가지 오버로딩된 매개변수를 지원합니다.</p>
+<pre><code class="language-java">public static &lt;S&gt; ServiceLoader&lt;S&gt; load(Class&lt;S&gt; service) {
+    ClassLoader cl = Thread.currentThread().getContextClassLoader();
+    return ServiceLoader.load(service, cl);
+}
+
+public static &lt;S&gt; ServiceLoader&lt;S&gt; load(Class&lt;S&gt; service,
+                                        ClassLoader loader) {
+    return new ServiceLoader&lt;&gt;(service, loader);
+}
+
+private ServiceLoader(Class&lt;S&gt; svc, ClassLoader cl) {
+    service = Objects.requireNonNull(svc, &quot;Service interface cannot be null&quot;);
+    loader = (cl == null) ? ClassLoader.getSystemClassLoader() : cl;
+    acc = (System.getSecurityManager() != null) ? AccessController.getContext() : null;
+    reload();
+}
+
+public void reload() {
+    providers.clear();
+    lookupIterator = new LazyIterator(service, loader);
+}</code></pre>
+<p>서드파티 클래스 로딩을 해결하는 메커니즘은 사실 <code>ClassLoader cl = Thread.currentThread().getContextClassLoader();</code>에 담겨 있으며, <code>cl</code>이 바로 <strong>스레드 컨텍스트 클래스 로더</strong>(Thread Context ClassLoader)입니다. 이는 각 스레드가 가지고 있는 클래스 로더로, JDK 설계상 애플리케이션이나 컨테이너(예: 웹 애플리케이션 서버)가 이 클래스 로더를 설정할 수 있어서 핵심 클래스 라이브러리가 이를 통해 애플리케이션 클래스를 로드할 수 있습니다.</p>
+<p>스레드 컨텍스트 클래스 로더는 기본적으로 애플리케이션 클래스 로더(Application ClassLoader)이며, classpath 위의 클래스를 로드하는 역할을 합니다. 핵심 라이브러리가 애플리케이션이 제공하는 클래스를 로드해야 할 때 스레드 컨텍스트 클래스 로더를 사용할 수 있습니다. 이렇게 하면 부트스트랩 클래스 로더가 로드한 핵심 라이브러리 코드도 애플리케이션 클래스 로더가 로드한 클래스를 로드해 사용할 수 있습니다.</p>
+<p>코드 호출 순서상 <code>reload()</code> 메서드에서는 내부 클래스 <code>LazyIterator</code>를 통해 구현됩니다. 일단 계속 아래를 보겠습니다.</p>
+<p><code>ServiceLoader</code>는 <code>Iterable</code> 인터페이스의 메서드를 구현함으로써 반복 능력을 갖게 되었으며, 이 <code>iterator</code> 메서드가 호출되면 먼저 <code>ServiceLoader</code>의 <code>Provider</code> 캐시에서 찾고, 캐시에서 찾지 못하면 <code>LazyIterator</code>에서 찾습니다.</p>
+<pre><code class="language-java">
+public Iterator&lt;S&gt; iterator() {
+    return new Iterator&lt;S&gt;() {
+
+        Iterator&lt;Map.Entry&lt;String, S&gt;&gt; knownProviders
+                = providers.entrySet().iterator();
+
+        public boolean hasNext() {
+            if (knownProviders.hasNext())
+                return true;
+            return lookupIterator.hasNext(); // LazyIterator 호출
+        }
+
+        public S next() {
+            if (knownProviders.hasNext())
+                return knownProviders.next().getValue();
+            return lookupIterator.next(); // LazyIterator 호출
+        }
+
+        public void remove() {
+            throw new UnsupportedOperationException();
+        }
+
+    };
+}</code></pre>
+<p><code>LazyIterator</code>를 호출할 때의 구체적인 구현은 다음과 같습니다.</p>
+<pre><code class="language-java">
+public boolean hasNext() {
+    if (acc == null) {
+        return hasNextService();
+    } else {
+        PrivilegedAction&lt;Boolean&gt; action = new PrivilegedAction&lt;Boolean&gt;() {
+            public Boolean run() {
+                return hasNextService();
+            }
+        };
+        return AccessController.doPrivileged(action, acc);
+    }
+}
+
+private boolean hasNextService() {
+    if (nextName != null) {
+        return true;
+    }
+    if (configs == null) {
+        try {
+            //PREFIX(META-INF/services/)와 클래스 이름으로 해당 설정 파일을 얻어 구체적인 구현 클래스를 알아냅니다
+            String fullName = PREFIX + service.getName();
+            if (loader == null)
+                configs = ClassLoader.getSystemResources(fullName);
+            else
+                configs = loader.getResources(fullName);
+        } catch (IOException x) {
+            fail(service, &quot;Error locating configuration files&quot;, x);
+        }
+    }
+    while ((pending == null) || !pending.hasNext()) {
+        if (!configs.hasMoreElements()) {
+            return false;
+        }
+        pending = parse(service, configs.nextElement());
+    }
+    nextName = pending.next();
+    return true;
+}
+
+
+public S next() {
+    if (acc == null) {
+        return nextService();
+    } else {
+        PrivilegedAction&lt;S&gt; action = new PrivilegedAction&lt;S&gt;() {
+            public S run() {
+                return nextService();
+            }
+        };
+        return AccessController.doPrivileged(action, acc);
+    }
+}
+
+private S nextService() {
+    if (!hasNextService())
+        throw new NoSuchElementException();
+    String cn = nextName;
+    nextName = null;
+    Class&lt;?&gt; c = null;
+    try {
+        c = Class.forName(cn, false, loader);
+    } catch (ClassNotFoundException x) {
+        fail(service,
+                &quot;Provider &quot; + cn + &quot; not found&quot;);
+    }
+    if (!service.isAssignableFrom(c)) {
+        fail(service,
+                &quot;Provider &quot; + cn + &quot; not a subtype&quot;);
+    }
+    try {
+        S p = service.cast(c.newInstance());
+        providers.put(cn, p);
+        return p;
+    } catch (Throwable x) {
+        fail(service,
+                &quot;Provider &quot; + cn + &quot; could not be instantiated&quot;,
+                x);
+    }
+    throw new Error();          // This cannot happen
+}</code></pre>
+<p>많은 분들이 이 코드가 다소 복잡하다고 느낄 수 있습니다. 괜찮습니다. 여기서는 간단한 <code>ServiceLoader</code> 소형 모델을 구현해 보았습니다. 클래스패스 설정 파일에서 구현 클래스 이름을 읽어 인스턴스를 생성하는 핵심 아이디어를 보여 주기 위한 것으로, JDK 구현의 지연 로딩, 중복 제거, 오류 처리, 모듈 제공자 등 전체 동작은 다루지 않습니다.</p>
+<h3 id="serviceloader-직접-구현하기">ServiceLoader 직접 구현하기</h3>
+<p>먼저 코드를 보여 드리겠습니다.</p>
+<pre><code class="language-java">package edu.jiangxuan.up.service;
+
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.lang.reflect.Constructor;
+import java.net.URL;
+import java.net.URLConnection;
+import java.util.ArrayList;
+import java.util.Enumeration;
+import java.util.List;
+
+public class MyServiceLoader&lt;S&gt; {
+
+    // 대응하는 인터페이스 Class 템플릿
+    private final Class&lt;S&gt; service;
+
+    // 대응하는 구현 클래스. 여러 개일 수 있으므로 List로 감쌉니다
+    private final List&lt;S&gt; providers = new ArrayList&lt;&gt;();
+
+    // 클래스 로더
+    private final ClassLoader classLoader;
+
+    // 외부에 공개하는 메서드. 이 메서드를 호출하면 사용자 정의 구현 로딩 흐름을 시작할 수 있습니다.
+    public static &lt;S&gt; MyServiceLoader&lt;S&gt; load(Class&lt;S&gt; service) {
+        return new MyServiceLoader&lt;&gt;(service);
+    }
+
+    // 생성자를 private으로 만듭니다
+    private MyServiceLoader(Class&lt;S&gt; service) {
+        this.service = service;
+        this.classLoader = Thread.currentThread().getContextClassLoader();
+        doLoad();
+    }
+
+    // 핵심 메서드. 구체적인 구현 클래스를 로드하는 로직
+    private void doLoad() {
+        try {
+            // 모든 jar 안의 META-INF/services 아래 파일을 읽습니다. 이 파일 이름이 인터페이스 이름이고, 파일 내용이 구체적인 구현 클래스의 경로와 전체 클래스 이름입니다
+            Enumeration&lt;URL&gt; urls = classLoader.getResources(&quot;META-INF/services/&quot; + service.getName());
+            // 가져온 파일을 하나씩 순회합니다
+            while (urls.hasMoreElements()) {
+                // 현재 파일을 꺼냅니다
+                URL url = urls.nextElement();
+                System.out.println(&quot;File = &quot; + url.getPath());
+                // 연결을 생성합니다
+                URLConnection urlConnection = url.openConnection();
+                urlConnection.setUseCaches(false);
+                // 파일 입력 스트림을 얻습니다
+                InputStream inputStream = urlConnection.getInputStream();
+                // 파일 입력 스트림으로 버퍼를 얻습니다
+                BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(inputStream));
+                // 파일 내용에서 구현 클래스의 전체 클래스 이름을 얻습니다
+                String className = bufferedReader.readLine();
+
+                while (className != null) {
+                    // 리플렉션으로 구현 클래스의 인스턴스를 얻습니다
+                    Class&lt;?&gt; clazz = Class.forName(className, false, classLoader);
+                    // 선언한 인터페이스와 이 구체적인 구현 클래스가 같은 타입이면(인터페이스와 구현 클래스, 부모 클래스와 자식 클래스 같은 관계에서의 Java 다형성이라고 이해하면 됩니다) 인스턴스를 생성합니다
+                    if (service.isAssignableFrom(clazz)) {
+                        Constructor&lt;? extends S&gt; constructor = (Constructor&lt;? extends S&gt;) clazz.getConstructor();
+                        S instance = constructor.newInstance();
+                        // 방금 생성한 인스턴스 객체를 Provider 목록에 추가합니다
+                        providers.add(instance);
+                    }
+                    // 다음 줄의 구현 클래스를 계속 읽습니다. 구현 클래스는 여러 개일 수 있으며 줄만 바꾸면 됩니다.
+                    className = bufferedReader.readLine();
+                }
+            }
+        } catch (Exception e) {
+            System.out.println(&quot;파일 읽기 예외。。。&quot;);
+        }
+    }
+
+    // spi 인터페이스에 대응하는 구체적인 구현 클래스 목록을 반환합니다
+    public List&lt;S&gt; getProviders() {
+        return providers;
+    }
+}</code></pre>
+<p>핵심 정보는 대부분 코드 주석에 설명되어 있습니다.</p>
+<p>주요 흐름은 다음과 같습니다.</p>
+<ol>
+<li>URL 유틸리티 클래스로 jar의 <code>/META-INF/services</code> 디렉터리 아래에서 해당 파일을 찾습니다.</li>
+<li>이 파일의 이름을 읽어 해당 spi 인터페이스를 찾습니다.</li>
+<li><code>InputStream</code> 스트림으로 파일 안의 구체적인 구현 클래스의 전체 클래스 이름을 읽어 냅니다.</li>
+<li>얻은 전체 클래스 이름이 spi 인터페이스와 같은 타입인지 먼저 판단하고, 그렇다면 리플렉션 메커니즘으로 해당 인스턴스 객체를 생성합니다.</li>
+<li>생성한 인스턴스 객체를 <code>Providers</code> 목록에 추가합니다.</li>
+</ol>
+<h2 id="정리">정리</h2>
+<p>SPI 메커니즘의 구체적인 구현은 서비스 제공자를 동적으로 찾아 생성해야 한다는 점을 알 수 있습니다. 클래스패스 위의 제공자는 <code>META-INF/services/</code> 설정 파일에 선언해야 하고, 명명된 모듈의 제공자는 모듈 디스크립터의 <code>provides ... with ...</code>로 선언합니다.</p>
+<p>또한 SPI 메커니즘은 많은 프레임워크에서 활용됩니다. Spring 프레임워크의 기본 원리도 비슷한 방식입니다. Dubbo 프레임워크도 같은 SPI 확장 메커니즘을 제공하는데, Dubbo와 spring 프레임워크의 SPI 메커니즘은 구체적인 구현 방식이 오늘 배운 것과 약간 다르지만 전체 원리는 같습니다. JDK의 SPI 메커니즘을 학습하면 하나를 알아 열을 깨칠 수 있어 다른 고급 프레임워크를 이해하는 데 도움이 될 것입니다.</p>
+<p>SPI 메커니즘으로 인터페이스 설계의 유연성을 크게 높일 수 있지만, SPI 메커니즘에도 몇 가지 단점이 있습니다. 예를 들면 다음과 같습니다.</p>
+<ol>
+<li><code>ServiceLoader</code>는 제공자를 지연 로드합니다. 호출자가 구현을 선택하기 위해 모든 제공자를 순회하면 여전히 추가 오버헤드가 발생할 수 있습니다.</li>
+<li>단일 <code>ServiceLoader</code> 인스턴스는 멀티스레드 안전성을 보장하지 않으며, 스레드 간에 공유하려면 호출자가 동기화해야 합니다. 서로 다른 <code>ServiceLoader</code> 인스턴스가 동시에 <code>load</code>를 호출한다고 해서 반드시 동시성 충돌이 발생하는 것은 아닙니다.</li>
+</ol>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/basis/spi.md">java/basis/spi.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

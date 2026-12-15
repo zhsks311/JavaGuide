@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LinkedHashMap 소스 코드 분석 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="LinkedHashMap 소스 코드 심층 분석 - LinkedHashMap이 이중 연결 리스트를 유지해 삽입/접근 순서를 구현하는 방식, LRU 캐시 구현, HashMap과의 차이, 순회 효율 최적화를 상세히 설명합니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="java--collection--linkedhashmap-source-code.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">LinkedHashMap 소스 코드 분석</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/collection/linkedhashmap-source-code.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/collection/linkedhashmap-source-code.md</a></p>
+</blockquote>
+<h2 id="linkedhashmap-소개">LinkedHashMap 소개</h2>
+<p><code>LinkedHashMap</code>은 Java가 제공하는 컬렉션 클래스로, <code>HashMap</code>을 상속하며 <code>HashMap</code>을 기반으로 이중 연결 리스트를 하나 더 유지하여 다음과 같은 특성을 갖습니다.</p>
+<ol>
+<li>순회할 때 삽입 순서대로 반복(iteration)하는 것을 지원합니다.</li>
+<li>요소의 접근 순서에 따른 정렬을 지원하며, LRU 캐시 도구를 만드는 데 적합합니다.</li>
+<li>내부적으로 이중 연결 리스트로 각 노드를 관리하므로 순회 효율이 요소 개수에 비례합니다. 용량에 비례하는 <code>HashMap</code>과 비교하면 반복 효율이 훨씬 높습니다.</li>
+</ol>
+<p><code>LinkedHashMap</code>의 논리 구조는 아래 그림과 같습니다. <code>HashMap</code>을 기반으로 각 노드 사이에 이중 연결 리스트를 유지하여, 원래 서로 다른 bucket에 흩어져 있던 노드, 연결 리스트, 레드-블랙 트리를 순서대로 연결합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/collection/linkhashmap-structure-overview.png" alt="LinkedHashMap 논리 구조"></p>
+<h2 id="linkedhashmap-사용-예시">LinkedHashMap 사용 예시</h2>
+<h3 id="삽입-순서-순회">삽입 순서 순회</h3>
+<p>아래와 같이 <code>LinkedHashMap</code>에 순서대로 요소를 추가한 다음 순회합니다.</p>
+<pre><code class="language-java">HashMap &lt; String, String &gt; map = new LinkedHashMap &lt; &gt; ();
+map.put(&quot;a&quot;, &quot;2&quot;);
+map.put(&quot;g&quot;, &quot;3&quot;);
+map.put(&quot;r&quot;, &quot;1&quot;);
+map.put(&quot;e&quot;, &quot;23&quot;);
+
+for (Map.Entry &lt; String, String &gt; entry: map.entrySet()) {
+    System.out.println(entry.getKey() + &quot;:&quot; + entry.getValue());
+}</code></pre>
+<p>출력:</p>
+<pre><code class="language-java">a:2
+g:3
+r:1
+e:23</code></pre>
+<p><code>LinkedHashMap</code>의 반복 순서가 삽입 순서와 일치함을 알 수 있으며, 이는 <code>HashMap</code>에는 없는 특성입니다.</p>
+<h3 id="접근-순서-순회">접근 순서 순회</h3>
+<p><code>LinkedHashMap</code>은 정렬 모드 <code>accessOrder</code>(boolean 타입, 기본값 false)를 정의합니다. 접근 순서이면 true, 삽입 순서이면 false입니다.</p>
+<p>접근 순서 순회를 구현하려면 <code>accessOrder</code> 속성을 받는 <code>LinkedHashMap</code> 생성자를 사용하고 <code>accessOrder</code>를 true로 설정하여 접근 순서를 따르도록 지정하면 됩니다.</p>
+<pre><code class="language-java">LinkedHashMap&lt;Integer, String&gt; map = new LinkedHashMap&lt;&gt;(16, 0.75f, true);
+map.put(1, &quot;one&quot;);
+map.put(2, &quot;two&quot;);
+map.put(3, &quot;three&quot;);
+map.put(4, &quot;four&quot;);
+map.put(5, &quot;five&quot;);
+//요소 2에 접근하면 해당 요소가 연결 리스트의 끝으로 이동됨
+map.get(2);
+//요소 3에 접근하면 해당 요소가 연결 리스트의 끝으로 이동됨
+map.get(3);
+for (Map.Entry&lt;Integer, String&gt; entry : map.entrySet()) {
+    System.out.println(entry.getKey() + &quot; : &quot; + entry.getValue());
+}</code></pre>
+<p>출력:</p>
+<pre><code class="language-java">1 : one
+4 : four
+5 : five
+2 : two
+3 : three</code></pre>
+<p><code>LinkedHashMap</code>의 반복 순서가 접근 순서와 일치함을 알 수 있습니다.</p>
+<h3 id="lru-캐시">LRU 캐시</h3>
+<p>앞의 예제에서 <code>LinkedHashMap</code>으로 간단한 LRU(<strong>L</strong>east <strong>R</strong>ecently <strong>U</strong>sed, 가장 오래 사용되지 않은 항목 제거) 캐시를 만들 수 있음을 알 수 있습니다. 저장된 요소가 컨테이너 용량을 초과하면 가장 최근에 가장 적게 접근한 요소를 제거하도록 보장합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/collection/lru-cache.png" alt=""></p>
+<p>구체적인 구현 방법은 다음과 같습니다.</p>
+<ul>
+<li><code>LinkedHashMap</code>을 상속합니다.</li>
+<li>생성자에서 <code>accessOrder</code>를 true로 지정합니다. 이렇게 하면 요소에 접근할 때 해당 요소가 연결 리스트의 꼬리로 이동하고, 연결 리스트의 첫 요소가 가장 오래 접근되지 않은 요소가 됩니다.</li>
+<li><code>removeEldestEntry</code> 메서드를 재정의합니다. 이 메서드는 boolean 값을 반환하여 <code>LinkedHashMap</code>에 연결 리스트의 첫 요소를 제거해야 하는지 알려 줍니다(캐시 용량은 제한되어 있습니다).</li>
+</ul>
+<pre><code class="language-java">public class LRUCache&lt;K, V&gt; extends LinkedHashMap&lt;K, V&gt; {
+    private final int capacity;
+
+    public LRUCache(int capacity) {
+        super(capacity, 0.75f, true);
+        this.capacity = capacity;
+    }
+
+    /**
+     * size가 용량을 초과하면 true를 반환하여 LinkedHashMap에 가장 오래된 캐시 항목(즉 연결 리스트의 첫 번째 요소)을 제거하라고 알림
+     */
+    @Override
+    protected boolean removeEldestEntry(Map.Entry&lt;K, V&gt; eldest) {
+        return size() &gt; capacity;
+    }
+}</code></pre>
+<p>테스트 코드는 다음과 같습니다. 필자는 캐시 용량을 3으로 초기화한 뒤 순서대로 요소 5개를 추가했습니다.</p>
+<pre><code class="language-java">LRUCache&lt;Integer, String&gt; cache = new LRUCache&lt;&gt;(3);
+cache.put(1, &quot;one&quot;);
+cache.put(2, &quot;two&quot;);
+cache.put(3, &quot;three&quot;);
+cache.put(4, &quot;four&quot;);
+cache.put(5, &quot;five&quot;);
+for (int i = 1; i &lt;= 5; i++) {
+    System.out.println(cache.get(i));
+}</code></pre>
+<p>출력:</p>
+<pre><code class="language-java">null
+null
+three
+four
+five</code></pre>
+<p>출력 결과를 보면 캐시 용량이 3이므로 네 번째 요소를 추가할 때 첫 번째 요소가 삭제되고, 다섯 번째 요소를 추가할 때 두 번째 요소가 삭제됩니다.</p>
+<h2 id="linkedhashmap-소스-코드-해설">LinkedHashMap 소스 코드 해설</h2>
+<h3 id="node의-설계">Node의 설계</h3>
+<p><code>LinkedHashMap</code>을 본격적으로 논의하기 전에 먼저 <code>LinkedHashMap</code>의 노드 <code>Entry</code>의 설계를 살펴보겠습니다. 우리는 <code>HashMap</code>의 bucket에서 충돌로 인해 연결 리스트가 된 노드들이 다음 두 조건을 만족하면 연결 리스트를 레드-블랙 트리로 바꾼다는 것을 알고 있습니다.</p>
+<ol>
+<li><del>연결 리스트의 노드 개수가 트리화 임계값 7, 즉 <code>TREEIFY_THRESHOLD - 1</code>에 도달.</del></li>
+<li>bucket의 용량이 최소 트리화 용량, 즉 <code>MIN_TREEIFY_CAPACITY</code>에 도달.</li>
+</ol>
+<blockquote>
+<p><strong>🐛 정정 (참고: <a href="https://github.com/Snailclimb/JavaGuide/issues/2147">issue#2147</a>)</strong>:</p>
+<p>연결 리스트의 노드 개수가 트리화 임계값에 도달하는 기준은 7이 아니라 8입니다. 소스 코드의 판단이 연결 리스트의 초기 요소부터 순회를 시작하고 인덱스가 0부터 시작하기 때문에 판단 조건이 8-1=7로 설정되어 있지만, 실제로는 마지막 요소까지 반복한 뒤에 전체 연결 리스트 길이가 8 이상일 때 트리화를 수행합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/jvm/LinkedHashMap-putval-TREEIFY.png" alt=""></p>
+</blockquote>
+<p><code>LinkedHashMap</code>은 <code>HashMap</code>을 기반으로 bucket의 각 노드에 대해 이중 연결 리스트를 만들기 때문에, 레드-블랙 트리로 변환된 트리 노드도 이중 연결 리스트 노드의 특성을 가져야 합니다. 즉 각 트리 노드는 선행 노드와 후속 노드의 주소를 저장하는 두 개의 참조를 가져야 하므로, 트리 노드 클래스 <code>TreeNode</code>의 설계는 꽤 까다로운 문제입니다.</p>
+<p>이에 대해 두 클래스의 노드 클래스 다이어그램을 살펴보면 다음을 알 수 있습니다.</p>
+<ol>
+<li><code>LinkedHashMap</code>의 노드 내부 클래스 <code>Entry</code>는 <code>HashMap</code>을 기반으로 <code>before</code>와 <code>after</code> 포인터를 추가해 노드가 이중 연결 리스트의 특성을 갖게 합니다.</li>
+<li><code>HashMap</code>의 트리 노드 <code>TreeNode</code>는 이중 연결 리스트 특성을 가진 <code>LinkedHashMap</code>의 <code>Entry</code>를 상속합니다.</li>
+</ol>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/collection/map-hashmap-linkedhashmap.png" alt="LinkedHashMap과 HashMap의 관계"></p>
+<p>많은 독자가 이쯤에서 이런 의문을 가질 것입니다. 왜 <code>HashMap</code>의 트리 노드 <code>TreeNode</code>가 이중 연결 리스트의 특성을 <code>LinkedHashMap</code>에서 가져와야 할까요? 왜 <code>Node</code>에 직접 선행/후속 포인터를 구현하지 않았을까요?</p>
+<p>첫 번째 질문부터 답해 보겠습니다. <code>LinkedHashMap</code>은 <code>HashMap</code>을 기반으로 노드에 양방향 포인터를 추가해 이중 연결 리스트 특성을 구현합니다. 그래서 <code>LinkedHashMap</code> 내부에서 연결 리스트가 레드-블랙 트리로 바뀔 때 해당 노드는 트리 노드 <code>TreeNode</code>로 변환됩니다. <code>LinkedHashMap</code>을 사용할 때 트리 노드도 이중 연결 리스트 특성을 갖도록 보장하려면 트리 노드 <code>TreeNode</code>가 <code>LinkedHashMap</code>의 <code>Entry</code>를 상속해야 합니다.</p>
+<p>두 번째 질문입니다. <code>HashMap</code>의 노드 <code>Node</code>에 직접 선행/후속 포인터를 구현하고 <code>TreeNode</code>가 <code>Node</code>를 상속해 이중 연결 리스트 특성을 얻는 방식은 왜 안 될까요? 사실 그렇게 해도 됩니다. 다만 그렇게 하면 <code>HashMap</code>을 사용할 때 키-값 쌍을 저장하는 노드 클래스 <code>Node</code>에 불필요한 참조가 두 개 늘어나 불필요한 메모리 공간을 차지하게 됩니다.</p>
+<p>따라서 <code>HashMap</code> 내부의 노드 클래스 <code>Node</code>에 불필요한 참조가 없도록 하면서 <code>LinkedHashMap</code>의 노드 클래스 <code>Entry</code>는 연결 리스트용 참조를 갖도록 하기 위해, 설계자는 <code>LinkedHashMap</code>의 노드 <code>Entry</code>가 Node를 상속하고 선행/후속 노드를 저장하는 참조 <code>before</code>, <code>after</code>를 추가하도록 했습니다. 연결 리스트 특성이 필요한 노드가 필요한 로직을 구현하게 한 것입니다. 그리고 트리 노드 <code>TreeNode</code>는 <code>Entry</code>를 상속해 <code>before</code>, <code>after</code> 두 포인터를 얻습니다.</p>
+<pre><code class="language-java">static class Entry&lt;K,V&gt; extends HashMap.Node&lt;K,V&gt; {
+        Entry&lt;K,V&gt; before, after;
+        Entry(int hash, K key, V value, Node&lt;K,V&gt; next) {
+            super(hash, key, value, next);
+        }
+    }</code></pre>
+<p>하지만 이렇게 하면 <code>HashMap</code>을 사용할 때의 <code>TreeNode</code>에 불필요한 참조가 두 개 늘어나는 것 아닐까요? 이것도 공간 낭비 아닐까요?</p>
+<pre><code class="language-java">static final class TreeNode&lt;K,V&gt; extends LinkedHashMap.Entry&lt;K,V&gt; {
+  //생략
+
+}</code></pre>
+<p>이 문제에 대해 저자의 주석을 인용합니다. 저자들은 <code>hashCode</code> 알고리즘이 좋다면 <code>HashMap</code>이 레드-블랙 트리로 바뀔 확률은 크지 않다고 봤습니다. 설령 레드-블랙 트리로 바뀌어 트리 노드가 되더라도 제거나 확장으로 인해 <code>TreeNode</code>가 다시 <code>Node</code>로 바뀔 수 있으므로 <code>TreeNode</code>가 사용될 확률은 그리 크지 않고, 이 정도의 자원 공간 낭비는 받아들일 만하다는 것입니다.</p>
+<pre><code class="language-bash">Because TreeNodes are about twice the size of regular nodes, we
+use them only when bins contain enough nodes to warrant use
+(see TREEIFY_THRESHOLD). And when they become too small (due to
+removal or resizing) they are converted back to plain bins.  In
+usages with well-distributed user hashCodes, tree bins are
+rarely used.  Ideally, under random hashCodes, the frequency of
+nodes in bins follows a Poisson distribution</code></pre>
+<h3 id="생성자">생성자</h3>
+<p><code>LinkedHashMap</code>의 생성자는 4개이며 구현도 비교적 간단합니다. 부모 클래스인 <code>HashMap</code>의 생성자를 직접 호출해 초기화를 완료합니다.</p>
+<pre><code class="language-java">public LinkedHashMap() {
+    super();
+    accessOrder = false;
+}
+
+public LinkedHashMap(int initialCapacity) {
+    super(initialCapacity);
+    accessOrder = false;
+}
+
+public LinkedHashMap(int initialCapacity, float loadFactor) {
+    super(initialCapacity, loadFactor);
+    accessOrder = false;
+}
+
+public LinkedHashMap(int initialCapacity,
+    float loadFactor,
+    boolean accessOrder) {
+    super(initialCapacity, loadFactor);
+    this.accessOrder = accessOrder;
+}</code></pre>
+<p>앞에서도 언급했듯이 기본적으로 <code>accessOrder</code>는 false입니다. <code>LinkedHashMap</code>이 키-값 쌍을 접근 순서로 정렬하게 하려면(즉 최근에 접근하지 않은 요소를 연결 리스트의 머리에, 최근에 접근한 요소를 연결 리스트의 꼬리로 이동), 네 번째 생성자를 호출해 <code>accessOrder</code>를 true로 설정해야 합니다.</p>
+<h3 id="get-메서드">get 메서드</h3>
+<p><code>get</code> 메서드는 <code>LinkedHashMap</code>의 추가/삭제/수정/조회 연산 중 유일하게 재정의된 메서드입니다. <code>accessOrder</code>가 true이면 요소 조회가 끝난 뒤 현재 접근한 요소를 연결 리스트의 끝으로 옮깁니다.</p>
+<pre><code class="language-java">public V get(Object key) {
+     Node &lt; K, V &gt; e;
+     //key의 키-값 쌍을 가져오고, null이면 바로 반환
+     if ((e = getNode(hash(key), key)) == null)
+         return null;
+     //accessOrder가 true이면 afterNodeAccess를 호출해 현재 요소를 연결 리스트 끝으로 이동
+     if (accessOrder)
+         afterNodeAccess(e);
+     //키-값 쌍의 값을 반환
+     return e.value;
+ }</code></pre>
+<p>소스 코드에서 알 수 있듯이 <code>get</code>의 실행 단계는 매우 단순합니다.</p>
+<ol>
+<li>부모 클래스인 <code>HashMap</code>의 <code>getNode</code>를 호출해 키-값 쌍을 가져오고, null이면 바로 반환합니다.</li>
+<li><code>accessOrder</code>가 true인지 판단합니다. true이면 <code>LinkedHashMap</code>의 연결 리스트 접근 순서를 보장해야 하므로 3단계를 실행합니다.</li>
+<li><code>LinkedHashMap</code>이 재정의한 <code>afterNodeAccess</code>를 호출해 현재 요소를 연결 리스트 끝에 추가합니다.</li>
+</ol>
+<p>핵심은 <code>afterNodeAccess</code> 메서드의 구현이며, 이 메서드가 요소를 연결 리스트 끝으로 이동시키는 역할을 합니다.</p>
+<pre><code class="language-java">void afterNodeAccess(Node &lt; K, V &gt; e) { // move node to last
+    LinkedHashMap.Entry &lt; K, V &gt; last;
+    //accessOrder이고 현재 노드가 연결 리스트의 테일 노드가 아니라면
+    if (accessOrder &amp;&amp; (last = tail) != e) {
+
+        //현재 노드와 그 선행 노드, 후속 노드를 가져옴
+        LinkedHashMap.Entry &lt; K, V &gt; p =
+            (LinkedHashMap.Entry &lt; K, V &gt; ) e, b = p.before, a = p.after;
+
+        //현재 노드의 후속 노드 포인터를 null로 만들어 후속 노드와의 연결을 끊음
+        p.after = null;
+
+        //선행 노드가 null이면 현재 노드가 연결 리스트의 첫 노드라는 뜻이므로 후속 노드를 첫 노드로 설정
+        if (b == null)
+            head = a;
+        else
+            //선행 노드가 null이 아니면 선행 노드가 후속 노드를 가리키게 함
+            b.after = a;
+
+        //후속 노드가 null이 아니면 후속 노드가 선행 노드를 가리키게 함
+        if (a != null)
+            a.before = b;
+        else
+            //후속 노드가 null이면 현재 노드가 연결 리스트의 맨 끝에 있다는 뜻이므로 last가 선행 노드를 가리키게 함. 이 else는 사실 의미가 없음. 맨 처음의 if에서 p가 테일 노드가 아님을 이미 보장하므로 after가 null일 수 없기 때문
+            last = b;
+
+        //last가 null이면 현재 연결 리스트에 노드 p 하나뿐이라는 뜻이므로 head가 p를 가리키게 함
+        if (last == null)
+            head = p;
+        else {
+            //그렇지 않으면 p의 선행 포인터가 테일 노드를 가리키게 하고, 테일 노드의 후속 포인터가 p를 가리키게 함
+            p.before = last;
+            last.after = p;
+        }
+        //tail이 p를 가리키게 하여 노드 p를 연결 리스트 끝으로 이동 완료
+        tail = p;
+
+        ++modCount;
+    }
+}</code></pre>
+<p>소스 코드에서 알 수 있듯이 <code>afterNodeAccess</code> 메서드는 다음 작업을 수행합니다.</p>
+<ol>
+<li><code>accessOrder</code>가 true이고 연결 리스트의 꼬리가 현재 노드 p가 아니라면 현재 노드를 연결 리스트의 꼬리로 옮겨야 합니다.</li>
+<li>현재 노드 p와 그 선행 노드 b, 후속 노드 a를 가져옵니다.</li>
+<li>현재 노드 p의 후속 포인터를 null로 설정하여 후속 노드와의 연결을 끊습니다.</li>
+<li>선행 노드가 후속 노드를 가리키게 합니다. 선행 노드가 null이면 현재 노드 p가 연결 리스트의 첫 노드라는 뜻이므로 후속 노드 a를 첫 노드로 설정하고, 이후 p를 a의 끝에 추가합니다.</li>
+<li>다시 후속 노드 a가 선행 노드 b를 가리키게 합니다.</li>
+<li>위 작업으로 선행 노드와 후속 노드가 서로 연결되고 현재 노드 p는 독립됩니다. 이 단계에서는 현재 노드 p를 연결 리스트 끝에 추가하며, 연결 리스트의 끝이 null이면 현재 연결 리스트에 노드가 p 하나뿐이라는 뜻이므로 head가 p를 가리키게 하면 됩니다.</li>
+<li>위 작업으로 p가 연결 리스트 끝에 도달했으므로, 마지막으로 tail 포인터, 즉 연결 리스트 끝을 가리키는 포인터가 p를 가리키게 합니다.</li>
+</ol>
+<p>다음 그림과 함께 보면 이해하기 쉽습니다. key가 13인 요소가 연결 리스트 꼬리로 이동한 모습을 보여 줍니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/collection/linkedhashmap-get.png" alt="LinkedHashMap이 요소 13을 연결 리스트 꼬리로 이동"></p>
+<p>잘 이해되지 않아도 괜찮습니다. 이 메서드의 역할만 알면 충분하고, 나중에 시간이 날 때 천천히 소화하면 됩니다.</p>
+<h3 id="newnode---새-노드를-연결-리스트-꼬리에-삽입">newNode - 새 노드를 연결 리스트 꼬리에 삽입</h3>
+<p>앞에서는 <code>afterNodeAccess</code>가 <strong>이미 존재하는 노드</strong>를 연결 리스트 꼬리로 옮기는 방법을 소개했습니다. 그렇다면 <strong>새로 삽입된 노드</strong>는 어떻게 연결 리스트에 추가될까요?</p>
+<p>답은 <code>LinkedHashMap</code>이 <code>HashMap</code>의 <code>newNode</code> 메서드를 재정의했다는 데 있습니다. <code>HashMap</code>이 새 키-값 쌍을 삽입할 때 <code>newNode</code>를 호출해 노드 객체를 만드는데, <code>LinkedHashMap</code>은 재정의한 메서드에서 <code>Entry</code> 노드를 생성할 뿐 아니라 <code>linkNodeLast</code>를 추가로 호출해 이를 이중 연결 리스트의 꼬리에 연결합니다.</p>
+<pre><code class="language-java">// HashMap의 newNode는 일반적인 구현
+Node&lt;K,V&gt; newNode(int hash, K key, V value, Node&lt;K,V&gt; next) {
+    return new Node&lt;&gt;(hash, key, value, next);
+}
+
+// LinkedHashMap은 newNode를 재정의하고 linkNodeLast를 추가로 호출
+Node&lt;K,V&gt; newNode(int hash, K key, V value, Node&lt;K,V&gt; e) {
+    LinkedHashMap.Entry&lt;K,V&gt; p =
+        new LinkedHashMap.Entry&lt;&gt;(hash, key, value, e);
+    linkNodeLast(p);  // 핵심: 새 노드를 연결 리스트 꼬리에 연결
+    return p;
+}</code></pre>
+<p><code>linkNodeLast</code> 메서드의 구현은 다음과 같습니다.</p>
+<pre><code class="language-java">// 노드를 이중 연결 리스트 꼬리에 연결
+private void linkNodeLast(LinkedHashMap.Entry&lt;K,V&gt; p) {
+    LinkedHashMap.Entry&lt;K,V&gt; last = tail;
+    tail = p;  // tail이 새 노드를 가리킴
+    if (last == null)
+        head = p;  // 연결 리스트가 비어 있으면 head도 새 노드를 가리킴
+    else {
+        p.before = last;  // 새 노드의 선행 포인터가 기존 테일 노드를 가리킴
+        last.after = p;   // 기존 테일 노드의 후속 포인터가 새 노드를 가리킴
+    }
+}</code></pre>
+<p><strong>이것이 LinkedHashMap이 삽입 순서를 구현하는 핵심 메커니즘입니다.</strong> 새 노드를 삽입할 때마다 <code>newNode</code>를 재정의하고 <code>linkNodeLast</code>를 호출해 새 노드를 이중 연결 리스트 꼬리에 덧붙입니다. 따라서 순회할 때 헤드 노드 <code>head</code>부터 <code>after</code> 포인터를 따라가면 삽입 순서대로 모든 요소를 얻을 수 있습니다.</p>
+<p>마찬가지로 <code>LinkedHashMap</code>은 <code>newTreeNode</code> 메서드도 재정의하여, 트리 노드를 삽입할 때도 연결 리스트 꼬리에 연결되도록 보장합니다.</p>
+<pre><code class="language-java">TreeNode&lt;K,V&gt; newTreeNode(int hash, K key, V value, Node&lt;K,V&gt; next) {
+    TreeNode&lt;K,V&gt; p = new TreeNode&lt;K,V&gt;(hash, key, value, next);
+    linkNodeLast(p);
+    return p;
+}</code></pre>
+<h3 id="remove-메서드의-후처리-작업---afternoderemoval">remove 메서드의 후처리 작업 - afterNodeRemoval</h3>
+<p><code>LinkedHashMap</code>은 <code>remove</code> 메서드를 재정의하지 않고 <code>HashMap</code>의 <code>remove</code> 메서드를 그대로 상속합니다. 키-값 쌍이 제거된 후 이중 연결 리스트의 노드도 함께 제거되도록 보장하기 위해, <code>LinkedHashMap</code>은 <code>HashMap</code>의 빈 구현 메서드 <code>afterNodeRemoval</code>을 재정의했습니다.</p>
+<pre><code class="language-java">final Node&lt;K,V&gt; removeNode(int hash, Object key, Object value,
+                               boolean matchValue, boolean movable) {
+        //생략
+            if (node != null &amp;&amp; (!matchValue || (v = node.value) == value ||
+                                 (value != null &amp;&amp; value.equals(v)))) {
+                if (node instanceof TreeNode)
+                    ((TreeNode&lt;K,V&gt;)node).removeTreeNode(this, tab, movable);
+                else if (node == p)
+                    tab[index] = node.next;
+                else
+                    p.next = node.next;
+                ++modCount;
+                --size;
+                //HashMap의 removeNode는 요소 제거를 마친 뒤 afterNodeRemoval을 호출해 제거 후처리를 수행
+                afterNodeRemoval(node);
+                return node;
+            }
+        }
+        return null;
+    }
+//빈 구현
+void afterNodeRemoval(Node&lt;K,V&gt; p) { }</code></pre>
+<p><code>HashMap</code>에서 상속받은 <code>remove</code> 메서드가 내부에서 호출하는 <code>removeNode</code> 메서드가 노드를 bucket에서 삭제한 뒤 <code>afterNodeRemoval</code>을 호출하는 것을 볼 수 있습니다.</p>
+<pre><code class="language-java">void afterNodeRemoval(Node&lt;K,V&gt; e) { // unlink
+
+    //현재 노드 p와 e의 선행 노드 b, 후속 노드 a를 가져옴
+        LinkedHashMap.Entry&lt;K,V&gt; p =
+            (LinkedHashMap.Entry&lt;K,V&gt;)e, b = p.before, a = p.after;
+    //p의 선행 포인터와 후속 포인터를 모두 null로 설정해 선행/후속 노드와의 연결을 끊음
+        p.before = p.after = null;
+
+    //선행 노드가 null이면 현재 노드 p가 연결 리스트의 첫 노드라는 뜻이므로 head 포인터가 후속 노드 a를 가리키게 하면 됨
+        if (b == null)
+            head = a;
+        else
+        //선행 노드 b가 null이 아니면 b가 후속 노드 a를 직접 가리키게 함
+            b.after = a;
+
+    //후속 노드가 null이면 현재 노드 p가 연결 리스트의 끝에 있다는 뜻이므로 tail 포인터가 선행 노드 a를 가리키게 하면 됨
+        if (a == null)
+            tail = b;
+        else
+        //그렇지 않으면 후속 노드의 선행 포인터가 선행 노드를 직접 가리키게 함
+            a.before = b;
+    }</code></pre>
+<p>소스 코드에서 알 수 있듯이 <code>afterNodeRemoval</code> 메서드의 전체 동작은 현재 노드 p를 선행 노드, 후속 노드와의 연결에서 분리해 gc가 회수하기를 기다리게 하는 것이며, 전체 단계는 다음과 같습니다.</p>
+<ol>
+<li>현재 노드 p와 p의 선행 노드 b, 후속 노드 a를 가져옵니다.</li>
+<li>현재 노드 p를 선행 노드, 후속 노드와의 연결에서 분리합니다.</li>
+<li>선행 노드 b가 후속 노드 a를 가리키게 합니다. b가 null이면 현재 노드 p가 연결 리스트의 머리에 있다는 뜻이므로 head를 후속 노드 a로 지정하면 됩니다.</li>
+<li>후속 노드 a가 선행 노드 b를 가리키게 합니다. a가 null이면 현재 노드 p가 연결 리스트의 끝에 있다는 뜻이므로 tail 포인터가 선행 노드 b를 가리키게 하면 됩니다.</li>
+</ol>
+<p>다음 그림과 함께 보면 이해하기 쉽습니다. key가 13인 요소가 삭제되어, 즉 연결 리스트에서 이 요소가 제거된 모습을 보여 줍니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/collection/linkedhashmap-remove.png" alt="LinkedHashMap에서 요소 13 삭제"></p>
+<p>잘 이해되지 않아도 괜찮습니다. 이 메서드의 역할만 알면 충분하고, 나중에 시간이 날 때 천천히 소화하면 됩니다.</p>
+<h3 id="put-메서드의-후처리-작업---afternodeinsertion">put 메서드의 후처리 작업 - afterNodeInsertion</h3>
+<p>마찬가지로 <code>LinkedHashMap</code>은 삽입 메서드를 구현하지 않고 <code>HashMap</code>의 모든 삽입 메서드를 그대로 상속해 사용자에게 제공합니다. 다만 이중 연결 리스트 접근 순서를 유지하기 위해 다음 두 가지를 수행합니다.</p>
+<ol>
+<li><code>afterNodeAccess</code>를 재정의합니다(앞에서 언급). 삽입하려는 key가 이미 <code>map</code>에 존재하는 경우, <code>LinkedHashMap</code>의 삽입 연산은 새 노드를 연결 리스트 꼬리에 추가하므로, 이미 존재하는 key에 대해서는 <code>afterNodeAccess</code>를 호출해 연결 리스트 끝으로 옮깁니다.</li>
+<li><code>HashMap</code>의 <code>afterNodeInsertion</code> 메서드를 재정의하여, <code>removeEldestEntry</code>가 true를 반환하면 연결 리스트의 첫 노드를 제거합니다.</li>
+</ol>
+<p>이는 <code>HashMap</code>의 삽입 핵심 메서드 <code>putVal</code>에서 확인할 수 있습니다.</p>
+<pre><code class="language-java">final V putVal(int hash, K key, V value, boolean onlyIfAbsent,
+                   boolean evict) {
+          //생략
+            if (e != null) { // existing mapping for key
+                V oldValue = e.value;
+                if (!onlyIfAbsent || oldValue == null)
+                    e.value = value;
+                 //현재 key가 map에 이미 존재하면 afterNodeAccess를 호출
+                afterNodeAccess(e);
+                return oldValue;
+            }
+        }
+        ++modCount;
+        if (++size &gt; threshold)
+            resize();
+         //삽입 후처리 메서드를 호출하며, 이 메서드는 LinkedHashMap이 재정의함
+        afterNodeInsertion(evict);
+        return null;
+    }</code></pre>
+<p>위 단계들의 소스 코드는 앞에서 이미 설명했으므로, 여기서는 <code>afterNodeInsertion</code>의 동작 흐름을 집중적으로 살펴보겠습니다. <code>removeEldestEntry</code>를 재정의해 연결 리스트 <code>size</code>가 <code>capacity</code>를 초과하면 true를 반환하도록 했다고 가정합니다.</p>
+<pre><code class="language-java">/**
+ * size가 용량을 초과하면 true를 반환하여 LinkedHashMap에 가장 오래된 캐시 항목(즉 연결 리스트의 첫 번째 요소)을 제거하라고 알림
+ */
+protected boolean removeEldestEntry(Map.Entry &lt; K, V &gt; eldest) {
+    return size() &gt; capacity;
+}</code></pre>
+<p>아래 그림을 예로 들어, 필자가 마지막에 존재하지 않는 노드 19를 새로 삽입했다고 하고 <code>capacity</code>가 4라고 가정하면 <code>removeEldestEntry</code>가 true를 반환하므로 연결 리스트의 첫 노드를 제거해야 합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/collection/linkedhashmap-after-insert-1.png" alt="LinkedHashMap에 새 요소 19 삽입"></p>
+<p>제거 단계는 간단합니다. 연결 리스트의 첫 노드가 존재하는지 확인하고, 존재하면 첫 노드와 후속 노드의 관계를 끊은 뒤 첫 노드 포인터가 다음 노드를 가리키게 합니다. 그래서 head 포인터가 12를 가리키게 되고, 노드 10은 어떤 참조도 가리키지 않는 빈 객체가 되어 GC를 기다립니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/collection/linkedhashmap-after-insert-2.png" alt="LinkedHashMap에 새 요소 19 삽입"></p>
+<pre><code class="language-java">void afterNodeInsertion(boolean evict) { // possibly remove eldest
+        LinkedHashMap.Entry&lt;K,V&gt; first;
+        //evict가 true이고 큐의 첫 요소가 null이 아니며 removeEldestEntry가 true를 반환하면, 가장 오래된 요소(즉 연결 리스트 머리의 요소)를 제거해야 한다는 뜻
+        if (evict &amp;&amp; (first = head) != null &amp;&amp; removeEldestEntry(first)) {
+          //연결 리스트 머리의 키-값 쌍의 key를 가져옴
+            K key = first.key;
+            //removeNode를 호출해 요소를 HashMap의 bucket에서 제거하고 LinkedHashMap의 이중 연결 리스트에서도 연결을 끊어 gc 회수를 기다림
+            removeNode(hash(key), key, null, false, true);
+        }
+    }</code></pre>
+<p>소스 코드에서 알 수 있듯이 <code>afterNodeInsertion</code> 메서드는 다음 작업을 수행합니다.</p>
+<ol>
+<li><code>eldest</code>가 true인지 판단합니다. true여야만 가장 오래된 키-값 쌍(즉 연결 리스트 머리의 요소)을 제거해야 할 가능성이 있습니다. 실제로 제거할지는 연결 리스트가 비어 있지 않은지 <code>((first = head) != null)</code>, 그리고 <code>removeEldestEntry</code> 메서드가 true를 반환하는지 확인해야 합니다. 이 두 조건이 모두 true여야 현재 연결 리스트가 비어 있지 않고 제거 작업이 필요하다고 확정할 수 있습니다.</li>
+<li>연결 리스트 첫 요소의 key를 가져옵니다.</li>
+<li><code>HashMap</code>의 <code>removeNode</code> 메서드를 호출합니다. 이 메서드는 앞에서 언급했듯이 노드를 <code>HashMap</code>의 bucket에서 제거하고, <code>LinkedHashMap</code>이 <code>removeNode</code> 안의 <code>afterNodeRemoval</code> 메서드도 재정의했으므로, 이 단계에서는 <code>removeNode</code>를 호출해 요소를 <code>HashMap</code>의 bucket에서 제거하고 <code>LinkedHashMap</code>의 이중 연결 리스트와의 연결도 끊어 gc 회수를 기다리게 됩니다.</li>
+</ol>
+<h2 id="linkedhashmap과-hashmap의-순회-성능-비교">LinkedHashMap과 HashMap의 순회 성능 비교</h2>
+<p><code>LinkedHashMap</code>은 데이터 삽입 순서를 기록하기 위해 이중 연결 리스트를 유지하므로, 순회용 이터레이터를 만들어 반복할 때 이중 연결 리스트의 경로를 따라 순회합니다. 이는 <code>HashMap</code>처럼 전체 bucket을 훑는 방식보다 훨씬 효율적입니다.</p>
+<p>두 컨테이너의 이터레이터에서 이를 확인할 수 있습니다. 먼저 <code>HashMap</code>의 이터레이터를 보면, <code>HashMap</code>이 키-값 쌍을 반복할 때는 <code>nextNode</code> 메서드를 사용합니다. 이 메서드는 next가 가리키는 다음 요소를 반환하고, next부터 bucket을 순회하며 다음으로 비어 있지 않은 bucket의 요소 Node를 찾습니다.</p>
+<pre><code class="language-java"> final class EntryIterator extends HashIterator
+ implements Iterator &lt; Map.Entry &lt; K, V &gt;&gt; {
+     public final Map.Entry &lt; K,
+     V &gt; next() {
+         return nextNode();
+     }
+ }
+
+ //다음 Node 가져오기
+ final Node &lt; K, V &gt; nextNode() {
+     Node &lt; K, V &gt; [] t;
+     //다음 요소 next 가져오기
+     Node &lt; K, V &gt; e = next;
+     if (modCount != expectedModCount)
+         throw new ConcurrentModificationException();
+     if (e == null)
+         throw new NoSuchElementException();
+     //next가 bucket에서 다음으로 비어 있지 않은 Node를 가리키게 함
+     if ((next = (current = e).next) == null &amp;&amp; (t = table) != null) {
+         do {} while (index &lt; t.length &amp;&amp; (next = t[index++]) == null);
+     }
+     return e;
+ }</code></pre>
+<p>반면 <code>LinkedHashMap</code>의 이터레이터는 <code>after</code> 포인터로 현재 노드의 후속 노드를 바로 찾으므로 훨씬 간결하고 효율적입니다.</p>
+<pre><code class="language-java"> final class LinkedEntryIterator extends LinkedHashIterator
+ implements Iterator &lt; Map.Entry &lt; K, V &gt;&gt; {
+     public final Map.Entry &lt; K,
+     V &gt; next() {
+         return nextNode();
+     }
+ }
+ //다음 Node 가져오기
+ final LinkedHashMap.Entry &lt; K, V &gt; nextNode() {
+     //다음 노드 next 가져오기
+     LinkedHashMap.Entry &lt; K, V &gt; e = next;
+     if (modCount != expectedModCount)
+         throw new ConcurrentModificationException();
+     if (e == null)
+         throw new NoSuchElementException();
+     //current 포인터가 현재 노드를 가리키게 함
+     current = e;
+     //next는 현재 노드의 after 포인터로 다음 노드를 바로 찾음
+     next = e.after;
+     return e;
+ }</code></pre>
+<p>필자의 주장을 검증하기 위해 두 컨테이너에 대해 부하 테스트를 수행하여, 1000만 건 삽입과 1000만 건 반복에 걸리는 시간을 측정했습니다. 코드는 다음과 같습니다.</p>
+<pre><code class="language-java">int count = 1000_0000;
+Map&lt;Integer, Integer&gt; hashMap = new HashMap&lt;&gt;();
+Map&lt;Integer, Integer&gt; linkedHashMap = new LinkedHashMap&lt;&gt;();
+
+long start, end;
+
+start = System.currentTimeMillis();
+for (int i = 0; i &lt; count; i++) {
+    hashMap.put(ThreadLocalRandom.current().nextInt(1, count), ThreadLocalRandom.current().nextInt(0, count));
+}
+end = System.currentTimeMillis();
+System.out.println(&quot;map time putVal: &quot; + (end - start));
+
+start = System.currentTimeMillis();
+for (int i = 0; i &lt; count; i++) {
+    linkedHashMap.put(ThreadLocalRandom.current().nextInt(1, count), ThreadLocalRandom.current().nextInt(0, count));
+}
+end = System.currentTimeMillis();
+System.out.println(&quot;linkedHashMap putVal time: &quot; + (end - start));
+
+start = System.currentTimeMillis();
+long num = 0;
+for (Integer v : hashMap.values()) {
+    num = num + v;
+}
+end = System.currentTimeMillis();
+System.out.println(&quot;map get time: &quot; + (end - start));
+
+start = System.currentTimeMillis();
+for (Integer v : linkedHashMap.values()) {
+    num = num + v;
+}
+end = System.currentTimeMillis();
+System.out.println(&quot;linkedHashMap get time: &quot; + (end - start));
+System.out.println(num);</code></pre>
+<p>출력 결과를 보면, <code>LinkedHashMap</code>은 이중 연결 리스트를 유지해야 하므로 요소 삽입이 <code>HashMap</code>보다 시간이 더 걸리지만, 이중 연결 리스트로 앞뒤 노드 관계가 명확해서 반복 효율은 <code>HashMap</code>보다 훨씬 높습니다. 다만 데이터 양이 이렇게 방대한데도 전체적으로 차이가 크지는 않습니다.</p>
+<pre><code class="language-bash">map time putVal: 5880
+linkedHashMap putVal time: 7567
+map get time: 143
+linkedHashMap get time: 67
+63208969074998</code></pre>
+<h2 id="linkedhashmap-면접-질문">LinkedHashMap 면접 질문</h2>
+<h3 id="linkedhashmap이란-무엇인가요">LinkedHashMap이란 무엇인가요?</h3>
+<p><code>LinkedHashMap</code>은 Java 컬렉션 프레임워크에서 <code>HashMap</code>의 하위 클래스로, <code>HashMap</code>의 모든 속성과 메서드를 상속하며 <code>HashMap</code>을 기반으로 <code>afterNodeRemoval</code>, <code>afterNodeInsertion</code>, <code>afterNodeAccess</code> 메서드를 재정의했습니다. 이를 통해 삽입 순서와 접근 순서를 유지하는 특성을 갖게 되었습니다.</p>
+<h3 id="linkedhashmap은-어떻게-삽입-순서대로-요소를-반복하나요">LinkedHashMap은 어떻게 삽입 순서대로 요소를 반복하나요?</h3>
+<p><code>LinkedHashMap</code>은 기본적으로 삽입 순서대로 요소를 반복합니다. <code>LinkedHashMap</code>은 내부적으로 요소의 삽입 순서를 기록하는 이중 연결 리스트를 유지하므로, 이터레이터로 요소를 반복하면 요소의 순서가 처음 삽입된 순서와 같습니다.</p>
+<h3 id="linkedhashmap은-어떻게-접근-순서대로-요소를-반복하나요">LinkedHashMap은 어떻게 접근 순서대로 요소를 반복하나요?</h3>
+<p><code>LinkedHashMap</code>은 생성자의 <code>accessOrder</code> 매개변수로 접근 순서대로 요소를 반복하도록 지정할 수 있습니다. <code>accessOrder</code>가 true이면 요소에 접근할 때마다 그 요소가 연결 리스트의 끝으로 이동하므로, 다음에 그 요소에 접근하면 연결 리스트의 마지막 요소가 되어 접근 순서대로 요소를 반복하게 됩니다.</p>
+<h3 id="linkedhashmap으로-lru-캐시를-어떻게-구현하나요">LinkedHashMap으로 LRU 캐시를 어떻게 구현하나요?</h3>
+<p><code>accessOrder</code>를 true로 설정하고 <code>removeEldestEntry</code> 메서드를 재정의하여 연결 리스트 크기가 용량을 초과하면 true를 반환하게 합니다. 그러면 요소에 접근할 때마다 그 요소가 연결 리스트 끝으로 이동합니다. 삽입 연산으로 <code>removeEldestEntry</code>가 true를 반환하면 캐시가 가득 찬 것으로 간주되어 <code>LinkedHashMap</code>이 연결 리스트의 첫 요소를 제거하며, 이렇게 LRU 캐시를 구현할 수 있습니다.</p>
+<h3 id="linkedhashmap과-hashmap은-어떻게-다른가요">LinkedHashMap과 HashMap은 어떻게 다른가요?</h3>
+<p><code>LinkedHashMap</code>과 <code>HashMap</code>은 모두 Java 컬렉션 프레임워크에서 Map 인터페이스의 구현 클래스입니다. 가장 큰 차이는 요소를 반복하는 순서입니다. <code>HashMap</code>은 요소의 반복 순서가 정해져 있지 않지만, <code>LinkedHashMap</code>은 삽입 순서 또는 접근 순서대로 요소를 반복하는 기능을 제공합니다. 또한 <code>LinkedHashMap</code>은 내부적으로 요소의 삽입 순서나 접근 순서를 기록하는 이중 연결 리스트를 유지하지만 <code>HashMap</code>에는 이 연결 리스트가 없습니다. 따라서 <code>LinkedHashMap</code>의 삽입 성능은 <code>HashMap</code>보다 약간 낮을 수 있지만, 더 많은 기능을 제공하며 반복 효율은 <code>HashMap</code>보다 더 높습니다.</p>
+<h2 id="참고-문헌">참고 문헌</h2>
+<ul>
+<li>LinkedHashMap 소스 코드 상세 분석(JDK1.8)(중국어 글): <a href="https://www.imooc.com/article/22931">https://www.imooc.com/article/22931</a></li>
+<li>HashMap과 LinkedHashMap(중국어 글): <a href="https://www.cnblogs.com/Spground/p/8536148.html">https://www.cnblogs.com/Spground/p/8536148.html</a></li>
+<li>LinkedHashMap 소스 코드에서 비롯된 LRU 캐시(중국어 글): <a href="https://leetcode.cn/problems/lru-cache/solution/yuan-yu-linkedhashmapyuan-ma-by-jeromememory/">https://leetcode.cn/problems/lru-cache/solution/yuan-yu-linkedhashmapyuan-ma-by-jeromememory/</a></li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/collection/linkedhashmap-source-code.md">java/collection/linkedhashmap-source-code.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>
