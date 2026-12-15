@@ -1,6 +1,6 @@
 ---
 title: "AI 애플리케이션 평가 체계: Golden Set 구축부터 온라인 카나리 배포 폐루프까지"
-description: "평가 세트가 없으면 출시할 확신도 없다"는 문제의식에서 출발해, AI 애플리케이션 평가의 전체 폐루프를 체계적으로 분해합니다. 평가 작업, Golden Set, 규칙 기반 평가, LLM-as-Judge, RAG/Agent/동적 Web Search/구조화 출력 지표, Trace 리플레이, 평가 Harness, 온라인 카나리 배포, 근본 원인 분석, CI 자동 회귀까지 다룹니다.
+description: "\"평가 세트가 없으면 출시할 확신도 없다\"는 문제의식에서 출발해, AI 애플리케이션 평가의 전체 폐루프를 체계적으로 분해합니다. 평가 작업, Golden Set, 규칙 기반 평가, LLM-as-Judge, RAG/Agent/동적 Web Search/구조화 출력 지표, Trace 리플레이, 평가 Harness, 온라인 카나리 배포, 근본 원인 분석, CI 자동 회귀까지 다룹니다."
 category: AI 애플리케이션 개발
 head:
   - - meta

@@ -1,6 +1,6 @@
 ---
 title: "LLM 구조화 출력: JSON 계약에서 Function Calling 적용까지"
-description: "JSON으로 반환해 주세요"라는 요청이 프로덕션에서 왜 불안정한지부터 출발하여, Structured Outputs, JSON Schema, Function Calling, MCP, 그리고 Java 백엔드의 도구 호출 적용 방법을 분석합니다.
+description: "\"JSON으로 반환해 주세요\"라는 요청이 프로덕션에서 왜 불안정한지부터 출발하여, Structured Outputs, JSON Schema, Function Calling, MCP, 그리고 Java 백엔드의 도구 호출 적용 방법을 분석합니다."
 category: AI 애플리케이션 개발
 head:
   - - meta

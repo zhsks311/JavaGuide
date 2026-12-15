@@ -303,7 +303,7 @@ public String translateEscapes() {
 }
 ```
 
-텍스트 블록에 대한 자세한 설명은 이 글의 [JEP 355: Text Blocks (Preview)](#jep-355-text-blocks-preview) 부분을 참고하세요.
+텍스트 블록에 대한 자세한 설명은 이 글의 [JEP 355: Text Blocks (Preview)](#jep-355-text-blocks-텍스트-블록-프리뷰) 부분을 참고하세요.
 
 ## 보충
 

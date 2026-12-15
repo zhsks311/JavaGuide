@@ -93,7 +93,7 @@ Antigravity는 먼저 가맹점 주문번호로 주문을 찾고, 주문한 책�
 
 ![누적 전액 환불을 선택했을 때의 실제 화면. 부분 환불은 1년을 유지하고, 누적 전액 환불은 해당 주문을 제외하고 재계산](https://oss.javaguide.cn/github/javaguide/ai/coding/order-refund-detail.png)
 
-그림을 눌러도 설명만 바뀝니다. 두 가지 환불이 멤버십 기간에 어떤 영향을 주는지 보고 싶다면 <a href="/assets/gemini-antigravity-tips/order-membership-status.html" target="_blank" rel="noopener noreferrer">이번에 생성한 인터랙티브 그림</a>을 직접 눌러 보세요. Antigravity 팀은 이 방법으로 [프로젝트 의존성을 확인하는 방법](https://antigravity.google/blog/visualizing-with-the-help-of-antigravity)도 시연한 적이 있습니다.
+그림을 눌러도 설명만 바뀝니다. 두 가지 환불이 멤버십 기간에 어떤 영향을 주는지 보고 싶다면 <a href="https://javaguide.cn/assets/gemini-antigravity-tips/order-membership-status.html" target="_blank" rel="noopener noreferrer">이번에 생성한 인터랙티브 그림</a>을 직접 눌러 보세요. Antigravity 팀은 이 방법으로 [프로젝트 의존성을 확인하는 방법](https://antigravity.google/blog/visualizing-with-the-help-of-antigravity)도 시연한 적이 있습니다.
 
 ## 코드를 고칠 때 추가 질문, 되돌리기, 대화 전환은 어떻게 하나요
 

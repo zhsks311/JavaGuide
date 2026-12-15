@@ -218,7 +218,7 @@ AMQP는 Advanced Message Queuing Protocol의 약자로, 통일된 메시지 서�
 |   언어 간 호환   | 아니오                                        | 예                                                                                                                                                                                                                                                |
 |   플랫폼 간 호환   | 아니오                                        | 예                                                                                                                                                                                                                                                |
 | 지원 메시지 모델 | 두 가지 메시지 모델 제공: ①Peer-2-Peer; ②Pub/sub | 다섯 가지 메시지 모델 제공: ①direct exchange; ②fanout exchange; ③topic exchange; ④headers exchange; ⑤system exchange. 본질적으로 뒤의 네 가지는 JMS의 pub/sub 모델과 큰 차이가 없으며, 라우팅 메커니즘을 더 세분화했을 뿐입니다. |
-| 지원 메시지 타입 | 다양한 메시지 타입 지원 (위에서 언급함)       | byte[](바이너리)                                                                                                                                                                                                                                  |
+| 지원 메시지 타입 | 다양한 메시지 타입 지원 (위에서 언급함)       | byte[] (바이너리)                                                                                                                                                                                                                                  |
 
 **정리:**
 
