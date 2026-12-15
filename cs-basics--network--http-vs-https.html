@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HTTP vs HTTPS: 무엇이 다르고, HTTPS는 왜 더 안전한가(애플리케이션 계층) | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="HTTP와 HTTPS의 프로토콜 및 보안 메커니즘을 비교하고, SSL/TLS의 동작 원리와 핸드셰이크 과정을 해설하며 애플리케이션 계층 보안의 구현 세부 사항을 짚습니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="cs-basics--network--http-vs-https.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">HTTP vs HTTPS: 무엇이 다르고, HTTPS는 왜 더 안전한가(애플리케이션 계층)</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/http-vs-https.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/http-vs-https.md</a></p>
+</blockquote>
+<p>HTTP는 웹 페이지 내용을 전송할 수 있지만 기본적으로 평문으로 전송합니다. 요청과 응답이 네트워크상에서 도청, 변조, 사칭을 당하더라도 HTTP 자체에는 충분한 보호 능력이 없습니다.</p>
+<p>HTTPS는 완전히 새로운 애플리케이션 계층 프로토콜이 아니라, TLS로 HTTP 통신을 보호하는 방식입니다. HTTP/1.1과 흔히 쓰이는 HTTP/2 환경에서 TLS는 보통 TCP 위에서 동작합니다. HTTP/3는 HTTP 의미(semantics)를 UDP 기반의 QUIC에 매핑하고, QUIC 안에 TLS 1.3을 통합합니다.</p>
+<p>이 글은 주로 다음 질문에 답합니다.</p>
+<ol>
+<li>HTTP와 HTTPS의 핵심 차이는 무엇인가요?</li>
+<li>HTTPS는 도청, 변조, 사칭을 어떻게 막나요?</li>
+<li>SSL/TLS 핸드셰이크에서는 대략 어떤 일이 이루어지나요?</li>
+<li>HTTPS를 쓴 뒤에도 인증서, 혼합 콘텐츠(Mixed Content), 성능 최적화에 계속 신경 써야 하는 이유는 무엇인가요?</li>
+</ol>
+<h2 id="http-프로토콜">HTTP 프로토콜</h2>
+<h3 id="http-프로토콜-소개">HTTP 프로토콜 소개</h3>
+<p>HTTP 프로토콜의 전체 이름은 하이퍼텍스트 전송 프로토콜(Hypertext Transfer Protocol)입니다. 이름 그대로 HTTP 프로토콜은 하이퍼텍스트의 전송을 규정하는 데 쓰입니다. 하이퍼텍스트란 텍스트를 포함해 네트워크상의 다양한 종류의 메시지를 말하며, 구체적으로는 브라우저와 서버의 동작을 규정합니다.</p>
+<p>또한 HTTP는 무상태(stateless) 프로토콜입니다. 즉 서버는 클라이언트가 과거에 보낸 요청에 관한 어떤 정보도 유지하지 않습니다. 사실 이것은 일종의 게으른 설계입니다. 상태 유지 프로토콜은 더 복잡해서 상태(이력 정보)를 관리해야 하고, 클라이언트나 서버에 장애가 생기면 상태 불일치가 발생하며 이를 해결하는 비용이 더 크기 때문입니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/network/http-overview.png" alt="HTTP: 하이퍼텍스트 전송 프로토콜 개요"></p>
+<h3 id="http-프로토콜-통신-과정">HTTP 프로토콜 통신 과정</h3>
+<p>HTTP는 애플리케이션 계층 프로토콜입니다. 아래에서는 TCP 기반의 HTTP/1.1을 예로 통신 과정을 설명합니다. <code>http</code> URL의 기본 포트는 80입니다.</p>
+<ol>
+<li>서버가 80번 포트에서 클라이언트의 요청을 기다립니다.</li>
+<li>브라우저가 서버로 TCP 연결을 시작합니다(소켓 Socket 생성).</li>
+<li>서버가 브라우저의 TCP 연결을 받아들입니다.</li>
+<li>브라우저(HTTP 클라이언트)와 웹 서버(HTTP 서버)가 HTTP 메시지를 주고받습니다.</li>
+<li>TCP 연결을 닫습니다.</li>
+</ol>
+<h3 id="http-프로토콜의-장점">HTTP 프로토콜의 장점</h3>
+<p>확장성이 좋고, 속도가 빠르며, 크로스 플랫폼 지원이 우수합니다.</p>
+<h2 id="https-프로토콜">HTTPS 프로토콜</h2>
+<h3 id="https-프로토콜-소개">HTTPS 프로토콜 소개</h3>
+<p>HTTPS(Hypertext Transfer Protocol Secure)는 TLS를 사용해 HTTP에 기밀성, 무결성, 신원 인증을 제공하며 기본 포트 번호는 443입니다. HTTP/1.1과 HTTP/2는 보통 TCP 위의 TLS(TLS over TCP)를 사용하고, HTTP/3는 TLS 1.3을 통합한 QUIC를 사용하며 QUIC는 UDP 위에 구축됩니다.</p>
+<p>HTTPS에서는 TLS 핸드셰이크가 끝난 뒤 통신 데이터를 AES-GCM, ChaCha20-Poly1305 같은 대칭 AEAD 알고리즘으로 보호합니다. 핸드셰이크에서는 (EC)DHE로 공유 비밀(shared secret)을 협상할 수도 있고, 세션 재개(resumption) 같은 상황에서는 PSK를 사용할 수도 있습니다. 구버전 TLS는 RSA 키 전송도 지원했습니다. ECDH/ECDHE는 키 협상 알고리즘이며, 미리 생성해 둔 대칭 키를 공개 키로 암호화하는 방식이 아닙니다.</p>
+<h3 id="https-프로토콜의-장점">HTTPS 프로토콜의 장점</h3>
+<p>기밀성이 좋고 신뢰도가 높습니다.</p>
+<h2 id="https의-핵심-ssltls-프로토콜">HTTPS의 핵심: SSL/TLS 프로토콜</h2>
+<p>HTTPS의 보안 능력은 TLS에서 나옵니다. TLS는 통신 데이터에 기밀성과 무결성 보호를 제공하고, 인증서 등의 메커니즘으로 통신 상대를 인증합니다. 이제 TLS의 동작 원리를 중점적으로 살펴보겠습니다.</p>
+<h3 id="ssl과-tls의-차이는">SSL과 TLS의 차이는?</h3>
+<p><strong>SSL과 TLS는 큰 차이가 없습니다.</strong></p>
+<p>SSL은 보안 소켓 계층 프로토콜(Secure Sockets Layer)을 가리키며, 1996년에 처음 발표되었습니다(SSL 3.0). SSL 1.0은 세상에 나온 적이 없고, SSL 2.0에는 큰 결함(DROWN 결함, Decrypting RSA with Obsolete and Weakened eNcryption)이 있었습니다. 곧이어 1999년에 SSL 3.0이 한 단계 더 업그레이드되었고 <strong>새 버전은 TLS 1.0으로 명명되었습니다</strong>. 따라서 TLS는 SSL을 기반으로 하지만, 관용적인 호칭 때문에 HTTPS의 핵심 암호화 프로토콜을 흔히 SSL/TLS라고 뭉뚱그려 부릅니다. 현재 SSL은 완전히 폐기되었고, TLS 1.2와 TLS 1.3이 현대 HTTPS의 실질적인 표준입니다.</p>
+<h3 id="ssltls의-동작-원리">SSL/TLS의 동작 원리</h3>
+<h4 id="비대칭-암호화">비대칭 암호화</h4>
+<p>TLS는 비대칭 암호 메커니즘으로 신원 인증 및/또는 키 협상을 수행한 다음, 대칭 키로 업무 데이터를 보호합니다. 비대칭 암호의 용도는 &quot;공개 키로 암호화하고 개인 키로 복호화한다&quot;는 한 가지만이 아닙니다. 디지털 서명은 개인 키로 서명하고 공개 키로 검증하며, ECDHE는 양측의 임시 키를 통해 공유 비밀을 협상합니다. 아래의 우편함 비유는 RSA 같은 공개 키 암호화 방식의 기본 개념을 설명하기 위한 것일 뿐, 모든 TLS 핸드셰이크를 대표하지는 않습니다.</p>
+<blockquote>
+<p>어떤 무인 우체국에서는 통신 채널 하나하나가 우편함입니다. 우편함 주인은 저마다 옆에 팻말을 세우고 열쇠 하나를 걸어 둡니다. &quot;이것이 제 공개 키입니다. 보내시는 분은 편지를 제 우편함에 넣고 이 공개 키로 잠가 주세요.&quot;</p>
+<p>그런데 공개 키는 잠그기만 할 수 있고 열 수는 없습니다. 여는 것은 우편함 주인만 할 수 있습니다. 개인 키를 가진 사람이 주인뿐이기 때문입니다.</p>
+<p>이렇게 하면 통신 내용을 다른 사람이 가로챌 수 없습니다. 이는 개인 키의 비밀 유지에 달려 있습니다.</p>
+</blockquote>
+<p><img src="https://raw.githubusercontent.com/Snailclimb/JavaGuide/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/images/http-vs-https/public-key-cryptography.png" alt="비대칭 암호화에서 공개 키로 암호화하고 개인 키로 복호화하는 과정"></p>
+<p>비대칭 암호화의 공개 키와 개인 키는 복잡한 수학적 메커니즘으로 생성해야 합니다(암호학에서는 높은 보안성을 위해 되도록 직접 암호 방식을 만들지 말라고 합니다). 공개 키/개인 키 쌍의 생성 알고리즘은 일방향 트랩도어 함수(one-way trapdoor function)에 의존합니다.</p>
+<blockquote>
+<p>일방향 함수: 일방향 함수 f가 주어졌을 때, 임의의 입력 x에 대해 출력 y=f(x)는 계산하기 쉽습니다. 반면 출력 y가 주어졌을 때 f(x)=y를 만족하는 x가 존재한다고 하더라도, f로부터 x를 계산해 내기는 어렵습니다.</p>
+<p>일방향 트랩도어 함수: 약화된 일방향 함수입니다. 일방향 트랩도어 함수 f와 트랩도어 h가 주어졌을 때, 임의의 입력 x에 대해 출력 y=f(x;h)는 계산하기 쉽습니다. 반면 출력 y가 주어졌을 때 f(x;h)=y를 만족하는 x가 존재한다고 하더라도 f만으로는 x를 계산하기 어렵지만, f와 h가 있으면 x를 유도해 낼 수 있습니다.</p>
+</blockquote>
+<p><img src="https://raw.githubusercontent.com/Snailclimb/JavaGuide/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/images/http-vs-https/OWF.png" alt="일방향 함수"></p>
+<p>위 그림은 일방향 함수입니다(일방향 트랩도어 함수가 아닙니다). 비법서가 하나 있는데, 이 비법을 아는 사람은 누구나 사과 주스를 다시 사과로 만들 수 있다고 해 봅시다. 그러면 이 비법이 바로 &quot;트랩도어&quot;라고 할 수 있겠지요.</p>
+<p>여기서 함수 f의 계산 방법은 공개 키에 해당하고 트랩도어 h는 개인 키에 해당합니다. 공개 키 f는 공개되어 있어 누구든 기존 입력을 f로 암호화할 수 있지만, 암호화된 정보에서 원래 정보를 복원하려면 반드시 개인 키가 있어야 합니다.</p>
+<h4 id="대칭-암호화">대칭 암호화</h4>
+<p>TLS는 대량의 업무 데이터를 비대칭 암호 알고리즘으로 직접 암호화하지 않습니다. 핸드셰이크 단계에서 신원 인증과 키 수립이 끝나면, 레코드 계층(record layer)이 대칭 AEAD 알고리즘으로 HTTP 요청과 응답을 보호합니다.</p>
+<blockquote>
+<p>대칭 암호화: 통신 양측이 유일한 키 k를 공유하고 암호화/복호화 알고리즘은 이미 알려져 있습니다. 암호화하는 쪽은 키 k로 암호화하고 복호화하는 쪽은 키 k로 복호화하며, 기밀성은 키 k의 비밀 유지에 달려 있습니다.</p>
+</blockquote>
+<p><img src="https://raw.githubusercontent.com/Snailclimb/JavaGuide/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/images/http-vs-https/symmetric-encryption.png" alt="대칭 암호화에서 양측이 공유 키로 통신을 암호화하는 모습"></p>
+<p>통신 양측은 안전하지 않은 네트워크 위에서 서로만 아는 트래픽 키를 만들어야 합니다. TLS 1.2의 정적 RSA 키 교환에서는 클라이언트가 <code>PreMasterSecret</code>을 생성해 서버의 RSA 공개 키로 암호화하여 보냅니다. 현대 TLS는 ECDHE를 더 많이 사용하는데, 양측이 임시 공개 키를 교환하고 각자 같은 공유 비밀을 계산해 냅니다. TLS 1.3은 정적 RSA 키 교환을 제거했으며 (EC)DHE, PSK, PSK+(EC)DHE 등의 키 수립 방식을 허용합니다. 어떤 방식을 쓰든 최종적으로는 대칭 트래픽 키가 파생되어 이후 데이터를 보호합니다. 어떤 암호 방식도 &quot;절대 안전하다&quot;고 할 수는 없습니다.</p>
+<h4 id="공개-키-전송의-신뢰성">공개 키 전송의 신뢰성</h4>
+<p>SSL/TLS를 여기까지 소개하면, 정보 보안을 아는 분들은 또 하나의 보안 위험을 떠올릴 것입니다. 다음 상황을 가정해 봅시다.</p>
+<blockquote>
+<p>클라이언트 C와 서버 S가 SSL/TLS로 통신하려고 합니다. 위의 SSL/TLS 통신 원리에 따르면 C는 먼저 S의 공개 키를 알아야 하는데, S의 공개 키를 얻는 유일한 경로는 S의 공개 키를 네트워크 채널로 전송하는 것입니다. 네트워크 채널 통신에는 몇 가지 전제가 있습니다.</p>
+<ol>
+<li>누구나 통신 패킷을 캡처할 수 있다.</li>
+<li>통신 패킷의 기밀성은 송신자가 설계한다.</li>
+<li>암호 알고리즘의 설계 방식은 기본적으로 공개되어 있고, (복호화) 키는 기본적으로 안전하다.</li>
+</ol>
+<p>따라서 S의 공개 키를 암호화하지 않고 채널로 전송한다면, 공격자 A가 C에게 가짜 패킷을 보내 S의 공개 키인 척하면서 실제로는 미끼 서버 AS의 공개 키를 건넬 수 있습니다. C가 AS의 공개 키를 받고도(S의 공개 키라고 믿고) 이후 데이터를 AS의 공개 키로 암호화해 공개 채널로 보내면, A는 그 암호화된 패킷을 캡처하고 AS의 개인 키로 복호화하여 C가 S에게 보내려던 내용을 가로챕니다. C와 S는 이를 전혀 알지 못합니다.</p>
+<p>마찬가지로 S의 공개 키를 암호화하더라도 이 신뢰성 문제는 피하기 어렵습니다. C가 AS에게 속아 넘어가는 것입니다!</p>
+</blockquote>
+<p><img src="https://raw.githubusercontent.com/Snailclimb/JavaGuide/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/images/http-vs-https/attack1.png" alt="중간자가 서버 공개 키를 바꿔치기해 클라이언트가 공격자의 공개 키를 믿게 되는 모습"></p>
+<p>공개 키 전송의 신뢰성 문제를 해결하기 위해 제3의 기관, 인증 기관(CA, Certificate Authority)이 등장했습니다. CA는 기본적으로 신뢰받는 제3자입니다. CA는 각 서버에 인증서를 발급하고, 인증서는 서버에 저장되며 CA의 <strong>전자 서명</strong>(다음 절 참고)이 첨부됩니다.</p>
+<p>서버가 인증서 인증을 사용할 때 클라이언트는 서버가 제공하는 인증서 체인을 받아, 서명 체인이 로컬에서 신뢰하는 루트까지 이어지는지 검증하고 대상 호스트 이름, 유효 기간, 키 용도, 경로 제약 등의 정보도 함께 확인합니다. 이 검사를 모두 통과해야 클라이언트는 인증서 속 공개 키를 대상 서비스의 신원과 결부시킬 수 있습니다. PSK처럼 인증서를 쓰지 않는 인증 방식은 별개의 시나리오입니다.</p>
+<h4 id="디지털-서명">디지털 서명</h4>
+<p>자, 이 절은 SSL/TLS의 마무리 부분입니다. 앞 절에서 디지털 서명을 언급했는데, 디지털 서명이 해결하려는 문제는 인증서 위조를 막는 것입니다. 제3의 신뢰 기관인 CA를 신뢰할 수 있는 이유가 바로 <strong>디지털 서명 기술</strong> 덕분입니다.</p>
+<p>디지털 서명은 인증서 내용이 변조되었는지 검출하고, 서명이 CA의 개인 키를 가진 쪽에서 생성되었음을 증명하는 데 쓰입니다. 이 과정은 일반적인 의미의 &quot;개인 키로 암호화하고 공개 키로 복호화&quot;가 아니라 &quot;개인 키로 서명하고 공개 키로 검증&quot;한다고 설명해야 합니다. 구체적인 동작은 다음과 같습니다.</p>
+<blockquote>
+<p>CA는 신청 정보를 확인한 뒤 자신의 개인 키로 인증서의 서명 대상 부분에 디지털 서명을 생성하고, 그 서명을 인증서에 첨부합니다.</p>
+<p>서버는 인증서 체인을 클라이언트에 보냅니다. 클라이언트는 발급자 인증서의 공개 키로 현재 인증서의 서명을 검증하고, 로컬에서 신뢰하는 루트까지 단계별로 검증합니다.</p>
+<p>서명 검증은 인증서 검증의 일부일 뿐입니다. 클라이언트는 대상 호스트 이름, 유효 기간, 용도, 기본 제약(basic constraints), 이름 제약(name constraints) 등의 조건도 확인해야 하며, 모두 통과해야 서버의 신원을 받아들입니다.</p>
+</blockquote>
+<p><img src="https://raw.githubusercontent.com/Snailclimb/JavaGuide/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/images/http-vs-https/digital-signature.png" alt="CA가 디지털 서명으로 인증서가 변조되지 않았음을 증명하는 모습"></p>
+<p>정리하면, 인증서를 사용한 공개 키 전송 메커니즘은 다음과 같습니다.</p>
+<ol>
+<li>서버 S, 클라이언트 C, 제3의 신뢰 기관 CA가 있다고 합시다.</li>
+<li>CA는 S의 신청 정보를 확인하고, S의 공개 키와 신원 정보가 담긴 인증서에 디지털 서명을 생성합니다.</li>
+<li>S는 CA가 발급한 인증서를 받아 C에게 전달합니다.</li>
+<li>C는 S의 인증서 체인을 받아 각 단계 발급자의 공개 키로 서명을 검증하고, 그 체인이 최종적으로 로컬에서 신뢰하는 루트에 고정(anchor)되는지 확인합니다.</li>
+<li>C는 이어서 도메인, 유효 기간, 용도, 인증서 제약을 확인합니다. 모두 통과해야 인증서 속 공개 키와 대상 서비스 신원의 결합 관계를 받아들입니다.</li>
+</ol>
+<p><img src="https://raw.githubusercontent.com/Snailclimb/JavaGuide/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/images/http-vs-https/public-key-transmission.png" alt="HTTPS가 CA 인증서를 통해 서버 공개 키를 신뢰할 수 있게 전달하는 모습"></p>
+<p>디지털 서명에 대해서는 여기서 비교적 간단히 설명했습니다. 잘 이해되지 않는다면 <a href="https://www.bilibili.com/video/BV18N411X7ty/">디지털 서명 및 디지털 인증서 원리</a> 영상(중국어 영상)을 강력히 추천합니다. 제가 본 것 중 가장 명확한 설명입니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/image-20220321121814946.png" alt="디지털 서명 및 디지털 인증서 원리 영상 설명 캡처"></p>
+<h2 id="요약">요약</h2>
+<ul>
+<li><strong>포트 번호</strong>: HTTP의 기본 포트는 80이고 HTTPS의 기본 포트는 443입니다.</li>
+<li><strong>URL 접두사</strong>: HTTP의 URL 접두사는 <code>http://</code>이고 HTTPS의 URL 접두사는 <code>https://</code>입니다.</li>
+<li><strong>보안성과 전송 방식</strong>: TLS를 사용하지 않는 HTTP는 기본적으로 기밀성, 무결성, 상대방 신원 인증을 제공하지 않습니다. HTTPS는 TLS로 HTTP를 보호합니다. HTTP/1.1과 HTTP/2는 보통 TLS over TCP를 사용하고, HTTP/3는 TLS 1.3을 통합한 QUIC를 사용합니다. TLS 핸드셰이크가 상대방을 인증하고 트래픽 키를 수립하며, 이후 데이터는 대칭 AEAD 알고리즘으로 보호됩니다. 인증서는 주로 신원 인증에 쓰이므로 &quot;인증서가 대칭 키를 암호화한다&quot;고 뭉뚱그려 말해서는 안 됩니다.</li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/http-vs-https.md">cs-basics/network/http-vs-https.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

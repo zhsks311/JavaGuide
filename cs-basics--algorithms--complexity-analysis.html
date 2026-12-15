@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>시간 복잡도와 공간 복잡도 면접 가이드: Big O, 재귀 복잡도와 흔한 오해 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="시간 복잡도와 공간 복잡도 면접 가이드로, Big O, 반복문 복잡도, 재귀 복잡도, 공간 복잡도, 입력 규모 판단, 알고리즘 면접에서 흔한 복잡도 오해를 체계적으로 설명합니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="cs-basics--algorithms--complexity-analysis.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">시간 복잡도와 공간 복잡도 면접 가이드: Big O, 재귀 복잡도와 흔한 오해</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/algorithms/complexity-analysis.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/algorithms/complexity-analysis.md</a></p>
+</blockquote>
+<p>복잡도 분석은 알고리즘 면접의 첫 번째 관문입니다. 면접관이 증명을 엄밀하게 쓰라고 요구하지는 않더라도, 이 코드가 몇 번 반복되는지, 추가로 공간을 얼마나 쓰는지, 입력 규모가 커지면 어떤 일이 생기는지는 설명할 수 있기를 기대합니다.</p>
+<p>먼저 한 가지 경계를 분명히 하겠습니다. 복잡도 분석은 보통 입력 규모가 매우 커질 때의 증가 추세를 보는 것이지, 정확한 실행 시간이 아닙니다. <code>O(n)</code>이 반드시 <code>O(nlogn)</code>보다 빠르다는 뜻은 아니며, 상수, 데이터 규모, 캐시 적중, 구현 세부 사항이 모두 실제 소요 시간에 영향을 줍니다. 그래도 면접에서는 먼저 Big O로 증가 차수를 설명하고, 실제 상황의 제약을 한 마디 덧붙이면 충분합니다.</p>
+<h2 id="면접-평가-핵심">면접 평가 핵심</h2>
+<ul>
+<li>반복문, 재귀, 자료구조 연산을 보고 시간 복잡도를 판단할 수 있다.</li>
+<li>추가 공간과 입력 자체가 차지하는 공간을 구분할 수 있다.</li>
+<li>최선, 최악, 평균 복잡도가 각각 어떤 알고리즘에 적합한지 설명할 수 있다.</li>
+<li>재귀 코드를 만나면 재귀 트리나 하위 문제 규모로 분석할 수 있다.</li>
+<li><code>HashMap</code>, 정렬, 힙 연산을 모두 <code>O(1)</code>로 간주하지 않는다.</li>
+</ul>
+<h2 id="면접에서-복잡도를-어떻게-설명할까">면접에서 복잡도를 어떻게 설명할까?</h2>
+<p>복잡도를 답할 때는 결론만 말하지 마세요. &quot;코드가 무엇을 하므로 복잡도가 얼마다&quot;라고 말하는 편이 더 좋습니다.</p>
+<p>예를 들어 Two Sum은 이렇게 설명할 수 있습니다.</p>
+<pre><code>배열을 한 번 순회하면서 각 요소마다 HashMap에서 조회 한 번과 삽입 한 번을 수행하고, 해시 테이블 연산은 평균 O(1)이므로 시간 복잡도는 O(n)입니다. 요소에서 인덱스로의 매핑을 저장하는 HashMap을 추가로 하나 사용하며, 최악의 경우 n개의 요소가 저장되므로 공간 복잡도는 O(n)입니다.</code></pre>
+<p>이 답변은 <code>O(n)</code>만 말하는 것보다 안정적입니다. 도출 과정까지 설명했기 때문입니다. 면접관이 해시 테이블의 최악의 경우를 추가로 물어도 이어서 답할 여지가 생깁니다.</p>
+<h2 id="자주-나오는-복잡도-차수">자주 나오는 복잡도 차수</h2>
+<table>
+<thead>
+<tr>
+<th>복잡도</th>
+<th>자주 나오는 상황</th>
+<th>면접 메모</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>O(1)</code></td>
+<td>배열 인덱스 접근, 스택 최상단 연산, 해시 테이블 평균 조회</td>
+<td>해시 테이블은 최악의 경우 성능이 퇴화할 수 있음</td>
+</tr>
+<tr>
+<td><code>O(logn)</code></td>
+<td>이분 탐색, 힙 상향/하향 이동, 균형 트리 조회</td>
+<td>매 라운드마다 규모를 일정 비율로 줄임</td>
+</tr>
+<tr>
+<td><code>O(n)</code></td>
+<td>배열, 연결 리스트, 문자열을 한 번 순회</td>
+<td>정말로 한 번만 스캔하는지 확인</td>
+</tr>
+<tr>
+<td><code>O(nlogn)</code></td>
+<td>퀵 정렬 평균, 병합 정렬, 힙 정렬</td>
+<td>정렬 문제에서 가장 흔한 차수</td>
+</tr>
+<tr>
+<td><code>O(n^2)</code></td>
+<td>이중 반복문, 모든 쌍 열거</td>
+<td>면접에서는 최적화 가능성을 경계해야 함</td>
+</tr>
+<tr>
+<td><code>O(2^n)</code></td>
+<td>부분집합 열거, 일부 백트래킹</td>
+<td>부분집합 열거의 탐색 공간은 지수 수준</td>
+</tr>
+<tr>
+<td><code>O(n!)</code></td>
+<td>전체 순열, 외판원 문제 완전 탐색</td>
+<td>작은 규모의 입력에만 적합</td>
+</tr>
+</tbody></table>
+<p>일반적으로 알고리즘 문제의 입력 규모는 허용 가능한 복잡도를 암시합니다.</p>
+<table>
+<thead>
+<tr>
+<th>입력 규모</th>
+<th>보통 허용되는 복잡도</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>n &lt;= 20</code></td>
+<td>지수 수준, 백트래킹, 상태 압축</td>
+</tr>
+<tr>
+<td><code>n &lt;= 100</code></td>
+<td><code>O(n^3)</code>도 가끔 가능</td>
+</tr>
+<tr>
+<td><code>n &lt;= 1000</code></td>
+<td><code>O(n^2)</code>가 흔함</td>
+</tr>
+<tr>
+<td><code>n &lt;= 10^5</code></td>
+<td><code>O(nlogn)</code> 또는 <code>O(n)</code></td>
+</tr>
+<tr>
+<td><code>n &gt;= 10^6</code></td>
+<td>보통 <code>O(n)</code>에 가까워야 함</td>
+</tr>
+</tbody></table>
+<p>이것이 엄격한 규칙은 아니지만, 면접에서 완전 탐색 풀이가 시간 초과될 가능성이 있는지 판단하는 데 도움이 됩니다.</p>
+<h2 id="반복문-복잡도는-어떻게-판단할까">반복문 복잡도는 어떻게 판단할까?</h2>
+<p>일반 반복문은 실행 횟수를 봅니다.</p>
+<pre><code class="language-java">for (int i = 0; i &lt; n; i++) {
+    // O(1)
+}</code></pre>
+<p>이 코드는 <code>O(n)</code>입니다.</p>
+<p>중첩 반복문은 몇 겹인지만 볼 것이 아니라, 각 층의 실제 횟수를 봐야 합니다.</p>
+<pre><code class="language-java">for (int i = 0; i &lt; n; i++) {
+    for (int j = i; j &lt; n; j++) {
+        // O(1)
+    }
+}</code></pre>
+<p>안쪽 반복 횟수는 <code>n + (n - 1) + ... + 1</code>, 즉 <code>n(n + 1) / 2</code>이므로 복잡도는 <code>O(n^2)</code>으로 표기합니다.</p>
+<p>반복 변수가 매번 두 배가 되면 보통 <code>O(logn)</code>입니다.</p>
+<pre><code class="language-java">for (int i = 1; i &lt; n; i *= 2) {
+    // O(1)
+}</code></pre>
+<p>또 하나 오판하기 쉬운 경우가 투 포인터입니다.</p>
+<pre><code class="language-java">while (left &lt; n &amp;&amp; right &lt; n) {
+    if (needMoveRight()) {
+        right++;
+    } else {
+        left++;
+    }
+}</code></pre>
+<p><code>while</code> 안에 조건이 중첩되어 있지만, <code>left</code>와 <code>right</code>는 모두 단조 증가만 하며 각각 최대 <code>n</code>번만 이동하므로 전체는 <code>O(n)</code>이고 <code>O(n^2)</code>이 아닙니다.</p>
+<h2 id="재귀-복잡도는-어떻게-판단할까">재귀 복잡도는 어떻게 판단할까?</h2>
+<p>재귀 복잡도는 먼저 두 가지 질문을 보면 됩니다.</p>
+<ol>
+<li>각 재귀 층에 하위 문제가 몇 개 있는가?</li>
+<li>각 층에서 재귀 호출 외에 추가로 하는 일은 얼마나 되는가?</li>
+</ol>
+<p>이분 탐색은 매번 하나의 하위 문제로만 들어가며 규모가 절반으로 줄어듭니다.</p>
+<pre><code class="language-java">int binarySearch(int[] nums, int target, int left, int right) {
+    if (left &gt; right) {
+        return -1;
+    }
+    int mid = left + (right - left) / 2;
+    if (nums[mid] == target) {
+        return mid;
+    }
+    if (nums[mid] &lt; target) {
+        return binarySearch(nums, target, mid + 1, right);
+    }
+    return binarySearch(nums, target, left, mid - 1);
+}</code></pre>
+<p>재귀 깊이는 <code>logn</code>이고 각 층은 <code>O(1)</code>의 일만 하므로 시간 복잡도는 <code>O(logn)</code>, 재귀 스택 공간은 <code>O(logn)</code>입니다.</p>
+<p>병합 정렬은 매 층마다 두 개의 하위 문제로 나뉘고, 각 층에서 병합하는 총 작업량은 <code>O(n)</code>, 층 수는 <code>logn</code>이므로 시간 복잡도는 <code>O(nlogn)</code>, 추가 배열 공간은 <code>O(n)</code>입니다.</p>
+<p>반례도 하나 보겠습니다. 일반적인 재귀 피보나치입니다.</p>
+<pre><code class="language-java">int fib(int n) {
+    if (n &lt;= 1) {
+        return n;
+    }
+    return fib(n - 1) + fib(n - 2);
+}</code></pre>
+<p>이것은 <code>O(n)</code>이 아닙니다. 매번 두 개의 재귀 호출로 계속 나뉘고 많은 하위 문제가 중복 계산되므로 시간 복잡도는 <code>O(2^n)</code>에 가깝습니다. 메모이제이션 배열을 추가하면 각 상태를 한 번만 계산하므로 시간 복잡도는 <code>O(n)</code>, 공간 복잡도도 <code>O(n)</code>이 됩니다.</p>
+<h2 id="공간-복잡도는-무엇을-볼까">공간 복잡도는 무엇을 볼까?</h2>
+<p>공간 복잡도는 알고리즘이 실행되는 동안 추가로 사용하는 공간을 봅니다. 흔한 출처는 다음과 같습니다.</p>
+<ul>
+<li>새로 만든 배열, 해시 테이블, 큐, 스택.</li>
+<li>재귀 호출 스택.</li>
+<li>정렬이나 병합 시의 보조 공간.</li>
+<li>결과 집합을 추가 공간으로 칠지는 문제 요구 사항에 따라 다릅니다. 면접에서는 먼저 직접 언급해도 좋습니다.</li>
+</ul>
+<p>예를 들어 연결 리스트를 뒤집는 반복 방식은 포인터 몇 개만 사용하므로 공간 복잡도가 <code>O(1)</code>입니다. 재귀로 뒤집으면 배열을 명시적으로 만들지는 않지만 재귀 스택 깊이가 <code>n</code>이므로 공간 복잡도는 <code>O(n)</code>입니다.</p>
+<h2 id="자주-하는-실수">자주 하는 실수</h2>
+<ul>
+<li>정렬은 공짜가 아닙니다. 먼저 정렬한 뒤 투 포인터를 쓰면 시간 복잡도는 보통 최소 <code>O(nlogn)</code>입니다.</li>
+<li><code>HashMap</code> 조회는 평균 <code>O(1)</code>이지만 최악의 경우는 아닙니다.</li>
+<li>재귀에서 컬렉션을 명시적으로 만들지 않아도 재귀 스택 공간이 있을 수 있습니다.</li>
+<li>2차원 행렬 순회는 보통 <code>O(mn)</code>이며, 습관적으로 <code>O(n)</code>이라고 쓰지 마세요.</li>
+<li>BFS의 큐 공간은 상수가 아니며, 최악의 경우 한 층의 많은 노드를 저장할 수 있습니다.</li>
+<li>백트래킹 문제의 복잡도는 흔히 결과 개수와 관련이 있으므로, 재귀 깊이만 봐서는 안 됩니다.</li>
+</ul>
+<h2 id="빈출-질문-자가-점검">빈출 질문 자가 점검</h2>
+<ul>
+<li>복잡도 분석에서는 왜 보통 상수를 무시하는가?</li>
+<li><code>O(n)</code>이 항상 <code>O(nlogn)</code>보다 빠른가?</li>
+<li>퀵 정렬의 평균 시간 복잡도와 최악 시간 복잡도는 각각 얼마인가?</li>
+<li>재귀 알고리즘의 공간 복잡도는 어떻게 계산하는가?</li>
+<li>DFS와 BFS의 시간 복잡도는 왜 보통 <code>O(V + E)</code>인가?</li>
+<li>해시 테이블 조회는 왜 평균 <code>O(1)</code>인가?</li>
+</ul>
+<h2 id="추천-연습-문제">추천 연습 문제</h2>
+<ul>
+<li><a href="https://leetcode.cn/problems/binary-search/">704. 이분 탐색</a></li>
+<li><a href="https://leetcode.cn/problems/sort-an-array/">912. 배열 정렬</a></li>
+<li><a href="https://leetcode.cn/problems/reverse-linked-list/">206. 연결 리스트 뒤집기</a></li>
+<li><a href="https://leetcode.cn/problems/number-of-islands/">200. 섬의 개수</a></li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/algorithms/complexity-analysis.md">cs-basics/algorithms/complexity-analysis.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

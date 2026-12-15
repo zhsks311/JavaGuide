@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DFS와 BFS 면접 문제 정리: 트리, 그래프, 행렬 탐색과 최단 경로 템플릿 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="DFS와 BFS 면접 문제 정리. 깊이 우선 탐색, 너비 우선 탐색, 트리 순회, 그래프 순회, 행렬 탐색, 레벨 순서 순회, 최단 경로와 Java 템플릿을 설명합니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="cs-basics--algorithms--dfs-bfs.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">DFS와 BFS 면접 문제 정리: 트리, 그래프, 행렬 탐색과 최단 경로 템플릿</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/algorithms/dfs-bfs.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/algorithms/dfs-bfs.md</a></p>
+</blockquote>
+<p>DFS와 BFS는 트리, 그래프, 행렬 문제의 기초입니다. 면접에서는 &quot;DFS가 무엇인가요?&quot;만 묻는 경우는 드뭅니다. 섬, 수강 과목 선후 관계, 최소 이동 횟수, 이진 트리 레벨 순서 순회 같은 문제를 주고 탐색 방식을 고른 뒤 경계 조건까지 처리해 코드를 작성하게 하는 경우가 더 흔합니다.</p>
+<p>간단한 판단 기준이 있습니다. 끝까지 한 길로 들어가야 하거나, 경로를 열거하거나, 연결 요소를 처리해야 한다면 먼저 DFS를 떠올립니다. 레벨 단위로 진행해야 하거나 최소 이동 횟수를 구해야 한다면 먼저 BFS를 떠올립니다.</p>
+<h2 id="면접-출제-핵심">면접 출제 핵심</h2>
+<ul>
+<li>재귀 DFS와 큐 기반 BFS를 작성할 수 있어야 합니다.</li>
+<li>트리와 그래프 탐색의 복잡도를 설명할 수 있어야 합니다.</li>
+<li><code>visited</code>를 처리해 중복 방문과 무한 루프를 막을 수 있어야 합니다.</li>
+<li>&quot;모든 노드 순회&quot;와 &quot;최소 이동 횟수 구하기&quot;를 구분할 수 있어야 합니다.</li>
+<li>행렬 문제를 그래프 탐색 문제로 변환할 수 있어야 합니다.</li>
+</ul>
+<h2 id="dfs와-bfs-중-무엇을-선택할까">DFS와 BFS 중 무엇을 선택할까?</h2>
+<p>DFS와 BFS 모두 노드를 순회할 수 있지만, 본래 강점이 다릅니다.</p>
+<table>
+<thead>
+<tr>
+<th>목표</th>
+<th>더 자주 쓰는 방식</th>
+<th>이유</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>모든 노드 순회</td>
+<td>DFS 또는 BFS 모두 가능</td>
+<td>중복 방문만 하지 않으면 됨</td>
+</tr>
+<tr>
+<td>연결 요소 넓이 구하기</td>
+<td>DFS가 더 편함</td>
+<td>재귀로 계속 확장하므로 코드가 짧음</td>
+</tr>
+<tr>
+<td>가중치 없는 그래프의 최소 이동 횟수</td>
+<td>BFS</td>
+<td>레벨 단위로 진행하므로 처음 도달한 시점이 최단</td>
+</tr>
+<tr>
+<td>모든 경로 열거</td>
+<td>DFS</td>
+<td>경로가 자연스럽게 재귀 스택에 저장됨</td>
+</tr>
+<tr>
+<td>이진 트리 레벨 순서 순회</td>
+<td>BFS</td>
+<td>큐가 레벨 단위 처리에 딱 맞음</td>
+</tr>
+</tbody></table>
+<p>문제에 &quot;최소 몇 단계&quot;, &quot;최단 경로&quot;, &quot;모든 위치로 퍼져 나가기&quot;가 나오면 먼저 BFS를 떠올립니다. &quot;모든 경우의 수&quot;, &quot;경로가 하나라도 존재하는지&quot;, &quot;연결 요소의 크기&quot;가 나오면 먼저 DFS를 떠올립니다.</p>
+<h2 id="dfs-템플릿">DFS 템플릿</h2>
+<p>행렬 DFS의 일반적인 작성 방식입니다.</p>
+<pre><code class="language-java">void dfs(char[][] grid, int i, int j) {
+    if (i &lt; 0 || i &gt;= grid.length || j &lt; 0 || j &gt;= grid[0].length) {
+        return;
+    }
+    if (grid[i][j] != '1') {
+        return;
+    }
+    grid[i][j] = '2';
+    dfs(grid, i + 1, j);
+    dfs(grid, i - 1, j);
+    dfs(grid, i, j + 1);
+    dfs(grid, i, j - 1);
+}</code></pre>
+<p>여기서는 방문한 육지를 <code>&#39;2&#39;</code>로 바꿔 원본 배열을 방문 표시로 사용합니다. 문제에서 입력 수정을 허용하지 않는다면 <code>boolean[][] visited</code>를 따로 만듭니다.</p>
+<p>DFS의 재귀 함수는 먼저 의미를 분명하게 정의해야 합니다. 위 코드는 &quot;<code>(i, j)</code>에서 출발해 이와 연결된 모든 육지를 표시한다&quot;라고 설명할 수 있습니다.</p>
+<p>이 의미가 코드의 순서를 결정합니다.</p>
+<ol>
+<li>범위를 벗어나면 바로 반환합니다.</li>
+<li>현재 칸이 육지가 아니면 바로 반환합니다.</li>
+<li>중복 방문을 막기 위해 현재 칸을 표시합니다.</li>
+<li>상하좌우 4방향을 계속 방문합니다.</li>
+</ol>
+<p>많은 DFS 버그는 3번을 너무 늦게 쓰는 데서 나옵니다. 이웃을 먼저 재귀 호출하고 나중에 현재 노드를 표시하면, 인접한 두 칸 사이를 오가며 재귀가 반복될 수 있습니다.</p>
+<h2 id="bfs-템플릿">BFS 템플릿</h2>
+<p>BFS는 레벨 순서 순회와 최소 이동 횟수 문제에 적합합니다. 아래 템플릿은 입력이 비어 있지 않은 직사각형 행렬이고, <code>0</code>은 통행 가능, <code>1</code>은 장애물을 뜻한다고 가정합니다. 함수는 시작점에서 목표 지점까지의 최소 이동 횟수를 반환하며, 좌표가 범위를 벗어나거나 목표에 도달할 수 없으면 <code>-1</code>을 반환합니다.</p>
+<pre><code class="language-java">int bfs(int[][] grid, int startX, int startY, int targetX, int targetY) {
+    if (grid == null || grid.length == 0 || grid[0].length == 0) {
+        return -1;
+    }
+    int rows = grid.length;
+    int columns = grid[0].length;
+    if (startX &lt; 0 || startX &gt;= rows || startY &lt; 0 || startY &gt;= columns
+            || targetX &lt; 0 || targetX &gt;= rows || targetY &lt; 0 || targetY &gt;= columns
+            || grid[startX][startY] == 1 || grid[targetX][targetY] == 1) {
+        return -1;
+    }
+    int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+    Queue&lt;int[]&gt; queue = new ArrayDeque&lt;&gt;();
+    queue.offer(new int[] {startX, startY});
+    boolean[][] visited = new boolean[rows][columns];
+    visited[startX][startY] = true;
+    int step = 0;
+    while (!queue.isEmpty()) {
+        int size = queue.size();
+        for (int k = 0; k &lt; size; k++) {
+            int[] cur = queue.poll();
+            if (cur[0] == targetX &amp;&amp; cur[1] == targetY) {
+                return step;
+            }
+            for (int[] dir : dirs) {
+                int x = cur[0] + dir[0];
+                int y = cur[1] + dir[1];
+                if (x &lt; 0 || x &gt;= rows || y &lt; 0 || y &gt;= columns
+                        || visited[x][y] || grid[x][y] == 1) {
+                    continue;
+                }
+                visited[x][y] = true;
+                queue.offer(new int[] {x, y});
+            }
+        }
+        step++;
+    }
+    return -1;
+}</code></pre>
+<p>이 코드는 큐가 빌 때까지 기다리지 않고, 목표 노드가 처음 큐에서 나오는 시점에 현재 레벨 수를 반환합니다. 실제 문제에서는 통행 가능 조건이 <code>0</code>과 <code>1</code>이 아닐 수 있으므로 문제의 뜻에 맞게 조정해야 합니다.</p>
+<p>BFS의 핵심은 &quot;레벨 단위 처리&quot;입니다. 큐에는 처음에 0번째 레벨의 노드가 들어 있고, 매 라운드마다 현재 큐의 크기 <code>size</code>만큼만 꺼내 이번 레벨의 노드만 처리합니다. 이들이 확장해 만든 새 노드는 다음 레벨에 속합니다.</p>
+<p>가중치 없는 그래프에서 BFS로 최단 경로를 구할 수 있는 이유는 무엇일까요? 모든 간선의 비용이 같기 때문입니다. BFS가 어떤 노드에 처음 도달했다면 그것은 반드시 가장 적은 간선 수를 사용한 경우입니다. 이후에 다시 도달할 수 있더라도 더 짧아지지 않으므로 바로 방문 표시를 해도 됩니다.</p>
+<p>멀티 소스 BFS도 자주 나옵니다. 예를 들어 &quot;썩은 오렌지&quot; 문제에서는 모든 썩은 오렌지가 동시에 퍼지기 시작합니다. 먼저 처음부터 썩어 있던 오렌지를 모두 큐에 넣고, 이후 레벨 단위로 퍼뜨리면 됩니다.</p>
+<h2 id="트리-탐색과-그래프-탐색의-차이">트리 탐색과 그래프 탐색의 차이</h2>
+<p>트리에는 사이클이 없으므로 <code>visited</code>가 필요 없는 경우가 많습니다. 그래프에는 사이클이 있을 수 있으므로 중복 방문을 반드시 고려해야 합니다.</p>
+<table>
+<thead>
+<tr>
+<th>상황</th>
+<th><code>visited</code> 사용 여부</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>이진 트리 재귀 순회</td>
+<td>보통 불필요</td>
+<td>노드에 부모로 되돌아가는 간선이 없음</td>
+</tr>
+<tr>
+<td>무방향 그래프 순회</td>
+<td>필요</td>
+<td>없으면 두 노드가 서로를 계속 방문함</td>
+</tr>
+<tr>
+<td>방향 그래프 순회</td>
+<td>보통 필요</td>
+<td>사이클이 있을 수 있음</td>
+</tr>
+<tr>
+<td>행렬 탐색</td>
+<td>필요</td>
+<td>상하좌우로 이동하면 원래 자리로 돌아올 수 있음</td>
+</tr>
+</tbody></table>
+<h2 id="복잡도">복잡도</h2>
+<p>그래프 탐색에서는 보통 <code>V</code>로 정점 수를, <code>E</code>로 간선 수를 나타냅니다. 인접 리스트로 저장하면 DFS와 BFS의 시간 복잡도는 보통 <code>O(V + E)</code>, 공간 복잡도는 <code>O(V)</code>입니다.</p>
+<p>행렬 크기가 <code>m * n</code>인 행렬 탐색에서는 각 칸을 최대 한 번만 방문하므로 시간 복잡도는 <code>O(mn)</code>이고, 방문 표시나 큐의 공간도 최악의 경우 <code>O(mn)</code>입니다.</p>
+<h2 id="행렬-문제를-그래프로-바꾸려면">행렬 문제를 그래프로 바꾸려면?</h2>
+<p>행렬의 각 칸은 그래프의 노드 하나로 볼 수 있습니다. 상하좌우 4방향은 이 노드에서 뻗어 나가는 간선입니다.</p>
+<p>자주 쓰는 방향 배열입니다.</p>
+<pre><code class="language-java">int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};</code></pre>
+<p>이웃을 순회할 때는 세 가지만 하면 됩니다.</p>
+<ol>
+<li>새 좌표를 계산합니다.</li>
+<li>범위를 벗어났는지 판단합니다.</li>
+<li>이미 방문했는지, 또는 문제의 조건에 맞는지 판단합니다.</li>
+</ol>
+<p>문제에서 대각선 이동을 허용한다면 방향 배열을 8방향으로 확장하면 됩니다. 거의 똑같은 재귀 호출 4줄을 코드에 직접 쓰지 마세요. 방향 배열을 쓰는 편이 조건을 빠뜨릴 가능성이 낮습니다.</p>
+<h2 id="과정-도식과-경계-사례">과정 도식과 경계 사례</h2>
+<p>섬의 개수 문제를 예로 들면, 아직 방문하지 않은 육지 칸을 만났을 때 그 칸에서 DFS/BFS를 시작해 섬 전체를 표시합니다.</p>
+<table>
+<thead>
+<tr>
+<th>단계</th>
+<th>동작</th>
+<th>목적</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>행렬을 훑으며 <code>1</code>을 하나 찾음</td>
+<td>새로운 섬 발견</td>
+</tr>
+<tr>
+<td>2</td>
+<td>섬의 개수에 1을 더함</td>
+<td>연결 요소 기록</td>
+</tr>
+<tr>
+<td>3</td>
+<td>현재 칸에서 DFS/BFS 수행</td>
+<td>이 섬의 모든 육지를 표시</td>
+</tr>
+<tr>
+<td>4</td>
+<td>이후 칸을 계속 훑음</td>
+<td>같은 섬을 중복해서 세지 않음</td>
+</tr>
+</tbody></table>
+<p>행렬 탐색에서는 다음과 같은 경계 조건을 확인하는 것이 좋습니다.</p>
+<table>
+<thead>
+<tr>
+<th>입력</th>
+<th>핵심</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>빈 행렬</td>
+<td>먼저 행과 열의 길이를 확인하는가</td>
+</tr>
+<tr>
+<td>전부 물</td>
+<td>결과는 0이어야 함</td>
+</tr>
+<tr>
+<td>전부 육지</td>
+<td>연결 요소 1개로만 세어야 함</td>
+</tr>
+<tr>
+<td>대각선으로만 인접</td>
+<td>문제가 상하좌우만 허용한다면 연결로 보면 안 됨</td>
+</tr>
+</tbody></table>
+<p>자주 나오는 잘못된 작성 예입니다.</p>
+<pre><code class="language-java">void dfs(char[][] grid, int i, int j) {
+    dfs(grid, i + 1, j);
+    grid[i][j] = '2'; // 오류: 표시가 너무 늦어 재귀가 서로 왔다 갔다 할 수 있음
+}</code></pre>
+<p>방문 표시는 이웃을 재귀로 확장하기 전에 끝내야 합니다. 그래프나 행렬에 되돌아오는 간선이 있거나 인접한 칸끼리 서로 방문할 수 있다면, 표시가 너무 늦을 때 중복 방문은 물론 스택 오버플로까지 일어날 수 있습니다.</p>
+<h2 id="실수하기-쉬운-부분">실수하기 쉬운 부분</h2>
+<ul>
+<li>BFS에서는 큐에 넣을 때 바로 방문 표시를 해서 같은 노드가 중복으로 큐에 들어가지 않게 합니다.</li>
+<li>DFS는 재귀 깊이가 너무 깊어지면 스택 오버플로가 날 수 있습니다. 면접에서는 명시적 스택으로 바꿀 수 있다고 설명하면 좋습니다.</li>
+<li>행렬 문제는 배열에 접근하기 전에 먼저 범위를 판단합니다.</li>
+<li>무방향 그래프에서는 자식 노드에서 부모 노드로 되돌아가는 문제에 주의해야 합니다.</li>
+<li>최소 이동 횟수를 구할 때는 BFS의 레벨 수 집계를 큐의 현재 레벨 크기와 묶어서 처리해야 합니다.</li>
+</ul>
+<h2 id="추천-연습-문제">추천 연습 문제</h2>
+<ul>
+<li><a href="https://leetcode.cn/problems/binary-tree-level-order-traversal/">102. 이진 트리의 레벨 순서 순회</a></li>
+<li><a href="https://leetcode.cn/problems/number-of-islands/">200. 섬의 개수</a></li>
+<li><a href="https://leetcode.cn/problems/max-area-of-island/">695. 섬의 최대 넓이</a></li>
+<li><a href="https://leetcode.cn/problems/rotting-oranges/">994. 썩은 오렌지</a></li>
+<li><a href="https://leetcode.cn/problems/course-schedule/">207. 수강 과목</a></li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/algorithms/dfs-bfs.md">cs-basics/algorithms/dfs-bfs.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

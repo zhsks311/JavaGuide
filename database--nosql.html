@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NoSQL 기초 면접 질문 정리 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="NoSQL 데이터베이스 기초 면접 질문과 지식 정리로, NoSQL과 SQL의 차이, NoSQL의 장점, 네 가지 NoSQL 데이터베이스 유형(키-값, 문서, 그래프, 와이드 컬럼)과 대표 제품인 Redis, MongoDB, Neo4j 등의 활용 시나리오를 다룹니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="database--nosql.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">NoSQL 기초 면접 질문 정리</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/nosql.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/nosql.md</a></p>
+</blockquote>
+<h2 id="nosql이란-무엇인가요">NoSQL이란 무엇인가요?</h2>
+<p>NoSQL(Not Only SQL의 약자)은 비관계형 데이터베이스를 통칭하는 말로, 주로 키-값, 문서, 그래프 유형의 데이터 저장을 대상으로 합니다. 또한 NoSQL 데이터베이스는 분산, 데이터 중복, 데이터 샤딩 같은 특성을 기본적으로 지원하며, 확장 가능한 고가용성·고성능 데이터 저장 솔루션을 제공하는 것을 목표로 합니다.</p>
+<p>흔한 오해 중 하나는 NoSQL 데이터베이스(비관계형 데이터베이스)가 관계형 데이터를 잘 저장하지 못한다는 것입니다. NoSQL 데이터베이스도 관계형 데이터를 저장할 수 있습니다. 다만 관계형 데이터베이스와 저장 방식이 다를 뿐입니다.</p>
+<p>대표적인 NoSQL 데이터베이스: HBase, Cassandra, MongoDB, Redis.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/mongodb/sql-nosql-tushi.png" alt=""></p>
+<h2 id="sql과-nosql은-무엇이-다른가요">SQL과 NoSQL은 무엇이 다른가요?</h2>
+<table>
+<thead>
+<tr>
+<th align="left"></th>
+<th>SQL 데이터베이스</th>
+<th>NoSQL 데이터베이스</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">데이터 저장 모델</td>
+<td>정형 저장. 행과 열이 고정된 테이블 형태</td>
+<td>비정형 저장. 문서: JSON 문서, 키-값: 키-값 쌍, 와이드 컬럼: 행과 동적 컬럼을 가진 테이블, 그래프: 노드와 엣지</td>
+</tr>
+<tr>
+<td align="left">발전 과정</td>
+<td>1970년대에 개발되었으며, 데이터 중복을 줄이는 데 중점을 둠</td>
+<td>2000년대 후반에 개발되었으며, 확장성을 높이고 대규모 데이터의 저장 비용을 줄이는 데 중점을 둠</td>
+</tr>
+<tr>
+<td align="left">예시</td>
+<td>Oracle, MySQL, Microsoft SQL Server, PostgreSQL</td>
+<td>문서: MongoDB, CouchDB / 키-값: Redis, DynamoDB / 와이드 컬럼: Cassandra, HBase / 그래프: Neo4j, Amazon Neptune, Giraph</td>
+</tr>
+<tr>
+<td align="left">ACID 속성</td>
+<td>원자성, 일관성, 격리성, 지속성(ACID) 속성을 제공</td>
+<td>일반적으로 ACID 트랜잭션을 지원하지 않으며, 확장성과 고성능을 위해 타협한 결과입니다. MongoDB처럼 일부는 지원합니다. 다만 MongoDB의 ACID 트랜잭션 지원은 MySQL과는 여전히 차이가 있습니다.</td>
+</tr>
+<tr>
+<td align="left">성능</td>
+<td>성능은 보통 디스크 서브시스템에 좌우됩니다. 최적의 성능을 얻으려면 대개 쿼리, 인덱스, 테이블 구조를 최적화해야 합니다.</td>
+<td>성능은 보통 기반 하드웨어 클러스터의 크기, 네트워크 지연, 그리고 호출하는 애플리케이션에 의해 결정됩니다.</td>
+</tr>
+<tr>
+<td align="left">확장</td>
+<td>수직 확장(더 강력한 성능의 서버로 확장), 읽기/쓰기 분리, 데이터베이스·테이블 샤딩</td>
+<td>수평 확장(서버를 추가하는 방식으로 확장하며, 보통 샤딩 메커니즘 기반)</td>
+</tr>
+<tr>
+<td align="left">용도</td>
+<td>일반적인 엔터프라이즈급 프로젝트의 데이터 저장</td>
+<td>용도가 폭넓습니다. 예를 들어 그래프 데이터베이스는 연결된 데이터 사이의 관계를 분석하고 순회하는 데 쓰이고, 키-값 데이터베이스는 대량의 데이터 확장과 매우 빈번한 상태 변화를 처리할 수 있습니다.</td>
+</tr>
+<tr>
+<td align="left">쿼리 문법</td>
+<td>구조화된 쿼리 언어(SQL)</td>
+<td>데이터 접근 문법은 데이터베이스마다 다를 수 있음</td>
+</tr>
+</tbody></table>
+<h2 id="nosql-데이터베이스에는-어떤-장점이-있나요">NoSQL 데이터베이스에는 어떤 장점이 있나요?</h2>
+<p>NoSQL 데이터베이스는 모바일, 웹, 게임 같은 많은 현대 애플리케이션에 매우 적합합니다. 이런 애플리케이션은 뛰어난 사용자 경험을 제공하기 위해 유연하고 확장 가능하며 고성능이고 강력한 기능을 갖춘 데이터베이스를 필요로 합니다.</p>
+<ul>
+<li><strong>유연성:</strong> NoSQL 데이터베이스는 보통 유연한 스키마를 제공하여 더 빠르고 더 많은 반복 개발을 가능하게 합니다. 유연한 데이터 모델 덕분에 NoSQL 데이터베이스는 반정형·비정형 데이터에 이상적입니다.</li>
+<li><strong>확장성:</strong> NoSQL 데이터베이스는 보통 비싸고 강력한 서버를 추가해 수직 확장하는 대신, 분산 하드웨어 클러스터를 사용해 수평 확장하도록 설계됩니다.</li>
+<li><strong>고성능:</strong> NoSQL 데이터베이스는 특정 데이터 모델과 접근 패턴에 맞게 최적화되어 있어, 관계형 데이터베이스로 비슷한 기능을 구현하려는 경우보다 더 높은 성능을 낼 수 있습니다.</li>
+<li><strong>강력한 기능:</strong> NoSQL 데이터베이스는 각자의 데이터 모델에 맞춰 만들어진 강력한 API와 데이터 타입을 제공합니다.</li>
+</ul>
+<h2 id="nosql-데이터베이스에는-어떤-유형이-있나요">NoSQL 데이터베이스에는 어떤 유형이 있나요?</h2>
+<p>NoSQL 데이터베이스는 크게 다음 네 가지 유형으로 나눌 수 있습니다.</p>
+<ul>
+<li><strong>키-값</strong>: 키-값 데이터베이스는 비교적 단순한 데이터베이스로, 각 항목이 키와 값으로 구성됩니다. 애플리케이션이 value 필드에 저장되는 내용을 아무 제한 없이 완전히 제어할 수 있으므로 매우 유연한 NoSQL 데이터베이스 유형입니다. Redis와 DynanoDB가 매우 널리 쓰이는 키-값 데이터베이스입니다.</li>
+<li><strong>문서</strong>: 문서 데이터베이스의 데이터는 JSON(JavaScript 객체 표기법) 객체와 비슷한 문서에 저장되어 매우 명확하고 직관적입니다. 각 문서는 필드와 값의 쌍으로 이루어집니다. 이 값은 보통 문자열, 숫자, 불리언, 배열, 객체 등 다양한 타입이 될 수 있으며, 구조도 대개 개발자가 코드에서 사용하는 객체와 일치합니다. MongoDB가 매우 널리 쓰이는 문서 데이터베이스입니다.</li>
+<li><strong>그래프</strong>: 그래프 데이터베이스는 서로 높은 수준으로 연결된 데이터셋을 다루는 애플리케이션을 쉽게 구축하고 실행할 수 있도록 설계되었습니다. 그래프 데이터베이스의 대표적인 사용 사례로는 소셜 네트워크, 추천 엔진, 사기 탐지, 지식 그래프가 있습니다. Neo4j와 Giraph가 매우 널리 쓰이는 그래프 데이터베이스입니다.</li>
+<li><strong>와이드 컬럼</strong>: 와이드 컬럼 스토어 데이터베이스는 대량의 데이터를 저장해야 하는 경우에 적합합니다. Cassandra와 HBase가 매우 널리 쓰이는 와이드 컬럼 스토어 데이터베이스입니다.</li>
+</ul>
+<p>아래 그림은 <a href="https://learn.microsoft.com/en-us/dotnet/architecture/cloud-native/relational-vs-nosql-data">Microsoft 공식 문서 | 관계형 데이터와 NoSQL 데이터</a>에서 가져온 것입니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/mongodb/types-of-nosql-datastores.png" alt="NoSQL 데이터 모델"></p>
+<h2 id="참고">참고</h2>
+<ul>
+<li>NoSQL이란? - MongoDB 공식 문서(중국어 글)：<a href="https://www.mongodb.com/zh-cn/nosql-explained">https://www.mongodb.com/zh-cn/nosql-explained</a></li>
+<li>NoSQL이란 무엇인가요? - AWS(중국어 글)：<a href="https://aws.amazon.com/cn/nosql/">https://aws.amazon.com/cn/nosql/</a></li>
+<li>NoSQL vs. SQL Databases - MongoDB 공식 문서(중국어 글)：<a href="https://www.mongodb.com/zh-cn/nosql-explained/nosql-vs-sql">https://www.mongodb.com/zh-cn/nosql-explained/nosql-vs-sql</a></li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/nosql.md">database/nosql.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

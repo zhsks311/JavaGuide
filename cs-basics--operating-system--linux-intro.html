@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Linux 기초 지식 정리 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="Java 개발자가 알아야 할 Linux의 개념과 자주 쓰는 명령어를 간단히 소개합니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="cs-basics--operating-system--linux-intro.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">Linux 기초 지식 정리</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/operating-system/linux-intro.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/operating-system/linux-intro.md</a></p>
+</blockquote>
+<p>Java 개발자가 알아야 할 Linux의 개념과 자주 쓰는 명령어를 간단히 소개합니다.</p>
+<h2 id="linux-첫걸음">Linux 첫걸음</h2>
+<h3 id="linux-소개">Linux 소개</h3>
+<p>다음 세 가지로 Linux가 무엇인지 요약할 수 있습니다.</p>
+<ul>
+<li><strong>Unix 계열 시스템</strong>: Linux는 자유롭고 오픈 소스인 Unix 계열 운영체제입니다.</li>
+<li><strong>Linux는 본질적으로 Linux 커널을 가리킵니다</strong>: 엄밀히 말하면 Linux라는 단어는 Linux 커널만을 뜻하며, Linux 커널 단독으로는 정상적으로 동작하는 운영체제가 될 수 없습니다. 그래서 다양한 Linux 배포판이 생겨났습니다.</li>
+<li><strong>Linux의 아버지(리누스 베네딕트 토르발스, Linus Benedict Torvalds)</strong>: 프로그래밍 분야의 전설적인 인물로, 정말 대단한 분입니다. 우리 같은 개발자들이 존경하고 우러러보는 롤모델입니다. 그는 <strong>Linux 커널</strong>의 최초 작성자이며, 이후 이 오픈 소스 프로젝트를 시작해 Linux 커널의 수석 아키텍트를 맡았습니다. 또한 Git이라는 오픈 소스 프로젝트도 시작했고, 주요 개발자로 참여했습니다.</li>
+</ul>
+<p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/operating-system/linux/linux-father.png" alt="Linux 창시자 Linus Torvalds"></p>
+<h3 id="linux의-탄생">Linux의 탄생</h3>
+<p>1989년 Linus Torvalds는 핀란드 육군 신지역 여단에 입대해 11개월간 병역 의무를 수행했고, 계급은 소위였습니다. 주로 전산 부서에서 복무하며 탄도 계산을 맡았습니다. 복무 중에 앤드루 스튜어트 태넌바움(Andrew S. Tanenbaum)이 쓴 교재와 minix 소스 코드를 구입해 운영체제를 연구하기 시작했습니다. 1990년 전역 후 대학으로 돌아가 Unix를 접하기 시작했습니다.</p>
+<blockquote>
+<p><strong>Minix</strong>는 태넌바움 교수가 교육용으로 만든 소형 Unix 계열 운영체제로, 마이크로커널 구조를 채택했습니다. Linux 커널을 만드는 데 영감을 주었습니다.</p>
+</blockquote>
+<p>1991년 Linus Torvalds는 Linux 커널을 오픈 소스로 공개했습니다. Linux는 귀여운 펭귄을 상징으로 삼는데, 이는 과감하게 행동하고 삶을 사랑하는 태도를 나타냅니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/operating-system/linux/Linux-Logo.png" alt="Linux 운영체제 로고"></p>
+<h3 id="자주-쓰는-linux-배포판">자주 쓰는 Linux 배포판</h3>
+<p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/operating-system/linux/linux.png" alt="Linux 운영체제 데스크톱과 명령줄 인터페이스"></p>
+<p>Linus Torvalds가 오픈 소스로 공개한 것은 Linux 커널뿐이며, 운영체제 커널의 역할은 앞에서 이미 언급했습니다. 일부 조직이나 업체가 Linux 커널에 각종 소프트웨어와 문서를 묶고, 시스템 설치 화면과 시스템 설정·관리 도구를 제공한 것이 바로 Linux 배포판입니다.</p>
+<blockquote>
+<p>커널은 주로 시스템의 메모리 관리, 하드웨어 장치 관리, 파일 시스템 관리, 애플리케이션 관리를 담당합니다.</p>
+</blockquote>
+<p>Linux 배포판은 크게 두 가지로 나눌 수 있습니다.</p>
+<ul>
+<li><strong>기업이 유지 관리하는 배포판</strong>: 예를 들어 Red Hat 사가 유지 관리하고 지원하는 Red Hat Enterprise Linux(RHEL)가 있습니다.</li>
+<li><strong>커뮤니티 조직이 유지 관리하는 배포판</strong>: 예를 들어 Red Hat Enterprise Linux(RHEL)를 기반으로 한 CentOS, Debian 기반의 Ubuntu가 있습니다.</li>
+</ul>
+<p>Linux를 처음 배우는 사람에게는 더 이상 무조건 CentOS를 선택하라고 권하지 않습니다. CentOS Linux 8은 2021년 말에 유지 관리가 종료되었고, CentOS Linux 7도 2024년 6월에 수명이 끝났습니다. 현재의 CentOS Stream은 RHEL의 업스트림 지속 배포 브랜치로, 과거의 &quot;안정적인 RHEL 호환 재빌드 버전&quot;과는 포지셔닝이 다릅니다.</p>
+<p>더 안전한 선택은 다음과 같습니다.</p>
+<ul>
+<li>기업 서버 환경과 RHEL 생태계를 배우고 싶다면 Rocky Linux 또는 AlmaLinux를 우선 선택합니다.</li>
+<li>빠르게 시작하고 싶고, 자료가 많으며, 데스크톱과 서버 모두에서 흔히 쓰이는 배포판을 원한다면 Ubuntu LTS를 선택합니다.</li>
+<li>안정적이고 가벼우며 커뮤니티 배포판에 가까운 것을 원한다면 Debian을 선택합니다.</li>
+</ul>
+<p>회사 환경에서 여전히 CentOS를 사용하고 있다면 실제 환경에 맞는 버전으로 학습해도 됩니다. 다만 학습용 환경을 새로 구성한다면 지금도 유지 관리되고 있는 배포판을 선택하는 것을 더 권장합니다.</p>
+<h2 id="linux-파일-시스템">Linux 파일 시스템</h2>
+<h3 id="linux-파일-시스템-소개">Linux 파일 시스템 소개</h3>
+<p>Linux 운영체제에서는 네트워크 인터페이스 카드, 디스크 드라이브, 프린터, 입출력 장치, 일반 파일, 디렉터리 등 운영체제가 관리하는 모든 자원이 파일로 취급됩니다. 이것이 Linux 시스템의 중요한 개념인 &quot;모든 것은 파일이다&quot;입니다.</p>
+<p>이 개념은 UNIX 철학에서 비롯되었으며, 모든 자원을 파일로 추상화해 관리하고 접근하는 방식입니다. Linux의 파일 시스템도 UNIX 파일 시스템의 설계 이념을 참고했습니다. 이러한 설계 덕분에 Linux 시스템은 통일된 파일 인터페이스로 서로 다른 유형의 자원을 관리하고 조작할 수 있으며, 일관된 파일 조작 방식을 갖게 됩니다. 예를 들어 네트워크 인터페이스, 디스크 드라이브, 장치 파일 등을 파일을 읽고 쓰는 것과 비슷한 방식으로 다룰 수 있어 이러한 자원의 조작과 관리가 더 통일되고 간편해집니다.</p>
+<p>이처럼 파일 중심의 설계 이념은 Linux 시스템에 유연성과 확장성을 가져다주었고, Linux를 강력한 운영체제로 만들었습니다. 동시에 이는 Linux 시스템의 큰 특징이기도 해서 많은 사용자와 개발자에게 사랑받고 추앙받고 있습니다.</p>
+<h3 id="inode-소개">inode 소개</h3>
+<p>inode는 Linux/Unix 파일 시스템의 기초입니다. 그렇다면 inode는 정확히 무엇이고 어떤 역할을 할까요?</p>
+<p>다음 다섯 가지로 inode가 무엇인지 요약할 수 있습니다.</p>
+<ol>
+<li>하드 디스크는 섹터(Sector)를 최소 물리 저장 단위로 사용하지만, 운영체제와 파일 시스템은 보통 블록(Block) 단위로 읽고 쓰며, 블록은 여러 섹터로 이루어집니다. 전통적인 디스크의 섹터 크기는 보통 512바이트이고, 최신 디스크에는 4KB 물리 섹터(예: 512e/4Kn 장치)도 흔합니다. 파일 시스템의 블록 크기도 보통 4KB이지만, 둘은 서로 다른 개념입니다. 파일 메타 정보(예: 권한, 크기, 수정 시간, 데이터 블록이나 extent의 매핑)는 보통 inode(인덱스 노드)에 기록됩니다. inode 번호는 같은 파일 시스템 안에서만 유일함이 보장되며, 여러 하드 링크 디렉터리 항목이 같은 inode를 가리킬 수 있습니다. SSD(솔리드 스테이트 드라이브)는 전통적인 기계식 디스크 의미의 물리 섹터가 없지만, 여전히 논리 블록 인터페이스를 외부에 노출합니다.</li>
+<li>ext2/ext3/ext4 같은 파일 시스템에서는 디스크상의 inode 레코드 크기가 파일 시스템을 생성할 때 결정됩니다. 다른 Linux 파일 시스템은 메타데이터 레이아웃이 다를 수 있습니다.</li>
+<li>inode의 접근 속도는 매우 빠릅니다. 시스템이 inode 번호로 파일의 메타데이터 정보를 바로 찾을 수 있어 파일 시스템 전체를 순회할 필요가 없기 때문입니다.</li>
+<li>ext2/ext3/ext4 등의 파일 시스템은 파일 시스템을 생성할 때 사용 가능한 inode 개수를 결정합니다. inode를 모두 소진하면 데이터 블록 공간이 남아 있어도 새 파일을 만들 수 없습니다. 모든 Linux 파일 시스템이 고정된 inode 테이블을 사용하는 것은 아니므로, 문제를 점검할 때는 구체적인 파일 시스템 구현을 함께 고려해야 합니다.</li>
+<li><code>stat</code> 명령어로 파일의 inode 정보를 확인할 수 있으며, 여기에는 inode 번호, 파일 유형, 권한, 소유자, 파일 크기, 수정 시간이 포함됩니다.</li>
+</ol>
+<p>간단히 말해 inode는 어떤 파일이 몇 개의 블록으로 나뉘어 있는지, 각 블록의 주소가 어디인지, 파일 소유자, 생성 시간, 권한, 크기 등의 정보를 관리하는 것입니다.</p>
+<p>inode와 block을 다시 정리해 보겠습니다.</p>
+<ul>
+<li><strong>inode</strong>: 파일의 속성 정보를 기록하며, <code>stat</code> 명령어로 inode 정보를 확인할 수 있습니다.</li>
+<li><strong>block/extent</strong>: 파일 내용을 저장하거나 연속된 데이터 블록 범위를 설명하는 데 사용됩니다. 구체적인 할당 및 공유 방식은 파일 시스템에 따라 다르므로 &quot;하나의 블록은 항상 하나의 파일에만 속한다&quot;라고 일반화할 수 없습니다.</li>
+</ul>
+<p><img src="https://raw.githubusercontent.com/Snailclimb/JavaGuide/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/operating-system/images/%E6%96%87%E4%BB%B6inode%E4%BF%A1%E6%81%AF.png" alt="stat 명령어로 파일 inode 정보 확인"></p>
+<p>Linux/Unix 파일 시스템은 inode를 사용해 파일 시스템 객체를 식별합니다. 같은 파일 시스템 안에서 파일 이름을 바꿀 때는 보통 디렉터리 항목만 수정되고 inode 번호는 바뀌지 않습니다. 마지막 하드 링크를 삭제한 뒤 해당 파일을 열고 있는 프로세스도 없으면 inode가 해제되며, 그 번호는 나중에 재사용될 수 있습니다. 경로로 파일에 접근할 때는 여전히 먼저 디렉터리 항목을 해석해야 하므로, 경로 탐색을 건너뛰고 inode 번호를 안정적인 전역 파일 식별자로 그대로 사용해서는 안 됩니다.</p>
+<p>다만 inode 번호를 사용하면 파일 시스템이 사용자와 애플리케이션 수준에서 더 추상적이고 복잡해지며, 시스템 명령어나 파일 시스템 인터페이스를 통해 파일의 inode 정보에 접근하고 관리해야 합니다.</p>
+<h3 id="하드-링크와-소프트-링크">하드 링크와 소프트 링크</h3>
+<p>Linux/Unix 계열 시스템에서 하드 링크와 심볼릭 링크는 구현이 서로 다릅니다. 하드 링크는 같은 inode를 가리키는 또 다른 디렉터리 항목이고, 심볼릭 링크는 독립적인 inode를 가진 특수한 파일입니다.</p>
+<p><strong>1. 하드 링크(Hard Link)</strong></p>
+<ul>
+<li>Linux/Unix 계열 파일 시스템에서 모든 파일과 디렉터리에는 이를 식별하는 고유한 인덱스 노드(inode) 번호가 있습니다. 하드 링크는 inode 번호를 통해 연결을 만들며, 하드 링크와 원본 파일의 inode 번호는 같습니다. 파일 시스템 입장에서 두 파일은 완전히 동등하며(서로가 서로의 하드 링크이고, 원본은 같은 파일이라고 볼 수 있습니다), 둘 중 하나를 삭제해도 다른 쪽에는 영향이 없습니다. 파일에 하드 링크를 만들어 두면 중요한 파일이 실수로 삭제되는 것을 방지할 수 있습니다.</li>
+<li>원본 파일과 대응하는 모든 하드 링크 파일을 전부 삭제해야 해당 파일이 실제로 삭제됩니다.</li>
+<li>하드 링크에는 몇 가지 제한이 있습니다. 디렉터리와 존재하지 않는 파일에는 하드 링크를 만들 수 없고, 하드 링크는 파일 시스템 경계를 넘을 수도 없습니다.</li>
+<li><code>ln</code> 명령어로 하드 링크를 생성합니다.</li>
+</ul>
+<p><strong>2. 소프트 링크(Symbolic Link 또는 Symlink)</strong></p>
+<ul>
+<li>소프트 링크는 원본 파일과 inode 번호가 다르며, 파일 경로를 가리킵니다.</li>
+<li>원본 파일을 삭제해도 소프트 링크는 남아 있지만, 가리키는 대상은 유효하지 않은 파일 경로가 됩니다.</li>
+<li>소프트 링크는 Windows의 바로 가기와 비슷합니다.</li>
+<li>하드 링크와 달리 디렉터리나 존재하지 않는 파일에도 소프트 링크를 만들 수 있고, 소프트 링크는 파일 시스템 경계를 넘을 수 있습니다.</li>
+<li><code>ln -s</code> 명령어로 소프트 링크를 생성합니다.</li>
+</ul>
+<p><strong>하드 링크는 왜 파일 시스템을 넘을 수 없을까요?</strong></p>
+<p>앞에서 하드 링크는 inode 번호를 통해 연결을 만들며, 하드 링크와 원본 파일은 같은 inode 번호를 공유한다고 했습니다.</p>
+<p>각 파일 시스템은 독립적인 inode 네임스페이스를 가지며, 디렉터리 항목은 자신이 속한 파일 시스템 안의 inode만 참조할 수 있고 다른 파일 시스템의 inode를 직접 가리킬 수 없습니다. 따라서 하드 링크는 파일 시스템 경계를 넘을 수 없으며, 이는 단순한 inode 번호 충돌 문제가 아닙니다.</p>
+<h3 id="linux-파일-유형">Linux 파일 유형</h3>
+<p>Linux는 다양한 파일 유형을 지원하며, 그중 중요한 것은 <strong>일반 파일</strong>, <strong>디렉터리 파일</strong>, <strong>링크 파일</strong>, <strong>장치 파일</strong>, <strong>파이프 파일</strong>, <strong>Socket 파일</strong> 등입니다.</p>
+<ul>
+<li><strong>일반 파일(-)</strong>: 정보와 데이터를 저장하는 파일로, Linux 사용자는 접근 권한에 따라 일반 파일을 보고, 수정하고, 삭제할 수 있습니다. 예를 들어 이미지, 음성, PDF, text, 동영상, 소스 코드 등이 있습니다.</li>
+<li><strong>디렉터리 파일(d, directory file)</strong>: 디렉터리도 파일의 한 종류로, 시스템의 파일을 표현하고 관리하는 데 쓰이며 파일 이름과 하위 디렉터리 이름을 담고 있습니다. 디렉터리를 연다는 것은 사실상 디렉터리 파일을 여는 것입니다.</li>
+<li><strong>심볼릭 링크 파일(l, symbolic link)</strong>: 대상 경로 문자열을 저장합니다. 심볼릭 링크에 접근하면 커널이 이 경로를 따라 대상을 다시 해석합니다.</li>
+<li><strong>문자 장치(c, char)</strong>: 키보드 같은 문자 장치에 접근하는 데 사용합니다.</li>
+<li><strong>장치 파일(b, block)</strong>: 하드 디스크, 플로피 디스크 같은 블록 장치에 접근하는 데 사용합니다.</li>
+<li><strong>파이프 파일(p, pipe)</strong>: 프로세스 간 통신에 사용되는 특수한 유형의 파일입니다.</li>
+<li><strong>소켓 파일(s, socket)</strong>: 프로세스 간 네트워크 통신에 사용되며, 같은 호스트 내의 비네트워크 통신에도 사용할 수 있습니다.</li>
+</ul>
+<p>각 파일 유형은 용도와 속성이 다르며, <code>ls</code>, <code>file</code> 같은 명령어로 파일의 유형 정보를 확인할 수 있습니다.</p>
+<pre><code class="language-bash"># 일반 파일(-)
+-rw-r--r--  1 user  group  1024 Apr 14 10:00 file.txt
+
+# 디렉터리 파일(d, directory file)
+drwxr-xr-x  2 user  group  4096 Apr 14 10:00 directory/
+
+# 소켓 파일(s, socket)
+srwxrwxrwx  1 user  group    0 Apr 14 10:00 socket</code></pre>
+<h3 id="linux-디렉터리-트리">Linux 디렉터리 트리</h3>
+<p>Linux는 디렉터리 트리라고 부르는 계층 구조로 파일과 디렉터리를 구성합니다. 디렉터리 트리는 루트 디렉터리(/)를 시작점으로 아래로 뻗어 나가며 일련의 디렉터리와 하위 디렉터리를 이룹니다. 각 디렉터리는 파일과 다른 하위 디렉터리를 포함할 수 있습니다. 계층이 뚜렷해서 거꾸로 세워진 나무와 같습니다.</p>
+<p><img src="https://raw.githubusercontent.com/Snailclimb/JavaGuide/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/operating-system/images/Linux%E7%9B%AE%E5%BD%95%E6%A0%91.png" alt="Linux의 디렉터리 구조"></p>
+<p><strong>자주 쓰는 디렉터리 설명:</strong></p>
+<ul>
+<li><strong>/bin:</strong> 바이너리 실행 파일(ls, cat, mkdir 등)을 저장하며, 자주 쓰는 명령어는 보통 여기에 있습니다.</li>
+<li><strong>/etc:</strong> 시스템 관리 및 설정 파일을 저장합니다.</li>
+<li><strong>/home:</strong> 모든 사용자 파일의 루트 디렉터리로 사용자 홈 디렉터리의 기준점입니다. 예를 들어 사용자 user의 홈 디렉터리는 /home/user이며, ~user로 표현할 수 있습니다.</li>
+<li><strong>/usr:</strong> 시스템 애플리케이션을 저장합니다.</li>
+<li><strong>/opt:</strong> 추가로 설치하는 선택적 애플리케이션 패키지를 두는 위치입니다. 보통 tomcat 등을 여기에 설치합니다.</li>
+<li><strong>/proc:</strong> 가상 파일 시스템 디렉터리로 시스템 메모리를 매핑한 것입니다. 이 디렉터리에 직접 접근해 시스템 정보를 얻을 수 있습니다.</li>
+<li><strong>/root:</strong> 슈퍼유저(시스템 관리자)의 홈 디렉터리입니다(특권 계급^o^).</li>
+<li><strong>/sbin:</strong> 바이너리 실행 파일을 저장하며 root만 접근할 수 있습니다. 시스템 관리자가 사용하는 시스템 수준의 관리 명령어와 프로그램이 여기에 있습니다. 예를 들어 ifconfig 등이 있습니다.</li>
+<li><strong>/dev:</strong> 장치 파일을 저장합니다.</li>
+<li><strong>/mnt:</strong> 시스템 관리자가 임시 파일 시스템을 마운트하는 지점으로, 사용자가 다른 파일 시스템을 임시로 마운트할 수 있도록 시스템이 제공하는 디렉터리입니다.</li>
+<li><strong>/boot:</strong> 시스템 부팅 시 사용하는 각종 파일을 저장합니다.</li>
+<li><strong>/lib 및 /lib64:</strong> 시스템 실행과 관련된 라이브러리 파일을 저장합니다.</li>
+<li><strong>/tmp:</strong> 각종 임시 파일을 저장하며, 공용 임시 파일 저장소입니다.</li>
+<li><strong>/var:</strong> 실행 중에 내용이 바뀌는 파일을 저장하는 곳이며, 일부 큰 파일의 오버플로 영역이기도 합니다. 예를 들어 각종 서비스의 로그 파일(시스템 부팅 로그 등)이 있습니다.</li>
+<li><strong>/lost+found:</strong> 평소에는 비어 있는 디렉터리입니다. 시스템이 비정상 종료되어 &quot;갈 곳 잃은&quot; 파일(Windows에서는 .chk라고 부르는 것)이 남으면 여기에 들어갑니다.</li>
+</ul>
+<h2 id="linux-자주-쓰는-명령어">Linux 자주 쓰는 명령어</h2>
+<p>아래에는 비교적 자주 쓰는 명령어만 정리했습니다.</p>
+<p>Linux 명령어를 빠르게 찾아볼 수 있는 사이트를 하나 추천합니다. 매우 훌륭하며, 잊어버린 명령어나 이해되지 않는 명령어가 있을 때 여기서 해결할 수 있습니다. Linux 명령어 온라인 빠른 조회 매뉴얼: <a href="https://wangchujiang.com/linux-command/">https://wangchujiang.com/linux-command/</a>.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/operating-system/linux/linux-command-search.png" alt="Linux 명령어 빠른 조회"></p>
+<p>또한 <a href="https://www.shell.how/">shell.how</a> 사이트에서는 자주 쓰는 명령어의 의미를 설명해 주므로, Linux 기본 명령어와 그 밖의 자주 쓰는 명령어(Git, NPM 등)를 배우는 데 도움이 됩니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/operating-system/linux/shell-now.png" alt="shell.how 사용 예시"></p>
+<h3 id="디렉터리-이동">디렉터리 이동</h3>
+<ul>
+<li><code>cd usr</code>: 현재 디렉터리 아래의 usr 디렉터리로 이동합니다.</li>
+<li><code>cd ..(또는 cd../)</code>: 상위 디렉터리로 이동합니다.</li>
+<li><code>cd /</code>: 시스템 루트 디렉터리로 이동합니다.</li>
+<li><code>cd ~</code>: 사용자 홈 디렉터리로 이동합니다.</li>
+<li><strong><code>cd -</code>:</strong> 직전에 작업하던 디렉터리로 이동합니다.</li>
+</ul>
+<h3 id="디렉터리-조작">디렉터리 조작</h3>
+<ul>
+<li><code>ls</code>: 디렉터리 안의 파일과 하위 디렉터리 목록을 표시합니다. 예: <code>ls /home</code>은 <code>/home</code> 디렉터리 아래의 파일과 하위 디렉터리 목록을 표시합니다.</li>
+<li><code>ll</code>: <code>ll</code>은 <code>ls -l</code>의 별칭이며, 해당 디렉터리의 모든 디렉터리와 파일의 상세 정보를 볼 수 있습니다.</li>
+<li><code>mkdir [옵션] 디렉터리명</code>: 새 디렉터리를 만듭니다(생성). 예: <code>mkdir -m 755 my_directory</code>는 <code>my_directory</code>라는 새 디렉터리를 만들고 권한을 755로 설정합니다. 이 경우 소유자는 읽기, 쓰기, 실행 권한을 가지며, 소유 그룹과 다른 사용자는 읽기와 실행 권한만 가지므로 디렉터리 내용(파일 생성이나 삭제 등)을 수정할 수 없습니다. 모든 사용자(소유 그룹과 다른 사용자 포함)에게 디렉터리에 대한 읽기, 쓰기, 실행 권한을 주려면 권한을 <code>777</code>로 설정해야 하며, 즉 <code>mkdir -m 777 my_directory</code>입니다.</li>
+<li><code>find [경로] [표현식]</code>: 지정한 디렉터리와 그 하위 디렉터리에서 파일이나 디렉터리를 검색합니다(조회). 매우 강력하고 유연합니다. 예: ① 현재 디렉터리와 하위 디렉터리의 모든 파일과 폴더 나열: <code>find .</code>; ② <code>/home</code> 디렉터리에서 <code>.txt</code>로 끝나는 파일명 찾기: <code>find /home -name &quot;*.txt&quot;</code>, 대소문자 무시: <code>find /home -iname &quot;*.txt&quot;</code>; ③ 현재 디렉터리와 하위 디렉터리에서 <code>.txt</code>와 <code>.pdf</code>로 끝나는 모든 파일 찾기: <code>find . \( -name &quot;*.txt&quot; -o -name &quot;*.pdf&quot; \)</code> 또는 <code>find . -name &quot;*.txt&quot; -o -name &quot;*.pdf&quot;</code>.</li>
+<li><code>pwd</code>: 현재 작업 디렉터리의 경로를 표시합니다.</li>
+<li><code>rmdir [옵션] 디렉터리명</code>: 빈 디렉터리를 삭제합니다(삭제). 예: <code>rmdir -p my_directory</code>는 <code>my_directory</code>라는 빈 디렉터리를 삭제하고, 비어 있지 않은 디렉터리나 루트 디렉터리를 만날 때까지 <code>my_directory</code>의 빈 상위 디렉터리를 재귀적으로 삭제합니다.</li>
+<li><code>rm [옵션] 파일 또는 디렉터리명</code>: 파일/디렉터리를 삭제합니다(삭제). 예: <code>rm -r my_directory</code>는 <code>my_directory</code>라는 디렉터리를 삭제하며, <code>-r</code>(recursive, 재귀)은 지정한 디렉터리와 그 모든 하위 디렉터리 및 파일을 재귀적으로 삭제한다는 뜻입니다.</li>
+<li><code>cp [옵션] 원본 파일/디렉터리 대상 파일/디렉터리</code>: 파일이나 디렉터리를 복사합니다(이동). 예: <code>cp file.txt /home/file.txt</code>는 <code>file.txt</code> 파일을 <code>/home</code> 디렉터리 아래로 복사하고 이름을 <code>file.txt</code>로 지정합니다. <code>cp -r source destination</code>은 <code>source</code> 디렉터리와 그 아래의 모든 하위 디렉터리 및 파일을 <code>destination</code> 디렉터리 아래로 복사하며, 원본 파일의 속성과 디렉터리 구조를 유지합니다.</li>
+<li><code>mv [옵션] 원본 파일/디렉터리 대상 파일/디렉터리</code>: 파일이나 디렉터리를 이동합니다(이동). 파일이나 디렉터리의 이름을 바꾸는 데도 사용할 수 있습니다. 예: <code>mv file.txt /home/file.txt</code>는 <code>file.txt</code> 파일을 <code>/home</code> 디렉터리 아래로 이동하고 이름을 <code>file.txt</code>로 지정합니다. <code>mv</code>와 <code>cp</code>는 결과가 다릅니다. <code>mv</code>는 파일이 &quot;이사&quot;하는 것과 같아서 파일 개수가 늘어나지 않지만, <code>cp</code>는 파일을 복사하므로 파일 개수가 늘어납니다.</li>
+</ul>
+<h3 id="파일-조작">파일 조작</h3>
+<p><code>mv</code>, <code>cp</code>, <code>rm</code>처럼 파일과 디렉터리 모두에 쓸 수 있는 명령어는 여기서 다시 나열하지 않습니다.</p>
+<ul>
+<li><code>touch [옵션] 파일명..</code>: 새 파일을 만들거나 이미 존재하는 파일을 갱신합니다(생성). 예: <code>touch file1.txt file2.txt file3.txt</code>는 파일 3개를 만듭니다.</li>
+<li><code>ln [옵션] &lt;원본 파일&gt; &lt;하드 링크/소프트 링크 파일&gt;</code>: 하드 링크/소프트 링크를 만듭니다. 예: <code>ln -s file.txt file_link</code>는 <code>file_link</code>라는 소프트 링크를 만들어 <code>file.txt</code> 파일을 가리키게 합니다. <code>-s</code> 옵션은 소프트 링크를 만든다는 뜻이며, s는 symbolic(소프트 링크의 다른 이름은 심볼릭 링크)입니다.</li>
+<li><code>cat/more/less/tail 파일명</code>: 파일을 확인합니다(조회). <code>tail -f 파일</code> 명령어로 특정 파일을 동적으로 모니터링할 수 있습니다. 예를 들어 Tomcat의 로그 파일은 프로그램이 실행되면서 계속 변하므로, <code>tail -f catalina-2016-11-11.log</code>로 파일 변화를 모니터링할 수 있습니다.</li>
+<li><code>vim 파일명</code>: 파일 내용을 수정합니다(수정). vim 편집기는 Linux의 강력한 구성 요소로 vi 편집기의 강화 버전이며, 명령어와 단축키가 많지만 여기서 일일이 설명하지는 않습니다. 깊이 파고들 필요도 없고, vim으로 파일을 편집하고 수정하는 방법을 기본적으로 쓸 줄 알면 충분합니다. 실제 개발에서 vim 편집기의 주된 용도는 설정 파일 수정이며, 일반적인 절차는 다음과 같습니다. <code>vim 파일------&gt;파일 열기-----&gt;명령 모드------&gt;i를 눌러 편집 모드 진입-----&gt;파일 편집-------&gt;Esc를 눌러 하단 명령줄 모드 진입-----&gt;:wq/q! 입력</code>(wq는 내용을 쓰고 종료, 즉 저장한다는 뜻이고, q!는 저장하지 않고 강제 종료한다는 뜻입니다).</li>
+</ul>
+<h3 id="파일-압축">파일 압축</h3>
+<p><strong>1) 파일 묶기 및 압축:</strong></p>
+<p>Linux에서 묶음 파일은 보통 <code>.tar</code>로 끝나고, 압축 명령어의 결과는 보통 <code>.gz</code>로 끝납니다. 일반적으로 묶기와 압축은 함께 수행하며, 묶고 압축한 파일의 확장자는 보통 <code>.tar.gz</code>입니다.</p>
+<p>명령어: <code>tar -zcvf 묶고 압축한 파일명 묶고 압축할 파일</code>, 각 옵션의 의미는 다음과 같습니다.</p>
+<ul>
+<li>z: gzip 압축 명령어를 호출해 압축합니다.</li>
+<li>c: 파일을 묶습니다.</li>
+<li>v: 실행 과정을 표시합니다.</li>
+<li>f: 파일명을 지정합니다.</li>
+</ul>
+<p>예를 들어 test 디렉터리 아래에 <code>aaa.txt</code>, <code>bbb.txt</code>, <code>ccc.txt</code> 세 파일이 있고, <code>test</code> 디렉터리를 묶어서 압축 파일 이름을 <code>test.tar.gz</code>로 지정하려면 <code>tar -zcvf test.tar.gz aaa.txt bbb.txt ccc.txt</code> 또는 <code>tar -zcvf test.tar.gz /test/</code> 명령어를 사용할 수 있습니다.</p>
+<p><strong>2) 압축 파일 풀기:</strong></p>
+<p>명령어: <code>tar [-xvf] 압축 파일</code></p>
+<p>여기서 x는 압축 해제를 뜻합니다.</p>
+<p>예시:</p>
+<ul>
+<li><code>/test</code> 아래의 <code>test.tar.gz</code>를 현재 디렉터리에 풀려면 <code>tar -xvf test.tar.gz</code> 명령어를 사용합니다.</li>
+<li>/test 아래의 test.tar.gz를 루트 디렉터리 /usr 아래에 풀려면 <code>tar -xvf test.tar.gz -C /usr</code>를 사용합니다(<code>-C</code>는 압축을 풀 위치를 지정한다는 뜻입니다).</li>
+</ul>
+<h3 id="파일-전송">파일 전송</h3>
+<ul>
+<li><code>scp [옵션] 원본 파일 원격 파일</code>(scp는 secure copy, 보안 복사): SSH 프로토콜을 통해 안전하게 파일을 전송하는 데 사용하며, 로컬에서 원격 호스트로의 업로드와 원격 호스트에서 로컬로의 다운로드를 모두 수행할 수 있습니다. 예: <code>scp -r my_directory user@remote:/home/user</code>는 로컬 디렉터리 <code>my_directory</code>를 원격 서버의 <code>/home/user</code> 디렉터리 아래로 업로드합니다. <code>scp -r user@remote:/home/user/my_directory</code>는 원격 서버의 <code>/home/user</code> 디렉터리 아래에 있는 <code>my_directory</code> 디렉터리를 로컬로 다운로드합니다. 주의할 점은 <code>scp</code> 명령어는 로컬과 원격 시스템 사이에 SSH 연결을 맺어 파일을 전송하므로, 원격 서버에 SSH 서비스가 설정되어 있고 올바른 권한과 인증 방식이 갖춰져 있는지 확인해야 한다는 것입니다.</li>
+<li><code>rsync [옵션] 원본 파일 원격 파일</code>: 로컬과 원격 시스템 사이에서 효율적으로 파일을 복사할 수 있으며, 증분 복사를 지능적으로 처리해 대역폭과 시간을 절약합니다. 예: <code>rsync -r my_directory user@remote:/home/user</code>는 로컬 디렉터리 <code>my_directory</code>를 원격 서버의 <code>/home/user</code> 디렉터리 아래로 업로드합니다.</li>
+<li><code>ftp</code>(File Transfer Protocol): 원격 FTP 서버에 접속해 파일 업로드, 다운로드, 삭제 등을 수행하는 간단한 방법을 제공합니다. 사용하기 전에 먼저 원격 FTP 서버에 접속해 로그인해야 하며, FTP 명령줄 인터페이스에 진입한 뒤 <code>put</code> 명령어로 로컬 파일을 원격 호스트에 업로드하고, <code>get</code> 명령어로 원격 호스트의 파일을 로컬로 다운로드하고, <code>delete</code> 명령어로 원격 호스트의 파일을 삭제할 수 있습니다. 여기서는 시연하지 않습니다.</li>
+</ul>
+<h3 id="파일-권한">파일 권한</h3>
+<p>운영체제의 모든 파일에는 특정한 권한, 소유 사용자, 소유 그룹이 있습니다. 권한은 운영체제가 자원 접근을 제한하는 메커니즘으로, Linux에서 권한은 보통 읽기(readable), 쓰기(writable), 실행(executable)으로 나뉘며 세 그룹으로 구분됩니다. 각각 파일의 소유자(owner), 소유 그룹(group), 그 외 사용자(other)에 해당하며, 이 메커니즘으로 어떤 사용자와 어떤 그룹이 특정 파일에 어떤 조작을 할 수 있는지 제한합니다.</p>
+<p><strong><code>ls -l</code></strong> 명령어로 특정 디렉터리 안의 파일이나 디렉터리의 권한을 확인할 수 있습니다.</p>
+<p>예시: 아무 디렉터리에서나 <code>ls -l</code> 실행</p>
+<p><img src="https://raw.githubusercontent.com/Snailclimb/JavaGuide/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/operating-system/images/Linux%E6%9D%83%E9%99%90%E5%91%BD%E4%BB%A4.png" alt="Linux 파일 권한 명령어 예시"></p>
+<p>첫 번째 열의 정보는 다음과 같이 해석합니다.</p>
+<p><img src="https://raw.githubusercontent.com/Snailclimb/JavaGuide/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/operating-system/images/Linux%E6%9D%83%E9%99%90%E8%A7%A3%E8%AF%BB.png" alt="Linux 파일 권한 필드 해석"></p>
+<blockquote>
+<p>이제 파일 유형, Linux의 권한, 그리고 파일의 소유자, 소유 그룹, 기타 그룹이 구체적으로 무엇인지 자세히 설명하겠습니다.</p>
+</blockquote>
+<p><strong>파일 유형:</strong></p>
+<ul>
+<li>d: 디렉터리를 뜻합니다.</li>
+<li>-: 파일을 뜻합니다.</li>
+<li>l: 소프트 링크를 뜻합니다(Windows의 바로 가기와 비슷하다고 볼 수 있습니다).</li>
+</ul>
+<p><strong>Linux의 권한은 다음과 같이 나뉩니다.</strong></p>
+<ul>
+<li>r: 읽기 가능 권한을 뜻하며, r은 숫자 4로도 표현할 수 있습니다.</li>
+<li>w: 쓰기 가능 권한을 뜻하며, w는 숫자 2로도 표현할 수 있습니다.</li>
+<li>x: 실행 가능 권한을 뜻하며, x는 숫자 1로도 표현할 수 있습니다.</li>
+</ul>
+<p><strong>파일과 디렉터리 권한의 차이:</strong></p>
+<p>파일과 디렉터리에서 읽기, 쓰기, 실행은 서로 다른 의미를 가집니다.</p>
+<p>파일의 경우:</p>
+<table>
+<thead>
+<tr>
+<th align="left">권한 이름</th>
+<th align="right">실행 가능한 조작</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">r</td>
+<td align="right">cat으로 파일 내용을 볼 수 있음</td>
+</tr>
+<tr>
+<td align="left">w</td>
+<td align="right">파일 내용을 수정할 수 있음</td>
+</tr>
+<tr>
+<td align="left">x</td>
+<td align="right">바이너리 파일로 실행할 수 있음</td>
+</tr>
+</tbody></table>
+<p>디렉터리의 경우:</p>
+<table>
+<thead>
+<tr>
+<th align="left">권한 이름</th>
+<th align="right">실행 가능한 조작</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">r</td>
+<td align="right">디렉터리 아래 목록을 볼 수 있음</td>
+</tr>
+<tr>
+<td align="left">w</td>
+<td align="right">디렉터리 아래 파일을 생성하고 삭제할 수 있음</td>
+</tr>
+<tr>
+<td align="left">x</td>
+<td align="right">cd로 디렉터리에 진입할 수 있음</td>
+</tr>
+</tbody></table>
+<p>전통적으로 root는 보통 일반 파일 임의 접근 제어(DAC) 검사를 우회하는 데 필요한 capability를 갖고 있지만, 이것이 capabilities, LSM, 마운트 옵션, immutable 플래그 등 모든 제한을 우회할 수 있다는 뜻은 아닙니다. 권한이 <code>000</code>인 객체에 대해서도 root가 무조건 실행하거나 접근할 수 있다고 단순하게 정리할 수는 없습니다.</p>
+<p><strong>Linux의 모든 사용자는 반드시 하나의 그룹에 속해야 하며, 그룹 밖에서 독립적으로 존재할 수 없습니다. Linux의 모든 파일에는 소유자, 소유 그룹, 기타 그룹이라는 개념이 있습니다.</strong></p>
+<ul>
+<li><strong>소유자(u)</strong>: 보통 파일을 만든 사람입니다. 파일을 만든 사람이 자연스럽게 그 파일의 소유자가 되며, <code>ls ‐ahl</code> 명령어로 파일의 소유자를 확인할 수 있고, chown 사용자명 파일명으로 파일의 소유자를 바꿀 수도 있습니다.</li>
+<li><strong>파일 소유 그룹(g)</strong>: 어떤 사용자가 파일을 만들면 그 파일의 소유 그룹은 그 사용자가 속한 그룹이 됩니다. <code>ls ‐ahl</code> 명령어로 파일의 소유 그룹을 확인할 수 있고, chgrp 그룹명 파일명으로 파일의 소유 그룹을 바꿀 수도 있습니다.</li>
+<li><strong>기타 그룹(o)</strong>: 파일의 소유자와 소유 그룹에 속한 사용자를 제외한 시스템의 나머지 사용자는 모두 해당 파일의 기타 그룹입니다.</li>
+</ul>
+<blockquote>
+<p>이제 파일/디렉터리의 권한을 수정하는 방법을 살펴보겠습니다.</p>
+</blockquote>
+<p><strong>파일/디렉터리의 권한을 수정하는 명령어: <code>chmod</code></strong></p>
+<p>예시: /test 아래의 aaa.txt의 권한을 파일 소유자는 모든 권한, 파일 소유자가 속한 그룹은 읽기/쓰기 권한, 다른 사용자는 읽기 권한만 갖도록 수정합니다.</p>
+<p><strong><code>chmod u=rwx,g=rw,o=r aaa.txt</code></strong> 또는 <strong><code>chmod 764 aaa.txt</code></strong></p>
+<p><img src="https://raw.githubusercontent.com/Snailclimb/JavaGuide/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/operating-system/images/%E4%BF%AE%E6%94%B9%E6%96%87%E4%BB%B6%E6%9D%83%E9%99%90.png" alt="chmod로 Linux 파일 권한 수정 예시"></p>
+<p><strong>자주 쓰는 내용을 하나 더 보충합니다.</strong></p>
+<p>zookeeper를 설치했는데 부팅할 때마다 자동으로 시작되게 하려면 어떻게 해야 할까요?</p>
+<p>현재 주류 Linux 배포판은 대부분 systemd로 서비스를 관리하며, 권장 방법은 <code>zookeeper.service</code> 유닛 파일을 작성한 뒤 아래 명령어로 부팅 시 자동 시작을 설정하는 것입니다.</p>
+<pre><code class="language-bash">sudo systemctl enable zookeeper
+sudo systemctl start zookeeper
+sudo systemctl status zookeeper</code></pre>
+<p>service 파일을 수정했다면 먼저 <code>sudo systemctl daemon-reload</code>를 실행해 systemd가 설정을 다시 로드하게 해야 합니다. <code>chkconfig --add zookeeper</code>, <code>chkconfig --list</code>는 SysV init 시절의 방식으로, 오래된 배포판이나 호환 환경에서만 사용합니다.</p>
+<h3 id="사용자-관리">사용자 관리</h3>
+<p>Linux 시스템은 다중 사용자, 다중 작업 시분할 운영체제입니다. 시스템 자원을 사용하려는 모든 사용자는 먼저 시스템 관리자에게 계정을 신청한 뒤, 그 계정의 신분으로 시스템에 들어가야 합니다.</p>
+<p>사용자 계정은 한편으로는 시스템 관리자가 시스템을 사용하는 사용자를 추적하고 시스템 자원에 대한 접근을 제어하도록 도와주며, 다른 한편으로는 사용자가 파일을 정리하고 보안 보호를 받도록 도와줍니다.</p>
+<p><strong>Linux 사용자 관리 관련 명령어:</strong></p>
+<ul>
+<li><code>useradd [옵션] 사용자명</code>: 사용자 계정을 만듭니다. <code>useradd</code> 명령어로 만든 계정은 실제로 <code>/etc/passwd</code> 텍스트 파일에 저장됩니다.</li>
+<li><code>userdel [옵션] 사용자명</code>: 사용자 계정을 삭제합니다.</li>
+<li><code>usermod [옵션] 사용자명</code>: 사용자 이름, 사용자 ID, 홈 디렉터리 같은 사용자 계정의 속성과 설정을 수정합니다.</li>
+<li><code>passwd [옵션] 사용자명</code>: 사용자 비밀번호, 비밀번호 만료 시간 등 사용자의 인증 정보를 설정합니다. 예: <code>passwd -S 사용자명</code>은 계정 비밀번호 상태를 표시하고, <code>passwd -d 사용자명</code>은 비밀번호를 삭제해 비밀번호 필드를 비웁니다(빈 비밀번호로 로그인할 수 있는지는 PAM과 로그인 서비스 설정에 따라 다릅니다). <code>passwd -l 사용자명</code>은 비밀번호 인증만 잠그므로 SSH 키 같은 다른 인증 방식은 여전히 사용할 수 있습니다. <code>passwd 사용자명</code>은 비밀번호를 변경합니다.</li>
+<li><code>su [옵션] 사용자명</code>(su는 Switch User, 사용자 전환): 현재 로그인한 사용자와 다른 사용자 사이에서 신분을 전환합니다.</li>
+</ul>
+<h3 id="사용자-그룹-관리">사용자 그룹 관리</h3>
+<p>모든 사용자는 하나의 사용자 그룹에 속하며, 시스템은 한 사용자 그룹에 속한 모든 사용자를 일괄 관리할 수 있습니다. Linux 시스템마다 사용자 그룹에 대한 규정이 조금씩 다르며, 예를 들어 Linux에서는 사용자가 자신과 같은 이름의 그룹에 속하고, 이 그룹은 사용자를 만들 때 함께 만들어집니다.</p>
+<p>사용자 그룹 관리는 그룹의 추가, 삭제, 수정을 포함합니다. 그룹의 추가, 삭제, 수정은 실제로 <code>/etc/group</code> 파일을 갱신하는 것입니다.</p>
+<p><strong>Linux 시스템 사용자 그룹 관리 관련 명령어:</strong></p>
+<ul>
+<li><code>groupadd [옵션] 사용자 그룹</code>: 새 사용자 그룹을 추가합니다.</li>
+<li><code>groupdel 사용자 그룹</code>: 기존 사용자 그룹을 삭제합니다.</li>
+<li><code>groupmod [옵션] 사용자 그룹</code>: 사용자 그룹의 속성을 수정합니다.</li>
+</ul>
+<h3 id="시스템-상태">시스템 상태</h3>
+<ul>
+<li><code>top [옵션]</code>: 시스템의 CPU 사용률, 메모리 사용률, 프로세스 정보 등을 실시간으로 확인합니다.</li>
+<li><code>htop [옵션]</code>: <code>top</code>과 비슷하지만 더 대화형이고 사용하기 편한 인터페이스를 제공합니다. 사용자가 대화형으로 조작할 수 있고, 색상 테마를 지원하며, 프로세스 목록을 가로나 세로로 스크롤할 수 있고, 마우스 조작도 지원합니다.</li>
+<li><code>uptime [옵션]</code>: 시스템이 총 얼마 동안 실행되었는지, 시스템의 평균 부하 등의 정보를 확인합니다.</li>
+<li><code>vmstat [간격 시간] [반복 횟수]</code>: vmstat(Virtual Memory Statistics)는 가상 메모리 상태를 표시한다는 뜻이지만, 프로세스, 메모리, I/O 등 시스템 전반의 실행 상태도 보고할 수 있습니다.</li>
+<li><code>free [옵션]</code>: 사용 중인 메모리, 사용 가능한 메모리, 버퍼, 캐시 등 시스템의 메모리 사용 현황을 확인합니다.</li>
+<li><code>df [옵션] [파일 시스템]</code>: 디스크 공간의 전체 용량, 사용량, 사용 가능량 등 시스템의 디스크 공간 사용 현황을 확인하며, 특정 파일 시스템을 지정할 수 있습니다. 예: <code>df -a</code>는 모든 파일 시스템을 확인합니다.</li>
+<li><code>du [옵션] [파일]</code>: 지정한 디렉터리나 파일의 디스크 공간 사용 현황을 확인하며, 다양한 옵션으로 출력 형식과 단위를 제어할 수 있습니다.</li>
+<li><code>sar [옵션] [시간 간격] [반복 횟수]</code>: CPU 사용, 메모리 사용, 디스크 I/O, 네트워크 활동 등 시스템의 상세한 성능 통계 정보를 수집, 보고, 분석합니다. 시스템을 연속적으로 샘플링해 대량의 샘플 데이터를 얻을 수 있다는 점이 특징입니다. 샘플 데이터와 분석 결과는 모두 파일에 저장할 수 있고, 사용할 때 소모하는 시스템 자원도 매우 적습니다.</li>
+<li><code>ps [옵션]</code>: 프로세스 ID, 상태, 자원 사용 현황 등 시스템의 프로세스 정보를 확인합니다. <code>ps -ef</code>/<code>ps -aux</code>: 두 명령어 모두 현재 시스템에서 실행 중인 프로세스를 확인하며, 차이는 출력 형식입니다. 특정 프로세스를 보고 싶다면 <code>ps aux|grep redis</code>(redis 문자열이 포함된 프로세스 확인)처럼 쓰거나 <code>pgrep redis -a</code>를 사용할 수도 있습니다.</li>
+<li><code>systemctl [명령] [서비스 이름]</code>: 시스템의 서비스와 유닛을 관리하며, 시스템 서비스의 상태 확인, 시작, 중지, 재시작 등을 수행할 수 있습니다.</li>
+<li><code>journalctl [옵션]</code>: systemd 로그를 확인합니다. 서비스 시작 실패나 시스템 오류를 점검할 때 매우 자주 씁니다. 예: <code>journalctl -u nginx -f</code>는 nginx 서비스 로그를 실시간으로 확인하고, <code>journalctl -xe</code>는 최근 시스템 오류의 전후 맥락을 확인합니다.</li>
+</ul>
+<h3 id="네트워크-통신">네트워크 통신</h3>
+<ul>
+<li><code>ping [옵션] 대상 호스트</code>: 대상 호스트와의 네트워크 연결을 테스트합니다.</li>
+<li><code>ifconfig</code> 또는 <code>ip</code>: 네트워크 인터페이스의 IP 주소, MAC 주소, 상태 등 시스템의 네트워크 인터페이스 정보를 확인합니다.</li>
+<li><code>netstat [옵션]</code>: 시스템의 네트워크 연결 상태와 네트워크 통계 정보를 확인하며, 현재 네트워크 연결 상황, 리스닝 포트, 네트워크 프로토콜 등을 볼 수 있습니다.</li>
+<li><code>ss [옵션]</code>: <code>netstat</code>보다 사용하기 좋으며, 더 빠르고 더 상세한 네트워크 연결 정보를 제공합니다.</li>
+<li><code>nload</code>: <code>sar</code>와 <code>nload</code> 모두 네트워크 트래픽을 모니터링할 수 있지만, <code>sar</code>의 출력은 텍스트 형태의 데이터라 직관적이지 않습니다. <code>nload</code>는 네트워크 트래픽을 실시간으로 모니터링하는 전용 도구로, 그래픽 터미널 인터페이스를 제공해 더 직관적입니다. 다만 <code>nload</code>는 과거 데이터를 저장하지 않으므로 장기 추세 분석에는 적합하지 않습니다. 또한 시스템에 기본으로 설치되어 있지 않아 직접 설치해야 합니다.</li>
+<li><code>sudo hostnamectl set-hostname 새 호스트명</code>: 호스트명을 변경하며, 재부팅 후에도 유지됩니다. <code>sudo hostname 새 호스트명</code>으로도 호스트명을 변경할 수 있습니다. 다만 <code>hostname</code> 명령어로 직접 호스트명을 변경하면 일시적으로만 적용되고, 시스템을 재부팅하면 원래 호스트명으로 돌아간다는 점에 유의해야 합니다.</li>
+</ul>
+<h3 id="기타">기타</h3>
+<ul>
+<li><code>sudo + 다른 명령어</code>: 시스템 관리자의 신분으로 명령을 실행합니다. 즉 sudo를 통해 실행한 명령은 root가 직접 실행한 것과 같습니다.</li>
+<li><code>grep [옵션] &quot;검색 내용&quot; 파일 경로</code>: 매우 강력하고 자주 쓰는 텍스트 검색 명령어로, 지정한 문자열이나 정규 표현식에 따라 파일이나 명령어 출력에서 일치하는 내용을 찾아 줍니다. 로그 분석, 텍스트 필터링, 빠른 위치 파악 등 다양한 상황에 적합합니다. 예: syslog에서 error가 포함된 모든 줄을 대소문자 구분 없이 검색: <code>grep -i &quot;error&quot; /var/log/syslog</code>, java와 관련된 모든 프로세스 찾기: <code>ps -ef | grep &quot;java&quot;</code>.</li>
+<li><code>kill -9 프로세스의 pid</code>: 프로세스를 종료합니다(-9는 강제 종료를 의미). 먼저 ps로 프로세스를 찾은 다음 kill로 종료합니다.</li>
+<li><code>shutdown</code>: <code>shutdown -h now</code>: 지금 즉시 종료하도록 지정합니다. <code>shutdown +5 &quot;System will shutdown after 5 minutes&quot;</code>: 5분 뒤에 종료하도록 지정하며, 동시에 로그인한 사용자에게 경고 메시지를 보냅니다.</li>
+<li><code>reboot</code>: <code>reboot</code>: 재부팅합니다. <code>reboot -w</code>: 재부팅을 시뮬레이션합니다(기록만 남기고 실제로 재부팅하지는 않습니다).</li>
+</ul>
+<h2 id="linux-환경-변수">Linux 환경 변수</h2>
+<p>Linux 시스템에서 환경 변수는 시스템 실행 환경을 정의하는 매개변수로, 예를 들어 사용자마다 다른 홈 디렉터리(HOME)가 있습니다.</p>
+<h3 id="환경-변수-분류">환경 변수 분류</h3>
+<p>적용 범위에 따라 환경 변수는 간단히 다음과 같이 나눌 수 있습니다.</p>
+<ul>
+<li>사용자 수준 환경 변수: <code>~/.bashrc</code>, <code>~/.bash_profile</code>.</li>
+<li>시스템 수준 환경 변수: <code>/etc/bashrc</code>, <code>/etc/environment</code>, <code>/etc/profile</code>, <code>/etc/profile.d</code>.</li>
+</ul>
+<p>환경 변수 설정 파일의 로드 순서는 하나로 고정되어 있지 않으며, 현재 shell이 로그인 shell인지, 비로그인 대화형 shell인지, 비대화형 shell인지에 따라 달라집니다. Bash를 예로 들면, 로그인 shell은 보통 <code>/etc/profile</code>을 읽은 다음 사용자 디렉터리에서 처음으로 존재하고 읽을 수 있는 <code>~/.bash_profile</code>, <code>~/.bash_login</code>, <code>~/.profile</code> 중 하나를 읽습니다. 대화형 비로그인 shell은 보통 <code>~/.bashrc</code>를 읽습니다. 많은 배포판이 <code>~/.bash_profile</code> 안에서 <code>~/.bashrc</code>를 직접 로드하므로, 실제로 보게 되는 로드 경로는 배포판의 기본 설정에도 영향을 받습니다.</p>
+<p>시스템 수준 환경 변수 파일을 수정하려면 관리자가 해당 파일에 대한 쓰기 권한을 가지고 있어야 합니다.</p>
+<p>사용자 수준 환경 변수는 <code>~/.bash_profile</code>에, 시스템 수준 환경 변수는 <code>/etc/profile.d</code>에 설정하는 것을 권장합니다.</p>
+<p>수명 주기에 따라 환경 변수는 간단히 다음과 같이 나눌 수 있습니다.</p>
+<ul>
+<li>영구적: 사용자가 관련 설정 파일을 수정해야 하며, 변수가 영구적으로 적용됩니다.</li>
+<li>임시적: 사용자가 <code>export</code> 명령어로 현재 터미널에서 환경 변수를 선언하며, shell 터미널을 닫으면 무효가 됩니다.</li>
+</ul>
+<h3 id="환경-변수-읽기">환경 변수 읽기</h3>
+<p><code>export</code> 명령어로 현재 시스템에 정의된 모든 환경 변수를 출력할 수 있습니다.</p>
+<pre><code class="language-bash"># 현재 환경 변수 값 나열
+export -p</code></pre>
+<p><code>export</code> 명령어 외에 <code>env</code> 명령어로도 모든 환경 변수를 나열할 수 있습니다.</p>
+<p><code>echo</code> 명령어는 지정한 환경 변수의 값을 출력할 수 있습니다.</p>
+<pre><code class="language-bash"># 현재 PATH 환경 변수의 값 출력
+echo $PATH
+# 현재 HOME 환경 변수의 값 출력
+echo $HOME</code></pre>
+<h3 id="환경-변수-수정">환경 변수 수정</h3>
+<p><code>export</code> 명령어로 지정한 환경 변수를 수정할 수 있습니다. 다만 이 방식으로 수정한 환경 변수는 현재 shell 터미널에서만 유효하며, shell 터미널을 닫으면 사라집니다. 수정하면 즉시 적용됩니다.</p>
+<pre><code class="language-bash">export JAVA_HOME=&quot;/path/to/jdk&quot;
+export PATH=&quot;$JAVA_HOME/bin:$PATH&quot;</code></pre>
+<p><code>vim</code> 명령어로 환경 변수 설정 파일을 수정합니다. 이 방식으로 수정한 환경 변수는 영구적으로 유효합니다.</p>
+<pre><code class="language-bash">vim ~/.bash_profile</code></pre>
+<p>시스템 수준 환경 변수를 수정하면 모든 사용자에게 적용되고, 사용자 수준 환경 변수를 수정하면 현재 사용자에게만 적용됩니다.</p>
+<p>수정한 뒤에는 <code>source</code> 명령어로 적용하거나 shell 터미널을 닫고 다시 로그인해야 합니다.</p>
+<pre><code class="language-bash">source ~/.bash_profile</code></pre>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/operating-system/linux-intro.md">cs-basics/operating-system/linux-intro.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MySQL 인덱스 상세 해설 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="MySQL 인덱스를 상세히 설명합니다. B+ 트리 인덱스 구조, 클러스터링 인덱스와 보조 인덱스의 차이, 결합 인덱스와 최좌측 접두사 원칙, 커버링 인덱스와 인덱스 컨디션 푸시다운 최적화, 그리고 흔한 인덱스 무효화 상황까지 깊이 있게 분석합니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="database--mysql--mysql-index.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">MySQL 인덱스 상세 해설</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/mysql/mysql-index.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/mysql/mysql-index.md</a></p>
+</blockquote>
+<blockquote>
+<p>이 글을 보완해 주신 <a href="https://github.com/WT-AHA">WT-AHA</a>님께 감사드립니다. 관련 PR: <a href="https://github.com/Snailclimb/JavaGuide/pull/1648">https://github.com/Snailclimb/JavaGuide/pull/1648</a> .</p>
+</blockquote>
+<p>면접을 몇 번 경험해 본 분이라면, 데이터베이스 인덱스라는 주제가 면접에 얼마나 터무니없이 자주 나오는지 잘 아실 겁니다.</p>
+<p>면접 준비에 매우 중요하다는 점 외에도, 인덱스를 잘 활용하면 SQL 성능이 눈에 띄게 향상되므로 인덱스는 가성비가 높은 SQL 최적화 수단입니다.</p>
+<h2 id="인덱스-소개">인덱스 소개</h2>
+<p><strong>인덱스는 데이터를 빠르게 조회하고 검색하기 위한 자료 구조이며, 본질적으로는 정렬되어 있는 자료 구조로 볼 수 있습니다.</strong></p>
+<p>인덱스의 역할은 책의 목차와 같습니다. 비유하자면, 사전에서 글자를 찾을 때 목차가 없다면 필요한 글자를 한 페이지씩 넘기며 찾아야 해서 속도가 매우 느립니다. 목차가 있다면 먼저 목차에서 글자의 위치를 찾은 뒤 그 페이지로 바로 넘기면 됩니다.</p>
+<p>인덱스의 기반 자료 구조에는 여러 종류가 있으며, 흔히 쓰이는 인덱스 구조는 B 트리, B+ 트리, Hash, 레드-블랙 트리입니다. MySQL에서는 InnoDB든 MyISAM이든 B+ 트리를 인덱스 구조로 사용합니다.</p>
+<h2 id="인덱스의-장단점">인덱스의 장단점</h2>
+<p><strong>인덱스의 장점:</strong></p>
+<ol>
+<li><strong>쿼리 속도가 날아오른다(주된 목적)</strong>: 인덱스를 통해 데이터베이스는 <strong>스캔해야 하는 데이터 양을 크게 줄이고</strong>, 조건에 맞는 레코드를 바로 찾을 수 있습니다. 덕분에 데이터 검색 속도가 눈에 띄게 빨라지고 디스크 I/O 횟수가 줄어듭니다.</li>
+<li><strong>데이터의 유일성 보장</strong>: **유니크 인덱스(Unique Index)**를 만들면 테이블의 한 컬럼(또는 여러 컬럼의 조합)의 값이 유일하도록 보장할 수 있습니다. 예를 들어 사용자 ID, 이메일 등이 있습니다. 기본 키 자체가 일종의 유니크 인덱스입니다.</li>
+<li><strong>정렬과 그룹화 가속</strong>: 쿼리의 ORDER BY 또는 GROUP BY 절에 관련된 컬럼에 인덱스가 있다면, 데이터베이스는 인덱스가 이미 정렬되어 있다는 특성을 그대로 활용해 추가 정렬 작업을 피하고 성능을 높일 수 있는 경우가 많습니다.</li>
+</ol>
+<p><strong>인덱스의 단점:</strong></p>
+<ol>
+<li><strong>생성과 유지에 시간이 든다</strong>: 인덱스를 만드는 데도 시간이 필요하며, 특히 대용량 테이블에서 그렇습니다. 더 중요한 점은 테이블의 데이터를 **추가, 삭제, 수정(DML 작업)**할 때 데이터 자체뿐 아니라 관련 인덱스도 동적으로 갱신하고 유지해야 하므로 <strong>이런 DML 작업의 실행 효율이 떨어진다</strong>는 것입니다.</li>
+<li><strong>저장 공간을 차지한다</strong>: 인덱스도 본질적으로 자료 구조이므로 물리 파일(또는 메모리 구조) 형태로 저장해야 하며, 그만큼 <strong>디스크 공간을 추가로 차지</strong>합니다. 인덱스가 많고 클수록 차지하는 공간도 커집니다.</li>
+<li><strong>잘못 사용되거나 무효화될 수 있다</strong>: 인덱스 설계가 부적절하거나 쿼리 문을 잘못 작성하면 데이터베이스 옵티마이저가 인덱스를 사용하지 않거나(또는 잘못된 인덱스를 선택해) 오히려 성능이 떨어질 수 있습니다.</li>
+</ol>
+<p><strong>그렇다면 인덱스를 사용하면 반드시 쿼리 성능이 좋아질까요?</strong></p>
+<p><strong>꼭 그렇지는 않습니다.</strong> 대부분의 경우 인덱스를 합리적으로 사용하면 풀 테이블 스캔보다 훨씬 빠른 것이 맞습니다. 하지만 예외도 있습니다.</p>
+<ul>
+<li><strong>데이터 양이 너무 적은 경우</strong>: 테이블의 데이터가 매우 적다면(예: 수백 건) 인덱스를 타는 데도 비용이 들기 때문에 풀 테이블 스캔이 인덱스 검색보다 빠를 수 있습니다.</li>
+<li><strong>쿼리 결과 집합의 비율이 너무 큰 경우</strong>: 조회할 데이터가 테이블의 대부분(예: 20%~30% 초과)을 차지한다면, 인덱스를 통해 여러 번 테이블 룩업(랜덤 I/O)을 하는 비용이 한 번의 순차 풀 테이블 스캔보다 클 수 있으므로 옵티마이저는 풀 테이블 스캔이 더 이득이라고 판단할 수 있습니다.</li>
+<li><strong>인덱스 유지가 부적절하거나 통계 정보가 오래된 경우</strong>: 옵티마이저가 잘못된 판단을 하게 됩니다.</li>
+</ul>
+<h2 id="인덱스-기반-자료-구조-선택">인덱스 기반 자료 구조 선택</h2>
+<h3 id="hash-테이블">Hash 테이블</h3>
+<p>해시 테이블은 키-값 쌍의 집합이며, 키(key)만으로 대응하는 값(value)을 빠르게 꺼낼 수 있으므로 데이터를 빠르게 검색할 수 있습니다(O(1)에 가깝습니다).</p>
+<p><strong>어떻게 key로 value를 빠르게 꺼낼 수 있을까요?</strong> 그 이유는 <strong>해시 알고리즘</strong>(해싱 알고리즘이라고도 함) 덕분입니다. 해시 알고리즘으로 key에 대응하는 index를 빠르게 찾을 수 있고, index를 찾으면 대응하는 value도 찾은 것입니다.</p>
+<pre><code class="language-java">hash = hashfunc(key)
+index = hash % array_size</code></pre>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/mysql20210513092328171.png" alt=""></p>
+<p>하지만! 해시 알고리즘에는 <strong>Hash 충돌</strong> 문제가 있습니다. 서로 다른 여러 key가 최종적으로 같은 index를 얻는 것입니다. 보통 흔히 쓰는 해결 방법은 **체이닝(Separate Chaining)**입니다. 체이닝은 해시 충돌이 난 데이터를 연결 리스트에 저장하는 방식입니다. 예를 들어 JDK1.8 이전의 <code>HashMap</code>은 체이닝으로 해시 충돌을 해결했습니다. 다만 JDK1.8 이후의 <code>HashMap</code>은 연결 리스트가 너무 길어졌을 때의 검색 효율을 높이기 위해 레드-블랙 트리를 도입했습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/mysql20210513092224836.png" alt=""></p>
+<p>Hash 충돌 발생을 줄이려면, 좋은 해시 함수는 데이터를 가능한 모든 해시 값의 집합에 &quot;고르게&quot; 분산시켜야 합니다.</p>
+<p>MySQL의 InnoDB 스토리지 엔진은 일반적인 해시 인덱스를 직접 지원하지 않습니다. 다만 InnoDB 스토리지 엔진에는 &quot;어댑티브 해시 인덱스&quot;(Adaptive Hash Index)라는 특수한 인덱스가 있습니다. 어댑티브 해시 인덱스는 전통적인 의미의 순수 해시 인덱스가 아니라 B+Tree와 해시 인덱스의 특징을 결합해, 실제 애플리케이션의 데이터 접근 패턴과 성능 요구에 더 잘 적응하도록 한 것입니다. 어댑티브 해시 인덱스의 각 해시 버킷은 사실 작은 B+Tree 구조입니다. 이 B+Tree 구조는 키-값 쌍을 하나가 아니라 여러 개 저장할 수 있습니다. 이는 해시 충돌 체인의 길이를 줄이는 데 도움이 되어 인덱스 효율을 높입니다. Adaptive Hash Index에 대한 자세한 설명은 <a href="https://mp.weixin.qq.com/s/ra4v1XR5pzSWc-qtGO-dBg">MySQL 각종 &quot;Buffer&quot; 시리즈: Adaptive Hash Index</a> (중국어 글) 글을 참고하세요.</p>
+<p>해시 테이블이 이렇게 빠른데 <strong>왜 MySQL은 이것을 인덱스의 자료 구조로 사용하지 않았을까요?</strong> 주된 이유는 Hash 인덱스가 순서와 범위 쿼리를 지원하지 않기 때문입니다. 테이블의 데이터를 정렬하거나 범위 쿼리를 하려 한다면 Hash 인덱스로는 불가능합니다. 게다가 IO 한 번에 하나씩만 꺼낼 수 있습니다.</p>
+<p>이런 경우를 생각해 봅시다.</p>
+<pre><code class="language-java">SELECT * FROM tb1 WHERE id &lt; 500;</code></pre>
+<p>이런 범위 쿼리에서는 (B+ 트리가) 장점이 매우 큽니다. 500보다 작은 리프 노드를 바로 순회하면 충분합니다. 반면 Hash 인덱스는 해시 알고리즘으로 위치를 찾는데, 설마 1~499의 데이터를 하나하나 해시 계산해서 위치를 찾아야 할까요? 이것이 Hash의 가장 큰 단점입니다.</p>
+<h3 id="이진-탐색-트리bst">이진 탐색 트리(BST)</h3>
+<p>이진 탐색 트리(Binary Search Tree)는 이진 트리를 기반으로 한 자료 구조로 다음과 같은 특징이 있습니다.</p>
+<ol>
+<li>왼쪽 서브트리의 모든 노드의 값은 루트 노드의 값보다 작습니다.</li>
+<li>오른쪽 서브트리의 모든 노드의 값은 루트 노드의 값보다 큽니다.</li>
+<li>왼쪽과 오른쪽 서브트리도 각각 이진 탐색 트리입니다.</li>
+</ol>
+<p>이진 탐색 트리가 균형을 이루고 있을 때, 즉 트리의 각 노드의 왼쪽과 오른쪽 서브트리 깊이 차이가 1을 넘지 않을 때 쿼리의 시간 복잡도는 O(log2(N))으로 비교적 효율이 높습니다. 그러나 이진 탐색 트리가 불균형일 때, 예를 들어 최악의 경우(정렬된 순서로 노드를 삽입) 트리가 선형 연결 리스트(편향 트리라고도 함)로 퇴화하여 쿼리 효율이 급격히 떨어지고 시간 복잡도가 O(N)으로 퇴화합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/data-structure/oblique-tree.png" alt="편향 트리"></p>
+<p>즉 <strong>이진 탐색 트리의 성능은 균형 정도에 크게 의존하며, 이 때문에 MySQL 기반 인덱스의 자료 구조로는 적합하지 않습니다.</strong></p>
+<p>이 문제를 해결하고 쿼리 효율을 높이기 위해 사람들은 이진 탐색 트리를 기반으로 개선한 여러 자료 구조를 고안했습니다. 균형 이진 트리, B-Tree, B+Tree 등이 그것입니다.</p>
+<h3 id="avl-트리">AVL 트리</h3>
+<p>AVL 트리는 컴퓨터 과학에서 가장 먼저 발명된 자가 균형 이진 탐색 트리이며, 이름은 발명자 G.M. Adelson-Velsky와 E.M. Landis의 이름 약자에서 따왔습니다. AVL 트리의 특징은 어떤 노드든 왼쪽과 오른쪽 서브트리의 높이 차이가 1을 넘지 않도록 보장한다는 것이며, 그래서 높이 균형 이진 트리라고도 불립니다. 탐색, 삽입, 삭제의 평균 및 최악의 시간 복잡도는 모두 O(logn)입니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/data-structure/avl-tree.png" alt=""></p>
+<p>AVL 트리는 회전 연산으로 균형을 유지합니다. 주된 회전 연산은 LL 회전, RR 회전, LR 회전, RL 회전의 네 가지입니다. LL 회전과 RR 회전은 각각 왼쪽-왼쪽, 오른쪽-오른쪽 불균형을 처리하는 데 쓰이고, LR 회전과 RL 회전은 왼쪽-오른쪽, 오른쪽-왼쪽 불균형을 처리하는 데 쓰입니다.</p>
+<p>AVL 트리는 균형을 유지하기 위해 회전 연산을 빈번하게 해야 하므로 계산 비용이 커져 데이터베이스의 쓰기 성능이 떨어집니다. 게다가 AVL 트리를 사용하면 각 트리 노드에 데이터가 하나만 저장되고, 디스크 IO를 한 번 할 때마다 노드 하나의 데이터만 읽을 수 있으므로 조회할 데이터가 여러 노드에 분산되어 있으면 디스크 IO를 여러 번 해야 합니다. <strong>디스크 IO는 시간이 많이 드는 작업이며, 데이터베이스 인덱스를 설계할 때는 디스크 IO 횟수를 최대한 줄이는 방법을 가장 먼저 고려해야 합니다.</strong></p>
+<p>실제 응용에서는 AVL 트리가 많이 쓰이지 않습니다.</p>
+<h3 id="레드-블랙-트리">레드-블랙 트리</h3>
+<p>레드-블랙 트리는 자가 균형 이진 탐색 트리의 하나로, 노드를 삽입하고 삭제할 때 색 변환과 회전 연산을 통해 트리가 항상 균형 상태를 유지하도록 하며 다음과 같은 특징이 있습니다.</p>
+<ol>
+<li>모든 노드는 빨간색 아니면 검은색입니다.</li>
+<li>루트 노드는 항상 검은색입니다.</li>
+<li>모든 리프 노드는 검은색 빈 노드(NIL 노드)입니다.</li>
+<li>노드가 빨간색이면 그 자식 노드는 반드시 검은색이어야 합니다(반대는 성립하지 않을 수 있음).</li>
+<li>임의의 노드에서 그 리프 노드나 빈 자식 노드까지의 모든 경로는 반드시 같은 수의 검은색 노드(즉 같은 검은색 높이)를 포함해야 합니다.</li>
+</ol>
+<p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/data-structure/red-black-tree.png" alt="레드-블랙 트리"></p>
+<p>AVL 트리와 다른 점은, 레드-블랙 트리가 엄격한 균형을 추구하지 않고 대략적인 균형을 추구한다는 것입니다. 그래서 레드-블랙 트리는 쿼리 효율이 약간 떨어집니다. 레드-블랙 트리는 균형성이 상대적으로 약해 트리의 높이가 높아질 수 있고, 그러면 일부 데이터는 여러 번의 디스크 IO를 해야 조회할 수 있기 때문이며, 이것이 MySQL이 레드-블랙 트리를 선택하지 않은 주된 이유입니다. 같은 이유로 레드-블랙 트리는 삽입과 삭제 효율이 크게 높습니다. 레드-블랙 트리는 노드를 삽입하고 삭제할 때 O(1)번의 회전과 색 변경만으로 기본적인 균형 상태를 유지할 수 있으며, AVL 트리처럼 O(logn)번의 회전을 할 필요가 없기 때문입니다.</p>
+<p><strong>레드-블랙 트리의 응용 범위는 꽤 넓습니다. TreeMap, TreeSet, 그리고 JDK1.8의 HashMap 내부에서 모두 레드-블랙 트리를 사용합니다. 데이터가 메모리에 있는 경우라면 레드-블랙 트리의 성능은 매우 우수합니다.</strong></p>
+<p>이진 탐색 트리, AVL 트리, 레드-블랙 트리, B 트리, B+ 트리의 기본 비교는 먼저 <a href="cs-basics--data-structure--tree.html">트리 구조 상세 해설</a>과 <a href="cs-basics--data-structure--red-black-tree.html">레드-블랙 트리 상세 해설</a>을 보면 좋습니다.</p>
+<h3 id="b-트리--b-트리">B 트리 &amp; B+ 트리</h3>
+<p>B 트리는 B- 트리라고도 하며 정식 명칭은 <strong>다중 경로 균형 탐색 트리</strong>입니다. B+ 트리는 B 트리의 변형입니다. B 트리와 B+ 트리의 B는 <code>Balanced</code>(균형)를 뜻합니다.</p>
+<p>현재 대부분의 데이터베이스 시스템과 파일 시스템이 B-Tree 또는 그 변형인 B+Tree를 인덱스 구조로 사용합니다.</p>
+<p><strong>B 트리와 B+ 트리의 같은 점과 다른 점은 무엇일까요?</strong></p>
+<ul>
+<li>B 트리는 모든 노드에 키(key)와 데이터(data)를 함께 저장하지만, B+ 트리는 리프 노드에만 key와 data를 저장하고 나머지 내부 노드에는 key만 저장합니다.</li>
+<li>B 트리의 리프 노드는 모두 독립적이지만, B+ 트리의 리프 노드에는 인접한 리프 노드를 가리키는 참조 체인이 있습니다.</li>
+<li>B 트리의 검색 과정은 범위 안의 각 노드의 키에 대해 이진 탐색을 하는 것과 같아서, 리프 노드에 도달하기 전에 검색이 끝날 수도 있습니다. 반면 B+ 트리의 검색 효율은 매우 안정적입니다. 어떤 탐색이든 루트 노드에서 리프 노드까지 가는 과정이고, 리프 노드의 순차 검색이 분명하게 드러납니다.</li>
+<li>B 트리에서 범위 쿼리를 하려면 먼저 찾으려는 하한을 찾은 뒤 B 트리를 중위 순회해 상한을 찾을 때까지 진행합니다. 반면 B+ 트리의 범위 쿼리는 연결 리스트만 순회하면 됩니다.</li>
+</ul>
+<p>정리하면, B+ 트리는 B 트리에 비해 IO 횟수가 더 적고, 쿼리 효율이 더 안정적이며, 범위 쿼리에 더 적합하다는 장점이 있습니다.</p>
+<p>자료 구조 관점에서 B 트리와 B+ 트리를 빠르게 복습하고 싶다면 <a href="cs-basics--data-structure--tree.html">트리 구조 상세 해설</a>의 면접 복습 부분으로 돌아가 보세요.</p>
+<p>MySQL에서 MyISAM 엔진과 InnoDB 엔진은 모두 B+Tree를 인덱스 구조로 사용하지만, 두 엔진의 구현 방식은 다릅니다. (아래 내용은 『Java 엔지니어 수련의 길』(중국어 도서)에서 정리한 것입니다)</p>
+<blockquote>
+<p>MyISAM 엔진에서 B+Tree 리프 노드의 data 영역에는 데이터 레코드의 주소가 저장됩니다. 인덱스를 검색할 때 먼저 B+Tree 검색 알고리즘으로 인덱스를 검색하고, 지정한 Key가 존재하면 그 data 영역의 값을 꺼낸 다음 data 영역의 값을 주소로 삼아 해당 데이터 레코드를 읽습니다. 이를 &quot;<strong>비클러스터링 인덱스(Non-Clustered Index)</strong>&quot;라고 합니다.</p>
+<p>InnoDB 엔진에서는 데이터 파일 자체가 인덱스 파일입니다. 인덱스 파일과 데이터 파일이 분리되어 있는 MyISAM과 달리, 테이블 데이터 파일 자체가 B+Tree로 구성된 하나의 인덱스 구조이며 트리의 리프 노드 data 영역에 완전한 데이터 레코드가 저장됩니다. 이 인덱스의 key는 데이터 테이블의 기본 키이므로 InnoDB 테이블 데이터 파일 자체가 곧 주 인덱스입니다. 이를 &quot;<strong>클러스터링 인덱스(Clustered Index)</strong>&quot;라고 하며, 나머지 인덱스는 모두 <strong>보조 인덱스</strong>로 쓰입니다. 보조 인덱스의 data 영역에는 주소가 아니라 해당 레코드의 기본 키 값이 저장되는데, 이 점도 MyISAM과 다릅니다. 주 인덱스로 검색할 때는 key가 있는 노드를 바로 찾으면 데이터를 꺼낼 수 있고, 보조 인덱스로 검색할 때는 먼저 기본 키 값을 꺼낸 다음 주 인덱스를 한 번 더 거쳐야 합니다. 따라서 테이블을 설계할 때 지나치게 긴 컬럼을 기본 키로 쓰는 것은 권장하지 않으며, 단조 증가하지 않는 컬럼을 기본 키로 쓰는 것도 권장하지 않습니다. 그렇게 하면 주 인덱스가 빈번하게 분할되기 때문입니다.</p>
+</blockquote>
+<h2 id="인덱스-유형-정리">인덱스 유형 정리</h2>
+<p>자료 구조 기준 분류:</p>
+<ul>
+<li>BTree 인덱스: MySQL에서 기본이자 가장 많이 쓰는 인덱스 유형입니다. 리프 노드에만 value가 저장되고, 비리프 노드에는 포인터와 key만 있습니다. 스토리지 엔진 MyISAM과 InnoDB 모두 BTree 인덱스를 B+Tree로 구현하지만 구현 방식은 서로 다릅니다(앞에서 설명했습니다).</li>
+<li>해시 인덱스: 키-값 쌍과 비슷한 형태로, 한 번에 바로 위치를 찾을 수 있습니다.</li>
+<li>RTree 인덱스: 일반적으로 사용하지 않으며 geometry 데이터 타입만 지원합니다. 장점은 범위 검색이지만 효율이 낮아 보통 ElasticSearch 같은 검색 엔진으로 대체합니다.</li>
+<li>전문(Full-text) 인덱스: 텍스트 내용을 토큰으로 나누어 검색합니다. 현재 <code>CHAR</code>, <code>VARCHAR</code>, <code>TEXT</code> 컬럼에만 전문 인덱스를 만들 수 있습니다. 일반적으로 사용하지 않으며 효율이 낮아 보통 ElasticSearch 같은 검색 엔진으로 대체합니다.</li>
+</ul>
+<p>하위 저장 방식 기준 분류:</p>
+<ul>
+<li>클러스터링 인덱스(집약 인덱스): 인덱스 구조와 데이터가 함께 저장되는 인덱스로, InnoDB의 기본 키 인덱스가 클러스터링 인덱스에 속합니다.</li>
+<li>비클러스터링 인덱스(비집약 인덱스): 인덱스 구조와 데이터가 따로 저장되는 인덱스로, 보조 인덱스가 비클러스터링 인덱스에 속합니다. MySQL의 MyISAM 엔진은 기본 키든 비기본 키든 모두 비클러스터링 인덱스를 사용합니다.</li>
+</ul>
+<p>응용 관점 기준 분류:</p>
+<ul>
+<li>기본 키 인덱스: 쿼리 가속 + 컬럼 값 유일(NULL 불가) + 테이블에 하나만 존재.</li>
+<li>일반 인덱스: 쿼리 가속만 수행.</li>
+<li>유니크 인덱스: 쿼리 가속 + 컬럼 값 유일(NULL 가능).</li>
+<li>커버링 인덱스: 하나의 인덱스가 조회에 필요한 모든 컬럼의 값을 포함(또는 커버)하는 경우.</li>
+<li>결합 인덱스: 여러 컬럼 값이 하나의 인덱스를 이루며 조합 검색 전용으로 쓰이고, 효율은 인덱스 병합보다 높습니다.</li>
+<li>전문 인덱스: 텍스트 내용을 토큰으로 나누어 검색합니다. 현재 <code>CHAR</code>, <code>VARCHAR</code>, <code>TEXT</code> 컬럼에만 전문 인덱스를 만들 수 있습니다. 일반적으로 사용하지 않으며 효율이 낮아 보통 ElasticSearch 같은 검색 엔진으로 대체합니다.</li>
+<li>접두사 인덱스: 텍스트의 앞 몇 글자에 대해 인덱스를 만듭니다. 앞 몇 글자만 취하므로 일반 인덱스보다 만들어지는 데이터가 더 작습니다.</li>
+</ul>
+<p>MySQL 8.x에서 구현된 인덱스 신기능:</p>
+<ul>
+<li>숨김 인덱스: 보이지 않는 인덱스(Invisible Index)라고도 하며, 옵티마이저가 사용하지 않지만 여전히 유지는 해야 합니다. 보통 소프트 삭제나 점진적 배포(Canary) 상황에서 사용합니다. 기본 키는 숨김으로 설정할 수 없습니다(명시적 설정이든 암묵적 설정이든 마찬가지입니다).</li>
+<li>내림차순 인덱스: 이전 버전에서도 desc로 인덱스를 내림차순으로 지정할 수 있었지만 실제로 만들어지는 것은 여전히 일반적인 오름차순 인덱스였습니다. MySQL 8.x 버전에 와서야 내림차순 인덱스를 제대로 지원하기 시작했습니다. 또한 MySQL 8.x 버전에서는 GROUP BY 문에 대한 암묵적 정렬을 더 이상 하지 않습니다.</li>
+<li>함수 인덱스: MySQL 8.0.13 버전부터 인덱스에서 함수나 표현식의 값을 사용할 수 있게 되었습니다. 즉 인덱스에 함수나 표현식을 포함할 수 있습니다.</li>
+</ul>
+<h2 id="기본-키-인덱스primary-key">기본 키 인덱스(Primary Key)</h2>
+<p>데이터 테이블의 기본 키 컬럼에는 기본 키 인덱스가 사용됩니다.</p>
+<p>하나의 데이터 테이블에는 기본 키가 하나만 있을 수 있으며, 기본 키는 null일 수 없고 중복될 수 없습니다.</p>
+<p>MySQL InnoDB의 테이블에서 기본 키를 명시적으로 지정하지 않으면, InnoDB는 먼저 테이블에 유니크 인덱스가 있고 null 값을 허용하지 않는 컬럼이 있는지 자동으로 확인합니다. 있다면 그 컬럼을 기본 키로 선택하고, 없다면 InnoDB가 6바이트짜리 자동 증가 기본 키를 자동으로 만듭니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/open-source-project/cluster-index.png" alt="기본 키 인덱스"></p>
+<h2 id="보조-인덱스">보조 인덱스</h2>
+<p>보조 인덱스(Secondary Index)의 리프 노드에 저장되는 데이터는 기본 키의 값입니다. 즉 보조 인덱스를 통해 기본 키의 위치를 찾을 수 있으며, 보조 인덱스는 비기본 키 인덱스라고도 합니다.</p>
+<p>유니크 인덱스, 일반 인덱스, 접두사 인덱스 등은 모두 보조 인덱스에 속합니다.</p>
+<p>PS: 이해가 안 되는 분들은 일단 의문을 남겨 두고 천천히 읽어 나가세요. 뒤에 답이 나옵니다. 직접 검색해 보셔도 좋습니다.</p>
+<ol>
+<li><strong>유니크 인덱스(Unique Key)</strong>: 유니크 인덱스도 일종의 제약 조건입니다. 유니크 인덱스의 속성 컬럼에는 중복 데이터가 나타날 수 없지만 NULL은 허용되며, 하나의 테이블에 여러 개의 유니크 인덱스를 만들 수 있습니다. 유니크 인덱스를 만드는 목적은 대부분 쿼리 효율이 아니라 그 속성 컬럼 데이터의 유일성 때문입니다.</li>
+<li><strong>일반 인덱스(Index)</strong>: 일반 인덱스의 유일한 역할은 데이터를 빠르게 조회하는 것입니다. 하나의 테이블에 여러 개의 일반 인덱스를 만들 수 있으며 중복 데이터와 NULL을 허용합니다.</li>
+<li><strong>접두사 인덱스(Prefix)</strong>: 접두사 인덱스는 문자열 타입 데이터에만 적용됩니다. 접두사 인덱스는 텍스트의 앞 몇 글자에 대해 인덱스를 만들며, 앞 몇 글자만 취하므로 일반 인덱스보다 만들어지는 데이터가 더 작습니다.</li>
+<li><strong>전문 인덱스(Full Text)</strong>: 전문 인덱스는 주로 대용량 텍스트 데이터에서 키워드 정보를 검색하기 위한 것으로, 현재 검색 엔진 데이터베이스가 사용하는 기술입니다. MySQL 5.6 이전에는 MyISAM 엔진만 전문 인덱스를 지원했고, 5.6 이후에는 InnoDB도 전문 인덱스를 지원합니다.</li>
+</ol>
+<p>보조 인덱스:</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/open-source-project/no-cluster-index.png" alt="보조 인덱스"></p>
+<h2 id="클러스터링-인덱스와-비클러스터링-인덱스">클러스터링 인덱스와 비클러스터링 인덱스</h2>
+<h3 id="클러스터링-인덱스집약-인덱스">클러스터링 인덱스(집약 인덱스)</h3>
+<h4 id="클러스터링-인덱스-소개">클러스터링 인덱스 소개</h4>
+<p>클러스터링 인덱스(Clustered Index)는 인덱스 구조와 데이터가 함께 저장되는 인덱스이며, 독립된 인덱스 유형은 아닙니다. InnoDB의 기본 키 인덱스가 클러스터링 인덱스에 속합니다.</p>
+<p>MySQL에서 InnoDB 엔진 테이블의 <code>.ibd</code> 파일에는 그 테이블의 인덱스와 데이터가 들어 있습니다. InnoDB 엔진 테이블의 경우 그 테이블 인덱스(B+ 트리)의 각 비리프 노드에는 인덱스가 저장되고, 리프 노드에는 인덱스와 인덱스에 대응하는 데이터가 저장됩니다.</p>
+<h4 id="클러스터링-인덱스의-장단점">클러스터링 인덱스의 장단점</h4>
+<p><strong>장점</strong>:</p>
+<ul>
+<li><strong>쿼리 속도가 매우 빠르다</strong>: 클러스터링 인덱스의 쿼리 속도는 매우 빠릅니다. B+ 트리 자체가 다진 균형 트리이고 리프 노드도 모두 정렬되어 있어서, 인덱스 노드에 위치를 잡았다는 것은 곧 데이터에 위치를 잡았다는 뜻이기 때문입니다. 비클러스터링 인덱스에 비해 클러스터링 인덱스는 데이터를 읽는 IO 작업이 한 번 적습니다.</li>
+<li><strong>정렬 검색과 범위 검색 최적화</strong>: 클러스터링 인덱스는 기본 키에 대한 정렬 검색과 범위 검색 속도가 매우 빠릅니다.</li>
+</ul>
+<p><strong>단점</strong>:</p>
+<ul>
+<li><strong>정렬된 데이터에 의존한다</strong>: B+ 트리는 다진 균형 트리이므로 인덱스의 데이터가 정렬되어 있지 않으면 삽입할 때 정렬해야 합니다. 데이터가 정수형이면 괜찮지만, 문자열이나 UUID처럼 길고 비교하기 어려운 데이터라면 삽입이나 검색 속도가 분명히 느립니다.</li>
+<li><strong>갱신 비용이 크다</strong>: 인덱스 컬럼의 데이터가 수정되면 대응하는 인덱스도 수정되어야 하는데, 클러스터링 인덱스의 리프 노드에는 데이터까지 저장되어 있으므로 수정 비용이 분명히 큽니다. 그래서 기본 키 인덱스의 경우 기본 키는 보통 수정할 수 없도록 합니다.</li>
+</ul>
+<h3 id="비클러스터링-인덱스비집약-인덱스">비클러스터링 인덱스(비집약 인덱스)</h3>
+<h4 id="비클러스터링-인덱스-소개">비클러스터링 인덱스 소개</h4>
+<p>비클러스터링 인덱스(Non-Clustered Index)는 인덱스 구조와 데이터가 따로 저장되는 인덱스이며, 독립된 인덱스 유형은 아닙니다. 보조 인덱스가 비클러스터링 인덱스에 속합니다. MySQL의 MyISAM 엔진은 기본 키든 비기본 키든 모두 비클러스터링 인덱스를 사용합니다.</p>
+<p>비클러스터링 인덱스의 리프 노드에 반드시 데이터 포인터가 저장되는 것은 아닙니다. 보조 인덱스의 리프 노드에는 기본 키가 저장되고, 이 기본 키로 다시 테이블 룩업을 해서 데이터를 조회하기 때문입니다.</p>
+<h4 id="비클러스터링-인덱스의-장단점">비클러스터링 인덱스의 장단점</h4>
+<p><strong>장점</strong>:</p>
+<p>갱신 비용이 클러스터링 인덱스보다 작습니다. 비클러스터링 인덱스의 갱신 비용은 클러스터링 인덱스만큼 크지 않은데, 비클러스터링 인덱스의 리프 노드에는 데이터가 저장되지 않기 때문입니다.</p>
+<p><strong>단점</strong>:</p>
+<ul>
+<li><strong>정렬된 데이터에 의존한다</strong>: 클러스터링 인덱스와 마찬가지로 비클러스터링 인덱스도 정렬된 데이터에 의존합니다.</li>
+<li><strong>2차 조회(테이블 룩업)가 발생할 수 있다</strong>: 이것이 비클러스터링 인덱스의 가장 큰 단점일 것입니다. 인덱스에 대응하는 포인터나 기본 키를 찾은 뒤에도, 그 포인터나 기본 키로 데이터 파일이나 테이블에서 다시 조회해야 할 수 있습니다.</li>
+</ul>
+<p>다음은 MySQL 테이블 파일의 스크린샷입니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/mysql20210420165311654.png" alt="MySQL 테이블 파일"></p>
+<p>클러스터링 인덱스와 비클러스터링 인덱스:</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/mysql20210420165326946.png" alt="클러스터링 인덱스와 비클러스터링 인덱스"></p>
+<h4 id="비클러스터링-인덱스는-반드시-테이블-룩업을-할까요커버링-인덱스">비클러스터링 인덱스는 반드시 테이블 룩업을 할까요(커버링 인덱스)?</h4>
+<p><strong>비클러스터링 인덱스라고 해서 반드시 테이블 룩업을 하는 것은 아닙니다.</strong></p>
+<p>사용자가 SQL로 사용자 이름을 조회하려 하고, 사용자 이름 컬럼에 마침 인덱스가 만들어져 있는 경우를 생각해 봅시다.</p>
+<pre><code class="language-sql"> SELECT name FROM table WHERE name='guang19';</code></pre>
+<p>그러면 이 인덱스의 key 자체가 name이므로, 대응하는 name을 찾아 바로 반환하면 되고 테이블 룩업은 필요 없습니다.</p>
+<p>MyISAM에서도 마찬가지입니다. MyISAM의 기본 키 인덱스는 리프 노드에 포인터가 저장되므로 확실히 테이블 룩업이 필요하지만, 하지만! <strong>SQL이 조회하는 것이 바로 기본 키라면 어떨까요?</strong></p>
+<pre><code class="language-sql">SELECT id FROM table WHERE id=1;</code></pre>
+<p>기본 키 인덱스 자체의 key가 기본 키이므로, 찾아서 반환하면 끝입니다. 이런 경우를 커버링 인덱스라고 합니다.</p>
+<h2 id="커버링-인덱스와-결합-인덱스">커버링 인덱스와 결합 인덱스</h2>
+<h3 id="커버링-인덱스">커버링 인덱스</h3>
+<p>하나의 인덱스가 조회에 필요한 모든 컬럼의 값을 포함(또는 커버)하면 이를 **커버링 인덱스(Covering Index)**라고 합니다.</p>
+<p>InnoDB 스토리지 엔진에서 비기본 키 인덱스의 리프 노드에는 기본 키의 값이 들어 있습니다. 즉 비기본 키 인덱스로 쿼리하면 데이터베이스는 먼저 대응하는 기본 키 값을 찾은 다음, 기본 키 인덱스를 통해 완전한 행 데이터의 위치를 찾아 가져옵니다. 이 과정을 &quot;테이블 룩업&quot;이라고 합니다.</p>
+<p><strong>커버링 인덱스란 조회해야 하는 컬럼이 마침 인덱스의 컬럼이어서, 그 인덱스만으로 데이터를 바로 조회할 수 있고 테이블 룩업이 필요 없는 경우를 말합니다.</strong></p>
+<blockquote>
+<p>예를 들어 기본 키 인덱스의 경우, SQL이 기본 키를 조회해야 한다면 기본 키 인덱스만으로 기본 키를 조회할 수 있습니다. 일반 인덱스의 경우도 마찬가지입니다. SQL이 name을 조회해야 하고 name 컬럼에 마침 인덱스가 있다면,
+그 인덱스만으로 데이터를 바로 조회할 수 있어 테이블 룩업도 필요 없습니다.</p>
+</blockquote>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/mysql20210420165341868.png" alt="커버링 인덱스"></p>
+<p>여기서 커버링 인덱스의 효과를 간단히 시연해 보겠습니다.</p>
+<ol>
+<li><code>cus_order</code>라는 이름의 테이블을 만들어 이 정렬 방식을 실제로 테스트해 봅니다. 테스트 편의를 위해 <code>cus_order</code> 테이블에는 <code>id</code>, <code>score</code>, <code>name</code>의 3개 컬럼만 있습니다.</li>
+</ol>
+<pre><code class="language-sql">CREATE TABLE `cus_order` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `score` int(11) NOT NULL,
+  `name` varchar(11) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=100000 DEFAULT CHARSET=utf8mb4;</code></pre>
+<ol start="2">
+<li>간단한 스토어드 프로시저(PROCEDURE)를 정의해 100만 건의 테스트 데이터를 삽입합니다.</li>
+</ol>
+<pre><code class="language-sql">DELIMITER ;;
+CREATE DEFINER=`root`@`%` PROCEDURE `BatchinsertDataToCusOder`(IN start_num INT,IN max_num INT)
+BEGIN
+      DECLARE i INT default start_num;
+      WHILE i &lt; max_num DO
+          insert into `cus_order`(`id`, `score`, `name`)
+          values (i,RAND() * 1000000,CONCAT('user', i));
+          SET i = i + 1;
+      END WHILE;
+  END;;
+DELIMITER ;</code></pre>
+<p>스토어드 프로시저 정의가 끝나면 프로시저를 실행하면 됩니다!</p>
+<pre><code class="language-sql">CALL BatchinsertDataToCusOder(1, 1000000); # 100만 건 이상의 랜덤 데이터 삽입</code></pre>
+<p>잠시 기다리면 100만 건의 테스트 데이터 삽입이 완료됩니다!</p>
+<ol start="3">
+<li>커버링 인덱스를 만들고 <code>EXPLAIN</code> 명령으로 분석합니다.</li>
+</ol>
+<p>이 100만 건의 데이터를 <code>score</code> 기준으로 정렬하려면 다음 SQL 문을 실행해야 합니다.</p>
+<pre><code class="language-sql">#내림차순 정렬
+SELECT `score`,`name` FROM `cus_order` ORDER BY `score` DESC;</code></pre>
+<p><code>EXPLAIN</code> 명령으로 이 SQL 문을 분석해 보면, <code>Extra</code> 컬럼의 <code>Using filesort</code>를 통해 커버링 인덱스를 사용하지 않았음을 알 수 있습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/mysql/not-using-covering-index-demo.png" alt=""></p>
+<p>하지만 아직 인덱스를 만들지 않았으니 당연한 결과입니다!</p>
+<p>여기서는 <code>score</code>와 <code>name</code> 두 컬럼으로 결합 인덱스를 만들겠습니다.</p>
+<pre><code class="language-sql">ALTER TABLE `cus_order` ADD INDEX id_score_name(score, name);</code></pre>
+<p>생성이 끝나면 <code>EXPLAIN</code> 명령으로 이 SQL 문을 다시 분석합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/mysql/using-covering-index-demo.png" alt=""></p>
+<p><code>Extra</code> 컬럼의 <code>Using index</code>는 이 SQL 문이 커버링 인덱스를 성공적으로 사용했다는 뜻입니다.</p>
+<p><code>EXPLAIN</code> 명령에 대한 자세한 설명은 <a href="database--mysql--mysql-query-execution-plan.html">MySQL 실행 계획 분석</a> 글을 참고하세요.</p>
+<h3 id="결합-인덱스">결합 인덱스</h3>
+<p>테이블의 여러 컬럼을 사용해 만든 인덱스를 <strong>결합 인덱스</strong>라고 하며, <strong>조합 인덱스</strong> 또는 <strong>복합 인덱스</strong>라고도 합니다.</p>
+<p><code>score</code>와 <code>name</code> 두 컬럼으로 결합 인덱스를 만들면 다음과 같습니다.</p>
+<pre><code class="language-sql">ALTER TABLE `cus_order` ADD INDEX id_score_name(score, name);</code></pre>
+<h3 id="최좌측-접두사-매칭-원칙">최좌측 접두사 매칭 원칙</h3>
+<p>최좌측 접두사 매칭 원칙이란 결합 인덱스를 사용할 때 MySQL이 인덱스의 컬럼 순서에 따라 왼쪽에서 오른쪽으로 차례로 쿼리 조건의 컬럼과 매칭한다는 뜻입니다. 쿼리 조건이 인덱스의 가장 왼쪽 컬럼과 일치하면 MySQL은 인덱스를 사용해 데이터를 걸러 내며, 이렇게 하면 쿼리 효율을 높일 수 있습니다.</p>
+<p>최좌측 매칭 원칙은 범위 쿼리(예: &gt;, &lt;)를 만날 때까지 오른쪽으로 계속 매칭합니다. &gt;=, &lt;=, BETWEEN 그리고 접두사 매칭 LIKE의 범위 쿼리에서는 매칭이 멈추지 않습니다.</p>
+<p>결합 인덱스 <code>(column1, column2, column3)</code>이 있다고 가정하면, 왼쪽에서 오른쪽으로의 모든 접두사는 <code>(column1)</code>, <code>(column1, column2)</code>, <code>(column1, column2, column3)</code>입니다(결합 인덱스 1개를 만드는 것은 인덱스 3개를 만드는 것과 같습니다). 이 컬럼들을 포함하는 모든 쿼리는 풀 테이블 스캔이 아니라 인덱스를 탑니다.</p>
+<p>결합 인덱스를 사용할 때는 선택도가 높은 컬럼을 가장 왼쪽에 둘 수 있으며, 이렇게 하면 더 많은 데이터를 걸러 낼 수 있습니다.</p>
+<p>여기서 최좌측 접두사 매칭의 효과를 간단히 시연해 보겠습니다.</p>
+<ol>
+<li><code>student</code>라는 이름의 테이블을 만듭니다. 이 테이블에는 <code>id</code>, <code>name</code>, <code>class</code>의 3개 컬럼만 있습니다.</li>
+</ol>
+<pre><code class="language-sql">CREATE TABLE `student` (
+  `id` int NOT NULL,
+  `name` varchar(100) DEFAULT NULL,
+  `class` varchar(100) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `name_class_idx` (`name`,`class`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;</code></pre>
+<ol start="2">
+<li>이제 서로 다른 세 SQL 문을 각각 테스트합니다.</li>
+</ol>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/mysql/leftmost-prefix-matching-rule.png" alt=""></p>
+<pre><code class="language-sql"># 인덱스에 적중할 수 있음
+SELECT * FROM student WHERE name = 'Anne Henry';
+EXPLAIN SELECT * FROM student WHERE name = 'Anne Henry' AND class = 'lIrm08RYVk';
+# 인덱스에 적중할 수 없음
+SELECT * FROM student WHERE class = 'lIrm08RYVk';</code></pre>
+<p>흔한 면접 문제도 하나 보겠습니다. <code>결합 인덱스(a, b, c)</code>가 있을 때, <code>a=1 AND c=1</code>을 쿼리하면 인덱스를 탈까요? <code>c=1</code>은요? <code>b=1 AND c=1</code>은요? <code>b = 1 AND a = 1 AND  c = 1</code>은요?</p>
+<p>아래 답을 바로 보지 말고 3분 정도 스스로 생각해 보세요.</p>
+<ol>
+<li><code>a=1 AND c=1</code> 쿼리: 최좌측 접두사 매칭 원칙에 따라 쿼리는 인덱스의 접두사 부분을 사용할 수 있습니다. 따라서 이 쿼리는 <code>a=1</code>에서만 인덱스를 사용하고, 그 결과에 대해 <code>c=1</code>로 필터링합니다.</li>
+<li><code>c=1</code> 쿼리: 쿼리에 가장 왼쪽 컬럼 <code>a</code>가 없으므로 최좌측 접두사 매칭 원칙에 따라 인덱스 전체를 사용할 수 없습니다.</li>
+<li><code>b=1 AND c=1</code> 쿼리: 두 번째와 같은 경우로, 인덱스 전체를 사용하지 못합니다.</li>
+<li><code>b=1 AND a=1 AND c=1</code> 쿼리: 이 쿼리는 인덱스를 사용할 수 있습니다. 쿼리 옵티마이저는 SQL 문을 분석할 때 결합 인덱스에 대해 쿼리 조건을 재정렬해 인덱스를 사용할 수 있게 만듭니다. <code>b=1</code>과 <code>a=1</code> 조건을 재정렬해 <code>a=1 AND b=1 AND c=1</code>로 바꿉니다.</li>
+</ol>
+<p>MySQL 8.0.13 버전에서는 인덱스 스킵 스캔(Index Skip Scan, 줄여서 ISS)이 도입되어 일부 인덱스 쿼리 상황에서 쿼리 효율을 높일 수 있습니다. ISS가 없던 시절에는 최좌측 접두사 매칭 원칙을 만족하지 않는 결합 인덱스 쿼리가 풀 테이블 스캔을 실행했습니다. ISS는 쿼리 조건이 최좌측 접두사에 맞지 않더라도 일부 경우에 MySQL이 풀 테이블 스캔을 피할 수 있게 해 줍니다. 다만 이 기능은 활용도가 떨어져서 Oracle의 것과는 비교가 안 되며, MySQL 8.0.31에서는 버그도 보고되었습니다: <a href="https://bugs.mysql.com/bug.php?id=109145">Bug #109145 Using index for skip scan cause incorrect result</a> (이후 버전에서 수정됨). 개인적으로는 이런 게 있다는 것만 알아 두고 깊이 파고들 필요는 없다고 생각합니다. 실제 프로젝트에서 쓸 수 있다는 보장도 없습니다.</p>
+<h2 id="인덱스-컨디션-푸시다운">인덱스 컨디션 푸시다운</h2>
+<p>**인덱스 컨디션 푸시다운(Index Condition Pushdown, 줄여서 ICP)**은 <strong>MySQL 5.6</strong> 버전에서 제공하는 인덱스 최적화 기능입니다. 스토리지 엔진이 인덱스를 순회하는 과정에서 <code>WHERE</code> 절의 판단 조건 일부를 실행해, 조건을 만족하지 않는 레코드를 바로 걸러 내게 해 줍니다. 이렇게 하면 테이블 룩업 횟수가 줄어 쿼리 효율이 높아집니다.</p>
+<p><code>id</code>, <code>username</code>, <code>zipcode</code>, <code>birthdate</code> 4개 컬럼을 가진 <code>user</code> 테이블이 있고, 결합 인덱스 <code>(zipcode, birthdate)</code>를 만들었다고 가정해 봅시다.</p>
+<pre><code class="language-sql">CREATE TABLE `user` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `username` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `zipcode` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `birthdate` date NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_zipcode_birthdate` (`zipcode`,`birthdate`) ) ENGINE=InnoDB AUTO_INCREMENT=1001 DEFAULT CHARSET=utf8mb4;
+
+# zipcode가 431200이고 생일이 3월인 사용자 조회
+SELECT * FROM user WHERE zipcode = '431200' AND MONTH(birthdate) = 3;</code></pre>
+<ul>
+<li>인덱스 컨디션 푸시다운이 없을 때는 <code>zipcode</code> 컬럼의 인덱스로 <code>zipcode = &#39;431200&#39;</code>인 사용자를 빠르게 찾을 수 있어도, 찾은 모든 사용자에 대해 테이블 룩업을 해서 완전한 사용자 데이터를 가져온 뒤에야 <code>MONTH(birthdate) = 3</code>을 판단해야 합니다.</li>
+<li>인덱스 컨디션 푸시다운이 있으면 스토리지 엔진이 <code>zipcode</code> 컬럼 인덱스로 <code>zipcode = &#39;431200&#39;</code>인 사용자를 찾을 때 <code>MONTH(birthdate) = 3</code>도 함께 판단합니다. 그러면 두 조건을 모두 만족하는 레코드만 반환되므로 테이블 룩업 횟수가 줄어듭니다.</li>
+</ul>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/mysql/index-condition-pushdown.png" alt=""></p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/mysql/index-condition-pushdown-graphic-illustration.png" alt=""></p>
+<p>이제 인덱스 컨디션 푸시다운의 구체적인 원리를 살펴보겠습니다. 먼저 아래 MySQL 간략 아키텍처 그림을 보세요.</p>
+<p><img src="https://oss.javaguide.cn/javaguide/13526879-3037b144ed09eb88.png" alt=""></p>
+<p>MySQL은 단순하게 Server 계층과 스토리지 엔진 계층의 두 계층으로 나눌 수 있습니다. Server 계층은 쿼리 파싱, 분석, 최적화, 캐시, 클라이언트와의 상호작용 같은 작업을 처리하고, 스토리지 엔진 계층은 데이터의 저장과 읽기를 담당합니다. MySQL은 InnoDB, MyISAM, Memory 등 다양한 스토리지 엔진을 지원합니다.</p>
+<p>인덱스 컨디션 푸시다운의 <strong>푸시다운</strong>은 사실 상위 계층(Server 계층)이 맡던 일의 일부를 하위 계층(스토리지 엔진 계층)에 넘겨 처리하게 한다는 뜻입니다.</p>
+<p>이제 인덱스 컨디션 푸시다운의 원리와 함께 위에서 언급한 예시를 다시 설명하겠습니다.</p>
+<p>인덱스 컨디션 푸시다운이 없을 때:</p>
+<ul>
+<li>스토리지 엔진 계층이 먼저 <code>zipcode</code> 인덱스 컬럼으로 <code>zipcode = &#39;431200&#39;</code>인 모든 사용자의 기본 키 ID를 찾고, 2차 테이블 룩업으로 완전한 사용자 데이터를 가져옵니다.</li>
+<li>스토리지 엔진 계층이 <code>zipcode = &#39;431200&#39;</code>인 모든 사용자 데이터를 Server 계층에 넘기면, Server 계층이 <code>MONTH(birthdate) = 3</code> 조건으로 한 번 더 걸러 냅니다.</li>
+</ul>
+<p>인덱스 컨디션 푸시다운이 있을 때:</p>
+<ul>
+<li>스토리지 엔진 계층이 먼저 <code>zipcode</code> 인덱스 컬럼으로 <code>zipcode = &#39;431200&#39;</code>인 모든 사용자를 찾고 바로 <code>MONTH(birthdate) = 3</code>을 판단해, 조건에 맞는 기본 키 ID를 골라냅니다.</li>
+<li>2차 테이블 룩업으로, 조건에 맞는 기본 키 ID를 이용해 완전한 사용자 데이터를 가져옵니다.</li>
+<li>스토리지 엔진 계층이 조건에 맞는 사용자 데이터를 모두 Server 계층에 넘깁니다.</li>
+</ul>
+<p>보시다시피 <strong>테이블 룩업 횟수를 줄여 줄 뿐 아니라, 인덱스 컨디션 푸시다운은 스토리지 엔진 계층과 Server 계층 사이의 데이터 전송량도 줄여 줍니다.</strong></p>
+<p>마지막으로 인덱스 컨디션 푸시다운의 적용 범위를 정리하면 다음과 같습니다.</p>
+<ol>
+<li>InnoDB 엔진과 MyISAM 엔진의 쿼리에 적용됩니다.</li>
+<li>실행 계획이 range, ref, eq_ref, ref_or_null인 범위 쿼리에 적용됩니다.</li>
+<li>InnoDB 테이블의 경우 비클러스터링 인덱스에만 사용됩니다. 인덱스 컨디션 푸시다운의 목표는 전체 행을 읽는 횟수를 줄여 I/O 작업을 줄이는 것입니다. InnoDB 클러스터링 인덱스의 경우 완전한 레코드가 이미 InnoDB 버퍼로 읽혀 있으므로, 이 경우 인덱스 컨디션 푸시다운을 사용해도 I/O가 줄지 않습니다.</li>
+<li>서브쿼리는 인덱스 컨디션 푸시다운을 사용할 수 없습니다. 서브쿼리는 보통 임시 테이블을 만들어 결과를 처리하는데, 이 임시 테이블에는 인덱스가 없기 때문입니다.</li>
+<li>스토어드 프로시저는 인덱스 컨디션 푸시다운을 사용할 수 없습니다. 스토리지 엔진이 스토어드 함수를 호출할 수 없기 때문입니다.</li>
+</ol>
+<h2 id="인덱스를-올바르게-사용하기-위한-몇-가지-권장-사항">인덱스를 올바르게 사용하기 위한 몇 가지 권장 사항</h2>
+<h3 id="인덱스를-만들기에-적합한-컬럼-선택">인덱스를 만들기에 적합한 컬럼 선택</h3>
+<ul>
+<li><strong>NULL이 아닌 컬럼</strong>: 인덱스 컬럼의 데이터는 가급적 NULL이 아니어야 합니다. 데이터가 NULL인 컬럼은 데이터베이스가 최적화하기 어렵기 때문입니다. 컬럼이 자주 조회되는데 NULL을 피할 수 없다면, 0, 1, true, false처럼 의미가 비교적 분명한 짧은 값이나 짧은 문자로 대체하는 것을 권장합니다.</li>
+<li><strong>자주 조회되는 컬럼</strong>: 인덱스를 만드는 컬럼은 조회 작업이 매우 빈번한 컬럼이어야 합니다.</li>
+<li><strong>조건으로 조회되는 컬럼</strong>: WHERE 조건으로 조회되는 컬럼은 인덱스 생성을 고려해야 합니다.</li>
+<li><strong>자주 정렬해야 하는 컬럼</strong>: 인덱스는 이미 정렬되어 있으므로, 쿼리가 인덱스의 정렬을 활용해 정렬 쿼리 시간을 단축할 수 있습니다.</li>
+<li><strong>조인에 자주 사용되는 컬럼</strong>: 조인에 자주 쓰이는 컬럼은 외래 키 컬럼인 경우가 많습니다. 외래 키 컬럼에 반드시 외래 키 제약을 만들어야 하는 것은 아니며, 그 컬럼이 테이블 간 관계에 관여한다는 뜻일 뿐입니다. 조인 쿼리에 자주 쓰이는 컬럼은 인덱스를 만들어 다중 테이블 조인 쿼리의 효율을 높이는 것을 고려할 수 있습니다.</li>
+</ul>
+<h3 id="인덱스-무효화-피하기">인덱스 무효화 피하기</h3>
+<p>인덱스 무효화도 슬로우 쿼리의 주된 원인 중 하나이며, 인덱스를 무효화시키는 흔한 경우는 다음 두 가지로 나뉩니다.</p>
+<p><strong>1. SQL 작성 방식이 기반 논리와 충돌하는 경우(B+Tree의 정렬성 파괴)</strong></p>
+<p>이런 문제가 가장 흔하며, 본질은 쿼리 조건 때문에 기반의 B+Tree가 &quot;이진 탐색&quot;으로 빠르게 위치를 찾는 능력을 잃는 것입니다.</p>
+<ul>
+<li><strong>최좌측 접두사 원칙 위반</strong>: 결합 인덱스의 선두 컬럼을 건너뛰거나, 범위 쿼리(예: <code>&gt;</code>, <code>&lt;</code>, <code>BETWEEN</code>, <code>LIKE &quot;abc%&quot;</code>)를 만나 후속 컬럼의 정밀한 위치 탐색이 중단되어, 범위 스캔 후 필터링으로 격하됩니다.</li>
+<li><strong>인덱스 컬럼 가공</strong>: <code>WHERE</code> 왼쪽에서 인덱스 컬럼에 수학 계산이나 함수를 적용하면 원래 데이터가 논리적으로 바뀌어 인덱스 트리에서 정렬되지 않은 상태가 됩니다.</li>
+<li><strong>암묵적 타입 변환(은밀하고 치명적)</strong>: &quot;문자열 타입 컬럼&quot;을 &quot;숫자 타입 값&quot;과 비교하면 MySQL은 기본적으로 컬럼에 변환 함수를 씌워 트리의 정렬성을 곧바로 깨뜨립니다.</li>
+<li><strong>LIKE 퍼지 검색의 앞쪽 와일드카드</strong>: <code>LIKE &quot;%abc&quot;</code>처럼 접두사 문자가 불확실하면 옵티마이저가 스캔 구간의 시작 지점을 잡을 수 없습니다.</li>
+<li><strong>ORDER BY 정렬 함정</strong>: 정렬 컬럼이 인덱스에 적중하지 못하거나 정렬 방향이 인덱스 구조와 맞지 않으면 추가적인 메모리 또는 디스크 정렬(<code>Using filesort</code>)이 발생합니다.</li>
+</ul>
+<p><strong>2. 옵티마이저의 비용 판단(I/O 비용에 따른 타협)</strong></p>
+<p>이런 문제는 인덱스 자체를 쓸 수 없는 것이 아니라, MySQL 옵티마이저가 계산해 본 결과 &quot;일반 인덱스를 쓰지 않는&quot; 편이 전체 비용이 오히려 작다고 판단한 경우입니다.</p>
+<ul>
+<li><strong>무작정 <code>SELECT \*</code>를 써서 테이블 룩업 비용이 과다해짐</strong>: 인덱스가 커버하지 않는 컬럼을 대량으로 조회할 때 적중한 데이터 양이 크면(보통 20%~30% 초과), 옵티마이저는 풀 테이블 스캔의 순차 I/O가 빈번한 테이블 룩업의 랜덤 I/O보다 낫다고 판단해 인덱스를 스스로 포기합니다.</li>
+<li><strong><code>OR</code> 조건으로 인한 풀 테이블 스캔</strong>: <code>OR</code>로 연결된 어느 한쪽 조건에 대응하는 인덱스가 없으면 풀 테이블 스캔이 발생합니다. 양쪽에 모두 인덱스가 있더라도 Index Merge(인덱스 병합)의 예상 비용이 너무 크면 역시 포기됩니다.</li>
+<li><strong><code>IN</code> 목록이 길어서 생기는 추정 왜곡</strong>: <code>IN</code> 목록 길이가 시스템 임계값(기본 200)을 넘으면 옵티마이저는 정밀한 탐색(Index Dive)에서 대략적인 통계 추정으로 전환하므로, 통계 정보가 오래되었을 때 실행 비용을 오판하기 쉽습니다.</li>
+</ul>
+<p>자세한 설명: <a href="https://javaguide.cn/database/mysql/mysql-index-invalidation.html">MySQL 인덱스 무효화 상황 정리</a>.</p>
+<h3 id="자주-갱신되는-컬럼에는-인덱스를-신중하게-만든다">자주 갱신되는 컬럼에는 인덱스를 신중하게 만든다</h3>
+<p>인덱스는 쿼리 효율을 높여 주지만 인덱스를 유지하는 비용도 작지 않습니다. 어떤 컬럼이 자주 조회되지 않고 오히려 자주 수정된다면, 그런 컬럼에는 인덱스를 만들지 말아야 합니다.</p>
+<h3 id="테이블당-인덱스-수를-제한한다">테이블당 인덱스 수를 제한한다</h3>
+<p>인덱스는 많을수록 좋은 것이 아니며, 단일 테이블의 인덱스는 5개를 넘지 않기를 권장합니다! 인덱스는 효율을 높일 수도 있지만 효율을 떨어뜨릴 수도 있습니다.</p>
+<p>인덱스는 쿼리 효율을 높일 수 있지만 삽입과 갱신의 효율을 떨어뜨리며, 경우에 따라서는 쿼리 효율까지 떨어뜨립니다.</p>
+<p>MySQL 옵티마이저는 쿼리를 어떻게 최적화할지 선택할 때 통계 정보를 바탕으로 사용할 수 있는 각 인덱스를 평가해 가장 좋은 실행 계획을 만들어 냅니다. 쿼리에 사용할 수 있는 인덱스가 동시에 많이 있으면 MySQL 옵티마이저가 실행 계획을 만드는 시간이 늘어나 쿼리 성능이 떨어집니다.</p>
+<h3 id="가능하면-단일-컬럼-인덱스보다-결합-인덱스를-만드는-것을-고려한다">가능하면 단일 컬럼 인덱스보다 결합 인덱스를 만드는 것을 고려한다</h3>
+<p>인덱스는 디스크 공간을 차지하며, 각 인덱스가 B+ 트리 하나에 대응한다고 단순하게 이해해도 됩니다. 테이블의 컬럼이 너무 많고 인덱스도 너무 많으면, 그 테이블의 데이터가 일정 규모에 이르렀을 때 인덱스가 차지하는 공간도 상당하고 인덱스를 수정할 때 걸리는 시간도 많아집니다. 결합 인덱스라면 여러 컬럼이 하나의 인덱스에 들어 있으므로 디스크 공간을 크게 절약할 수 있고 데이터 수정 작업의 효율도 높아집니다.</p>
+<h3 id="불필요한중복-인덱스를-피한다">불필요한(중복) 인덱스를 피한다</h3>
+<p>불필요한(Redundant) 인덱스란 기능이 같은 인덱스를 말합니다. 인덱스 (a, b)에 적중할 수 있다면 반드시 인덱스 (a)에도 적중할 수 있으므로 인덱스 (a)는 불필요한 인덱스입니다. 예를 들어 (name,city)와 (name) 두 인덱스는 불필요한 인덱스 관계이며, 전자에 적중할 수 있는 쿼리는 반드시 후자에도 적중할 수 있습니다. 대부분의 경우 새 인덱스를 만들기보다 기존 인덱스를 확장하는 것이 좋습니다.</p>
+<h3 id="문자열-타입-컬럼에는-일반-인덱스-대신-접두사-인덱스를-사용한다">문자열 타입 컬럼에는 일반 인덱스 대신 접두사 인덱스를 사용한다</h3>
+<p>접두사 인덱스는 문자열 타입으로 제한되며 일반 인덱스보다 공간을 더 적게 차지하므로, 일반 인덱스 대신 접두사 인덱스를 사용하는 것을 고려할 수 있습니다.</p>
+<h3 id="오랫동안-사용하지-않는-인덱스를-삭제한다">오랫동안 사용하지 않는 인덱스를 삭제한다</h3>
+<p>오랫동안 사용하지 않는 인덱스를 삭제하세요. 쓰이지 않는 인덱스가 있으면 불필요한 성능 손실이 생깁니다.</p>
+<p>MySQL 5.7에서는 <code>sys</code> 데이터베이스의 <code>schema_unused_indexes</code> 뷰를 조회해 한 번도 사용되지 않은 인덱스를 확인할 수 있습니다.</p>
+<h3 id="sql-문이-인덱스를-타는지-분석하는-방법을-안다">SQL 문이 인덱스를 타는지 분석하는 방법을 안다</h3>
+<p><code>EXPLAIN</code> 명령으로 SQL의 <strong>실행 계획</strong>을 분석하면 문장이 인덱스에 적중하는지 알 수 있습니다. 실행 계획이란 하나의 SQL 문이 MySQL 쿼리 옵티마이저의 최적화를 거친 뒤 실제로 실행되는 구체적인 방식을 말합니다.</p>
+<p><code>EXPLAIN</code>은 관련 문장을 실제로 실행하지 않고, <strong>쿼리 옵티마이저</strong>를 통해 문장을 분석해 최적의 쿼리 방안을 찾아내고 그에 해당하는 정보를 보여 줍니다.</p>
+<p><code>EXPLAIN</code>의 출력 형식은 다음과 같습니다.</p>
+<pre><code class="language-sql">mysql&gt; EXPLAIN SELECT `score`,`name` FROM `cus_order` ORDER BY `score` DESC;
++----+-------------+-----------+------------+------+---------------+------+---------+------+--------+----------+----------------+
+| id | select_type | table     | partitions | type | possible_keys | key  | key_len | ref  | rows   | filtered | Extra          |
++----+-------------+-----------+------------+------+---------------+------+---------+------+--------+----------+----------------+
+|  1 | SIMPLE      | cus_order | NULL       | ALL  | NULL          | NULL | NULL    | NULL | 997572 |   100.00 | Using filesort |
++----+-------------+-----------+------------+------+---------------+------+---------+------+--------+----------+----------------+
+1 row in set, 1 warning (0.00 sec)</code></pre>
+<p>각 필드의 의미는 다음과 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th><strong>컬럼명</strong></th>
+<th><strong>의미</strong></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>id</td>
+<td>SELECT 쿼리의 순번 식별자</td>
+</tr>
+<tr>
+<td>select_type</td>
+<td>SELECT 키워드에 대응하는 쿼리 유형</td>
+</tr>
+<tr>
+<td>table</td>
+<td>사용된 테이블 이름</td>
+</tr>
+<tr>
+<td>partitions</td>
+<td>매칭된 파티션. 파티션되지 않은 테이블이면 값은 NULL</td>
+</tr>
+<tr>
+<td>type</td>
+<td>테이블 접근 방법</td>
+</tr>
+<tr>
+<td>possible_keys</td>
+<td>사용될 수 있는 인덱스</td>
+</tr>
+<tr>
+<td>key</td>
+<td>실제로 사용된 인덱스</td>
+</tr>
+<tr>
+<td>key_len</td>
+<td>선택된 인덱스의 길이</td>
+</tr>
+<tr>
+<td>ref</td>
+<td>인덱스 등호 조회를 사용할 때 인덱스와 비교되는 컬럼 또는 상수</td>
+</tr>
+<tr>
+<td>rows</td>
+<td>읽을 것으로 예상되는 행 수</td>
+</tr>
+<tr>
+<td>filtered</td>
+<td>테이블 조건으로 필터링한 뒤 남는 레코드의 비율(%)</td>
+</tr>
+<tr>
+<td>Extra</td>
+<td>부가 정보</td>
+</tr>
+</tbody></table>
+<p>지면 관계상 여기서는 MySQL 실행 계획을 간단히만 소개했습니다. 자세한 설명은 <a href="database--mysql--mysql-query-execution-plan.html">MySQL 실행 계획 분석</a> 글을 참고하세요.</p>
+<h2 id="자료-구조-더-읽을거리">자료 구조 더 읽을거리</h2>
+<p>MySQL 인덱스를 이해할 때는 트리 구조 자체로 돌아가 한 번 훑어보기를 권합니다.</p>
+<ul>
+<li><a href="cs-basics--data-structure--tree.html">트리 구조 상세 해설</a>: 이진 탐색 트리, AVL, 레드-블랙 트리, B 트리, B+ 트리를 비교합니다.</li>
+<li><a href="cs-basics--data-structure--red-black-tree.html">레드-블랙 트리 상세 해설</a>: 메모리 상의 자가 균형 탐색 트리의 트레이드오프를 이해한 뒤, B+ 트리가 디스크 인덱스에 왜 더 적합한지 비교합니다.</li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/mysql/mysql-index.md">database/mysql/mysql-index.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Redis 5가지 기본 데이터 타입 상세 설명 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="Redis의 다섯 가지 기본 데이터 타입인 String, List, Set, Hash, Zset의 사용법과 활용 시나리오를 상세히 설명하고, SDS, 스킵 리스트, 압축 리스트 등 내부 데이터 구조의 구현 원리를 깊이 있게 분석합니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="database--redis--redis-data-structures-01.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">Redis 5가지 기본 데이터 타입 상세 설명</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/redis/redis-data-structures-01.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/redis/redis-data-structures-01.md</a></p>
+</blockquote>
+<p>Redis에는 5가지 기본 데이터 타입이 있습니다. String(문자열), List(리스트), Set(집합), Hash(해시), Zset(정렬된 집합)입니다.</p>
+<p>이 5가지 데이터 타입은 사용자에게 직접 제공되는 데이터 저장 형태이며, 내부 구현은 주로 다음 8가지 데이터 구조에 의존합니다. 단순 동적 문자열(SDS), LinkedList(이중 연결 리스트), Dict(해시 테이블/딕셔너리), SkipList(스킵 리스트), Intset(정수 집합), ZipList(압축 리스트), QuickList(퀵 리스트)입니다.</p>
+<p>Redis의 5가지 기본 데이터 타입과 대응하는 내부 데이터 구조 구현은 다음 표와 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th align="left">String</th>
+<th align="left">List</th>
+<th align="left">Hash</th>
+<th align="left">Set</th>
+<th align="left">Zset</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">SDS</td>
+<td align="left">LinkedList/ZipList/QuickList</td>
+<td align="left">Dict、ZipList</td>
+<td align="left">Dict、Intset</td>
+<td align="left">ZipList、SkipList</td>
+</tr>
+</tbody></table>
+<p>Redis 3.2 이전에는 List의 내부 구현이 LinkedList 또는 ZipList였습니다. Redis 3.2부터는 LinkedList와 ZipList를 결합한 QuickList가 도입되어 List의 내부 구현이 QuickList로 바뀌었습니다. Redis 7.0부터는 ZipList가 ListPack으로 대체되었습니다.</p>
+<p>Redis 데이터 타입/구조에 대한 아주 자세한 소개는 Redis 공식 사이트에서 찾을 수 있습니다.</p>
+<ul>
+<li><a href="https://redis.com/redis-enterprise/data-structures/">Redis Data Structures</a></li>
+<li><a href="https://redis.io/docs/manual/data-types/data-types-tutorial/">Redis Data types tutorial</a></li>
+</ul>
+<p>앞으로 Redis의 새 버전이 나오면 새로운 데이터 구조가 등장할 수도 있습니다. Redis 공식 사이트의 해당 소개를 찾아보면 언제나 가장 믿을 만한 정보를 얻을 수 있습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/redis/image-20220720181630203.png" alt=""></p>
+<h2 id="string문자열">String(문자열)</h2>
+<h3 id="소개">소개</h3>
+<p>String은 Redis에서 가장 단순하면서도 가장 많이 쓰이는 데이터 타입입니다.</p>
+<p>String은 바이너리 안전(binary-safe)한 데이터 타입으로, 문자열, 정수, 부동소수점 수, 이미지(이미지의 base64 인코딩 또는 디코딩 결과, 혹은 이미지 경로), 직렬화된 객체 등 어떤 타입의 데이터든 저장할 수 있습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/redis/image-20220719124403897.png" alt=""></p>
+<p>Redis는 C 언어로 작성되었지만 C의 문자열 표현을 사용하지 않고, 자체적으로 <strong>단순 동적 문자열</strong>(Simple Dynamic String, <strong>SDS</strong>)이라는 구조를 만들어 사용합니다. C의 기본 문자열과 비교하면 Redis의 SDS는 텍스트 데이터뿐 아니라 바이너리 데이터도 저장할 수 있고, 문자열 길이를 구하는 시간 복잡도가 O(1)입니다(C 문자열은 O(N)). 이 밖에 Redis SDS의 API는 안전해서 버퍼 오버플로를 일으키지 않습니다.</p>
+<h3 id="자주-쓰는-명령어">자주 쓰는 명령어</h3>
+<table>
+<thead>
+<tr>
+<th>명령어</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SET key value</td>
+<td>지정한 key의 값을 설정</td>
+</tr>
+<tr>
+<td>SETNX key value</td>
+<td>key가 존재하지 않을 때만 key의 값을 설정</td>
+</tr>
+<tr>
+<td>GET key</td>
+<td>지정한 key의 값을 조회</td>
+</tr>
+<tr>
+<td>MSET key1 value1 key2 value2 ……</td>
+<td>하나 이상의 지정한 key의 값을 설정</td>
+</tr>
+<tr>
+<td>MGET key1 key2 ...</td>
+<td>하나 이상의 지정한 key의 값을 조회</td>
+</tr>
+<tr>
+<td>STRLEN key</td>
+<td>key에 저장된 문자열 값의 길이를 반환</td>
+</tr>
+<tr>
+<td>INCR key</td>
+<td>key에 저장된 숫자 값을 1 증가</td>
+</tr>
+<tr>
+<td>DECR key</td>
+<td>key에 저장된 숫자 값을 1 감소</td>
+</tr>
+<tr>
+<td>EXISTS key</td>
+<td>지정한 key가 존재하는지 확인</td>
+</tr>
+<tr>
+<td>DEL key (공통)</td>
+<td>지정한 key를 삭제</td>
+</tr>
+<tr>
+<td>EXPIRE key seconds (공통)</td>
+<td>지정한 key에 만료 시간을 설정</td>
+</tr>
+</tbody></table>
+<p>Redis String 명령어 전체와 자세한 사용 가이드는 Redis 공식 사이트의 해당 소개를 참고하세요: <a href="https://redis.io/commands/?group=string">https://redis.io/commands/?group=string</a> .</p>
+<p><strong>기본 조작</strong>:</p>
+<pre><code class="language-bash">&gt; SET key value
+OK
+&gt; GET key
+&quot;value&quot;
+&gt; EXISTS key
+(integer) 1
+&gt; STRLEN key
+(integer) 5
+&gt; DEL key
+(integer) 1
+&gt; GET key
+(nil)</code></pre>
+<p><strong>일괄 설정</strong>:</p>
+<pre><code class="language-bash">&gt; MSET key1 value1 key2 value2
+OK
+&gt; MGET key1 key2 # 여러 key에 대응하는 value를 일괄 조회
+1) &quot;value1&quot;
+2) &quot;value2&quot;</code></pre>
+<p><strong>카운터 (문자열의 내용이 정수일 때 사용할 수 있습니다):</strong></p>
+<pre><code class="language-bash">&gt; SET number 1
+OK
+&gt; INCR number # key에 저장된 숫자 값을 1 증가
+(integer) 2
+&gt; GET number
+&quot;2&quot;
+&gt; DECR number # key에 저장된 숫자 값을 1 감소
+(integer) 1
+&gt; GET number
+&quot;1&quot;</code></pre>
+<p><strong>만료 시간 설정 (기본값은 만료 없음)</strong>:</p>
+<pre><code class="language-bash">&gt; EXPIRE key 60
+(integer) 1
+&gt; SETEX key 60 value # 값을 설정하면서 만료 시간도 설정
+OK
+&gt; TTL key
+(integer) 56</code></pre>
+<h3 id="활용-시나리오">활용 시나리오</h3>
+<p><strong>일반적인 데이터를 저장해야 하는 경우</strong></p>
+<ul>
+<li>예시: Session, Token, 이미지 주소, 직렬화된 객체 캐싱(Hash로 저장하는 것보다 메모리를 더 절약할 수 있습니다).</li>
+<li>관련 명령어: <code>SET</code>, <code>GET</code>.</li>
+</ul>
+<p><strong>카운팅이 필요한 경우</strong></p>
+<ul>
+<li>예시: 사용자의 단위 시간당 요청 수(간단한 Rate Limiting에 활용 가능), 페이지의 단위 시간당 방문 수.</li>
+<li>관련 명령어: <code>SET</code>, <code>GET</code>, <code>INCR</code>, <code>DECR</code> .</li>
+</ul>
+<p><strong>분산 락</strong></p>
+<p><code>SETNX key value</code> 명령어를 이용하면 가장 단순한 분산 락을 구현할 수 있습니다(몇 가지 결함이 있어 보통 이런 방식으로 분산 락을 구현하는 것은 권장하지 않습니다).</p>
+<h2 id="list리스트">List(리스트)</h2>
+<h3 id="소개-1">소개</h3>
+<p>Redis의 List는 사실 연결 리스트 데이터 구조의 구현입니다. 저는 <a href="https://javaguide.cn/cs-basics/data-structure/linear-data-structure.html">선형 데이터 구조: 배열, 연결 리스트, 스택, 큐</a> 글에서 연결 리스트라는 데이터 구조를 자세히 소개했으므로, 여기서는 더 설명하지 않겠습니다.</p>
+<p>많은 고급 프로그래밍 언어는 Java의 <code>LinkedList</code>처럼 연결 리스트 구현을 내장하고 있지만, C 언어에는 연결 리스트 구현이 없습니다. 그래서 Redis는 자체 연결 리스트 데이터 구조를 구현했습니다. Redis의 List는 <strong>이중 연결 리스트</strong>로 구현되어 있어 역방향 탐색과 순회를 지원하므로 조작하기 더 편하지만, 그만큼 메모리 오버헤드가 일부 추가됩니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/redis/image-20220719124413287.png" alt=""></p>
+<h3 id="자주-쓰는-명령어-1">자주 쓰는 명령어</h3>
+<table>
+<thead>
+<tr>
+<th>명령어</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>RPUSH key value1 value2 ...</td>
+<td>지정한 리스트의 꼬리(오른쪽)에 하나 이상의 요소를 추가</td>
+</tr>
+<tr>
+<td>LPUSH key value1 value2 ...</td>
+<td>지정한 리스트의 머리(왼쪽)에 하나 이상의 요소를 추가</td>
+</tr>
+<tr>
+<td>LSET key index value</td>
+<td>지정한 리스트의 index 위치 값을 value로 설정</td>
+</tr>
+<tr>
+<td>LPOP key</td>
+<td>지정한 리스트의 첫 번째 요소(맨 왼쪽)를 제거하고 반환</td>
+</tr>
+<tr>
+<td>RPOP key</td>
+<td>지정한 리스트의 마지막 요소(맨 오른쪽)를 제거하고 반환</td>
+</tr>
+<tr>
+<td>LLEN key</td>
+<td>리스트의 요소 개수를 조회</td>
+</tr>
+<tr>
+<td>LRANGE key start end</td>
+<td>리스트에서 start와 end 사이의 요소를 조회</td>
+</tr>
+</tbody></table>
+<p>Redis List 명령어 전체와 자세한 사용 가이드는 Redis 공식 사이트의 해당 소개를 참고하세요: <a href="https://redis.io/commands/?group=list">https://redis.io/commands/?group=list</a> .</p>
+<p><strong><code>RPUSH/LPOP</code> 또는 <code>LPUSH/RPOP</code>으로 큐 구현하기</strong>:</p>
+<pre><code class="language-bash">&gt; RPUSH myList value1
+(integer) 1
+&gt; RPUSH myList value2 value3
+(integer) 3
+&gt; LPOP myList
+&quot;value1&quot;
+&gt; LRANGE myList 0 1
+1) &quot;value2&quot;
+2) &quot;value3&quot;
+&gt; LRANGE myList 0 -1
+1) &quot;value2&quot;
+2) &quot;value3&quot;</code></pre>
+<p><strong><code>RPUSH/RPOP</code> 또는 <code>LPUSH/LPOP</code>으로 스택 구현하기</strong>:</p>
+<pre><code class="language-bash">&gt; RPUSH myList2 value1 value2 value3
+(integer) 3
+&gt; RPOP myList2 # list의 맨 오른쪽 요소를 꺼냄
+&quot;value3&quot;</code></pre>
+<p><code>RPUSH</code>, <code>LPOP</code>, <code>LPUSH</code>, <code>RPOP</code> 명령어를 이해하기 쉽도록 그림을 하나 그려 두었습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/redis/redis-list.png" alt=""></p>
+<p><strong><code>LRANGE</code>로 해당 인덱스 범위의 리스트 요소 조회하기</strong>:</p>
+<pre><code class="language-bash">&gt; RPUSH myList value1 value2 value3
+(integer) 3
+&gt; LRANGE myList 0 1
+1) &quot;value1&quot;
+2) &quot;value2&quot;
+&gt; LRANGE myList 0 -1
+1) &quot;value1&quot;
+2) &quot;value2&quot;
+3) &quot;value3&quot;</code></pre>
+<p><code>LRANGE</code> 명령어를 사용하면 List를 기반으로 페이징 조회를 구현할 수 있으며, 성능이 매우 좋습니다!</p>
+<p><strong><code>LLEN</code>으로 리스트 길이 조회하기</strong>:</p>
+<pre><code class="language-bash">&gt; LLEN myList
+(integer) 3</code></pre>
+<h3 id="활용-시나리오-1">활용 시나리오</h3>
+<p><strong>피드(정보 스트림) 표시</strong></p>
+<ul>
+<li>예시: 최신 글, 최신 소식.</li>
+<li>관련 명령어: <code>LPUSH</code>, <code>LRANGE</code>.</li>
+</ul>
+<p><strong>메시지 큐</strong></p>
+<p><code>List</code>로 메시지 큐를 만들 수는 있지만, 기능이 지나치게 단순하고 결함이 많아서 이렇게 하는 것은 권장하지 않습니다.</p>
+<p>상대적으로는 Redis 5.0에서 새로 추가된 데이터 구조인 <code>Stream</code>이 메시지 큐에 더 적합하지만, 기능은 여전히 매우 빈약합니다. 전문 메시지 큐와 비교하면 메시지 유실과 적체 문제를 해결하기 어렵다는 등 부족한 점이 많습니다.</p>
+<h2 id="hash해시">Hash(해시)</h2>
+<h3 id="소개-2">소개</h3>
+<p>Redis의 Hash는 String 타입의 field-value(키-값 쌍) 매핑 테이블로, 객체를 저장하는 데 특히 적합합니다. 이후 작업할 때 이 객체의 일부 필드 값만 직접 수정할 수 있습니다.</p>
+<p>Hash는 JDK 1.8 이전의 <code>HashMap</code>과 비슷하며 내부 구현도 거의 같습니다(배열 + 연결 리스트). 다만 Redis의 Hash는 더 많은 최적화가 적용되어 있습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/redis/image-20220719124421703.png" alt=""></p>
+<h3 id="자주-쓰는-명령어-2">자주 쓰는 명령어</h3>
+<table>
+<thead>
+<tr>
+<th>명령어</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>HSET key field value</td>
+<td>지정한 해시 테이블의 지정한 필드 값을 설정</td>
+</tr>
+<tr>
+<td>HSETNX key field value</td>
+<td>지정한 필드가 존재하지 않을 때만 해당 필드 값을 설정</td>
+</tr>
+<tr>
+<td>HMSET key field1 value1 field2 value2 ...</td>
+<td>하나 이상의 field-value(필드-값) 쌍을 지정한 해시 테이블에 동시에 설정</td>
+</tr>
+<tr>
+<td>HGET key field</td>
+<td>지정한 해시 테이블에서 지정한 필드의 값을 조회</td>
+</tr>
+<tr>
+<td>HMGET key field1 field2 ...</td>
+<td>지정한 해시 테이블에서 하나 이상의 지정한 필드 값을 조회</td>
+</tr>
+<tr>
+<td>HGETALL key</td>
+<td>지정한 해시 테이블의 모든 키-값 쌍을 조회</td>
+</tr>
+<tr>
+<td>HEXISTS key field</td>
+<td>지정한 해시 테이블에 지정한 필드가 존재하는지 확인</td>
+</tr>
+<tr>
+<td>HDEL key field1 field2 ...</td>
+<td>하나 이상의 해시 테이블 필드를 삭제</td>
+</tr>
+<tr>
+<td>HLEN key</td>
+<td>지정한 해시 테이블의 필드 개수를 조회</td>
+</tr>
+<tr>
+<td>HINCRBY key field increment</td>
+<td>지정한 해시의 지정한 필드에 연산을 수행 (양수는 덧셈, 음수는 뺄셈)</td>
+</tr>
+</tbody></table>
+<p>Redis Hash 명령어 전체와 자세한 사용 가이드는 Redis 공식 사이트의 해당 소개를 참고하세요: <a href="https://redis.io/commands/?group=hash">https://redis.io/commands/?group=hash</a> .</p>
+<p><strong>객체 데이터 저장 흉내 내기</strong>:</p>
+<pre><code class="language-bash">&gt; HMSET userInfoKey name &quot;guide&quot; description &quot;dev&quot; age 24
+OK
+&gt; HEXISTS userInfoKey name # key에 대응하는 value 안에 지정한 필드가 존재하는지 확인
+(integer) 1
+&gt; HGET userInfoKey name # 해시 테이블에 저장된 지정한 필드의 값을 조회
+&quot;guide&quot;
+&gt; HGET userInfoKey age
+&quot;24&quot;
+&gt; HGETALL userInfoKey # 해시 테이블에서 지정한 key의 모든 필드와 값을 조회
+1) &quot;name&quot;
+2) &quot;guide&quot;
+3) &quot;description&quot;
+4) &quot;dev&quot;
+5) &quot;age&quot;
+6) &quot;24&quot;
+&gt; HSET userInfoKey name &quot;GuideGeGe&quot;
+&gt; HGET userInfoKey name
+&quot;GuideGeGe&quot;
+&gt; HINCRBY userInfoKey age 2
+(integer) 26</code></pre>
+<h3 id="활용-시나리오-2">활용 시나리오</h3>
+<p><strong>객체 데이터를 저장하는 경우</strong></p>
+<ul>
+<li>예시: 사용자 정보, 상품 정보, 게시글 정보, 장바구니 정보.</li>
+<li>관련 명령어: <code>HSET</code>(단일 필드 값 설정), <code>HMSET</code>(여러 필드 값 설정), <code>HGET</code>(단일 필드 값 조회), <code>HMGET</code>(여러 필드 값 조회).</li>
+</ul>
+<h2 id="set집합">Set(집합)</h2>
+<h3 id="소개-3">소개</h3>
+<p>Redis의 Set 타입은 순서가 없는 집합으로, 집합 안의 요소에는 앞뒤 순서가 없고 모두 유일합니다. Java의 <code>HashSet</code>과 비슷합니다. 목록 데이터를 저장하면서 중복 데이터가 생기지 않게 하고 싶을 때 Set은 좋은 선택이며, 어떤 요소가 Set 안에 있는지 판단하는 중요한 인터페이스를 Set이 제공한다는 점도 List에는 없는 장점입니다.</p>
+<p>Set을 기반으로 교집합, 합집합, 차집합 연산을 쉽게 구현할 수 있습니다. 예를 들어 한 사용자가 팔로우하는 사람을 모두 하나의 집합에, 그 사용자의 팔로워를 모두 다른 집합에 저장할 수 있습니다. 그러면 Set으로 공통 팔로우, 공통 팔로워, 공통 관심사 같은 기능을 아주 편하게 구현할 수 있습니다. 이 과정이 바로 교집합을 구하는 과정입니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/redis/image-20220719124430264.png" alt=""></p>
+<h3 id="자주-쓰는-명령어-3">자주 쓰는 명령어</h3>
+<table>
+<thead>
+<tr>
+<th>명령어</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SADD key member1 member2 ...</td>
+<td>지정한 집합에 하나 이상의 요소를 추가</td>
+</tr>
+<tr>
+<td>SMEMBERS key</td>
+<td>지정한 집합의 모든 요소를 조회</td>
+</tr>
+<tr>
+<td>SCARD key</td>
+<td>지정한 집합의 요소 개수를 조회</td>
+</tr>
+<tr>
+<td>SISMEMBER key member</td>
+<td>지정한 요소가 지정한 집합에 있는지 확인</td>
+</tr>
+<tr>
+<td>SINTER key1 key2 ...</td>
+<td>주어진 모든 집합의 교집합을 조회</td>
+</tr>
+<tr>
+<td>SINTERSTORE destination key1 key2 ...</td>
+<td>주어진 모든 집합의 교집합을 destination에 저장</td>
+</tr>
+<tr>
+<td>SUNION key1 key2 ...</td>
+<td>주어진 모든 집합의 합집합을 조회</td>
+</tr>
+<tr>
+<td>SUNIONSTORE destination key1 key2 ...</td>
+<td>주어진 모든 집합의 합집합을 destination에 저장</td>
+</tr>
+<tr>
+<td>SDIFF key1 key2 ...</td>
+<td>주어진 모든 집합의 차집합을 조회</td>
+</tr>
+<tr>
+<td>SDIFFSTORE destination key1 key2 ...</td>
+<td>주어진 모든 집합의 차집합을 destination에 저장</td>
+</tr>
+<tr>
+<td>SPOP key count</td>
+<td>지정한 집합에서 하나 이상의 요소를 무작위로 제거하고 반환</td>
+</tr>
+<tr>
+<td>SRANDMEMBER key count</td>
+<td>지정한 집합에서 지정한 개수의 요소를 무작위로 조회</td>
+</tr>
+</tbody></table>
+<p>Redis Set 명령어 전체와 자세한 사용 가이드는 Redis 공식 사이트의 해당 소개를 참고하세요: <a href="https://redis.io/commands/?group=set">https://redis.io/commands/?group=set</a> .</p>
+<p><strong>기본 조작</strong>:</p>
+<pre><code class="language-bash">&gt; SADD mySet value1 value2
+(integer) 2
+&gt; SADD mySet value1 # 중복 요소는 허용되지 않으므로 추가 실패
+(integer) 0
+&gt; SMEMBERS mySet
+1) &quot;value1&quot;
+2) &quot;value2&quot;
+&gt; SCARD mySet
+(integer) 2
+&gt; SISMEMBER mySet value1
+(integer) 1
+&gt; SADD mySet2 value2 value3
+(integer) 2</code></pre>
+<ul>
+<li><code>mySet</code> : <code>value1</code>, <code>value2</code> .</li>
+<li><code>mySet2</code>: <code>value2</code>, <code>value3</code> .</li>
+</ul>
+<p><strong>교집합 구하기</strong>:</p>
+<pre><code class="language-bash">&gt; SINTERSTORE mySet3 mySet mySet2
+(integer) 1
+&gt; SMEMBERS mySet3
+1) &quot;value2&quot;</code></pre>
+<p><strong>합집합 구하기</strong>:</p>
+<pre><code class="language-bash">&gt; SUNION mySet mySet2
+1) &quot;value3&quot;
+2) &quot;value2&quot;
+3) &quot;value1&quot;</code></pre>
+<p><strong>차집합 구하기</strong>:</p>
+<pre><code class="language-bash">&gt; SDIFF mySet mySet2 # 차집합은 mySet에는 속하지만 A에는 속하지 않는 모든 요소로 이루어진 집합
+1) &quot;value1&quot;</code></pre>
+<h3 id="활용-시나리오-3">활용 시나리오</h3>
+<p><strong>저장할 데이터가 중복되면 안 되는 경우</strong></p>
+<ul>
+<li>예시: 웹사이트 UV 집계(데이터 양이 매우 큰 경우에는 <code>HyperLogLog</code>가 더 적합합니다), 게시글 좋아요, 소식 좋아요 등.</li>
+<li>관련 명령어: <code>SCARD</code>(집합의 요소 개수 조회) .</li>
+</ul>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/redis/image-20220719073733851.png" alt=""></p>
+<p><strong>여러 데이터 소스의 교집합, 합집합, 차집합을 구해야 하는 경우</strong></p>
+<ul>
+<li>예시: 공통 친구(교집합), 공통 팔로워(교집합), 공통 팔로우(교집합), 친구 추천(차집합), 음악 추천(차집합), 구독 계정 추천(차집합 + 교집합) 등.</li>
+<li>관련 명령어: <code>SINTER</code>(교집합), <code>SINTERSTORE</code>(교집합), <code>SUNION</code>(합집합), <code>SUNIONSTORE</code>(합집합), <code>SDIFF</code>(차집합), <code>SDIFFSTORE</code>(차집합).</li>
+</ul>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/redis/image-20220719074543513.png" alt=""></p>
+<p><strong>데이터 소스에서 요소를 무작위로 가져와야 하는 경우</strong></p>
+<ul>
+<li>예시: 경품 추첨 시스템, 무작위 호명 등.</li>
+<li>관련 명령어: <code>SPOP</code>(집합에서 요소를 무작위로 가져오면서 제거하므로 중복 당첨을 허용하지 않는 경우에 적합), <code>SRANDMEMBER</code>(집합에서 요소를 무작위로 가져오므로 중복 당첨을 허용하는 경우에 적합).</li>
+</ul>
+<h2 id="sorted-set정렬된-집합">Sorted Set(정렬된 집합)</h2>
+<h3 id="소개-4">소개</h3>
+<p>Sorted Set은 Set과 비슷하지만, Set과 달리 가중치 매개변수인 <code>score</code>가 추가되어 집합의 요소를 <code>score</code> 기준으로 정렬할 수 있고, <code>score</code>의 범위로 요소 목록을 가져올 수도 있습니다. Java의 <code>HashMap</code>과 <code>TreeSet</code>을 합쳐 놓은 것과 비슷합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/redis/image-20220719124437791.png" alt=""></p>
+<h3 id="자주-쓰는-명령어-4">자주 쓰는 명령어</h3>
+<table>
+<thead>
+<tr>
+<th>명령어</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>ZADD key score1 member1 score2 member2 ...</td>
+<td>지정한 정렬된 집합에 하나 이상의 요소를 추가</td>
+</tr>
+<tr>
+<td>ZCARD KEY</td>
+<td>지정한 정렬된 집합의 요소 개수를 조회</td>
+</tr>
+<tr>
+<td>ZSCORE key member</td>
+<td>지정한 정렬된 집합에서 지정한 요소의 score 값을 조회</td>
+</tr>
+<tr>
+<td>ZINTERSTORE destination numkeys key1 key2 ...</td>
+<td>주어진 모든 정렬된 집합의 교집합을 destination에 저장하며, 같은 요소의 score 값에 대해 SUM 집계를 수행합니다. numkeys는 집합의 개수</td>
+</tr>
+<tr>
+<td>ZUNIONSTORE destination numkeys key1 key2 ...</td>
+<td>합집합을 구하며, 나머지는 ZINTERSTORE와 비슷</td>
+</tr>
+<tr>
+<td>ZDIFFSTORE destination numkeys key1 key2 ...</td>
+<td>차집합을 구하며, 나머지는 ZINTERSTORE와 비슷</td>
+</tr>
+<tr>
+<td>ZRANGE key start end</td>
+<td>지정한 정렬된 집합에서 start와 end 사이의 요소를 조회 (score 낮은 순)</td>
+</tr>
+<tr>
+<td>ZREVRANGE key start end</td>
+<td>지정한 정렬된 집합에서 start와 end 사이의 요소를 조회 (score 높은 순)</td>
+</tr>
+<tr>
+<td>ZREVRANK key member</td>
+<td>지정한 정렬된 집합에서 지정한 요소의 순위를 조회 (score 큰 순으로 정렬)</td>
+</tr>
+</tbody></table>
+<p>Redis Sorted Set 명령어 전체와 자세한 사용 가이드는 Redis 공식 사이트의 해당 소개를 참고하세요: <a href="https://redis.io/commands/?group=sorted-set">https://redis.io/commands/?group=sorted-set</a> .</p>
+<p><strong>기본 조작</strong>:</p>
+<pre><code class="language-bash">&gt; ZADD myZset 2.0 value1 1.0 value2
+(integer) 2
+&gt; ZCARD myZset
+2
+&gt; ZSCORE myZset value1
+2.0
+&gt; ZRANGE myZset 0 1
+1) &quot;value2&quot;
+2) &quot;value1&quot;
+&gt; ZREVRANGE myZset 0 1
+1) &quot;value1&quot;
+2) &quot;value2&quot;
+&gt; ZADD myZset2 4.0 value2 3.0 value3
+(integer) 2
+
+</code></pre>
+<ul>
+<li><code>myZset</code> : <code>value1</code>(2.0), <code>value2</code>(1.0) .</li>
+<li><code>myZset2</code>: <code>value2</code> (4.0), <code>value3</code>(3.0) .</li>
+</ul>
+<p><strong>지정한 요소의 순위 조회하기</strong>:</p>
+<pre><code class="language-bash">&gt; ZREVRANK myZset value1
+0
+&gt; ZREVRANK myZset value2
+1</code></pre>
+<p><strong>교집합 구하기</strong>:</p>
+<pre><code class="language-bash">&gt; ZINTERSTORE myZset3 2 myZset myZset2
+1
+&gt; ZRANGE myZset3 0 1 WITHSCORES
+value2
+5</code></pre>
+<p><strong>합집합 구하기</strong>:</p>
+<pre><code class="language-bash">&gt; ZUNIONSTORE myZset4 2 myZset myZset2
+3
+&gt; ZRANGE myZset4 0 2 WITHSCORES
+value1
+2
+value3
+3
+value2
+5</code></pre>
+<p><strong>차집합 구하기</strong>:</p>
+<pre><code class="language-bash">&gt; ZDIFF 2 myZset myZset2 WITHSCORES
+value1
+2</code></pre>
+<h3 id="활용-시나리오-4">활용 시나리오</h3>
+<p><strong>데이터 소스의 요소를 어떤 가중치 기준으로 정렬해서 가져와야 하는 경우</strong></p>
+<ul>
+<li>예시: 각종 랭킹. 예를 들어 라이브 방송에서 선물을 보낸 순위, SNS 모멘트의 걸음 수 랭킹, 왕자영요(Honor of Kings)의 티어 랭킹, 화제 인기 순위 등.</li>
+<li>관련 명령어: <code>ZRANGE</code>(오름차순 정렬), <code>ZREVRANGE</code>(내림차순 정렬), <code>ZREVRANK</code>(지정한 요소의 순위).</li>
+</ul>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/redis/2021060714195385.png" alt=""></p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/redis/image-20220719071115140.png" alt=""></p>
+<p><strong>저장할 데이터에 우선순위나 중요도가 있는 경우</strong> 예를 들어 우선순위 작업 큐.</p>
+<ul>
+<li>예시: 우선순위 작업 큐.</li>
+<li>관련 명령어: <code>ZRANGE</code>(오름차순 정렬), <code>ZREVRANGE</code>(내림차순 정렬), <code>ZREVRANK</code>(지정한 요소의 순위).</li>
+</ul>
+<h2 id="정리">정리</h2>
+<table>
+<thead>
+<tr>
+<th>데이터 타입</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>String</td>
+<td>바이너리 안전한 데이터 타입으로, 문자열, 정수, 부동소수점 수, 이미지(이미지의 base64 인코딩 또는 디코딩 결과, 혹은 이미지 경로), 직렬화된 객체 등 어떤 타입의 데이터든 저장할 수 있습니다.</td>
+</tr>
+<tr>
+<td>List</td>
+<td>Redis의 List는 이중 연결 리스트로 구현되어 있어 역방향 탐색과 순회를 지원하므로 조작하기 더 편하지만, 그만큼 메모리 오버헤드가 일부 추가됩니다.</td>
+</tr>
+<tr>
+<td>Hash</td>
+<td>String 타입의 field-value(키-값 쌍) 매핑 테이블로, 객체를 저장하는 데 특히 적합합니다. 이후 작업할 때 이 객체의 일부 필드 값만 직접 수정할 수 있습니다.</td>
+</tr>
+<tr>
+<td>Set</td>
+<td>순서가 없는 집합으로, 집합 안의 요소에는 앞뒤 순서가 없고 모두 유일합니다. Java의 <code>HashSet</code>과 비슷합니다.</td>
+</tr>
+<tr>
+<td>Zset</td>
+<td>Set과 달리 Sorted Set에는 가중치 매개변수 <code>score</code>가 추가되어 집합의 요소를 <code>score</code> 기준으로 정렬할 수 있고, <code>score</code>의 범위로 요소 목록을 가져올 수도 있습니다. Java의 <code>HashMap</code>과 <code>TreeSet</code>을 합쳐 놓은 것과 비슷합니다.</td>
+</tr>
+</tbody></table>
+<h2 id="데이터-구조-더-읽어보기">데이터 구조 더 읽어보기</h2>
+<p>Redis 데이터 타입 뒤에서는 기초 데이터 구조가 많이 사용됩니다. 면접 관점에서 내부 구조를 보강하고 싶다면 다음 글들을 함께 보세요.</p>
+<ul>
+<li><a href="cs-basics--data-structure--linear-data-structure.html">선형 데이터 구조 상세 설명</a>: List, 큐, 연결 리스트의 관계를 이해합니다.</li>
+<li><a href="cs-basics--data-structure--hash-table.html">해시 테이블 면접 문제 정리</a>: Hash, Set 같은 구조의 조회와 충돌 처리를 이해합니다.</li>
+<li><a href="cs-basics--data-structure--skip-list.html">스킵 리스트 면접 문제 정리</a>: Sorted Set의 범위 조회와 순위 기능 뒤에 있는 구조적 트레이드오프를 이해합니다.</li>
+</ul>
+<h2 id="참고">참고</h2>
+<ul>
+<li>Redis Data Structures: <a href="https://redis.com/redis-enterprise/data-structures/">https://redis.com/redis-enterprise/data-structures/</a> .</li>
+<li>Redis Commands: <a href="https://redis.io/commands/">https://redis.io/commands/</a> .</li>
+<li>Redis Data types tutorial: <a href="https://redis.io/docs/manual/data-types/data-types-tutorial/">https://redis.io/docs/manual/data-types/data-types-tutorial/</a> .</li>
+<li>Redis에서 객체 정보를 저장할 때 Hash를 쓸까, String을 쓸까 (중국어 글): <a href="https://segmentfault.com/a/1190000040032006">https://segmentfault.com/a/1190000040032006</a></li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/redis/redis-data-structures-01.md">database/redis/redis-data-structures-01.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

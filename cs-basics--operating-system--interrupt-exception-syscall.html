@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>인터럽트, 예외, 시스템 콜 상세 해설 - 커널 진입점부터 페이지 폴트까지 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="인터럽트, 예외, 시스템 콜 고빈도 면접 질문 정리. read()를 실마리로 하드웨어 인터럽트, 동기 예외, 시스템 콜, 시그널, 타이머 인터럽트, 페이지 폴트, 스레드 컨텍스트 스위칭 사이의 관계를 설명합니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="cs-basics--operating-system--interrupt-exception-syscall.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">인터럽트, 예외, 시스템 콜 상세 해설 - 커널 진입점부터 페이지 폴트까지</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/operating-system/interrupt-exception-syscall.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/operating-system/interrupt-exception-syscall.md</a></p>
+</blockquote>
+<p>시스템 콜이 사용자 모드에서 커널 모드로 진입한다는 것은 이 경로를 이해하는 출발점일 뿐입니다. <code>read()</code> 한 번을 따라 내려가 보면 서로 밀접하게 연관된 몇 가지 질문을 더 만나게 됩니다.</p>
+<ul>
+<li><code>read()</code>는 어떻게 커널로 진입할까요?</li>
+<li>타이머 인터럽트는 왜 실행 중인 스레드를 멈추게 할 수 있을까요?</li>
+<li>Page Fault는 왜 어떤 때는 정상적인 동작이고, 어떤 때는 <code>SIGSEGV</code>가 될까요?</li>
+<li>시스템 콜이 커널에 들어가면 반드시 스레드 컨텍스트 스위칭이 일어날까요?</li>
+</ul>
+<p>이 질문들은 <code>read(fd, buf, count)</code> 호출 하나로 엮어서 볼 수 있습니다. 사용자 프로그램이 <code>read()</code>를 실행하면 glibc가 시스템 콜 번호와 인자를 약속된 레지스터에 넣고, CPU가 <code>syscall</code>을 실행해 커널로 들어갑니다. 커널은 fd, 버퍼 주소, 파일 상태를 검사한 뒤 Page Cache, 파일 시스템, socket 버퍼, 디바이스 드라이버 중 어디서 데이터를 가져올지 결정합니다.</p>
+<p>데이터가 이미 준비되어 있으면 커널이 데이터를 사용자 버퍼로 복사하고 <code>read()</code>는 곧바로 반환됩니다. 데이터가 준비되지 않았다면 현재 스레드는 잠들 수 있습니다. 디스크 I/O가 끝나거나 네트워크 카드가 데이터를 받으면 하드웨어 인터럽트가 커널로 들어오고, 커널은 대기 큐에 있던 스레드를 깨웁니다. 스레드가 다시 CPU에 스케줄링되어야 <code>read()</code>가 비로소 계속 진행되어 반환됩니다.</p>
+<p>일반적인 I/O 하나가 실행되는 동안 시스템 콜, 인터럽트, 예외, 스케줄링은 흔히 서로 이어져 있습니다.</p>
+<h2 id="커널로-진입하는-몇-가지-이벤트">커널로 진입하는 몇 가지 이벤트</h2>
+<p>CPU가 사용자 프로그램을 정상적으로 실행할 때 다음 명령어는 프로그램 카운터와 분기 로직이 결정합니다. 외부 장치 이벤트, 현재 명령어의 오류, 사용자 프로그램이 커널 서비스를 직접 요청하는 경우는 모두 제어 흐름을 커널로 넘깁니다. CSAPP는 이처럼 정상적인 명령어 흐름에서 벗어나는 상황을 예외적 제어 흐름(Exceptional Control Flow)이라 부르고, interrupt, trap, fault, abort를 서로 다른 유형으로 구분합니다.</p>
+<p>흔한 진입점은 발생 원인에 따라 나눌 수 있습니다.</p>
+<ul>
+<li><strong>인터럽트(Interrupt)</strong>: 외부 하드웨어에서 오며 현재 명령어와 직접적인 관련이 없습니다. 네트워크 카드의 패킷 수신, 디스크 I/O 완료, 타이머 만료가 모두 여기에 속합니다.</li>
+<li><strong>트랩(Trap)</strong>: 프로그램이 특수 명령어를 직접 실행해 커널에 들어갑니다. 시스템 콜이 가장 흔한 trap입니다.</li>
+<li><strong>폴트(Fault)</strong>: 현재 명령어를 실행하다가 문제가 생겼지만 커널이 이를 복구할 수 있는 경우입니다. 대표적인 예가 페이지 폴트이며, 복구한 뒤에는 fault를 일으킨 그 명령어를 다시 실행합니다.</li>
+<li><strong>어보트(Abort)</strong>: 프로세서가 복구하기 어려운 심각한 오류를 발견한 경우로, 보통 원래 명령어 흐름으로 돌아가지 않습니다.</li>
+</ul>
+<p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/operating-system/ecf-kernel-entry-map.webp" alt="인터럽트, 예외, 시스템 콜 관계도"></p>
+<p><code>trap</code>이라는 단어는 자료마다 쓰임이 완전히 같지는 않습니다. CSAPP의 맥락에서는 보통 시스템 콜처럼 프로그램이 직접 일으키는 동기 예외를 가리키고, RISC-V는 trap을 예외나 인터럽트로 인한 제어 이전으로 정의합니다. 이 글에서 &quot;trap / 시스템 콜&quot;이라고 할 때는 앞의 좁은 의미를 사용하며, RISC-V를 다룰 때는 따로 설명하겠습니다.</p>
+<h2 id="인터럽트-예외-시스템-콜-시그널의-관계">인터럽트, 예외, 시스템 콜, 시그널의 관계</h2>
+<p>이 용어들은 서로 같은 계층에 있지 않아서 헷갈리기 쉽습니다.</p>
+<p>하드웨어 인터럽트, 동기 예외, 시스템 콜은 CPU가 왜 커널로 들어가는지를 설명합니다. 반면 시그널은 커널이 프로세스나 스레드에 전달하는 소프트웨어 알림입니다. 시그널은 하드웨어 예외가 변환된 것일 수도 있고, 다른 프로세스, 터미널, 타이머가 만들어 낸 것일 수도 있습니다.</p>
+<p>먼저 이 개념들을 한 표에 정리해 보겠습니다.</p>
+<table>
+<thead>
+<tr>
+<th>개념</th>
+<th>발생 원인</th>
+<th>동기/비동기</th>
+<th>처리 주체</th>
+<th>흔한 결과</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>하드웨어 인터럽트</td>
+<td>외부 장치 또는 타이머</td>
+<td>비동기</td>
+<td>커널 인터럽트 핸들러</td>
+<td>디바이스 이벤트 처리, 대기 중인 태스크 깨움, 스케줄링 유발</td>
+</tr>
+<tr>
+<td>동기 예외</td>
+<td>현재 명령어의 실행 과정</td>
+<td>동기</td>
+<td>커널 예외 핸들러</td>
+<td>복구 후 재시도, 시그널로 변환, 프로세스 종료</td>
+</tr>
+<tr>
+<td>시스템 콜</td>
+<td>사용자 프로그램이 <code>syscall</code>/<code>ecall</code> 등의 명령어를 실행해 직접 일으키는 trap</td>
+<td>동기</td>
+<td>커널 시스템 콜 진입점</td>
+<td>결과 반환, 에러 코드 반환, 리소스 대기로 블로킹</td>
+</tr>
+<tr>
+<td>시그널</td>
+<td>커널이나 프로세스가 보내는 알림</td>
+<td>보통 비동기, 예외에서 비롯될 수도 있음</td>
+<td>대상 프로세스의 기본 동작 또는 사용자 모드 signal handler</td>
+<td>무시, 종료, 일시 중지, 재개, handler 실행</td>
+</tr>
+</tbody></table>
+<p>이 표에서 동기/비동기는 이벤트가 현재 명령어에서 비롯되었는지를 기준으로 합니다. 0으로 나누기, 잘못된 명령어, Page Fault, 시스템 콜은 모두 현재 실행 중인 명령어와 관련이 있으므로 동기 이벤트입니다. 하드웨어 인터럽트는 외부 장치나 타이머에서 오며, CPU가 Java 스레드를 실행하는 중에도 네트워크 카드가 마침 패킷을 받을 수 있습니다. 이 일은 현재 실행 중인 사용자 코드 명령어와 직접적인 관련이 없으므로 비동기 이벤트입니다.</p>
+<p>블로킹과 논블로킹은 또 다른 차원입니다. <code>read()</code>가 커널에 진입하는 단계는 동기적이지만, 커널에 들어간 뒤 리소스가 아직 준비되지 않았다면 블로킹 fd는 스레드를 잠들게 하고, <code>O_NONBLOCK</code>이 설정된 fd는 곧바로 <code>EAGAIN</code>을 반환할 수 있습니다.</p>
+<p>하드웨어 인터럽트는 외부 장치가 CPU를 한 번 두드리는 것과 같습니다. 예를 들어 CPU가 Java 스레드를 실행하는 중에 타이머 인터럽트가 오면, CPU는 현재 명령어를 끝낸 뒤 커널의 인터럽트 진입점으로 들어갑니다. 커널은 시각을 갱신하고 실행 시간을 집계하며, 필요하면 스케줄러가 CPU를 다른 스레드에 넘기게 합니다. 코드에는 CPU를 양보한다는 내용이 없는데도 선점당할 수 있는 것입니다.</p>
+<p>예외는 현재 명령어 자체에서 발생합니다. 0으로 나누기, 잘못된 명령어 실행, 권한 없는 주소 접근은 모두 그 명령어가 일으킨 문제입니다. 페이지 폴트도 이 부류에 속합니다. 프로세스가 어떤 가상 주소에 접근했는데 페이지 테이블에 아직 유효한 매핑이 없으면, CPU는 현장을 커널에 넘길 수밖에 없습니다. 동기 예외라고 해서 반드시 복구할 수 있는 것은 아니며, 커널이 고칠 수 없으면 시그널을 전달하거나 프로세스를 종료합니다.</p>
+<p>시스템 콜은 사용자 프로그램이 커널에 직접 도움을 요청하는 것입니다. 사용자 모드 프로그램은 디스크를 직접 읽거나, 페이지 테이블을 바꾸거나, 네트워크 카드를 조작할 수 없으므로, glibc의 <code>read()</code>, <code>write()</code>, <code>fork()</code>, <code>mmap()</code>은 결국 모두 커널이 제공하는 시스템 콜 인터페이스까지 가야 합니다.</p>
+<p>시그널은 CPU 진입 메커니즘에 속하지 않습니다. 커널이 프로세스나 스레드에 보내는 알림입니다. 잘못된 메모리 접근은 먼저 Page Fault를 일으킬 수 있고, 커널이 복구할 수 없다고 판단하면 프로세스에 <code>SIGSEGV</code>를 전달합니다. 사용자가 <code>Ctrl+C</code>를 누르면 터미널 드라이버가 커널로 하여금 포그라운드 프로세스 그룹에 <code>SIGINT</code>를 보내게 합니다. 다른 프로세스가 <code>kill()</code>을 호출해 시그널을 보낼 수도 있습니다.</p>
+<p>헷갈리기 쉬운 몇 가지 차원을 나눠 보겠습니다.</p>
+<table>
+<thead>
+<tr>
+<th>차원</th>
+<th>관심 질문</th>
+<th>예시</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>동기/비동기 이벤트</td>
+<td>이벤트가 현재 명령어에서 직접 발생했는가</td>
+<td>Page Fault는 동기 예외, 네트워크 카드 인터럽트는 비동기 인터럽트</td>
+</tr>
+<tr>
+<td>블로킹/논블로킹 I/O</td>
+<td>리소스가 준비되지 않았을 때 스레드가 대기하는가</td>
+<td>블로킹 <code>read()</code>는 잠들고, 논블로킹 <code>read()</code>는 <code>EAGAIN</code>을 반환할 수 있음</td>
+</tr>
+<tr>
+<td>사용자/커널 모드 전환</td>
+<td>커널로 진입해 특권 코드를 실행하는가</td>
+<td><code>syscall</code>, Page Fault, 하드웨어 인터럽트는 모두 커널로 진입함</td>
+</tr>
+<tr>
+<td>스레드 컨텍스트 스위칭</td>
+<td>CPU가 한 스레드에서 다른 스레드로 전환되는가</td>
+<td>블로킹, 선점, 스케줄링 시 발생할 수 있음</td>
+</tr>
+</tbody></table>
+<p>시그널 handler도 커널 함수는 아닙니다. 커널은 보통 커널 모드에서 사용자 모드로 돌아가기 전에 대기 중인 시그널이 있는지 검사합니다. handler를 실행해야 하면 사용자 스택, 레지스터, trampoline을 준비한 다음 스레드를 사용자 모드로 돌려보내 handler를 실행하게 합니다. 따라서 시그널 handler는 보통 임의의 기계어 명령어 사이에 즉시 끼어들어 실행되는 것이 아니라, 스레드가 커널 모드에서 사용자 모드로 돌아오거나 중단 가능한 대기에서 깨어난 뒤 커널이 정한 대로 handler에 진입합니다. 멀티스레드 프로그램에서는 한 가지를 더 주의해야 합니다. 프로세스로 보낸 시그널을 우리가 예상한 그 스레드가 처리한다는 보장은 없으며, 커널은 해당 시그널을 차단하지 않은 스레드 중 하나를 고릅니다.</p>
+<p>이벤트 처리가 끝난 뒤 어디로 돌아가는지도 서로 다릅니다.</p>
+<table>
+<thead>
+<tr>
+<th>유형</th>
+<th>처리 후 보통 돌아가는 곳</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>인터럽트</td>
+<td>중단된 위치로 돌아가 계속 실행하거나, 다른 스레드로 스케줄링됨</td>
+</tr>
+<tr>
+<td>Trap / 시스템 콜</td>
+<td>보통 trap 명령어 다음으로 돌아가 계속 실행. 시스템 콜 재시작 등은 예외</td>
+</tr>
+<tr>
+<td>Fault / 페이지 폴트</td>
+<td>복구한 뒤 fault를 일으킨 그 명령어를 다시 실행</td>
+</tr>
+<tr>
+<td>Abort</td>
+<td>보통 원래 프로그램으로 돌아가지 않음</td>
+</tr>
+</tbody></table>
+<p>이 표는 가장 흔한 경로만 설명합니다. 실제 시스템에서 커널은 시그널을 전달하거나, 시스템 콜을 재시작하거나, 다른 스레드로 전환하거나, 프로세스를 바로 종료할 수도 있습니다.</p>
+<h2 id="사용자커널-모드-전환과-컨텍스트-스위칭">사용자/커널 모드 전환과 컨텍스트 스위칭</h2>
+<p>사용자 모드와 커널 모드의 차이는 CPU 특권 레벨에 있습니다. 사용자 모드는 특권 명령어를 실행할 수 없고 커널 주소 공간에 마음대로 접근할 수 없습니다. 커널 모드는 페이지 테이블, 디바이스, 인터럽트 컨트롤러, 스케줄러를 관리할 수 있습니다.</p>
+<p>사용자 모드에서 커널 모드로 들어가는 것은 일반적인 함수 호출이 아닙니다. CPU와 커널이 충분한 현장 정보를 남겨 두어야 하며, 그렇지 않으면 나중에 사용자 프로그램의 어느 명령어로 돌아가야 할지 알 수 없습니다.</p>
+<p>x86-64에서 64비트 시스템 콜은 보통 <code>syscall</code> 명령어를 거칩니다. 예외와 외부 인터럽트는 대개 IDT에 설정된 진입점을 거칩니다. 어떤 예외는 에러 코드를 스택에 push하고 어떤 예외는 그렇지 않으며, NMI나 Double Fault 같은 특수한 진입점은 IST 스택을 사용하기도 합니다.</p>
+<p>이 글은 Linux x86-64를 예로 들기 때문에 주로 <code>syscall</code>을 다룹니다. 다른 아키텍처나 오래된 ABI에서는 <code>int 0x80</code>, <code>sysenter</code>, <code>ecall</code>, <code>svc</code> 등의 진입 명령어를 쓸 수 있고 레지스터 규약도 다릅니다.</p>
+<p><code>syscall</code> 명령어 자체가 하는 일은 제한적입니다. 복귀 주소와 플래그 레지스터를 <code>RCX</code>, <code>R11</code>에 넣어 두지만, 일반 함수 호출처럼 전체 레지스터 현장을 저장하지 않고 커널 스택으로 자동 전환하지도 않습니다. Linux의 진입 어셈블리 코드가 스택 전환, <code>swapgs</code>, 레지스터 저장 같은 작업을 이어서 마무리해야 합니다.</p>
+<p>사용자/커널 모드 전환과 스레드 컨텍스트 스위칭도 구분해야 합니다.</p>
+<ul>
+<li>사용자/커널 모드 전환: CPU가 낮은 특권 레벨에서 높은 특권 레벨로 들어가 커널 코드를 실행하고, 다시 사용자 모드로 돌아옵니다.</li>
+<li>컨텍스트 스위칭: 스케줄러가 CPU를 한 스레드나 프로세스에서 다른 실행 단위로 넘깁니다.</li>
+</ul>
+<p>시스템 콜은 반드시 커널로 진입하지만, 다른 스레드로 전환되는 것은 아닙니다. <code>getpid()</code> 같은 호출은 보통 빨리 반환되고 현재 스레드가 계속 실행됩니다. <code>read()</code>가 데이터를 기다려야 한다면 커널이 현재 스레드를 일시 중지하고 다른 스레드를 먼저 스케줄링할 수 있습니다. 또한 일부 시간 관련 인터페이스는 vDSO를 통해 사용자 모드에서 처리할 수 있습니다. 예를 들어 <code>clock_gettime()</code>, <code>gettimeofday()</code>는 일부 아키텍처와 설정에서 커널이 사용자 모드에 매핑해 준 데이터 페이지를 읽을 수 있어서, 매번 실제로 커널에 진입하지는 않습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/operating-system/kernel-mode-vs-context-switch.webp" alt="사용자/커널 모드 전환과 컨텍스트 스위칭 비교도"></p>
+<h2 id="read의-시스템-콜-경로"><code>read()</code>의 시스템 콜 경로</h2>
+<p>Linux x86-64의 <code>read(fd, buf, count)</code>를 예로 들면, 비즈니스 코드는 보통 glibc 래퍼 함수를 호출하며 직접 어셈블리를 쓰지 않습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/operating-system/read-syscall-path.webp" alt="read 시스템 콜 흐름도"></p>
+<p>glibc는 시스템 콜 번호를 <code>rax</code>에 넣고 인자를 약속된 레지스터에 넣습니다. x86-64의 시스템 콜 인자는 순서대로 <code>rdi</code>, <code>rsi</code>, <code>rdx</code>, <code>r10</code>, <code>r8</code>, <code>r9</code>에 놓입니다.</p>
+<p>CPU가 <code>syscall</code>을 실행하면 아키텍처 규약에 따라 커널에 설정된 진입점으로 점프합니다. Linux 진입 코드는 이후에 필요한 레지스터 상태를 저장한 다음, 시스템 콜 번호에 따라 <code>read</code>에 대응하는 처리 함수로 분기합니다. 커널은 fd, 접근 권한, 기타 인자를 검사합니다. 실제로 사용자 버퍼에 데이터를 복사하는 단계에서도 주소 문제가 있으면 <code>EFAULT</code>가 발생할 수 있습니다.</p>
+<p>대상이 일반 파일이면 경로는 VFS와 구체적인 파일 시스템을 거치며, 먼저 Page Cache에서 데이터를 가져옵니다. 대상이 socket이면 커널은 수신 버퍼에 데이터가 있는지 확인합니다. 데이터가 준비되면 커널은 사용자가 넘긴 <code>buf</code>로 데이터를 복사합니다.</p>
+<p>커널이 사용자 버퍼에 접근할 때도 Page Fault가 발생할 수 있습니다. Linux는 이렇게 fault가 날 수 있는 사용자 메모리 접근 지점을 exception table에 기록해 둡니다. fault가 복구 가능한 위치에서 발생하면 커널은 해당 fixup 코드로 점프해서 결과를 <code>-EFAULT</code> 같은 오류 반환으로 바꾸며, 커널이 곧바로 크래시하게 두지 않습니다.</p>
+<p>예를 들어 <code>read()</code>의 <code>buf</code>에 명백히 쓸 수 없는 주소를 넘기면, 시스템 콜은 보통 커널까지 끌고 들어가 죽지 않고 <code>-1</code>을 반환하면서 <code>errno</code>를 <code>EFAULT</code>로 설정합니다.</p>
+<pre><code class="language-c">#include &lt;errno.h&gt;
+#include &lt;fcntl.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;unistd.h&gt;
+
+int main(void) {
+    int fd = open(&quot;/dev/zero&quot;, O_RDONLY);
+    char *p = (char *)1;
+    ssize_t n = read(fd, p, 1); // n == -1, errno == EFAULT
+    printf(&quot;n=%zd errno=%d\n&quot;, n, errno);
+}</code></pre>
+<p><code>read(2)</code>는 <code>EFAULT</code>를 사용자 버퍼가 접근 가능한 주소 공간 밖에 있다는 뜻으로 설명합니다. 커널 경로로 보면 문제는 커널이 데이터를 사용자 버퍼로 복사해 돌려주는 단계에서 생깁니다. x86 exception table 문서에서도 <code>get_user()</code>를 예로 듭니다. fault가 날 수 있는 사용자 메모리 접근 명령어는 fixup 코드와 짝을 이루고, Page Fault가 발생했을 때 커널이 이 주소 쌍을 찾을 수 있으면 반환값을 <code>-EFAULT</code>로 바꾸고 fixup 경로로 점프해 마무리합니다.</p>
+<p>시스템 콜이 반환될 때 성공한 <code>read()</code>는 실제로 읽은 바이트 수를 반환하며, 이 값은 <code>count</code>보다 작을 수 있고 오류가 아닙니다. 실패하면 커널은 음수 에러 코드를 반환하고, glibc 래퍼 함수는 보통 이를 <code>-1</code>로 바꾸면서 <code>errno</code>를 설정합니다. 사용자 버퍼에 접근할 수 없으면 <code>EFAULT</code>를 받을 수 있고, 블로킹 대기 중 시그널에 의해 중단되면 <code>EINTR</code>을 받을 수 있습니다.</p>
+<p>프로덕션 코드를 작성할 때는 <code>read()</code> 한 번이 항상 가득 읽거나 아니면 실패한다고 가정하지 마세요. 블로킹 시스템 콜이 대기하는 동안 스레드가 시그널을 받아 handler를 실행하면 시스템 콜이 <code>EINTR</code>을 반환할 수 있습니다. 시그널이 도착하기 전에 이미 일부 데이터를 읽었다면 <code>read()</code>는 실패하지 않고 이미 읽은 바이트 수를 바로 반환할 수도 있습니다. handler를 설치할 때 <code>SA_RESTART</code>를 사용했다면 일부 블로킹 시스템 콜은 handler가 반환된 뒤 자동으로 재시작됩니다. 재시작 여부는 인터페이스 종류와 시그널 처리 설정에 따라 달라집니다.</p>
+<h2 id="타이머-인터럽트와-선점">타이머 인터럽트와 선점</h2>
+<p>선점형 운영체제는 모든 프로그램이 스스로 CPU를 양보하기를 기대할 수 없습니다. 교재는 보통 이 경로를 단순화해서, 커널이 타이머를 설정하고 하드웨어가 주기적으로 인터럽트를 발생시킨다고 설명합니다. 현대 Linux는 tickless를 지원하므로 실제 머신이 항상 고정된 주기로 스케줄링 tick을 발생시키는 것은 아니지만, 타이머 인터럽트는 선점을 이해하기 위한 기본 모델입니다.</p>
+<p>스레드 A가 사용자 모드에서 실행 중이라고 가정해 보겠습니다. 타이머가 만료되면 CPU는 커널의 타이머 인터럽트 핸들러로 들어갑니다. 커널은 현재 스레드의 실행 시간을 갱신하고 스케줄링이 필요한지 검사합니다. 스케줄링이 필요 없다면 처리 후 A로 돌아가 A가 계속 실행됩니다. 스케줄링이 필요하다면 커널은 A의 실행 현장을 저장하고 스레드 B를 선택해, B의 커널 스택과 레지스터 컨텍스트로 전환한 뒤, 마지막으로 커널에서 B의 사용자 모드 위치로 돌아갑니다.</p>
+<p>OSTEP이 Limited Direct Execution을 설명할 때도 이 흐름으로 전개합니다. 타이머 인터럽트가 먼저 하드웨어와 커널로 하여금 현재 프로세스의 사용자 레지스터를 저장하게 하고, 커널이 스위치 루틴을 호출해 이전 프로세스의 컨텍스트를 저장하고 새 프로세스의 컨텍스트를 복원한 다음, return-from-trap으로 새 프로세스에 돌아갑니다.</p>
+<p>이 경로에서는 인터럽트가 반드시 발생하지만, 컨텍스트 스위칭이 일어나는지는 스케줄러가 다른 스레드를 선택했는지에 달려 있습니다.</p>
+<p>하드웨어 인터럽트 핸들러는 일반적으로 빠르게 들어가 빠르게 나와야 하며, 일반적인 프로세스 컨텍스트처럼 마음대로 블로킹 대기할 수 없습니다. 무거운 작업은 softirq, workqueue, 커널 스레드로 미뤄서 처리합니다.</p>
+<p>네트워크 카드의 패킷 수신이 흔한 예입니다. Linux NAPI의 기본 경로는 이렇습니다. 디바이스가 먼저 하드웨어 인터럽트로 호스트에 알리고, 드라이버는 인터럽트 처리 안에서 NAPI를 스케줄링하며, 이후의 패킷 처리는 보통 softirq 컨텍스트에서 실행됩니다. 드라이버가 NAPI를 스케줄링한 뒤에는 보통 NAPI polling이 끝날 때까지 IRQ를 masked 상태로 유지하는데, 그 사이에 하드 인터럽트를 계속 받을 필요가 없기 때문입니다. 처리량이 너무 많거나 softirq가 지연되면 <code>ksoftirqd</code> 같은 커널 스레드가 이어서 처리하기도 합니다. 운영 환경에서 <code>ksoftirqd</code>나 <code>%si</code>가 장시간 높게 나오면 네트워크 패킷 처리, softirq 부하, 인터럽트 affinity를 떠올려야 합니다. 하드 인터럽트는 이후 작업을 예약하는 일만 맡고, 패킷을 배치로 처리할 때는 이미 softirq나 커널 스레드 컨텍스트로 넘어가 있습니다.</p>
+<h2 id="페이지-폴트의-정상-경로와-오류-경로">페이지 폴트의 정상 경로와 오류 경로</h2>
+<p>Page Fault라는 이름 때문에 프로그램이 이미 오류를 낸 것처럼 생각하기 쉽습니다. 실제로는 CPU가 주소 변환이나 권한 검사를 할 때 현재 페이지 테이블 항목만으로는 이번 접근을 완료할 수 없다는 뜻일 뿐입니다.</p>
+<p>흔한 경우는 몇 가지입니다.</p>
+<ol>
+<li>페이지에 아직 물리 메모리가 할당되지 않은 경우. 예를 들어 지연 할당된 힙 페이지에 처음 접근할 때입니다.</li>
+<li>페이지가 파일이나 Swap에 있어서 아직 메모리에 상주하지 않는 경우.</li>
+<li>COW 페이지에 쓰기가 일어난 경우. 페이지 테이블이 일시적으로 읽기 전용으로 표시되어 있어서 커널이 복사본을 만들어야 합니다.</li>
+<li>접근 권한이 맞지 않는 경우. 예를 들어 사용자 모드에서 커널 페이지에 접근하거나, 읽기 전용 페이지에 쓰거나, 실행 불가 페이지를 실행하는 경우입니다.</li>
+<li>주소가 애초에 프로세스의 유효한 가상 주소 영역에 속하지 않는 경우.</li>
+</ol>
+<p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/operating-system/page-fault-branching.webp" alt="Page Fault 처리 분기도"></p>
+<p>커널은 Page Fault를 처리할 때 먼저 주소가 프로세스의 유효한 VMA 안에 있는지 보고, 그다음 접근 유형과 권한이 맞는지 확인합니다.</p>
+<p>유효한 페이지 폴트는 복구할 수 있습니다. 커널이 물리 페이지를 할당하거나, 파일에서 페이지를 읽어 오거나, Swap에서 가져오거나, COW를 처리하고, 페이지 테이블을 갱신한 뒤 반환합니다. CPU는 예외를 일으킨 그 명령어를 다시 실행합니다. 이런 페이지 폴트는 minor fault일 수도 있고 major fault일 수도 있는데, 차이는 실제 I/O가 필요한지 여부입니다.</p>
+<p>주소가 어떤 유효한 VMA에도 속하지 않거나, 접근 방식이 페이지 수준 권한을 위반하면 커널은 보통 현재 스레드에 <code>SIGSEGV</code>를 전달합니다. <code>NULL</code> 근처 접근이나 읽기 전용 매핑에 대한 쓰기가 이런 경우입니다. 반면 C/C++의 범위 밖 접근이 반드시 Page Fault를 일으키는 것은 아닙니다. 대상 주소가 여전히 매핑되어 있고 권한이 허용하는 페이지 안에 있다면, 프로그램은 인접한 데이터를 망가뜨리기만 할 수 있습니다. 범위를 벗어난 주소가 매핑되지 않은 영역에 떨어지거나 페이지 권한을 위반할 때에야 하드웨어가 Page Fault로 문제를 커널에 넘깁니다.</p>
+<p>xv6의 COW fork와 lazy allocation은 이 점을 이해하는 데 아주 좋은 예입니다. 부모와 자식 프로세스는 먼저 읽기 전용 페이지를 공유하고, 쓰는 쪽이 페이지 폴트를 일으키면 커널이 페이지를 복사한 뒤 쓰기를 계속하게 합니다. 프로세스가 주소 공간을 확장할 때 커널은 먼저 범위만 기록해 두었다가 처음 접근할 때 물리 페이지를 할당할 수 있습니다. 두 시나리오 모두 Page Fault를 이용해 작업을 뒤로 미룹니다.</p>
+<p><code>userfaultfd(2)</code>는 고급 예시로 볼 수 있습니다. 사용자 모드가 어떤 메모리 구간을 등록하면 missing, minor, write-protect 같은 page fault가 fd의 이벤트로 바뀔 수 있습니다. fault를 일으킨 스레드는 먼저 블로킹되고, 다른 사용자 모드 스레드가 페이지를 채우거나, 계속 진행시키거나, 쓰기 보호를 해제한 뒤 그 스레드가 계속 실행되게 합니다. 이런 메커니즘은 가상 머신 마이그레이션, 지연 로딩, dirty page 추적에 자주 쓰이지만 일반적인 백엔드 비즈니스에서 직접 쓰는 경우는 드뭅니다.</p>
+<h2 id="시스템-콜의-비용">시스템 콜의 비용</h2>
+<p>시스템 콜은 일반 함수 호출보다 무겁습니다. 일반 함수 호출은 여전히 사용자 모드에서 ABI에 따라 인자를 전달하고, 필요한 현장을 저장하며, 점프와 반환을 완료합니다. 시스템 콜은 커널 모드로 전환해야 하고, 진입 코드가 현장을 저장하고 권한 검사를 수행하며, 페이지 테이블, 파일 객체, 디바이스 드라이버, 대기 큐에 접근할 수도 있습니다. 커널에서 사용자 모드로 돌아가기 전에도 커널은 대기 중인 시그널, 선점, 스케줄링 플래그 등의 상태를 검사할 수 있습니다.</p>
+<p>하지만 시스템 콜의 비용을 일률적으로 말할 수는 없습니다. <code>getpid()</code> 같은 호출은 주로 커널 진입과 퇴출에 비용이 들고, <code>read()</code>가 디스크 I/O를 만나면 주된 비용은 디바이스 대기와 데이터 복사에 있습니다. futex 기반으로 구현된 락은 경합이 없을 때 보통 사용자 모드의 원자 연산만 수행하고 <code>futex(2)</code>를 호출하지 않습니다. 경합이 발생해 스레드를 재우거나 깨워야 할 때에야 <code>futex(2)</code>를 통해 커널로 들어갑니다.</p>
+<p>엔지니어링에서는 시스템 콜 한 번을 줄이자고 정확성을 희생해서는 안 됩니다. 더 흔한 최적화는 배치 처리와 불필요한 대기 줄이기입니다. 버퍼링된 I/O, 한 번에 더 많은 데이터 읽기/쓰기, I/O 멀티플렉싱, <code>sendfile()</code>, <code>mmap()</code>, <code>io_uring</code>이 각각 다른 시나리오에서 모드 전환, 복사, 대기 비용을 줄여 줍니다.</p>
+<h2 id="면접-답변-핵심">면접 답변 핵심</h2>
+<p>&quot;인터럽트, 예외, 시스템 콜은 어떤 관계인가요?&quot;라는 질문에는 진입 원인에 따라 이렇게 답할 수 있습니다.</p>
+<blockquote>
+<p>CPU는 정상적으로는 명령어 흐름대로 실행됩니다. 외부 장치 이벤트, 현재 명령어의 오류, 사용자 프로그램이 직접 요청하는 커널 서비스는 모두 제어 흐름을 커널로 진입시킵니다. 하드웨어 인터럽트는 외부 장치에서 오며 비동기입니다. 동기 예외는 현재 명령어가 일으킵니다. 시스템 콜은 프로그램이 <code>syscall</code>, <code>ecall</code> 등의 명령어로 직접 일으키는 trap이며 역시 동기 이벤트입니다. 커널은 처리를 마친 뒤 원래 프로그램으로 돌아가 계속 실행하게 할 수도 있고, 다른 스레드를 스케줄링할 수도 있으며, 프로세스에 시그널을 전달할 수도 있습니다.</p>
+</blockquote>
+<p>&quot;시스템 콜 흐름&quot;에 대한 질문에는 <code>read()</code>를 붙잡고 답하면 됩니다.</p>
+<blockquote>
+<p>glibc 래퍼 함수가 시스템 콜 번호와 인자를 약속된 레지스터에 넣고 <code>syscall</code>을 실행합니다. CPU는 아키텍처 규약에 따라 먼저 커널 진입점으로 들어가고, Linux 진입 코드가 이후에 필요한 레지스터 상태를 저장한 뒤 시스템 콜 번호에 따라 해당 처리 함수로 분기해 인자와 권한을 검사하고 VFS, 네트워크, 메모리 관리 등의 로직을 실행합니다. 반환할 때 결과를 레지스터에 담아 돌려주며, 오류가 나면 보통 glibc가 이를 <code>-1</code>과 <code>errno</code>로 바꿉니다. 호출이 I/O를 기다려야 하면 스레드가 블로킹되고, 이후 디바이스 인터럽트가 그 스레드를 깨웁니다.</p>
+</blockquote>
+<p>&quot;페이지 폴트와 잘못된 접근의 차이&quot;에 대한 질문은 커널의 분기를 짚어 답합니다.</p>
+<blockquote>
+<p>Page Fault는 CPU가 이번 주소 변환이나 권한 검사를 통과시킬 수 없다고 판단했다는 뜻일 뿐입니다. 커널은 주소와 권한이 유효한지 판단합니다. 유효한 페이지 폴트는 익명 페이지 할당, 파일이나 Swap에서의 페이지 로드, COW 처리 등으로 복구한 뒤 예외를 일으킨 명령어를 다시 실행합니다. 잘못된 접근은 복구할 수 없으며, 보통 <code>SIGSEGV</code>를 전달하고 프로세스는 기본적으로 종료됩니다.</p>
+</blockquote>
+<p>사용자/커널 모드 전환과 스레드 컨텍스트 스위칭은 같은 것이 아닙니다. 실제 시스템 콜 한 번은 반드시 커널로 진입하지만, 스케줄러가 다른 실행 단위를 선택했을 때, 예를 들어 현재 스레드가 블로킹되거나, 스스로 CPU를 양보하거나, 선점당했을 때에만 CPU가 스레드를 전환합니다.</p>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/operating-system/interrupt-exception-syscall.md">cs-basics/operating-system/interrupt-exception-syscall.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

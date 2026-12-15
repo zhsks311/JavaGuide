@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TCP와 UDP는 같은 포트를 사용할 수 있을까? | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="TCP와 UDP가 같은 포트를 사용할 수 있는지, 그리고 포트 공간, 바인딩 규칙과 대표적인 예시를 명확하게 설명합니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="cs-basics--network--can-tcp-and-udp-use-the-same-port.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">TCP와 UDP는 같은 포트를 사용할 수 있을까?</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/can-tcp-and-udp-use-the-same-port.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/can-tcp-and-udp-use-the-same-port.md</a></p>
+</blockquote>
+<p>면접에서 이런 질문을 자주 만납니다. 한 머신에서 TCP가 이미 <code>8080</code>을 리슨하고 있을 때, UDP도 <code>8080</code>을 리슨할 수 있을까요?</p>
+<p>먼저 결론부터 말하면 <strong>가능합니다. TCP와 UDP의 포트 바인딩 네임스페이스는 전송 계층 프로토콜별로 구분되므로, 같은 숫자의 포트라도 프로토콜이 다르면 충돌하지 않습니다.</strong> 한 프로세스가 <code>TCP/8080</code>을 리슨하고 다른 프로세스가 <code>UDP/8080</code>을 리슨하면, 커널이 프로토콜 스택에 따라 각각 분배합니다.</p>
+<h2 id="포트-번호는-누가-관리하는가">포트 번호는 누가 관리하는가?</h2>
+<p>포트는 전송 계층에서 애플리케이션 프로세스를 구분하기 위해 쓰는 번호입니다. IP 주소는 호스트를 찾고, 포트 번호는 그 호스트의 구체적인 애플리케이션을 찾습니다.</p>
+<p>TCP와 UDP 헤더에는 모두 출발지 포트와 목적지 포트 필드가 있고, 필드 길이는 모두 16비트(16 bits)이므로 포트 번호 범위는 모두 <code>0~65535</code>입니다. 다만 포트 <code>0</code>은 실제 API에서 보통 특수한 의미(예: 시스템이 임시 포트를 자동 할당하게 함)가 있어, 일반 서비스 리슨 포트로 설명하기에는 적합하지 않습니다.</p>
+<p><strong>숫자 범위가 같다고 바인딩 대상이 같은 것은 아닙니다.</strong> 서비스 등록, 리슨, 패킷 캡처, 방화벽, 보안 그룹 규칙에서는 보통 전송 계층 프로토콜과 포트를 함께 봐야 합니다. 예를 들면 <code>TCP/53</code>, <code>UDP/53</code>, <code>TCP/443</code>, <code>UDP/443</code>입니다.</p>
+<p><code>TCP/443</code>과 <code>UDP/443</code>은 숫자만 같을 뿐 프로토콜 스택의 처리 경로가 다릅니다. IP 패킷을 받으면 커널은 먼저 IP 계층의 프로토콜 식별자를 봅니다. IPv4에서는 Protocol 필드이고, IPv6에서는 Next Header에 해당합니다. TCP의 프로토콜 번호는 <code>6</code>, UDP는 <code>17</code>입니다. 포트 분배에 들어가기 전에 커널은 이미 프로토콜 번호에 따라 패킷을 해당 TCP 또는 UDP 프로토콜 스택에 넘겨 둡니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/network/can-tcp-and-udp-use-the-same-port-kernel-protocol-dispatching-process.png" alt="커널 프로토콜 분배 흐름"></p>
+<p>TCP와 UDP는 둘 다 전송 계층에 있지만 차이가 매우 큽니다. 아래 표는 8가지 측면에서 비교해, 전체적인 그림을 잡도록 정리한 것입니다.</p>
+<table>
+<thead>
+<tr>
+<th>특성</th>
+<th>TCP</th>
+<th>UDP</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>연결성</strong></td>
+<td>연결 지향(3-way 핸드셰이크로 연결, 4-way 종료로 해제)</td>
+<td>비연결형, 바로 전송</td>
+</tr>
+<tr>
+<td><strong>신뢰성</strong></td>
+<td>신뢰성 있음(시퀀스 번호, ACK, 재전송, 흐름 제어, 혼잡 제어)</td>
+<td>신뢰성 없음, 최선형(Best-effort) 전달</td>
+</tr>
+<tr>
+<td><strong>상태 유지</strong></td>
+<td>상태 있음, 연결 정보를 유지</td>
+<td>무상태, 보내고 나면 신경 쓰지 않음</td>
+</tr>
+<tr>
+<td><strong>전송 효율</strong></td>
+<td>상대적으로 낮음(연결, 확인, 재전송 오버헤드가 큼)</td>
+<td>상대적으로 높음(구조가 단순하고 오버헤드가 작음)</td>
+</tr>
+<tr>
+<td><strong>전송 형태</strong></td>
+<td>바이트 스트림 지향, 메시지 경계를 보존하지 않음</td>
+<td>메시지(데이터그램) 지향, 메시지 경계가 자연스럽게 보존됨</td>
+</tr>
+<tr>
+<td><strong>헤더 오버헤드</strong></td>
+<td>20~60바이트</td>
+<td>고정 8바이트</td>
+</tr>
+<tr>
+<td><strong>통신 모드</strong></td>
+<td>1:1(유니캐스트)</td>
+<td>유니캐스트, 멀티캐스트, 브로드캐스트 모두 지원</td>
+</tr>
+<tr>
+<td><strong>대표 애플리케이션</strong></td>
+<td>HTTP/HTTPS, FTP, SMTP, SSH</td>
+<td>DNS, DHCP, SNMP, TFTP, VoIP, 비디오 스트림</td>
+</tr>
+</tbody></table>
+<p>TCP와 UDP가 완전히 독립된 두 전송 계층 프로토콜이기 때문에, 커널은 포트 분배보다 먼저 이들을 나누어 처리합니다.</p>
+<h2 id="socket을-바인딩할-때-왜-충돌하지-않을까">socket을 바인딩할 때 왜 충돌하지 않을까?</h2>
+<p>서버 프로그램은 보통 먼저 socket을 만든 다음 <code>bind()</code>로 로컬 IP와 포트를 바인딩합니다. TCP socket 하나가 <code>8080</code>을 바인딩하고 다른 UDP socket도 <code>8080</code>을 바인딩하면 보통 동시에 존재할 수 있습니다. 커널이 충돌을 판단할 때는 포트 숫자만 보는 것이 아니라 프로토콜, 로컬 주소 등의 정보도 봅니다.</p>
+<p>TCP의 경우 수립된 연결 하나는 보통 4-튜플로 식별할 수 있습니다. 출발지 IP, 출발지 포트, 목적지 IP, 목적지 포트입니다. 방화벽, NAT, 패킷 캡처, 트래픽 분석에서는 전송 계층 프로토콜도 함께 넣어 5-튜플이라고 부르기도 합니다.</p>
+<pre><code>프로토콜, 출발지 IP, 출발지 포트, 목적지 IP, 목적지 포트</code></pre>
+<p>두 통신의 목적지 포트가 모두 <code>8080</code>이어도 프로토콜이 다르면 커널은 이를 같은 통신으로 취급하지 않습니다. UDP에는 TCP 같은 연결 상태 머신이 없지만, 데이터를 주고받을 때 마찬가지로 출발지 IP, 출발지 포트, 목적지 IP, 목적지 포트를 담습니다.</p>
+<h2 id="간단히-검증해-보기">간단히 검증해 보기</h2>
+<p><code>nc</code>로 빠르게 시험해 볼 수 있습니다. 다만 시스템마다 <code>nc</code> 구현이 완전히 같지 않아 <code>-l</code>, <code>-u</code>와 포트 인자 표기가 다를 수 있습니다. 아래는 OpenBSD netcat에서 흔히 쓰는 표기이며, 명령이 오류를 내면 먼저 <code>nc -h</code>로 로컬 도움말을 확인하세요.</p>
+<p>먼저 TCP 리슨을 시작합니다.</p>
+<pre><code class="language-bash">nc -l 8000</code></pre>
+<p>그다음 UDP 리슨을 시작합니다.</p>
+<pre><code class="language-bash">nc -u -l 8000</code></pre>
+<p>두 명령은 동시에 존재할 수 있습니다. Linux에서는 다음 명령으로 확인할 수 있습니다.</p>
+<pre><code class="language-bash">ss -tulnp | grep 8000</code></pre>
+<p>보통 <code>tcp</code> 하나와 <code>udp</code> 하나의 리슨이 보이며, 포트 번호는 같지만 프로토콜은 다릅니다.</p>
+<p><code>nc</code> 인자 차이를 피하고 싶다면 코드로 검증할 수도 있습니다. Java에서는 <code>ServerSocket(8000)</code>과 <code>DatagramSocket(8000)</code>을 동시에 만들 수 있고, Go에서는 <code>net.Listen(&quot;tcp&quot;, &quot;:8000&quot;)</code>과 <code>net.ListenPacket(&quot;udp&quot;, &quot;:8000&quot;)</code>이 동시에 존재할 수 있습니다. 그다음 같은 프로토콜로 한 번 더 리슨해 보면 보통 주소가 이미 사용 중이라는 오류를 보게 됩니다.</p>
+<h2 id="언제-충돌하는가">언제 충돌하는가?</h2>
+<p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/network/when-does-tcp-conflict-occur.png" alt="포트는 어떤 경우에 충돌하는가"></p>
+<p>TCP와 UDP 사이에 충돌이 없다고 해서 포트를 마음대로 중복 바인딩할 수 있다는 뜻은 아닙니다.</p>
+<p>더 흔한 충돌은 <strong>같은 프로토콜</strong> 안에서 발생합니다. 예를 들어 한 프로세스가 이미 <code>0.0.0.0:8080</code>을 바인딩했다면 보통 로컬 머신의 모든 IPv4 주소의 <code>8080</code>을 덮습니다. 이때 다른 프로세스가 특정 IPv4 주소의 <code>TCP/8080</code>을 바인딩하려 하면 대개 충돌합니다. 다만 최종 동작은 바인딩 순서, <code>SO_REUSEADDR</code>, <code>SO_REUSEPORT</code>, 운영체제 구현에도 영향을 받습니다.</p>
+<p>두 프로세스가 서로 다른 로컬 IP를 바인딩한다면 같은 프로토콜, 같은 포트도 성립할 수 있습니다. 예를 들어 <code>192.168.1.10:8080</code>과 <code>192.168.1.11:8080</code>이 둘 다 TCP인 경우입니다.</p>
+<p>간과하기 쉬운 점이 하나 더 있습니다. IPv6 와일드카드 주소 <code>[::]:8080</code>은 일부 환경에서 IPv6와 IPv4-mapped 주소를 동시에 받을 수 있고, <code>IPV6_V6ONLY</code>가 IPv4 socket과 충돌하는지 여부에 영향을 줍니다. 원인을 조사할 때는 <code>ss -tulnp</code>로 <code>0.0.0.0:포트</code>와 <code>[::]:포트</code>를 함께 보면 좋습니다.</p>
+<p><code>SO_REUSEADDR</code>, <code>SO_REUSEPORT</code>도 바인딩 규칙을 바꾸며, 빠른 재시작, 멀티 프로세스 리슨, 부하 분산 등의 시나리오에 자주 쓰입니다. 여기서 샤오 G는 먼저 다음을 기억하길 권합니다.</p>
+<p><strong>TCP와 UDP가 같은 숫자 포트를 각각 리슨할 수 있는 것은 프로토콜이 다르기 때문이며, <code>SO_REUSEPORT</code>가 필요하지 않습니다. <code>SO_REUSEADDR</code> / <code>SO_REUSEPORT</code>는 주로 같은 프로토콜 안에서의 주소·포트 재사용, 빠른 재시작, 멀티 프로세스 리슨에 영향을 주지만, 허용 여부와 분배 방식은 운영체제와 구체적인 socket 유형에 달려 있습니다.</strong></p>
+<h2 id="실제-사례-두-가지">실제 사례 두 가지</h2>
+<h3 id="dns는-왜-tcpudp-53을-모두-사용할까">DNS는 왜 TCP/UDP 53을 모두 사용할까?</h3>
+<p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/network/can-tcp-and-udp-use-the-same-port-practical-application-example.png" alt="DNS와 HTTP/3가 TCP와 UDP 포트를 동시에 사용하는 실제 사례"></p>
+<p>DNS가 가장 고전적인 예입니다. IANA 레지스트리에서 <code>domain</code> 서비스는 <code>TCP/53</code>과 <code>UDP/53</code>을 모두 등록하고 있으며, 실제 DNS 서비스도 이 두 포트를 동시에 리슨하는 경우가 많습니다.</p>
+<p>일상적인 도메인 조회는 보통 UDP를 사용합니다. 쿼리와 응답이 작고, UDP는 연결 수립이 필요 없어 빠르기 때문입니다. 하지만 다음 몇 가지 경우에는 TCP로 전환합니다. UDP 응답이 잘렸을 때(DNS 메시지 헤더의 <code>TC</code> 플래그가 1로 설정되며, 응답이 UDP 길이 제한을 넘을 때 흔함), 존 전송(Zone Transfer, 데이터 무결성을 위해 신뢰성 있는 전송이 필요), 또는 DNSSEC 응답이 너무 큰 경우입니다. 이는 &quot;<code>UDP/53</code>이 점유되어 있어서 <code>TCP/53</code>을 쓸 수 없다&quot;는 것이 아니라, DNS가 원래 두 프로토콜의 <code>53</code>을 동시에 사용할 수 있다는 의미입니다.</p>
+<h3 id="https와-http3의-443도-같은-원리다">HTTPS와 HTTP/3의 443도 같은 원리다</h3>
+<p>전통적인 HTTPS는 보통 HTTP/1.1 또는 HTTP/2 over TLS over TCP이며 기본적으로 <code>TCP/443</code>을 사용합니다. HTTP/3는 QUIC 위에서 동작하고 QUIC은 UDP 기반입니다. 브라우저는 보통 <code>Alt-Svc</code>나 <code>HTTPS</code> DNS 레코드로 서버가 HTTP/3를 지원한다는 것을 알아낸 뒤 QUIC 연결 수립을 시도하며, 흔한 배포는 <code>TCP/443</code>과 <code>UDP/443</code>을 동시에 여는 것입니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/network/http-3-implementation.png" alt="HTTP/3 프로토콜 스택 구현"></p>
+<p>이는 기존 <code>TCP/443</code>과 충돌하지 않습니다. 서버 한 대가 다음을 동시에 제공해도 전혀 문제없습니다.</p>
+<pre><code>HTTPS (HTTP/1.1, HTTP/2) -&gt; TCP/443
+HTTP/3                   -&gt; UDP/443</code></pre>
+<p>밖에서 보면 모두 <code>443</code>이지만, 프로토콜 스택에서 보면 두 갈래 길입니다.</p>
+<p>프로덕션 환경에서도 주의해야 합니다. <code>TCP/443</code>만 허용하면 HTTP/1.1과 HTTP/2는 정상일 수 있지만 HTTP/3는 적용되지 않습니다. 클라우드 보안 그룹, 로드 밸런서, Nginx / 게이트웨이, 호스트 방화벽에서 <code>TCP/443</code>과 <code>UDP/443</code>을 각각 확인하고, <code>curl --http3</code>나 브라우저 개발자 도구로 프로토콜이 실제로 HTTP/3로 전환되었는지 확인해야 합니다.</p>
+<h2 id="면접에서는-어떻게-답할까">면접에서는 어떻게 답할까?</h2>
+<p>TCP와 UDP는 서로 다른 전송 계층 프로토콜이므로 같은 숫자 포트를 사용할 수 있습니다. 커널은 먼저 IP 프로토콜 번호에 따라 TCP 스택 또는 UDP 스택으로 분배하고, 그다음 각 프로토콜 스택 안에서 주소와 포트로 socket을 찾기 때문에 <code>TCP/8080</code>과 <code>UDP/8080</code>은 공존할 수 있습니다.</p>
+<p>실제로 충돌하기 쉬운 것은 같은 프로토콜 안에서의 바인딩입니다. 예를 들어 두 TCP 서비스는 보통 같은 로컬 IP와 포트를 동시에 리슨할 수 없으며, 이때 비로소 <code>SO_REUSEADDR</code>, <code>SO_REUSEPORT</code> 같은 socket 재사용 옵션이 관련됩니다. 예시는 두 가지만 기억하면 충분합니다. DNS는 <code>UDP/53</code>과 <code>TCP/53</code>을 동시에 사용하고, HTTP/3의 흔한 배포는 <code>UDP/443</code>이며 전통적인 HTTPS의 <code>TCP/443</code>과 동시에 존재할 수 있습니다.</p>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/can-tcp-and-udp-use-the-same-port.md">cs-basics/network/can-tcp-and-udp-use-the-same-port.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

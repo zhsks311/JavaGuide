@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LRU 캐시 면접 질문 정리: 해시 테이블, 이중 연결 리스트와 LinkedHashMap | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="LRU 캐시 면접 질문 정리로, LRU 교체(eviction) 정책, 해시 테이블과 이중 연결 리스트 구현, Java LinkedHashMap 작성법, 복잡도와 캐시 시나리오를 설명합니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="cs-basics--data-structure--lru-cache.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">LRU 캐시 면접 질문 정리: 해시 테이블, 이중 연결 리스트와 LinkedHashMap</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/data-structure/lru-cache.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/data-structure/lru-cache.md</a></p>
+</blockquote>
+<p>LRU는 Least Recently Used의 약자로, 가장 최근에 가장 적게 사용되었다는 뜻입니다. 캐시 용량이 가득 차면 가장 오래 접근되지 않은 데이터를 교체(evict)해야 합니다.</p>
+<p>면접에서 LRU를 직접 구현하는 문제는 매우 자주 나옵니다. 해시 테이블과 이중 연결 리스트를 결합한 구조이기 때문입니다. 해시 테이블은 <code>O(1)</code>로 노드를 찾고, 이중 연결 리스트는 <code>O(1)</code>로 노드를 이동하고 꼬리 노드를 삭제합니다.</p>
+<p>문서 내용 개요:</p>
+<ol>
+<li>LRU 캐시란 무엇인가?</li>
+<li>LRU는 왜 캐시 교체에 적합한가?</li>
+<li>왜 해시 테이블 + 이중 연결 리스트가 필요한가?</li>
+<li><code>get</code>과 <code>put</code>을 어떻게 직접 구현하는가?</li>
+<li>Java <code>LinkedHashMap</code>으로 LRU를 어떻게 구현하는가?</li>
+<li>실제 실무의 LRU에서는 무엇을 더 고려해야 하는가?</li>
+</ol>
+<p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/data-structure/lru-cache.png" alt="LRU 캐시가 해시 테이블과 이중 연결 리스트로 최근 접근 순서를 유지하는 구조"></p>
+<h2 id="lru-캐시란-무엇인가">LRU 캐시란 무엇인가?</h2>
+<p>캐시의 핵심 모순은 공간은 한정되어 있는데 &quot;앞으로도 접근될&quot; 데이터를 가능한 한 메모리에 남겨 두고 싶다는 것입니다.</p>
+<p>문제는 프로그램이 미래를 모른다는 점입니다. LRU는 &quot;최근에 접근한 적이 있다&quot;로 &quot;앞으로도 접근할 가능성이 있다&quot;를 근사하여 예측합니다. 어떤 데이터가 방금 접근되었다면 다시 접근될 가능성이 높고, 어떤 데이터가 오랫동안 접근되지 않았다면 캐시가 가득 찼을 때 우선적으로 교체합니다.</p>
+<p>예를 들어 용량이 2인 캐시에 다음 순서로 접근한다고 해 봅시다.</p>
+<pre><code>put(1, 1)
+put(2, 2)
+get(1)
+put(3, 3)</code></pre>
+<p><code>put(3, 3)</code> 이전에 캐시에는 <code>1</code>과 <code>2</code>가 있습니다. <code>1</code>이 더 먼저 삽입되었지만 방금 <code>get(1)</code>으로 접근되었으므로 가장 최근에 가장 적게 사용된 것은 <code>2</code>이고, 최종적으로 <code>2</code>를 교체해야 합니다.</p>
+<p>이 예는 한 가지를 보여 줍니다. LRU가 보는 것은 &quot;누가 가장 먼저 삽입되었는가&quot;가 아니라 &quot;누가 가장 오래 접근되지 않았는가&quot;입니다.</p>
+<h2 id="왜-캐시-교체-정책이-필요한가">왜 캐시 교체 정책이 필요한가?</h2>
+<p>캐시는 무한히 크지 않습니다. 로컬 메모리 캐시든 Redis든 데이터베이스 Buffer Pool이든 운영체제의 페이지 캐시든 용량 상한에 직면합니다.</p>
+<p>용량이 가득 찬 뒤에 교체 정책이 없다면 새 데이터를 거부하거나 무작위로 데이터를 삭제할 수밖에 없습니다. 무작위 삭제는 당연히 간단하지만, 마침 매우 뜨거운(hot) 데이터를 지워 버려 적중률이 떨어질 수 있습니다. LRU는 접근 시간 순서를 이용해 경험적 판단을 합니다. 오랫동안 건드리지 않은 데이터는 단기간에 다시 접근될 확률이 보통 더 낮다는 것입니다.</p>
+<p>흔한 교체 정책을 간단히 비교하면 다음과 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th>정책</th>
+<th>교체 기준</th>
+<th>특징</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FIFO</td>
+<td>캐시에 가장 먼저 들어온 데이터</td>
+<td>구현이 간단하지만 데이터가 이후에 자주 접근되는지는 신경 쓰지 않음</td>
+</tr>
+<tr>
+<td>LRU</td>
+<td>가장 오래 접근되지 않은 데이터</td>
+<td>시간 지역성이 있는 접근 패턴에 적합</td>
+</tr>
+<tr>
+<td>LFU</td>
+<td>접근 횟수가 가장 적은 데이터</td>
+<td>장기적인 핫스팟이 뚜렷한 시나리오에 적합하지만 빈도 정보를 관리해야 함</td>
+</tr>
+<tr>
+<td>TTL</td>
+<td>만료 시간</td>
+<td>데이터에 명확한 유효 기간이 있는 시나리오에 적합하며 용량 기준 교체와는 다름</td>
+</tr>
+</tbody></table>
+<p>LRU가 면접에 자주 나오는 이유는 실제 실무 배경이 있으면서 데이터 구조의 조합을 잘 평가할 수 있기 때문입니다.</p>
+<h2 id="면접-평가-핵심">면접 평가 핵심</h2>
+<ul>
+<li>해시 테이블만, 또는 연결 리스트만으로는 왜 부족한지 설명할 수 있어야 합니다.</li>
+<li><code>get</code>과 <code>put</code>을 작성할 수 있어야 합니다.</li>
+<li>이중 연결 리스트의 머리와 꼬리가 각각 무엇을 나타내는지 설명할 수 있어야 합니다.</li>
+<li>용량 초과, 기존 key 갱신, 꼬리 노드 삭제 등의 경계 조건을 처리할 수 있어야 합니다.</li>
+<li>Java <code>LinkedHashMap</code>으로 LRU를 구현할 수 있음을 알아야 합니다.</li>
+</ul>
+<h2 id="lru의-접근-순서는-어떻게-유지하는가">LRU의 접근 순서는 어떻게 유지하는가?</h2>
+<p>LRU 캐시에서는 접근할 때마다 데이터의 신선도가 바뀝니다.</p>
+<p>보통 다음과 같이 약속합니다.</p>
+<ul>
+<li>연결 리스트의 머리는 가장 최근에 사용한 데이터를 나타냅니다.</li>
+<li>연결 리스트의 꼬리는 가장 오래 사용하지 않은 데이터를 나타냅니다.</li>
+<li><code>get(key)</code>가 적중하면 해당 노드를 머리로 이동합니다.</li>
+<li><code>put(key, value)</code>가 새 key라면 새 노드를 머리에 삽입합니다.</li>
+<li><code>put(key, value)</code>가 기존 key라면 value를 갱신한 뒤 머리로 이동합니다.</li>
+<li>용량이 상한을 넘으면 꼬리 노드를 삭제합니다.</li>
+</ul>
+<p>여기서 가장 놓치기 쉬운 것이 <code>get()</code>입니다. 많은 분들이 <code>get()</code>은 데이터를 읽기만 하는 것이니 구조를 바꾸면 안 된다고 생각합니다. 하지만 LRU에게는 읽기도 하나의 접근이며, 캐시에 적중하기만 하면 그 key의 &quot;최근 사용 시각&quot;이 갱신됩니다.</p>
+<h2 id="데이터-구조-설계">데이터 구조 설계</h2>
+<table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>역할</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>HashMap&lt;Integer, Node&gt;</code></td>
+<td>key로 연결 리스트 노드를 빠르게 찾음</td>
+</tr>
+<tr>
+<td>이중 연결 리스트</td>
+<td>접근 시간 순으로 정렬하며, 머리가 가장 최근 사용, 꼬리가 가장 오래 사용하지 않은 것</td>
+</tr>
+<tr>
+<td>더미 머리/꼬리 노드</td>
+<td>삽입과 삭제의 경계 처리를 단순화</td>
+</tr>
+</tbody></table>
+<p>key에 접근한 뒤에는 이를 연결 리스트의 머리로 옮겨야 합니다. 새 key를 삽입할 때도 머리에 놓습니다. 용량이 초과되면 꼬리 바로 앞 노드를 삭제합니다.</p>
+<p>왜 두 구조가 함께 동작해야 할까요?</p>
+<p>해시 테이블만 쓰면 <code>O(1)</code>로 value를 찾을 수는 있지만 어떤 key가 가장 오래 사용되지 않았는지 알 수 없습니다. 접근 순서를 따로 관리해야 합니다.</p>
+<p>연결 리스트만 쓰면 접근 순서를 유지할 수 있고 꼬리가 바로 교체 대상 노드입니다. 하지만 key로 노드를 찾을 때마다 처음부터 끝까지 훑어야 해서 복잡도가 <code>O(n)</code>입니다.</p>
+<p>해시 테이블 + 이중 연결 리스트는 서로의 약점을 딱 보완합니다.</p>
+<ul>
+<li>해시 테이블 덕분에 key로 연결 리스트 노드를 바로 찾을 수 있습니다.</li>
+<li>이중 연결 리스트 덕분에 노드를 빠르게 이동하고 꼬리 노드를 삭제할 수 있습니다.</li>
+<li>노드에 key와 value를 함께 저장하는 것은, 꼬리 노드를 교체할 때 해시 테이블에서 해당 key를 삭제할 수 있게 하기 위해서입니다.</li>
+</ul>
+<h2 id="면접에서-직접-작성하는-순서">면접에서 직접 작성하는 순서</h2>
+<p>LRU는 코드 세부 사항이 많으므로 처음부터 완전한 클래스를 쓰려 하지 않는 편이 좋습니다. 면접에서는 먼저 연산을 쪼개 볼 수 있습니다.</p>
+<ol>
+<li>먼저 연결 리스트의 순서를 정의합니다. 머리는 가장 최근 사용, 꼬리는 가장 오래 사용하지 않은 것입니다.</li>
+<li>그다음 <code>get</code>을 정의합니다. 찾지 못하면 <code>-1</code>을 반환하고, 찾으면 머리로 이동합니다.</li>
+<li>그다음 <code>put</code>을 정의합니다. 기존 key는 값을 갱신하고 머리로 이동하며, 새 key는 머리에 삽입합니다.</li>
+<li>마지막으로 교체를 처리합니다. 용량을 넘으면 꼬리 바로 앞 노드를 삭제하고 해시 테이블에서도 삭제합니다.</li>
+<li>연결 리스트 연산을 <code>addToHead</code>, <code>remove</code>, <code>moveToHead</code>, <code>removeTail</code>로 캡슐화합니다.</li>
+</ol>
+<p>이렇게 쓰면 <code>get</code>과 <code>put</code>이 몇 개의 기본 연결 리스트 연산을 조합하기만 하므로, 주 흐름에서 포인터를 반복해서 고치지 않아 실수할 확률이 훨씬 낮아집니다.</p>
+<h2 id="왜-이중-연결-리스트를-쓰는가">왜 이중 연결 리스트를 쓰는가?</h2>
+<p>노드를 머리로 이동하려면 먼저 원래 위치에서 떼어 낸 다음 헤드 노드 뒤에 끼워 넣어야 합니다.</p>
+<p>단일 연결 리스트를 쓰면 현재 노드를 삭제할 때 그 선행 노드를 알아야 합니다. 해시 테이블에서 현재 노드를 바로 찾을 수 있어도 그 앞의 노드는 찾을 수 없어서 여전히 처음부터 순회해야 합니다.</p>
+<p>이중 연결 리스트의 노드는 <code>prev</code>와 <code>next</code>를 모두 가지므로, 임의의 노드를 삭제할 때 포인터 네 개만 고치면 됩니다.</p>
+<pre><code class="language-java">node.prev.next = node.next;
+node.next.prev = node.prev;</code></pre>
+<p>이것이 LRU에서 이중 연결 리스트를 써야 하는 핵심 이유입니다. 꼬리 노드를 삭제하는 것뿐 아니라 <code>get()</code>이 적중했을 때와 <code>put()</code>이 기존 key를 갱신할 때 임의의 노드를 머리로 이동해야 하기 때문입니다.</p>
+<p>더미 머리/꼬리 노드도 중요합니다. <code>head</code>와 <code>tail</code> 두 개의 센티널 노드가 있으면 머리 삽입, 꼬리 삭제, 빈 연결 리스트 처리가 모두 같은 코드로 가능해져 곳곳에 <code>null</code> 판단을 쓸 필요가 없습니다.</p>
+<h2 id="lru-직접-구현">LRU 직접 구현</h2>
+<pre><code class="language-java">class LRUCache {
+    private final int capacity;
+    private final Map&lt;Integer, Node&gt; map = new HashMap&lt;&gt;();
+    private final Node head = new Node(0, 0);
+    private final Node tail = new Node(0, 0);
+
+    LRUCache(int capacity) {
+        this.capacity = capacity;
+        head.next = tail;
+        tail.prev = head;
+    }
+
+    int get(int key) {
+        Node node = map.get(key);
+        if (node == null) {
+            return -1;
+        }
+        moveToHead(node);
+        return node.value;
+    }
+
+    void put(int key, int value) {
+        Node node = map.get(key);
+        if (node != null) {
+            node.value = value;
+            moveToHead(node);
+            return;
+        }
+        Node newNode = new Node(key, value);
+        map.put(key, newNode);
+        addToHead(newNode);
+        if (map.size() &gt; capacity) {
+            Node removed = removeTail();
+            map.remove(removed.key);
+        }
+    }
+
+    private void moveToHead(Node node) {
+        remove(node);
+        addToHead(node);
+    }
+
+    private void addToHead(Node node) {
+        node.prev = head;
+        node.next = head.next;
+        head.next.prev = node;
+        head.next = node;
+    }
+
+    private void remove(Node node) {
+        node.prev.next = node.next;
+        node.next.prev = node.prev;
+    }
+
+    private Node removeTail() {
+        Node node = tail.prev;
+        remove(node);
+        return node;
+    }
+
+    private static class Node {
+        int key;
+        int value;
+        Node prev;
+        Node next;
+
+        Node(int key, int value) {
+            this.key = key;
+            this.value = value;
+        }
+    }
+}</code></pre>
+<p><code>get</code>과 <code>put</code>의 시간 복잡도는 모두 <code>O(1)</code>이고 공간 복잡도는 <code>O(capacity)</code>입니다.</p>
+<h2 id="동작-과정-도식">동작 과정 도식</h2>
+<p>용량이 2라고 가정하고 다음 순서로 실행합니다.</p>
+<pre><code>put(1, 1)
+put(2, 2)
+get(1)
+put(3, 3)</code></pre>
+<p>연결 리스트 상태 변화는 다음과 같으며, 왼쪽이 가장 최근에 사용한 쪽입니다.</p>
+<table>
+<thead>
+<tr>
+<th>연산</th>
+<th>연결 리스트 상태</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>초기 상태</td>
+<td>비어 있음</td>
+<td>더미 머리와 꼬리가 연결되어 있고 캐시는 비어 있음</td>
+</tr>
+<tr>
+<td><code>put(1, 1)</code></td>
+<td><code>1</code></td>
+<td>새 노드를 머리에 삽입</td>
+</tr>
+<tr>
+<td><code>put(2, 2)</code></td>
+<td><code>2 -&gt; 1</code></td>
+<td><code>2</code>가 가장 최근 사용</td>
+</tr>
+<tr>
+<td><code>get(1)</code></td>
+<td><code>1 -&gt; 2</code></td>
+<td><code>1</code>에 접근한 뒤 머리로 이동</td>
+</tr>
+<tr>
+<td><code>put(3, 3)</code></td>
+<td><code>3 -&gt; 1</code></td>
+<td>용량 초과, 꼬리의 <code>2</code>를 교체</td>
+</tr>
+</tbody></table>
+<p>이 표로 두 가지를 점검할 수 있습니다. 기존 노드에 접근하면 사용 순서를 갱신해야 한다는 것, 그리고 노드를 교체할 때 삭제되는 것은 가장 오래 사용되지 않은 꼬리 노드이지 방금 삽입한 새 노드가 아니라는 것입니다.</p>
+<h2 id="linkedhashmap-구현">LinkedHashMap 구현</h2>
+<p>Java의 <code>LinkedHashMap</code>은 접근 순서로 요소를 유지하는 것을 지원합니다.</p>
+<pre><code class="language-java">class LRUCacheWithLinkedHashMap extends LinkedHashMap&lt;Integer, Integer&gt; {
+    private final int capacity;
+
+    LRUCacheWithLinkedHashMap(int capacity) {
+        super(capacity, 0.75f, true);
+        this.capacity = capacity;
+    }
+
+    @Override
+    protected boolean removeEldestEntry(Map.Entry&lt;Integer, Integer&gt; eldest) {
+        return size() &gt; capacity;
+    }
+}</code></pre>
+<p>생성자의 세 번째 매개변수 <code>accessOrder</code>를 <code>true</code>로 설정하면 삽입 순서가 아니라 접근 순서로 정렬한다는 뜻입니다.</p>
+<p><code>LinkedHashMap</code> 공식 문서에도 이 access-order 모드가 LRU 캐시를 만드는 데 적합하다고 따로 언급되어 있습니다. 여기서 기억할 점은 두 가지입니다.</p>
+<ol>
+<li><code>accessOrder = false</code>일 때 순회 순서는 삽입 순서이고, <code>accessOrder = true</code>일 때 순회 순서는 접근 순서입니다.</li>
+<li><code>removeEldestEntry()</code>는 새 매핑을 삽입한 뒤에 호출되며, <code>true</code>를 반환하면 가장 오래된 entry를 삭제합니다.</li>
+</ol>
+<p>다만 <code>LinkedHashMap</code>은 스레드 안전하지 않습니다. 멀티스레드 환경에서 이를 로컬 캐시로 직접 사용하려면 직접 락을 걸거나 검증된 캐시 라이브러리를 선택해야 합니다.</p>
+<h2 id="lru와-redis는-어떤-관계인가">LRU와 Redis는 어떤 관계인가?</h2>
+<p>Redis를 캐시로 사용할 때도 메모리가 <code>maxmemory</code> 상한에 도달하면 교체 정책을 실행해야 합니다. Redis는 <code>allkeys-lru</code>, <code>volatile-lru</code> 등의 정책을 지원합니다.</p>
+<ul>
+<li><code>allkeys-lru</code>: 모든 key 중에서 가장 최근에 가장 적게 사용한 key를 교체합니다.</li>
+<li><code>volatile-lru</code>: 만료 시간이 설정된 key 중에서만 가장 최근에 가장 적게 사용한 key를 교체합니다.</li>
+</ul>
+<p>다만 Redis의 LRU는 면접 직접 구현 문제에서 말하는 &quot;정확한 LRU&quot;가 아닙니다. 메모리와 CPU를 아끼기 위해 Redis는 근사 LRU를 사용합니다. 소량의 key를 무작위로 샘플링해 그중 가장 오래 접근되지 않은 key를 교체합니다. 샘플 수는 <code>maxmemory-samples</code>로 조정할 수 있습니다.</p>
+<p>이는 실제 실무와 면접 문제의 차이를 이해하는 데도 도움이 됩니다. 면접 문제는 보통 해시 테이블 + 이중 연결 리스트로 정확한 LRU를 구현하라고 요구하지만, 실무 시스템은 메모리, 처리량, 동시성, 적중률에 따라 절충합니다.</p>
+<h2 id="실무-시나리오">실무 시나리오</h2>
+<ul>
+<li>로컬 캐시 교체.</li>
+<li>운영체제 페이지 교체.</li>
+<li>핫 데이터 캐시.</li>
+<li>게이트웨이, 클라이언트 SDK, 미들웨어 안의 소용량 결과 캐시.</li>
+</ul>
+<p>실제 실무에서는 스레드 안전성, 만료 시간, 최대 메모리, 통계 지표, 교체 콜백도 고려해야 합니다. 면접의 LRU 직접 구현은 주로 데이터 구조의 조합을 평가하므로 이런 것들을 모두 코드에 넣을 필요는 없습니다.</p>
+<p>Java 프로젝트의 로컬 캐시라면 LRU를 직접 구현하지 않고 Caffeine 같은 캐시 라이브러리를 바로 쓰는 경우가 많습니다. 이유도 현실적입니다. 실무 캐시는 용량 기준 교체뿐 아니라 만료, 동시성, 로딩, 통계, 비동기 갱신, entry별 가중치 같은 문제도 처리해야 하기 때문입니다. Caffeine 공식 문서에서도 교체를 크기 기반, 시간 기반, 참조 기반 등 여러 종류로 나눕니다.</p>
+<h2 id="면접-꼬리-질문">면접 꼬리 질문</h2>
+<table>
+<thead>
+<tr>
+<th>꼬리 질문</th>
+<th>답변 핵심</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>왜 <code>HashMap</code> 단독으로는 안 되는가?</td>
+<td><code>HashMap</code>은 값을 찾을 수 있지만 누가 가장 오래 사용되지 않았는지는 모름</td>
+</tr>
+<tr>
+<td>왜 연결 리스트 단독으로는 안 되는가?</td>
+<td>연결 리스트는 순서를 유지할 수 있지만 key로 노드를 찾는 데 <code>O(n)</code>이 필요함</td>
+</tr>
+<tr>
+<td>왜 이중 연결 리스트를 써야 하는가?</td>
+<td>임의의 노드를 삭제할 때 선행 노드와 후속 노드를 함께 이어야 하는데, 단일 연결 리스트는 선행 노드를 <code>O(1)</code>로 찾을 수 없음</td>
+</tr>
+<tr>
+<td>왜 더미 머리/꼬리 노드를 쓰는가?</td>
+<td>빈 연결 리스트, 머리 노드, 꼬리 노드의 삽입/삭제 로직을 통일하고 분기 판단을 줄임</td>
+</tr>
+<tr>
+<td><code>LinkedHashMap</code>으로 LRU를 어떻게 구현하는가?</td>
+<td>생성 시 <code>accessOrder</code>를 켜고 <code>removeEldestEntry</code>를 오버라이드해 용량을 제어</td>
+</tr>
+<tr>
+<td>실제 캐시에서는 무엇을 더 고려해야 하는가?</td>
+<td>스레드 안전성, 만료 시간, 최대 메모리, 교체 콜백, 적중률 통계, 캐시 브레이크다운(Cache Breakdown) 등 실무 문제</td>
+</tr>
+</tbody></table>
+<h2 id="자주-하는-실수">자주 하는 실수</h2>
+<ul>
+<li>기존 key를 갱신할 때도 머리로 이동해야 합니다.</li>
+<li>꼬리 노드를 삭제한 뒤 해시 테이블에서 key를 삭제하는 것을 잊지 마세요.</li>
+<li>이중 연결 리스트에서 노드를 삭제할 때는 앞뒤 두 포인터를 모두 고쳐야 합니다.</li>
+<li>더미 머리/꼬리 노드는 빈 연결 리스트의 경계 판단을 줄여 줍니다.</li>
+<li><code>LinkedHashMap</code>의 <code>accessOrder</code>는 <code>true</code>로 설정해야 합니다.</li>
+</ul>
+<h2 id="자주-나오는-질문-셀프-테스트">자주 나오는 질문 셀프 테스트</h2>
+<ul>
+<li>LRU는 왜 해시 테이블과 이중 연결 리스트가 함께 필요한가?</li>
+<li><code>get</code> 연산에서도 왜 노드를 이동해야 하는가?</li>
+<li>기존 key를 갱신할 때 왜 value만 바꾸면 안 되는가?</li>
+<li>꼬리 노드를 교체한 뒤 왜 해시 테이블에서도 key를 삭제해야 하는가?</li>
+<li><code>LinkedHashMap</code>의 삽입 순서와 접근 순서는 어떻게 다른가?</li>
+</ul>
+<h2 id="추천-연습-문제">추천 연습 문제</h2>
+<ul>
+<li><a href="https://leetcode.cn/problems/lru-cache/">146. LRU 캐시</a></li>
+<li><a href="https://leetcode.cn/problems/lfu-cache/">460. LFU 캐시</a></li>
+</ul>
+<h2 id="참고-자료">참고 자료</h2>
+<ul>
+<li><a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/LinkedHashMap.html">Java SE 17 API: LinkedHashMap</a></li>
+<li><a href="https://redis.io/docs/latest/develop/reference/eviction/">Redis Docs: Key eviction</a></li>
+<li><a href="https://pages.cs.wisc.edu/~remzi/OSTEP/">Operating Systems: Three Easy Pieces</a></li>
+<li><a href="https://github.com/ben-manes/caffeine/wiki/Eviction">Caffeine Wiki: Eviction</a></li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/data-structure/lru-cache.md">cs-basics/data-structure/lru-cache.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

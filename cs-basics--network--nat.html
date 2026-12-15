@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NAT 프로토콜 상세 설명(네트워크 계층) | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="NAT의 주소 변환과 포트 매핑 메커니즘을 분석하고, LAN/WAN 통신과 변환 테이블을 통해 가정 및 기업 네트워크에서의 실제 동작 방식을 이해합니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="cs-basics--network--nat.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">NAT 프로토콜 상세 설명(네트워크 계층)</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/nat.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/nat.md</a></p>
+</blockquote>
+<p>많은 장비가 가정용 네트워크나 회사 내부망에서 <code>192.168.x.x</code>, <code>10.x.x.x</code> 같은 사설 IP 주소를 사용합니다. 이런 주소는 공용 인터넷에서 직접 라우팅될 수 없지만, 내부망 장비도 여전히 인터넷에 접속할 수 있습니다.</p>
+<p>이 뒤에는 보통 NAT가 동작하고 있습니다. NAT는 내부 주소와 공인 주소 사이를 변환해 주어, 여러 내부 장비가 하나 또는 소수의 공인 IP를 공유하며 외부와 통신할 수 있게 합니다.</p>
+<p>이 글은 주로 다음 질문들에 답합니다.</p>
+<ol>
+<li>NAT는 주로 어떤 문제를 해결합니까?</li>
+<li>NAT 변환 테이블은 내부/외부 주소와 포트 매핑을 어떻게 기록합니까?</li>
+<li>내부 호스트가 공용 인터넷에 접속할 때 출발지 IP와 포트에는 어떤 변화가 생깁니까?</li>
+<li>NAT는 어떤 제약을 가져옵니까? 예를 들어 외부에서 내부 호스트로 먼저 접속하기가 왜 더 번거롭습니까?</li>
+</ol>
+<h2 id="적용-시나리오">적용 시나리오</h2>
+<p><strong>NAT 프로토콜(Network Address Translation)</strong> 의 적용 시나리오는 이름 그대로 네트워크 주소 변환이며, 내부망에서 외부망으로 나갈 때의 주소 변환 과정에 사용됩니다. 구체적으로 말하면, 작은 서브넷(근거리 통신망, Local Area Network, LAN) 안에서는 각 호스트가 같은 LAN 아래의 IP 주소를 사용하지만, 그 LAN 바깥인 광역 통신망(Wide Area Network, WAN)에서는 해당 LAN이 Internet 전체에서 어디에 있는지를 나타낼 통일된 IP 주소가 필요합니다.</p>
+<p>이 시나리오는 어렵지 않게 이해할 수 있습니다. 소규모 사무실, 재택 사무실(Small Office, Home Office, SOHO)이 늘어나면서 이런 SOHO를 관리하기 위해 서브넷이 하나둘 설계되었고, 그 결과 Internet 전체의 호스트 수가 매우 방대해졌습니다. 모든 호스트가 &quot;절대적으로 유일한&quot; IP 주소를 가져야 한다면 IPv4 주소의 표현 능력($2^{32}$)은 금방 한계에 도달할 수 있습니다. 그래서 실제로 SOHO 서브넷 안의 IP 주소는 &quot;상대적&quot;이며, 이는 어느 정도 IPv4 주소 할당 부담도 덜어 줍니다.</p>
+<p>SOHO 서브넷의 &quot;대리인&quot;, 즉 외부와의 창구 역할은 보통 라우터가 맡습니다. 라우터의 LAN 쪽은 작은 서브넷을 관리하고, WAN 인터페이스는 실제로 Internet에 참여하는 인터페이스이므로 &quot;절대적으로 유일한 주소&quot;를 가집니다. NAT 프로토콜은 LAN 안의 호스트가 LAN 바깥과 통신할 때 주소 변환이라는 핵심 역할을 합니다.</p>
+<h2 id="상세-동작">상세 동작</h2>
+<p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/network/nat-demo.png" alt="NAT가 내부 사설 주소를 공인 주소로 변환하는 과정"></p>
+<p>현재 시나리오가 위 그림과 같다고 가정합니다. 가운데에 라우터가 있고, 그 오른쪽에는 네트워크 번호가 <code>10.0.0/24</code>인 LAN이 구성되어 있습니다. LAN 쪽 인터페이스의 IP 주소는 <code>10.0.0.4</code>이고, 이 서브넷 안에는 최소 세 대의 호스트 <code>10.0.0.1</code>, <code>10.0.0.2</code>, <code>10.0.0.3</code>이 있습니다. 라우터의 왼쪽은 WAN에 연결되어 있고, WAN 쪽 인터페이스의 IP 주소는 <code>138.76.29.7</code>입니다.</p>
+<p>먼저 위 정보를 바탕으로 설명해야 할 사실이 몇 가지 있습니다.</p>
+<ol>
+<li>라우터 오른쪽 서브넷의 네트워크 주소는 <code>10.0.0.0/24</code>(네트워크 프리픽스 24비트, 호스트 번호 8비트)이며, 세 호스트의 주소와 라우터의 LAN 쪽 인터페이스 주소는 모두 DHCP 프로토콜로 정해집니다. 그리고 이 DHCP는 라우터 내부에서 동작하며(라우터가 작은 DHCP 서버를 자체적으로 유지), 서브넷 안에 DHCP 서비스를 제공합니다.</li>
+<li>라우터의 WAN 쪽 인터페이스 주소도 DHCP 프로토콜로 정해지지만, 이 주소는 라우터가 ISP(인터넷 서비스 제공자)에서 받아 온 것입니다. 즉 이 DHCP는 보통 라우터가 속한 지역의 DHCP 서버에서 동작합니다.</li>
+</ol>
+<p>이제 라우터 내부에서는 NAT 프로토콜도 동작하며 LAN과 WAN 사이 통신에 주소 변환 서비스를 제공합니다. 이를 위한 매우 중요한 구조가 <strong>NAT 변환 테이블</strong>입니다. NAT의 동작 세부 사항을 설명하기 위해 다음과 같은 요청이 발생한다고 가정합니다.</p>
+<ol>
+<li>호스트 <code>10.0.0.1</code>이 IP 주소 <code>128.119.40.186</code>의 Web 서버(포트 80)로 HTTP 요청(예: 페이지 요청)을 보냅니다. 이때 호스트 <code>10.0.0.1</code>은 <code>3345</code> 같은 포트를 임의로 지정해 이번 요청의 출발지 포트 번호로 삼고, 이 요청을 라우터로 보냅니다(목적지 주소는 <code>128.119.40.186</code>이지만 먼저 <code>10.0.0.4</code>에 도달합니다).</li>
+<li><code>10.0.0.4</code>, 즉 라우터의 LAN 인터페이스가 <code>10.0.0.1</code>의 요청을 받습니다. 라우터는 이 요청에 <code>5001</code> 같은 새로운 출발지 포트 번호를 지정하고, 요청 메시지를 WAN 인터페이스 <code>138.76.29.7</code>로 보냅니다. 동시에 NAT 변환 테이블에 변환 기록 <strong>138.76.29.7:5001——10.0.0.1:3345</strong> 를 남깁니다.</li>
+<li>요청 메시지가 WAN 인터페이스에 도달하면 목적지 호스트 <code>128.119.40.186</code>을 향해 계속 전달됩니다.</li>
+</ol>
+<p>이어서 다음과 같은 응답이 발생합니다.</p>
+<ol>
+<li>호스트 <code>128.119.40.186</code>이 요청을 받고 응답 메시지를 만들어 목적지 <code>138.76.29.7:5001</code>로 보냅니다.</li>
+<li>응답 메시지가 라우터의 WAN 인터페이스에 도달합니다. 라우터는 NAT 변환 테이블을 조회해 <code>138.76.29.7:5001</code>에 대한 기록이 있음을 확인하고, 목적지 주소와 목적지 포트를 <code>10.0.0.1:3345</code>로 변환한 뒤 <code>10.0.0.4</code>로 보냅니다.</li>
+<li>변환된 응답 메시지가 라우터의 LAN 인터페이스에 도달하고, 이어서 목적지 <code>10.0.0.1</code>로 전달됩니다.</li>
+</ol>
+<p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/network/nat-demo2.png" alt="LAN-WAN 간 통신을 위한 주소 변환"></p>
+<p>🐛 수정(참고: <a href="https://github.com/Snailclimb/JavaGuide/issues/2009">issue#2009</a>): 위 그림 네 번째 단계의 Dest 값은 <del><code>138.76.29.7:5001</code></del> 이 아니라 <code>10.0.0.1:3345</code>여야 합니다. 여기서 오타가 있었습니다.</p>
+<h2 id="핵심-정리">핵심 정리</h2>
+<p>위 과정과 관련해 강조해야 할 핵심은 다음과 같습니다.</p>
+<ol>
+<li>포트 필드가 16비트라고 해서 하나의 NAT 뒤에 최대 약 65500대의 호스트만 둘 수 있다는 결론이 나오지는 않습니다. 포트 공간이 제한하는 것은 특정 외부 주소, 전송 프로토콜, 매핑 동작, 매핑 수명 조건에서 동시에 유지할 수 있는 변환 매핑의 수이지, 내부 호스트의 총수가 아닙니다. 한 호스트가 여러 매핑을 만들 수 있고, NAT도 여러 공인 주소를 사용할 수 있습니다.</li>
+<li>목적지 서버는 &quot;도대체 어느 호스트가 나에게 요청을 보냈는지&quot;를 전혀 알 수 없고, <code>138.76.29.7:5001</code>의 라우터가 전달한 요청이라는 것만 압니다. 따라서 <strong>라우터는 WAN과 LAN 사이에서 차폐 역할을 한다</strong> 고 할 수 있습니다. 내부 호스트가 외부로 보내는 모든 메시지는 같은 IP 주소(서로 다른 포트 번호)를 가지며, 외부에서 내부로 보내는 모든 메시지도 목적지가 하나뿐입니다(서로 다른 포트 번호). NAT 변환을 거쳐야 외부 메시지가 내부 호스트에 올바르게 전달됩니다.</li>
+<li>NAT가 기존 매핑을 재사용할지는 내부 IP만으로 판단할 수 없습니다. 매핑은 최소한 전송 프로토콜, 내부 IP, 내부 포트를 구분해야 하고, 원격 주소와 포트까지 관련되는지는 NAT의 구체적인 매핑 동작에 따라 달라집니다. 메시지가 기존 매핑과 일치할 때만 NAT는 해당 외부 주소와 포트를 재사용할 수 있습니다.</li>
+</ol>
+<p>NAT 프로토콜의 특징을 정리하면 다음과 같습니다.</p>
+<ol>
+<li>NAT 프로토콜은 WAN에 대해 LAN을 감춤으로써 IPv4 주소 할당 부담을 효과적으로 완화합니다.</li>
+<li>LAN 호스트의 IP 주소가 바뀌어도 WAN에 알릴 필요가 없습니다.</li>
+<li>WAN의 ISP가 인터페이스 주소를 바꿀 때 LAN 내부 호스트에 알릴 필요가 없습니다.</li>
+<li>NAT는 내부 주소와 토폴로지를 숨깁니다. 많은 NAT 장비의 필터링 동작은 기존 매핑이 없는 외부 트래픽이 내부 호스트에 직접 도달하기 어렵게 만들기도 합니다. 다만 어떤 인바운드 메시지를 통과시킬지 결정하는 것은 주소 변환 자체가 아니라 필터링 정책입니다. NAT는 상태 기반 방화벽, 접근 제어, 호스트 보안 조치를 대체할 수 없습니다.</li>
+</ol>
+<p>그러나 NAT 프로토콜은 그 독특한 성격 때문에 논란이 있습니다. 예를 들어 이미 눈치채셨겠지만, <strong>NAT 프로토콜은 LAN 바깥에서 내부 호스트를 식별할 때 포트 번호를 사용합니다. IP 주소가 모두 같기 때문입니다.</strong> 이렇게 포트 번호를 호스트 주소 지정에 쓰는 방식은 오해를 불러일으킬 수 있습니다. 또한 라우터는 네트워크 계층 장비인데도 전송 계층 패킷의 내용(출발지 IP 주소와 포트 번호)을 수정하므로, 이 역시 규범에 어긋나는 행위입니다. 그럼에도 NAT 프로토콜은 IPv4 시대의 산물로서 원래 까다로웠던 몇 가지 문제를 크게 해결해 주었고, 지금까지 계속 사용되고 있습니다.</p>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/nat.md">cs-basics/network/nat.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

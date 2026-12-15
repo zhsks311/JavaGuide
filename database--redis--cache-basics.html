@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>캐시 기초 면접 질문 정리 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="캐시의 핵심 아이디어, 로컬 캐시와 분산 캐시의 차이, 멀티 레벨 캐시 아키텍처 설계를 심층적으로 설명합니다. Caffeine, Redis 등 주요 캐시 방안과 캐시 일관성 해결책을 다루며, 캐시 아키텍처 설계를 공부하는 Java 개발자에게 적합합니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="database--redis--cache-basics.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">캐시 기초 면접 질문 정리</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/redis/cache-basics.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/redis/cache-basics.md</a></p>
+</blockquote>
+<blockquote>
+<p><strong>관련 면접 질문</strong>:</p>
+<ul>
+<li>왜 캐시를 사용해야 하나요?</li>
+<li>로컬 캐시는 어떻게 구현해야 하나요?</li>
+<li>왜 분산 캐시가 필요한가요? / 왜 로컬 캐시를 그냥 쓰지 않나요?</li>
+<li>왜 멀티 레벨 캐시를 사용하나요?</li>
+<li>멀티 레벨 캐시는 어떤 비즈니스 시나리오에 적합한가요?</li>
+</ul>
+</blockquote>
+<h2 id="캐시의-기본-아이디어">캐시의 기본 아이디어</h2>
+<p>많은 분이 캐시가 시스템 성능을 높이고 요청 <strong>응답 시간</strong>(Response Time)을 줄여 준다는 것만 알고, 캐시의 본질적인 아이디어가 무엇인지는 잘 모릅니다.</p>
+<p>캐시의 기본 아이디어는 사실 매우 단순합니다. 우리에게 매우 익숙한 <strong>공간을 시간과 맞바꾸는</strong> 고전적인 성능 최적화 전략을 적용한 것입니다. 공간을 시간과 맞바꾼다는 것은, 더 많은 저장 공간을 사용해 반복해서 쓰거나 계산될 가능성이 있는 데이터를 저장함으로써 데이터를 다시 가져오거나 계산하는 시간을 줄인다는 뜻입니다.</p>
+<p>공간을 시간과 맞바꾸는 예로 캐시 말고 또 떠오르는 것이 있나요? 흔한 예를 몇 가지 더 들어 보겠습니다.</p>
+<ul>
+<li><strong>인덱스</strong>: 인덱스는 데이터베이스 테이블의 일부 컬럼이나 필드를 일정한 정렬 규칙에 따라 별도의 데이터 구조로 구성한 것입니다. 추가 공간이 필요하지만 검색 효율을 크게 높이고 데이터 정렬 비용을 낮출 수 있습니다.</li>
+<li><strong>데이터베이스 테이블 필드 중복 저장</strong>: 자주 함께 조회되는 데이터를 같은 테이블에 중복해서 저장하여 여러 테이블을 조인하는 쿼리를 줄이고, 이를 통해 쿼리 성능을 높이고 데이터베이스 부담을 덜어 줍니다.</li>
+<li><strong>CDN(콘텐츠 전송 네트워크)</strong>: 정적 리소스를 여러 엣지 노드에 분산하여 가까운 곳에서 접근하게 함으로써 정적 리소스 접근 속도를 높이고 오리진 서버와 대역폭의 부담을 줄입니다.</li>
+</ul>
+<p>프로그래밍을 할 때는 배운 것을 종합하고 정리해 서로 연결하는 법을 익혀야 합니다! 면접에서 이런 내용까지 이야기할 수 있다면 면접관에게 분명 좋은 인상을 남길 수 있습니다.</p>
+<p>캐시를 너무 거창하게 생각하지 마세요. 시스템 성능 향상에 대한 가성비가 매우 높은 것은 사실이지만요. 캐시를 공부하고 적용하다 보면, 캐시의 아이디어가 사실 CPU, 운영체제, 그 밖의 여러 곳에서 폭넓게 쓰이고 있음을 알게 됩니다.</p>
+<p>예를 들어 <strong>CPU Cache</strong>는 메모리 데이터를 캐싱하여 <strong>CPU</strong>의 처리 속도와 메모리 접근 속도가 맞지 않는 문제를 해결하고, 메모리는 하드 디스크 데이터를 캐싱하여 하드 디스크 <strong>I/O</strong> 속도가 너무 느린 문제를 해결합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/java/concurrent/cpu-cache.png" alt="CPU 캐시 모델 도식"></p>
+<p>또 다른 예로, 가상 주소를 물리 주소로 변환하는 속도를 높이기 위해 운영체제는 페이지 테이블 방식 위에 <strong>변환 색인 버퍼</strong>(Translation Lookaside Buffer, <strong>TLB</strong>, 빠른 테이블이라고도 합니다)를 도입했습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/operating-system/physical-virtual-address-translation-mmu.png" alt="TLB를 추가한 후의 주소 변환"></p>
+<p>일상적으로 쓰는 브라우저도 방문한 이미지나 정적 파일을 캐싱(브라우저 캐시)하여, 다음에 같은 페이지에 접속할 때 로딩 속도가 눈에 띄게 빨라집니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/redis/chrome-clear-cache.png" alt=""></p>
+<p>일상 개발에서 사용하는 캐시의 데이터는 보통 <strong>RAM</strong>(메모리)에 저장되어 접근 속도가 매우 빠릅니다. 재시작이나 다운 후 메모리 데이터가 유실되는 것을 막기 위해, 많은 캐시 미들웨어(<strong>Redis</strong> 등)는 디스크 영속성 메커니즘을 제공합니다. 관계형 데이터베이스(<strong>MySQL</strong> 등)와 비교하면 캐시의 접근 속도와 동시 처리량은 몇 자릿수나 높습니다. 데이터베이스 위에 캐시 계층을 하나 더 두는 것은 하위 스토리지를 보호하고 시스템 처리량을 높이는 핵심 수단입니다.</p>
+<h2 id="캐시의-분류">캐시의 분류</h2>
+<p>이제 일상 개발에서 사용하는 캐시가 보통 어떤 종류로 나뉘는지 살펴보겠습니다.</p>
+<h3 id="로컬-캐시">로컬 캐시</h3>
+<h4 id="로컬-캐시란-무엇인가요">로컬 캐시란 무엇인가요?</h4>
+<p>이는 실제로 많은 프로젝트에서 꽤 많이 쓰이며, 특히 모놀리식 아키텍처에서 그렇습니다. 데이터 양이 많지 않고 분산 요구 사항이 없다면 로컬 캐시를 사용해도 괜찮습니다.</p>
+<p>로컬 캐시는 애플리케이션 내부에 위치하며, 가장 큰 장점은 애플리케이션과 같은 프로세스 안에 있어서 로컬 캐시에 요청하는 속도가 매우 빠르고 추가적인 네트워크 비용이 없다는 것입니다.</p>
+<p>일반적인 모놀리식 아키텍처 구성도는 아래와 같습니다. <strong>Nginx</strong>로 <strong>로드 밸런싱</strong>을 하고, 동일한 애플리케이션 두 개를 서버에 배포하며, 두 서비스는 같은 데이터베이스를 사용하고 로컬 캐시를 사용합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/redis/local-cache.png" alt="로컬 캐시 도식"></p>
+<p><strong>주의:</strong> 클러스터 모드에서 로컬 캐시를 사용하려면 <strong>로드 밸런싱 전략</strong>을 반드시 고려해야 합니다. Nginx가 기본 **라운드 로빈(Round-Robin)**을 사용하면 같은 사용자의 요청이 서로 다른 머신에 무작위로 도착하여 로컬 캐시 히트율이 매우 낮아집니다. 해결 방법은 다음과 같습니다.</p>
+<ol>
+<li><strong>게이트웨이 계층</strong>: 일관된 해싱(Consistent Hashing)이나 Sticky Session을 사용하여 같은 사용자의 요청이 항상 같은 머신으로 가도록 보장합니다.</li>
+<li><strong>애플리케이션 계층</strong>: 로컬 캐시는 <strong>&quot;전역적으로 거의 변하지 않는&quot;</strong> 데이터(설정 사전 등)에만 사용하고, 사용자 단위 데이터에는 쓰지 않습니다.</li>
+</ol>
+<h4 id="로컬-캐시-방안에는-어떤-것이-있나요">로컬 캐시 방안에는 어떤 것이 있나요?</h4>
+<p><strong>1、JDK 자체의 <code>HashMap</code>과 <code>ConcurrentHashMap</code>.</strong></p>
+<p><code>ConcurrentHashMap</code>은 스레드 안전 버전의 <code>HashMap</code>이라고 볼 수 있으며, 둘 다 key/value 형태의 키-값 쌍을 저장합니다. 하지만 대부분의 경우 이 둘을 캐시로 쓰지는 않습니다. 캐시 기능만 제공할 뿐 만료 시간 같은 다른 기능은 제공하지 않기 때문입니다. 조금이라도 완성도 있는 캐시 프레임워크라면 최소한 <strong>만료 시간</strong>, <strong>제거 메커니즘</strong>, <strong>히트율 통계</strong>의 세 가지는 제공해야 합니다.</p>
+<p><strong>2、<code>Ehcache</code>, <code>Guava Cache</code>, <code>Spring Cache</code> 세 가지가 많이 쓰이는 로컬 캐시 프레임워크입니다.</strong></p>
+<ul>
+<li><code>Ehcache</code>는 다른 둘에 비해 더 무겁습니다. 하지만 <code>Guava Cache</code>, <code>Spring Cache</code>와 비교하면 <code>Ehcache</code>는 hibernate와 mybatis에 멀티 레벨 캐시로 내장할 수 있고, 캐시 데이터를 로컬 디스크에 영속화할 수 있으며, 클러스터 방안도 제공합니다(별로 쓸모가 없어서 무시해도 됩니다).</li>
+<li><code>Guava Cache</code>와 <code>Spring Cache</code>는 서로 비슷합니다. <code>Guava</code>가 <code>Spring Cache</code>보다 조금 더 많이 쓰이며, 사용하기 매우 편리한 API를 제공하고 캐시 유효 시간 설정 같은 기능도 제공합니다. 내부 구현도 꽤 깔끔하고, 여러 부분이 <code>ConcurrentHashMap</code>의 사상과 일맥상통합니다.</li>
+<li><code>Spring Cache</code>의 애노테이션으로 캐시를 구현하면 코드가 매우 깔끔하고 우아해 보이지만, 캐시 관통이나 메모리 오버플로 같은 문제가 생기기 쉽습니다.</li>
+</ul>
+<p><strong>3、후발 주자 Caffeine.</strong></p>
+<p><code>Guava</code>와 비교하면 <code>Caffeine</code>은 성능을 비롯한 여러 면에서 더 뛰어나므로, 보통 <code>Guava</code>를 대체하여 사용할 것을 권장합니다. 게다가 <code>Guava</code>와 <code>Caffeine</code>은 사용 방식이 매우 비슷합니다!</p>
+<p><code>Caffeine</code>으로 로컬 캐시를 만드는 코드 예시이며, 빌더 패턴이 사용되었습니다.</p>
+<pre><code class="language-java">// Caffeine을 사용해 로컬 캐시를 생성하는 예시
+Cache&lt;String, String&gt; cache = Caffeine.newBuilder()
+        // 쓰기 후 60일 뒤 만료되도록 설정
+        .expireAfterWrite(60, TimeUnit.DAYS)
+        // 초기 용량
+        .initialCapacity(100)
+        // 최대 항목 수 제한
+        .maximumSize(500)
+        // 통계 기능 활성화
+        .recordStats()
+        .build();</code></pre>
+<h4 id="로컬-캐시의-단점은-무엇인가요">로컬 캐시의 단점은 무엇인가요?</h4>
+<p>로컬 캐시의 장점은 매우 분명합니다. <strong>낮은 의존성</strong>, <strong>경량</strong>, <strong>단순함</strong>, <strong>낮은 비용</strong>입니다.</p>
+<p>하지만 로컬 캐시에는 다음과 같은 결점이 있습니다.</p>
+<ul>
+<li><strong>로컬 캐시는 애플리케이션과 결합되어 있어 분산 아키텍처에 친화적이지 않습니다.</strong> 예를 들어 같은 서비스가 여러 머신에 배포되면 서비스 간에 캐시를 공유할 수 없습니다. 로컬 캐시는 해당 머신에만 존재하기 때문입니다.</li>
+<li><strong>로컬 캐시 용량은 서비스가 배포된 머신의 제약을 분명하게 받습니다.</strong> 현재 시스템 서비스가 소비하는 메모리가 많으면 로컬 캐시에 쓸 수 있는 용량이 적어집니다.</li>
+</ul>
+<h3 id="분산-캐시">분산 캐시</h3>
+<h4 id="분산-캐시란-무엇인가요">분산 캐시란 무엇인가요?</h4>
+<p>분산 캐시(Distributed Cache)는 일종의 인메모리 데이터베이스 서비스로 볼 수 있으며, 궁극적인 역할은 캐시 데이터를 제공하는 서비스입니다.</p>
+<p>분산 캐시는 애플리케이션과 분리되어 독립적으로 존재하며, 여러 애플리케이션이 같은 분산 캐시 서비스를 직접 함께 사용할 수 있습니다.</p>
+<p>아래 그림은 분산 캐시를 사용하는 간단한 아키텍처 구성도입니다. Nginx로 로드 밸런싱을 하고, 동일한 애플리케이션 두 개를 서버에 배포하며, 두 서비스는 같은 데이터베이스와 캐시를 사용합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/redis/distributed-cache.png" alt="분산 캐시"></p>
+<p>분산 캐시를 사용하면 캐시 서비스를 별도의 서버에 배포할 수 있고, 같은 서비스가 여러 머신에 배포되어도 동일한 캐시를 사용하게 됩니다. 또한 독립된 분산 캐시 서비스는 성능, 용량, 제공하는 기능이 모두 훨씬 강력합니다.</p>
+<p><strong>소프트웨어 시스템 설계에는 만능 해결책이 없으며, 어떤 기술을 도입하든 양날의 검인 경우가 많습니다.</strong> 적절하게 사용하면 시스템에 큰 이익을 가져다주지만, 그렇지 않으면 노력만 들이고 보람이 없습니다.</p>
+<p>간단히 말해, 시스템에 분산 캐시를 도입하면 보통 다음과 같은 문제가 따라옵니다.</p>
+<ul>
+<li><strong>시스템 복잡성 증가</strong>: 캐시를 도입하면 캐시와 데이터베이스의 데이터 일관성을 유지하고, 핫 캐시를 관리하고, 캐시 서비스의 고가용성을 보장하는 등의 일을 해야 합니다.</li>
+<li><strong>시스템 개발 비용 증가</strong>: 캐시를 도입한다는 것은 시스템에 별도의 캐시 서비스가 필요하다는 뜻이며, 그에 상응하는 비용이 듭니다. 게다가 소중한 메모리를 소모하므로 이 비용은 꽤 비쌉니다.</li>
+</ul>
+<h4 id="분산-캐시-방안에는-어떤-것이-있나요">분산 캐시 방안에는 어떤 것이 있나요?</h4>
+<p>분산 캐시로는 오래되고 많이 쓰이는 것이 <strong>Memcached</strong>와 <strong>Redis</strong>입니다. 하지만 요즘은 <strong>Memcached</strong>로 캐시를 구현하는 프로젝트를 거의 본 적이 없고, 모두 <strong>Redis</strong>를 바로 사용합니다.</p>
+<p>Memcached는 분산 캐시가 막 부상하던 시기에 비교적 많이 쓰였습니다. 이후 Redis가 발전하면서 사람들은 점차 더 강력한 Redis로 옮겨 갔습니다.</p>
+<p>일부 대기업은 Redis와 비슷한 분산 고성능 KV 스토리지 데이터베이스를 오픈소스로 공개하기도 했는데, 예를 들어 텐센트가 오픈소스로 공개한 <a href="https://github.com/Tencent/Tendis">Tendis</a>가 있습니다. Tendis는 유명 오픈소스 프로젝트인 <a href="https://github.com/facebook/rocksdb">RocksDB</a>를 스토리지 엔진으로 삼고, Redis 프로토콜과 Redis 4.0의 모든 데이터 모델과 100% 호환됩니다. Redis와 Tendis의 비교에 관해서는 텐센트 공식이 올린 글 <a href="https://mp.weixin.qq.com/s/MeYkfOIdnU6LYlsGb24KjQ">Redis vs Tendis: 냉·온 혼합 스토리지 버전 아키텍처 해부</a>(중국어 글)가 있으니 간단히 참고할 수 있습니다.</p>
+<p>하지만 Tendis 프로젝트의 GitHub 커밋 기록을 보면 Tendis 오픈소스 버전은 거의 유지보수·업데이트되지 않고 있고, 관심도도 높지 않으며 사용하는 회사도 적습니다. 따라서 Tendis로 분산 캐시를 구현하는 것은 권장하지 않습니다.</p>
+<p>현재 업계에서 비교적 인정받는 Redis 대체품은 다음 두 가지 오픈소스 분산 캐시입니다(둘 다 Redis의 인기에 편승해 알려졌습니다).</p>
+<ul>
+<li><a href="https://github.com/dragonflydb/dragonfly">Dragonfly</a>: 현대 애플리케이션의 부하 요구에 맞춰 만들어진 인메모리 데이터베이스로, Redis 및 Memcached의 API와 완전히 호환되어 마이그레이션 시 코드를 전혀 수정할 필요가 없으며, 전 세계에서 가장 빠른 인메모리 데이터베이스를 표방합니다.</li>
+<li><a href="https://github.com/Snapchat/KeyDB">KeyDB</a>: 멀티 스레딩, 메모리 효율, 높은 처리량에 초점을 맞춘 Redis의 고성능 포크입니다.</li>
+</ul>
+<p>다만 개인적으로는 분산 캐시로 Redis를 가장 먼저 선택할 것을 권장합니다. 오랜 세월 프로덕션에서 검증되었고, 생태계도 훌륭하며, 자료도 풍부하기 때문입니다.</p>
+<h3 id="멀티-레벨-캐시">멀티 레벨 캐시</h3>
+<h4 id="멀티-레벨-캐시란-무엇이며-왜-사용하나요">멀티 레벨 캐시란 무엇이며 왜 사용하나요?</h4>
+<p>여기서는 <strong>로컬 캐시 + 분산 캐시</strong>의 멀티 레벨 캐시 방안만 간단히 이야기하겠습니다. 이것이 가장 흔히 쓰이는 멀티 레벨 캐시 구현 방식이기도 합니다.</p>
+<p>이쯤에서 많은 분이 이렇게 물을 것입니다. <strong>분산 캐시를 쓰는데 왜 굳이 로컬 캐시도 써야 하나요?</strong></p>
+<p>로컬 캐시와 분산 캐시는 둘 다 캐시이지만, 로컬 캐시의 접근 속도가 분산 캐시보다 훨씬 빠릅니다. 앞서 언급했듯이 로컬 캐시에 접근할 때는 추가적인 네트워크 비용이 없기 때문입니다.</p>
+<p>다만 일반적으로는 멀티 레벨 캐시 사용을 권장하지 않습니다. 유지보수 부담이 늘어나기 때문입니다(예를 들어 1차 캐시와 2차 캐시의 데이터 일관성을 보장해야 합니다). 게다가 실제 성능 향상 효과도 대부분의 비즈니스 시나리오에서는 그다지 크지 않습니다.</p>
+<p>멀티 레벨 캐시에 적합한 두 가지 비즈니스 시나리오를 간단히 정리하면 다음과 같습니다.</p>
+<ul>
+<li>캐시 데이터가 자주 수정되지 않고 비교적 안정적인 경우</li>
+<li>데이터 접근량이 특히 많은 경우(예: 선착순 할인 이벤트 시나리오)</li>
+</ul>
+<p>멀티 레벨 캐시 방안에서 1차 캐시(L1)는 로컬 메모리(예: Caffeine)를, 2차 캐시(L2)는 분산 캐시(예: Redis)를 사용합니다.</p>
+<p><img src="https://oss.javaguide.cn/javaguide/database/redis/multilevel-cache.png" alt="멀티 레벨 캐시"></p>
+<p>캐시 데이터를 읽을 때는 먼저 L1에서 읽고, 히트하면 바로 반환합니다. L1에서 미스가 나면 L2에서 읽습니다. L2에서 히트하면 먼저 데이터를 현재 인스턴스의 L1에 채워 넣은 뒤 결과를 반환하여, 이후 L1 미스가 날 때마다 L2에 반복해서 접근하는 일을 피합니다. L2에도 데이터가 없으면 데이터베이스를 조회하고, 조회에 성공하면 데이터를 L1과 L2에 모두 씁니다. 이렇게 하면 L2의 읽기 횟수를 줄이고 L2의 부담을 낮출 수 있습니다.</p>
+<p>멀티 레벨 캐시 오픈소스 구현 추천:</p>
+<ul>
+<li><a href="https://gitee.com/ld/J2Cache">J2Cache</a>: 로컬 메모리와 Redis 기반의 2단계 Java 캐시 프레임워크입니다.</li>
+<li><a href="https://github.com/alibaba/jetcache">JetCache</a>: 알리바바가 오픈소스로 공개한 캐시 프레임워크로, 멀티 레벨 캐시, 분산 캐시 자동 갱신, TTL 등의 기능을 지원합니다.</li>
+</ul>
+<h4 id="멀티-레벨-캐시의-일관성은-어떻게-보장하나요">멀티 레벨 캐시의 일관성은 어떻게 보장하나요?</h4>
+<p>멀티 레벨 캐시는 보통 최종적 일관성(Eventual Consistency)을 기준으로 설계하며, <strong>DB → Redis</strong>와 <strong>Redis → 각 인스턴스의 L1</strong> 변화를 각각 처리해야 합니다. Redis의 key만 삭제하면 다른 JVM에 있는 로컬 복사본은 여전히 읽힐 수 있습니다. L1에 짧은 TTL을 설정하면 오래된 데이터를 읽는 시간을 줄일 수 있지만, 무효화 통지를 대체할 수는 없습니다.</p>
+<p>통지 메커니즘은 전달 범위와 실패 복구를 함께 고려해야 합니다.</p>
+<ul>
+<li><strong>Redis Pub/Sub</strong>은 무효화 통지를 브로드캐스트할 수 있지만, 최대 한 번(at-most-once) 전달 시맨틱이라서 구독이 끊어진 동안의 메시지는 재연결 후에도 다시 전달되지 않습니다. L1 TTL을 함께 사용하고, 통지 연결이 끊어졌거나 상태를 신뢰할 수 없을 때는 관련 로컬 캐시를 비워야 합니다. 자세한 내용은 <a href="https://redis.io/docs/latest/develop/pubsub/#delivery-semantics">Redis Pub/Sub 전달 시맨틱</a>을 참고하세요.</li>
+<li><strong>Redis Stream이나 메시지 큐</strong>는 메시지를 보관하고 재시도를 지원할 수 있지만, 브로드캐스트 범위를 올바르게 설정해야 합니다. 예를 들어 같은 Stream 컨슈머 그룹 안의 여러 컨슈머는 메시지를 나눠 처리하므로, 모든 JVM을 같은 그룹에 넣어서 모든 L1에 통지할 수는 없습니다. 각 인스턴스가 독립적인 소비 진행 상태를 유지하게 하거나 독립적인 컨슈머 그룹을 사용할 수 있으며, 재시작, 적체, 메시지 보존 기간도 함께 처리해야 합니다. 자세한 내용은 <a href="https://redis.io/docs/latest/commands/xreadgroup/">XREADGROUP의 컨슈머 그룹 시맨틱</a>을 참고하세요.</li>
+<li>**Redis 클라이언트 캐시 추적(Client Tracking)**은 추적 대상인 Redis key가 바뀔 때 클라이언트에 무효화를 통지할 수 있지만, 아직 Redis에 동기화되지 않은 데이터베이스 업데이트는 감지할 수 없습니다. 클라이언트는 무효화 통지와 읽기 응답의 선후 관계도 올바르게 처리하여, &quot;무효화 통지를 먼저 받고 나서 늦게 도착한 이전 응답을 L1에 넣는&quot; 일을 피해야 합니다. 자세한 내용은 <a href="https://redis.io/docs/latest/develop/reference/client-side-caching/">Redis 클라이언트 측 캐싱 레퍼런스</a>를 참고하세요.</li>
+</ul>
+<p>정차이윈 기술팀의 방안은 Canal + 브로드캐스트 메시지입니다. 간단히 소개하면 다음과 같습니다.</p>
+<ol>
+<li>DB 데이터 수정: 먼저 데이터베이스에서 데이터를 수정합니다.</li>
+<li>Canal 메시지를 구독하여 캐시 업데이트를 트리거: Canal로 데이터베이스의 변경 작업을 감지하고, 데이터 변화가 감지되면 캐시 업데이트를 트리거합니다.</li>
+<li>Redis 캐시 동기화: Redis 캐시는 클러스터에서 데이터를 한 벌만 공유하므로 캐시를 바로 동기화하면 됩니다.</li>
+<li>로컬 캐시 동기화: 로컬 캐시는 서로 다른 JVM 인스턴스에 분산되어 있으므로 브로드캐스트 메시지 큐(MQ) 메커니즘을 이용해 업데이트 통지를 각 비즈니스 인스턴스에 브로드캐스트하여 로컬 캐시를 동기화합니다.</li>
+</ol>
+<p>자세한 소개: <a href="https://juejin.cn/post/7225634879152570405">분산 멀티 레벨 캐시 시스템 설계와 실전</a>(중국어 글)</p>
+<p>이런 흐름에서도 메시지 순서와 채우기 동작에 대한 약속이 필요합니다. L1이 먼저 무효화되었는데 Redis에는 여전히 이전 값이 있다면, 읽기 요청이 다시 이전 값을 L1에 로드할 수 있습니다. 메시지가 전체 데이터를 담아 업데이트하는 경우에는 늦게 도착한 이전 버전이 새 버전을 덮어쓰지 않도록 막아야 합니다. 비즈니스 버전 번호 검증, 무효화 재시도, TTL을 중심으로 보상 방안을 설계할 수 있으며, &quot;통지를 받았다&quot;는 사실을 모든 계층의 동기화가 끝났다는 의미로 취급해서는 안 됩니다.</p>
+<h4 id="쓰기-측에서-캐시를-삭제하고-읽기-측은-주기적-갱신만-기다리면-어떤-문제가-생기나요">쓰기 측에서 캐시를 삭제하고 읽기 측은 주기적 갱신만 기다리면 어떤 문제가 생기나요?</h4>
+<p>Cache Aside를 사용할 때 <strong>캐시 삭제와 미스 후 원본 조회는 짝을 이루는 읽기/쓰기 약속</strong>입니다. 읽기 측이 캐시만 읽는다면 삭제가 곧바로 비즈니스 데이터를 일시적으로 사용할 수 없게 만들 수 있습니다.</p>
+<p>예를 들어 이벤트 노출 서비스가 L1과 Redis에 이벤트 설정을 저장하고, 백그라운드 작업이 주기적으로 Redis를 갱신한다고 합시다. 관리자 측에서 설정을 수정한 뒤 Redis의 이전 값을 삭제했는데, 노출 서비스는 두 계층 캐시에서 모두 미스가 나면 바로 빈 결과를 반환합니다. 그러면 데이터베이스에 이 설정이 계속 존재하더라도, L1이 만료된 시점부터 다음 갱신이 끝날 때까지 페이지에 &quot;이벤트가 존재하지 않습니다&quot;라고 표시될 수 있습니다.</p>
+<p>이런 경우에는 먼저 캐시가 비어 있을 때의 처리 방식을 보완해야 합니다.</p>
+<ul>
+<li><strong>필요 시 원본 조회 허용</strong>: L1과 Redis에서 모두 미스가 나면 노출 서비스나 통합 데이터 서비스가 DB를 조회해 캐시를 재구성합니다. 같은 핫 key에 대한 동시 로드 요청은 하나로 합쳐서, 대량의 요청이 동시에 원본을 조회하는 것을 막습니다.</li>
+<li><strong>요청의 원본 조회를 명시적으로 금지</strong>: 그렇다면 신뢰할 수 있는 능동 갱신, 갱신 실패 재시도, 데이터가 없을 때의 서비스 저하(Fallback) 동작을 설계해야 합니다. 비즈니스에서 잠시 이전 설정을 사용해도 된다면 최대 허용 노후 기간이 있는 이전 복사본을 남겨 둘 수 있습니다. &quot;삭제한 뒤 다음 작업 주기를 기다린다&quot;를 완전한 방안으로 취급해서는 안 됩니다.</li>
+</ul>
+<p>또한 <strong>캐시 미스, 데이터베이스에서 존재하지 않음이 확인된 경우, 캐시 접근 예외</strong>를 구분해야 합니다. 데이터베이스 조회로 존재하지 않음이 확인되었을 때만 짧은 TTL의 빈 값 마커를 쓰는 것이 적절합니다. Redis 타임아웃이나 캐시 누락을 곧바로 &quot;비즈니스 데이터가 존재하지 않음&quot;으로 취급하면 일시적인 장애를 계속 캐싱하게 될 수 있습니다.</p>
+<p>여러 애플리케이션이 캐시를 공유할 때는 인스턴스, 논리 DB, key 접두사, 직렬화 형식, 업데이트 책임을 통일해야 합니다. 주기적으로 발생하는 장애를 조사할 때는 오류 발생 시각을 스케줄 작업, TTL, 삭제, 채우기 로그와 맞춰 볼 수 있습니다. 구체적인 읽기/쓰기 순서와 실패 보상은 <a href="database--redis--3-commonly-used-cache-read-and-write-strategies.html">자주 쓰는 3가지 캐시 읽기/쓰기 전략 상세 설명</a>을 참고하세요.</p>
+<h2 id="데이터-구조-더-읽어-보기">데이터 구조 더 읽어 보기</h2>
+<p>캐시 문제는 종종 구체적인 데이터 구조로 이어집니다.</p>
+<ul>
+<li><a href="cs-basics--data-structure--bloom-filter.html">블룸 필터 상세 설명</a>: 캐시 관통, 오탐률, 삭제의 어려움을 이해합니다.</li>
+<li><a href="cs-basics--data-structure--lru-cache.html">LRU 캐시 면접 질문 정리</a>: 로컬 캐시 제거 전략, <code>LinkedHashMap</code> 구현 방식, 페이지 교체 사상을 이해합니다.</li>
+<li><a href="cs-basics--data-structure--hash-table.html">해시 테이블 면접 질문 정리</a>: 캐시 key 매핑, 해시 충돌, 확장을 이해합니다.</li>
+</ul>
+<h2 id="참고">참고</h2>
+<ul>
+<li>캐시에 관한 이야기(중국어 글): <a href="https://tech.meituan.com/2017/03/17/cache-about.html">https://tech.meituan.com/2017/03/17/cache-about.html</a></li>
+<li>분산 시스템의 캐시 설계 해부(중국어 글): <a href="https://segmentfault.com/a/1190000041689802">https://segmentfault.com/a/1190000041689802</a></li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/redis/cache-basics.md">database/redis/cache-basics.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

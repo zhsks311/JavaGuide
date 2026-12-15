@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HTTP 프로토콜이 있는데 왜 RPC가 또 필요할까? HTTP와 RPC 차이 비교 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="HTTP와 RPC의 본질적인 차이를 깊이 있게 비교하고 마이크로서비스 통신 선택 기준을 분석합니다. 직렬화 성능, 연결 재사용, gRPC, RESTful, 서비스 거버넌스 등 핵심 지식을 다룹니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="cs-basics--network--http-vs-rpc.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">HTTP 프로토콜이 있는데 왜 RPC가 또 필요할까? HTTP와 RPC 차이 비교</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/http-vs-rpc.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/http-vs-rpc.md</a></p>
+</blockquote>
+<p>안녕하세요, 샤오 G입니다. 대학교 2학년 2학기 때 헤이마 프로그래머의 무료 강의를 보다가 처음 RPC를 접했는데, 그때는 꽤 어리둥절했습니다.</p>
+<p>HTTP 인터페이스로 이미 호출할 수 있는 거 아닌가?</p>
+<p>프런트엔드가 백엔드를 호출할 때도 HTTP를 쓰고, 서버가 서버를 호출할 때도 HTTP를 쓸 수 있습니다. <code>/user/getById</code> 인터페이스를 하나 만들고 사용자 ID를 넘기면 사용자 정보를 반환하는 것, 이것도 원격 호출을 해내는 것 아닌가요?</p>
+<p>그런데 왜 굳이 RPC를 또 만들어서 학습 비용을 늘릴까요? 이건 장난 아닌가 싶었습니다!</p>
+<p>더 헷갈리는 것은, 많은 글이 HTTP와 RPC를 나란히 놓고 비교하기를 특히 좋아해서 마치 같은 계층의 두 프로토콜처럼 보이게 한다는 점입니다. 읽고 나면 이런 문장 몇 개가 기억에 남을지도 모릅니다. <strong>HTTP는 리소스 지향이고 RPC는 메서드 지향이다. HTTP는 외부용이고 RPC는 내부용이다. RPC가 성능이 더 좋다.</strong></p>
+<p>이 말들이 완전히 틀린 것은 아니지만 너무 거칩니다.</p>
+<p>실제 프로젝트에 들어가면 여전히 이런 문제를 만나게 됩니다. <strong>HTTP를 써도 될까? RPC를 쓰면 과설계일까? gRPC는 분명 HTTP/2 기반인데 왜 RPC라고 할까?</strong></p>
+<p>이 글은 이 문제를 중심으로 명확하게 정리해 보겠습니다.</p>
+<h2 id="rpc는-특정한-하나의-프로토콜이-아니다">RPC는 특정한 하나의 프로토콜이 아니다</h2>
+<p>이는 흔한 오해이며, 본격적으로 시작하기 전에 꼭 짚고 넘어갈 필요가 있습니다.</p>
+<p><strong>HTTP는 프로토콜입니다. 반면 RPC는 특정한 하나의 프로토콜이 아니라 호출 방식에 가깝습니다.</strong></p>
+<p>RPC의 전체 이름은 Remote Procedure Call로, 번역하면 원격 프로시저 호출입니다. RPC가 해결하려는 문제는 소박합니다. <strong>원격 서비스를 호출할 때 최대한 로컬 메서드를 호출하는 것처럼 하게 해 주는 것입니다.</strong></p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/rpc/rpc-overview.png" alt="RPC가 로컬 프록시를 통해 원격 호출의 세부 사항을 감추는 모습"></p>
+<p>예를 들어 로컬 코드에서 사용자 서비스를 호출한다고 합시다.</p>
+<pre><code class="language-java">User user = userService.getUser(1001);</code></pre>
+<p><code>userService</code>가 현재 프로세스 안에 있다면 이것은 평범한 메서드 호출일 뿐입니다.</p>
+<p>하지만 사용자 서비스가 다른 머신에 배포되어 있다면 이야기가 복잡해집니다. 네트워크 요청을 보내야 하고, 메서드 이름과 파라미터를 전달해야 하고, 데이터를 직렬화해야 하고, 타임아웃, 실패, 재시도를 처리해야 하며, 반환 결과를 받아 역직렬화까지 해야 합니다.</p>
+<p>RPC 프레임워크가 하려는 일은 이런 번거로움을 최대한 캡슐화하는 것입니다. 호출하는 쪽 코드는 여전히 이렇게 보입니다.</p>
+<pre><code class="language-java">User user = userService.getUser(1001);</code></pre>
+<p>하지만 그 밑에서는 이미 네트워크 통신, 직렬화, 서비스 주소 탐색(service addressing), 결과 반환이 완료되어 있습니다.</p>
+<p>그러므로 더 정확한 표현은 &quot;HTTP와 RPC 중 누가 더 강한가&quot;가 아니라 다음과 같습니다.</p>
+<p><strong>HTTP는 애플리케이션 계층 프로토콜이고, RPC는 원격 호출 모델입니다.</strong></p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/network/http-overview.png" alt="HTTP: 하이퍼텍스트 전송 프로토콜 개요"></p>
+<p>구현 측면에서 RPC는 여러 가지가 있을 수 있습니다. Dubbo도 RPC 프레임워크이고, Thrift도 RPC 프레임워크이며, gRPC도 RPC 프레임워크입니다. gRPC 공식 문서에도 아주 직접적으로 나와 있습니다. 클라이언트는 다른 머신에 있는 서버 애플리케이션의 메서드를 로컬 객체를 호출하듯 호출할 수 있고, 서버는 원격으로 호출할 수 있는 메서드와 그 파라미터 및 반환 타입을 정의합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/rpc/image-20220716111545343.png" alt="Dubbo3가 Triple 프로토콜로 HTTP/1, HTTP/2, HTTP/3을 모두 지원하는 모습"></p>
+<p>이것이 아주 헷갈리기 쉬운 지점을 설명해 줍니다. <strong>gRPC는 RPC이지만 HTTP/2 기반입니다.</strong></p>
+<p>gRPC는 HTTP의 반대편에 있는 것이 아니라, HTTP/2 위에서 RPC 호출을 제공할 뿐입니다.</p>
+<p>gRPC의 GitHub에는 이를 자세히 소개하는 문서 <a href="https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-HTTP2.md">gRPC over HTTP2 (HTTP2 기반의 gRPC 프로토콜)</a>가 따로 있습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/rpc/grpc-over-http2-github.png" alt="gRPC over HTTP2: HTTP2 기반의 gRPC 프로토콜"></p>
+<h2 id="tcp만으로는-부족하다"><strong>TCP만으로는 부족하다</strong></h2>
+<p>HTTP와 RPC의 차이를 이해하려면 한 계층 아래를 먼저 보는 것이 좋습니다.</p>
+<p>많은 분들이 HTTP가 TCP 기반이고 RPC도 흔히 TCP 기반이라는 것을 알고 있어서, 그럼 그냥 TCP를 직접 쓰면 되지 않나 하고 생각합니다.</p>
+<p>이론적으로는 가능하지만 실제로는 매우 번거롭습니다.</p>
+<p>TCP가 담당하는 것은 신뢰성 있는 전송이고, 전송하는 것은 연속된 바이트 스트림입니다. TCP는 업무 메시지가 어디서 시작해서 어디서 끝나는지 신경 쓰지 않습니다.</p>
+<p>예를 들어 클라이언트가 요청을 연속으로 두 번 보냈다고 합시다.</p>
+<pre><code>getUser:1001
+getOrder:8888</code></pre>
+<p>서버가 받는 것은 깔끔하게 나뉜 두 개의 메시지가 아니라 하나의 바이트 스트림일 수 있습니다. 첫 번째 메시지가 어디서 끝나고 두 번째 메시지가 어디서 시작하는지 직접 판단해야 합니다. 거기에 부분 패킷(half packet), 패킷 뭉침(sticky packet), 인코딩, 타임아웃, 에러 코드, 요청 ID 같은 문제도 고려해야 합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/network/tcp-udp-byte-stream-tcp-udp-message-boundary.png" alt="TCP와 UDP의 메시지 경계"></p>
+<p>이것이 바로 애플리케이션 계층 프로토콜이 반드시 메시지 형식을 정의해야 하는 이유입니다.</p>
+<p>HTTP는 범용 형식을 정의했습니다. 요청 라인, Header, Body, 상태 코드 등입니다. MDN도 HTTP를 명확하게 정의합니다. HTTP는 애플리케이션 계층 프로토콜로, 처음에는 브라우저와 웹 서버 간 통신에 쓰였지만 머신 간 통신과 API 접근에도 쓸 수 있습니다.</p>
+<p>RPC 프레임워크도 자체 메시지 형식을 정의합니다. 다만 보통 URL과 리소스를 중심으로 설계하지 않고, 서비스, 메서드, 파라미터, 반환값을 중심으로 설계합니다.</p>
+<p>솔직히 말해 HTTP와 RPC는 둘 다 하나의 문제를 풀고 있습니다.</p>
+<p><strong>네트워크로 떨어져 있는 두 프로세스 사이에서 한 번의 업무 호출을 어떻게 명확하게 전달할 것인가.</strong></p>
+<p>다만 모델링 방식이 다를 뿐입니다.</p>
+<h2 id="http는-리소스에-접근하는-것에-가깝고-rpc는-메서드를-호출하는-것에-가깝다"><strong>HTTP는 리소스에 접근하는 것에 가깝고, RPC는 메서드를 호출하는 것에 가깝다</strong></h2>
+<p>HTTP / REST의 흔한 형태는 이렇습니다.</p>
+<pre><code class="language-http">GET /users/1001
+POST /orders
+PUT /orders/888/status
+DELETE /comments/9527</code></pre>
+<p>이 방식의 사고 모델은 리소스입니다.</p>
+<p><code>/users/1001</code>은 사용자 리소스 하나이고 <code>GET</code>은 그것을 읽는다는 뜻입니다. <code>POST /orders</code>는 주문을 생성한다는 뜻이고, <code>PUT /orders/888/status</code>는 주문 상태를 수정한다는 뜻입니다.</p>
+<p>이런 방식은 외부에 공개하는 API에 매우 적합합니다.</p>
+<p>범용적이고, 이해하기 쉽고, 디버깅하기 쉽기 때문입니다. 브라우저로 접근할 수 있고, Postman으로 호출할 수 있고, curl로 테스트할 수 있고, 게이트웨이도 처리하기 쉽습니다. 서드파티에 인터페이스를 제공할 때 HTTP 문서대로 연동하게 하면 진입 장벽이 비교적 낮습니다.</p>
+<p>RPC의 형태는 이런 식입니다.</p>
+<pre><code class="language-java">userService.getUser(1001);
+orderService.createOrder(request);
+inventoryService.deductStock(skuId, count);</code></pre>
+<p>이 방식의 사고 모델은 메서드 호출입니다.</p>
+<p>호출하는 쪽이 더 신경 쓰는 것은 이런 것들입니다. 어떤 서비스를 호출할까? 어떤 메서드일까? 어떤 파라미터를 넘길까? 어떤 객체가 반환될까?</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/rpc/rpc-principle.png" alt="RPC 원리도"></p>
+<p>이는 Java 백엔드 개발자가 평소 코드를 쓰는 습관에 더 가깝습니다. 특히 마이크로서비스 내부 호출에서는 서비스와 서비스가 원래부터 주문 생성, 재고 차감, 잔액 조회, 권한 검증 같은 업무 메서드를 중심으로 협력합니다. RPC는 이런 호출 관계를 더 직접적으로 표현합니다.</p>
+<p>그러므로 HTTP와 RPC의 가장 큰 차이는 하나는 호출이 되고 다른 하나는 안 되는 것이 아닙니다.</p>
+<p>둘 다 호출이 됩니다.</p>
+<p>차이는 <strong>원격 상호작용을 한 번의 리소스 접근으로 모델링하느냐, 한 번의 메서드 호출로 모델링하느냐</strong>에 있습니다.</p>
+<h2 id="회사-내부에서는-왜-rpc가-더-흔할까"><strong>회사 내부에서는 왜 RPC가 더 흔할까?</strong></h2>
+<p>HTTP로도 내부 서비스 호출을 할 수 있습니다.</p>
+<p>내부 서비스를 전부 HTTP로 운영하면서도 잘 돌아가는 회사가 많습니다. 특히 서비스 규모가 크지 않고 호출 체인이 복잡하지 않을 때는 HTTP가 더 간단합니다.</p>
+<p>하지만 서비스 수가 늘어나면 RPC의 장점이 서서히 뚜렷해집니다.</p>
+<p><strong>첫 번째 뚜렷한 변화는, 호출하는 쪽이 상대 머신이 어디 있는지 신경 쓰고 싶어 하지 않는다는 점입니다.</strong></p>
+<p>업무 코드를 쓸 때는 &quot;사용자 서비스를 호출하고 싶다&quot;만 신경 쓰는 것이 이상적이고, 사용자 서비스가 몇 대인지, IP가 무엇인지, 어느 서버가 방금 내려갔는지, 어느 서버의 가중치가 높은지는 신경 쓰고 싶지 않습니다.</p>
+<p>이를 위해 서비스 디스커버리가 필요합니다.</p>
+<p>Dubbo 공식 문서의 서비스 디스커버리 설명이 전형적입니다. Provider가 주소를 레지스트리에 등록하고, Consumer가 레지스트리에서 주소 목록을 읽고 구독하며, 주소가 바뀌면 레지스트리가 소비자에게 알려 줍니다. Dubbo는 Nacos, Consul, ZooKeeper 등 흔히 쓰는 레지스트리를 지원합니다.</p>
+<p><img src="https://oss.javaguide.cn/%E6%BA%90%E7%A0%81/dubbo/dubbo-relation.jpg" alt="Dubbo 아키텍처의 핵심 역할"></p>
+<p>이런 기능도 물론 HTTP로 할 수 있습니다. 레지스트리, 게이트웨이, 로드 밸런서, SDK로 직접 한 벌 엮으면 됩니다.</p>
+<p>하지만 RPC 프레임워크는 보통 이런 것들을 서비스 호출 체계 안에 곧바로 넣어 둡니다.</p>
+<p>호출하는 쪽은 서비스 인터페이스를 쓰고, 그 아래에서 서비스 디스커버리, 로드 밸런싱, 연결 관리, 타임아웃 제어가 자동으로 이루어집니다. 업무 코드에서 URL을 여기저기서 조립할 필요가 없습니다.</p>
+<p><strong>두 번째 변화는, 인터페이스 계약이 더 중요해진다는 점입니다.</strong></p>
+<p>HTTP + JSON은 유연하지만 유연하다는 것은 느슨해지기 쉽다는 뜻이기도 합니다.</p>
+<p>필드 이름이 바뀌거나 타입이 바뀌거나 enum 값이 하나 늘면, 호출하는 쪽은 런타임이 되어서야 터질 수 있습니다. 인터페이스 문서가 제때 갱신되지 않으면 연동 테스트 때 매우 괴롭습니다.</p>
+<p>RPC 프레임워크는 보통 더 강한 계약으로 양측을 제약합니다. gRPC를 예로 들면, 보통 Protocol Buffers를 인터페이스 정의 언어와 메시지 교환 형식으로 씁니다. Protocol Buffers 공식 문서에도 나와 있듯이, 이는 언어 중립적이고 플랫폼 중립적이며 확장 가능한 구조화 데이터 직렬화 메커니즘이고, <code>.proto</code>로 구조를 정의해 여러 언어의 코드를 생성할 수 있습니다.</p>
+<p>이로 인한 장점은 인터페이스 변경이 코드 생성과 컴파일 단계에서 더 쉽게 드러난다는 점입니다.</p>
+<p>물론 계약이 강하다고 사고가 나지 않는 것은 아닙니다.</p>
+<p>필드를 어떻게 호환할지, 구버전 클라이언트가 어떻게 처리할지, 새 필드를 삭제해도 되는지, enum을 바꿔도 되는지는 여전히 신중하게 설계해야 합니다. 다만 &quot;JSON 필드는 우리끼리 합의하자&quot;는 방식에 비하면 IDL이 더 단단합니다.</p>
+<p><strong>세 번째 변화는, 빈번한 내부 호출에서는 머신의 처리 효율을 더 의식하게 된다는 점입니다.</strong></p>
+<p>HTTP + JSON의 장점은 가독성이 좋아 사람이 보기 편하다는 것입니다. 하지만 머신이 처리하기에 가장 경제적인 방식은 아닙니다. 필드 이름, 텍스트 형식, 파싱 비용이 모두 추가 오버헤드를 만듭니다.</p>
+<p>RPC 프레임워크는 보통 Protobuf, Thrift 같은 바이너리 직렬화를 씁니다. 크기가 더 작고 파싱도 머신 처리에 더 적합합니다.</p>
+<p>다만 여기서 단정할 수는 없습니다.</p>
+<p>&quot;RPC가 반드시 HTTP보다 빠르다&quot;는 말은 엄밀하지 않습니다. HTTP/2, 연결 재사용, 압축, 서로 다른 JSON 라이브러리, 서로 다른 네트워크 환경이 모두 결과에 영향을 줍니다. gRPC 자체도 HTTP/2 기반이므로, 그 장점을 &quot;HTTP가 아니라서&quot;라는 한마디로 설명할 수는 없습니다.</p>
+<p>더 안정적인 표현은 이렇습니다.</p>
+<p><strong>서비스 간 호출이 빈번한 시나리오에서 RPC 프레임워크는 보통 직렬화, 연결 재사용, 타임아웃, 재시도, 로드 밸런싱, 분산 추적 같은 기능을 내부 서비스 호출에 더 맞게 만들어 둡니다.</strong></p>
+<p>이것이 회사 내부에서 RPC가 흔한 진짜 이유입니다.</p>
+<h2 id="rpc의-가치는-호출이-조금-더-빠르다에-그치지-않는다"><strong>RPC의 가치는 &quot;호출이 조금 더 빠르다&quot;에 그치지 않는다</strong></h2>
+<p>많은 분이 RPC를 이야기할 때 성능에 초점을 맞추기를 좋아합니다.</p>
+<p>성능도 물론 중요하지만, 저는 RPC의 더 큰 가치가 서비스 거버넌스(governance)에 있다고 생각합니다.</p>
+<p>내부 호출이 실제로 운영에 올라가면 요청을 보내고 응답을 받는 것만으로 끝나지 않습니다. 곧 여러 문제를 만나게 됩니다.</p>
+<ul>
+<li>이 호출의 타임아웃은 얼마로 설정할까? 실패하면 재시도할까? 재시도하면 중복 결제가 발생하지 않을까?</li>
+<li>하위 서비스가 죽으면 상위 서비스는 서비스 저하(Fallback)를 해야 할까?</li>
+<li>어느 인터페이스의 에러율이 최근에 올라갔을까?</li>
+<li>사용자 요청 하나가 몇 개의 서비스를 거쳤을까?</li>
+</ul>
+<p>이런 문제를 전부 업무 코드로 처리하면 금방 엉망이 됩니다.</p>
+<p>RPC 프레임워크는 보통 타임아웃 제어, 로드 밸런싱, 서비스 디스커버리, Circuit Breaker와 서비스 저하(Fallback), 분산 추적, 호출 통계 같은 거버넌스 기능과 묶여 있습니다. gRPC 공식 소개에도 로드 밸런싱, Tracing, 헬스 체크, 인증 등 플러그인 가능한 기능을 지원한다고 나와 있습니다.</p>
+<p>HTTP로도 이런 것들을 할 수 있습니다.</p>
+<p>많은 회사가 API Gateway, 서비스 메시, HTTP SDK, 인터셉터, 분산 추적 컴포넌트로 보완합니다. 잘 만들면 문제없습니다.</p>
+<p>그러므로 RPC를 &quot;HTTP보다 고급인 무언가&quot;로 이해해서는 안 됩니다. 오히려 내부 서비스 호출에서 흔한 문제들을 &quot;원격 메서드 호출&quot;이라는 경로로 정리한 것에 가깝습니다.</p>
+<h2 id="그럼-http는-내부-호출에-적합하지-않을까"><strong>그럼 HTTP는 내부 호출에 적합하지 않을까?</strong></h2>
+<p>그렇지 않습니다. 서비스 규모가 크지 않고 팀 인원도 많지 않다면 오히려 HTTP를 쓰는 편이 마음 편합니다.</p>
+<p>예를 들어 백오피스 시스템을 몇 개의 서비스로 나눴고 호출 빈도도 높지 않다고 합시다. Spring Boot로 REST 인터페이스 몇 개를 만들고 OpenAPI 문서, 통일된 에러 코드, 게이트웨이 인증, 로그 추적을 곁들이면 충분합니다.</p>
+<p>무리하게 RPC를 도입하면 오히려 추가 비용만 생기고 의미가 없을 수 있습니다.</p>
+<p>레지스트리를 도입해야 하고, IDL을 관리해야 하고, 코드 생성을 처리해야 하고, 팀을 교육해야 하며, 로컬 디버깅과 게이트웨이 전달 문제도 해결해야 합니다. 서비스가 몇 개 없고 호출 체인도 복잡하지 않다면 이런 비용이 가치가 있다고 장담하기 어렵습니다.</p>
+<p>HTTP는 이런 시나리오에 적합합니다.</p>
+<ul>
+<li>Web, App, 서드파티 파트너 연동처럼 외부에 공개하는 API</li>
+<li>팀이 범용성과 디버깅 편의성을 더 중시하는 경우</li>
+<li>서비스 호출 빈도가 높지 않은 경우</li>
+<li>성숙한 RPC 인프라가 없는 경우</li>
+<li>이미 통합 HTTP 게이트웨이, SDK, Rate Limiting(요청 제한), 인증, 모니터링 체계가 있는 경우</li>
+</ul>
+<p>여기서 간단한 판단 기준을 하나 공유하겠습니다.</p>
+<p><strong>시스템이 HTTP로 이미 안정적으로 돌고 있고 호출 거버넌스 면에서 뚜렷한 고통이 없다면, &quot;마이크로서비스 느낌을 더 내려고&quot; RPC로 바꿀 필요는 없습니다.</strong></p>
+<p>기술 선택은 라벨을 붙이는 일이 아닙니다.</p>
+<p>안정적으로 문제를 해결하는 것이 더 중요합니다.</p>
+<h2 id="grpc는-왜-사람을-헷갈리게-만들까"><strong>gRPC는 왜 사람을 헷갈리게 만들까?</strong></h2>
+<p>gRPC가 자주 혼란을 주는 이유는 두 개념을 동시에 밟고 있기 때문입니다.</p>
+<p><strong>한편으로 gRPC는 RPC 프레임워크입니다.</strong></p>
+<p>서비스와 메서드를 정의하고, 클라이언트와 서버 코드를 생성한 다음, 메서드를 호출하듯 원격 서비스를 호출합니다.</p>
+<p><strong>다른 한편으로 HTTP/2 전송을 기반으로 합니다.</strong></p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/rpc/grpc-over-http2-github.png" alt="gRPC over HTTP2: HTTP2 기반의 gRPC 프로토콜"></p>
+<p>그래서 gRPC를 단순히 &quot;HTTP의 대립항&quot;으로 이해해서는 안 됩니다.</p>
+<p>더 정확히 말하면 <strong>gRPC는 HTTP/2로 전송하고, 기본적으로 Protobuf를 IDL 및 메시지 직렬화 형식으로 쓰며, 그 위에 RPC 모델로 호출을 구성합니다.</strong></p>
+<p>여기서 주의할 점은, Protobuf는 gRPC에서 가장 흔한 기본 조합이지만 gRPC의 정의 자체는 아니라는 것입니다. gRPC 프로토콜 계층은 <code>application/grpc+proto</code>, <code>application/grpc+json</code> 또는 커스텀 인코딩을 허용합니다.</p>
+<p>자주 간과되는 점이 하나 더 있습니다. 정상적인 gRPC 응답에서 HTTP 계층은 보통 <code>:status: 200</code>이고, 실제 호출 결과는 HTTP/2 Trailers의 <code>grpc-status</code>, <code>grpc-message</code>에 담깁니다.</p>
+<p>이는 실제 장애 분석에서 차이를 만듭니다.</p>
+<p>HTTP 인터페이스를 볼 때 우리는 먼저 HTTP 상태 코드를 보는 데 익숙합니다. <code>200</code>이면 대체로 요청 성공, <code>404</code>면 리소스 없음, <code>500</code>이면 서버 예외를 뜻합니다.</p>
+<p>하지만 gRPC를 볼 때는 HTTP 상태 코드만 봐서는 안 됩니다. HTTP가 200이라고 해서 이번 RPC 업무 호출이 반드시 성공했다는 뜻은 아니며, <code>grpc-status</code>까지 계속 확인해야 합니다.</p>
+<p>여기에는 엔지니어링 문제도 따라옵니다. 게이트웨이, 로드 밸런서, 프록시, Service Mesh가 HTTP/2 Trailers를 제대로 지원하는지가 gRPC 호출에 직접 영향을 줍니다. 체인 안의 어떤 컴포넌트가 Trailers를 제대로 처리하지 못하면 문제가 아주 은밀하게 숨어 있게 됩니다.</p>
+<p>그러므로 gRPC는 &quot;HTTP/2 + Protobuf&quot;처럼 단순하지 않습니다.</p>
+<p>HTTP 계층에서는 HTTP/2 위에서 동작합니다.</p>
+<p>인코딩에서는 기본적으로 Protobuf와 조합하지만, 프로토콜은 다른 인코딩도 허용합니다.</p>
+<p>호출 경험에서는 로컬 메서드를 호출하듯 원격 서비스를 호출하게 해 줍니다.</p>
+<p>상태 반환에서는 HTTP/2 Trailers로 RPC 호출 결과를 전달합니다.</p>
+<p>이런 것들이 겹쳐 있어서 사람을 헷갈리게 만드는 것입니다.</p>
+<h2 id="실제-선택에서는-어느-쪽이-더-고급인지-묻지-마세요"><strong>실제 선택에서는 어느 쪽이 더 고급인지 묻지 마세요</strong></h2>
+<p>호출 관계에 따라 고르기를 권합니다.</p>
+<ul>
+<li>브라우저, 모바일 클라이언트, 서드파티 시스템이 호출하는 경우에는 HTTP를 우선합니다. 이유는 간단합니다. 범용적이고, 연동 비용이 낮고, 디버깅 도구가 많습니다. 외부 인터페이스에서 가장 무서운 것은 다른 사람이 연동하기 어려운 것인데, HTTP는 이 점에서 장점이 아주 뚜렷합니다.</li>
+<li>회사 내부 마이크로서비스끼리 빈번하게 호출하는 경우에는 RPC를 고려할 수 있습니다. 특히 서비스 수가 많고 인터페이스 수가 많고 호출 체인이 복잡하며, 타임아웃, 재시도, 서비스 등록/탐색, 분산 추적, 로드 밸런싱에 대한 요구가 높을 때 RPC 프레임워크가 많은 반복 작업을 덜어 줍니다.</li>
+<li>팀에 이미 성숙한 HTTP 인프라가 있다면 굳이 RPC를 도입할 필요는 없습니다. 예를 들어 통합 게이트웨이, 서비스 디스커버리, SDK, 분산 추적, Rate Limiting(요청 제한)과 Circuit Breaker가 모두 갖춰져 있고 다들 HTTP에 익숙하다면 계속 HTTP를 써도 문제없습니다.</li>
+</ul>
+<p>gRPC를 쓰려면 미리 몇 가지를 분명히 생각해 두어야 합니다.</p>
+<ul>
+<li>브라우저는 백엔드 서비스처럼 표준 gRPC를 직접 쓸 수 없고, 보통 gRPC-Web이나 프록시 계층이 필요합니다.</li>
+<li>게이트웨이와 로드 밸런서가 지원하는지, 로컬 디버깅이 편한지 확인해야 합니다.</li>
+<li>팀이 <code>.proto</code>와 코드 생성을 받아들이는지 확인해야 합니다.</li>
+<li>운영 중 장애 분석 시 바이너리 메시지가 이해 비용을 높이지 않는지 확인해야 합니다.</li>
+</ul>
+<p>gRPC는 강력하지만 비용이 없는 것은 아닙니다.</p>
+<p>이 점은 미리 분명히 말해 두어야 합니다.</p>
+<h2 id="흔한-오해-몇-가지">흔한 오해 몇 가지</h2>
+<h3 id="http와-rpc-중-성능은-누가-더-좋을까">HTTP와 RPC 중 성능은 누가 더 좋을까?</h3>
+<p>일률적으로 말할 수 없습니다.</p>
+<p>HTTP/1.1 + JSON을 HTTP/2 + Protobuf 기반의 gRPC와 비교하면, 빈번한 내부 호출 시나리오에서는 보통 후자가 더 경제적입니다.</p>
+<p>하지만 구현이 달라지면 결과도 달라질 수 있습니다.</p>
+<p>메시지 크기, 직렬화 방식, 연결 재사용, 압축, 프레임워크 구현, 네트워크 환경이 모두 결과에 영향을 줍니다. 제대로 비교하려면 &quot;RPC가 더 빠르다&quot;를 외울 것이 아니라 자신의 인터페이스, 데이터량, 배포 환경으로 부하 테스트를 해야 합니다.</p>
+<h3 id="rpc는-tcp로만-갈-수-있을까">RPC는 TCP로만 갈 수 있을까?</h3>
+<p>아닙니다.</p>
+<p>RPC는 호출 모델이지 전송 프로토콜이 아닙니다. TCP 기반일 수도 있고 HTTP/2 기반일 수도 있습니다. gRPC가 아주 전형적인 예입니다.</p>
+<h3 id="rest와-rpc는-상호-배타적일까">REST와 RPC는 상호 배타적일까?</h3>
+<p>완전히 배타적이지는 않습니다.</p>
+<p>REST는 리소스 모델링에 치우쳐 있고 RPC는 메서드 호출에 치우쳐 있습니다. 실제 프로젝트에서는 자주 혼용합니다. 외부 인터페이스는 REST로, 내부 서비스는 RPC로 가는 것입니다. 이는 아주 자연스럽습니다.</p>
+<h3 id="http2가-있는데도-rpc가-필요할까">HTTP/2가 있는데도 RPC가 필요할까?</h3>
+<p>HTTP/2는 HTTP 계층에서 프레임, 스트림, 멀티플렉싱, 헤더 압축 등의 기능을 도입해, 하나의 TCP 연결 위에서 동시성을 활용하는 효율을 높였습니다.</p>
+<p>하지만 서비스 인터페이스를 자동으로 정의해 주지 않고, 클라이언트 코드를 자동으로 생성해 주지 않으며, 서비스 디스커버리, 타임아웃 재시도, 호출 거버넌스, 버전 계약을 자동으로 해결해 주지도 않습니다.</p>
+<p>또 하나 쉽게 간과되는 차이가 있습니다. 바로 호출 패턴입니다.</p>
+<p>일반적인 HTTP API는 대부분 한 번 묻고 한 번 답하는 방식입니다. gRPC는 가장 흔한 Unary 호출 외에 서버 스트리밍, 클라이언트 스트리밍, 양방향 스트리밍도 기본으로 지원합니다. gRPC 공식 문서도 Unary, Server streaming, Client streaming, Bidirectional streaming이라는 네 가지 호출 패턴을 명시적으로 나열합니다.</p>
+<p>예를 들어 로그 구독, 장시간 작업의 진행 상황 푸시, 대량 업로드, 실시간 동기화 같은 시나리오에서는 streaming이 더 자연스럽습니다. 물론 SSE, WebSocket을 쓰거나 HTTP/2 위에 직접 감싸서 구현할 수도 있지만, 그것은 RPC 프레임워크가 이미 만들어 둔 부분을 다시 보완하는 셈입니다.</p>
+<p>그러므로 HTTP/2는 중요하지만 RPC 프레임워크의 전부는 아닙니다.</p>
+<h3 id="grpc는-http2--protobuf와-같을까">gRPC는 HTTP/2 + Protobuf와 같을까?</h3>
+<p>아닙니다.</p>
+<p>이 말은 초보자가 빠르게 인상을 잡는 데만 쓸 수 있고 엄밀한 정의로 쓰면 안 됩니다.</p>
+<p>더 정확한 표현은 이렇습니다. gRPC는 HTTP/2 위에서 RPC 호출을 전달하고, 기본적으로 Protobuf로 인터페이스와 메시지를 기술하지만 프로토콜 자체는 JSON이나 커스텀 인코딩도 허용합니다. 동시에 요청 경로, Content-Type, Length-Prefixed-Message, Trailers의 <code>grpc-status</code> 등 일련의 규칙도 정의합니다.</p>
+<p>그러므로 gRPC는 단순히 직렬화 형식 하나를 바꾼 것이 아니라 RPC 호출 프로토콜이자 엔지니어링 관례의 묶음입니다.</p>
+<h2 id="마지막으로">마지막으로</h2>
+<p>HTTP와 RPC는 누가 누구를 대체하는 관계도 아니고 누가 더 고급인지의 문제도 아닙니다.</p>
+<p>HTTP로도 서비스를 호출할 수 있고 RPC로도 서비스를 호출할 수 있습니다. 진짜 차이는 원격 호출을 한 번의 &quot;리소스 접근&quot;으로 볼지, 한 번의 &quot;메서드 호출&quot;로 볼지에 있습니다.</p>
+<p>Web, App, 서드파티 시스템 연동 같은 외부 인터페이스라면 보통 HTTP가 더 적합합니다. 범용적이고, 디버깅하기 좋고, 연동 비용이 낮아서 다른 사람이 Postman이나 curl로 바로 테스트할 수 있습니다.
+회사 내부 서비스 간 호출이라면, 특히 서비스가 많고 호출 체인이 길고 인터페이스를 빈번하게 호출하며 서비스 디스커버리, 타임아웃, 재시도, 로드 밸런싱, 분산 추적까지 고려해야 한다면 RPC가 더 손에 잘 맞습니다. 단순히 빠르기 위한 것이 아니라 내부 서비스 호출의 많은 골칫거리를 한꺼번에 처리해 주기 때문입니다.</p>
+<p>그러니 &quot;HTTP는 외부용, RPC는 내부용&quot;이라는 말을 더는 단순 암기하지 마세요.</p>
+<p>이 말은 입문에는 도움이 되지만, 실제 프로젝트를 할 때는 호출 대상, 팀 인프라, 장애 분석 비용, 성능 요구, 이후 유지보수 비용을 함께 봐야 합니다.</p>
+<p>시스템 규모가 크지 않고 HTTP로 이미 아주 안정적으로 돌고 있다면, &quot;더 마이크로서비스답게 보이려고&quot; 억지로 RPC를 도입하지 마세요.</p>
+<p>내부 호출이 점점 복잡해져서 HTTP SDK, 게이트웨이, 모니터링, 재시도 같은 것들을 보완할수록 늘어난다면, 그때 RPC를 진지하게 고려해 볼 만합니다.</p>
+<p>한마디로 정리하면 <strong>HTTP는 그렇게 약하지 않고 RPC도 그렇게 신통하지 않습니다. 무엇을 고를지는 주로 지금의 문제를 더 낮은 비용으로 해결할 수 있느냐에 달려 있습니다.</strong></p>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/http-vs-rpc.md">cs-basics/network/http-vs-rpc.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>
