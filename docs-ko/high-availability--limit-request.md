@@ -1,11 +1,11 @@
 ---
 title: 서비스 Rate Limiting 상세 해설: 고정 윈도우, 슬라이딩 윈도우, 토큰 버킷, 리키 버킷과 분산 Rate Limiting
 description: 서비스 Rate Limiting의 원리와 구현을 상세히 설명합니다. 고정 윈도우, 슬라이딩 윈도우, 토큰 버킷, 리키 버킷 등 Rate Limiting 알고리즘과 Guava RateLimiter, Bucket4j, Sentinel, Redis Lua, Redisson을 이용한 단일 서버 Rate Limiting 및 분산 Rate Limiting 방안을 체계적으로 다룹니다.
-category: 高可用
+category: 고가용성
 icon: "mdi:speedometer-slow"
 tag:
-  - 服务限流
-  - 高并发
+  - 서비스 제한(Rate Limiting)
+  - 고동시성
 head:
   - - meta
     - name: keywords
@@ -74,7 +74,7 @@ Rate Limiting을 적용하면 사용자의 요청이 정상적으로 처리되�
 
 요청을 보내는 동작을 버킷에 물을 붓는 것에, 요청을 처리하는 과정을 버킷에서 물이 새어 나가는 것에 비유할 수 있습니다. 버킷에는 임의의 속도로 물이 흘러 들어오고, 일정한 속도로 물이 흘러 나갑니다. 흘러 들어오는 물이 버킷의 용량을 넘으면 넘치는 물은 버려집니다. 버킷의 용량은 고정되어 있으므로 전체 속도가 보장됩니다.
 
-이 알고리즘을 구현하는 것도 간단합니다. 요청을 저장할 큐를 하나 준비하고, 주기적으로 큐에서 요청을 꺼내 실행하면 됩니다(메시지 큐의 피크 완화(削峰, peak shaving)/Rate Limiting 사상과 같습니다).
+이 알고리즘을 구현하는 것도 간단합니다. 요청을 저장할 큐를 하나 준비하고, 주기적으로 큐에서 요청을 꺼내 실행하면 됩니다(메시지 큐의 피크 완화(peak shaving)/Rate Limiting 사상과 같습니다).
 
 ![리키 버킷 알고리즘](https://static001.infoq.cn/resource/image/75/03/75938d1010138ce66e38c6ed0392f103.png)
 
@@ -154,7 +154,7 @@ import com.google.common.util.concurrent.RateLimiter;
 /**
  * 위챗에서 JavaGuide를 검색하고 "면접 돌격"이라고 답장하면 직접 쓴 Java 면접 핸드북을 무료로 받을 수 있습니다
  *
- * @author Guide哥
+ * @author Guide
  * @date 2021/10/08 19:12
  **/
 public class RateLimiterDemo {
@@ -197,7 +197,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * 위챗에서 JavaGuide를 검색하고 "면접 돌격"이라고 답장하면 직접 쓴 Java 면접 핸드북을 무료로 받을 수 있습니다
  *
- * @author Guide哥
+ * @author Guide
  * @date 2021/10/08 19:12
  **/
 public class RateLimiterDemo {

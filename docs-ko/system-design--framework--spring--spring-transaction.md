@@ -1,7 +1,7 @@
 ---
 title: Spring 트랜잭션 상세 정리
 description: Spring 트랜잭션 관리 상세 정리. @Transactional 애너테이션, 트랜잭션 전파 행위, 격리 수준, 트랜잭션 미적용 시나리오, 롤백 규칙을 다룹니다.
-category: 框架
+category: 프레임워크
 tag:
   - Spring
 head:
@@ -72,7 +72,7 @@ public class OrdersService {
 3. **격리성**(`Isolation`): 데이터베이스에 동시에 접근할 때 한 사용자의 트랜잭션이 다른 트랜잭션의 간섭을 받지 않으며, 동시에 실행되는 트랜잭션들은 데이터베이스에서 서로 독립적입니다.
 4. **지속성**(`Durability`): 트랜잭션이 커밋된 이후 데이터베이스 데이터에 일어난 변경은 영구적이며, 데이터베이스에 장애가 발생하더라도 그 변경에 영향을 주어서는 안 됩니다.
 
-🌈 여기서 한 가지 덧붙입니다. **지속성, 원자성, 격리성이 보장되어야 일관성이 보장될 수 있습니다. 즉 A, I, D는 수단이고 C는 목적입니다!** 저처럼 여러분도 ACID라는 개념에 오랫동안 오해하고 계셨을 것 같습니다! 저도 저우즈밍(周志明) 선생님의 공개 강의 [《周志明的软件架构课》](https://time.geekbang.org/opencourse/intro/100064201)를 보고서야 제대로 이해했습니다(좋은 책을 많이 읽으세요!!!).
+🌈 여기서 한 가지 덧붙입니다. **지속성, 원자성, 격리성이 보장되어야 일관성이 보장될 수 있습니다. 즉 A, I, D는 수단이고 C는 목적입니다!** 저처럼 여러분도 ACID라는 개념에 오랫동안 오해하고 계셨을 것 같습니다! 저도 저우즈밍 선생님의 공개 강의 [『저우즈밍의 소프트웨어 아키텍처 강의』](https://time.geekbang.org/opencourse/intro/100064201)를 보고서야 제대로 이해했습니다(좋은 책을 많이 읽으세요!!!).
 
 ![AID->C](https://oss.javaguide.cn/github/javaguide/mysql/AID->C.png)
 
@@ -82,7 +82,7 @@ public class OrdersService {
 >
 > 번역하면 다음과 같은 뜻입니다. 원자성, 격리성, 지속성은 데이터베이스의 속성이고, 일관성(ACID의 의미에서)은 애플리케이션의 속성입니다. 애플리케이션은 일관성을 달성하기 위해 데이터베이스의 원자성과 격리 속성에 의존할 수 있지만, 이는 데이터베이스만으로 결정되는 것이 아닙니다. 따라서 글자 C는 ACID에 속하지 않습니다.
 
-《Designing Data-Intensive Application(데이터 중심 애플리케이션 설계)》은 강력히 추천하는 책으로, 여러 번 읽을 가치가 있습니다. 더우반(豆瓣)에서는 이 책을 읽은 사람의 90% 가까이가 별 다섯 개를 주었습니다. 또한 중국어 번역본은 이미 GitHub에 오픈소스로 공개되어 있습니다. 주소: [https://github.com/Vonng/ddia](https://github.com/Vonng/ddia) .
+《Designing Data-Intensive Application(데이터 중심 애플리케이션 설계)》은 강력히 추천하는 책으로, 여러 번 읽을 가치가 있습니다. 더우반(Douban)에서는 이 책을 읽은 사람의 90% 가까이가 별 다섯 개를 주었습니다. 또한 중국어 번역본은 이미 GitHub에 오픈소스로 공개되어 있습니다. 주소: [https://github.com/Vonng/ddia](https://github.com/Vonng/ddia) .
 
 ## Spring의 트랜잭션 지원 상세
 
@@ -480,7 +480,7 @@ class B {
             try {
                 b.bMethod();
             } catch (Exception e) {
-                System.out.println("方法回滚");
+                System.out.println("메서드 롤백");
             }
         }
     }
@@ -756,11 +756,11 @@ private void method1() {
 
 ## 참고
 
-- [정리] Spring 트랜잭션 관리에서 @Transactional의 매개변수: [http://www.mobabel.net/spring 事务管理中 transactional 的参数/](http://www.mobabel.net/spring事务管理中transactional的参数/)
+- [정리] Spring 트랜잭션 관리에서 @Transactional의 매개변수: [원문 링크 (중국어 글)](http://www.mobabel.net/spring事务管理中transactional的参数/)
 - Spring 공식 문서: [https://docs.spring.io/spring/docs/4.2.x/spring-framework-reference/html/transaction.html](https://docs.spring.io/spring/docs/4.2.x/spring-framework-reference/html/transaction.html)
 - 《Spring5 고급 프로그래밍》
 - Spring의 @transactional 사용법을 철저히 파악하기: [https://www.ibm.com/developerworks/cn/java/j-master-spring-transactional-use/index.html](https://www.ibm.com/developerworks/cn/java/j-master-spring-transactional-use/index.html)
-- Spring 트랜잭션의 전파 특성: [https://github.com/love-somnus/Spring/wiki/Spring 事务的传播特性](https://github.com/love-somnus/Spring/wiki/Spring事务的传播特性)
+- Spring 트랜잭션의 전파 특성: [원문 링크 (중국어 글)](https://github.com/love-somnus/Spring/wiki/Spring事务的传播特性)
 - [Spring 트랜잭션 전파 행위 상세](https://segmentfault.com/a/1190000013341344): [https://segmentfault.com/a/1190000013341344](https://segmentfault.com/a/1190000013341344)
 - Spring의 프로그래밍 방식 트랜잭션 관리와 선언적 트랜잭션 관리 전면 분석: [https://www.ibm.com/developerworks/cn/education/opensource/os-cn-spring-trans/index.html](https://www.ibm.com/developerworks/cn/education/opensource/os-cn-spring-trans/index.html)
 

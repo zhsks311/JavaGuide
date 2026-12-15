@@ -1,9 +1,9 @@
 ---
 title: Kafka 자주 묻는 질문 정리
 description: 이 문서는 Kafka 면접에서 자주 나오는 질문과 핵심 지식을 정리합니다. Kafka 아키텍처(Broker/Topic/Partition/Consumer Group), 고성능 원리(zero-copy/순차 쓰기/배치 처리), 메시지 신뢰성(ACK 메커니즘/ISR 복제본), 메시지 순서 보장, Rebalance 메커니즘, Kafka와 RocketMQ 비교 등을 다루며 Kafka 학습과 면접 준비에 도움이 됩니다.
-category: 高性能
+category: 고성능
 tag:
-  - 消息队列
+  - 메시지 큐
 head:
   - - meta
     - name: keywords
@@ -182,7 +182,7 @@ Kafka에서 메시지 1건을 보낼 때는 topic, partition, key, data(데이�
 ```java
 SendResult<String, Object> sendResult = kafkaTemplate.send(topic, o).get();
 if (sendResult.getRecordMetadata() != null) {
-  logger.info("生产者成功发送消息到" + sendResult.getProducerRecord().topic() + "-> " + sendRe
+  logger.info("프로듀서가 메시지를 성공적으로 전송했습니다: " + sendResult.getProducerRecord().topic() + "-> " + sendRe
               sult.getProducerRecord().value().toString());
 }
 ```
@@ -191,8 +191,8 @@ if (sendResult.getRecordMetadata() != null) {
 
 ```java
         ListenableFuture<SendResult<String, Object>> future = kafkaTemplate.send(topic, o);
-        future.addCallback(result -> logger.info("生产者成功发送消息到topic:{} partition:{}的消息", result.getRecordMetadata().topic(), result.getRecordMetadata().partition()),
-                ex -> logger.error("生产者发送消失败，原因：{}", ex.getMessage()));
+        future.addCallback(result -> logger.info("프로듀서가 topic:{} partition:{}로 메시지를 성공적으로 전송했습니다", result.getRecordMetadata().topic(), result.getRecordMetadata().partition()),
+                ex -> logger.error("프로듀서의 메시지 전송이 실패했습니다. 원인: {}", ex.getMessage()));
 ```
 
 메시지 전송이 실패하면 실패 원인을 확인한 뒤 다시 보내면 됩니다!
@@ -250,7 +250,7 @@ Kafka의 신뢰성은 어느 한 가지 매개변수가 결정하는 것이 아�
 **kafka에서 메시지 중복 소비가 발생하는 원인:**
 
 - 서버 측에서 이미 소비한 데이터의 offset이 성공적으로 커밋되지 않았습니다(근본 원인).
-- Kafka 측에서, 서버가 업무를 처리하는 시간이 길거나 네트워크 연결 문제 등으로 서비스가 멈춘 것(假死)으로 판단하여 파티션 rebalance가 발생했습니다.
+- Kafka 측에서, 서버가 업무를 처리하는 시간이 길거나 네트워크 연결 문제 등으로 서비스가 멈춘 것(좀비 상태)으로 판단하여 파티션 rebalance가 발생했습니다.
 
 **해결 방안:**
 
@@ -437,7 +437,7 @@ public class DelErrorHandler extends DefaultErrorHandler {
     @Override
     public void handleRemaining(Exception thrownException, List<ConsumerRecord<?, ?>> records, Consumer<?, ?> consumer, MessageListenerContainer container) {
         super.handleRemaining(thrownException, records, consumer, container);
-        log.info("重试多次失败");
+        log.info("여러 번 재시도했으나 실패했습니다");
         // 사용자 정의 작업
     }
 }
@@ -475,4 +475,4 @@ private void customer(String message) {
 ## 참고
 
 - Kafka 공식 문서: <https://kafka.apache.org/documentation/>
-- 极客时间(Geek Time)—《Kafka 核心技术与实战》 제11강: 무손실 메시지 설정은 어떻게 구현하나요?
+- Geek Time 『Kafka 핵심 기술과 실전』 제11강: 무손실 메시지 설정은 어떻게 구현하나요?

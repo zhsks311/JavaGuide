@@ -1,11 +1,11 @@
 ---
 title: API 멱등성 설계 상세 해설: 멱등 키, Token, 유니크 인덱스, 중복 제거 테이블, 결제 콜백
 description: API 멱등성 설계 상세 해설. 멱등의 개념, 멱등 키, 중복 요청의 발생 원인, Token 메커니즘, 유니크 인덱스, 중복 제거 테이블, 낙관적 락, 비관적 락, 분산 락과 함께 주문·결제 콜백 등 시나리오별 멱등 방안을 설명합니다.
-category: 高可用
+category: 고가용성
 icon: mdi:shield-lock-outline
 tag:
-  - 接口幂等
-  - 高并发
+  - API 멱등성
+  - 고동시성
 head:
   - - meta
     - name: keywords
@@ -103,15 +103,15 @@ update goods set price = price + 100, version = version + 1 where id = 1 and ver
 
 ```sql
 create table t_order(
-    id int unsigned PRIMARY KEY AUTO_INCREMENT COMMENT "主键",
-    `code` varchar(200) not null COMMENT "流水号",
-    `customer_id`  int unsigned COMMENT "会员id",
-    `amount` decimal(10,2) unsigned not null COMMENT "总金额",
+    id int unsigned PRIMARY KEY AUTO_INCREMENT COMMENT "기본키",
+    `code` varchar(200) not null COMMENT "일련번호",
+    `customer_id`  int unsigned COMMENT "회원 ID",
+    `amount` decimal(10,2) unsigned not null COMMENT "총금액",
     -- 기타 주문 필드는 생략
     -- 기타 인덱스는 생략
     -- 주문 일련번호는 유일
     UNIQUE unq_code(`code`)
-) COMMENT="订单表";
+) COMMENT="주문 테이블";
 ```
 
 멱등 로직 전체를 유니크 인덱스에만 맡기면 안 되지만, 삽입 시나리오에서는 동시성 상황에서 중복 데이터가 생기지 않도록 유니크 인덱스를 데이터베이스 계층의 최종 방어선으로 두는 것을 권장합니다.
@@ -122,11 +122,11 @@ create table t_order(
 
 ```sql
 CREATE TABLE deduplication_table (
-    id int unsigned PRIMARY KEY AUTO_INCREMENT COMMENT "主键",
-    processed_code varchar(200) not null COMMENT "已处理的订单流水号",
+    id int unsigned PRIMARY KEY AUTO_INCREMENT COMMENT "기본키",
+    processed_code varchar(200) not null COMMENT "처리된 주문 일련번호",
     -- 기타 필드는 생략
     UNIQUE unq_processed_code(processed_code)
-) COMMENT="去重表";
+) COMMENT="중복 제거 테이블";
 ```
 
 중복 제거 테이블에 대한 삽입은 이후 비즈니스 작업과 같은 데이터베이스 트랜잭션 안에 두어야 합니다. 트랜잭션이 커밋되어야 비로소 "중복 제거 레코드가 존재한다 = 비즈니스가 이미 처리 완료되었다"라고 말할 수 있습니다. 비즈니스 로직이 실패해 롤백되면 중복 제거 레코드도 함께 롤백되어야 이후 요청이 정상적으로 다시 진입할 수 있습니다. 그렇지 않으면 "중복 제거 레코드는 기록되었지만 비즈니스는 실제로 완료되지 않은" 불일치 상태가 생길 수 있습니다. 샤딩(DB/테이블 분할)으로 인해 중복 제거 테이블과 비즈니스 테이블이 같은 물리 DB에 있지 않다면, TCC / Saga 같은 분산 트랜잭션 방안을 추가로 고려하거나 일관성을 보장할 수 있는 다른 설계로 바꿔야 합니다.
@@ -201,7 +201,7 @@ Token 메커니즘의 핵심 아이디어는 모든 작업마다 유일한 증�
 
 서버가 token을 검증할 때 먼저 `GET`을 하고 나서 `DEL`을 하면 안 됩니다. Redis 6.2.0 이상에서는 `GETDEL`을 사용할 수 있고, 낮은 버전에서는 Lua 스크립트로 "검증 + 삭제"를 원자적으로 수행해 같은 token이 하나의 요청에서만 소비되도록 보장할 수 있습니다.
 
-더우(得物) 기술팀의 [분산 시스템 설계에서의 동시 접근 해결 방안](https://mp.weixin.qq.com/s/yvKASWcRLfOok-NFPrIRsw)이라는 글이 이 과정을 꽤 명확하게 그림으로 설명합니다.
+더우(Dewu) 기술팀의 [분산 시스템 설계에서의 동시 접근 해결 방안](https://mp.weixin.qq.com/s/yvKASWcRLfOok-NFPrIRsw)이라는 글이 이 과정을 꽤 명확하게 그림으로 설명합니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/distributed-system/idempotent-token.png)
 
@@ -240,5 +240,5 @@ Token 메커니즘은 token의 수명 주기를 Redis에 저장하는 데 의존
 
 ## 참고
 
-- 高并发下如何保证接口的幂等性？(고동시성 환경에서 API의 멱등성을 어떻게 보장할까?): <https://mp.weixin.qq.com/s/7P2KbWjjX5YPZCInoox-xQ>
-- 解决幂等问题，只需要记住这个口诀！(멱등 문제 해결은 이 암기 공식만 기억하면 된다!): <https://mp.weixin.qq.com/s/EatpiCzNlTw1viO_flQIpg>
+- 고동시성 환경에서 API의 멱등성을 어떻게 보장할까? (중국어 글): <https://mp.weixin.qq.com/s/7P2KbWjjX5YPZCInoox-xQ>
+- 멱등 문제 해결은 이 암기 공식만 기억하면 된다! (중국어 글): <https://mp.weixin.qq.com/s/EatpiCzNlTw1viO_flQIpg>

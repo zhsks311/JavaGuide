@@ -1,7 +1,7 @@
 ---
 title: MySQL 트랜잭션 격리 수준 상세 설명
 description: MySQL의 네 가지 트랜잭션 격리 수준(READ UNCOMMITTED, READ COMMITTED, REPEATABLE READ, SERIALIZABLE)의 특징과 차이를 자세히 설명하고, Dirty Read, Non-Repeatable Read, Phantom Read 등 동시성 문제와 InnoDB가 MVCC와 락 메커니즘으로 Phantom Read를 해결하는 방식을 분석합니다.
-category: 数据库
+category: 데이터베이스
 tag:
   - MySQL
 head:
@@ -63,7 +63,7 @@ mysql> SELECT @@transaction_isolation;
 
 또한 엄격한 일관성이 필요한 분산 트랜잭션(XA Transactions) 같은 특정 시나리오에서는, 전역 데이터 일관성을 보장하기 위해 InnoDB가 SERIALIZABLE 격리 수준을 요구하거나 권장할 수 있습니다.
 
-《MySQL 技术内幕：InnoDB 存储引擎(第 2 版)》(MySQL 내부 구조: InnoDB 스토리지 엔진, 2판) 7.7장에는 다음과 같이 쓰여 있습니다.
+『MySQL 내부 구조: InnoDB 스토리지 엔진(제2판)』 7.7장에는 다음과 같이 쓰여 있습니다.
 
 > InnoDB 스토리지 엔진은 XA 트랜잭션을 지원하며, XA 트랜잭션을 통해 분산 트랜잭션을 구현합니다. 분산 트랜잭션이란 여러 개의 독립적인 트랜잭션 리소스(transactional resources)가 하나의 전역 트랜잭션에 참여할 수 있도록 하는 것을 말합니다. 트랜잭션 리소스는 보통 관계형 데이터베이스 시스템이지만 다른 유형의 리소스일 수도 있습니다. 전역 트랜잭션은 그에 참여하는 모든 트랜잭션이 전부 커밋되거나 전부 롤백될 것을 요구하는데, 이는 트랜잭션 본래의 ACID 요구 사항을 한층 더 높인 것입니다. 또한 분산 트랜잭션을 사용할 때 InnoDB 스토리지 엔진의 트랜잭션 격리 수준은 반드시 SERIALIZABLE로 설정해야 합니다.
 
@@ -123,7 +123,7 @@ Phantom Read를 해결하는 방법은 많지만 핵심 아이디어는 같습�
 
 ### 참고
 
-- 《MySQL 技术内幕：InnoDB 存储引擎》(MySQL 내부 구조: InnoDB 스토리지 엔진)
+- 『MySQL 내부 구조: InnoDB 스토리지 엔진』
 - <https://dev.MySQL.com/doc/refman/5.7/en/>
-- [Mysql 锁：灵魂七拷问](https://tech.youzan.com/seven-questions-about-the-lock-of-MySQL/) (MySQL 락: 영혼의 일곱 가지 질문)
-- [Innodb 中的事务隔离级别和锁的关系](https://tech.meituan.com/2014/08/20/innodb-lock.html) (InnoDB의 트랜잭션 격리 수준과 락의 관계)
+- [MySQL 락: 영혼의 일곱 가지 질문](https://tech.youzan.com/seven-questions-about-the-lock-of-MySQL/) (중국어 글)
+- [InnoDB의 트랜잭션 격리 수준과 락의 관계](https://tech.meituan.com/2014/08/20/innodb-lock.html) (중국어 글)

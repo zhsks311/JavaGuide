@@ -1,11 +1,11 @@
 ---
 title: 타임아웃과 재시도 메커니즘 상세 해설: 타임아웃 설정, 지수 백오프, 랜덤 지터, 재시도 폭풍과 멱등성
 description: 타임아웃과 재시도 메커니즘 상세 해설. 연결 타임아웃, 읽기 타임아웃, 타임아웃 값 설정, 고정 간격 재시도, 선형 백오프, 지수 백오프, 랜덤 지터, 재시도 폭풍, 눈사태 효과, 멱등성 설계, 그리고 Spring Retry, Resilience4j 등 Java 재시도 프레임워크를 다룹니다.
-category: 高可用
+category: 고가용성
 icon: "mdi:reload"
 tag:
-  - 超时重试
-  - 高可用
+  - 타임아웃·재시도
+  - 고가용성
 head:
   - - meta
     - name: keywords
