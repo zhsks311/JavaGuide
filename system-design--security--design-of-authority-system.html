@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>권한 시스템 설계 상세 설명 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="역할 기반 접근 제어(Role-Based Access Control, RBAC)는 사용자의 역할(Role)을 통해 관련 권한을 부여하는 방식으로, 유연한 접근 제어를 구현하며 사용자에게 권한을 직접 부여하는 것보다 더 간단하고 효율적이며 확장하기 쉽습니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="system-design--security--design-of-authority-system.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">권한 시스템 설계 상세 설명</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/security/design-of-authority-system.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/security/design-of-authority-system.md</a></p>
+</blockquote>
+<blockquote>
+<p>저자: Zhuanzhuan 기술팀</p>
+<p>원문: <a href="https://mp.weixin.qq.com/s/ONMuELjdHYa0yQceTj01Iw">https://mp.weixin.qq.com/s/ONMuELjdHYa0yQceTj01Iw</a></p>
+</blockquote>
+<h2 id="기존-권한-시스템의-문제와-현황">기존 권한 시스템의 문제와 현황</h2>
+<p>Zhuanzhuan에는 과거에 통합 권한 관리 시스템이 없었고, 권한 관리는 각 비즈니스가 자체 개발하거나 다른 비즈니스의 권한 시스템을 가져다 쓰는 방식이었습니다. 권한 관리가 통일되지 않아 여러 문제가 생겼습니다.</p>
+<ol>
+<li>각 비즈니스가 바퀴를 다시 발명(Reinventing the Wheel)하고 있어 유지 보수 비용이 높습니다.</li>
+<li>각 시스템이 일부 시나리오의 문제만 해결하고 방안이 범용적이지 않아, 새 프로젝트에서 기술을 선택할 때 믿고 쓸 만한 권한 관리 방안이 없습니다.</li>
+<li>통합된 로그 관리와 승인 프로세스가 없어 권한 부여 정보를 추적하기가 매우 어렵습니다.</li>
+</ol>
+<p>이러한 문제를 바탕으로 작년 말 회사는 Zhuanzhuan 통합 권한 시스템 구축에 착수했으며, 목표는 각 비즈니스가 사용할 수 있는 유연하고 사용하기 쉬우며 안전한 권한 관리 시스템을 개발하는 것이었습니다.</p>
+<h2 id="업계-권한-시스템의-설계-방식">업계 권한 시스템의 설계 방식</h2>
+<p>현재 업계의 주류 권한 모델은 두 가지가 있으며, 각각 소개하겠습니다.</p>
+<ul>
+<li><strong>역할 기반 접근 제어(RBAC)</strong></li>
+<li><strong>속성 기반 접근 제어(ABAC)</strong></li>
+</ul>
+<h3 id="rbac-모델">RBAC 모델</h3>
+<p><strong>역할 기반 접근 제어(Role-Based Access Control, RBAC)</strong> 는 사용자의 역할(Role)을 통해 관련 권한을 부여하는 방식으로, 유연한 접근 제어를 구현하며 사용자에게 권한을 직접 부여하는 것보다 더 간단하고 효율적이며 확장하기 쉽습니다.</p>
+<p>한 사용자는 여러 역할을 가질 수 있고, 각 역할에는 여러 권한을 할당할 수 있어 &quot;사용자-역할-권한&quot;이라는 인가 모델이 만들어집니다. 이 모델에서 사용자와 역할, 역할과 권한은 각각 다대다 관계를 이룹니다.</p>
+<p>그림으로 나타내면 다음과 같습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/security/design-of-authority-system/rbac.png" alt="RBAC 권한 모델 개념도"></p>
+<p><code>RBAC 모델</code>을 사용할 때는 사용자의 실제 상황을 분석해 공통된 직무와 요구 사항을 기준으로 서로 다른 역할을 부여합니다. 이러한 <code>사용자 -&gt; 역할 -&gt; 권한</code> 관계 덕분에 개별 사용자의 권한을 따로 관리할 필요 없이, 사용자는 부여받은 역할에서 필요한 권한을 얻게 됩니다.</p>
+<p>간단한 시나리오(Gitlab의 권한 시스템)를 예로 들어 보겠습니다. 시스템에 <code>Admin</code>, <code>Maintainer</code>, <code>Operator</code> 세 가지 역할이 있고 각 역할이 서로 다른 권한을 가진다고 합시다. 예를 들어 <code>Admin</code>만 코드 저장소를 생성하고 삭제할 권한이 있고 나머지 역할에는 없습니다. 어떤 사용자에게 <code>Admin</code> 역할을 부여하면 그 사용자는 <strong>코드 저장소 생성</strong>과 <strong>코드 저장소 삭제</strong> 두 권한을 갖게 됩니다.</p>
+<p><code>RBAC 모델</code>에서는 같은 권한을 가진 사용자가 여러 명일 때 해당 권한을 가진 역할을 만들어 두고 사용자마다 다른 역할을 할당하면 됩니다. 이후에는 역할의 권한만 수정하면 그 역할에 속한 모든 사용자의 권한이 자동으로 바뀝니다.</p>
+<h3 id="abac-모델">ABAC 모델</h3>
+<p><strong>속성 기반 접근 제어(Attribute-Based Access Control, ABAC)</strong> 는 <code>RBAC 모델</code>보다 더 유연한 인가 모델로, 다양한 속성을 통해 어떤 작업을 허용할지 동적으로 판단하는 것이 원리입니다. 이 모델은 AWS, 알리바바 클라우드 같은 클라우드 시스템에서 많이 사용됩니다.</p>
+<p>다음 시나리오들의 권한 제어를 생각해 보세요.</p>
+<ol>
+<li>특정 사람에게 특정 책 한 권의 편집 권한을 부여한다</li>
+<li>문서가 속한 부서가 사용자의 부서와 같으면 사용자가 그 문서에 접근할 수 있다</li>
+<li>사용자가 문서의 소유자이고 문서 상태가 초안이면 사용자가 그 문서를 편집할 수 있다</li>
+<li>오전 9시 이전에는 A 부서 사람이 B 시스템에 접근하지 못하게 한다</li>
+<li>상하이 이외의 지역에서는 관리자 신분으로 A 시스템에 접근하지 못하게 한다</li>
+<li>사용자는 2022-06-07 이전에 생성된 주문에 대해서만 조작 권한이 있다</li>
+</ol>
+<p>이런 시나리오는 <code>RBAC 모델</code>로는 구현하기 어렵다는 것을 알 수 있습니다. <code>RBAC 모델</code>은 사용자가 어떤 작업을 할 수 있는지만 설명할 뿐, 작업의 조건이나 작업 대상 데이터에 대한 제한은 <code>RBAC 모델</code> 자체에 없기 때문입니다. 하지만 이것이 바로 <code>ABAC 모델</code>의 강점입니다. <code>ABAC 모델</code>의 사상은 사용자, 접근하는 데이터의 속성, 각종 환경 요소를 기반으로 사용자가 작업할 권한이 있는지 동적으로 계산하는 것입니다.</p>
+<h4 id="abac-모델의-원리">ABAC 모델의 원리</h4>
+<p><code>ABAC 모델</code>에서는 어떤 작업을 허용할지가 주체(Subject), 리소스, 작업, 환경 정보를 종합해 동적으로 계산한 결과로 결정됩니다.</p>
+<ul>
+<li><strong>주체</strong>: 주체는 현재 리소스에 접근을 요청하는 사용자입니다. 사용자의 속성에는 ID, 개인 리소스, 역할, 부서, 조직 소속 등이 있습니다.</li>
+<li><strong>리소스</strong>: 리소스는 현재 사용자가 접근하려는 자산이나 객체로, 예를 들어 파일, 데이터, 서버, 심지어 API도 해당합니다.</li>
+<li><strong>작업</strong>: 작업은 사용자가 리소스에 대해 수행하려는 행위입니다. 흔한 작업으로 &quot;읽기&quot;, &quot;쓰기&quot;, &quot;편집&quot;, &quot;복사&quot;, &quot;삭제&quot;가 있습니다.</li>
+<li><strong>환경</strong>: 환경은 각 접근 요청의 컨텍스트입니다. 환경 속성에는 접근 시간과 위치, 주체의 기기, 통신 프로토콜, 암호화 강도 등이 포함됩니다.</li>
+</ul>
+<p><code>ABAC 모델</code>의 의사 결정 구문을 실행하는 동안, 의사 결정 엔진은 정의된 의사 결정 구문에 주체, 리소스, 작업, 환경 등의 요소를 결합해 결정 결과를 동적으로 계산합니다. 접근 요청이 발생할 때마다 <code>ABAC 모델</code> 의사 결정 시스템은 속성 값이 이미 수립된 정책과 일치하는지 분석합니다. 일치하는 정책이 있으면 접근 요청이 통과됩니다.</p>
+<h2 id="새-권한-시스템의-설계-사상">새 권한 시스템의 설계 사상</h2>
+<p>Zhuanzhuan의 비즈니스 현황을 고려할 때 <code>RBAC 모델</code>로 대부분의 비즈니스 시나리오를 충족할 수 있었고, 개발 비용도 <code>ABAC 모델</code> 기반 권한 시스템보다 훨씬 낮았습니다. 그래서 새 권한 시스템은 <code>RBAC 모델</code> 기반으로 구현하기로 했습니다. 정말로 충족할 수 없는 비즈니스 시스템은 당분간 지원하지 않기로 했으며, 이렇게 해서 새 권한 시스템을 빠르게 도입하고 비즈니스가 더 빨리 사용할 수 있게 했습니다.</p>
+<p>표준 <code>RBAC 모델</code>은 <code>사용자 -&gt; 역할 -&gt; 권한</code> 경로를 완전히 따르므로 사용자의 권한은 전적으로 그가 가진 역할로 제어됩니다. 하지만 이 방식에는 사용자에게 권한을 추가하려면 반드시 새 역할을 만들어야 해서 실제 운영 효율이 낮다는 단점이 있습니다. 그래서 <code>RBAC 모델</code>을 기반으로 사용자에게 권한을 직접 추가하는 기능을 더했습니다. 즉 사용자에게 역할을 추가할 수도 있고 권한을 직접 추가할 수도 있습니다. 최종적으로 사용자의 권한은 보유한 역할과 권한 포인트가 합쳐져 결정됩니다.</p>
+<p><strong>새 권한 시스템의 권한 모델</strong>: 사용자의 최종 권한 = 사용자가 가진 역할에서 오는 권한 + 사용자에게 개별 설정한 권한이며, 둘의 합집합을 취합니다.</p>
+<p>새 권한 시스템 방안은 다음 그림과 같습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/security/design-of-authority-system/new-authority-system-design.png" alt="새 권한 시스템 방안"></p>
+<ul>
+<li>먼저 그룹의 모든 사용자(외부 사용자 포함)를 <strong>통합 로그인 및 회원 가입</strong> 기능으로 통합 관리하고, 회사의 조직 구조 정보 모듈과 연동해 한 사람의 정보가 모든 시스템에서 일관되게 유지되도록 했습니다. 이는 이후 조직 구조를 기반으로 한 권한 관리를 가능하게 하는 토대이기도 합니다.</li>
+<li>다음으로, 새 권한 시스템은 그룹의 모든 비즈니스를 지원해야 하므로 다중 시스템 권한 관리를 지원해야 합니다. 사용자가 권한을 관리하기 전에 먼저 해당 시스템을 선택하고, 그 시스템의 <strong>메뉴 권한</strong>과 <strong>데이터 권한</strong> 정보를 설정해 시스템의 각 권한 포인트를 만듭니다. <em>PS: 메뉴 권한과 데이터 권한의 구체적인 설명은 아래에서 자세히 소개합니다.</em></li>
+<li>마지막으로 해당 시스템 아래에 여러 역할을 만들고 역할별로 권한 포인트를 설정합니다. 예를 들어 점장 역할에는 점원 조작 권한, 해당 매장 데이터 조회 권한 등이 있습니다. 이 역할을 설정해 두면 이후에는 점장에게 이 역할만 추가하면 해당 권한을 가질 수 있습니다.</li>
+</ul>
+<p>위 설정을 마치면 사용자의 권한 관리를 할 수 있습니다. 사용자에게 권한을 추가하는 방법은 두 가지입니다.</p>
+<ol>
+<li>먼저 사용자를 선택한 다음 권한을 추가합니다. 이 방식으로는 사용자에게 임의의 역할이나 메뉴/데이터 권한 포인트를 추가할 수 있습니다.</li>
+<li>먼저 역할을 선택한 다음 사용자를 연결합니다. 이 방식으로는 사용자에게 역할만 추가할 수 있고, 메뉴/데이터 권한 포인트를 단독으로 추가할 수는 없습니다.</li>
+</ol>
+<p>이 두 방식의 구체적인 설계 방안은 뒤에서 자세히 설명합니다.</p>
+<h3 id="권한-시스템-자체의-권한-관리">권한 시스템 자체의 권한 관리</h3>
+<p>권한 시스템에서는 먼저 시스템 자체의 권한 관리를 잘 설계해야 합니다. 즉 &quot;누가 권한 시스템에 들어올 수 있고, 누가 다른 시스템의 권한을 관리할 수 있는지&quot;를 잘 관리해야 합니다. 권한 시스템 자체의 사용자는 세 부류로 나뉩니다.</p>
+<ol>
+<li><strong>슈퍼 관리자</strong>: 권한 시스템의 모든 조작 권한을 가지며, 시스템 자체의 모든 작업을 수행할 수 있고 권한 시스템에 연동된 애플리케이션 시스템의 관리 작업도 수행할 수 있습니다.</li>
+<li><strong>권한 조작 사용자</strong>: 연동된 애플리케이션 시스템 중 하나 이상에서 슈퍼 관리자 역할을 가진 사용자입니다. 이 사용자가 할 수 있는 작업은 자신이 가진 애플리케이션 시스템 권한 범위로 제한됩니다. 권한 조작 사용자는 하나의 신분으로, 별도로 할당하는 것이 아니라 규칙에 따라 자동으로 얻게 됩니다.</li>
+<li><strong>일반 사용자</strong>: 일반 사용자도 하나의 신분으로 볼 수 있으며, 위의 2가지 부류를 제외한 나머지는 모두 일반 사용자입니다. 이들은 시스템 연동을 신청하고 권한 신청 페이지에 접근하는 것만 할 수 있습니다.</li>
+</ol>
+<h3 id="권한-유형의-정의">권한 유형의 정의</h3>
+<p>새 권한 시스템에서는 권한을 크게 두 가지로 나눕니다.</p>
+<ul>
+<li><strong>메뉴 기능 권한</strong>: 시스템의 디렉터리 내비게이션, 메뉴 접근 권한, 그리고 버튼과 API 조작 권한을 포함합니다.</li>
+<li><strong>데이터 권한</strong>: 데이터 조회 범위 권한을 정의하는 것으로, 시스템마다 보통 &quot;조직&quot;, &quot;사이트&quot; 등으로 부르지만 새 권한 시스템에서는 통일해서 &quot;조직&quot;이라고 부르며 데이터 권한을 관리합니다.</li>
+</ul>
+<h3 id="기본-역할의-분류">기본 역할의 분류</h3>
+<p>각 시스템에는 기본 권한 관리 요구를 충족하기 위해 세 가지 기본 역할이 설계되어 있으며 다음과 같습니다.</p>
+<ul>
+<li><strong>슈퍼 관리자</strong>: 이 역할은 해당 시스템의 모든 권한을 가지며, 시스템의 역할 권한 등 설정을 수정할 수 있고 다른 사용자에게 권한을 부여할 수 있습니다.</li>
+<li><strong>시스템 관리자</strong>: 이 역할은 다른 사용자에게 권한을 부여하고 시스템의 역할 권한 등 설정을 수정할 수 있지만, 역할 자체는 어떤 권한도 갖지 않습니다.</li>
+<li><strong>권한 부여 관리자</strong>: 이 역할은 다른 사용자에게 권한을 부여할 수 있습니다. 다만 부여 범위는 자신이 가진 권한을 넘을 수 없습니다.</li>
+</ul>
+<blockquote>
+<p>예시: 권한 부여 관리자 A는 B 사용자에게 권한을 추가할 수 있지만, 추가하는 범위는 A 사용자가 이미 가진 권한 이하여야 합니다.</p>
+</blockquote>
+<p>이렇게 구분하면 <strong>권한을 가지는 것</strong>과 <strong>권한 부여 능력을 가지는 것</strong>이 분리되어 모든 권한 제어 시나리오를 충족할 수 있습니다.</p>
+<h2 id="새-권한-시스템의-핵심-모듈-설계">새 권한 시스템의 핵심 모듈 설계</h2>
+<p>위에서 새 권한 시스템의 전체 설계 사상을 소개했으니, 이제 핵심 모듈의 설계를 각각 소개하겠습니다.</p>
+<h3 id="시스템메뉴데이터-권한-관리">시스템/메뉴/데이터 권한 관리</h3>
+<p>새 시스템을 권한 시스템에 연동하는 단계는 다음과 같습니다.</p>
+<ol>
+<li>시스템 생성</li>
+<li>메뉴 기능 권한 설정</li>
+<li>데이터 권한 설정(선택)</li>
+<li>시스템의 역할 생성</li>
+</ol>
+<p>이 중 1, 2, 3 단계는 모두 시스템 관리 모듈에서 수행하며, 구체적인 흐름은 다음 그림과 같습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/security/design-of-authority-system/new-authority-system-design-access-flow-chart.png" alt="시스템 연동 흐름도"></p>
+<p>사용자는 시스템의 기본 정보를 생성, 조회, 수정, 삭제할 수 있으며, 시스템 간에는 <code>시스템 코드</code>를 고유 식별자로 구분합니다. 또한 <code>시스템 코드</code>는 메뉴 및 데이터 권한 코드의 접두사로도 쓰이며, 이런 설계로 권한 코드의 전역 고유성을 보장합니다.</p>
+<p>예를 들어 시스템 코드가 <code>test_online</code>이라면 이 시스템의 메뉴 코드 형식은 <code>test_online:m_xxx</code>가 됩니다.</p>
+<p>시스템 관리 화면 설계는 다음과 같습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/security/design-of-authority-system/new-authority-system-management-interface.png" alt="시스템 관리 화면 설계"></p>
+<h4 id="메뉴-관리">메뉴 관리</h4>
+<p>새 권한 시스템은 먼저 메뉴를 <code>디렉터리</code>, <code>메뉴</code>, <code>작업</code>으로 분류했으며, 다음 그림과 같습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/security/design-of-authority-system/new-authority-system-menu.png" alt="메뉴 관리 화면"></p>
+<p>각각이 의미하는 바는 다음과 같습니다.</p>
+<ul>
+<li><strong>디렉터리</strong>: 애플리케이션 시스템의 최상단 1단계 디렉터리를 말하며, 보통 시스템 로고의 오른쪽에 있습니다.</li>
+<li><strong>메뉴</strong>: 애플리케이션 시스템 왼쪽의 다단계 메뉴를 말하며, 보통 시스템 로고 아래에 있고 가장 흔히 쓰이는 메뉴 구조입니다.</li>
+<li><strong>작업</strong>: 페이지 안의 버튼, API 등 작업이나 페이지 요소로 정의할 수 있는 일련의 부분을 말합니다.</li>
+</ul>
+<p>메뉴 관리 화면 설계는 다음과 같습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/security/design-of-authority-system/new-authority-system-menu-management-interface.png" alt="메뉴 관리 화면 설계"></p>
+<p>메뉴 권한 데이터의 사용 방식도 두 가지를 제공합니다.</p>
+<ul>
+<li><strong>동적 메뉴 모드</strong>: 이 모드에서는 메뉴의 추가와 삭제를 권한 시스템이 전적으로 관리합니다. 즉 권한 시스템에서 메뉴를 추가하면 애플리케이션 시스템에도 동기화되어 추가됩니다. 이 모드의 장점은 메뉴를 수정할 때 프로젝트를 배포할 필요가 없다는 것입니다.</li>
+<li><strong>정적 메뉴 모드</strong>: 메뉴의 추가와 삭제는 애플리케이션 시스템의 프런트엔드가 제어하고, 권한 시스템은 접근 권한만 제어합니다. 이 모드에서 권한 시스템은 사용자가 현재 메뉴에 대한 권한을 가지고 있는지만 식별할 수 있으며, 구체적인 표시 제어는 프런트엔드가 권한 데이터를 바탕으로 결정합니다.</li>
+</ul>
+<p>특히 주의할 점이 있습니다. 프런트엔드에서 디렉터리, 메뉴, 버튼을 숨기는 것은 사용자 경험을 개선할 뿐이며 실제 보안 경계가 될 수 없습니다. 동적 메뉴 모드든 정적 메뉴 모드든 백엔드는 명시적으로 인가되지 않은 접근을 기본적으로 거부해야 하고, 매 요청마다 현재 사용자에게 해당 작업을 수행할 권한이 있는지 검증해야 합니다. 구체적인 데이터와 관련될 때는 리소스 소유권, 테넌트, 조직, 데이터 범위까지 계속 검증해야 하며, 사용자가 특정 메뉴를 가지고 있는지만 판단해서는 안 되고 클라이언트가 전달한 사용자 ID, 조직 ID, 리소스 ID를 신뢰해서도 안 됩니다.</p>
+<h3 id="역할-및-사용자-관리">역할 및 사용자 관리</h3>
+<p>역할 관리와 사용자 관리는 모두 사용자의 권한을 직접 바꿀 수 있는 핵심 모듈이며, 전체 설계 방향은 다음 그림과 같습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/security/design-of-authority-system/role-and-user-management.png" alt="역할 및 사용자 관리 모듈 설계"></p>
+<p>이 모듈 설계의 핵심은 일괄 작업을 고려해야 한다는 점입니다. 역할을 통해 사용자를 연결하든 사용자에게 권한을 일괄 추가/삭제/초기화하든, 일괄 작업 시나리오는 시스템이 잘 설계해 두어야 합니다.</p>
+<h3 id="권한-신청">권한 신청</h3>
+<p>새 권한 시스템은 다른 사용자에게 권한을 추가해 주는 것 외에 사용자가 직접 권한을 신청하는 것도 지원합니다. 이 모듈에는 일반적인 승인 흐름(신청, 승인, 조회) 외에 특별한 기능이 하나 있는데, 바로 사용자가 자신이 원하는 권한을 정확히 고르게 하는 방법입니다. 그래서 이 모듈의 설계에서는 역할을 직접 선택하는 것 외에도 메뉴/데이터 권한 포인트를 통해 역으로 역할을 선택하는 방식을 지원하며, 다음 그림과 같습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/security/design-of-authority-system/permission-application.png" alt="권한 신청 화면"></p>
+<h3 id="작업-로그">작업 로그</h3>
+<p>시스템 작업 로그는 크게 두 가지로 나뉩니다.</p>
+<ol>
+<li><strong>작업 이력 로그</strong>: 사용자가 보고 조회할 수 있는 핵심 작업 로그</li>
+<li><strong>서비스 Log 로그</strong>: 시스템 서비스가 실행되는 동안 발생하는 Log 로그. 서비스 Log 로그는 작업 이력 로그보다 정보량이 많지만 검색해서 보기가 불편합니다. 그래서 권한 시스템은 작업 이력 로그 기능을 제공해야 합니다.</li>
+</ol>
+<p>새 권한 시스템에서 사용자의 모든 작업은 추가, 수정, 삭제 세 가지로 나눌 수 있습니다. 모든 모듈도 사용자 관리, 역할 관리, 메뉴 관리 등으로 나열할 수 있습니다. 이런 정보가 명확해지면 로그 한 건은 &quot;어떤 사람(Who)이 언제(When) 어떤 사람(Target)의 어떤 모듈에 대해 어떤 작업을 했다&quot;로 추상화할 수 있습니다.
+이렇게 모든 기록을 DB에 저장하면 로그를 편리하게 조회하고 필터링할 수 있습니다.</p>
+<h2 id="정리와-전망">정리와 전망</h2>
+<p>여기까지 새 권한 시스템의 핵심 설계 사상과 모듈 소개를 마쳤습니다. 새 시스템은 Zhuanzhuan 내부의 많은 비즈니스가 연동해 사용하고 있으며, 권한 관리가 이전보다 훨씬 편리해졌습니다. 권한 시스템은 모든 회사의 기반 시스템 중 하나이며, 유연하고 완비된 설계는 앞으로 비즈니스 발전을 더 효율적으로 뒷받침할 수 있습니다.</p>
+<p>이어지는 두 편은 다음과 같습니다.</p>
+<ul>
+<li><a href="https://mp.weixin.qq.com/s/hFTDckfxhSnoM_McP18Vkg">Zhuanzhuan 통합 권한 시스템의 설계와 구현(백엔드 구현 편)</a> (중국어 글)</li>
+<li><a href="https://mp.weixin.qq.com/s/a_P4JAwxgunhfmJvpBnWYA">Zhuanzhuan 통합 권한 시스템의 설계와 구현(프런트엔드 구현 편)</a> (중국어 글)</li>
+</ul>
+<h2 id="참고">참고</h2>
+<ul>
+<li>OWASP Authorization Cheat Sheet：<a href="https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html">https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html</a></li>
+<li>적합한 권한 모델 선택하기 (중국어 문서)：<a href="https://docs.authing.cn/v2/guides/access-control/choose-the-right-access-control-model.html">https://docs.authing.cn/v2/guides/access-control/choose-the-right-access-control-model.html</a></li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/security/design-of-authority-system.md">system-design/security/design-of-authority-system.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

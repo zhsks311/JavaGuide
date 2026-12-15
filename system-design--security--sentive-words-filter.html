@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>민감어 필터링 방안 정리 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="민감어 필터링 방안을 자세히 설명합니다. 브루트 포스 매칭에서 Trie, AC 자동기계로 이어지는 알고리즘의 발전을 다루며, 복잡도 분석, 실무 적용, 고동시성 최적화 전략을 포함합니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="system-design--security--sentive-words-filter.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">민감어 필터링 방안 정리</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/security/sentive-words-filter.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/security/sentive-words-filter.md</a></p>
+</blockquote>
+<p>민감어 필터링은 콘텐츠 보안의 핵심 단계입니다. 소셜 미디어, 이커머스 플랫폼, 온라인 게임은 물론 요즘의 AI 애플리케이션까지, 입력과 생성된 콘텐츠를 실시간으로 필터링해 음란물, 폭력, 혐오 발언 같은 위반 정보가 퍼지는 것을 막아야 합니다.</p>
+<p>기술적 관점에서 민감어 필터링은 본질적으로 <strong>다중 패턴 문자열 매칭 문제</strong>입니다. 한 텍스트에서 여러 키워드를 동시에 찾는 것입니다.</p>
+<p>이 글은 분량이 2만 자에 가깝습니다. 알고리즘의 발전 과정부터 설명하고, 변형어 대응, 고동시성 최적화, 단어 사전 관리 같은 실무 경험도 공유하겠습니다.</p>
+<p><strong>핵심 결론</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>알고리즘</th>
+<th>적합한 상황</th>
+<th>특징</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Trie</strong></td>
+<td>단어 사전 규모가 작은 경우(&lt; 1만)</td>
+<td>구현이 간단하고 이해하기 쉬움</td>
+</tr>
+<tr>
+<td><strong>AC 자동기계</strong></td>
+<td>높은 처리량이 필요한 상황</td>
+<td>한 번의 스캔으로 모든 단어를 매칭하며 성능이 가장 좋음</td>
+</tr>
+<tr>
+<td><strong>더블 어레이 Trie(DAT)</strong></td>
+<td>대규모 단어 사전(&gt; 1만)</td>
+<td>메모리 사용량이 낮지만 구축 비용이 높음</td>
+</tr>
+</tbody></table>
+<h2 id="알고리즘의-발전">알고리즘의 발전</h2>
+<p>아래에서는 <strong>단순한 것에서 복잡한 것으로</strong> 순서대로 각 민감어 필터링 알고리즘을 소개하면서, 단계마다 최적화의 동기와 효과를 살펴봅니다.</p>
+<h3 id="브루트-포스-매칭bf-알고리즘">브루트 포스 매칭(BF 알고리즘)</h3>
+<p><strong>브루트 포스 매칭(Brute Force)</strong> 은 가장 직관적인 방법입니다. 텍스트의 모든 위치를 순회하며 각 민감어로 매칭을 시도합니다.</p>
+<p>민감어 사전에 <code>n</code>개의 단어가 있고 평균 길이가 <code>m</code>이며, 매칭할 텍스트의 길이가 <code>L</code>이라고 가정합니다.</p>
+<pre><code class="language-java">public List&lt;String&gt; bruteForceMatch(String text, List&lt;String&gt; words) {
+    List&lt;String&gt; result = new ArrayList&lt;&gt;();
+    for (String word : words) {              // O(n): 각 민감어를 순회
+        if (text.contains(word)) {           // O(L × m): 단순 부분 문자열 매칭
+            result.add(word);
+        }
+    }
+    return result;
+}</code></pre>
+<p><strong>시간 복잡도</strong>: O(n × L × m)</p>
+<table>
+<thead>
+<tr>
+<th>상황</th>
+<th>민감어 수</th>
+<th>텍스트 길이</th>
+<th>평균 단어 길이</th>
+<th>연산 횟수</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>소규모</td>
+<td>100</td>
+<td>1000</td>
+<td>5</td>
+<td>50만</td>
+</tr>
+<tr>
+<td>중규모</td>
+<td>1000</td>
+<td>5000</td>
+<td>5</td>
+<td>2500만</td>
+</tr>
+<tr>
+<td>대규모</td>
+<td>10000</td>
+<td>10000</td>
+<td>5</td>
+<td>5억</td>
+</tr>
+</tbody></table>
+<p><strong>문제점 분석</strong>:</p>
+<ol>
+<li><strong>중복 스캔</strong>: 민감어마다 텍스트 전체를 순회하므로 많은 문자가 반복해서 비교됩니다.</li>
+<li><strong>상태 재사용 불가</strong>: 민감어들 사이에 연관성이 없어, 이미 매칭된 정보를 활용할 수 없습니다.</li>
+<li><strong>낮은 확장성</strong>: 단어 사전이 커질수록 성능이 선형적으로 떨어집니다.</li>
+</ol>
+<p>단어 사전이 만 단위에 이르면 브루트 포스 매칭의 지연 시간은 초 단위가 되어, 온라인 서비스의 성능 요구를 전혀 충족하지 못합니다.</p>
+<h3 id="trie-접두사를-활용해-비교-줄이기">Trie: 접두사를 활용해 비교 줄이기</h3>
+<p><strong>Trie</strong>(발음은 /ˈtraɪ/)는 사전 트리, 접두사 트리라고도 하며, <strong>공간을 시간으로 바꾸는</strong> 전략으로 브루트 포스 매칭을 최적화합니다. 핵심 아이디어는 문자열의 <strong>공통 접두사</strong>를 이용해 저장 공간과 조회 시간의 비용을 줄이는 것입니다.</p>
+<p>브라우저 검색창의 키워드 추천 기능도 Trie로 구현할 수 있습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/security/brower-trie.png" alt="브라우저 Trie 효과 예시"></p>
+<h4 id="기본-성질">기본 성질</h4>
+<p>Trie에는 다음 3가지 기본 성질이 있습니다.</p>
+<ol>
+<li><strong>루트 노드는 문자를 포함하지 않고</strong>, 루트 노드를 제외한 각 노드는 문자 하나만 포함합니다.</li>
+<li><strong>루트 노드에서 특정 노드까지</strong> 경로상의 문자를 이어 붙이면 그 노드에 대응하는 문자열이 됩니다.</li>
+<li><strong>각 노드의 모든 자식 노드가 포함하는 문자는 서로 다릅니다</strong>.</li>
+</ol>
+<h4 id="구조-예시">구조 예시</h4>
+<p>민감어 사전에 다음 단어들이 있다고 가정해 봅시다.</p>
+<ul>
+<li>고화질영상</li>
+<li>고화질CV</li>
+<li>도쿄냉</li>
+<li>도쿄열</li>
+</ul>
+<p>구성된 Trie 구조는 다음과 같습니다(빨간색 노드는 문자열의 끝을 나타냅니다).</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/security/sensitive-word-trie.png" alt="민감어 Trie"></p>
+<p>문자열 &quot;도쿄열&quot;을 찾을 때는 이를 &quot;도&quot;, &quot;쿄&quot;, &quot;열&quot; 한 글자씩으로 나눈 뒤 루트 노드에서부터 한 계층씩 매칭합니다.</p>
+<h4 id="브루트-포스-매칭과의-비교">브루트 포스 매칭과의 비교</h4>
+<p>단어 사전이 <code>[&quot;she&quot;, &quot;he&quot;, &quot;his&quot;, &quot;hers&quot;]</code>이고 텍스트 <code>&quot;ushers&quot;</code>에서 찾는다고 가정합니다.</p>
+<table>
+<thead>
+<tr>
+<th>알고리즘</th>
+<th>매칭 과정</th>
+<th>문자 비교 횟수</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>브루트 포스 매칭</td>
+<td>4개 단어로 각각 텍스트를 스캔</td>
+<td>약 24회¹</td>
+</tr>
+<tr>
+<td>Trie</td>
+<td>각 위치에서 시작해 트리를 따라 매칭</td>
+<td>약 10회</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>¹ 여기서는 단순화한 추정(단어 수 × 텍스트 길이)이며, 실제 최악의 비교 횟수는 각 단어의 길이와 텍스트 위치에 따라 달라지고 더 높아집니다.</p>
+</blockquote>
+<p>Trie의 장점은 <strong>모든 민감어가 같은 트리 하나를 공유</strong>하므로 한 번의 순회로 모든 단어를 매칭해 볼 수 있다는 점입니다.</p>
+<h4 id="복잡도-분석">복잡도 분석</h4>
+<table>
+<thead>
+<tr>
+<th>지표</th>
+<th>HashMap 구현</th>
+<th>배열 구현</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>전처리</td>
+<td>O(n × m)</td>
+<td>O(n × m × σ)</td>
+</tr>
+<tr>
+<td>조회 시간</td>
+<td>O(L × m)</td>
+<td>O(L × m)</td>
+</tr>
+<tr>
+<td>공간 복잡도</td>
+<td>O(n × m)</td>
+<td>O(n × m × σ)</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>σ는 문자 집합의 크기입니다(한자는 약 2만 개, ASCII는 128개뿐). 이 글의 코드 예제는 <code>HashMap</code> 구현을 사용하며, 중국어처럼 큰 문자 집합에 적합합니다. 배열 구현은 순수 영문처럼 작은 문자 집합에 적합합니다.</p>
+</blockquote>
+<h4 id="trie-코드-예제">Trie 코드 예제</h4>
+<pre><code class="language-java">public class SimpleTrie {
+    private static class Node {
+        Map&lt;Character, Node&gt; children = new HashMap&lt;&gt;();
+        boolean isEnd;
+    }
+
+    private final Node root = new Node();
+
+    // 민감어 추가
+    public void addWord(String word) {
+        Node node = root;
+        for (char c : word.toCharArray()) {
+            node = node.children.computeIfAbsent(c, k -&gt; new Node());
+        }
+        node.isEnd = true;
+    }
+
+    // 텍스트에 민감어가 포함되어 있는지 검사
+    public boolean contains(String text) {
+        for (int i = 0; i &lt; text.length(); i++) {
+            Node node = root;
+            for (int j = i; j &lt; text.length(); j++) {
+                node = node.children.get(text.charAt(j));
+                if (node == null) break;
+                if (node.isEnd) return true;
+            }
+        }
+        return false;
+    }
+
+    // 텍스트에서 매칭되는 모든 민감어 가져오기
+    public List&lt;String&gt; matchAll(String text) {
+        List&lt;String&gt; result = new ArrayList&lt;&gt;();
+        for (int i = 0; i &lt; text.length(); i++) {
+            Node node = root;
+            for (int j = i; j &lt; text.length(); j++) {
+                node = node.children.get(text.charAt(j));
+                if (node == null) break;
+                if (node.isEnd) {
+                    result.add(text.substring(i, j + 1));
+                }
+            }
+        }
+        return result;
+    }
+}</code></pre>
+<h4 id="trie의-한계">Trie의 한계</h4>
+<p>Trie는 브루트 포스 매칭보다 크게 개선되었지만 여전히 <strong>백트래킹 문제</strong>가 있습니다.</p>
+<p>텍스트 <code>&quot;ushers&quot;</code>에서 단어 사전 <code>[&quot;she&quot;, &quot;he&quot;, &quot;his&quot;]</code>를 찾는 경우를 봅시다.</p>
+<ol>
+<li>위치 1에서 시작해 <code>&quot;s&quot; → &quot;h&quot; → &quot;e&quot;</code>를 매칭하여 <code>&quot;she&quot;</code>를 찾습니다</li>
+<li>매칭이 끝나면 <strong>위치 2로 돌아가</strong> <code>&quot;h&quot; → &quot;e&quot;</code>를 다시 매칭하여 <code>&quot;he&quot;</code>를 찾습니다</li>
+</ol>
+<p>이처럼 &quot;매칭에 실패하면 다음 위치로 돌아가 처음부터 다시 시작하는&quot; 전략은 최악의 경우(예: 텍스트 <code>&quot;aaaaaaaa&quot;</code>에서 단어 <code>&quot;aaaaab&quot;</code>를 매칭) O(L × m)으로 퇴화합니다.</p>
+<p><strong>백트래킹을 완전히 없앨</strong> 수는 없을까요? 여기서 AC 자동기계가 등장합니다.</p>
+<p><strong>참고</strong>: <a href="https://mvnrepository.com/artifact/org.apache.commons/commons-collections4">Apache Commons Collections</a>가 제공하는 <code>PatriciaTrie</code>는 <strong>비트 연산</strong> 기반의 압축 이진 Trie(PATRICIA = Practical Algorithm To Retrieve Information Coded In Alphanumeric)로, 이 글에서 설명하는 <strong>문자 단위 Trie</strong>와 원리가 다르므로 중국어 민감어 필터링에 그대로 쓰기에는 적합하지 않습니다.</p>
+<h3 id="ac-자동기계-한-번의-스캔으로-모든-단어-매칭">AC 자동기계: 한 번의 스캔으로 모든 단어 매칭</h3>
+<p><strong>AC 자동기계(Aho-Corasick Automaton)</strong> 는 Trie 위에 구축하는 다중 패턴 매칭 알고리즘으로, 1975년 벨 연구소의 Alfred V. Aho와 Margaret J. Corasick이 제안했습니다.</p>
+<p>핵심 아이디어는 KMP 알고리즘과 맥락이 같습니다. <strong>이미 매칭된 정보를 활용해, 불일치가 발생하면 적절한 위치로 건너뛰어 계속 매칭함으로써 백트래킹을 피합니다</strong>. 차이는 KMP가 단일 패턴 문자열을 처리하는 반면 AC 자동기계는 다중 패턴 문자열을 처리한다는 점입니다.</p>
+<h4 id="핵심-구성-요소">핵심 구성 요소</h4>
+<p>AC 자동기계의 동작은 세 가지 핵심 함수에 의존합니다.</p>
+<table>
+<thead>
+<tr>
+<th>함수</th>
+<th>역할</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>goto 함수</strong></td>
+<td>상태 전이: 현재 상태에서 문자를 읽은 뒤 어느 상태로 넘어갈지</td>
+</tr>
+<tr>
+<td><strong>failure 함수</strong></td>
+<td>불일치 시 점프: 불일치하면 「가장 긴 동일 접미사」 상태로 점프해 백트래킹을 피함</td>
+</tr>
+<tr>
+<td><strong>output 함수</strong></td>
+<td>매칭 출력: 각 상태에 대응하는 매칭 단어 집합을 기록</td>
+</tr>
+</tbody></table>
+<h4 id="구축-단계">구축 단계</h4>
+<p>AC 자동기계의 구축은 세 단계로 나뉩니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/security/sensitive-word-ac-automaton-flow.png" alt="AC 자동기계 구축 및 매칭 흐름"></p>
+<p><strong>1단계: Trie 구축</strong></p>
+<p>모든 패턴 문자열을 Trie에 삽입해 자동기계의 기본 골격을 만듭니다. 각 패턴 문자열의 마지막 노드에 종료 표시를 합니다.</p>
+<p><strong>2단계: fail 포인터 구축(핵심)</strong></p>
+<p>fail 포인터는 AC 자동기계의 핵심 메커니즘입니다. 역할은 <strong>현재 문자로 더 이상 매칭할 수 없을 때 시작점으로 돌아가는 대신 어느 상태로 이동해 계속 시도할지</strong>를 가리키는 것입니다.</p>
+<p>구축 과정에서는 BFS(너비 우선 탐색)로 계층별로 순회하며, 현재 노드 <code>temp</code>에 대해 다음을 수행합니다.</p>
+<ol>
+<li><code>temp</code>의 부모 노드의 fail 노드를 찾습니다</li>
+<li>그 fail 노드의 자식 노드 중 <code>temp</code>와 같은 문자를 가진 노드를 찾습니다</li>
+<li>존재하면 <code>temp.fail</code>이 그 자식 노드를 가리키게 합니다</li>
+<li>존재하지 않으면 fail 노드의 fail 노드로 계속 올라가며, 찾거나 root에 도달할 때까지 반복합니다</li>
+</ol>
+<p><strong>fail 포인터의 본질</strong>: 현재 상태에 대응하는 문자열의 <strong>가장 긴 접미사</strong>가 있는 상태를 가리킵니다.</p>
+<div class="custom-container tip"><p class="custom-container-title">KMP와의 관계</p><p>fail 포인터는 KMP 알고리즘의 next 배열을 Trie로 일반화한 것입니다. 예를 들어 <code>&quot;she&quot;</code>의 접미사 <code>&quot;he&quot;</code>는 <code>&quot;he&quot;</code>의 접두사와 같으므로, <code>&quot;she&quot;</code> 끝의 <code>&#39;e&#39;</code>의 fail 포인터는 <code>&quot;he&quot;</code>의 <code>&#39;e&#39;</code>를 가리킵니다.</p>
+</div><p><strong>3단계: 패턴 매칭</strong></p>
+<p>텍스트 문자열의 처음부터 스캔하며, 포인터 <code>p</code>는 처음에 root를 가리킵니다.</p>
+<ol>
+<li><strong>상태 전이</strong>: 현재 문자가 <code>p</code>의 자식 노드에 있으면 <code>p</code>가 아래로 내려가고, 없으면 fail 체인을 따라 거슬러 올라가 매칭되거나 root로 돌아올 때까지 반복합니다</li>
+<li><strong>출력 수집</strong>: 【핵심】 전이할 때마다 <strong>반드시 fail 체인을 한 번 순회</strong>하여 모든 종료 상태의 매칭 단어를 수집합니다</li>
+</ol>
+<p>왜 fail 체인을 따라 순회해야 할까요? 긴 단어의 접미사가 다른 짧은 단어일 수 있기 때문입니다. 예를 들어 <code>&quot;she&quot;</code> 매칭에 성공했을 때 fail 체인을 따라가면 <code>&quot;he&quot;</code>를 찾을 수 있으며, 그렇지 않으면 중첩된 단어를 놓치게 됩니다.</p>
+<h4 id="ac-자동기계-코드-예제">AC 자동기계 코드 예제</h4>
+<pre><code class="language-java">public class AhoCorasickAutomaton {
+    private static class Node {
+        Map&lt;Character, Node&gt; children = new HashMap&lt;&gt;();
+        Node fail;                    // 불일치 포인터
+        List&lt;String&gt; outputs = new ArrayList&lt;&gt;(); // 이 상태에 대응하는 매칭 단어
+    }
+
+    private final Node root = new Node();
+
+    // 1단계: Trie 구축
+    public void addWord(String word) {
+        Node node = root;
+        for (char c : word.toCharArray()) {
+            node = node.children.computeIfAbsent(c, k -&gt; new Node());
+        }
+        node.outputs.add(word); // 마지막 노드에 매칭 단어 기록
+    }
+
+    // 2단계: fail 포인터 구축(BFS)
+    public void buildFailPointer() {
+        Queue&lt;Node&gt; queue = new LinkedList&lt;&gt;();
+        root.fail = root;
+
+        // 루트 노드의 직접 자식 노드는 fail이 루트를 가리킴
+        for (Node child : root.children.values()) {
+            child.fail = root;
+            queue.offer(child);
+        }
+
+        while (!queue.isEmpty()) {
+            Node current = queue.poll();
+            for (Map.Entry&lt;Character, Node&gt; entry : current.children.entrySet()) {
+                char c = entry.getKey();
+                Node child = entry.getValue();
+
+                // 부모 노드의 fail 체인을 따라 문자 c로의 전이가 있는지 탐색
+                Node fail = current.fail;
+                while (fail != root &amp;&amp; !fail.children.containsKey(c)) {
+                    fail = fail.fail;
+                }
+                child.fail = fail.children.getOrDefault(c, root);
+                // 자기 자신을 가리키는 순환 방지: fail이 자기 자신을 가리키면 루트를 가리키도록 변경
+                if (child.fail == child) {
+                    child.fail = root;
+                }
+                // fail 노드의 출력을 합침(핵심!)
+                child.outputs.addAll(child.fail.outputs);
+                queue.offer(child);
+            }
+        }
+    }
+
+    // 3단계: 패턴 매칭(단일 스캔)
+    public List&lt;String&gt; match(String text) {
+        List&lt;String&gt; result = new ArrayList&lt;&gt;();
+        Node state = root;
+
+        for (int i = 0; i &lt; text.length(); i++) {
+            char c = text.charAt(i);
+            // fail 체인을 따라 문자 c를 처리할 수 있는 상태를 찾음
+            while (state != root &amp;&amp; !state.children.containsKey(c)) {
+                state = state.fail;
+            }
+            state = state.children.getOrDefault(c, root);
+            // 현재 상태의 모든 매칭 단어를 수집(fail 체인을 통해 이미 합쳐져 있음)
+            result.addAll(state.outputs);
+        }
+        return result;
+    }
+}</code></pre>
+<p>사용 예제:</p>
+<pre><code class="language-java">AhoCorasickAutomaton ac = new AhoCorasickAutomaton();
+ac.addWord(&quot;she&quot;);
+ac.addWord(&quot;he&quot;);
+ac.addWord(&quot;her&quot;);
+ac.addWord(&quot;hers&quot;);
+ac.buildFailPointer(); // 모든 단어를 삽입한 뒤 fail 포인터를 한 번 구축
+
+List&lt;String&gt; matches = ac.match(&quot;ushers&quot;);
+// 출력: [she, he, her, hers]</code></pre>
+<h4 id="성능-비교">성능 비교</h4>
+<table>
+<thead>
+<tr>
+<th>알고리즘</th>
+<th>전처리</th>
+<th>매칭 시간</th>
+<th>특징</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>브루트 포스 매칭</td>
+<td>O(1)</td>
+<td>O(L × n × m)</td>
+<td>단어마다 따로 스캔</td>
+</tr>
+<tr>
+<td>Trie</td>
+<td>O(n × m)</td>
+<td>O(L × m)</td>
+<td>백트래킹 가능성 있음</td>
+</tr>
+<tr>
+<td>AC 자동기계</td>
+<td>O(n × m)¹</td>
+<td>O(L + z)</td>
+<td>단일 스캔, z는 모든 매칭 적중의 총 횟수(겹치는 매칭 포함)²</td>
+</tr>
+</tbody></table>
+<blockquote>
+<ol>
+<li>HashMap으로 자식 노드를 저장하면 O(n × m)이고, 배열로 저장하면(문자 집합 크기 σ를 미리 할당해야 함) O(n × m × σ)입니다.</li>
+<li>극단적인 상황에서 단어 사전에 중첩된 단어가 많으면(예: &quot;a&quot;, &quot;ab&quot;, &quot;abc&quot;, ..., &quot;abc...z&quot;) z가 L보다 훨씬 커질 수 있으며, 이때는 z가 소요 시간을 좌우합니다. 실제 업무에서 민감어 사전에 이런 극단적인 중첩이 나타나는 경우는 보통 없습니다.</li>
+</ol>
+</blockquote>
+<p>AC 자동기계는 <strong>선형 시간 매칭</strong>을 실현하며, 민감어의 개수와는 무관하고 텍스트 길이와 매칭 결과의 개수에만 관련됩니다.</p>
+<p>AC 자동기계와 DAT를 결합(<a href="https://github.com/hankcs/AhoCorasickDoubleArrayTrie">AhoCorasickDoubleArrayTrie</a>)하면 매칭 효율과 메모리 사용량을 모두 챙길 수 있습니다.</p>
+<h3 id="더블-어레이-triedat-메모리-사용량-압축">더블 어레이 Trie(DAT): 메모리 사용량 압축</h3>
+<p>표준 Trie는 메모리 사용량이 큽니다(노드마다 Map이 필요함). 실무에서는 보통 개선된 버전인 <strong>더블 어레이 Trie(Double-Array Trie, DAT)</strong> 를 사용합니다.</p>
+<p>DAT는 일본의 Aoe Jun-ichi 등이 1989년 논문 <a href="https://www.co-ding.com/assets/pdf/dat.pdf">《An Efficient Implementation of Trie Structures》</a>에서 제안했습니다. 정수 배열 두 개(base[]와 check[])로 Trie 구조를 압축합니다.</p>
+<table>
+<thead>
+<tr>
+<th>특성</th>
+<th>표준 Trie(배열 구현)</th>
+<th>더블 어레이 Trie</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>공간 복잡도</td>
+<td>O(n × m × σ)</td>
+<td>O(n × m)</td>
+</tr>
+<tr>
+<td>메모리 사용량</td>
+<td>큼</td>
+<td>보통 배열 구현의 20%~30%까지 줄일 수 있음</td>
+</tr>
+<tr>
+<td>구현 복잡도</td>
+<td>단순</td>
+<td>비교적 복잡(충돌 처리가 필요)</td>
+</tr>
+</tbody></table>
+<p><strong>참고</strong>: DAT의 압축 효율은 단어 사전의 공통 접두사 비율과 강하게 연관됩니다. 극단적인 경우(공통 접두사가 없음)에는 압축 효과가 제한적입니다.</p>
+<p>참고 구현: <a href="https://github.com/komiya-atsushi/darts-java">https://github.com/komiya-atsushi/darts-java</a></p>
+<h3 id="dfa-구현-실무용-래핑">DFA 구현: 실무용 래핑</h3>
+<p><strong>DFA(Deterministic Finite Automaton, 결정적 유한 오토마타)</strong> 는 오토마타 이론의 개념입니다. 구현 관점에서 보면, Trie가 루트에서 출발해 한 번 매칭하는 과정 자체가 하나의 DFA 실행입니다. 각 노드는 하나의 상태를, 각 간선은 하나의 문자 전이를 나타냅니다. 다만 일반 Trie 매칭은 텍스트의 매 위치에서 DFA를 다시 시작해야 하지만, AC 자동기계는 fail 포인터로 모든 상태 전이를 채워 넣었기 때문에 진정한 <strong>단일 스캔 다중 패턴 DFA</strong>입니다.</p>
+<p><a href="https://hutool.cn/docs/#/dfa/%E6%A6%82%E8%BF%B0">Hutool 5.8.x</a>는 DFA 기반의 민감어 필터링 구현을 제공합니다(내부는 Trie).</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/security/hutool-dfa.png" alt="Hutool의 DFA 알고리즘"></p>
+<pre><code class="language-java">WordTree wordTree = new WordTree();
+wordTree.addWord(&quot;큰&quot;);
+wordTree.addWord(&quot;큰바보&quot;);
+wordTree.addWord(&quot;바보&quot;);
+
+String text = &quot;그 사람은 정말 큰바보야!&quot;;
+
+// 처음 매칭되는 키워드 가져오기
+String matchStr = wordTree.match(text);
+System.out.println(matchStr); // 출력: 큰
+
+// matchAll(text, limit, isDensityMatch, isGreedy)
+// - limit: 매칭 개수 상한, -1은 제한 없음
+// - isDensityMatch: 밀도 매칭 여부(이미 매칭된 단어 내부에서 겹치는 단어를 계속 찾음)
+// - isGreedy: 탐욕 매칭 여부(true는 가장 긴 키워드를 매칭, false는 가장 짧은 키워드를 매칭)
+List&lt;String&gt; matchStrList = wordTree.matchAll(text, -1, false, false);
+System.out.println(matchStrList); // 출력: [큰, 바보]
+
+List&lt;String&gt; matchStrList2 = wordTree.matchAll(text, -1, false, true);
+System.out.println(matchStrList2); // 출력: [큰, 큰바보]</code></pre>
+<p><strong>출력 설명</strong>:</p>
+<ul>
+<li><p><code>matchAll(text, -1, false, false)</code>: 비탐욕 + 비밀도 매칭</p>
+<ul>
+<li>위치 0부터 시작해 <code>&quot;큰&quot;</code>이 매칭에 성공(가장 짧은 매칭)</li>
+<li>이미 매칭된 문자를 건너뛴 뒤 <code>&quot;바보&quot;</code>가 위치 2부터 매칭에 성공</li>
+<li>결과: <code>[큰, 바보]</code></li>
+</ul>
+</li>
+<li><p><code>matchAll(text, -1, false, true)</code>: 탐욕 + 비밀도 매칭</p>
+<ul>
+<li>위치 0부터 시작해 <code>&quot;큰바보&quot;</code>가 매칭에 성공(가장 긴 매칭)</li>
+<li>동시에 <code>&quot;큰&quot;</code>도 매칭에 성공(접두사로서)</li>
+<li>결과: <code>[큰, 큰바보]</code></li>
+</ul>
+</li>
+</ul>
+<h2 id="변형어-대응">변형어 대응</h2>
+<p>실제 상황에서 사용자는 다음과 같은 방식으로 민감어 필터링을 우회하곤 합니다.</p>
+<table>
+<thead>
+<tr>
+<th>변형 방식</th>
+<th>예시</th>
+<th>대응 전략</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>동음(해음) 문자</td>
+<td>“赌博” → “读博”</td>
+<td>동음어 사전 관리</td>
+</tr>
+<tr>
+<td>기호 삽입</td>
+<td>&quot;fuck&quot; → &quot;f*u*c*k&quot;</td>
+<td>전처리로 특수 문자 제거</td>
+</tr>
+<tr>
+<td>번체/간체 혼용</td>
+<td>“台灣” → “台湾”</td>
+<td>간체로 통일한 뒤 매칭</td>
+</tr>
+<tr>
+<td>전각 문자</td>
+<td>&quot;abc&quot; → &quot;ａｂｃ&quot;</td>
+<td>전각을 반각으로 변환</td>
+</tr>
+</tbody></table>
+<p><strong>사전 정제</strong>는 변형어를 처리하는 일반적인 전략입니다. 매칭 전에 검사용 텍스트 사본을 표준화합니다. 아래 코드는 호환 등가 문자, 대소문자, Unicode Code Point, 서식 제어 문자 같은 기본적인 경우를 다루지만 어디까지나 예제일 뿐이며, 운영 시스템에서는 지원하는 언어, 허용 가능한 오탐 수준, 실제 우회 사례에 맞춰 규칙을 계속 보완해야 합니다.</p>
+<pre><code class="language-java">import java.text.Normalizer;
+import java.util.Locale;
+
+public String preprocess(String text) {
+    // NFKC는 전각/반각 같은 호환 등가 문자를 통일합니다. 검사용 사본만 처리하고 사용자 원문은 덮어쓰지 않습니다.
+    String normalized = Normalizer.normalize(text, Normalizer.Form.NFKC)
+            .toLowerCase(Locale.ROOT);
+    StringBuilder sb = new StringBuilder();
+    normalized.codePoints()
+            // 제로폭 결합자 같은 서식 제어 문자를 제거하여, 보이지 않는 문자를 끼워 넣어 매칭을 우회하는 것을 방지합니다.
+            .filter(codePoint -&gt; Character.getType(codePoint) != Character.FORMAT)
+            .filter(this::isChineseOrAlphanumeric)
+            .forEach(sb::appendCodePoint);
+    return toSimplifiedChinese(sb.toString()); // 번체를 간체로 변환
+}
+
+private boolean isChineseOrAlphanumeric(int codePoint) {
+    return Character.isLetterOrDigit(codePoint)
+            || Character.UnicodeScript.of(codePoint) == Character.UnicodeScript.HAN;
+}</code></pre>
+<p><a href="https://github.com/toolgood/ToolGood.Words">ToolGood.Words</a> 같은 성숙한 라이브러리에는 번체/간체 상호 변환, 전각/반각 변환 등의 기능이 이미 내장되어 있어 바로 사용할 수 있습니다.</p>
+<div class="custom-container warning"><p class="custom-container-title">주의</p><ul>
+<li><strong>위치 매핑</strong>: <code>preprocess</code> 메서드는 특수 문자를 제거하므로 정제된 텍스트와 원문의 위치가 더 이상 일대일로 대응하지 않습니다. 업무상 민감어의 원문 내 정확한 위치를 반환해야 한다면(예: 하이라이트 표시, 부분 치환) 정제 후 위치에서 원문 위치로의 매핑 테이블을 유지해야 합니다.</li>
+<li><strong>정규화 경계</strong>: NFKC는 업무적 의미가 있는 일부 호환 문자의 차이를 없애 버리므로, 검사용 사본에만 사용하고 원문은 표시와 감사를 위해 보존해야 합니다. 문자를 삭제하면 원래 분리되어 있던 내용이 이어 붙어 새로운 단어가 만들어질 수도 있으므로, 실제 코퍼스로 오탐률을 평가해야 합니다.</li>
+<li><strong>동형이코드(homoglyph)</strong>: Unicode confusables는 스크립트를 넘나드는 유사 문자를 찾는 데 도움이 되지만, 일반 텍스트의 &quot;정규화 결과&quot;로 곧바로 사용하기에는 적합하지 않습니다. 위험도가 높은 적중은 문맥 모델이나 수동 심사와 결합해야 하며, 문자 치환만으로 최종 판단을 내려서는 안 됩니다.
+:::</li>
+</ul>
+<h2 id="고동시성-최적화">고동시성 최적화</h2>
+<h3 id="원자적-핫-스왑-단어-사전-핫-업데이트-지원">원자적 핫 스왑: 단어 사전 핫 업데이트 지원</h3>
+<p>운영 환경에서는 민감어 사전을 자주 업데이트해야 하지만, 진행 중인 매칭 요청에 영향을 주어서는 안 됩니다. <code>AtomicReference</code>로 원자적 핫 스왑(Atomic Hot-Swap)을 구현할 수 있습니다. 백그라운드에서 새 Trie를 먼저 구축하고, 구축이 끝나면 기존 인스턴스를 원자적으로 교체하여 읽기 스레드가 영향을 받지 않도록 합니다.</p>
+<pre><code class="language-java">public class SensitiveWordFilter {
+    private final AtomicReference&lt;SimpleTrie&gt; trieRef;
+
+    public SensitiveWordFilter(List&lt;String&gt; initialWords) {
+        this.trieRef = new AtomicReference&lt;&gt;(buildTrie(initialWords));
+    }
+
+    // 매칭 시 현재 Trie를 가져옴
+    public List&lt;String&gt; match(String text) {
+        SimpleTrie trie = trieRef.get();
+        return trie != null ? trie.matchAll(text) : Collections.emptyList();
+    }
+
+    // 단어 사전 갱신: 새 Trie를 먼저 구축한 뒤 원자적으로 발행
+    public void refreshWords(List&lt;String&gt; newWords) {
+        SimpleTrie newTrie = buildTrie(newWords);
+        trieRef.set(newTrie);  // 원자적 발행, 읽기 스레드에 즉시 보임
+    }
+
+    private SimpleTrie buildTrie(List&lt;String&gt; words) {
+        SimpleTrie trie = new SimpleTrie();
+        for (String word : words) {
+            trie.addWord(word);
+        }
+        return trie;
+    }
+}</code></pre>
+<p><strong>핵심 포인트</strong>:</p>
+<ul>
+<li><code>AtomicReference</code>를 사용해 교체 작업이 원자적임을 보장합니다.</li>
+<li>기존 Trie를 아직 사용하는 스레드가 있을 수 있으므로, 회수는 GC에 맡깁니다.</li>
+<li>백그라운드에서 새 Trie를 비동기로 구축할 수 있어 서비스 응답에 영향을 주지 않습니다.</li>
+</ul>
+<h3 id="병렬-처리-매우-긴-텍스트-분할">병렬 처리: 매우 긴 텍스트 분할</h3>
+<p>매우 긴 텍스트(예: 게시글, 댓글)는 분할한 뒤 병렬로 처리할 수 있습니다.</p>
+<p><strong>주의</strong>: 분할할 때는 반드시 겹치는 영역을 두어야 하며, 그렇지 않으면 경계를 넘나드는 민감어를 놓칩니다.</p>
+<pre><code class="language-java">// 독립된 스레드 풀을 사용해 ForkJoinPool.commonPool()을 점유하지 않도록 함
+private final ExecutorService filterExecutor =
+    new ThreadPoolExecutor(
+        4, 8, 60L, TimeUnit.SECONDS,
+        LinkedBlockingQueue&lt;&gt;(1000),
+        new ThreadPoolExecutor.CallerRunsPolicy() // 큐가 가득 차면 호출 스레드가 실행하여 백프레셔를 구현
+    );
+
+public List&lt;String&gt; parallelMatch(String text, int chunkSize, int maxWordLength) {
+    // 겹치는 영역 = 가장 긴 민감어 길이 - 1, 경계를 넘는 단어 누락 방지
+    int overlap = maxWordLength - 1;
+    List&lt;CompletableFuture&lt;List&lt;String&gt;&gt;&gt; futures = new ArrayList&lt;&gt;();
+
+    for (int i = 0; i &lt; text.length(); i += chunkSize) {
+        int start = i;
+        int end = Math.min(i + chunkSize + overlap, text.length());
+        String chunk = text.substring(start, end);
+
+        // 사용자 정의 스레드 풀을 명시적으로 전달
+        futures.add(CompletableFuture.supplyAsync(() -&gt;
+            trieRef.get().matchAll(chunk), filterExecutor
+        ));
+    }
+
+    return futures.stream()
+        .flatMap(f -&gt; f.join().stream())
+        .distinct()
+        .collect(Collectors.toList());
+}</code></pre>
+<p><strong>왜 겹치는 영역이 필요할까요?</strong></p>
+<p>민감어 <code>&quot;불법도박&quot;</code>의 길이가 4이고 청크 크기가 100이라고 가정해 봅시다. 텍스트의 위치 99부터 이 단어가 나타나면 두 개의 chunk로 쪼개집니다.</p>
+<ul>
+<li>chunk1: <code>...텍스트는 위치99에서 끝나며 불법도</code></li>
+<li>chunk2: <code>박이 이어짐...</code></li>
+</ul>
+<p>두 chunk 모두 온전한 <code>&quot;불법도박&quot;</code>을 매칭하지 못해 누락(미탐)이 발생합니다. 겹치는 영역을 두면 모든 민감어가 적어도 하나의 chunk에는 온전히 나타나게 됩니다.</p>
+<h3 id="빠른-제외-블룸-필터">빠른 제외: 블룸 필터</h3>
+<p><strong>블룸 필터(Bloom Filter)</strong> 로 1차 선별을 하면 민감어가 없는 텍스트를 빠르게 제외할 수 있습니다.</p>
+<p><strong>적용 전제</strong>: 이 방안은 대부분의 텍스트에 민감어가 없고 블룸 필터의 False Positive 비율이 극히 낮을 때만 이득이 있습니다. <code>quickCheck</code> 자체의 복잡도가 O(L × maxWordLen)으로 Trie 매칭과 같은 차수이므로, 텍스트가 블룸 필터에 자주 적중하면(False Positive) 오히려 추가 비용이 늘어납니다.</p>
+<p><strong>주의</strong>: 블룸 필터가 검사하는 것은 개별 요소의 집합 소속 여부이므로, 텍스트 전체가 아니라 텍스트의 부분 문자열에 대해 검사해야 합니다.</p>
+<pre><code class="language-java">public List&lt;String&gt; matchWithBloomFilter(String text, int maxWordLength) {
+    // 빠른 검사: 가능한 모든 부분 문자열을 스캔
+    if (!quickCheck(text, maxWordLength)) {
+        return Collections.emptyList();  // 민감어가 없음이 확실함
+    }
+    // 민감어가 포함되어 있을 수 있으므로 정밀 매칭을 수행
+    return trieRef.get().matchAll(text);
+}
+
+private boolean quickCheck(String text, int maxWordLen) {
+    BloomFilter&lt;String&gt; filter = getBloomFilter();  // 모든 민감어를 담은 블룸 필터
+    for (int i = 0; i &lt; text.length(); i++) {
+        for (int len = 1; len &lt;= maxWordLen &amp;&amp; i + len &lt;= text.length(); len++) {
+            if (filter.mightContain(text.substring(i, i + len))) {
+                return true;  // 포함되어 있을 수 있으므로 정밀 매칭이 필요
+            }
+        }
+    }
+    return false;  // 포함되어 있지 않음이 확실함
+}</code></pre>
+<p><strong>적용 상황</strong>: 민감어 적중률이 낮을 때 블룸 필터는 민감어가 없는 많은 텍스트를 빠르게 제외해 Trie 매칭 횟수를 줄일 수 있습니다. 다만 블룸 필터의 스캔 자체에도 비용(O(L × maxWordLen))이 들므로, 실제 데이터 특성에 따라 활성화 여부를 평가해야 합니다.</p>
+<h2 id="오픈소스-프로젝트">오픈소스 프로젝트</h2>
+<table>
+<thead>
+<tr>
+<th>프로젝트</th>
+<th>언어</th>
+<th>최소 JDK</th>
+<th>특징</th>
+<th>적합한 상황</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="https://github.com/toolgood/ToolGood.Words">ToolGood.Words</a></td>
+<td>C#/Java/Python/Go/JS</td>
+<td>Java 8+</td>
+<td>다국어 지원, 번체/간체 상호 변환·전각/반각·병음 변환 내장. C# 버전은 필터링 속도가 초당 3억 자 이상</td>
+<td>다국어 프로젝트</td>
+</tr>
+<tr>
+<td><a href="https://hutool.cn/docs/#/dfa/%E6%A6%82%E8%BF%B0">Hutool DFA</a></td>
+<td>Java</td>
+<td>Java 8+</td>
+<td>경량, 간결한 API, Trie 기반 구현</td>
+<td>중소 규모 단어 사전</td>
+</tr>
+<tr>
+<td><a href="https://github.com/hankcs/AhoCorasickDoubleArrayTrie">AhoCorasickDoubleArrayTrie</a></td>
+<td>Java</td>
+<td>Java 7+</td>
+<td>AC 자동기계 + 더블 어레이 Trie, 우수한 성능</td>
+<td>대규모 단어 사전, 높은 처리량</td>
+</tr>
+</tbody></table>
+<h2 id="운영-권장-사항">운영 권장 사항</h2>
+<h3 id="단어-사전-관리">단어 사전 관리</h3>
+<ul>
+<li><strong>정기 업데이트</strong>: 민감어 사전은 지속적으로 관리해야 하며, 서비스 재시작을 피하도록 핫 로딩을 지원해야 합니다.</li>
+<li><strong>등급별 관리</strong>: 업무 상황에 따라 민감도를 상/중/하로 나누고 서로 다른 처리 전략(즉시 차단, 수동 심사, 로그 기록)을 적용합니다.</li>
+<li><strong>화이트리스트 메커니즘</strong>: 화이트리스트를 유지해 오탐 차단을 방지합니다. 대표적인 상황으로는 민감어 &quot;XXX&quot;가 정상 단어 &quot;XXY&quot;를 오탐 차단하는 경우(부분 문자열 오매칭), &quot;公安&quot;이 &quot;办公安排&quot;를 오탐 차단하는 경우 등이 있습니다. 일반적인 대응 전략으로는 화이트리스트 단어 그룹 제외, 최소 매칭 길이 요구(예: 부분 문자열이 아니라 완전한 단어만 매칭), 문맥 윈도우 판정 등이 있습니다.</li>
+<li><strong>매칭 로그</strong>: 매칭 결과를 기록해 단어 사전 최적화와 오탐 분석에 사용합니다.</li>
+</ul>
+<h3 id="예외-처리">예외 처리</h3>
+<ul>
+<li><strong>단어 사전 로딩 실패</strong>: 새 Trie 구축에 실패하면(예: OOM, 파일 손상) 기존 Trie를 그대로 유지하고 오류 로그를 남기며 알림을 보내야 합니다.</li>
+<li><strong>빈 단어 사전 처리</strong>: 단어 사전이 비어 있으면 모든 텍스트를 조용히 통과시키지 말고 WARN 로그를 남겨야 합니다.</li>
+<li><strong>매칭 타임아웃</strong>: 매우 긴 텍스트 + 대형 단어 사전 상황에서는 타임아웃 Circuit Breaker를 설정할 수 있습니다. 위험도가 높은 콘텐츠가 타임아웃되면 거부, 격리 또는 수동 심사로 넘겨야 하며 기본적으로 통과시켜서는 안 됩니다. 위험도가 명확히 낮은 상황에서 업무 승인을 거친 경우에만 fail-open을 쓸 수 있으며, 이때도 입력 길이를 제한하고 지표를 기록하며 신속하게 알림을 보내야 합니다.</li>
+</ul>
+<h3 id="모니터링-지표">모니터링 지표</h3>
+<table>
+<thead>
+<tr>
+<th>지표</th>
+<th>권장 임계값</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>매칭 지연(p99)</td>
+<td>&lt; 10ms</td>
+<td>한 번의 필터링에 걸리는 시간</td>
+</tr>
+<tr>
+<td>오탐률</td>
+<td>&lt; 1%</td>
+<td>정상 콘텐츠가 민감어로 잘못 판정되는 비율</td>
+</tr>
+<tr>
+<td>미탐률</td>
+<td>지속 모니터링</td>
+<td>민감한 콘텐츠가 식별되지 않는 비율</td>
+</tr>
+<tr>
+<td>단어 사전 적중률</td>
+<td>필요에 따라 분석</td>
+<td>각 민감어의 트리거 빈도, 단어 사전 최적화에 사용</td>
+</tr>
+</tbody></table>
+<h3 id="아키텍처-권장-사항">아키텍처 권장 사항</h3>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/security/sensitive-word-filter-arch.png" alt=""></p>
+<h2 id="참고-자료">참고 자료</h2>
+<h3 id="학술-논문">학술 논문</h3>
+<ul>
+<li>Unicode Standard Annex #15 - Unicode Normalization Forms：<a href="https://www.unicode.org/reports/tr15/">https://www.unicode.org/reports/tr15/</a></li>
+<li>Unicode Technical Standard #39 - Unicode Security Mechanisms：<a href="https://www.unicode.org/reports/tr39/">https://www.unicode.org/reports/tr39/</a></li>
+<li>Aho, A.V. and Corasick, M.J. (1975). &quot;<a href="https://dl.acm.org/doi/10.1145/360825.360855">Efficient string matching: An aid to bibliographic search</a>.&quot; <em>Communications of the ACM</em>, 18(6), 333-340.(AC 자동기계 원 논문)</li>
+<li>Aoe, J., Morimoto, K., and Sato, T. (1989). &quot;<a href="https://www.co-ding.com/assets/pdf/dat.pdf">An Efficient Implementation of Trie Structures</a>.&quot; <em>Software: Practice and Experience</em>.</li>
+</ul>
+<h3 id="관련-특허">관련 특허</h3>
+<ul>
+<li><a href="https://patents.google.com/patent/CN101964000B">민감어 자동 필터링 관리 시스템</a>(중국어 특허)</li>
+<li><a href="https://patents.google.com/patent/CN103714160A/zh">온라인 게임에서의 민감어 필터링 방법 및 시스템</a>(중국어 특허)</li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/security/sentive-words-filter.md">system-design/security/sentive-words-filter.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>
