@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>비잔틴 장군 문제 상세 설명: 분산 합의, 3m+1 노드, BFT 장애 허용 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="비잔틴 장군 문제를 상세히 설명합니다. 비잔틴 장애, 분산 합의, 안전성과 활성, 구두 메시지 OM(m), 서명 메시지, 3m+1 노드 요구 조건, CFT와 BFT의 차이, 블록체인에서의 활용을 다룹니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="distributed-system--protocol--byzantine-generals-problem.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">비잔틴 장군 문제 상세 설명: 분산 합의, 3m+1 노드, BFT 장애 허용</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/protocol/byzantine-generals-problem.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/protocol/byzantine-generals-problem.md</a></p>
+</blockquote>
+<p>서비스 노드 몇 개가 모두 자기가 맞다고 말한다면, 클라이언트는 누구를 믿어야 할까요?</p>
+<p>일상적인 백엔드 시스템에서는 이 문제가 이렇게까지 극단적이지 않습니다. Redis 마스터-슬레이브, ZooKeeper, etcd, Nacos, 데이터베이스 복제에서 더 자주 겪는 것은 머신 다운, 네트워크 지터, 디스크 장애, 프로세스 재시작입니다. 노드는 보통 일부러 속이지 않습니다. 응답이 없거나, 응답이 느리거나, 일시적으로 클러스터와 연결이 끊어질 뿐입니다.</p>
+<p>비잔틴 장군 문제가 다루는 것은 더 골치 아픈 부류의 상황입니다. <strong>시스템 안에 예측할 수 없는 방식으로 동작하는 노드가 있고, 심지어 서로 다른 상대에게 서로 모순되는 정보를 보낼 수도 있다</strong>는 것입니다.</p>
+<p>이것이 이 문제가 분산 시스템에서 갖는 가치입니다. 고대 군사 이야기는 표현 수단일 뿐이고, 진짜 하려는 이야기는 &quot;신뢰할 수 없는 구성원들 사이에서 합의에 도달하는 것&quot;입니다.</p>
+<p>Raft, ZAB, ZooKeeper, etcd 같은 흔한 조정 시스템을 공부하고 있다면 먼저 두 가지 장애 모델을 구분해야 합니다. 이들은 보통 크래시 장애와 네트워크 파티션을 처리하며, 노드가 악의적으로 거짓말한다고 가정하지 않습니다. 비잔틴 문제는 더 강한 장애 모델을 다룹니다. 비비잔틴 시나리오에서의 합의가 궁금하다면 <a href="distributed-system--protocol--raft-algorithm.html">Raft 알고리즘 상세 설명</a>과 <a href="distributed-system--protocol--zab.html">ZAB 프로토콜 상세 설명</a>을 이어서 읽어 보세요.</p>
+<h2 id="비잔틴-장군-문제란">비잔틴 장군 문제란?</h2>
+<p>비잔틴 장군 문제는 Leslie Lamport, Robert Shostak, Marshall Pease가 1982년에 발표한 논문 <a href="https://www.microsoft.com/en-us/research/publication/byzantine-generals-problem/">The Byzantine Generals Problem</a>에서 제기했습니다. 이 논문은 ACM Transactions on Programming Languages and Systems에 1982년 7월 발표되었습니다.</p>
+<p>Lamport는 분산 시스템 분야에서 빼놓을 수 없는 인물입니다. 분산 및 동시성 시스템에 대한 기초적인 공헌으로 2013년 ACM A.M. Turing Award, 흔히 말하는 튜링상을 받았습니다. 그는 LaTeX 문서 조판 시스템의 최초 개발자이기도 합니다.</p>
+<p>문제의 이야기 버전은 대략 이렇습니다.</p>
+<p>여러 비잔틴 장군이 각자 군대를 이끌고 적의 성을 포위하고 있습니다. 각 군대는 서로 다른 위치에 흩어져 있고, 장군들은 얼굴을 마주 보고 회의할 수 없으며 전령을 통해서만 메시지를 주고받을 수 있습니다. 이들은 내일 공격할지 후퇴할지 결정해야 합니다. 단독으로 공격하면 패배하고, 충분히 많은 군대가 함께 움직여야만 승산이 있습니다.</p>
+<p>문제는 장군 중에 배신자가 있을 수 있다는 점입니다.</p>
+<p>배신자는 단지 &quot;명령을 실행하지 않는&quot; 데 그치지 않습니다. A 장군에게는 공격하라고 하고 B 장군에게는 후퇴하라고 할 수도 있고, 자기가 들은 메시지를 위조해서 충성스러운 장군들이 서로 다른 결정을 내리도록 유도할 수도 있습니다. 컴퓨터 시스템으로 옮기면 비슷한 행동이 꼭 주관적인 악의에서 나오는 것은 아닙니다. 소프트웨어 결함, 상태 손상, 메모리나 디스크 오류, 노드가 침해된 뒤의 이상 동작에서도 나올 수 있습니다. 결국 충성스러운 장군 일부는 공격하고 다른 일부는 후퇴한다면 전체 작전 계획은 실패합니다.</p>
+<p>분산 시스템으로 옮기면 장군은 노드, 전령은 네트워크 메시지, 공격/후퇴는 합의해야 하는 어떤 값입니다. 예를 들면 다음과 같습니다.</p>
+<ul>
+<li>어떤 노드가 Leader가 되는가?</li>
+<li>어떤 로그를 커밋할 것인가?</li>
+<li>어떤 거래가 유효한가?</li>
+<li>어떤 상태 머신이 다음에 어떤 명령을 실행하는가?</li>
+</ul>
+<p>그래서 이 문제는 엔지니어링 언어로 한 문장으로 바꿀 수 있습니다.</p>
+<blockquote>
+<p>일부 노드가 장애를 일으키거나, 거짓말하거나, 정보를 위조하거나, 모순된 정보를 보낼 수 있는 상황에서, 모든 정상 노드가 같은 결과에 합의하게 하려면 어떻게 해야 하는가?</p>
+</blockquote>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/byzantine-generals-problem-problem-overview.png" alt="비잔틴 장군 문제의 기본 시나리오"></p>
+<p>여기서 먼저 분명히 해 둘 세부 사항이 있습니다. 중국어권의 많은 글은 전령이 살해당하거나, 메시지가 유실되거나, 메시지가 변조되는 상황까지 이야기에 함께 넣어서 &quot;통신이 신뢰할 수 없다&quot;는 점을 이해하기 쉽게 합니다. 하지만 Lamport 논문의 &quot;구두 메시지(Oral Messages)&quot; 모델은 형식적 증명을 하기 위해 오히려 메시지 시스템이 몇 가지 조건을 만족한다고 가정합니다. 보낸 메시지는 정확히 전달되고, 수신자는 메시지를 누가 보냈는지 알며, 메시지를 받지 못했다는 사실도 감지할 수 있다는 것입니다.</p>
+<p>따라서 논문이 실제로 다루려는 난점은 &quot;네트워크가 패킷을 잃을 수 있다&quot;보다 한 단계 더 나아갑니다. <strong>메시지를 보내는 사람이 악행을 저지를 수 있다</strong>는 것입니다.</p>
+<h2 id="합의에-도달한다는-것은-정확히-무엇을-만족해야-하는가">합의에 도달한다는 것은 정확히 무엇을 만족해야 하는가?</h2>
+<p>비잔틴 장군 문제에는 사령관 한 명과 여러 부관이 있습니다. 사령관이 부관들에게 공격 또는 후퇴 명령을 내리며, 시스템은 두 가지 조건을 만족하길 바랍니다.</p>
+<ul>
+<li><strong>일관성(Agreement)</strong>: 모든 충성스러운 부관이 결국 같은 명령을 실행한다.</li>
+<li><strong>유효성(Validity)</strong>: 사령관이 충성스럽다면 모든 충성스러운 부관은 사령관이 내린 명령을 실행해야 한다.</li>
+</ul>
+<p>첫 번째 조건은 모두가 분열하지 말라는 요구입니다. 두 번째 조건은 배신자를 막으려다가 충성스러운 사령관의 올바른 명령까지 잃어버리지 말라는 요구입니다.</p>
+<p>엄밀히 말하면 Lamport 논문의 사령관-부관 모델은 <strong>비잔틴 브로드캐스트(Byzantine Broadcast)</strong> 또는 <strong>상호작용 일관성(Interactive Consistency)</strong> 문제에 더 가깝습니다. 일반적인 합의와 관계가 가깝지만 인터페이스가 완전히 같지는 않습니다. 일반적인 합의는 보통 각 노드가 초기 값을 제안할 수 있고, 정상 노드들이 같은 값을 결정하도록 요구합니다. 반면 사령관-부관 모델은 사령관 한 명이 명령을 보내고, 부관이 무엇을 실행할지 판단하는 방식입니다.</p>
+<p>더 일반적인 분산 합의 문제에서는 종료성(Termination)도 중요하게 봅니다. 정상 노드가 결국 결정을 내릴 수 있어야 하며, 무한정 기다리고 있어서는 안 된다는 것입니다. 일부 정의에는 무결성(Integrity)도 추가됩니다. 노드는 최대 한 번만 결정할 수 있다는 것입니다. 엔지니어링 시스템의 타임아웃, 재시도, 선출 라운드, 뷰 변경(View Change) 같은 메커니즘은 상당수가 이 목표를 위한 것입니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/byzantine-generals-problem-honest-majority.png" alt="충성 노드 다수결 도식"></p>
+<p>먼저 문제를 장군 이야기로 되돌려 봅시다. 장군이 A, B, C 세 명뿐이고, A가 사령관, B와 C가 부관이라고 가정합니다. 장군 한 명만 배신자여도 일이 막힙니다.</p>
+<p>충성스러운 부관 B의 국소적 시점에서 보면 아래 두 가지 실행 과정은 완전히 똑같을 수 있습니다.</p>
+<ul>
+<li>A가 배신자: A는 B에게 &quot;공격&quot;, C에게 &quot;후퇴&quot;라고 말하고, C는 충성스럽게 B에게 &quot;후퇴&quot;라고 전달합니다.</li>
+<li>C가 배신자: A는 충성스러운 사령관이어서 B와 C 모두에게 &quot;공격&quot;이라고 말하지만, C는 B에게 A가 &quot;후퇴&quot;라고 했다고 거짓말합니다.</li>
+</ul>
+<p>두 경우 모두 B가 보는 것은 같습니다. A가 직접 자기에게 &quot;공격&quot;이라고 말했고, C는 A가 &quot;후퇴&quot;라고 했다고 전달한다는 것입니다. 자기가 받은 메시지만 보면 B는 A가 자기를 속이는 건지 C가 거짓말하는 건지 판단할 수 없습니다.</p>
+<p>이것이 장군 3명, 배신자 1명일 때의 어려움입니다. 충성 노드에게 투표 규칙이 없는 것이 아니라, 정말로 부족한 것은 &quot;누가 거짓말하는지&quot; 판단할 정보입니다. 다른 충성스러운 부관에 대해 대칭적인 시나리오를 만들면 두 충성 부관을 서로 다른 결정으로 몰아갈 수 있고, 결국 일관성을 위반하게 됩니다. Lamport 논문은 이런 문제가 직관적 증명에 쉽게 끌려간다고 경고합니다. 논문은 결국 귀류 증명으로, 구두 메시지만 사용하는 경우 <code>m</code>명의 배신자를 허용하려면 장군이 최소 <code>3m + 1</code>명 필요하다는 것을 증명했습니다. 달리 말하면 충성스러운 장군이 전체의 <code>2/3</code>를 넘어야 합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/byzantine-generals-problem-three-general-impossibility.png" alt="장군 세 명으로는 배신자 한 명을 허용할 수 없다"></p>
+<p>배신자 1명을 허용하려면 장군이 최소 4명, 배신자 2명을 허용하려면 최소 7명이 필요합니다.</p>
+<h2 id="일관되다고-해서-계속-동작할-수-있는-것은-아니다">일관되다고 해서 계속 동작할 수 있는 것은 아니다</h2>
+<p>합의 프로토콜을 공부할 때는 두 가지 성질을 나누어 봐야 합니다.</p>
+<ul>
+<li><strong>안전성(Safety)</strong>: 서로 충돌하는 두 결과를 결정해서는 안 된다.</li>
+<li><strong>활성(Liveness)</strong>: 시스템이 결국 계속 진행하여 결정을 내릴 수 있다.</li>
+</ul>
+<p>많은 프로토콜은 이상 상황에서 안전성을 우선 보호합니다. 예를 들어 Raft 클러스터는 과반수를 얻지 못하면 새 로그 커밋을 멈추며, 두 네트워크 파티션이 각자 서로 충돌하는 로그를 커밋하게 두지 않습니다. 진행을 멈추면 가용성에 영향이 있지만, 적어도 상태가 꼬이지는 않습니다.</p>
+<p>완전한 비동기 시스템에서는 메시지 지연에 상한이 없습니다. 타임아웃만으로는 노드가 정말 다운된 것인지 조금 느린 것인지 엄밀히 판단할 수 없습니다. FLP 결과는 더 나아가, 완전한 비동기 모델에서는 프로세스 하나만 크래시할 수 있어도 결정론적 합의 프로토콜에는 종료되지 않는 실행이 존재함을 보여 줍니다.</p>
+<p>그래서 실제 시스템은 보통 활성을 회복하기 위해 추가적인 가정이나 메커니즘을 도입합니다. 예를 들면 Eventual Synchrony, 무작위화, 장애 감지기(Failure Detector), 재시도, 뷰 변경 등입니다. 뒤에서 PBFT가 인터넷 같은 비동기 네트워크에서 동작할 수 있다고 말하는 것도 이런 관점으로 이해해야 합니다. 안전성과 활성은 같은 약속이 아닙니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/byzantine-generals-problem-safety-liveness.png" alt="합의 프로토콜의 안전성과 활성"></p>
+<h2 id="구두-메시지-왜-3m--1이-필요한가">구두 메시지: 왜 3m + 1이 필요한가?</h2>
+<p>Lamport 논문이 먼저 다루는 것은 <strong>Oral Messages</strong>이며, 보통 구두 메시지로 번역합니다.</p>
+<p>구두 메시지 모델에는 세 가지 전제가 있습니다.</p>
+<ol>
+<li>보낸 메시지는 정확히 전달된다.</li>
+<li>수신자는 메시지를 누가 보냈는지 안다.</li>
+<li>메시지를 받지 못했다는 사실을 감지할 수 있다.</li>
+</ol>
+<p>이 가정들은 이미 실제 네트워크보다 훨씬 강합니다. 실제 시스템에서는 메시지가 유실될 수 있고, 지연도 예측할 수 없으며, 노드가 정말 죽은 것인지 느린 것인지는 보통 타임아웃으로 근사해서 판단할 수밖에 없습니다.</p>
+<p>이렇게 강한 가정 아래에서도 메시지에 서명이 없다면 배신자는 사람마다 다른 말을 할 수 있습니다. 이를 상쇄하려면 프로토콜에서 부관들끼리 자기가 들은 명령을 서로 전달하게 하고, 여러 라운드의 메시지로 모순을 드러내야 합니다.</p>
+<p>구두 메시지 알고리즘은 보통 <code>OM(m)</code>으로 표기하며, 여기서 <code>m</code>은 최대 배신자 수를 뜻합니다.</p>
+<p><code>m = 0</code>일 때는 흐름이 간단합니다. 사령관이 명령을 모든 부관에게 보내고, 부관은 그대로 실행합니다.</p>
+<p><code>m &gt; 0</code>일 때는 흐름이 재귀적으로 펼쳐집니다.</p>
+<ol>
+<li>사령관이 명령을 모든 부관에게 보낸다.</li>
+<li>각 부관은 자기가 받은 명령을 다른 부관들에게 다시 전달한다.</li>
+<li>더 많은 배신자를 허용해야 한다면, 전달받은 노드가 다시 밖으로 전달하도록 계속한다.</li>
+<li>마지막으로 각 충성스러운 부관은 받은 값들의 집합에 같은 <code>majority</code> 함수를 적용한다. 과반이 없으면 기본값을 쓸 수 있으며, 논문에서 기본값은 후퇴입니다. 논문은 값의 도메인에 순서가 있다면 중앙값을 취할 수도 있다고 언급합니다. 핵심은 모든 충성스러운 부관이 같은 결정론적 규칙을 사용한다는 점입니다.</li>
+</ol>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/byzantine-generals-problem-oral-messages.png" alt="구두 메시지 모델 OM(m)의 다중 라운드 전달"></p>
+<p><code>m = 1</code>로 이 알고리즘에 왜 장군 4명이 필요한지 볼 수 있습니다.</p>
+<p>A가 사령관, B, C, D가 부관이고 시스템에 배신자가 최대 1명이라고 가정합니다. A가 배신자라면 B에게는 공격, C와 D에게는 후퇴를 보낼 수 있습니다. 이어서 B, C, D는 A로부터 받은 명령을 서로 전달합니다.</p>
+<ul>
+<li>B가 C, D에게: A가 나에게 공격하라고 했다.</li>
+<li>C가 B, D에게: A가 나에게 후퇴하라고 했다.</li>
+<li>D가 B, C에게: A가 나에게 후퇴하라고 했다.</li>
+</ul>
+<p>B가 보는 것은 &quot;공격, 후퇴, 후퇴&quot;이므로 다수는 후퇴입니다. C와 D가 보는 것도 같은 다수 결과입니다. 이렇게 하면 사령관 A가 악행을 저질러도 충성스러운 부관들은 합의할 수 있습니다.</p>
+<p>여기서 핵심은 &quot;소수가 다수를 따른다&quot;만이 아닙니다. 사령관이 충성스럽다면 충성스러운 부관들은 같은 값을 받아서 전달하므로 충성스러운 쪽이 다수를 이루고, 이것이 유효성을 보장합니다. 사령관이 배신자라면 프로토콜의 더 중요한 역할은 모든 충성스러운 부관이 같은 값 벡터를 얻게 하고, 이 값 벡터에 같은 <code>majority</code> 함수를 적용하게 하여 일관성을 보장하는 것입니다.</p>
+<p>노드 수가 부족하면 충성 노드가 보는 국소 정보로는 서로 다른 장애 시나리오를 구분할 수 없으며, 투표 규칙이 아무리 훌륭해도 소용이 없습니다.</p>
+<p>다만 <code>OM(m)</code>은 결론을 이해하도록 돕는 이론적 알고리즘에 가까우며, 비즈니스 시스템에 그대로 가져다 쓰기에는 적합하지 않습니다. 배신자 상한 <code>m</code>을 알아야 하고, 여러 라운드의 메시지를 재귀적으로 전달해야 하며, 통신량이 노드 수와 허용 장애 수에 따라 급격히 불어납니다. 실제 시스템은 보통 더 엔지니어링 지향적인 프로토콜로 대체합니다.</p>
+<h2 id="서명-메시지-서명이-있으면-문제가-쉬워지는가">서명 메시지: 서명이 있으면 문제가 쉬워지는가?</h2>
+<p>논문은 이어서 <strong>Signed Messages</strong>, 즉 서명 메시지를 다룹니다.</p>
+<p>서명 메시지는 구두 메시지에 두 가지 능력을 더합니다.</p>
+<ul>
+<li>충성스러운 장군의 서명은 위조할 수 없고, 메시지 내용이 바뀌면 감지할 수 있다.</li>
+<li>누구나 서명이 해당 장군의 것인지 검증할 수 있다.</li>
+</ul>
+<p>서명이 있으면 배신자는 여전히 거짓말할 수 있지만, 충성 노드를 대신해서 거짓말하기는 어렵습니다. B가 &quot;C가 말하길 A가 모두 후퇴하라고 했다&quot;는 메시지를 받았다면, 이 메시지에 C의 서명이 있는지 확인할 수 있고, 그 안에서 전달된 A의 명령에 A의 서명이 있는지도 확인할 수 있습니다.</p>
+<p>이렇게 하면 배신자의 가장 골치 아픈 능력이 약해집니다. 사람마다 다른 버전을 지어내면서 다른 사람이 추적하지 못하게 하는 능력입니다.</p>
+<p>서명이 해결하는 것은 출처 인증과 메시지 무결성이며, 서명자가 정직하다는 것을 보장하지는 않습니다. 배신자 사령관은 여전히 서로 충돌하는 명령 두 개에 직접 서명할 수 있습니다. 차이는 이 두 명령 모두 검증 가능한 증거로 남는다는 점입니다. 다른 노드들이 이 증거를 계속 전달할 수 있으므로 모든 충성스러운 부관이 결국 같은 모순 정보 집합을 보게 됩니다.</p>
+<p>서명 메시지 모델에서 Lamport는 <code>SM(m)</code> 알고리즘을 제시했습니다. 최대 <code>m</code>명의 배신자가 있어도 IC1과 IC2를 만족할 수 있으며, 구두 메시지 모델의 <code>3m + 1</code>개 노드가 더 이상 필요하지 않습니다. 원 논문은 또한 전체 노드 수가 <code>m + 2</code>보다 적으면 문제가 자명(Trivial)하다고 지적합니다. 그 경우 시스템에 충성스러운 장군이 2명조차 없을 수 있어 의미 있는 충성 노드 간 일관성을 논할 수 없기 때문입니다. 따라서 <code>n &gt;= m + 2</code>는 &quot;의미 있는 문제가 되려면 충성 노드가 최소 두 개 존재해야 한다&quot;로 이해하는 것이 적절하며, <code>3m + 1</code>과 같은 부류의 장애 허용 하한으로 취급해서는 안 됩니다.</p>
+<p><code>SM(m)</code>도 마지막에는 단순한 다수결을 쓰지 않습니다. 각 충성스러운 부관은 받은 명령의 집합 <code>V</code>를 유지하고, 모두가 약속한 결정론적 <code>choice(V)</code> 함수를 실행합니다. 배신자 사령관이 &quot;공격&quot;과 &quot;후퇴&quot;에 각각 서명했더라도 충성스러운 부관들은 결국 같은 집합을 얻고, 이 집합에 같은 <code>choice</code>를 실행하면 결과가 자연히 일관됩니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/byzantine-generals-problem-signed-messages.png" alt="서명 메시지 모델 SM(m)의 정보 전파"></p>
+<p>이것이 현실의 BFT 시스템이 무조건 <code>m + 2</code>개 노드만 있으면 된다는 뜻은 아닙니다. 여기서 논의한 것은 Lamport 논문의 특정 모델에서의 일회성 상호작용 일관성 문제입니다. 실제 시스템은 비동기 네트워크, 성능, 클라이언트 요청, 상태 머신 복제, 뷰 변경, 악의적 클라이언트, 재전송 공격(Replay Attack) 같은 문제도 고려해야 합니다. 원 논문도 <code>SM(m)</code>을 반복 실행하려면 값에 시퀀스 번호를 붙여 오래된 서명 메시지가 재전송되는 것을 막아야 한다고 언급합니다. PBFT 같은 실용 프로토콜은 보통 여전히 <code>3f + 1</code>개의 복제본으로 <code>f</code>개의 비잔틴 장애 노드를 허용합니다.</p>
+<p>이 부분은 쉽게 헷갈립니다. 서명은 &quot;누가 무슨 말을 했는지&quot;를 검증 가능하게 해 주지만, 정족수(Quorum) 교집합, 메시지의 무한 지연, 상태 머신 복제 같은 문제를 없애 주지는 않습니다.</p>
+<h2 id="비잔틴-장애와-일반-장애는-어떻게-다른가">비잔틴 장애와 일반 장애는 어떻게 다른가?</h2>
+<p>백엔드 엔지니어링에서는 흔히 장애를 이야기하지만, 장애에는 수준이 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>장애 유형</th>
+<th>대표적인 증상</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>크래시 장애(Crash Fault)</td>
+<td>프로세스 중지, 머신 다운</td>
+<td>노드가 더 이상 실행을 계속하지 않음</td>
+</tr>
+<tr>
+<td>누락/타이밍 장애(Omission/Timing Fault)</td>
+<td>메시지 유실, 지연, 네트워크 파티션, 지나치게 느린 응답</td>
+<td>노드는 살아 있을 수 있지만 통신이 기대대로 완료되지 않음</td>
+</tr>
+<tr>
+<td>비잔틴 장애(Byzantine Fault)</td>
+<td>모순된 정보 전송, 잘못된 계산, 상태 손상, 악의적 행위</td>
+<td>행동이 프로토콜에서 임의로 벗어날 수 있음</td>
+</tr>
+</tbody></table>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/byzantine-generals-problem-fault-models.png" alt="크래시 장애, 누락·타이밍 장애, 비잔틴 장애"></p>
+<p>Paxos, Raft, ZAB는 보통 CFT(Crash Fault Tolerance, 크래시 장애 허용) 범주에 속합니다. 이들은 노드가 일부러 악행을 저지르지 않으며, 기껏해야 응답하지 않거나, 느리게 응답하거나, 연결이 끊기거나, 다운된다고 가정합니다. Raft를 예로 들면, Raft 공식 소개의 전형적인 설명은 서버 5대로 이뤄진 클러스터는 서버 2대가 실패해도 계속 동작할 수 있고, 더 많이 실패하면 시스템은 진행을 멈추지만 잘못된 결과를 반환하지는 않는다는 것입니다.</p>
+<p>BFT(Byzantine Fault Tolerance, 비잔틴 장애 허용)는 더 강한 장애 모델을 다룹니다. 노드가 아직 살아 있고 정상적으로 통신할 수 있어도 그 노드가 내보내는 내용은 신뢰할 수 없습니다. PBFT는 고전적인 실용 비잔틴 장애 허용 상태 머신 복제 프로토콜입니다. Castro와 Liskov는 1999년 OSDI 논문 <a href="https://www.usenix.org/conference/osdi-99/practical-byzantine-fault-tolerance">Practical Byzantine Fault Tolerance</a>에서 비잔틴 장애 허용 NFS 서비스를 구현했고, 정상 상황에서 표준 비복제 NFS보다 3%만 느렸습니다.</p>
+<p>PBFT는 네트워크 메시지의 유실, 지연, 중복, 순서 뒤바뀜을 허용하며, 장애 노드가 프로토콜에서 임의로 벗어나는 것도 허용합니다. 안전성은 동기성 가정에 의존하지 않습니다. 네트워크가 오래 불안정하더라도 정상 복제본은 서로 충돌하는 작업을 커밋하지 않습니다. 다만 활성은 더 약한 Eventual Synchrony 조건에 의존하며, 정상 노드와 메시지가 무한히 지연되어서는 안 됩니다.</p>
+<p>표준 모델에서 PBFT는 <code>3f + 1</code>개의 복제본으로 최대 <code>f</code>개의 비잔틴 장애 노드를 허용합니다. 서명과 MAC은 메시지를 인증하고 위조와 재전송을 막는 데 쓰이며, <code>3f + 1</code>은 정족수 사이에 충분한 정상 노드의 교집합이 있도록 보장하는 데 쓰입니다. 둘은 서로 다른 문제를 해결합니다.</p>
+<p>흔히 쓰는 모델을 대략 비교하면 다음과 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th>모델</th>
+<th>허용 장애 수</th>
+<th>일반적인 최소 복제본 수</th>
+<th>핵심 이유</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>CFT</td>
+<td><code>f</code>개의 크래시 장애</td>
+<td><code>2f + 1</code></td>
+<td>남은 노드가 여전히 과반수를 구성해야 함</td>
+</tr>
+<tr>
+<td>고전 BFT 상태 머신 복제</td>
+<td><code>f</code>개의 비잔틴 장애</td>
+<td><code>3f + 1</code></td>
+<td><code>2f + 1</code> 정족수의 교집합에 정상 노드가 최소 <code>f + 1</code>개 포함됨</td>
+</tr>
+<tr>
+<td>Lamport 서명 메시지 모델</td>
+<td><code>m</code>명의 배신자</td>
+<td><code>3m + 1</code>을 더 이상 요구하지 않음</td>
+<td>서명이 모순된 메시지를 검증하고 전파할 수 있게 함</td>
+</tr>
+</tbody></table>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/byzantine-generals-problem-cft-vs-bft.png" alt="CFT, BFT, 서명 메시지 모델 비교"></p>
+<p>이 표는 흔한 모델을 요약한 것일 뿐, 모든 프로토콜이 무조건 따르는 보편 법칙은 아닙니다. 신뢰 하드웨어, 혼합 장애 모델, 다양한 네트워크 가정, 서로 다른 보안 목표는 모두 복제본 수 요구를 바꿀 수 있습니다.</p>
+<p>일반적인 Java 백엔드 시스템은 대부분 BFT가 필요하지 않습니다. 서비스 노드가 보통 같은 조직, 같은 권한 체계, 같은 운영 시스템에 속하여 노드 간에 기본적으로 서로 신뢰하기 때문입니다. 해결해야 할 주된 문제는 고가용성, 마스터-슬레이브 전환, 로그 일관성, Split-Brain 방지이지, 자기 노드가 다른 노드에 일부러 거짓말하는 것을 막는 것이 아닙니다.</p>
+<p>하지만 다음 시나리오에서는 비잔틴 장애를 쉽게 무시할 수 없습니다.</p>
+<ul>
+<li>퍼블릭 체인, 컨소시엄 체인, 기관 간 청산·결제 시스템.</li>
+<li>여러 주체가 함께 원장이나 상태를 관리하지만 서로 완전히 신뢰하지는 않는 경우.</li>
+<li>노드가 침해된 뒤 올바른 형식의 잘못된 메시지를 계속 보내는 상황을 허용해야 하는 경우.</li>
+<li>보안 등급이 매우 높은 복제 상태 머신 시스템.</li>
+</ul>
+<p>어떤 시스템은 &quot;합의&quot;를 쓴다고 하지만, 합의 알고리즘 뒤에 깔린 장애 가정은 크게 다릅니다. &quot;Raft를 썼다&quot;는 말만으로는 악의적 노드를 막을 수 있다는 뜻이 아니고, &quot;서명을 썼다&quot;는 말만으로는 비잔틴 장애 허용을 완전히 구현했다는 뜻도 아닙니다.</p>
+<h2 id="비잔틴-장군-문제와-블록체인은-어떤-관계인가">비잔틴 장군 문제와 블록체인은 어떤 관계인가?</h2>
+<p>많은 사람이 비잔틴 장군 문제를 처음 들은 곳은 블록체인 글입니다.</p>
+<p>이 연관은 맞지만, 둘을 동일시해서는 안 됩니다. 비잔틴 장군 문제는 더 기초적인 분산 합의 문제이고, 블록체인은 그 응용 시나리오 중 하나일 뿐입니다. 퍼블릭 체인 네트워크의 노드는 서로 다른 주체에서 오고, 노드가 악행을 저지를 수 있으며 네트워크 지연도 클 수 있으므로 본질적으로 비잔틴 장애를 마주해야 합니다.</p>
+<p>다만 블록체인의 PoW, PoS, BFT 계열 프로토콜과 Lamport 논문의 구두 메시지, 서명 메시지는 같은 층위의 것이 아닙니다.</p>
+<ul>
+<li>Lamport 논문은 형식화된 문제와 초기 해법을 제시하며, 배신자가 있을 때 충성 노드가 어떻게 합의에 도달하는지에 집중합니다.</li>
+<li>PBFT, HotStuff, Tendermint 같은 프로토콜은 엔지니어링 구현에 더 가깝고, 복제본 복제, 투표 단계, 뷰 변경, 커밋 규칙에 집중합니다.</li>
+<li>PoW, PoS는 경제적 비용, 지분, 확률적 확정, 가장 긴 체인, 최종 확정성(Finality) 같은 설계도 도입합니다.</li>
+</ul>
+<p>블록체인의 임계값도 꼭 노드 수로 계산되는 것은 아닙니다. PoW는 보통 공격자가 가진 연산력 비율을 중요하게 보고, PoS와 Tendermint 계열 프로토콜은 보통 악의적 검증자가 가진 지분 또는 투표 가중치를 중요하게 봅니다. 공격자가 노드를 몇 개밖에 통제하지 못해도 충분히 큰 가중치를 통제하면 프로토콜의 안전 임계값을 넘을 수 있습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/byzantine-generals-problem-blockchain-weight-thresholds.png" alt="블록체인에서의 임계값"></p>
+<p>또한 PoW와 PoS는 시빌 공격(Sybil Attack) 저항, 리더 선출, 가중치 배분 메커니즘에 가깝습니다. 완전한 시스템에는 블록 제안, 포크 선택, 투표 또는 최종 확정성 규칙도 필요하므로, 이들만 따로 떼어 완전한 합의 프로토콜과 동일시해서는 안 됩니다.</p>
+<p>그래서 학습 로드맵에서 비잔틴 장군 문제는 합의 알고리즘의 선행 지식으로 두는 것이 더 적합합니다. 먼저 이를 이해한 뒤 Paxos, Raft, ZAB, PBFT, 블록체인 합의를 보면 많은 개념이 더 매끄럽게 이어집니다.</p>
+<h2 id="면접에서는-어떻게-답할까">면접에서는 어떻게 답할까?</h2>
+<p>면접관이 &quot;비잔틴 장군 문제가 무엇인가요?&quot;라고 물으면 다음 순서로 답할 수 있습니다.</p>
+<ol>
+<li>먼저 문제를 말합니다. 분산 시스템에서 일부 노드가 장애를 일으키거나 악행을 저지를 수 있는데도 정상 노드들은 여전히 어떤 값에 합의해야 합니다.</li>
+<li>이어서 난점을 말합니다. 비잔틴 노드는 서로 다른 노드에 모순되는 정보를 보낼 수 있어서, 정상 노드가 누가 거짓말하는지 판단하기 어렵습니다.</li>
+<li>핵심 결론을 하나 덧붙입니다. 구두 메시지만 사용하는 모델에서 <code>m</code>명의 배신자를 허용하려면 최소 <code>3m + 1</code>개 노드가 필요하고, 노드 3개로는 배신자 1명을 허용할 수 없습니다.</li>
+<li>해법의 방향을 설명합니다. Lamport 논문은 구두 메시지와 서명 메시지 두 가지 해법을 제시했습니다. 실제 시스템에서 CFT의 흔한 알고리즘은 Paxos, Raft, ZAB이고, BFT의 흔한 알고리즘은 PBFT, HotStuff, Tendermint 등입니다.</li>
+<li>마지막으로 엔지니어링 판단으로 마무리합니다. 일반 백엔드 시스템은 노드를 기본적으로 신뢰하므로 대부분 CFT를 쓰고, 기관 간 시스템, 블록체인, 보안 민감 시나리오에서 BFT를 더 고려해야 합니다.</li>
+</ol>
+<p>비교적 완전한 답변은 이렇게 말할 수 있습니다.</p>
+<blockquote>
+<p>비잔틴 장군 문제는 악의적이거나 비정상적인 노드가 있을 때 분산 시스템이 어떻게 합의에 도달하는지를 설명합니다. 일반적인 다운 장애보다 어려운 이유는 비잔틴 노드가 서로 다른 노드에 다른 메시지를 보내 정상 노드들의 일관된 판단을 깨뜨릴 수 있기 때문입니다. Lamport 논문은 구두 메시지 모델에서 <code>m</code>명의 배신자를 허용하려면 최소 <code>3m + 1</code>개 노드가 필요하다는 것을 증명했습니다. 서명 메시지 모델은 모순된 명령을 검증하고 전파할 수 있으므로 <code>3m + 1</code>을 더 이상 요구하지 않습니다. Paxos, Raft, ZAB는 주로 크래시 장애를 처리하며 노드가 악의적으로 거짓말하지 않는다고 가정합니다. PBFT 같은 알고리즘은 비잔틴 장애를 처리하여 노드 간에 완전히 신뢰하지 않는 시나리오에 적합하며, 보통 <code>f</code>개의 비잔틴 장애를 허용하려면 <code>3f + 1</code>개의 복제본이 필요합니다.</p>
+</blockquote>
+<p>대부분의 백엔드 면접에는 이 정도면 충분합니다. 직무가 블록체인, 분산 데이터베이스 커널, 합의 프로토콜 구현과 명확히 관련되어 있지 않다면 그 자리에서 <code>OM(m)</code>의 완전한 재귀 증명을 유도할 필요는 없습니다.</p>
+<h2 id="참고-자료">참고 자료</h2>
+<ul>
+<li><a href="https://www.microsoft.com/en-us/research/publication/byzantine-generals-problem/">The Byzantine Generals Problem - Microsoft Research</a></li>
+<li><a href="https://lamport.azurewebsites.net/pubs/byz.pdf">The Byzantine Generals Problem 논문 PDF</a></li>
+<li><a href="https://amturing.acm.org/award_winners/lamport_1205376.cfm">Leslie Barry Lamport - A.M. Turing Award Laureate</a></li>
+<li><a href="https://raft.github.io/">Raft Consensus Algorithm 공식 소개</a></li>
+<li><a href="https://www.usenix.org/conference/osdi-99/practical-byzantine-fault-tolerance">Practical Byzantine Fault Tolerance - USENIX</a></li>
+<li><a href="https://groups.csail.mit.edu/tds/papers/Lynch/jacm85.pdf">Impossibility of Distributed Consensus with One Faulty Process</a></li>
+<li><a href="https://arxiv.org/abs/1803.05069">HotStuff: BFT Consensus in the Lens of Blockchain</a></li>
+<li><a href="https://docs.tendermint.com/master/introduction/what-is-tendermint.html">What is Tendermint</a></li>
+<li><a href="https://justinzhangonline.wordpress.com/2010/01/13/%E6%9C%89%E5%85%B3%E6%8B%9C%E5%8D%A0%E5%BA%AD%E5%B0%86%E5%86%9B%E9%97%AE%E9%A2%98/">비잔틴 장군 문제에 관하여</a> (중국어 글)</li>
+<li><a href="https://marslenjoy.medium.com/%E5%9B%BE%E7%A0%81%E5%B9%B6%E8%8C%82%E4%B8%80%E6%96%87%E7%9C%8B%E6%87%82%E6%8B%9C%E5%8D%A0%E5%BA%AD%E5%B0%86%E5%86%9B%E9%97%AE%E9%A2%98om%E7%89%88-49e2dcbb629c">그림과 코드로 한 번에 이해하는 비잔틴 장군 문제 OM 편</a> (중국어 글)</li>
+<li><a href="https://www.thebyte.com.cn/consensus/The-Byzantine-General-Problem.html">비잔틴 장군 문제 - TheByte</a> (중국어 글)</li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/protocol/byzantine-generals-problem.md">distributed-system/protocol/byzantine-generals-problem.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

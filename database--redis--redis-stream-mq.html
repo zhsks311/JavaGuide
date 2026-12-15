@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Redis로 메시지 큐를 구현하려면? | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="Redis를 메시지 큐로 사용하는 세 가지 방식인 List, Pub/Sub, Stream을 설명합니다. 운영 환경급 MQ의 핵심 능력과 비교하고, Redis 5.0 Stream의 Consumer Group, ACK 메커니즘, Kafka/RabbitMQ와의 적용 시나리오 차이를 자세히 다룹니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="database--redis--redis-stream-mq.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">Redis로 메시지 큐를 구현하려면?</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/redis/redis-stream-mq.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/redis/redis-stream-mq.md</a></p>
+</blockquote>
+<p>먼저 결론부터 말씀드리면, <strong>가능은 하지만 구체적인 시나리오에 따라 다릅니다. Kafka, RabbitMQ 같은 전문 메시지 큐와 비교하면 부족한 부분이 있습니다.</strong></p>
+<p>본격적으로 소개하기 전에 먼저 살펴보겠습니다. <strong>운영 환경급 MQ에는 어떤 핵심 능력이 필요할까요?</strong></p>
+<table>
+<thead>
+<tr>
+<th align="left">능력 차원</th>
+<th align="left">정의</th>
+<th align="left">핵심 지표/특징</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><strong>영속성</strong></td>
+<td align="left">메시지가 기록된 뒤 프로세스/노드 장애로 유실되지 않음</td>
+<td align="left">동기 플러시/다중 복제본 확인, RPO ≈ 0</td>
+</tr>
+<tr>
+<td align="left"><strong>최소 한 번 전달</strong></td>
+<td align="left">메시지가 결국 소비되며 중복을 허용함</td>
+<td align="left">소비자 멱등성과 함께 사용해야 함</td>
+</tr>
+<tr>
+<td align="left"><strong>소비 확인</strong></td>
+<td align="left">소비자가 처리 성공을 명시적으로 알림</td>
+<td align="left">ACK 메커니즘, 타임아웃 재시도, 데드 레터 큐</td>
+</tr>
+<tr>
+<td align="left"><strong>메시지 재시도</strong></td>
+<td align="left">소비에 실패하면 자동으로 다시 전달할 수 있음</td>
+<td align="left">백오프 전략, 최대 재시도 횟수, 데드 레터 이동</td>
+</tr>
+<tr>
+<td align="left"><strong>Consumer Group</strong></td>
+<td align="left">여러 소비자가 협력해 소비하고, 장애 시 자동 전환됨</td>
+<td align="left">그룹 내 로드 밸런싱, 파티션 할당, Rebalance</td>
+</tr>
+<tr>
+<td align="left"><strong>메시지 적체 능력</strong></td>
+<td align="left">생산 속도 &gt; 소비 속도일 때의 버퍼링 능력</td>
+<td align="left">디스크 저장, TTL, 적체 알림</td>
+</tr>
+<tr>
+<td align="left"><strong>순서 보장</strong></td>
+<td align="left">메시지가 전송된 순서대로 소비됨</td>
+<td align="left">파티션 내 순서/전역 순서, 순서 뒤바뀜의 대가</td>
+</tr>
+<tr>
+<td align="left"><strong>확장성</strong></td>
+<td align="left">수평 확장으로 처리량이나 재해 복구 능력을 높임</td>
+<td align="left">샤딩 메커니즘, 무상태 Broker, 동적 확장/축소</td>
+</tr>
+</tbody></table>
+<p>Redis는 MQ를 구현하는 여러 방식을 제공합니다. 초기의 <code>List</code>에서 <code>Pub/Sub</code>을 거쳐, Redis 5.0에서 새로 추가된 <code>Stream</code> 데이터 구조(정렬된 연결 리스트 기반으로 구현되며 Consumer Group과 ACK 메커니즘을 지원하여 경량 메시지 큐를 구축하는 데 사용할 수 있음)에 이르기까지 다양합니다.</p>
+<h3 id="1단계-초기에는-list-데이터-구조-사용">1단계: 초기에는 List 데이터 구조 사용</h3>
+<p><strong>Redis 2.0 이전에는 Redis로 메시지 큐를 만들고 싶다면 List로 구현하는 방법뿐이었습니다.</strong></p>
+<p><code>RPUSH/LPOP</code> 또는 <code>LPUSH/RPOP</code>만으로 간단한 메시지 큐를 구현할 수 있습니다.</p>
+<pre><code class="language-bash"># 생산자가 메시지 생산
+&gt; RPUSH myList msg1 msg2
+(integer) 2
+&gt; RPUSH myList msg3
+(integer) 3
+# 소비자가 메시지 소비
+&gt; LPOP myList
+&quot;msg1&quot;</code></pre>
+<p>하지만 <code>RPUSH/LPOP</code> 또는 <code>LPUSH/RPOP</code> 방식에는 성능 문제가 있습니다. 메시지를 소비하려면 <code>RPOP</code>이나 <code>LPOP</code>을 계속 폴링하며 호출해야 합니다. List가 비어 있을 때는 대부분의 폴링 요청이 무의미한 요청이 되므로, 이 방식은 시스템 자원을 크게 낭비합니다.</p>
+<p>그래서 Redis는 <code>BLPOP</code>, <code>BRPOP</code> 같은 블로킹 읽기 명령(B-Blocking이 붙은 것은 모두 블로킹 방식입니다)도 제공하며, 타임아웃 파라미터도 지원합니다. List가 비어 있으면 Redis 서버는 결과를 즉시 반환하지 않고, List에 새 데이터가 들어올 때까지 기다렸다가 반환하거나 최대 타임아웃 시간만큼 기다린 뒤 빈 값을 반환합니다. 타임아웃을 0으로 설정하면 메시지가 꺼내질 때까지 무한정 기다립니다.</p>
+<pre><code class="language-bash"># 타임아웃은 10초
+# 데이터가 있으면 즉시 반환하고, 없으면 최대 10초 동안 대기
+&gt; BRPOP myList 10
+null</code></pre>
+<p>List로 구현한 메시지 큐는 기능이 너무 단순해서, 메시지 확인 메커니즘 같은 기능은 직접 구현해야 합니다. <strong>가장 치명적인 점은 하나의 메시지를 여러 소비자가 소비하는 것(브로드캐스트)을 지원하지 않는다는 것이며, 메시지가 한번 꺼내지면 사라지기 때문에 소비자의 처리가 실패하면 메시지가 영구적으로 유실된다는 것입니다.</strong></p>
+<h3 id="2단계-pubsub발행구독-모드-도입">2단계: Pub/Sub(발행/구독) 모드 도입</h3>
+<p><strong>Redis 2.0에서는 발행/구독(Pub/Sub) 기능을 도입하여, List로 구현한 메시지 큐에 브로드캐스트 메커니즘이 없다는 문제를 해결했습니다.</strong></p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/redis/redis-pub-sub.png" alt="Redis 발행/구독(Pub/Sub) 기능"></p>
+<p>Pub/Sub에는 <strong>Channel(채널)</strong> 이라는 개념이 도입되었고, 발행/구독 메커니즘은 이 Channel을 기반으로 구현됩니다.</p>
+<p>Pub/Sub에는 발행자(Publisher)와 구독자(Subscriber, 소비자라고도 함)라는 두 가지 역할이 있습니다.</p>
+<ul>
+<li>발행자는 <code>PUBLISH</code>로 지정한 Channel에 메시지를 전달합니다.</li>
+<li>구독자는 <code>SUBSCRIBE</code>로 관심 있는 Channel을 구독합니다. 구독자는 하나 이상의 Channel을 구독할 수 있습니다.</li>
+</ul>
+<p>즉, 여러 소비자가 같은 Channel을 구독할 수 있고, 생산자가 이 Channel에 메시지를 발행하면 모든 구독자가 받을 수 있습니다.</p>
+<p>여기서는 Redis 클라이언트 3개를 띄워 간단히 시연해 보겠습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/redis/redis-pubsub-message-queue.png" alt="Pub/Sub으로 메시지 큐를 구현하는 시연"></p>
+<p>Pub/Sub은 유니캐스트와 브로드캐스트를 모두 지원하며, Channel에 대한 간단한 정규식 매칭도 지원합니다.</p>
+<p>Pub/Sub에는 치명적인 결함이 있습니다. <strong>보내고 나면 잊어버리는 방식이라서 영속성과 신뢰성 보장이 전혀 없다는 점입니다.</strong> 메시지가 발행될 때 어떤 소비자가 오프라인이거나 네트워크가 잠깐 흔들리면, 그 메시지는 해당 소비자에게 영원히 사라집니다. 또한 <strong>ACK 메커니즘이 없어</strong> 소비자가 성공적으로 처리했는지 알 수 없으며, <strong>메시지 적체</strong> 문제는 말할 것도 없습니다. 따라서 Pub/Sub은 신뢰성 요구가 매우 낮은 실시간 알림에만 적합하며, 중요한 업무용 메시지 큐로는 절대 사용해서는 안 됩니다.</p>
+<h3 id="3단계-redis-50에서-stream-추가">3단계: Redis 5.0에서 Stream 추가</h3>
+<p>Redis 5.0에서는 <code>Stream</code> 데이터 구조가 새로 추가되었습니다. 이는 Radix Tree(기수 트리)로 구현된 정렬된 메시지 로그로, Consumer Group과 ACK 메커니즘을 기본적으로 지원하여 경량 메시지 큐를 구축하는 데 사용할 수 있습니다.</p>
+<p><strong>왜 Radix Tree를 사용할까요?</strong> 왜 계속 <code>List/LinkedList</code>를 쓰지 않는지 궁금해하는 분이 많습니다.</p>
+<ol>
+<li><strong>메모리를 극도로 압축</strong>: <code>Stream</code>의 메시지 ID(예: <code>1625000000000-0</code>)는 순서가 매우 엄격하고 접두사가 크게 겹칩니다. Radix Tree는 압축된 접두사 트리로, 접두사가 같은 노드를 병합합니다. 반면 List/LinkedList는 원소마다 완전한 연결 리스트 노드 오버헤드가 필요하고, ID 접두사가 반복되는 특성을 활용해 공간을 절약할 수도 없습니다.</li>
+<li><strong>효율적인 검색</strong>: 수백만 건 규모의 메시지가 적체된 상황에서도 Radix Tree는 매우 높은 조회 효율을 유지합니다. 이것이 <code>Stream</code>이 대용량 범위 조회(<code>XRANGE</code>)를 지원할 수 있는 밑바탕입니다. 반면 <code>List/LinkedList</code>는 양 끝에서만 조작할 수 있어 ID 범위로 효율적으로 조회할 수 없고, <code>XRANGE</code>를 실행하려면 리스트 전체를 순회해야 합니다.</li>
+</ol>
+<p>Stream은 Kafka 등 전문 MQ의 핵심 개념을 차용했습니다.</p>
+<ol>
+<li><strong>Consumer Group</strong>: 메시지를 여러 소비자에게 로드 밸런싱하고, 장애 시 자동 전환을 지원합니다.</li>
+<li><strong>영속성</strong>: RDB와 AOF로 Redis가 재시작된 뒤에도 메시지가 유실되지 않도록 할 수 있습니다(<code>appendfsync</code> 설정에 따라 다르며, <code>everysec</code> 모드에서는 보통 최대 1초 분량의 데이터가 유실될 수 있습니다).</li>
+<li><strong>ACK 메커니즘</strong>: 소비자는 메시지를 처리한 뒤 수동으로 <code>XACK</code>를 실행해 확인해야 하며, 그렇지 않으면 메시지가 <code>Pending List</code>에 남습니다. 이를 통해 메시지가 최소 한 번은 성공적으로 소비되도록 보장합니다.</li>
+<li><strong>메시지 되감기와 이전</strong>: <code>XRANGE</code>로 시간 범위에 따라 메시지를 되감아 볼 수 있고, <code>XCLAIM</code>으로 대기 중인 메시지를 다른 소비자에게 넘겨 처리할 수 있습니다.</li>
+</ol>
+<blockquote>
+<p>🌈 버전 변화:</p>
+<ul>
+<li>Redis 8.2: <code>XACKDEL</code>, <code>XDELEX</code>, <code>XADD</code>, <code>XTRIM</code> 명령이 스트림 작업이 여러 Consumer Group과 어떻게 상호작용할지 세밀하게 제어할 수 있게 하여, 다양한 애플리케이션 전반의 메시지 처리 조정을 단순화합니다.</li>
+<li>Redis 8.6: 멱등 메시지 처리(최대 한 번 생산)를 지원하여, 최소 한 번 전달 모드를 사용할 때 중복 항목이 생기는 것을 방지합니다. 이 기능으로 신뢰할 수 있는 메시지 제출과 자동 중복 제거를 구현할 수 있습니다.</li>
+</ul>
+</blockquote>
+<p><code>Stream</code>의 구조는 다음과 같습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/redis/redis-stream-structure.png" alt=""></p>
+<p>이것은 정렬된 메시지 연결 리스트이며, 각 메시지에는 고유한 ID와 그에 대응하는 내용이 있습니다. ID는 타임스탬프와 시퀀스 번호의 조합으로, 메시지의 고유성과 증가하는 순서를 보장합니다. 내용은 하나 이상의 키-값 쌍(Hash 기본 데이터 타입과 유사)으로, 메시지의 데이터를 저장합니다.</p>
+<p>그림에 등장하는 몇 가지 개념을 간단히 설명하겠습니다.</p>
+<ul>
+<li><code>Consumer Group</code>: 여러 소비자를 조직하고 관리하는 데 사용합니다. Consumer Group 자체는 메시지를 처리하지 않고 메시지를 소비자에게 분배하며, 실제 소비는 소비자가 수행합니다.</li>
+<li><code>last_delivered_id</code>: Consumer Group의 현재 소비 위치를 나타내는 커서입니다. Consumer Group 안의 어느 소비자든 메시지를 읽으면 last_delivered_id가 앞으로 이동합니다.</li>
+<li><code>pending_ids</code>: 클라이언트가 소비했지만 아직 ack하지 않은 메시지의 ID를 기록합니다.</li>
+</ul>
+<p>다음은 <code>Stream</code>을 메시지 큐로 사용할 때 자주 쓰는 명령입니다.</p>
+<ul>
+<li><code>XADD</code>: 스트림에 새 메시지를 추가합니다.</li>
+<li><code>XREAD</code>: 스트림에서 메시지를 읽습니다.</li>
+<li><code>XREADGROUP</code>: Consumer Group에서 메시지를 읽습니다.</li>
+<li><code>XRANGE</code>: 메시지 ID 범위에 따라 스트림의 메시지를 읽습니다.</li>
+<li><code>XREVRANGE</code>: <code>XRANGE</code>와 비슷하지만 결과를 반대 순서로 반환합니다.</li>
+<li><code>XDEL</code>: 스트림에서 메시지를 삭제합니다.</li>
+<li><code>XTRIM</code>: 스트림의 길이를 잘라냅니다. 트리밍 전략(<code>MAXLEN</code>/<code>MINID</code>)을 지정할 수 있습니다.</li>
+<li><code>XLEN</code>: 스트림의 길이를 가져옵니다.</li>
+<li><code>XGROUP CREATE</code>: Consumer Group을 생성합니다.</li>
+<li><code>XGROUP DESTROY</code>: Consumer Group을 삭제합니다.</li>
+<li><code>XGROUP DELCONSUMER</code>: Consumer Group에서 소비자 하나를 삭제합니다.</li>
+<li><code>XGROUP SETID</code>: Consumer Group에 새로운 마지막 전달 메시지 ID를 설정합니다.</li>
+<li><code>XACK</code>: Consumer Group의 메시지가 처리되었음을 확인합니다.</li>
+<li><code>XPENDING</code>: Consumer Group에서 대기 중인(확인되지 않은) 메시지를 조회합니다.</li>
+<li><code>XCLAIM</code>: 대기 중인 메시지를 한 소비자에서 다른 소비자로 이전합니다.</li>
+<li><code>XINFO</code>: 스트림(<code>XINFO STREAM</code>), Consumer Group(<code>XINFO GROUPS</code>), 소비자(<code>XINFO CONSUMERS</code>)의 상세 정보를 가져옵니다.</li>
+</ul>
+<p>다음 시퀀스 다이어그램은 Stream Consumer Group의 메시지 흐름과 ACK 메커니즘을 보여 줍니다.</p>
+<pre class="mermaid">sequenceDiagram
+    participant P as Producer
+    participant R as Redis Stream&lt;br/&gt;(my_stream)
+    participant CG as Consumer Group&lt;br/&gt;(group_a)
+    participant C1 as Consumer-1
+    participant C2 as Consumer-2
+
+    %% 메시지 생산
+    P-&gt;&gt;R: XADD my_stream * field value
+    R--&gt;&gt;P: ID = 1001 반환
+
+    %% 새 메시지 소비
+    C1-&gt;&gt;R: XREADGROUP GROUP group_a consumer-1&lt;br/&gt;STREAMS my_stream &gt;
+    R--&gt;&gt;C1: 메시지 1001 반환
+
+    Note over CG: 1️⃣ last_delivered_id가 1001로 이동
+    Note over CG: 2️⃣ 1001이 PEL (Pending Entries List)에 들어감
+
+    %% 정상 소비
+    alt 정상 처리 완료
+        C1-&gt;&gt;R: XACK my_stream group_a 1001
+        R--&gt;&gt;C1: OK
+        Note over CG: 1001이 PEL에서 제거됨
+    else 소비자 장애
+        Note over C1: ACK 없이 연결 끊김
+        Note over CG: 1001이 여전히 PEL에 남아 있음&lt;br/&gt;idle time이 계속 증가
+
+        C2-&gt;&gt;R: XPENDING my_stream group_a
+        R--&gt;&gt;C2: 1001 + idle time 반환
+
+        C2-&gt;&gt;R: XCLAIM my_stream group_a consumer-2 60000 1001
+        R--&gt;&gt;C2: 1001 반환
+
+        Note over CG: 1001이 consumer-2로 이전됨
+
+        C2-&gt;&gt;R: XACK my_stream group_a 1001
+        R--&gt;&gt;C2: OK
+    end
+
+</pre>
+<p>종합하면 <code>Stream</code>은 이미 메시지 큐의 기본 요건을 충족할 수 있습니다. 다만 <code>Stream</code>을 실제로 사용할 때는 다음 사항에 유의해야 합니다.</p>
+<ol>
+<li><strong>영속성 한계</strong>: Redis 5.0의 Stream은 RDB/AOF 비동기 영속화에 의존하므로, 장애 복구 시 아직 영속화되지 않은 최근 메시지가 유실될 수 있습니다(<code>appendfsync</code> 설정에 따라 다름). AOF의 <code>everysec</code> 모드에서는 보통 최대 1초 분량의 데이터가 유실될 수 있습니다.</li>
+<li><strong>메시지 적체 제한</strong>: Redis Stream의 데이터는 메모리에 저장되므로 서버 메모리 용량의 제약을 받습니다. 디스크 기반으로 저장하는 Kafka와 비교하면 Redis Stream은 대량 적체 시나리오에 적합하지 않습니다.</li>
+<li><strong>Consumer Group 관리</strong>: Consumer Group의 상태 정보(예: <code>last_delivered_id</code>)는 주기적으로 관리해야 하며, 오랫동안 처리되지 않은 Pending 메시지는 메모리를 차지합니다.</li>
+</ol>
+<p>다음 표는 Redis Stream과 일반적인 MQ를 비교한 것입니다.</p>
+<table>
+<thead>
+<tr>
+<th align="left">항목</th>
+<th align="left">Redis Stream</th>
+<th align="left">RabbitMQ</th>
+<th align="left">Kafka</th>
+<th align="left">인메모리 큐</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><strong>처리량</strong></td>
+<td align="left">높음(십만 단위 QPS)</td>
+<td align="left">중간(만 단위 QPS)</td>
+<td align="left"><strong>매우 높음(백만 단위, 파티션 수평 확장)</strong></td>
+<td align="left">매우 높음(CPU/메모리에 제한)</td>
+</tr>
+<tr>
+<td align="left"><strong>지연 시간</strong></td>
+<td align="left"><strong>극히 낮음(서브밀리초 수준)</strong></td>
+<td align="left"><strong>낮음(마이크로초/밀리초 수준, 실시간성 강함)</strong></td>
+<td align="left">중간(밀리초 수준, 배치 처리 영향)</td>
+<td align="left">극히 낮음(나노초/마이크로초 수준)</td>
+</tr>
+<tr>
+<td align="left"><strong>영속성</strong></td>
+<td align="left">지원(RDB/AOF 비동기)</td>
+<td align="left">지원(디스크)</td>
+<td align="left"><strong>강력히 지원(네이티브 디스크 순차 쓰기)</strong></td>
+<td align="left">없음</td>
+</tr>
+<tr>
+<td align="left"><strong>메시지 적체</strong></td>
+<td align="left">보통(메모리 제한)</td>
+<td align="left">중간(적체가 많으면 성능 저하가 뚜렷함)</td>
+<td align="left"><strong>매우 강함(TB급 디스크 저장, 성능 안정)</strong></td>
+<td align="left">나쁨(OOM 발생 쉬움)</td>
+</tr>
+<tr>
+<td align="left"><strong>메시지 되감기</strong></td>
+<td align="left">지원(ID/시간 기준)</td>
+<td align="left"><strong>미지원(전통적인 큐 모드에서)</strong></td>
+<td align="left"><strong>강력히 지원(Offset/시간 기준)</strong></td>
+<td align="left">미지원</td>
+</tr>
+<tr>
+<td align="left"><strong>신뢰성</strong></td>
+<td align="left">중간(AOF 데이터 유실 위험)</td>
+<td align="left"><strong>높음(Confirm/확인 메커니즘이 성숙함)</strong></td>
+<td align="left"><strong>매우 높음(다중 복제본 + 강한 일관성 설정)</strong></td>
+<td align="left">낮음</td>
+</tr>
+<tr>
+<td align="left"><strong>운영 복잡도</strong></td>
+<td align="left">낮음(Redis만 운영하면 됨)</td>
+<td align="left">중간(Erlang 환경, 클러스터 관리)</td>
+<td align="left">높음(ZK 또는 KRaft에 의존)</td>
+<td align="left">극히 낮음</td>
+</tr>
+<tr>
+<td align="left"><strong>적합한 시나리오</strong></td>
+<td align="left">경량, 저지연, 이미 Redis를 사용 중인 경우</td>
+<td align="left"><strong>복잡한 라우팅, 높은 신뢰성, 금융 업무</strong></td>
+<td align="left"><strong>빅데이터, 로그 집계, 고처리량 스트림 처리</strong></td>
+<td align="left">프로세스 내 분리, 극한의 성능 요구</td>
+</tr>
+</tbody></table>
+<h3 id="정리">정리</h3>
+<p><strong>처음의 질문으로 돌아가 보겠습니다. Redis는 과연 MQ로 쓸 수 있을까요?</strong></p>
+<ul>
+<li><strong>업무가 단순하고 규모가 작으며 극한의 성능을 추구하고</strong>, 극히 낮은 확률의 데이터 유실을 감수할 수 있다면 <strong>Redis Stream</strong>을 사용하는 것이 최선입니다. MQ를 배포하고 유지하는 비용을 아낄 수 있고, 기존 Redis 구성 요소를 재사용할 수 있기 때문입니다(MQ가 필요한 프로젝트 대부분은 보통 Redis도 필요합니다).</li>
+<li><strong>금융급 업무이거나 데이터 규모가 방대하고 메시지가 절대 유실되지 않도록 엄격히 보장해야 한다면</strong> 반드시 <strong>Kafka, RabbitMQ</strong> 같은 더 성숙한 MQ를 선택해야 합니다.</li>
+</ul>
+<p>Redis의 자주 나오는 핵심 지식과 면접 문제를 더 정리한 글은 필자가 쓴 아래 글들에서 읽어 보실 수 있습니다.</p>
+<ul>
+<li><a href="https://javaguide.cn/database/redis/redis-questions-01.html" title="Redis 자주 나오는 면접 문제 정리(상)">Redis 자주 나오는 면접 문제 정리(상)</a>(Redis 기초, 활용, 데이터 타입, 영속화 메커니즘, 스레드 모델 등)</li>
+<li><a href="https://javaguide.cn/database/redis/redis-questions-02.html" title="Redis 자주 나오는 면접 문제 정리(하)">Redis 자주 나오는 면접 문제 정리(하)</a>(Redis 트랜잭션, 성능 최적화, 운영 환경 문제, 클러스터, 사용 규범 등)</li>
+<li><a href="https://javaguide.cn/database/redis/redis-delayed-task.html" title="Redis로 지연 작업을 구현하는 방법">Redis로 지연 작업을 구현하는 방법</a></li>
+<li><a href="https://javaguide.cn/database/redis/redis-data-structures-01.html" title="Redis 5가지 기본 데이터 타입 상세 설명">Redis 5가지 기본 데이터 타입 상세 설명</a></li>
+<li><a href="https://javaguide.cn/database/redis/redis-data-structures-02.html" title="Redis 3가지 특수 데이터 타입 상세 설명">Redis 3가지 특수 데이터 타입 상세 설명</a></li>
+<li><a href="https://javaguide.cn/database/redis/redis-skiplist.html" title="Redis는 왜 Skip List로 Sorted Set을 구현할까">Redis는 왜 Skip List로 Sorted Set을 구현할까</a></li>
+<li><a href="https://javaguide.cn/database/redis/redis-persistence.html" title="Redis 영속화 메커니즘 상세 설명">Redis 영속화 메커니즘 상세 설명</a></li>
+<li><a href="https://javaguide.cn/database/redis/redis-memory-fragmentation.html" title="Redis 메모리 단편화 상세 설명">Redis 메모리 단편화 상세 설명</a></li>
+<li><a href="https://javaguide.cn/database/redis/redis-common-blocking-problems-summary.html" title="Redis 자주 발생하는 블로킹 원인 정리">Redis 자주 발생하는 블로킹 원인 정리</a></li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/redis/redis-stream-mq.md">database/redis/redis-stream-mq.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

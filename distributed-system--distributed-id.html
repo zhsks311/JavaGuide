@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>분산 ID 생성 방안 상세 해설: UUID, Snowflake, 번호 구간(Segment) 모드, Leaf와 Tinyid 비교 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="분산 ID 생성 방안 상세 해설. UUID, 데이터베이스 자동 증가, 데이터베이스 번호 구간 모드, Redis, MongoDB ObjectId, Snowflake, Leaf, Tinyid, UidGenerator, IdGenerator의 원리, 장단점, 적합한 시나리오를 체계적으로 비교합니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="distributed-system--distributed-id.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">분산 ID 생성 방안 상세 해설: UUID, Snowflake, 번호 구간(Segment) 모드, Leaf와 Tinyid 비교</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/distributed-id.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/distributed-id.md</a></p>
+</blockquote>
+<h2 id="분산-id-소개">분산 ID 소개</h2>
+<p>이 글은 주로 &quot;ID 생성 방안을 어떻게 선택할까&quot;를 다룹니다. 예를 들면 UUID, 데이터베이스 번호 구간(Segment), Redis, Snowflake, Leaf, Tinyid입니다. 방안 비교를 본 뒤에 주문번호, 쿠폰 코드, TraceId, 단축 URL 같은 비즈니스 ID를 어떻게 설계하는지 더 알고 싶다면 <a href="distributed-system--distributed-id-design.html">분산 ID 설계 실전</a>을 읽어 보세요.</p>
+<h3 id="id란-무엇인가요">ID란 무엇인가요?</h3>
+<p>일상적인 개발에서는 시스템의 각종 데이터를 ID로 고유하게 표시해야 합니다. 예를 들어 사용자 ID는 사용자 한 명을 고유하게 식별하고, 상품 ID는 상품 하나를 고유하게 식별하며, 주문 ID는 주문 한 건을 고유하게 식별합니다.</p>
+<p>현실 세계에도 각종 ID가 있습니다. 예를 들어 신분증 번호는 한 사람을 고유하게 식별하고, 주소 ID는 하나의 주소를 고유하게 식별합니다.</p>
+<p>간단히 말해 <strong>ID는 데이터의 고유 식별자</strong>입니다.</p>
+<h3 id="분산-id란-무엇인가요">분산 ID란 무엇인가요?</h3>
+<p>여기서 말하는 분산 ID는 주로 분산 시스템에서 노드, 데이터베이스, 서비스를 넘어 데이터를 고유하게 식별하는 데 쓰이는 ID를 가리킵니다. 여러 노드가 동시에 ID를 생성할 때 충돌하지 않아야 한다는 문제를 해결합니다.</p>
+<p>샤딩(분할 저장) 예시를 간단히 들어 보겠습니다.</p>
+<p>우리 회사의 한 프로젝트는 단일 노드 MySQL을 사용했습니다. 그런데 뜻밖에도 프로젝트를 출시하고 한 달이 지나자 사용자가 점점 늘면서 시스템 전체의 데이터 양이 점점 커졌습니다. 단일 노드 MySQL로는 더 이상 감당할 수 없게 되어 샤딩(데이터베이스·테이블 분할)이 필요해졌고, Apache ShardingSphere-JDBC 같은 방안을 고려할 수 있으며 구체적으로는 SQL 복잡도, 트랜잭션 요구 사항, 운영 역량, 팀 경험에 따라 달라집니다.</p>
+<p>데이터베이스를 나눈 뒤에는 데이터가 서로 다른 데이터베이스 노드에 흩어지므로, 데이터베이스의 자동 증가 기본 키로는 생성되는 기본 키의 고유성을 더 이상 보장할 수 없습니다. <strong>서로 다른 데이터 노드에 대해 전역적으로 고유한 기본 키를 어떻게 생성할까요?</strong></p>
+<p>바로 이때 <strong>분산 ID</strong>를 생성해야 합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/id-after-the-sub-table-not-conflict.png" alt=""></p>
+<h3 id="분산-id는-어떤-요구-사항을-만족해야-하나요">분산 ID는 어떤 요구 사항을 만족해야 하나요?</h3>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/distributed-id-requirements.png" alt=""></p>
+<p>분산 ID는 분산 시스템에서 빠질 수 없는 요소이며, 많은 곳에서 분산 ID를 사용합니다.</p>
+<p>가장 기본적인 분산 ID는 다음 요구 사항을 만족해야 합니다.</p>
+<ul>
+<li><strong>전역 고유성</strong>: ID의 전역 고유성은 가장 먼저 만족해야 하는 조건입니다.</li>
+<li><strong>고성능</strong>: 분산 ID의 생성 속도가 빨라야 하고 로컬 리소스 소비가 작아야 합니다.</li>
+<li><strong>고가용성</strong>: ID 발급 서비스는 비교적 높은 가용성을 갖추어 비즈니스 경로의 단일 장애점이 되는 것을 피해야 합니다.</li>
+<li><strong>사용 편의성</strong>: 바로 가져다 쓸 수 있고, 사용이 편하며, 빠르게 연동할 수 있어야 합니다!</li>
+</ul>
+<p>이 밖에도 비교적 좋은 분산 ID라면 다음도 보장해야 합니다.</p>
+<ul>
+<li><strong>안전성</strong>: ID에 민감한 정보가 포함되지 않아야 합니다.</li>
+<li><strong>추세적 증가</strong>: ID를 데이터베이스에 저장한다면 추세적으로 증가하는 ID가 보통 B+ 트리 인덱스 쓰기에 더 유리합니다. 많은 데이터베이스 기본 키 시나리오에서는 전역적으로 엄격하게 증가하는 것보다 추세적 증가가 더 필요합니다. 엄격한 증가는 정렬에는 편리하지만 보통 중앙 집중식 ID 발급기나 강한 조정이 필요해져 비용이 더 큽니다.</li>
+<li><strong>비즈니스 의미의 통제 가능성</strong>: 비즈니스 의미를 내장할지는 신중해야 합니다. 비즈니스 의미는 문제 추적에 도움이 되지만, 비즈니스 규모, 지역, 시간, 채널 등의 정보가 유출될 수 있고 ID 규칙이 비즈니스와 강하게 결합될 수 있습니다. 많은 시스템은 ID를 의미 없는 값으로 유지하고 비즈니스 정보는 별도 필드에 두는 쪽을 선호합니다.</li>
+<li><strong>독립 배포</strong>: 분산 시스템에 ID 발급기 서비스를 따로 두어 분산 ID 생성 전용으로 쓰는 것입니다. 이렇게 하면 ID를 생성하는 서비스를 비즈니스 관련 서비스와 분리(decoupling)할 수 있습니다. 다만 이 방식은 네트워크 호출 소비가 늘어난다는 문제도 가져옵니다. 전체적으로 보면 분산 ID가 필요한 시나리오가 많다면 독립 배포된 ID 발급기 서비스는 여전히 매우 필요합니다.</li>
+</ul>
+<p>또한 방안마다 &quot;고유성&quot;의 근원이 다르다는 점에 유의해야 합니다.</p>
+<ul>
+<li>데이터베이스 자동 증가와 데이터베이스 번호 구간 모드는 중앙 저장소와 트랜잭션 할당에 의존합니다.</li>
+<li>Redis 방안은 단일 key의 원자적 증가, 영속화 전략, 마스터-복제본 일관성에 의존합니다.</li>
+<li>Snowflake는 타임스탬프, Worker ID, sequence 세 가지 조합이 충돌하지 않는 데 의존합니다.</li>
+<li>UUID v4/v7은 난수 품질과 생성기의 구현 전략에 의존합니다.</li>
+<li>중복을 허용할 수 없는 기본 키 시나리오라면, 최종적으로 데이터베이스에 저장할 때 데이터베이스 유니크 제약으로 보루를 세우는 것을 여전히 권장합니다.</li>
+</ul>
+<h2 id="데이터베이스-기반-생성-방안상태-있음">데이터베이스 기반 생성 방안(상태 있음)</h2>
+<h3 id="데이터베이스-기본-키-자동-증가">데이터베이스 기본 키 자동 증가</h3>
+<p>이 방식은 비교적 간단하고 직관적이며, 관계형 데이터베이스의 자동 증가 기본 키로 고유 ID를 생성하는 것입니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/the-primary-key-of-the-database-increases-automatically.png" alt="데이터베이스 기본 키 자동 증가"></p>
+<p>MySQL을 예로 들면 다음과 같이 하면 됩니다.</p>
+<p><strong>1. 데이터베이스 테이블을 하나 만듭니다.</strong></p>
+<pre><code class="language-sql">CREATE TABLE `sequence_id` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `stub` char(10) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `stub` (`stub`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;</code></pre>
+<p><code>stub</code> 필드는 의미가 없고, 데이터를 삽입하거나 수정하기 편하도록 자리만 차지하는 용도입니다. 또한 <code>stub</code> 필드에 유니크 인덱스를 만들어 고유성을 보장했습니다.</p>
+<p><strong>2. <code>REPLACE INTO</code>로 데이터를 삽입합니다.</strong></p>
+<pre><code class="language-java">BEGIN;
+REPLACE INTO sequence_id (stub) VALUES ('stub');
+SELECT LAST_INSERT_ID();
+COMMIT;</code></pre>
+<p><strong>⚠️ REPLACE INTO의 운영 환경 위험 요소</strong>:</p>
+<p><code>REPLACE INTO</code>의 의미는 다음과 같습니다. 새 행이 <code>PRIMARY KEY</code>나 <code>UNIQUE</code> 인덱스와 충돌하지 않으면 바로 삽입하고, 충돌하면 먼저 기존 행을 삭제한 뒤 새 행을 삽입합니다. 영향받은 행 수는 삭제된 행 수에 삽입된 행 수를 더한 값일 수 있습니다.</p>
+<ul>
+<li>작업할 때마다 인덱스 삭제와 재구축이 발생하여 데이터베이스에 부담이 큽니다.</li>
+<li>테이블에 트리거가 있으면 DELETE 작업이 의도치 않게 트리거됩니다.</li>
+</ul>
+<p><strong>대안</strong>: 단지 시퀀스 테이블을 앞으로 진행시키려는 것이라면 <code>INSERT ... ON DUPLICATE KEY UPDATE</code> 또는 단일 행 <code>UPDATE</code>를 사용하여 <code>REPLACE</code>의 삭제 의미를 피할 수 있습니다. 운영 환경에서는 번호 구간 모드가 더 흔합니다. 한 번에 <code>current_max_id = current_max_id + step</code>을 갱신하고 메모리에서 할당합니다.</p>
+<p>이 방식의 장단점도 비교적 뚜렷합니다.</p>
+<ul>
+<li><strong>장점</strong>: 구현이 비교적 간단하고, ID가 순서대로 증가하며, 저장 공간 소모가 작습니다.</li>
+<li><strong>단점</strong>: 지원하는 동시성이 크지 않고, 데이터베이스 단일 장애점 문제가 있으며(마스터-스탠바이, MGR, 샤딩 후 여러 번호 구간 발급 등으로 가용성을 높일 수 있지만 마스터-복제본 전환, 트랜잭션 커밋, 중복 발급, 번호 구간 낭비 문제를 처리해야 함), ID에 구체적인 비즈니스 의미가 없고, 보안 문제가 있으며(예를 들어 주문 ID의 증가 규칙으로 하루 주문량을 추산할 수 있으니 영업 비밀이죠!), ID를 얻을 때마다 데이터베이스에 한 번 접근해야 합니다(데이터베이스 부담이 늘고 획득 속도도 느림).</li>
+</ul>
+<h3 id="데이터베이스-번호-구간segment-모드">데이터베이스 번호 구간(Segment) 모드</h3>
+<p>데이터베이스 기본 키 자동 증가 방식은 ID를 얻을 때마다 데이터베이스에 한 번 접근해야 하므로, ID 수요가 클 때는 분명히 곤란합니다.</p>
+<p>만약 ID를 한 번에 일괄로 가져와 메모리에 두고, 필요할 때 메모리에서 바로 꺼내 쓸 수 있다면 데이터베이스 접근 횟수를 줄일 수 있고, 지연과 데이터베이스 부담이 모두 줄어듭니다. 이것이 바로 <strong>데이터베이스 기반 번호 구간 모드로 분산 ID를 생성</strong>하는 방식입니다.</p>
+<p>데이터베이스 번호 구간 모드는 현재 비교적 주류인 분산 ID 생성 방식입니다. 디디(Didi)가 오픈소스로 공개한 <a href="https://github.com/didi/tinyid/wiki/tinyid%E5%8E%9F%E7%90%86%E4%BB%8B%E7%BB%8D">Tinyid</a>(중국어 글)가 이 방식을 기반으로 합니다. 다만 Tinyid는 이중 번호 구간 캐시, 다중 데이터베이스 지원 추가 같은 방식으로 한층 더 최적화했습니다.</p>
+<p>MySQL을 예로 들면 다음과 같이 하면 됩니다.</p>
+<p><strong>1. 데이터베이스 테이블을 하나 만듭니다.</strong></p>
+<pre><code class="language-sql">CREATE TABLE `sequence_id_generator` (
+  `id` INT NOT NULL,
+  `current_max_id` BIGINT NOT NULL COMMENT '현재 최대 ID',
+  `step` INT NOT NULL COMMENT '번호 구간의 길이',
+  `version` INT NOT NULL COMMENT '버전 번호',
+  `biz_type` INT NOT NULL COMMENT '비즈니스 유형',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_biz_type` (`biz_type`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;</code></pre>
+<p><code>current_max_id</code> 필드와 <code>step</code> 필드는 주로 일괄 ID를 가져오는 데 사용됩니다. 가져오는 일괄 ID 구간은 <code>(current_max_id, current_max_id + step]</code>이며, 즉 <code>current_max_id</code>의 이전 값 자체는 포함하지 않습니다. 예를 들어 이전 <code>current_max_id = 0</code>, <code>step = 100</code>일 때 갱신에 성공하면 이번에 할당할 수 있는 ID 구간은 <code>1~100</code>입니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/database-number-segment-mode.png" alt="데이터베이스 번호 구간 모드"></p>
+<p><code>version</code> 필드는 주로 동시성 문제(낙관적 락)를 해결하는 데 사용되며, 전체 흐름은 다음과 같습니다.</p>
+<pre><code class="language-sql">-- 1. 현재 값 읽기
+SELECT current_max_id, step, version FROM sequence_id_generator WHERE biz_type = 101;
+-- 2. CAS 갱신 (version을 낙관적 락 버전 번호로 사용)
+UPDATE sequence_id_generator
+SET current_max_id = current_max_id + step, version = version + 1
+WHERE version = {현재 읽은 version} AND biz_type = 101;
+-- 3. affected_rows 확인: 1이면 성공, 0이면 다른 스레드가 먼저 가져간 것이므로 재시도 필요</code></pre>
+<p><code>UPDATE ... WHERE version = ?</code>를 실행한 뒤에는 반드시 <code>affected_rows</code>를 확인해야 합니다. 결과가 0이면 번호 구간을 이미 다른 인스턴스가 가져갔다는 뜻이므로, <code>current_max_id</code>와 <code>version</code>을 다시 읽은 뒤 재시도해야 합니다.</p>
+<blockquote>
+<p><strong>⚠️ 고동시성 재시도 주의</strong>: 번호 구간이 소진되는 순간에는 여러 스레드가 동시에 새 번호 구간을 두고 경쟁할 수 있고, CAS 갱신이 실패할 수 있습니다. 코드 차원에서 <strong>횟수가 제한된 재시도 루프</strong>(예: 3회)와 지수 백오프를 구현하여 요청의 안정성을 보장해야 합니다. 재시도해도 계속 실패하면 다음 번호 구간 로딩이 끝날 때까지 블로킹하며 기다리거나, 알림을 발생시키고 Circuit Breaker와 서비스 저하(Fallback) 절차로 들어가야 합니다. <strong>이른바 &quot;서비스 저하용 ID&quot;를 반환하는 것은 권장하지 않습니다.</strong> 그렇게 하면 전역 고유성 보장이 깨질 수 있습니다.</p>
+</blockquote>
+<p><code>biz_type</code>은 주로 비즈니스 유형을 나타냅니다.</p>
+<p><strong>2. 먼저 데이터 한 행을 삽입합니다.</strong></p>
+<pre><code class="language-sql">INSERT INTO `sequence_id_generator` (`id`, `current_max_id`, `step`, `version`, `biz_type`)
+VALUES
+ (1, 0, 100, 0, 101);</code></pre>
+<p><strong>3. SELECT로 지정한 비즈니스의 일괄 고유 ID를 가져옵니다</strong></p>
+<pre><code class="language-sql">SELECT `current_max_id`, `step`, `version` FROM `sequence_id_generator` WHERE `biz_type` = 101</code></pre>
+<p>결과:</p>
+<pre><code>id current_max_id step version biz_type
+1 0 100 0 101</code></pre>
+<p><strong>4. 부족하면 갱신한 뒤 다시 SELECT하면 됩니다.</strong></p>
+<pre><code class="language-sql">UPDATE sequence_id_generator SET current_max_id = 0 + 100, version = version + 1 WHERE version = 0 AND `biz_type` = 101
+SELECT `current_max_id`, `step`, `version` FROM `sequence_id_generator` WHERE `biz_type` = 101</code></pre>
+<p>결과:</p>
+<pre><code>id current_max_id step version biz_type
+1 100 100 1 101</code></pre>
+<p>데이터베이스 기본 키 자동 증가 방식과 비교하면 <strong>데이터베이스 번호 구간 모드는 데이터베이스 접근 횟수가 더 적고 데이터베이스 부담도 더 작습니다.</strong></p>
+<p>또한 단일 장애점 문제를 피하기 위해 마스터-복제본 모드나 다중 데이터베이스 배포로 가용성을 높일 수 있습니다. 마스터-복제본 모드를 사용한다면 ID 발급 갱신은 반드시 마스터 데이터베이스로 가야 하며, 장애 조치(failover) 후에 이전 <code>current_max_id</code>로 돌아가지 않도록 보장해야 합니다. 다중 데이터베이스 모드에서는 각 데이터베이스가 할당하는 번호 구간 범위, 스텝 또는 비즈니스 샤드가 서로 겹치지 않도록 보장해야 합니다.</p>
+<p>번호 구간 모드에는 &quot;번호 건너뜀(gap)&quot; 문제도 있습니다. 인스턴스가 번호 구간을 신청하면 보통 메모리에 캐시하는데, 인스턴스가 다운되거나 재시작되면 다 쓰지 못한 번호 구간이 낭비됩니다. 번호 구간 낭비는 고유성에는 영향을 주지 않지만 ID가 연속되지 않게 만듭니다. 연속성을 추구하려고 이미 할당되었지만 사용되지 않은 번호 구간을 회수해서는 안 되며, 그렇지 않으면 중복 ID가 생길 수 있습니다. 운영 환경에서는 번호 구간 소진 속도, 로딩 실패율, 재시도 횟수를 모니터링해야 합니다.</p>
+<p><strong>데이터베이스 번호 구간 모드의 장단점:</strong></p>
+<ul>
+<li><strong>장점</strong>: ID가 추세적으로 증가하고 저장 공간 소모가 작습니다.</li>
+<li><strong>단점</strong>: 데이터베이스 단일 장애점 문제가 있고(마스터-복제본, 다중 데이터베이스 등으로 가용성을 높일 수 있지만 복잡도가 늘어남), ID에 구체적인 비즈니스 의미가 없으며, 보안 문제가 있습니다(예를 들어 주문 ID의 증가 규칙으로 하루 주문량을 추산할 수 있으니 영업 비밀이죠!).</li>
+</ul>
+<h3 id="nosql">NoSQL</h3>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/nosql-distributed-id.png" alt=""></p>
+<p>일반적으로 NoSQL 방안은 Redis를 더 많이 사용합니다. Redis의 <code>INCR</code> 명령으로 ID를 원자적으로 순차 증가시킬 수 있습니다.</p>
+<pre><code class="language-bash">127.0.0.1:6379&gt; set sequence_id_biz_type 1
+OK
+127.0.0.1:6379&gt; incr sequence_id_biz_type
+(integer) 2
+127.0.0.1:6379&gt; get sequence_id_biz_type
+&quot;2&quot;</code></pre>
+<p>가용성과 동시성을 높이기 위해 Redis Cluster를 사용할 수 있습니다. Redis Cluster는 Redis 공식에서 제공하는 Redis 클러스터 솔루션입니다(3.0+ 버전).</p>
+<p>Codis는 한때 흔히 쓰이던 오픈소스 Redis 클러스터 방안이지만 프로젝트가 장기간 활발하지 않습니다. 신규 프로젝트에서는 보통 Redis Cluster, 클라우드 사업자의 Redis 클러스터 또는 Redis 프로토콜과 호환되는 관리형 서비스를 우선 평가하며, Codis는 기존 시스템을 계속 유지보수하는 경우에 더 적합하고 사용하기 전에 유지보수 상태를 별도로 평가해야 합니다.</p>
+<p>고가용성과 동시성 외에도, Redis는 메모리 기반이므로 머신을 재시작하거나 머신에 장애가 났을 때 데이터가 유실되지 않도록 데이터를 영속화해야 합니다. Redis는 두 가지 서로 다른 영속화 방식을 지원합니다. **스냅숏(snapshotting, RDB)**과 **append-only file(AOF)**입니다. 또한 Redis 4.0부터 <strong>RDB와 AOF의 혼합 영속화</strong>를 지원하며, 설정 항목 <code>aof-use-rdb-preamble</code>로 제어합니다. Redis 4.0 예시 설정에서는 기본적으로 꺼져 있고, Redis 5.0+ 예시 설정에서는 기본적으로 켜져 있습니다. 구체적인 기본값은 대상 Redis 버전, 설정 파일, 클라우드 사업자의 관리형 버전 설정을 기준으로 해야 합니다.</p>
+<p>Redis 영속화에 대해서는 여기서 자세히 소개하지 않겠습니다. 이 부분 내용을 잘 모르는 분은 <a href="https://javaguide.cn/database/redis/redis-persistence.html">Redis 영속화 메커니즘 상세 해설</a>(중국어 글) 글을 읽어 보세요.</p>
+<p>Redis <code>INCR</code>의 성능은 뛰어나지만, Redis 영속화는 프로세스 재시작 후의 데이터 유실 위험을 낮출 뿐 ID 회귀(rollback)를 완전히 없앨 수는 없습니다. 특히 <code>appendfsync everysec</code>, RDB 스냅숏, 마스터-복제본 비동기 복제, 장애 조치 시나리오에서는 최근 일정 시간의 <code>INCR</code> 결과가 유실될 수 있습니다. 다음 실패 경로에는 특별히 주의해야 합니다.</p>
+<ol>
+<li><p><strong>영속화 지연으로 인한 ID 회귀</strong></p>
+<ul>
+<li><strong>시나리오</strong>: <code>INCR</code>를 실행한 뒤 Redis가 RDB/AOF를 디스크에 쓰기 전에 충돌합니다.</li>
+<li><strong>결과</strong>: 재시작 후 ID가 마지막으로 영속화된 값으로 되돌아가 중복 ID가 생길 수 있습니다.</li>
+</ul>
+</li>
+<li><p><strong>AOF 재작성으로 인한 일시적 블로킹</strong></p>
+<ul>
+<li><strong>시나리오</strong>: AOF 파일이 너무 커서 재작성이 트리거됩니다.</li>
+<li><strong>결과</strong>: 메인 프로세스가 자식 프로세스를 fork하면서 일시적인 성능 흔들림이 생길 수 있습니다.</li>
+</ul>
+</li>
+<li><p><strong>Redis Cluster 단일 샤드 핫스팟</strong></p>
+<ul>
+<li><strong>시나리오</strong>: 하나의 카운터 key가 항상 클러스터의 단일 샤드에 위치합니다.</li>
+<li><strong>결과</strong>: 고동시성에서 해당 샤드가 병목이 될 수 있습니다.</li>
+</ul>
+</li>
+<li><p><strong>마스터-복제본 비동기 복제 장애 조치</strong></p>
+<ul>
+<li><strong>시나리오</strong>: 마스터 노드 장애로 복제본 노드로 전환될 때 복제본의 <code>INCR</code> 값이 마스터보다 뒤처져 있을 수 있습니다.</li>
+<li><strong>결과</strong>: 새 마스터 노드의 ID가 이전 값으로 되돌아갈 수 있습니다.</li>
+</ul>
+</li>
+</ol>
+<p><strong>운영 환경 설정 제안</strong>:</p>
+<pre><code class="language-conf"># Redis 7.0+ 참고 설정
+appendonly yes
+appendfsync everysec
+aof-use-rdb-preamble yes  # 혼합 영속화(RDB+AOF 조합)</code></pre>
+<ul>
+<li><strong>Redis 7.0+ 최적화</strong>: 다중 파트 AOF(Multi-part AOF)가 AOF 재작성 중 base/incr 파일의 구성과 관리 방식을 개선했지만, fork, 디스크 IO, <code>fsync</code> 전략은 여전히 흔들림을 가져올 수 있습니다.</li>
+<li><strong>적용 경계</strong>: Redis는 일련번호, 짧은 주기 카운트, 비즈니스 차원에서 중복 제거로 보완할 수 있는 시나리오에 적합합니다. 금융 주문번호, 결제 일련번호 같은 핵심 기본 키처럼 ID 고유성에 대한 요구가 매우 높다면, 비즈니스 중복 제거, 영속화 전략, 마스터-복제본 일관성 전략, 저장 시 유니크 제약을 결합하거나 데이터베이스 번호 구간 모드, Leaf 같은 방안으로 바꿔야 합니다.</li>
+</ul>
+<p><strong>Redis 방안의 장단점:</strong></p>
+<ul>
+<li><strong>장점</strong>: 성능이 좋고, 단일 key와 단일 마스터가 정상 동작하는 동안 생성되는 ID가 증가합니다.</li>
+<li><strong>단점</strong>: 데이터베이스 기본 키 자동 증가 방안의 단점과 비슷하며, 영속화 지연, 단일 샤드 핫스팟, 마스터-복제본 전환으로 인한 ID 회귀 위험이 있습니다.</li>
+</ul>
+<p>Redis 외에도 MongoDB ObjectId가 분산 ID 해결책으로 자주 거론됩니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/mongodb9-objectId-distributed-id.png" alt="MongoDB ObjectId Specification"></p>
+<p>MongoDB ObjectId는 저장에 총 12바이트가 필요합니다.</p>
+<ul>
+<li>0~3: Unix 초 단위 타임스탬프(4바이트)</li>
+<li>4~8: 랜덤 값(5바이트, 클라이언트 프로세스마다 한 번 생성되며 머신과 프로세스를 구분하는 데 사용)</li>
+<li>9~11: 자동 증가 카운터(3바이트, 클라이언트 프로세스 내에서 증가)</li>
+</ul>
+<p>ObjectId는 중앙 조정이 필요 없는 근사적으로 정렬된 고유 식별자이며, 보통 문서 <code>_id</code> 시나리오를 충족할 수 있습니다. 하지만 전역적으로 엄격하게 단조 증가하는 시퀀스는 아닙니다. 초 단위의 시간 정밀도만 가지므로 같은 초 안에 생성된 ObjectId는 엄격한 순서를 보장하지 않고, 클라이언트 머신마다 시스템 시간이 다를 수도 있습니다.</p>
+<p><strong>MongoDB 방안의 장단점:</strong></p>
+<ul>
+<li><strong>장점</strong>: 성능이 좋고 생성된 ID가 생성 시간 기준으로 근사적으로 정렬됩니다.</li>
+<li><strong>단점</strong>: 엄격한 단조 증가가 아니어서 머신 시간이 일치하지 않을 때 정렬 결과가 실제 생성 순서와 맞지 않을 수 있습니다. 또한 ID에 시간 정보가 들어 있어 일정한 규칙성이 존재합니다.</li>
+</ul>
+<h2 id="알고리즘-기반-생성-방안상태-없음">알고리즘 기반 생성 방안(상태 없음)</h2>
+<h3 id="uuid">UUID</h3>
+<p>UUID는 Universally Unique Identifier(범용 고유 식별자)의 약자이며, 본질적으로 128 bit 식별자입니다. 표준 문자열 형태는 보통 36자(하이픈 포함)이고, 하이픈을 제거하면 32자의 16진수 문자입니다.</p>
+<p>JDK에는 UUID를 생성하는 메서드가 이미 제공되어 있어 한 줄이면 됩니다.</p>
+<pre><code class="language-java">//출력 예시: cb4a9ede-fa5e-4585-b9bb-d60bce986eaa
+UUID.randomUUID()</code></pre>
+<p><a href="https://www.rfc-editor.org/rfc/rfc9562.html">RFC 9562</a>가 <a href="https://tools.ietf.org/html/rfc4122">RFC 4122</a>를 대체하여 UUID를 다시 규정했고, v6, v7, v8이 새로 추가되었습니다. 오래된 자료에서는 여전히 RFC 4122 설명을 보게 되지만, 새 글에서는 RFC 9562를 기준으로 삼는 것을 권장합니다. RFC 9562에서 UUID 예시는 다음과 같습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/rfc-4122-uuid.png" alt=""></p>
+<p>여기서는 Version(버전)에 주목해 보겠습니다. 버전마다 대응하는 UUID 생성 규칙이 다릅니다.</p>
+<p>8가지 서로 다른 Version(버전) 값이 각각 의미하는 바는 다음과 같습니다(<a href="https://zh.wikipedia.org/wiki/%E9%80%9A%E7%94%A8%E5%94%AF%E4%B8%80%E8%AF%86%E5%88%AB%E7%A0%81">위키백과의 UUID 소개</a> 참고, 중국어 글).</p>
+<ul>
+<li><strong>버전 1(시간과 노드 ID 기반)</strong>: 타임스탬프(보통 현재 시각)와 노드 ID(보통 장치의 MAC 주소)를 기반으로 생성합니다. MAC 주소를 포함하면 전 세계적 고유성을 보장할 수 있지만, 그 때문에 프라이버시 유출 위험이 있습니다.</li>
+<li><strong>버전 2(식별자, 시간, 노드 ID 기반)</strong>: 버전 1과 비슷하게 시간과 노드 ID를 기반으로 하지만, 로컬 식별자(예: 사용자 ID나 그룹 ID)를 추가로 포함합니다.</li>
+<li><strong>버전 3(네임스페이스와 이름의 MD5 해시 기반)</strong>: MD5 해시 알고리즘을 사용하여 네임스페이스 식별자(UUID 하나)와 이름 문자열을 조합해 계산합니다. 같은 네임스페이스와 이름은 항상 같은 UUID를 생성합니다(<strong>결정적 생성</strong>).</li>
+<li><strong>버전 4(난수 기반)</strong>: 의사 난수 생성기(PRNG) 또는 암호학적으로 안전한 난수 생성기(CSPRNG)를 사용해 생성합니다. UUID v4에는 122 bit의 랜덤 비트가 있어 값의 공간은 2^122입니다. 생일 역설로 계산하면 약 2^61개의 UUID를 생성해야 충돌 확률이 50%에 가까워집니다. 실제 응용에서는 고유하다고 볼 수 있지만, 이론적으로는 여전히 확률적 보장입니다.</li>
+<li><strong>버전 5(네임스페이스와 이름의 SHA-1 해시 기반)</strong>: 버전 3과 비슷하지만 SHA-1 해시 알고리즘을 사용합니다.</li>
+<li><strong>버전 6(타임스탬프, 카운터, 노드 ID 기반)</strong>: 버전 1을 개선하여 타임스탬프를 최상위 비트(Most Significant Bit, MSB)에 두어 UUID를 시간순으로 바로 정렬할 수 있게 했습니다.</li>
+<li><strong>버전 7(Unix 밀리초 타임스탬프 기반)</strong>: 상위 비트는 48비트 Unix 밀리초 타임스탬프이고, 나머지 비트는 버전과 변형(variant) 비트를 제외하고 난수에 사용되며, 구현이 같은 밀리초 안의 단조성을 높이기 위해 서브 밀리초 시간이나 카운터를 사용하는 것도 허용합니다. 시간 정렬이 필요하고 특별한 호환성 요구가 없는 새 시스템에는 UUID v7이 보통 v1/v6보다 더 권장되지만, 기존 시스템, 프로토콜 호환성, 이미 있는 데이터 형식은 여전히 별도로 평가해야 합니다.</li>
+<li><strong>버전 8(실험적/벤더 사용자 정의)</strong>: <strong>122비트를 구현이 자유롭게 정의하도록 남겨 두며</strong>, 버전과 변형 비트만 고정하도록 요구합니다. 추가 정보를 내장하거나 특수한 애플리케이션 제약이 있는 시나리오에 적합합니다. <strong>고유성은 구현이 보장하며, 가정해서는 안 됩니다</strong>.</li>
+</ul>
+<p>다음은 UUID v1 생성 결과의 예시입니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/version1-uuid.png" alt="UUID v1 생성 결과의 예시"></p>
+<p>JDK에서 <code>UUID</code>의 <code>randomUUID()</code> 메서드로 생성한 UUID의 버전은 기본적으로 4입니다.</p>
+<pre><code class="language-java">UUID uuid = UUID.randomUUID();
+int version = uuid.version();// 4</code></pre>
+<p>또한 Variant(변형)에도 4가지 서로 다른 값이 있고, 각 값은 서로 다른 의미에 대응합니다. 여기서는 소개하지 않겠습니다. 평소에는 크게 신경 쓸 필요가 없어 보입니다.</p>
+<p>필요할 때 위키백과의 UUID Variant(변형) 관련 소개를 보면 됩니다.</p>
+<p>위 소개에서 알 수 있듯이, UUID는 올바르게 구현되고 충분한 무작위성이 있다는 전제 아래 공학적으로는 고유하다고 볼 수 있습니다. v4의 고유성은 본질적으로 확률적 보장이고, v1/v6는 노드 ID와 타임스탬프에 의존하므로 프라이버시 유출 위험이 있을 수 있으며, v7/v8의 고유성은 구현 전략에 의존합니다.</p>
+<p>비록 UUID가 공학적으로 전역 고유하다고 볼 수 있지만, 우리는 보통 UUID를 거의 쓰지 않습니다.</p>
+<p>예를 들어 UUID v4 같은 비시간순 UUID를 MySQL 데이터베이스 기본 키로 사용하는 것은 매우 부적절합니다.</p>
+<ul>
+<li>데이터베이스 기본 키는 가능한 한 짧을수록 좋습니다. UUID는 본질적으로 128 bit이며, 문자열로 저장하면 보통 하이픈 포함 36자 또는 16진수 32자이고, 바이너리로 저장하면 16바이트로 줄일 수 있습니다.</li>
+<li>UUID v4 같은 비시간순 UUID는 무질서하며, InnoDB 엔진에서 데이터베이스 기본 키의 무질서함은 데이터베이스 성능에 심각한 영향을 줍니다.</li>
+</ul>
+<p>UUID v7(<a href="https://www.rfc-editor.org/rfc/rfc9562">RFC 9562</a>)은 표준화되어 있고, 추세적으로 정렬되며, Worker ID 할당이 필요 없는 선택 가능한 방안입니다.</p>
+<p>UUID v7은 Snowflake처럼 Worker ID를 할당할 필요가 없어 도입 비용이 낮습니다. 하지만 여전히 난수 품질과 생성기 구현에 의존합니다. 중복을 허용할 수 없는 기본 키 시나리오에서는 데이터베이스 유니크 제약을 여전히 생략할 수 없습니다.</p>
+<table>
+<thead>
+<tr>
+<th>특성</th>
+<th>Snowflake</th>
+<th>UUID v7</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Worker ID 관리</strong></td>
+<td>중앙 집중식 할당 필요(ZK/etcd)</td>
+<td>할당 불필요, 바로 사용 가능</td>
+</tr>
+<tr>
+<td><strong>시계 역행 위험</strong></td>
+<td>추가 처리가 필요</td>
+<td>밀리초 안에서는 순서 뒤바뀜 허용, 시계 역행 시 생성기 구현에서 단조성 처리 필요</td>
+</tr>
+<tr>
+<td><strong>B+ 트리 친화성</strong></td>
+<td>추세적 증가</td>
+<td>추세적 정렬</td>
+</tr>
+<tr>
+<td><strong>표준화</strong></td>
+<td>구현마다 다름</td>
+<td>RFC 표준, 언어 간 호환</td>
+</tr>
+<tr>
+<td><strong>구조</strong></td>
+<td>64비트(사용자 정의)</td>
+<td>128비트(48비트 타임스탬프 + 난수/카운터 필드)</td>
+</tr>
+</tbody></table>
+<p><strong>적합한 시나리오</strong>: 중소 규모 분산 시스템, Snowflake 수준의 성능이 필요 없고 Worker ID 운영 비용을 줄이고 싶은 시나리오.</p>
+<p>UUID v7은 UUID v4보다 B+ 트리의 국소적 쓰기에 더 유리하지만, 여전히 128 bit이므로 64 bit인 Snowflake ID보다 공간을 더 차지합니다. 데이터베이스에서는 문자열 기본 키를 바로 쓰기보다 <code>BINARY(16)</code> 또는 네이티브 <code>uuid</code> 타입을 우선 사용하는 것을 권장하며, 쓰기가 많은 테이블은 여전히 페이지 분할, 인덱스 크기, 캐시 적중률을 부하 테스트해야 합니다.</p>
+<p><strong>UUID v8(실험적 용도)</strong>: 추가 정보(예: 비즈니스 식별자, 클러스터 정보)를 내장해야 하거나 특수한 애플리케이션 제약이 있다면 UUID v8을 고려할 수 있습니다. 다만 <strong>v8의 고유성은 구현이 보장하며, 다른 구현과의 호환을 가정해서는 안 된다</strong>는 점에 유의해야 합니다.</p>
+<p>⚠️ <strong>주의</strong>: 데이터베이스 지원 현황은 아직 보급 중입니다. PostgreSQL 18(2025-09-25 릴리스)부터 내장 <code>uuidv7()</code> 함수를 제공하여 시간순으로 정렬되는 UUID를 생성할 수 있습니다. MySQL 8.0의 <code>UUID()</code>는 시간과 노드 관련 UUID를 생성하며 흔히 v1 스타일로 간주됩니다. <code>UUID_TO_BIN(uuid, 1)</code>은 시간 부분을 재배열하여 인덱스 국소성을 개선할 수 있지만 UUID v7 생성 함수는 아닙니다. UUID v7은 보통 애플리케이션 계층이나 사용자 정의 함수로 생성해야 합니다.</p>
+<p>마지막으로 <strong>UUID의 장단점</strong>을 간단히 분석해 보겠습니다(면접에서 질문받을 수도 있습니다!).</p>
+<ul>
+<li><strong>장점</strong>: 생성 속도가 보통 빠르고 간단하며 사용하기 쉽습니다.</li>
+<li><strong>단점</strong>: 저장 공간 소모가 크고, 안전하지 않으며(MAC 주소 기반으로 UUID를 생성하는 알고리즘은 MAC 주소를 유출시킬 수 있음), 많은 버전이 엄격한 증가 특성을 갖지 않고, 구체적인 비즈니스 의미가 없습니다. 고유성 요구가 매우 높은 시나리오에서는 난수 품질, 구현 전략, 중복 처리 메커니즘도 평가해야 합니다.</li>
+</ul>
+<h3 id="snowflake스노플레이크-알고리즘">Snowflake(스노플레이크 알고리즘)</h3>
+<p>Snowflake는 Twitter가 오픈소스로 공개한 분산 ID 생성 알고리즘입니다. Snowflake는 64 bit 이진수로 이루어져 있으며, 이 64bit는 몇 부분으로 나뉘어 각 부분에 저장되는 데이터가 특정한 의미를 가집니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/snowflake-distributed-id-schematic-diagram.png" alt="Snowflake 구성"></p>
+<ul>
+<li><strong>sign (1 bit)</strong>: 부호 비트(양수/음수 표시)로, 항상 0이며 생성되는 ID가 양수임을 나타냅니다.</li>
+<li><strong>timestamp (41 bits)</strong>: 총 41비트이며 <strong>상대 타임스탬프</strong>(사용자 정의 기준점으로부터의 밀리초 수)를 나타내는 데 사용되고, 2^41 밀리초(약 69년)를 지원할 수 있습니다. 보통 기준점은 Unix epoch가 아니라 시스템 출시 시각(예: 2020-01-01)으로 설정합니다.</li>
+<li><strong>datacenter id + worker id (10 bits)</strong>: 일반적으로 앞 5비트는 데이터센터 ID, 뒤 5비트는 머신 ID를 나타냅니다(실제 프로젝트에서는 실제 상황에 맞게 조정할 수 있습니다). 이렇게 하면 서로 다른 클러스터/데이터센터의 노드를 구분할 수 있습니다.</li>
+<li><strong>sequence (12 bits)</strong>: 총 12비트이며 일련번호를 나타내는 데 사용됩니다. 일련번호는 자동 증가 값입니다. 표준 12-bit sequence 설계에서는 단일 Worker가 밀리초당 최대 4096개의 일련번호를 생성할 수 있으며, sequence 비트 수를 조정하거나 개량 알고리즘을 쓰면 상한이 달라집니다.</li>
+</ul>
+<blockquote>
+<p><strong>⚠️ 고동시성 경고(표준 Snowflake)</strong>: 표준 구현은 노드당 밀리초당 최대 4096개의 일련번호를 지원합니다. 특정 밀리초 안의 동시 요청이 4096개를 넘으면 일부 구현은 다음 밀리초까지 블로킹하며 기다리므로, 플래시 세일이나 대형 프로모션 같은 고동시성 순간에 응답 지연 스파이크(Latency Spike)가 나타날 수 있습니다. 일부 개량 구현(예: Seata 개량판, IdGenerator)은 타임스탬프/시퀀스를 통째로 증가시키거나 &quot;미래 시간 빌려 쓰기&quot;로 이 제한을 완화하지만, 그 대가로 생성 시간이 물리적 시간보다 잠시 앞설 수 있습니다. 운영 환경에서는 피크 QPS를 평가하고, 필요하면 다중 인스턴스 샤딩을 쓰거나 알고리즘을 개조하여 sequence 비트 수를 늘려야 합니다.</p>
+</blockquote>
+<p>실제 프로젝트에서는 보통 Snowflake 알고리즘을 개조하기도 하며, 가장 흔한 것은 Snowflake 알고리즘이 생성한 ID에 비즈니스 유형 정보를 넣는 것입니다.</p>
+<h4 id="snowflake-시계-역행-문제와-해결">Snowflake 시계 역행 문제와 해결</h4>
+<p><strong>문제의 근본 원인</strong>: NTP 동기화, 수동 시간 조정, 하드웨어 시계 드리프트로 인해 시스템 시간이 거꾸로 갈 수 있습니다.</p>
+<p><strong>해결 방안 비교</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>방안</th>
+<th>장점</th>
+<th>단점</th>
+<th>적합한 시나리오</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>서비스 거부</strong></td>
+<td>구현이 간단</td>
+<td>시계 역행 동안 완전히 사용 불가</td>
+<td>가용성 요구가 높지 않은 시나리오</td>
+</tr>
+<tr>
+<td><strong>따라잡을 때까지 대기</strong></td>
+<td>ID 고유성 보장</td>
+<td>역행 폭이 크면 오래 블로킹되어 비즈니스에 영향을 줄 수 있음</td>
+<td>역행 폭이 극히 작은 시나리오</td>
+</tr>
+<tr>
+<td><strong>예비 Worker ID</strong></td>
+<td>고가용성</td>
+<td>구현이 복잡하며 리스(lease), 스플릿 브레인, 이전 인스턴스 복구를 고려해야 함</td>
+<td>신뢰할 수 있는 레지스트리/리스 메커니즘이 이미 있는 시스템</td>
+</tr>
+</tbody></table>
+<p>예비 Worker ID는 선택 가능한 방안일 뿐 범용 권장 사항은 아닙니다. 신뢰할 수 있는 레지스트리/리스 메커니즘이 이미 있는 시스템에 적합합니다. 더 흔한 처리로는 소폭 역행은 대기, 임계값을 넘으면 ID 발급 거부, last timestamp 영속 기록, 레지스트리로 Worker ID 리스의 고유성 보장 등이 있습니다. 여기에 얽힌 리스, 스플릿 브레인, 이전 인스턴스 복구 문제는 <a href="distributed-system--protocol--centralized-and-decentralized.html">분산 협조 상세 해설</a>과 함께 이해하면 좋습니다.</p>
+<h4 id="snowflake-worker-id-할당-난제">Snowflake Worker ID 할당 난제</h4>
+<p><strong>컨테이너화 배포(Kubernetes)</strong> 환경에서는 Snowflake의 Worker ID 할당이 가장 큰 고충입니다.</p>
+<p><strong>문제 시나리오</strong>:</p>
+<ul>
+<li>Pod의 IP와 이름은 동적이며 재시작하면 바뀝니다.</li>
+<li>물리 머신처럼 고정된 Worker ID를 미리 설정할 수 없습니다.</li>
+<li>오토스케일링 시 Worker ID를 동적으로 신청하고 반납해야 합니다.</li>
+</ul>
+<p><strong>주류 해결 방안</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>방안</th>
+<th>구현 방식</th>
+<th>장점</th>
+<th>단점</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>ZooKeeper 등록</strong></td>
+<td>서비스 시작 시 ZK에 임시 노드를 만들고 노드 순번을 Worker ID로 사용</td>
+<td>자동 회수, 충돌 후 해제</td>
+<td>ZK에 의존, 운영 복잡도 증가</td>
+</tr>
+<tr>
+<td><strong>Redis 등록</strong></td>
+<td><code>SETNX</code> + 만료 시간으로 Worker ID 신청 구현</td>
+<td>가볍고 추가 컴포넌트 없음</td>
+<td>Redis 다운 시나리오 처리 필요</td>
+</tr>
+<tr>
+<td><strong>데이터베이스 할당</strong></td>
+<td>시작 시 데이터베이스에서 할당하고 로컬 파일에 영속화</td>
+<td>간단하고 신뢰할 수 있음</td>
+<td>데이터베이스에 의존</td>
+</tr>
+<tr>
+<td><strong>동적 Worker ID</strong></td>
+<td>Pod IP 또는 UID 해시로 생성</td>
+<td>중앙 집중식 컴포넌트 불필요</td>
+<td>해시 충돌이 발생할 수 있음</td>
+</tr>
+</tbody></table>
+<p><strong>권장</strong>: 운영 환경에서는 메이퇀 Leaf(Snowflake 모드는 ZooKeeper로 <code>workId</code>를 관리)를 사용하거나, 디디 Tinyid 같은 번호 구간 모드 방안을 사용하여 Worker ID 할당 문제를 피할 수 있습니다.</p>
+<p>Snowflake 알고리즘의 장단점을 다시 살펴보겠습니다.</p>
+<ul>
+<li><strong>장점</strong>: 생성 속도가 비교적 빠르고, 생성된 ID가 순서대로 증가하며, 비교적 유연합니다(Snowflake 알고리즘을 비즈니스 ID 추가 같은 식으로 간단히 개조할 수 있음).</li>
+<li><strong>단점</strong>: <strong>시계 역행 위험</strong>(추가 처리 필요, 위의 해결 방안 참고), 머신 ID에 의존하므로 분산 환경에 우호적이지 않음(자동 기동/정지나 머신 증감이 필요할 때 고정된 머신 ID는 유연하지 않을 수 있음).</li>
+</ul>
+<p>Snowflake 알고리즘을 쓰고 싶다면 보통 바퀴를 다시 발명할 필요가 없습니다. 운영 환경에서는 Leaf, Tinyid, IdGenerator 또는 클라우드 사업자의 ID 발급 서비스 같은 성숙한 구현을 우선 평가할 수 있지만, 유지보수 상태, 언어 생태계, 시계 역행 전략, Worker ID 할당 방식, 부하 테스트 결과를 함께 고려해 선택해야 합니다.</p>
+<p>Snowflake ID에서 정보를 역으로 해석하려면 실제 비트 배분에 맞춰 처리해야 합니다. 흔한 41-bit timestamp + 10-bit worker + 12-bit sequence를 예로 들면, 22비트 오른쪽 시프트로 상대 타임스탬프를 얻고 사용자 정의 epoch를 더하면 생성 시각을 얻으며, bit mask로 Worker ID와 sequence를 꺼낼 수 있습니다. 비트 수나 epoch를 조정했다면 파싱 로직도 반드시 함께 조정해야 합니다.</p>
+<p>또한 Seata는 &quot;개량판 스노플레이크 알고리즘&quot;을 제시했는데, 원본 스노플레이크 알고리즘을 어느 정도 최적화·개량하여 시간 역행 문제를 해결하고 QPS를 크게 높였습니다. 구체적인 소개와 개선 원리는 다음 두 글을 참고하세요.</p>
+<ul>
+<li><a href="https://seata.io/zh-cn/blog/seata-analysis-UUID-generator.html">Seata 개량판 스노플레이크 알고리즘 기반 분산 UUID 생성기 분석</a>(중국어 글)</li>
+<li><a href="https://www.cnblogs.com/thisiswhy/p/17611163.html">오픈소스 프로젝트에서 개량판 스노플레이크 알고리즘을 봤는데, 이제 그건 당신의 것입니다.</a>(중국어 글)</li>
+</ul>
+<h2 id="산업-수준의-분산-id-오픈소스-프레임워크-비교">산업 수준의 분산 ID 오픈소스 프레임워크 비교</h2>
+<p>이런 프레임워크를 평가할 때는 기능 목록만 볼 것이 아니라 몇 가지 운영 관점도 살펴봐야 합니다. 프로젝트가 아직 유지보수되고 있는지, 최근 release/commit/issue 활동성, 의존 컴포넌트(MySQL, Redis, ZooKeeper, etcd 등), 시계 역행 전략, Worker ID 할당 전략, 클라이언트 모드인지 서버 모드인지, 그리고 부하 테스트 조건에서의 P99/TP999 지연입니다.</p>
+<h3 id="uidgenerator바이두">UidGenerator(바이두)</h3>
+<p><a href="https://github.com/baidu/uid-generator">UidGenerator</a>는 바이두가 오픈소스로 공개한 Snowflake 기반 고유 ID 생성기입니다.</p>
+<p>다만 UidGenerator는 Snowflake를 개선했으며, 생성되는 고유 ID의 구성은 다음과 같습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/uidgenerator-distributed-id-schematic-diagram.png" alt="UidGenerator가 생성하는 ID 구성"></p>
+<ul>
+<li><strong>sign (1 bit)</strong>: 부호 비트(양수/음수 표시)로, 항상 0이며 생성되는 ID가 양수임을 나타냅니다.</li>
+<li><strong>delta seconds (28 bits)</strong>: 현재 시간으로, 시간 기준점 &quot;2016-05-20&quot;에 대한 증가값이며 단위는 초입니다. 최대 약 8.7년을 지원할 수 있습니다.</li>
+<li><strong>worker id (22 bits)</strong>: 머신 ID로, 최대 약 420만 번의 머신 기동을 지원할 수 있습니다. 내장 구현은 시작할 때 데이터베이스가 할당하며, 기본 할당 전략은 일회용(사용 후 폐기)이고 이후 재사용 전략을 제공할 수 있습니다.</li>
+<li><strong>sequence (13 bits)</strong>: 초당 동시성 시퀀스로, 13 bits면 초당 8192개의 동시 요청을 지원할 수 있습니다.</li>
+</ul>
+<p>보시다시피 원래 Snowflake가 생성하는 고유 ID의 구성과는 다소 다릅니다. 또한 위 파라미터들은 모두 사용자가 정의할 수 있습니다.</p>
+<p>UidGenerator 공식 문서의 소개는 다음과 같습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/uidgenerator-introduction-official-documents.png" alt=""></p>
+<p>UidGenerator 공식 저장소는 장기간 활발하지 않으므로, 신규 프로젝트에서는 단지 인지도 때문에 바로 선택하지 않는 것이 좋으며, 먼저 유지보수 상태, 의존성 보안, fork 생태계를 평가해야 합니다. 더 알고 싶은 분은 <a href="https://github.com/baidu/uid-generator/blob/master/README.zh_cn.md">UidGenerator의 공식 소개</a>(중국어 문서)를 보세요.</p>
+<h3 id="leaf메이퇀">Leaf(메이퇀)</h3>
+<p><a href="https://github.com/Meituan-Dianping/Leaf">Leaf</a>는 메이퇀이 오픈소스로 공개한 분산 ID 솔루션입니다. 이 프로젝트의 이름 Leaf(잎)는 독일의 철학자이자 수학자인 라이프니츠의 &quot;There are no two identical leaves in the world&quot;(세상에 똑같은 잎사귀는 두 장 없다)라는 말에서 유래했습니다. 이 이름도 꽤 인상적입니다.</p>
+<p>Leaf는 <strong>번호 구간 모드</strong>와 <strong>Snowflake</strong> 두 가지 모드로 분산 ID를 생성합니다. 또한 이중 번호 구간을 지원하고, 스노플레이크 ID 시스템의 시계 역행 문제도 해결했습니다. 다만 시계 문제의 해결은 ZooKeeper에 약하게 의존해야 합니다(ZooKeeper를 레지스트리로 사용하여 특정 경로 아래의 자식 노드를 읽고 생성하는 방식으로 <code>workId</code>를 관리).</p>
+<p>Leaf가 탄생한 주된 이유는 메이퇀의 각 사업 라인에서 분산 ID를 생성하는 방법이 제각각이고 신뢰할 수 없다는 문제를 해결하기 위해서였습니다.</p>
+<p>Leaf는 기존 번호 구간 모드에 핵심 최적화인 **이중 버퍼 메커니즘(Double Buffer Optimization)**을 적용했습니다.</p>
+<blockquote>
+<p><strong>설계 원리</strong>: Leaf는 번호 구간이 다 소진된 뒤에야 데이터베이스에 신청하지 않고, 현재 번호 구간이 일정 임계값까지 소비되면 비동기 스레드가 미리 데이터베이스에서 다음 번호 구간을 신청하여 메모리에 사전 로딩합니다. 구체적인 임계값과 구현 세부 사항은 Leaf 현재 버전 소스 코드를 기준으로 하는 것이 좋습니다. 이중 버퍼 메커니즘은 ID 획득의 TP999를 더 안정적으로 만들고, 데이터베이스 접근으로 인한 지연 흔들림을 줄여 줍니다.</p>
+</blockquote>
+<p>(그림 출처: 메이퇀 공식 글 <a href="https://tech.meituan.com/2017/04/21/mt-leaf.html">「Leaf: 메이퇀 디엔핑 분산 ID 생성 시스템」</a>(중국어 글))</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/distributed-id/leaf-principle.png" alt=""></p>
+<p>당시 메이퇀 글과 프로젝트 README의 부하 테스트 설명에 따르면, 4C8G VM과 사내 RPC 호출 방식에서 Leaf는 한때 5만/s에 가까운 QPS와 약 1ms의 TP999에 도달했습니다. 이 수치는 참고용일 뿐이며, 실제 성능은 데이터베이스, RPC 프레임워크, 네트워크, 번호 구간 크기, 배포 방식에 따라 달라집니다.</p>
+<h3 id="tinyid디디">Tinyid(디디)</h3>
+<p><a href="https://github.com/didi/tinyid">Tinyid</a>는 디디가 오픈소스로 공개한 데이터베이스 번호 구간 모드 기반 고유 ID 생성기입니다.</p>
+<p>데이터베이스 번호 구간 모드의 원리는 위에서 이미 소개했습니다. <strong>Tinyid의 장점은 무엇일까요?</strong></p>
+<p>이 질문을 이해하기 위해 먼저 데이터베이스 번호 구간 모드 기반의 단순한 아키텍처 방안을 살펴보겠습니다. (그림 출처: Tinyid 공식 wiki: <a href="https://github.com/didi/tinyid/wiki/tinyid%E5%8E%9F%E7%90%86%E4%BB%8B%E7%BB%8D">「Tinyid 원리 소개」</a>(중국어 글))</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/distributed-id/tinyid-principle.png" alt=""></p>
+<p>이런 아키텍처 모드에서는 HTTP 요청으로 ID 발급기 서비스에 고유 ID를 신청합니다. 로드 밸런싱 router가 요청을 그중 한 대의 tinyid-server로 보냅니다.</p>
+<p>이 방안에는 어떤 문제가 있을까요? 제 생각에는(Tinyid 공식 wiki에도 소개되어 있습니다) 주로 다음 2가지 문제가 있습니다.</p>
+<ul>
+<li>새 번호 구간을 가져오는 경우 프로그램이 고유 ID를 얻는 속도가 느립니다.</li>
+<li>데이터베이스 고가용성을 보장해야 하는데, 이는 번거롭고 자원도 많이 듭니다.</li>
+</ul>
+<p>이 밖에 HTTP 호출에도 네트워크 오버헤드가 있습니다.</p>
+<p>Tinyid의 원리는 비교적 간단하며, 아키텍처는 아래 그림과 같습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/distributed-id/tinyid-architecture-design.png" alt=""></p>
+<p>데이터베이스 번호 구간 모드 기반의 단순한 아키텍처 방안과 비교하면, Tinyid 방안은 주로 다음과 같은 최적화를 했습니다.</p>
+<ul>
+<li><strong>이중 번호 구간 캐시</strong>: 새 번호 구간을 가져올 때 프로그램이 고유 ID를 얻는 속도가 느려지는 것을 피하기 위함입니다. Tinyid의 번호 구간은 일정 수준까지 사용되면 다음 번호 구간을 비동기로 로드하여 메모리에 항상 사용 가능한 번호 구간이 있도록 보장합니다.</li>
+<li><strong>다중 데이터베이스 지원 추가</strong>: 여러 데이터베이스를 지원하여 가용성을 높입니다. 전제는 각 데이터베이스가 할당하는 번호 구간 범위, 스텝 또는 비즈니스 샤드가 서로 겹치지 않고, 장애 조치 시 이미 발급된 번호 구간을 중복 할당하지 않는 것입니다.</li>
+<li><strong>tinyid-client 추가</strong>: 순수 로컬 작업이며 HTTP 요청 소비가 없어 성능과 가용성이 크게 향상됩니다.</li>
+</ul>
+<p>Tinyid의 장단점은 여기서 분석하지 않겠습니다. 데이터베이스 번호 구간 모드의 장단점과 Tinyid의 원리를 결합하면 알 수 있습니다.</p>
+<h3 id="idgenerator개인">IdGenerator(개인)</h3>
+<p>UidGenerator, Leaf와 마찬가지로 <a href="https://github.com/yitter/IdGenerator">IdGenerator</a>도 Snowflake 기반 고유 ID 생성기입니다.</p>
+<p>IdGenerator 공식 자기소개의 특징은 다음과 같습니다.</p>
+<ul>
+<li>생성되는 고유 ID가 더 짧습니다.</li>
+<li>모든 스노플레이크 알고리즘과 호환됩니다(번호 구간 모드 또는 클래식 모드, 대기업이든 소기업이든).</li>
+<li>C#/Java/Go/C/Rust/Python/Node.js/PHP(C 확장)/SQL/ 등의 언어를 네이티브로 지원하며, 멀티스레드 안전 호출 동적 라이브러리(FFI)를 제공합니다.</li>
+<li>시간 역행 문제를 해결했고, 수동으로 새 ID를 삽입하는 것을 지원합니다(비즈니스에서 과거 시간에 새 ID를 생성해야 할 때, 이 알고리즘의 예약 비트로 초당 5000개를 생성할 수 있음).</li>
+<li>외부 저장 시스템에 의존하지 않습니다.</li>
+<li>기본 설정에서 ID는 71000년 동안 중복되지 않고 사용할 수 있습니다.</li>
+</ul>
+<p>이 파라미터들은 비트 배분, 기준 시간, Worker ID, 시퀀스 설정에 의존하므로, 운영 환경에서 사용하기 전에 자신의 설정을 기준으로 용량 상한을 계산하고 부하 테스트해야 하며, 기본 홍보 수치를 모든 시나리오에서의 약속으로 그대로 받아들여서는 안 됩니다.</p>
+<p>IdGenerator가 생성하는 고유 ID의 구성은 다음과 같습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/idgenerator-distributed-id-schematic-diagram.png" alt="IdGenerator가 생성하는 ID 구성"></p>
+<ul>
+<li><strong>timestamp (비트 수가 고정되지 않음)</strong>: 시간 차이로, ID를 생성할 때의 시스템 시간에서 BaseTime(기준 시간, 기점 시간, 원점 시간, 에포크 시간이라고도 하며 기본값은 2020년)을 뺀 전체 시간 차이(밀리초 단위)입니다. 처음에는 5 bits이며 실행 시간이 늘어남에 따라 증가합니다. 기본값이 너무 오래되었다고 느끼면 다시 설정할 수 있지만, 이 값은 이후에 바꾸지 않는 것이 좋다는 점에 유의하세요.</li>
+<li><strong>worker id (기본 6 bits)</strong>: 머신 ID, 머신 코드로, 가장 중요한 파라미터이며 서로 다른 머신이나 서로 다른 애플리케이션을 구분하는 고유 ID입니다. 최댓값은 <code>WorkerIdBitLength</code>(기본 6)로 제한됩니다. 서버 한 대에 독립된 서비스를 여러 개 배포한다면 서비스마다 다른 WorkerId를 지정해야 합니다.</li>
+<li><strong>sequence (기본 6 bits)</strong>: 시퀀스 수로, 밀리초당 시퀀스 수이며 파라미터의 <code>SeqBitLength</code>(기본 6)로 제한됩니다. <code>SeqBitLength</code>를 늘리면 성능은 더 높아지지만 생성되는 ID도 더 길어집니다.</li>
+</ul>
+<p>Java 언어 사용 예시: <a href="https://github.com/yitter/idgenerator/tree/master/Java">https://github.com/yitter/idgenerator/tree/master/Java</a>.</p>
+<h2 id="정리">정리</h2>
+<p>이 글을 통해 가장 흔한 분산 ID 생성 방안을 대체로 한 차례 정리했습니다.</p>
+<p>위에서 소개한 방식 외에도 ZooKeeper 같은 미들웨어로 고유 ID를 생성할 수도 있습니다. <strong>은탄환은 없으니, 반드시 실제 프로젝트와 결합하여 자신에게 가장 적합한 방안을 선택하세요.</strong></p>
+<p>마지막으로 다시 강조합니다. ID의 연속성을 필수 요구 사항으로 삼지 마세요. 대부분의 비즈니스는 고유하기만 하면 되고 연속적일 필요는 없습니다. 연속된 ID는 오히려 비즈니스 규모를 노출할 수도 있습니다. 번호 구간 모드, Snowflake, UUID 모두 번호 건너뜀이 생길 수 있고, 번호 건너뜀은 보통 버그가 아닙니다. 정렬이 필요하다면 ID 정렬에 전적으로 의존하지 말고 생성 시간 필드를 우선 사용하는 것이 좋습니다.</p>
+<p><strong>핵심 방안 가로 비교표:</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>방안</strong></th>
+<th><strong>성능</strong></th>
+<th><strong>순서성</strong></th>
+<th><strong>운영 비용</strong></th>
+<th><strong>적합한 시나리오</strong></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>데이터베이스 자동 증가</strong></td>
+<td>낮음</td>
+<td>엄격한 증가</td>
+<td>낮음</td>
+<td>비즈니스 규모가 작은 경우, 단일 노드 아키텍처, 백오피스 시스템</td>
+</tr>
+<tr>
+<td><strong>번호 구간 모드</strong></td>
+<td>높음</td>
+<td>추세적 증가</td>
+<td>중간</td>
+<td>고동시성, 극한의 처리량을 추구하는 인터넷 비즈니스</td>
+</tr>
+<tr>
+<td><strong>Redis 방안</strong></td>
+<td>매우 높음</td>
+<td>단일 key 정상 동작 시 증가</td>
+<td>중간</td>
+<td>이미 Redis 클러스터가 있고 극히 낮은 확률의 ID 회귀를 감내할 수 있는 경우</td>
+</tr>
+<tr>
+<td><strong>Snowflake</strong></td>
+<td>높음</td>
+<td>추세적 증가</td>
+<td>중간</td>
+<td>대중형 분산 시스템, Worker ID, 시계 역행, 용량 계획을 처리해야 하는 경우</td>
+</tr>
+<tr>
+<td><strong>UUID v7</strong></td>
+<td>높음</td>
+<td>추세적 증가</td>
+<td>매우 낮음</td>
+<td>클라우드 네이티브, 중앙 집중이 없는 클러스터, 바로 사용 가능성 추구. 기본 키 시나리오에서는 여전히 유니크 인덱스로 보루를 세울 것을 권장</td>
+</tr>
+</tbody></table>
+<p>다만 이 글은 주로 분산 ID의 이론 지식을 소개했습니다. 실제 면접에서는 면접관이 구체적인 비즈니스 시나리오와 결합하여 분산 ID 설계 능력을 평가할 수 있으며, 이때 <a href="distributed-system--distributed-id-design.html">분산 ID 설계 가이드</a>를 참고할 수 있습니다(실무에서 분산 ID를 설계할 때도 매우 도움이 됩니다).</p>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/distributed-id.md">distributed-system/distributed-id.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

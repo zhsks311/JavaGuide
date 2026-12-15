@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>분산 트랜잭션 해결 방안 상세 설명: XA, AT, TCC, Saga, 로컬 메시지 테이블, 트랜잭션 메시지 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="분산 트랜잭션 해결 방안을 상세히 설명합니다. 2PC, 3PC, XA, Seata AT, TCC, Saga, 로컬 메시지 테이블, RocketMQ 트랜잭션 메시지, Best-Effort 알림 등 방안의 원리, 장단점, 적용 시나리오, 면접 포인트를 다룹니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="distributed-system--distributed-transaction.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">분산 트랜잭션 해결 방안 상세 설명: XA, AT, TCC, Saga, 로컬 메시지 테이블, 트랜잭션 메시지</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/distributed-transaction.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/distributed-transaction.md</a></p>
+</blockquote>
+<p><strong>인터넷에 분산 트랜잭션에 관한 글이 이미 많은데, 왜 또 한 편을 쓰는 걸까요?</strong></p>
+<ol>
+<li>첫째, 대부분의 글이 이해하기 꽤 어려워서 경험이 많지 않은 분들에게는 적합하지 않다고 생각했습니다. 이 글의 목표는 실무 경험이 거의 없는 분들도 분산 트랜잭션을 정말로 이해할 수 있게 하는 것입니다.</li>
+<li>둘째, 대부분의 글이 충분히 상세하지 않아서 분산 트랜잭션과 관련된 중요한 개념들이 많이 빠져 있다고 생각했습니다.</li>
+</ol>
+<p>분산 트랜잭션 이야기를 시작하기 전에, 먼저 트랜잭션 관련 개념을 복습해 봅시다.</p>
+<blockquote>
+<p><strong>버전 안내</strong>: 이 글의 Seata 관련 내용은 1.7+ / 2.x 문서를, RocketMQ 트랜잭션 메시지는 4.9+ / 5.x 문서를 기준으로 합니다. 버전마다 기본 파라미터, API, 배포 방식이 다를 수 있으므로 실제 적용 시에는 프로젝트가 사용하는 버전의 문서를 기준으로 해야 합니다.</p>
+</blockquote>
+<p>이 글은 서비스 간 쓰기를 어떻게 조율해 커밋하거나 보상할지에 초점을 맞춥니다. 읽기 전에 <a href="distributed-system--protocol--cap-and-base-theorem.html">CAP 정리와 BASE 이론 상세 설명</a>의 트레이드오프와 <a href="distributed-system--distributed-lock.html">분산 락</a>의 상호 배제 및 Lease 문제를 먼저 이해해 두면 좋습니다. 다 읽은 뒤에는 실제 비즈니스에서 어떤 상태는 강한 제약이 적합하고 어떤 상태는 최종 일관성으로 충분한지 다시 돌아보세요.</p>
+<h2 id="트랜잭션">트랜잭션</h2>
+<p>여러 개의 관련된 데이터를 데이터베이스에 삽입해야 하는 상황을 생각해 봅시다. 안타깝게도 이 과정에서 다음과 같은 문제를 만날 수 있습니다.</p>
+<ul>
+<li>데이터베이스가 어떤 이유로 도중에 갑자기 다운된다.</li>
+<li>클라이언트가 네트워크 문제로 갑자기 데이터베이스에 연결하지 못한다.</li>
+<li>데이터베이스에 동시 접근할 때 여러 스레드가 동시에 쓰면서 서로의 변경을 덮어쓴다.</li>
+<li>……</li>
+</ul>
+<p>위 문제 중 어느 것이든 데이터 불일치를 일으킬 수 있습니다. 데이터 일관성을 보장하려면 시스템이 이런 문제들을 처리할 수 있어야 합니다. 트랜잭션은 이런 문제를 단순화하기 위해 우리가 추상화해 낸 첫 번째 선택지입니다. 트랜잭션이라는 개념은 데이터베이스에서 시작했지만, 지금은 꽤 폭넓은 개념이 되었습니다.</p>
+<p><strong>트랜잭션이란?</strong> 한마디로 <strong>트랜잭션은 논리적으로 하나인 일련의 작업이며, 모두 실행되거나 모두 실행되지 않아야 합니다.</strong></p>
+<p>트랜잭션의 가장 고전적이고 가장 자주 인용되는 예시는 계좌 이체입니다. 철수가 영희에게 1000위안을 이체한다면, 이 이체에는 두 가지 핵심 작업이 포함되고 두 작업은 모두 성공하거나 모두 실패해야 합니다.</p>
+<ol>
+<li>철수의 잔액을 1000위안 줄인다.</li>
+<li>영희의 잔액을 1000위안 늘린다.</li>
+</ol>
+<p>트랜잭션은 이 두 작업을 논리적으로 하나의 덩어리로 보고, 이 덩어리에 포함된 작업이 모두 성공하거나 모두 실패하게 합니다. 그러면 철수의 잔액은 줄었는데 영희의 잔액은 늘지 않는 상황이 생기지 않습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/mysql/%E4%BA%8B%E5%8A%A1%E7%A4%BA%E6%84%8F%E5%9B%BE.png" alt=""></p>
+<h2 id="데이터베이스-트랜잭션">데이터베이스 트랜잭션</h2>
+<p>대부분의 경우 <strong>분산 트랜잭션</strong>을 특정하지 않고 트랜잭션을 이야기하면, 보통 <strong>데이터베이스 트랜잭션</strong>을 가리킵니다.</p>
+<p>데이터베이스 트랜잭션은 일상적인 개발에서 가장 많이 접하는 트랜잭션입니다. 프로젝트가 모놀리식 아키텍처라면 접하게 되는 것도 대개 데이터베이스 트랜잭션입니다.</p>
+<p><strong>그렇다면 데이터베이스 트랜잭션은 어떤 역할을 할까요?</strong></p>
+<p>간단히 말해, 데이터베이스 트랜잭션은 데이터베이스에 대한 여러 작업(즉 SQL 문)을 논리적으로 하나의 덩어리로 묶어 줍니다. 이 덩어리를 이루는 데이터베이스 작업은 <strong>모두 성공적으로 실행되거나, 모두 실행되지 않는다</strong>는 원칙을 따릅니다.</p>
+<pre><code class="language-sql"># 트랜잭션 시작
+START TRANSACTION;
+# 여러 SQL 문
+SQL1,SQL2...
+## 트랜잭션 커밋
+COMMIT;</code></pre>
+<p><img src="https://oss.javaguide.cn/github/javaguide/mysql/%E6%95%B0%E6%8D%AE%E5%BA%93%E4%BA%8B%E5%8A%A1%E7%A4%BA%E6%84%8F%E5%9B%BE.png" alt="데이터베이스 트랜잭션 도식"></p>
+<p>또한 관계형 데이터베이스(예: <code>MySQL</code>, <code>SQL Server</code>, <code>Oracle</code> 등)의 트랜잭션에는 모두 <strong>ACID</strong> 특성이 있습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/mysql/ACID.png" alt="ACID"></p>
+<ol>
+<li><strong>원자성</strong>(<code>Atomicity</code>): 트랜잭션은 가장 작은 실행 단위이며 분할할 수 없습니다. 트랜잭션의 원자성은 동작이 모두 완료되거나 전혀 효과가 없도록 보장합니다.</li>
+<li><strong>일관성</strong>(<code>Consistency</code>): 트랜잭션 실행 전후에 데이터가 일관되게 유지됩니다. 예를 들어 이체 업무에서는 트랜잭션의 성공 여부와 관계없이 송금자와 수취인의 총액이 변하지 않아야 합니다.</li>
+<li><strong>격리성</strong>(<code>Isolation</code>): 데이터베이스에 동시에 접근할 때 한 사용자의 트랜잭션이 다른 트랜잭션의 방해를 받지 않으며, 동시에 실행되는 트랜잭션들 사이에서 데이터베이스는 서로 독립적입니다.</li>
+<li><strong>지속성</strong>(<code>Durability</code>): 트랜잭션이 커밋된 뒤에는 데이터베이스 데이터에 대한 변경이 영구적이며, 데이터베이스에 장애가 발생하더라도 영향을 받지 않아야 합니다.</li>
+</ol>
+<p>🌈 여기서 한 가지를 추가로 보충해야 합니다. <strong>지속성, 원자성, 격리성이 보장된 뒤에야 일관성이 보장됩니다. 즉 A, I, D는 수단이고 C가 목적입니다!</strong> 여러분도 저처럼 ACID라는 개념에 오랫동안 오해를 했을 겁니다! 저도 저우즈밍 선생님의 공개 강의 <a href="https://time.geekbang.org/opencourse/intro/100064201">《저우즈밍의 소프트웨어 아키텍처 강의》</a> (중국어 강의)를 보고서야 분명히 알게 되었습니다(좋은 책과 강의를 많이 보세요!!!).</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/mysql/AID-%3EC.png" alt="AID-&gt;C"></p>
+<p>또한 DDIA, 즉 <a href="https://book.douban.com/subject/30329536/">《Designing Data-Intensive Applications (데이터 중심 애플리케이션 설계)》</a>의 저자도 이 책에서 이렇게 말합니다.</p>
+<blockquote>
+<p>Atomicity, isolation, and durability are properties of the database, whereas consis‐
+tency (in the ACID sense) is a property of the application. The application may rely
+on the database’s atomicity and isolation properties in order to achieve consistency,
+but it’s not up to the database alone.</p>
+<p>번역하면 이런 뜻입니다. 원자성, 격리성, 지속성은 데이터베이스의 속성이고, 일관성(ACID 의미에서)은 애플리케이션의 속성입니다. 애플리케이션은 일관성을 달성하기 위해 데이터베이스의 원자성과 격리 속성에 의존할 수 있지만, 이는 데이터베이스만으로 결정되는 것이 아닙니다. 따라서 글자 C는 ACID에 속하지 않습니다.</p>
+</blockquote>
+<p>《Designing Data-Intensive Applications (데이터 중심 애플리케이션 설계)》는 강력히 추천하는 책으로, 여러 번 읽을 가치가 있습니다. Douban에서는 이 책을 읽은 사람의 90%에 가까운 사람이 별 다섯 개의 호평을 남겼습니다. 또한 중국어 번역본이 GitHub에 오픈 소스로 공개되어 있으며, 주소는 <a href="https://github.com/Vonng/ddia">https://github.com/Vonng/ddia</a>입니다.</p>
+<p><img src="https://img-blog.csdnimg.cn/20210526162552353.png" alt=""></p>
+<p><strong>데이터베이스 트랜잭션의 구현 원리는요?</strong></p>
+<p>여기서는 MySQL의 InnoDB 엔진을 예로 들어 간단히 설명하겠습니다.</p>
+<p>MySQL InnoDB 엔진은 **redo log(재실행 로그)**로 트랜잭션의 <strong>지속성</strong>을 보장하고, **undo log(롤백 로그)**로 트랜잭션의 <strong>원자성</strong>을 보장합니다. MySQL InnoDB 엔진은 <strong>락 메커니즘</strong>, <strong>MVCC</strong> 등의 수단으로 트랜잭션의 격리성을 보장합니다(기본으로 지원하는 격리 수준은 **<code>REPEATABLE-READ</code>**입니다).</p>
+<h2 id="분산-트랜잭션">분산 트랜잭션</h2>
+<p>마이크로서비스 아키텍처에서는 하나의 시스템이 여러 개의 작은 마이크로서비스로 나뉩니다. 각 마이크로서비스는 서로 다른 머신에 있을 수 있고, 각 마이크로서비스가 자신만 쓰는 별도의 데이터베이스를 가질 수도 있습니다. 이런 경우 일련의 작업이 여러 마이크로서비스와 여러 데이터베이스에 걸칠 수 있습니다. 예를 들어 이커머스 시스템에서 주문을 하나 생성하면 주문 서비스(주문 수 +1), 재고 서비스(재고 -1) 등 여러 서비스가 관여하는데, 이 서비스들은 각자 전용 데이터베이스를 가집니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/distributed-transaction/distributed-transaction-with-two-services.png" alt="분산 트랜잭션 도식"></p>
+<p><strong>그렇다면 이 일련의 작업이 모두 성공하거나 모두 실패하도록 보장하려면 어떻게 해야 할까요?</strong></p>
+<p>이때는 데이터베이스 트랜잭션만으로는 안 됩니다! <strong>분산 트랜잭션</strong>이라는 개념을 도입해야 합니다!</p>
+<p>사실 데이터베이스를 넘나드는 시나리오라면 모두 분산 트랜잭션을 도입해야 합니다. 예를 들어 단일 데이터베이스의 성능이 병목에 이르렀거나 데이터량이 너무 많으면 **샤딩(분리)**을 해야 합니다. 샤딩 후에는 같은 데이터베이스 안에 있던 테이블이 서로 다른 데이터베이스에 흩어지므로, 하나의 작업이 여러 데이터베이스에 걸치면 데이터베이스 자체의 트랜잭션으로는 요구를 충족할 수 없습니다.</p>
+<p>한마디로, <strong>분산 트랜잭션의 궁극적인 목표는 시스템 안에서 서로 관련된 여러 데이터베이스의 데이터 일관성을 보장하는 것입니다!</strong></p>
+<p>분산 트랜잭션도 트랜잭션이니 이론적으로는 트랜잭션의 ACID 네 가지 특성을 따라야 합니다. 하지만 성능, 가용성 등 여러 요소를 고려하면 ACID를 완전히 만족시키기는 어려워서 어느 정도 절충한 방안을 선택할 수밖에 없습니다.</p>
+<p>분산 트랜잭션에 대해서도 몇 가지 새로운 이론이 생겨났습니다.</p>
+<h2 id="분산-트랜잭션-기초-이론">분산 트랜잭션 기초 이론</h2>
+<h3 id="cap-이론과-base-이론">CAP 이론과 BASE 이론</h3>
+<p>CAP 이론과 BASE 이론은 분산 트랜잭션의 트레이드오프를 이해하기 위한 선행 지식입니다. 서비스 간에 데이터를 쓸 때 시스템은 보통 강한 일관성, 지속적인 가용성, 낮은 복잡도를 동시에 추구할 수 없으며, 결국 &quot;어떤 단계는 강하게 제약해야 하고 어떤 단계는 보상을 통해 수렴해도 되는가&quot;라는 엔지니어링 판단으로 귀결됩니다.</p>
+<p>여기서는 CAP와 BASE의 완전한 정의를 펼쳐 설명하지 않으므로, 먼저 <a href="distributed-system--protocol--cap-and-base-theorem.html">CAP 정리와 BASE 이론 상세 설명</a>을 읽어 보시길 권합니다. Leader/Quorum, Split-Brain, Lease, Fencing Token이 락, 트랜잭션, 설정 센터에 왜 영향을 주는지 더 알고 싶다면 <a href="distributed-system--protocol--centralized-and-decentralized.html">분산 조정 상세 설명</a>을 이어서 읽어 보세요.</p>
+<h3 id="일관성의-3가지-수준">일관성의 3가지 수준</h3>
+<p>시스템 일관성에 대한 요구를 다음 3가지 수준으로 나눌 수 있습니다.</p>
+<ul>
+<li><strong>강한 일관성</strong>: 시스템에 쓴 것이 그대로 읽힙니다.</li>
+<li><strong>약한 일관성</strong>: 최신으로 쓴 값을 읽을 수 있다는 보장이 없고, 얼마 뒤에 읽은 데이터가 최신이 된다는 보장도 없으며, 어느 시점에 데이터가 일치하는 상태에 도달하도록 최대한 보장할 뿐입니다.</li>
+<li><strong>최종 일관성</strong>: 약한 일관성의 업그레이드 버전입니다. 시스템이 일정 시간 안에 데이터가 일치하는 상태에 도달하는 것을 보장합니다.</li>
+</ul>
+<p>위 3가지 비교적 흔한 일관성 수준 외에도 읽기-쓰기 일관성, 인과 일관성 같은 일관성 모델이 있는데, 자세한 내용은 논문 <a href="https://es.cs.uni-kl.de/publications/datarsg/Senf13.pdf">《Operational Characterization of Weak Memory Consistency Models》</a>를 참고하세요. 일상 업무에서는 이런 일관성 모델을 거의 볼 일이 없어서 여기서는 더 설명하지 않겠습니다(저도 잘 모르기 때문입니다 😅).</p>
+<p>업계에서 더 선호하는 것은 <strong>최종 일관성</strong>이지만, 은행 이체처럼 데이터 일관성 요구가 매우 엄격한 시나리오에서는 여전히 강한 일관성을 보장해야 합니다.</p>
+<h3 id="소프트-트랜잭션soft-transaction">소프트 트랜잭션(Soft Transaction)</h3>
+<p>인터넷 애플리케이션에서 가장 중요한 것은 고가용성을 보장하는 것입니다. 분산 시스템이 몇 초만 사용 불가여도 큰 손실이 날 수 있습니다. 이런 시나리오에서 여러 선구자가 CAP 이론과 BASE 이론을 바탕으로 <strong>소프트 트랜잭션</strong>이라는 개념을 제안했습니다. <strong>소프트 트랜잭션이 추구하는 것은 최종 일관성입니다.</strong></p>
+<p>사실 소프트 트랜잭션은 <strong>BASE 이론 + 비즈니스 실천</strong>입니다. 소프트 트랜잭션이 추구하는 목표는 자신의 비즈니스 특성에 맞춰 적절한 방식으로 시스템 데이터의 최종 일관성을 보장하는 것입니다. <strong>TCC</strong>, <strong>Saga</strong>, <strong>MQ 트랜잭션</strong>, <strong>로컬 메시지 테이블</strong> 같은 것이 소프트 트랜잭션에 속합니다.</p>
+<h3 id="하드-트랜잭션rigid-transaction">하드 트랜잭션(Rigid Transaction)</h3>
+<p>소프트 트랜잭션과 상대되는 것이 <strong>하드 트랜잭션</strong>입니다. 앞에서 <strong>소프트 트랜잭션이 추구하는 것은 최종 일관성</strong>이라고 했으니, 그에 대응해 하드 트랜잭션이 추구하는 것은 <strong>강한 일관성</strong>입니다. <strong>2PC</strong>, <strong>3PC</strong> 같은 것이 하드 트랜잭션에 속합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/distributed-transaction/distributed-transaction-solution-summary.png" alt="분산 트랜잭션 해결 방안 정리"></p>
+<h2 id="분산-트랜잭션-해결-방안">분산 트랜잭션 해결 방안</h2>
+<p>분산 트랜잭션의 해결 방안은 많습니다. 예를 들면 <strong>XA / 2PC</strong>, <strong>3PC</strong>, <strong>AT</strong>, <strong>TCC</strong>, <strong>Saga</strong>, <strong>로컬 메시지 테이블</strong>, <strong>MQ 트랜잭션</strong>(Kafka와 RocketMQ 모두 트랜잭션 관련 기능을 제공합니다), <strong>Best-Effort 알림</strong> 등이 있습니다.</p>
+<p>2PC와 3PC는 비즈니스 코드에 침투하지 않는 방안입니다. XA 규격은 X/Open 조직이 정의한 분산 트랜잭션 처리(DTP, Distributed Transaction Processing) 표준으로, TM과 RM 사이의 인터페이스를 정의하며 보통 2PC로 커밋을 완료합니다. TCC와 Saga는 비즈니스 침투형 방안이고, AT는 XA와 TCC의 중간에 있으며, MQ 트랜잭션은 메시지 큐를 사용하는 시나리오에 의존하고, 로컬 메시지 테이블과 Best-Effort 알림은 주로 최종 일관성을 추구하며 자동 롤백을 지원하지 않습니다.</p>
+<p>이 방안들은 적용 시나리오가 서로 다르므로, 구체적인 시나리오에 따라 자기 프로젝트에 맞는 해결 방안을 선택해야 합니다.</p>
+<p>간단한 선택 기준은 다음과 같습니다.</p>
+<ul>
+<li><strong>최종 일관성을 허용할 수 없는 경우</strong>: XA / 2PC를 우선 고려합니다. 금융, 회계 같은 짧은 트랜잭션의 강한 일관성 시나리오에 적합하지만, 성능과 가용성 비용을 감수해야 합니다.</li>
+<li><strong>비즈니스 변경을 적게 하고 싶은 경우</strong>: Seata AT, 로컬 메시지 테이블, MQ 트랜잭션을 검토할 수 있습니다. AT는 비즈니스 코드 침투가 낮지만, 데이터베이스 테이블 구조, SQL 지원 범위, 글로벌 락에 대한 요구 사항이 있습니다.</li>
+<li><strong>비즈니스 침투를 받아들일 수 있고 체인이 짧은 경우</strong>: TCC를 고려할 수 있습니다. 대표적인 시나리오는 계좌 동결, 재고 예약, 쿠폰 잠금처럼 리소스 예약이 필요한 업무입니다.</li>
+<li><strong>체인이 길고 단계가 많은 경우</strong>: Saga를 고려할 수 있습니다. 대표적인 시나리오는 주문 이행, 여행 예약, 결재 흐름 같은 장기 트랜잭션 프로세스입니다.</li>
+<li><strong>상대방이 최종적으로 완료하도록 알리기만 하면 되는 경우</strong>: Best-Effort 알림을 고려할 수 있습니다. 예를 들면 결제 콜백, 물류 상태 알림, 포인트 지급입니다.</li>
+</ul>
+<p>2PC와 3PC를 소개하기 전에, 2PC와 3PC에 등장하는 몇 가지 역할(XA 규격의 역할 구성)을 먼저 소개하겠습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/distributed-transaction/xa-specification-roles.png" alt=""></p>
+<ul>
+<li><strong>AP(Application Program)</strong>: 애플리케이션 자체입니다.</li>
+<li><strong>RM(Resource Manager)</strong>: 리소스 관리자, 즉 트랜잭션의 참여자입니다. 대부분의 경우 데이터베이스를 가리키며(이후에는 관계형 데이터베이스를 예로 듭니다), 하나의 분산 트랜잭션에는 보통 여러 RM이 관여합니다.</li>
+<li><strong>TM(Transaction Manager)</strong>: 트랜잭션 관리자로, 글로벌 트랜잭션을 관리하고, 트랜잭션 고유 식별자를 할당하며, 트랜잭션의 실행 진행 상황을 모니터링하고, 트랜잭션의 커밋, 롤백, 장애 복구 등을 담당합니다.</li>
+</ul>
+<h3 id="2pc2단계-커밋-프로토콜">2PC(2단계 커밋 프로토콜)</h3>
+<p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/distributed-transaction/2pc-work-flow.png" alt=""></p>
+<p>2PC(Two-Phase Commit)라는 세 글자의 의미는 다음과 같습니다.</p>
+<ul>
+<li><strong>2</strong> -&gt; 트랜잭션 커밋의 2개 단계를 가리킵니다.</li>
+<li><strong>P</strong> -&gt; Prepare(준비 단계)</li>
+<li><strong>C</strong> -&gt; Commit(커밋 단계)</li>
+</ul>
+<p>2PC는 트랜잭션의 커밋 과정을 <strong>준비 단계</strong>와 <strong>커밋 단계</strong>의 2개 단계로 나눕니다.</p>
+<h4 id="준비-단계prepare">준비 단계(Prepare)</h4>
+<p>준비 단계의 핵심은 트랜잭션 참여자에게 로컬 데이터베이스 트랜잭션 작업이 성공했는지 &quot;묻는&quot; 것입니다.</p>
+<p>준비 단계의 작업 흐름:</p>
+<ol>
+<li>**트랜잭션 코디네이터/관리자(이후 TM)**가 관련된 모든 **트랜잭션 참여자(이후 RM)**에게 &quot;트랜잭션 작업을 실행할 수 있습니까?&quot;라는 메시지를 보내 질문하고, 답을 기다립니다.</li>
+<li><strong>RM</strong>은 메시지를 받으면 redo log/undo log 기록 같은 로컬 데이터베이스 트랜잭션 사전 작업을 실행하며, <strong>이 시점에는 트랜잭션을 커밋하지 않습니다</strong>.</li>
+<li><strong>RM</strong>이 로컬 데이터베이스 트랜잭션 작업을 성공적으로 실행했다면 &quot;Yes&quot;라고 답해 준비 완료를 알리고, 그렇지 않으면 &quot;No&quot;라고 답해 준비되지 않았음을 알립니다.</li>
+</ol>
+<h4 id="커밋-단계commit">커밋 단계(Commit)</h4>
+<p>커밋 단계의 핵심은 트랜잭션 참여자에게 로컬 트랜잭션 커밋이 성공했는지 &quot;묻는&quot; 것입니다.</p>
+<p>모든 트랜잭션 참여자가 &quot;준비 완료&quot; 상태라면 다음과 같이 진행됩니다.</p>
+<ol>
+<li><strong>TM</strong>이 모든 참여자에게 &quot;이제 트랜잭션을 커밋해도 됩니다!&quot;라는 메시지(<strong>Commit 메시지</strong>)를 보냅니다.</li>
+<li><strong>RM</strong>은 <strong>Commit 메시지</strong>를 받은 뒤 <strong>로컬 데이터베이스 트랜잭션 커밋</strong> 작업을 실행하고, 완료한 뒤에는 <strong>트랜잭션 전체 기간 동안 점유한 리소스를 해제</strong>합니다.</li>
+<li><strong>RM</strong>이 &quot;트랜잭션이 커밋되었습니다&quot;(<strong>ACK 메시지</strong>)라고 답합니다.</li>
+<li><strong>TM</strong>이 모든 <strong>트랜잭션 참여자</strong>의 <strong>ACK 메시지</strong>를 받으면 분산 트랜잭션 과정이 정식으로 종료됩니다.</li>
+</ol>
+<p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/distributed-transaction/distributed-transaction-2pc-ready.png" alt="2PC 도식 - 준비 완료"></p>
+<p>트랜잭션 참여자 중 하나라도 &quot;준비 미완료&quot; 상태라면 다음과 같이 진행됩니다.</p>
+<ol>
+<li><strong>TM</strong>이 모든 참여자에게 &quot;이제 롤백을 실행해도 됩니다!&quot;라는 메시지(<strong>Rollback 메시지</strong>)를 보냅니다.</li>
+<li><strong>RM</strong>은 <strong>Rollback 메시지</strong>를 받은 뒤 <strong>로컬 데이터베이스 트랜잭션 롤백</strong>을 실행하고, 완료한 뒤에는 <strong>트랜잭션 전체 기간 동안 점유한 리소스를 해제</strong>합니다.</li>
+<li><strong>RM</strong>이 &quot;트랜잭션이 롤백되었습니다&quot;(<strong>ACK 메시지</strong>)라고 답합니다.</li>
+<li><strong>TM</strong>이 모든 <strong>RM</strong>의 <strong>ACK 메시지</strong>를 받으면 트랜잭션을 중단합니다.</li>
+</ol>
+<p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/distributed-transaction/distributed-transaction-2pc-not-ready.png" alt="2PC 도식 - 준비 미완료"></p>
+<h4 id="정리">정리</h4>
+<p><strong>2PC</strong>의 두 단계에서 비교적 중요한 점을 간단히 정리하겠습니다.</p>
+<ol>
+<li><strong>준비 단계</strong>의 주된 목적은 <strong>RM</strong>이 <strong>로컬 데이터베이스 트랜잭션</strong> 작업을 실행할 수 있는지 테스트하는 것입니다(!!!주의: 이 단계에서는 트랜잭션을 커밋하지 않습니다).</li>
+<li><strong>커밋 단계</strong>에서 <strong>TM</strong>은 <strong>준비 단계</strong>에서 받은 <strong>RM</strong>의 메시지에 따라 트랜잭션 커밋을 실행할지 롤백을 실행할지 결정합니다.</li>
+<li><strong>커밋 단계</strong> 이후에는 반드시 현재 분산 트랜잭션이 종료됩니다.</li>
+</ol>
+<p><strong>2PC의 장점:</strong></p>
+<ul>
+<li>이론 모델이 단순해서 이해하고 구현하기 쉽습니다.</li>
+<li>주요 데이터베이스(MySQL InnoDB, Oracle, PostgreSQL 등)는 보통 XA를 지원하므로, 2PC의 RM으로서 외부 TM이 조율하는 커밋이나 롤백에 참여할 수 있습니다.</li>
+</ul>
+<p><strong>2PC의 트레이드오프:</strong></p>
+<ul>
+<li>2PC의 설계 목표는 데이터 강한 일관성입니다. 하지만 엔지니어링 구현에서는 네트워크 파티션, TM 다운, RM 타임아웃 같은 극단적인 상황 때문에 데이터 불일치나 트랜잭션의 장시간 블로킹이 여전히 발생할 수 있으며, &quot;본래부터 절대적인 강한 일관성&quot;이라는 뜻은 아닙니다.</li>
+</ul>
+<p><strong>2PC의 문제점:</strong></p>
+<ul>
+<li><strong>동기 블로킹</strong>: 트랜잭션 참여자는 트랜잭션을 정식으로 커밋하기 전까지 관련 리소스를 계속 점유합니다. 예를 들어 사용자 철수가 영희에게 이체하는 중이라면, 철수나 영희를 다루려는 다른 트랜잭션도 블로킹됩니다.</li>
+<li><strong>데이터 불일치</strong>: 네트워크 문제나 TM 다운으로 데이터 불일치가 생길 수 있습니다. 예를 들어 2단계(커밋 단계)에서 일부 네트워크에 문제가 생겨 일부 참여자가 Commit/Rollback 메시지를 받지 못하면 데이터 불일치가 발생합니다.</li>
+<li><strong>단일 장애 지점</strong>: TM도 여기서 매우 중요한 역할을 하는데, TM이 준비(Prepare) 단계를 마친 뒤에 죽어 버리면 트랜잭션 참여자는 커밋(Commit) 단계에서 계속 멈춰 있게 됩니다.</li>
+</ul>
+<h3 id="xa-모드">XA 모드</h3>
+<p>XA는 2PC를 데이터베이스 같은 리소스 수준에서 표준화해 구현한 것으로 이해할 수 있습니다. 2PC는 커밋 프로토콜이고, XA는 X/Open이 정의한 DTP 인터페이스 규격으로, TM이 여러 RM을 조율해 같은 글로벌 트랜잭션에 참여시키는 방법을 규정합니다.</p>
+<p>전형적인 흐름은 다음과 같습니다.</p>
+<ol>
+<li>AP가 글로벌 트랜잭션을 시작하고, TM이 글로벌 트랜잭션 컨텍스트를 생성합니다.</li>
+<li>각 RM(예: 서로 다른 데이터베이스)이 로컬 트랜잭션을 실행하되 아직 실제로 커밋하지는 않습니다.</li>
+<li>TM이 각 RM의 <code>prepare</code>를 호출하고, 모든 RM이 준비에 성공하면 <code>commit</code>을 호출하며, 그렇지 않으면 <code>rollback</code>을 호출합니다.</li>
+</ol>
+<p>XA의 장점은 비즈니스 침투가 낮고 데이터베이스 자체가 트랜잭션 격리와 롤백 능력을 책임진다는 점이며, 짧은 트랜잭션, 강한 일관성, 동시성 부하가 그리 높지 않은 시나리오에 적합합니다. 단점도 분명합니다. 트랜잭션 동안 데이터베이스 리소스가 오래 점유되어 성능과 가용성이 모두 영향을 받기 쉽습니다.</p>
+<p>Seata는 1.2 버전부터 XA 모드를 지원합니다. Seata XA 모드는 데이터베이스, 메시지 서비스 같은 리소스의 XA 프로토콜 지원을 활용해 분기 트랜잭션을 관리하며, 전체적으로 일관성이 더 강하지만 처리량은 보통 AT / TCC / Saga 같은 소프트 트랜잭션 방안보다 못합니다.</p>
+<h3 id="3pc3단계-커밋-프로토콜">3PC(3단계 커밋 프로토콜)</h3>
+<p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/distributed-transaction/3pc-work-flow.png" alt=""></p>
+<p>3PC는 2PC를 바탕으로 한 최적화 버전입니다. 2PC의 <strong>Prepare 단계</strong>를 두 개의 독립된 단계로 쪼갭니다. CanCommit(커밋할 수 있는지만 묻고 트랜잭션 사전 작업은 실행하지 않음)과 PreCommit(트랜잭션 사전 작업을 실행하고 redo/undo log를 기록함)입니다. 여기에 마지막 DoCommit을 더해 모두 세 단계가 됩니다.</p>
+<ol>
+<li>CanCommit(커밋 가능 여부 문의)</li>
+<li>PreCommit(트랜잭션 사전 작업 실행)</li>
+<li>DoCommit(실제 커밋)</li>
+</ol>
+<p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/distributed-transaction/distributed-transaction-3pc-ready.png" alt="3PC 도식 - 준비 완료"></p>
+<h4 id="준비-단계cancommit">준비 단계(CanCommit)</h4>
+<p>준비 단계에서 RM은 트랜잭션 작업을 실행하지 않습니다. TM은 RM에 <strong>준비 요청</strong>을 보내면서 트랜잭션 참여자가 로컬 데이터베이스 트랜잭션 작업을 실행할 수 있는지 같은 정보를 함께 묻습니다. RM은 &quot;Yes&quot;, &quot;No&quot;로 답하거나, 아예 응답 없이 타임아웃됩니다.</p>
+<h4 id="사전-커밋-단계precommit">사전 커밋 단계(PreCommit)</h4>
+<p>준비 단계에서 모든 RM이 &quot;Yes&quot;로 답하면 TM은 모든 RM에게 **PreCommit 메시지(사전 커밋 요청)**를 보내고, RM은 메시지를 받으면 redo log/undo log 기록 같은 로컬 데이터베이스 트랜잭션 사전 작업을 실행합니다.</p>
+<p>준비 단계에서 어떤 RM이라도 &quot;NO&quot;로 답하거나 응답 없이 타임아웃되면 TM은 모든 RM에게 **Abort 메시지(중단 요청)**를 보내고, RM은 메시지를 받으면 바로 트랜잭션을 중단합니다. 사실 RM 입장에서는 손실이 크지 않은데, 본질적으로 RM은 아직 실제로 한 일이 없기 때문입니다.</p>
+<p>RM이 트랜잭션 사전 작업을 성공적으로 실행했다면 &quot;YES&quot;를 반환합니다. 그렇지 않으면 &quot;No&quot;를 반환합니다(마지막으로 마음을 바꿀 기회).</p>
+<p>사전 커밋 단계에서는 TM과 RM 모두에 타임아웃 메커니즘이 도입됩니다. <strong>참여자</strong>가 TM의 PreCommit 메시지를 받지 못하거나 TM이 참여자가 반환하는 사전 실행 결과 상태를 받지 못하면, 대기 시간을 넘긴 뒤 트랜잭션이 중단되므로 트랜잭션 블로킹을 피할 수 있습니다.</p>
+<h4 id="트랜잭션-커밋-실행-단계docommit">트랜잭션 커밋 실행 단계(DoCommit)</h4>
+<p><strong>트랜잭션 커밋 실행(DoCommit)</strong> 단계에서는 실제 트랜잭션 커밋을 진행합니다.</p>
+<p>사전 커밋 단계에서 모든 RM이 &quot;YES&quot;로 답하면 TM은 모든 RM에게 **DoCommit 메시지(트랜잭션 커밋 실행 요청)**를 보내고, RM은 메시지를 받으면 로컬 데이터베이스 트랜잭션 커밋을 실행하고 완료한 뒤 점유한 리소스를 해제합니다. 트랜잭션 커밋이 성공하면 RM은 &quot;YES&quot;를 반환합니다.</p>
+<p>사전 커밋 단계에서 어떤 RM이라도 &quot;NO&quot;로 답하거나 응답 없이 타임아웃되면 TM은 모든 RM에게 **Abort 메시지(중단 요청)**를 보내고, RM은 메시지를 받으면 트랜잭션 롤백을 수행하고 리소스를 해제하며 이번 트랜잭션을 중단합니다.</p>
+<p>RM이 설정된 시간 안에 TM의 DoCommit 메시지를 받지 못하면 RM은 TM에 장애가 발생했을 수 있다고 판단해 곧바로 트랜잭션을 커밋합니다.</p>
+<p>사전 커밋 단계에서 모든 RM이 <code>Yes</code>를 반환했다면 3단계에 진입한 뒤 트랜잭션은 높은 확률로 성공적으로 실행될 수 있습니다.</p>
+<p>하지만 여기서 특히 주의해야 할 점이 있습니다. <strong>RM이 타임아웃 후 기본적으로 커밋하는 것은 3PC의 &quot;양날의 검&quot;입니다.</strong> 2PC에서 TM이 다운되어 RM이 영구적으로 블로킹되는 문제는 완화되지만, 새로운 불일치 위험이 생깁니다. 예를 들어 TM이 원래 Abort하기로 결정했는데 일부 RM만 Abort 메시지를 받고 나머지 RM은 타임아웃으로 기본 커밋해 버리면, 같은 트랜잭션이 서로 다른 RM에서 &quot;일부는 커밋되고 일부는 롤백된&quot; 상태가 됩니다. 이것이 3PC가 엔지니어링에서 실제로 거의 도입되지 않는 중요한 이유입니다.</p>
+<h4 id="정리-1">정리</h4>
+<p><strong>3PC는 2PC의 Prepare 단계를 더 쪼갠 것 외에 어떤 개선을 했을까요?</strong></p>
+<p>3PC는 TM과 RM 모두에 <strong>타임아웃 메커니즘</strong>을 도입했습니다. TM이 일정 시간 안에 RM의 메시지를 받지 못하면 기본적으로 실패로 간주하고 트랜잭션을 중단하며, RM이 오랫동안 TM의 다음 지시를 받지 못하면 현재 단계에 따라 중단하거나 커밋을 선택해 리소스가 오래 블로킹되는 것을 최대한 피합니다.</p>
+<p>하지만 3PC가 2PC의 블로킹 문제를 완벽히 해결한 것은 아니며, 성능이 더 나빠지고 여전히 데이터 불일치가 생길 수 있다는 새로운 문제도 안고 있습니다. 그래서 3PC는 실제로 널리 쓰이지 않습니다. 엔지니어링에서 더 주류인 방향은 3PC를 직접 쓰는 것이 아니라 Paxos / Raft 같은 합의 프로토콜(보통 복제 상태 머신 패턴과 결합)로 코디네이터의 단일 장애 지점과 상태 일관성 문제를 해결하는 것입니다.</p>
+<h3 id="tcc보상-트랜잭션">TCC(보상 트랜잭션)</h3>
+<p>TCC는 현재 비교적 흔한 소프트 트랜잭션 해결 방안 중 하나입니다. 데이터베이스 전문가 팻 헬랜드(Pat Helland)가 2007년에 발표한 <a href="https://www.ics.uci.edu/~cs223/papers/cidr07p15.pdf">《Life beyond Distributed Transactions: an Apostate&#39;s Opinion》</a>은 전통적인 분산 트랜잭션을 피하고 비즈니스 보상으로 대신하는 아이디어를 논의했으니, 관심 있는 분은 이 논문을 읽어 보세요.</p>
+<p>간단히 말해 TCC는 Try, Confirm, Cancel 세 단어의 약자이며 세 단계로 나뉩니다.</p>
+<ol>
+<li><strong>Try(시도) 단계</strong>: 실행을 시도합니다. 비즈니스 검사를 완료하고 필요한 비즈니스 리소스를 예약합니다.</li>
+<li><strong>Confirm(확인) 단계</strong>: 실행을 확정합니다. 모든 트랜잭션 참여자의 Try 단계가 성공하면 Confirm을 실행하며, Confirm 단계에서는 Try 단계에서 예약한 비즈니스 리소스를 처리합니다. 그렇지 않으면 Cancel을 실행합니다.</li>
+<li><strong>Cancel(취소) 단계</strong>: 실행을 취소하고 Try 단계에서 예약한 비즈니스 리소스를 해제합니다.</li>
+</ol>
+<p>각 단계를 비즈니스 코드가 제어하므로 데이터베이스 수준의 긴 트랜잭션과 장기 락 보유를 피할 수 있지만, 그 대가로 비즈니스 코드 침투가 더 강해지고 개발자가 리소스 예약, 확인, 취소, 재시도, 예외 보상을 직접 처리해야 합니다.</p>
+<p>이체 시나리오로 설명해 보겠습니다.</p>
+<ol>
+<li><strong>Try(시도) 단계</strong>: 이체 시나리오에서 Try가 하는 일은 계좌 잔액이 충분한지 검사하는 것이고, 예약하는 리소스는 이체 자금입니다.</li>
+<li><strong>Confirm(확인) 단계</strong>: Try 단계가 성공했다면 Confirm 단계에서 실제 출금 작업을 실행합니다.</li>
+<li><strong>Cancel(취소) 단계</strong>: Try 단계에서 예약한 이체 자금을 해제합니다.</li>
+</ol>
+<p>일반적으로 <code>TCC</code> 모드를 사용할 때는 <code>try</code>, <code>confirm</code>, <code>cancel</code> 세 메서드를 직접 구현해서 최종 일관성을 달성해야 합니다.</p>
+<p>정상적인 경우에는 <code>try</code>, <code>confirm</code> 메서드가 실행됩니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/distributed-transaction/distributed-transaction-tcc-confirm.png" alt=""></p>
+<p>예외가 발생하면 <code>try</code>, <code>cancel</code> 메서드가 실행됩니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/distributed-transaction/distributed-transaction-tcc-cancel.png" alt=""></p>
+<p>Try 단계에 문제가 생기면 Cancel을 실행할 수 있습니다. <strong>그렇다면 Confirm이나 Cancel 단계가 실패하면 어떻게 해야 할까요?</strong></p>
+<p>TCC는 트랜잭션 로그를 기록하고 이를 로컬 파일, 관계형 데이터베이스, ZooKeeper 같은 저장 매체에 영속화합니다. 트랜잭션 로그에는 트랜잭션의 실행 상태가 담겨 있어서, 이 실행 상태로 트랜잭션이 커밋에 성공했는지 실패했는지, 구체적으로 어느 단계에서 실패했는지 판단할 수 있습니다. Confirm이나 Cancel 단계에서 실패한 것으로 확인되면 재시도하여 Confirm 또는 Cancel 단계의 로직을 계속 실행해 봅니다. 재시도 횟수는 구체적인 프레임워크가 정하며, 최대 재시도 횟수를 넘겨도 성공하지 못하면 보통 알림을 보내고 수동 개입 절차로 넘어가야 합니다.</p>
+<p>코드에 특별한 버그가 없다면 Confirm이나 Cancel 단계에서 문제가 생길 확률은 비교적 낮습니다.</p>
+<p>TCC를 실제로 적용할 때는 매우 고전적인 엔지니어링 문제 세 가지가 있습니다.</p>
+<ol>
+<li><strong>멱등성</strong>: Confirm과 Cancel은 네트워크 타임아웃, TC 재시도 등의 이유로 중복 호출될 수 있으므로 여러 번 실행해도 결과가 같도록 보장해야 합니다. 흔한 방법은 데이터베이스에 트랜잭션 상태 테이블을 두고 매번 실행 전에 상태를 먼저 확인하는 것입니다.</li>
+<li><strong>공 롤백(Empty Rollback)</strong>: Try 요청이 네트워크 문제로 RM에 실제로 도달하지 못했는데 TM이 이미 Cancel을 시작한 경우입니다. 이때 Cancel은 &quot;한 번도 Try된 적 없는 트랜잭션&quot;을 마주하게 되므로, 이를 식별해 곧바로 성공을 반환하고 롤백 로직이 잘못 실행되지 않게 해야 합니다.</li>
+<li><strong>서스펜션(Suspension)</strong>: Cancel이 Try보다 먼저 RM에 도착하고, 그 뒤에야 Try가 뒤늦게 도착하는 경우입니다. Try가 계속해서 리소스를 예약하면 이 리소스는 영원히 아무도 Confirm/Cancel하지 않을 수 있습니다. 해결 방법은 Try에서 먼저 해당 트랜잭션이 이미 Cancel되었는지 검사하고, 이미 Cancel되었다면 Try 실행을 거부하는 것입니다.</li>
+</ol>
+<p><strong>트랜잭션 로그는 삭제될까요?</strong> 삭제됩니다. 트랜잭션 커밋이 성공하면(예외가 전혀 발생하지 않았다면) 해당 트랜잭션 로그를 삭제해 리소스를 절약할 수 있습니다.</p>
+<p><strong>TCC 모드는 하위 데이터 리소스의 트랜잭션 지원에 의존할 필요가 없지만, 우리가 직접 더 많은 코드를 구현해야 합니다.</strong> <strong>비즈니스 코드에 침투하는</strong> 분산 해결 방안에 속합니다.</p>
+<p>TCC 트랜잭션 모델의 아이디어는 2PC와 비슷해서, 둘을 비교하는 그림을 간단히 그려 보았습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/distributed-transaction/2pc-vs-tcc.png" alt="2PC와 TCC 비교"></p>
+<p><strong>TCC와 2PC/3PC는 어떻게 다를까요?</strong></p>
+<ul>
+<li>2PC/3PC는 데이터베이스나 스토리지 리소스 수준의 트랜잭션에 의존하고, TCC는 주로 비즈니스 코드를 수정해서 구현합니다.</li>
+<li>2PC/3PC는 비즈니스 코드에 침투하지 않지만, TCC는 비즈니스 코드에 침투합니다.</li>
+<li>2PC/3PC는 강한 일관성을 추구하며 2단계 커밋 전체 과정 동안 데이터베이스 락을 계속 보유합니다. TCC는 최종 일관성을 추구하며 각 비즈니스 리소스의 락을 계속 보유하지는 않습니다.</li>
+</ul>
+<p>TCC 구현에는 업계에도 꽤 좋은 오픈 소스 프레임워크가 있습니다. 프레임워크마다 TCC 구현이 조금씩 다를 수 있지만 대체로 아이디어는 같습니다.</p>
+<ol>
+<li><strong><a href="https://github.com/liuyangming/ByteTCC">ByteTCC</a></strong>: ByteTCC는 Try-Confirm-Cancel(TCC) 메커니즘에 기반한 분산 트랜잭션 관리자 구현입니다. 관련 글: <a href="https://www.bytesoft.org/how-to-impl-tcc/">TCC 분산 트랜잭션 프레임워크를 구현하는 방법에 대한 생각</a> (중국어 글)</li>
+<li><strong><a href="https://seata.apache.org/zh-cn/">Seata</a></strong>: Seata는 AT, TCC, Saga, XA 네 가지 모드를 모두 지원하는 오픈 소스 분산 트랜잭션 해결 방안입니다. 여기서 말하는 것은 TCC 모드입니다.</li>
+<li><strong><a href="https://gitee.com/dromara/hmily">Hmily</a></strong>: 금융급 분산 트랜잭션 해결 방안입니다. 새 프로젝트에서 선택할 때는 커뮤니티 활성도와 Seata 같은 대안을 함께 평가하길 권합니다.</li>
+</ol>
+<h3 id="at-모드자동-보상">AT 모드(자동 보상)</h3>
+<p>AT(Automatic Transaction) 모드는 Seata의 핵심 모드 중 하나로, 비즈니스 코드를 최대한 적게 고치면서 최종 일관성 능력을 제공하는 것이 목표입니다. &quot;자동 보상&quot; 방안으로 이해할 수 있습니다. 비즈니스는 여전히 로컬 트랜잭션으로 커밋하지만, 프레임워크가 롤백에 필요한 정보를 기록합니다.</p>
+<p>AT 모드는 대략 두 단계로 나뉩니다.</p>
+<ol>
+<li><strong>1단계</strong>: 비즈니스 SQL이 정상적으로 실행되어 로컬 트랜잭션이 커밋되고, 동시에 Seata 프록시 데이터 소스가 SQL을 파싱해 데이터의 before image / after image를 <code>undo_log</code> 테이블에 기록하며 TC에 분기 트랜잭션을 등록합니다.</li>
+<li><strong>2단계 커밋</strong>: 글로벌 트랜잭션이 커밋되면 TC가 RM에게 <code>undo_log</code>를 비동기로 삭제하도록 알립니다.</li>
+<li><strong>2단계 롤백</strong>: 글로벌 트랜잭션이 롤백되면 RM이 <code>undo_log</code>를 바탕으로 역방향 보상 SQL을 생성해 데이터를 before image로 복원합니다.</li>
+</ol>
+<p>AT 모드의 장점은 비즈니스 침투가 낮고 관계형 데이터베이스 기반의 일반적인 CRUD 시나리오 대부분에 적합하다는 것입니다. 단점은 SQL 유형, 테이블 기본 키, 글로벌 락, 격리 수준 등에 요구 사항이 있어서 모든 복잡한 SQL이나 비관계형 리소스를 넘나드는 시나리오에는 적합하지 않다는 것입니다.</p>
+<h3 id="tcc-vs-saga">TCC vs Saga</h3>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>TCC</th>
+<th>Saga</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>리소스 처리</td>
+<td>Try 단계에서 리소스를 예약하거나 동결</td>
+<td>각 단계의 로컬 트랜잭션을 바로 커밋</td>
+</tr>
+<tr>
+<td>격리성</td>
+<td>비즈니스 예약으로 &quot;의사 격리&quot;를 구현</td>
+<td>격리성이 약해 커밋된 결과가 다른 트랜잭션에 보일 수 있음</td>
+</tr>
+<tr>
+<td>비즈니스 침투</td>
+<td>높음, Try/Confirm/Cancel 세 가지 로직 필요</td>
+<td>높음, 각 단계의 정방향 작업과 보상 작업 필요</td>
+</tr>
+<tr>
+<td>적합한 트랜잭션 길이</td>
+<td>짧은 체인, 리소스 예약이 분명한 시나리오에 적합</td>
+<td>긴 체인, 여러 단계의 프로세스에 적합</td>
+</tr>
+<tr>
+<td>대표 시나리오</td>
+<td>이체, 재고 동결, 쿠폰 잠금</td>
+<td>주문 이행, 여행 예약, 결재 흐름</td>
+</tr>
+</tbody></table>
+<h3 id="mq-트랜잭션">MQ 트랜잭션</h3>
+<p>RocketMQ, Kafka, Pulsar, QMQ 모두 트랜잭션 관련 기능을 제공합니다. 트랜잭션을 사용하면 이벤트 스트림 애플리케이션이 메시지 소비, 처리, 생산의 전체 과정을 하나의 원자적 작업으로 정의할 수 있습니다.</p>
+<p>여기서는 RocketMQ를 예로 들겠습니다(그림 출처: 《메시지 큐 고수 강의》 (중국어 강의)). 관련 글: <a href="https://rocketmq.apache.org/docs/featureBehavior/04transactionmessage/">RocketMQ 트랜잭션 메시지 참고 문서</a>.</p>
+<p><img src="https://img-blog.csdnimg.cn/2021060810404597.png" alt=""></p>
+<ol>
+<li>MQ 발신자(예: 물류 서비스)가 메시지 큐에서 트랜잭션을 시작한 뒤 MQ Server/Broker에 &quot;하프 메시지(Half Message)&quot;를 보냅니다. 트랜잭션이 커밋되기 전에는 하프 메시지가 MQ 구독자/컨슈머(예: 서드파티 알림 서비스)에게 보이지 않습니다.</li>
+<li>&quot;하프 메시지&quot; 전송이 성공하면 MQ 발신자가 로컬 트랜잭션을 실행하기 시작합니다.</li>
+<li>MQ 발신자의 로컬 트랜잭션이 성공하면 &quot;하프 메시지&quot;가 정상 메시지로 바뀌어 정상적으로 소비될 수 있습니다. MQ 발신자의 로컬 트랜잭션이 실패하면 곧바로 롤백합니다.</li>
+</ol>
+<p>위 흐름에서 알 수 있듯 RocketMQ의 트랜잭션 메시지는 2단계 커밋의 아이디어를 차용했습니다. 먼저 컨슈머에게 보이지 않는 하프 메시지를 보내고, 로컬 트랜잭션이 성공한 뒤에 하프 메시지를 커밋해 정상 메시지로 바꿔 컨슈머가 소비하게 합니다. 이는 전통적인 XA 의미의 2PC가 아니라, MQ가 &quot;로컬 트랜잭션 결과&quot;와 &quot;메시지 가시성&quot;의 최종 일관성을 보장하기 위해 설계한 메커니즘입니다.</p>
+<p><strong>MQ 발신자가 트랜잭션 메시지를 커밋하거나 롤백하는 데 실패하면 어떻게 될까요?</strong></p>
+<p>RocketMQ의 Broker는 주기적으로 MQ 발신자에게 이 트랜잭션의 로컬 트랜잭션 실행 상태를 되물어(체크백), 그 결과에 따라 이 트랜잭션을 커밋할지 롤백할지 결정합니다.</p>
+<p>트랜잭션 체크백 메커니즘의 구현은 우리 비즈니스 코드가 구현하는 해당 인터페이스에 의존합니다. 예를 들어 물류 정보 생성 로컬 트랜잭션이 성공했는지 확인하려면 데이터베이스에서 해당 물류 정보가 존재하는지 바로 조회하면 됩니다.</p>
+<p><img src="https://img-blog.csdnimg.cn/20210608114710962.png" alt=""></p>
+<p><strong>정상 메시지가 제대로 소비되지 않으면 어떻게 될까요?</strong></p>
+<p>메시지 소비에 실패하면 RocketMQ는 자동으로 소비 재시도를 합니다. 최대 재시도 횟수를 넘겨도 메시지가 제대로 소비되지 않으면 RocketMQ는 이 메시지에 문제가 있다고 판단해 **데드 레터 큐(Dead Letter Queue)**에 넣습니다.</p>
+<p><img src="https://img-blog.csdnimg.cn/20210608120207740.png" alt=""></p>
+<p>데드 레터 큐에 들어간 메시지는 보통 사람이 처리해야 하며, 수동으로 문제를 조사해야 합니다.</p>
+<p><strong>QMQ</strong>의 트랜잭션 메시지는 RocketMQ 구현만큼 복잡하지 않으며, 데이터베이스 자체의 트랜잭션 기능을 활용합니다. 핵심 아이디어는 사실 eBay가 제안한 <strong>로컬 메시지 테이블</strong> 방안으로, 분산 트랜잭션을 로컬 트랜잭션으로 쪼개서 처리하는 것입니다.</p>
+<p>메시지 전송 상태를 저장하는 로컬 메시지 테이블을 하나 두고, 메시지 전송 상황을 로컬 메시지 테이블에 저장하는 작업과 비즈니스 작업을 하나의 트랜잭션으로 커밋합니다. 그러면 비즈니스 실행이 성공했다는 것은 메시지 테이블에도 쓰기가 성공했다는 뜻이 됩니다.</p>
+<p>그다음 별도의 스레드를 하나 띄워 주기적으로 메시지 테이블을 폴링하면서 처리되지 않은 메시지를 메시지 미들웨어로 보냅니다.</p>
+<p>메시지 전송이 성공하면 메시지 상태를 성공으로 갱신하거나 메시지를 바로 삭제합니다.</p>
+<p>두 방안의 핵심 차이는 MQ 가용성에 대한 의존입니다.</p>
+<ul>
+<li><strong>RocketMQ 트랜잭션 메시지</strong>: 로컬 트랜잭션 자체는 Broker에 의존하지 않지만, 로컬 트랜잭션을 실행하기 전에 먼저 하프 메시지를 성공적으로 보내야 합니다. Broker를 사용할 수 없으면 하프 메시지 전송이 실패하며, 애플리케이션 계층에서 빠르게 실패할지, 재시도할지, 다른 보상 흐름으로 서비스 저하(Fallback)할지 결정해야 합니다. 단순히 &quot;애플리케이션 전체가 죽는다&quot;고 이해해서는 안 됩니다.</li>
+<li><strong>QMQ / 로컬 메시지 테이블</strong>: 메시지를 먼저 비즈니스 측 로컬 데이터베이스에 쓰고, 비즈니스 작업과 같은 로컬 트랜잭션 안에서 처리합니다. MQ가 잠시 사용 불가여도 비즈니스 트랜잭션 커밋에는 영향이 없고, 이후 독립 스레드가 계속 전달합니다.</li>
+</ul>
+<p>따라서 로컬 메시지 테이블 방안은 MQ의 일시적 장애에 대한 내성이 더 높지만, 그 대가로 비즈니스 측이 메시지 테이블, 전달 스레드, 재시도 전략, 멱등 소비, 대사(Reconciliation) 메커니즘을 유지해야 합니다. QMQ는 이 로컬 메시지 테이블 방안을 더 완성도 있게, 바로 쓸 수 있도록 포장했을 뿐입니다.</p>
+<p>관련 글: <a href="https://mp.weixin.qq.com/s/cBx1l1zaThN6_808fMl27g">면접관: RocketMQ 분산 트랜잭션 메시지의 단점은?</a> (중국어 글)</p>
+<h3 id="saga">Saga</h3>
+<p>Saga는 역사가 매우 오래되었다고 말할 수 있습니다. Saga 트랜잭션 이론은 1987년 Hector와 Kenneth가 ACM에 발표한 논문 <a href="https://www.cs.cornell.edu/andru/cs711/2002fa/reading/sagas.pdf">《Sagas》</a>에서 이미 제안되어, 분산 트랜잭션이라는 개념이 제안되기보다 앞섭니다.</p>
+<p>Saga는 장기 트랜잭션 해결 방안으로, 핵심 아이디어는 장기 트랜잭션을 여러 개의 로컬 단기 트랜잭션(로컬 단기 트랜잭션 시퀀스)으로 쪼개는 것입니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/distributed-transaction/distributed-transaction-saga.png" alt=""></p>
+<ul>
+<li>장기 트랜잭션 —&gt; T1,T2 ~ Tn 개의 로컬 단기 트랜잭션</li>
+<li>각 단기 트랜잭션에는 보상 동작이 하나씩 있음 —&gt; C1,C2 ~ Cn</li>
+</ul>
+<p>아래 그림은 <a href="https://docs.microsoft.com/zh-cn/azure/architecture/reference-architectures/saga/saga">Microsoft 기술 문서 — Saga 분산 트랜잭션</a>에서 가져왔습니다.</p>
+<p><img src="https://img-blog.csdnimg.cn/20210611101344496.png" alt=""></p>
+<p>T1,T2 ~ Tn 같은 단기 트랜잭션이 모두 순조롭게 완료되면 전체 트랜잭션도 순조롭게 끝나고, 그렇지 않으면 복구 모드를 취합니다.</p>
+<p><strong>역방향 복구</strong>:</p>
+<ul>
+<li>개요: Ti 단기 트랜잭션 커밋이 실패하면 이미 완료된 모든 트랜잭션을 보상합니다(Ci를 계속 실행해 Ti를 보상).</li>
+<li>실행 순서: T1, T2, ……, Ti(실패), Ci(보상), ……, C2, C1.</li>
+</ul>
+<p><strong>정방향 복구</strong>:</p>
+<ul>
+<li>개요: Ti 단기 트랜잭션 커밋이 실패하면 성공할 때까지 Ti를 계속 재시도합니다.</li>
+<li>실행 순서: T1, T2, ……, Ti(실패), Ti(재시도) ……, Ti+1, ……, Tn.</li>
+</ul>
+<p>TCC와 비슷하게 Saga의 정방향 작업과 보상 작업도 비즈니스 개발자가 직접 구현해야 하므로 <strong>비즈니스 코드에 침투하는</strong> 분산 해결 방안에 속합니다. TCC와 크게 다른 점은 Saga에는 &quot;Try&quot; 동작이 없고, 로컬 트랜잭션 Ti가 바로 커밋된다는 것입니다. 그래서 성능이 매우 높습니다!</p>
+<p>보상 작업 자체도 비즈니스 코드여서 네트워크, 외부 의존성 사용 불가, 비즈니스 규칙 변경 등의 이유로 실패할 수 있습니다. Saga 프레임워크는 보통 &quot;지속적 재시도 + 최대 재시도 상한 + 수동 개입&quot; 전략으로 보상 실패를 처리하므로, 보상 동작은 반드시 멱등하게 설계해야 합니다. 내결함성을 높이기 위해(예를 들어 Saga 시스템 자체도 크래시할 수 있으므로) 모든 단기 트랜잭션이 커밋되거나 보상되도록 보장하려면, 이 작업들을 로그(Saga log, 데이터베이스의 로그 메커니즘과 비슷)로 기록해 두어야 합니다. 그러면 Saga 시스템이 복구된 뒤 단기 트랜잭션이 어디까지 실행되었는지, 보상 작업이 어디까지 실행되었는지 알 수 있습니다.</p>
+<p>또한 Saga는 &quot;Try&quot; 동작으로 리소스를 예약하지 않으므로 격리성을 보장할 수 없습니다. 이것이 Saga의 비교적 큰 단점입니다.</p>
+<p>Saga 구현에도 업계에 꽤 좋은 오픈 소스 프레임워크가 있습니다. 프레임워크마다 Saga 구현이 조금씩 다를 수 있지만 대체로 아이디어는 같습니다.</p>
+<ol>
+<li><strong><a href="https://github.com/apache/servicecomb-pack">ServiceComb Pack</a></strong>: 마이크로서비스 애플리케이션의 데이터 최종 일관성 해결 방안입니다.</li>
+<li><strong><a href="https://seata.apache.org/zh-cn/">Seata</a></strong>: Seata는 오픈 소스 분산 트랜잭션 해결 방안이며, Saga는 Seata가 지원하는 모드 중 하나입니다.</li>
+</ol>
+<h3 id="best-effort-알림">Best-Effort 알림</h3>
+<p>Best-Effort 알림은 더 가벼운 최종 일관성 방안으로, 결제 콜백, 물류 상태 알림, 포인트 지급 같은 시나리오에서 흔히 쓰입니다.</p>
+<p>아이디어는 단순합니다. 발신 측이 로컬 트랜잭션을 완료한 뒤 최선을 다해 결과를 수신 측에 알립니다. 알림이 실패하면 고정 간격이나 지수 백오프로 계속 재시도하며, 수신 측 인터페이스는 멱등성을 보장해야 합니다. 최대 재시도 횟수를 넘기면 보통 수동 처리나 대사(Reconciliation) 보상으로 넘어갑니다.</p>
+<p>Best-Effort 알림은 로컬 메시지 테이블 방안의 단순화된 변형으로 볼 수 있습니다. MQ를 도입하지 않고 발신 측이 수신 측 인터페이스를 직접 재시도 호출할 수 있지만, 신뢰성과 트래픽 완충(Peak Shaving) 능력은 보통 &quot;로컬 메시지 테이블 + MQ + 소비 멱등성&quot;의 완전한 방안만 못합니다.</p>
+<h2 id="seata-종합-방안-소개">Seata 종합 방안 소개</h2>
+<p>Seata는 중국에서 비교적 흔한 원스톱 분산 트랜잭션 해결 방안이며, 핵심 역할은 다음과 같습니다.</p>
+<ul>
+<li><strong>TC(Transaction Coordinator)</strong>: 트랜잭션 코디네이터로, 글로벌 트랜잭션과 분기 트랜잭션의 상태를 유지합니다.</li>
+<li><strong>TM(Transaction Manager)</strong>: 트랜잭션 관리자로, 글로벌 트랜잭션의 경계를 정의하고 글로벌 트랜잭션의 시작, 커밋, 롤백을 담당합니다.</li>
+<li><strong>RM(Resource Manager)</strong>: 리소스 관리자로, 분기 트랜잭션 리소스를 관리하고 TC에 분기 트랜잭션을 등록하며 상태를 보고합니다.</li>
+</ul>
+<p>Seata는 여러 트랜잭션 모드를 지원합니다.</p>
+<table>
+<thead>
+<tr>
+<th>모드</th>
+<th>비즈니스 침투</th>
+<th>일관성 목표</th>
+<th>대표적인 특징</th>
+<th>적용 시나리오</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>AT</td>
+<td>낮음</td>
+<td>최종 일관성</td>
+<td><code>undo_log</code>를 자동 생성하고 2단계에서 자동 보상</td>
+<td>일반적인 관계형 데이터베이스 CRUD</td>
+</tr>
+<tr>
+<td>TCC</td>
+<td>높음</td>
+<td>최종 일관성 / 비즈니스 강한 제약</td>
+<td>비즈니스가 Try/Confirm/Cancel을 구현</td>
+<td>리소스 예약이 필요한 짧은 체인 트랜잭션</td>
+</tr>
+<tr>
+<td>Saga</td>
+<td>높음</td>
+<td>최종 일관성</td>
+<td>장기 트랜잭션을 로컬 트랜잭션 + 보상으로 분해</td>
+<td>긴 프로세스, 다중 서비스 오케스트레이션</td>
+</tr>
+<tr>
+<td>XA</td>
+<td>낮음</td>
+<td>강한 일관성 지향</td>
+<td>데이터베이스 XA 능력에 의존하며 리소스 락 보유 시간이 김</td>
+<td>짧은 트랜잭션, 강한 일관성, 낮은 동시성 시나리오</td>
+</tr>
+</tbody></table>
+<p>따라서 Seata를 단순히 TCC나 Saga 프레임워크로 분류하는 것은 권하지 않습니다. 실제로 선택할 때는 비즈니스 침투도, 데이터베이스 지원 여부, 체인 길이, 성능 요구, 일관성 요구에 따라 AT / TCC / Saga / XA 중 알맞은 모드를 골라야 합니다.</p>
+<h2 id="추천-글">추천 글</h2>
+<p>더 공부하시는 데 도움이 되도록 괜찮은 글(중국어)을 몇 편 골랐습니다. 참고해 보세요.</p>
+<blockquote>
+<p><strong><a href="https://segmentfault.com/a/1190000041001954">Saga 분산 트랜잭션 심층 분석</a></strong> (중국어 글)</p>
+<p><strong><a href="https://segmentfault.com/a/1190000040321750">분산 트랜잭션의 가장 고전적인 일곱 가지 해결 방안</a></strong> (중국어 글)</p>
+<p><strong><a href="https://segmentfault.com/a/1190000041031586">분산 트랜잭션의 이런 흔한 사용법에는 함정이 있습니다. 올바른 방법을 알아보세요</a></strong> (중국어 글)</p>
+<p>예둥푸 👍👍👍👍👍</p>
+</blockquote>
+<p>잘 쓴 글로, 정리한 방안이 매우 포괄적이고 깊이 있습니다.</p>
+<blockquote>
+<p><a href="https://mp.weixin.qq.com/s/sXVSFqq2UZ6Pwwt7vx7vIA">7가지 분산 트랜잭션 방안을 비교해 보니 역시 알리바바가 오픈 소스로 공개한 Seata가 마음에 듭니다! (원리+실전)</a> (중국어 글)</p>
+<p>마위안 기술 칼럼 🗓️2021-10-25 👍👍👍👍👍</p>
+</blockquote>
+<p>현재 주류인 몇 가지 분산 해결 방안과 알리바바가 오픈 소스로 공개한 원스톱 분산 해결 방안 Seata를 소개합니다.</p>
+<p>이 글은 이론만 소개하는 데 그치지 않고 Seata의 AT 모드를 실전으로 다룹니다.</p>
+<blockquote>
+<p><strong><a href="https://www.sofastack.tech/blog/seata-distributed-transaction-deep-dive/">Seata 분산 트랜잭션 실천과 오픈 소스 상세 설명 | GIAC 발표 기록</a></strong> (중국어 글)</p>
+<p>장선 🗓️2019-07-02 👍👍👍👍👍</p>
+</blockquote>
+<p>이 글은 앤트 파이낸셜의 기술 전문가이자 분산 트랜잭션 Seata 창시자 중 한 명인 장선(별칭: 샤오후이)이 GIAC 글로벌 인터넷 아키텍처 콘퍼런스에서 발표한 내용입니다. 분산 트랜잭션 문제가 생기는 원인과 앤트 파이낸셜의 대응책(분산 트랜잭션 Seata의 AT, TCC, Saga, XA 네 가지 모드)을 자세히 소개합니다.</p>
+<p>글 속에 이해를 돕는 생생한 그림이 많습니다! 그야말로 최고 수준의 좋은 글입니다!</p>
+<blockquote>
+<p><strong><a href="https://mp.weixin.qq.com/s/qeUfEJFYCfyDjgzDnq_Jdw">1.4만 자, 그림 25장으로 분산 트랜잭션 원리를 완전히 정복하기</a></strong> (중국어 글)</p>
+<p>마하이 🗓️2020-10-30 👍👍👍👍👍</p>
+</blockquote>
+<p>단일 데이터 소스 트랜잭션 &amp; 다중 데이터 소스 트랜잭션, 흔한 분산 트랜잭션 해결 방안, 그리고 Seata in AT mode의 구현을 주로 소개합니다.</p>
+<blockquote>
+<p><strong><a href="https://mp.weixin.qq.com/s/Rp8paKc2bQhERBGDKtpMcA">그림 6장으로 분산 트랜잭션 XA 모드를 완전히 이해하기</a></strong> (중국어 글)</p>
+<p>주진쥔 🗓️2021-04-25 👍👍👍</p>
+</blockquote>
+<p>알리바바 클라우드 네이티브의 글로, XA 모드와 Seata의 XA 모드 구현 및 최적화를 주로 소개합니다. 소개가 다소 광범위해서 깊이 이해하려면 관련 글을 함께 봐야 합니다.</p>
+<h2 id="분산-트랜잭션-오픈-소스-프로젝트">분산 트랜잭션 오픈 소스 프로젝트</h2>
+<ol>
+<li><strong><a href="https://seata.apache.org/zh-cn/">Seata</a></strong>: Seata는 AT, TCC, Saga, XA 등의 모드를 지원하는 오픈 소스 분산 트랜잭션 해결 방안으로, 마이크로서비스 아키텍처에서 고성능이면서 사용하기 쉬운 분산 트랜잭션 서비스를 제공하는 것을 목표로 합니다.</li>
+<li><strong><a href="https://gitee.com/dromara/hmily">Hmily</a></strong>: Hmily는 고성능 금융급 소프트 트랜잭션 분산 해결 방안으로, 주로 TCC, TAC(롤백 SQL 자동 생성) 등의 방안을 제공합니다. 새 프로젝트에서 선택할 때는 커뮤니티 활성도에 주목하고 Seata, DTM 등의 방안과 함께 평가하길 권합니다.</li>
+<li><strong><a href="https://gitee.com/dromara/Raincat">Raincat</a></strong>: 2단계 커밋 분산 트랜잭션 미들웨어입니다.</li>
+<li><strong><a href="https://gitee.com/dromara/myth">Myth</a></strong>: 메시지 큐로 분산 트랜잭션을 해결하는 오픈 소스 프레임워크로, Java 언어(JDK 1.8)로 개발되었으며 Dubbo, Spring Cloud, Motan 등의 RPC 프레임워크를 지원합니다.</li>
+</ol>
+<h2 id="참고">참고</h2>
+<ul>
+<li><a href="https://matt33.com/2018/07/08/distribute-system-consistency-protocol/">분산 시스템의 일관성 프로토콜: 2PC와 3PC - Matt -2018</a> (중국어 글)</li>
+<li><a href="https://masteranyfield.com/2021/07/26/dealing-distributed-transactions-with-2pc-3pc-local-transaction-table-with-mqs/">Dealing Distributed Transactions with 2PC, 3PC, Local Transaction Table with MQs - Adrian -2021</a></li>
+<li><a href="https://www.zhihu.com/question/422691164">3PC가 2PC의 블로킹 문제를 해결했다는 것은 어떻게 이해해야 할까? - 즈후 질문</a> (중국어 글)</li>
+<li><a href="https://seata.apache.org/docs/overview/what-is-seata/">Apache Seata 공식 문서</a></li>
+<li><a href="https://seata.apache.org/zh-cn/docs/user/mode/xa">Seata XA 모드</a></li>
+<li><a href="https://seata.apache.org/blog/seata-tcc-fence">Seata TCC Fence: 멱등성, 공 롤백, 서스펜션 문제</a></li>
+<li><a href="https://rocketmq.apache.org/docs/featureBehavior/04transactionmessage/">RocketMQ 트랜잭션 메시지 공식 문서</a></li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/distributed-transaction.md">distributed-system/distributed-transaction.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

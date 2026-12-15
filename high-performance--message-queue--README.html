@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>메시지 큐 특집: 비동기 처리, 피크 완화, 신뢰성, 순서 보장, Kafka, RocketMQ, RabbitMQ | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="메시지 큐 면접과 MQ 학습 로드맵입니다. 비동기 처리, 애플리케이션 결합도 분리, 피크 완화, 메시지 신뢰성, 멱등성, 순서 보장, 메시지 적체, Kafka, RocketMQ, RabbitMQ를 다룹니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="high-performance--message-queue--README.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">메시지 큐 특집: 비동기 처리, 피크 완화, 신뢰성, 순서 보장, Kafka, RocketMQ, RabbitMQ</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-performance/message-queue/README.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-performance/message-queue/README.md</a></p>
+</blockquote>
+<p>메시지 큐는 고성능 시스템과 고가용성 시스템 모두에서 매우 흔히 쓰이는 미들웨어로, 주로 비동기 처리, 애플리케이션 결합도 분리, 피크 완화(Peak Shaving), 트래픽 버퍼링에 사용됩니다. 메시지 큐를 공부할 때는 Kafka, RocketMQ, RabbitMQ의 특성을 외우는 데 그치지 말고 메시지 신뢰성, 순서 보장, 멱등성, 적체 처리, 기술 선택을 이해해야 합니다.</p>
+<p>면접을 준비한다면 먼저 <a href="high-performance--message-queue--message-queue-interview-questions.html">메시지 큐 면접 질문 정리</a>를 보고 MQ 질문을 생산, 저장, 소비, 확인, 보상의 흐름 속에서 복습한 뒤, 프로젝트에서 쓰는 미들웨어에 맞춰 해당 특집 글을 깊이 있게 보세요.</p>
+<h2 id="누가-보면-좋은가">누가 보면 좋은가</h2>
+<ul>
+<li>메시지 큐를 체계적으로 공부하고 싶은 백엔드 개발자.</li>
+<li>Kafka, RocketMQ, RabbitMQ, 메시지 신뢰성 관련 면접 질문을 준비하는 분.</li>
+<li>프로젝트에서 이미 MQ를 쓰고 있지만 메시지 유실, 중복 소비, 순서 소비, 메시지 적체 처리에는 익숙하지 않은 독자.</li>
+<li>Kafka, RocketMQ, RabbitMQ, Disruptor 사이에서 기술 선택을 해야 하는 엔지니어.</li>
+</ul>
+<h2 id="학습-포인트">학습 포인트</h2>
+<ul>
+<li>메시지 큐는 비동기, 결합도 분리, 피크 완화, 버퍼링 문제를 해결하는 도구이며, 모든 경로에 MQ를 도입해야 하는 것은 아닙니다.</li>
+<li>메시지 신뢰성은 Producer, Broker, Consumer, 비즈니스 멱등성을 각각 나누어 봐야 합니다.</li>
+<li>메시지 순서 보장은 보통 Topic, 큐, 파티션, 소비 스레드, 비즈니스 Key를 함께 설계해야 합니다.</li>
+<li>메시지 적체는 단일 지점의 문제가 아니며, 소비 능력, 하위 의존 서비스, Rate Limiting 정책, 데이터 쏠림(Skew)에서 비롯될 수 있습니다.</li>
+<li>Kafka, RocketMQ, RabbitMQ, Disruptor는 포지셔닝이 다르므로, 선택할 때는 처리량, 지연 시간, 메시지 모델, 생태계, 운영 비용을 함께 고려해야 합니다.</li>
+</ul>
+<h2 id="추천-읽기-순서">추천 읽기 순서</h2>
+<ol>
+<li><a href="high-performance--message-queue--message-queue-interview-questions.html">메시지 큐 면접 질문 정리</a>: 신뢰성, 멱등성, 순서, 적체, 선택 기준에 관한 질문 목록을 먼저 잡습니다.</li>
+<li><a href="high-performance--message-queue--message-queue.html">메시지 큐 기초 지식 정리</a>: MQ의 공통 모델, 활용 시나리오, 자주 나오는 문제를 이해합니다.</li>
+<li><a href="high-performance--message-queue--kafka-questions-01.html">Kafka 자주 묻는 질문 정리</a>: 고처리량 로그 스트림, 파티션, 복제본, Consumer Group, Rebalance를 이해합니다.</li>
+<li><a href="high-performance--message-queue--rocketmq-questions.html">RocketMQ 자주 묻는 질문 정리</a>: 비즈니스 메시지 시나리오, 트랜잭션 메시지, 예약 메시지, 순서 메시지, 메시지 저장을 이해합니다.</li>
+<li><a href="high-performance--message-queue--rabbitmq-questions.html">RabbitMQ 자주 묻는 질문 정리</a>: AMQP, Exchange, 메시지 확인, 데드 레터 큐, 지연 큐를 이해합니다.</li>
+<li><a href="high-performance--message-queue--disruptor-questions.html">Disruptor 자주 묻는 질문 정리</a>: 고성능 인메모리 큐, 락 프리 설계, 저지연 시나리오를 이해합니다.</li>
+</ol>
+<h2 id="핵심-글">핵심 글</h2>
+<ul>
+<li><a href="high-performance--message-queue--message-queue-interview-questions.html">메시지 큐 면접 질문 정리</a>: 메시지 생명주기를 따라 공통 빈출 질문, 주요 미들웨어 원리, 기술 선택, 프로젝트 후속 질문을 엮었습니다.</li>
+<li><a href="high-performance--message-queue--message-queue.html">메시지 큐 기초 지식 정리</a>: 활용 시나리오, 메시지 모델, 메시지 신뢰성, 멱등성, 순서 보장, 적체 처리, 기술 선택을 체계적으로 설명합니다.</li>
+<li><a href="high-performance--message-queue--kafka-questions-01.html">Kafka 자주 묻는 질문 정리</a>: Broker, Topic, Partition, Consumer Group, 제로 카피, 순차 쓰기, ACK, ISR, Rebalance를 다룹니다.</li>
+<li><a href="high-performance--message-queue--rocketmq-questions.html">RocketMQ 자주 묻는 질문 정리</a>: NameServer, Broker, Proxy, 일반 메시지, 순서 메시지, 트랜잭션 메시지, 예약 메시지, 저장 메커니즘을 다룹니다.</li>
+<li><a href="high-performance--message-queue--rabbitmq-questions.html">RabbitMQ 자주 묻는 질문 정리</a>: AMQP, Exchange 유형, 확인 메커니즘, 데드 레터 큐, 지연 큐, 우선순위 큐, 고가용성 클러스터를 다룹니다.</li>
+<li><a href="high-performance--message-queue--disruptor-questions.html">Disruptor 자주 묻는 질문 정리</a>: RingBuffer, Sequencer, WaitStrategy, 락 프리 설계, 캐시 라인 패딩, 메모리 사전 할당을 다룹니다.</li>
+</ul>
+<h2 id="자주-나오는-질문">자주 나오는 질문</h2>
+<ul>
+<li>메시지 큐를 왜 사용하나요? 어떤 시나리오에는 MQ 도입이 적합하지 않나요?</li>
+<li>메시지가 유실되지 않도록 어떻게 보장하나요?</li>
+<li>중복 소비와 비즈니스 멱등성은 어떻게 처리하나요?</li>
+<li>메시지 순서는 어떻게 보장하나요?</li>
+<li>메시지 적체는 어떻게 원인을 찾고 처리하나요?</li>
+<li>Kafka는 왜 처리량이 높은가요? 제로 카피와 순차 쓰기는 각각 어떤 역할을 하나요?</li>
+<li>RocketMQ의 트랜잭션 메시지는 어떻게 동작하나요?</li>
+<li>RabbitMQ의 Exchange에는 어떤 유형이 있나요? 각각 어떤 시나리오에 적합한가요?</li>
+<li>Kafka, RocketMQ, RabbitMQ는 어떻게 선택해야 하나요?</li>
+</ul>
+<h2 id="선택-빠른-참조">선택 빠른 참조</h2>
+<table>
+<thead>
+<tr>
+<th>시나리오</th>
+<th>일반적인 선택</th>
+<th>중점 확인 사항</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>로그, 트래킹, 스트림 처리</td>
+<td>Kafka, Pulsar</td>
+<td>처리량, 파티션 확장, 생태계</td>
+</tr>
+<tr>
+<td>주문, 거래, 비즈니스 이벤트</td>
+<td>RocketMQ</td>
+<td>트랜잭션 메시지, 지연 메시지, 순서 메시지</td>
+</tr>
+<tr>
+<td>유연한 라우팅, 가벼운 도입</td>
+<td>RabbitMQ</td>
+<td>Exchange, 확인 메커니즘, 큐 유형</td>
+</tr>
+<tr>
+<td>프로세스 내 저지연 이벤트 처리</td>
+<td>Disruptor</td>
+<td>RingBuffer, WaitStrategy, 락 프리 설계</td>
+</tr>
+</tbody></table>
+<p>선택할 때는 처리량만 비교해서는 안 됩니다. 팀의 운영 경험, 기존 기술 스택, 메시지 시맨틱, 지연 시간 요구 사항, 메시지 보관 기간, 재처리(Replay) 필요 여부 모두 최종 선택에 영향을 줍니다.</p>
+<h2 id="관련-특집">관련 특집</h2>
+<ul>
+<li><a href="high-performance--README.html">고성능 시스템 지식 체계</a></li>
+<li><a href="high-availability--README.html">고가용성 시스템 지식 체계</a></li>
+<li><a href="distributed-system--README.html">분산 시스템 지식 체계</a></li>
+<li><a href="system-design--README.html">시스템 설계</a></li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-performance/message-queue/README.md">high-performance/message-queue/README.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

@@ -1,0 +1,1037 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SQL 면접 단골 문제 정리 (2) | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="SQL 면접 단골 문제 정리 두 번째 글입니다. INSERT, UPDATE, DELETE 등 DML 데이터 조작 문장을 자세히 설명하며, 일괄 삽입, 다른 테이블에서 가져오기, 갱신을 동반한 삽입 등 실전 기법을 다룹니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="database--sql--sql-questions-02.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">SQL 면접 단골 문제 정리 (2)</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/sql/sql-questions-02.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/sql/sql-questions-02.md</a></p>
+</blockquote>
+<blockquote>
+<p>문제 출처: <a href="https://www.nowcoder.com/exam/oj?page=1&amp;tab=SQL%E7%AF%87&amp;topicId=240">Nowcoder - SQL 심화 챌린지</a></p>
+</blockquote>
+<h2 id="삽입-삭제-수정-작업">삽입, 삭제, 수정 작업</h2>
+<p>SQL에서 레코드를 삽입하는 방식 정리:</p>
+<ul>
+<li><strong>일반 삽입(전체 필드)</strong>: <code>INSERT INTO table_name VALUES (value1, value2, ...)</code></li>
+<li><strong>일반 삽입(필드 지정)</strong>: <code>INSERT INTO table_name (column1, column2, ...) VALUES (value1, value2, ...)</code></li>
+<li><strong>여러 건 한 번에 삽입</strong>: <code>INSERT INTO table_name (column1, column2, ...) VALUES (value1_1, value1_2, ...), (value2_1, value2_2, ...), ...</code></li>
+<li><strong>다른 테이블에서 가져오기</strong>: <code>INSERT INTO table_name SELECT * FROM table_name2 [WHERE key=value]</code></li>
+<li><strong>갱신을 동반한 삽입</strong>: <code>REPLACE INTO table_name VALUES (value1, value2, ...)</code> (이 방식의 원리는 기본 키 또는 유니크 인덱스 키가 중복된 것을 감지하면 기존 레코드를 삭제한 뒤 다시 삽입하는 것입니다)</li>
+</ul>
+<h3 id="레코드-삽입-1">레코드 삽입 (1)</h3>
+<p><strong>설명</strong>: Nowcoder 백엔드는 각 사용자의 시험지 응시 기록을 <code>exam_record</code> 테이블에 저장합니다. 현재 두 사용자의 응시 기록 상세 내용은 다음과 같습니다.</p>
+<ul>
+<li>사용자 1001은 2021년 9월 1일 밤 10시 11분 12초에 시험지 9001을 풀기 시작했고, 50분 뒤에 제출하여 90점을 받았습니다.</li>
+<li>사용자 1002는 2021년 9월 4일 오전 7시 1분 2초에 시험지 9002를 풀기 시작했고, 10분 뒤에 플랫폼을 나갔습니다.</li>
+</ul>
+<p>시험지 응시 기록 테이블 <code>exam_record</code>는 이미 만들어져 있으며 구조는 다음과 같습니다. 한 개의 문장으로 이 두 레코드를 테이블에 삽입하세요.</p>
+<table>
+<thead>
+<tr>
+<th>Filed</th>
+<th>Type</th>
+<th>Null</th>
+<th>Key</th>
+<th>Extra</th>
+<th>Default</th>
+<th>Comment</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>id</td>
+<td>int(11)</td>
+<td>NO</td>
+<td>PRI</td>
+<td>auto_increment</td>
+<td>(NULL)</td>
+<td>자동 증가 ID</td>
+</tr>
+<tr>
+<td>uid</td>
+<td>int(11)</td>
+<td>NO</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>사용자 ID</td>
+</tr>
+<tr>
+<td>exam_id</td>
+<td>int(11)</td>
+<td>NO</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>시험지 ID</td>
+</tr>
+<tr>
+<td>start_time</td>
+<td>datetime</td>
+<td>NO</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>시작 시간</td>
+</tr>
+<tr>
+<td>submit_time</td>
+<td>datetime</td>
+<td>YES</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>제출 시간</td>
+</tr>
+<tr>
+<td>score</td>
+<td>tinyint(4)</td>
+<td>YES</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>점수</td>
+</tr>
+</tbody></table>
+<p><strong>정답</strong>:</p>
+<pre><code class="language-sql">// 자동 증가 기본 키가 있으므로 직접 값을 지정할 필요가 없습니다
+INSERT INTO exam_record (uid, exam_id, start_time, submit_time, score) VALUES
+(1001, 9001, '2021-09-01 22:11:12', '2021-09-01 23:01:12', 90),
+(1002, 9002, '2021-09-04 07:01:02', NULL, NULL);</code></pre>
+<h3 id="레코드-삽입-2">레코드 삽입 (2)</h3>
+<p><strong>설명</strong>: 시험지 응시 기록 테이블 <code>exam_record</code>가 있으며 구조는 아래 표와 같습니다. 이 테이블에는 수년간의 사용자 시험지 응시 기록이 들어 있는데, 데이터가 갈수록 많아져 유지 보수가 점점 어려워지고 있습니다. 테이블 내용을 줄이고 과거 데이터를 백업해야 합니다.</p>
+<p><code>exam_record</code> 테이블:</p>
+<table>
+<thead>
+<tr>
+<th>Filed</th>
+<th>Type</th>
+<th>Null</th>
+<th>Key</th>
+<th>Extra</th>
+<th>Default</th>
+<th>Comment</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>id</td>
+<td>int(11)</td>
+<td>NO</td>
+<td>PRI</td>
+<td>auto_increment</td>
+<td>(NULL)</td>
+<td>자동 증가 ID</td>
+</tr>
+<tr>
+<td>uid</td>
+<td>int(11)</td>
+<td>NO</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>사용자 ID</td>
+</tr>
+<tr>
+<td>exam_id</td>
+<td>int(11)</td>
+<td>NO</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>시험지 ID</td>
+</tr>
+<tr>
+<td>start_time</td>
+<td>datetime</td>
+<td>NO</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>시작 시간</td>
+</tr>
+<tr>
+<td>submit_time</td>
+<td>datetime</td>
+<td>YES</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>제출 시간</td>
+</tr>
+<tr>
+<td>score</td>
+<td>tinyint(4)</td>
+<td>YES</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>점수</td>
+</tr>
+</tbody></table>
+<p>2021년 이전의 시험 응시 기록을 백업하기 위해 <code>exam_record</code>와 구조가 같은 새 테이블 <code>exam_record_before_2021</code>을 이미 만들어 두었습니다. 2021년 이전에 완료된 시험 응시 기록을 이 테이블로 옮기세요.</p>
+<p><strong>정답</strong>:</p>
+<pre><code class="language-sql">INSERT INTO exam_record_before_2021 (uid, exam_id, start_time, submit_time, score)
+SELECT uid,exam_id,start_time,submit_time,score
+FROM exam_record
+WHERE YEAR(submit_time) &lt; 2021;</code></pre>
+<h3 id="레코드-삽입-3">레코드 삽입 (3)</h3>
+<p><strong>설명</strong>: ID가 9003이고 소요 시간이 1시간 30분인 고난도 SQL 시험지가 있습니다. 발행 시간을 2021-01-01 00:00:00으로 하여 시험 정보 테이블 <code>examination_info</code>에 삽입하세요. 해당 ID의 시험지가 이미 존재하든 존재하지 않든 반드시 삽입에 성공해야 합니다. 삽입을 시도해 보세요.</p>
+<p>시험 정보 테이블 <code>examination_info</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Filed</th>
+<th>Type</th>
+<th>Null</th>
+<th>Key</th>
+<th>Extra</th>
+<th>Default</th>
+<th>Comment</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>id</td>
+<td>int(11)</td>
+<td>NO</td>
+<td>PRI</td>
+<td>auto_increment</td>
+<td>(NULL)</td>
+<td>자동 증가 ID</td>
+</tr>
+<tr>
+<td>exam_id</td>
+<td>int(11)</td>
+<td>NO</td>
+<td>UNI</td>
+<td></td>
+<td>(NULL)</td>
+<td>시험지 ID</td>
+</tr>
+<tr>
+<td>tag</td>
+<td>varchar(32)</td>
+<td>YES</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>분류 태그</td>
+</tr>
+<tr>
+<td>difficulty</td>
+<td>varchar(8)</td>
+<td>YES</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>난이도</td>
+</tr>
+<tr>
+<td>duration</td>
+<td>int(11)</td>
+<td>NO</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>소요 시간(분)</td>
+</tr>
+<tr>
+<td>release_time</td>
+<td>datetime</td>
+<td>YES</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>발행 시간</td>
+</tr>
+</tbody></table>
+<p><strong>정답</strong>:</p>
+<pre><code class="language-sql">REPLACE INTO examination_info VALUES
+ (NULL, 9003, &quot;SQL&quot;, &quot;hard&quot;, 90, &quot;2021-01-01 00:00:00&quot;);</code></pre>
+<h3 id="레코드-수정-1">레코드 수정 (1)</h3>
+<p><strong>설명</strong>: 시험지 정보 테이블 <code>examination_info</code>가 있으며, 테이블 구조는 아래와 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th>Filed</th>
+<th>Type</th>
+<th>Null</th>
+<th>Key</th>
+<th>Extra</th>
+<th>Default</th>
+<th>Comment</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>id</td>
+<td>int(11)</td>
+<td>NO</td>
+<td>PRI</td>
+<td>auto_increment</td>
+<td>(NULL)</td>
+<td>자동 증가 ID</td>
+</tr>
+<tr>
+<td>exam_id</td>
+<td>int(11)</td>
+<td>NO</td>
+<td>UNI</td>
+<td></td>
+<td>(NULL)</td>
+<td>시험지 ID</td>
+</tr>
+<tr>
+<td>tag</td>
+<td>char(32)</td>
+<td>YES</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>분류 태그</td>
+</tr>
+<tr>
+<td>difficulty</td>
+<td>char(8)</td>
+<td>YES</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>난이도</td>
+</tr>
+<tr>
+<td>duration</td>
+<td>int(11)</td>
+<td>NO</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>소요 시간</td>
+</tr>
+<tr>
+<td>release_time</td>
+<td>datetime</td>
+<td>YES</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>발행 시간</td>
+</tr>
+</tbody></table>
+<p><strong>examination_info</strong> 테이블에서 <code>tag</code>가 <code>PYTHON</code>인 레코드의 <code>tag</code> 필드를 모두 <code>Python</code>으로 수정하세요.</p>
+<p><strong>풀이 방향</strong>: 이 문제에는 두 가지 풀이 방법이 있습니다. 가장 먼저 떠오르는 것은 <code>update + where</code>로 조건을 지정해 바로 갱신하는 방법이고, 두 번째는 수정할 필드를 기준으로 찾아 바꾸기(치환)를 하는 방법입니다.</p>
+<p><strong>정답 1</strong>:</p>
+<pre><code class="language-sql">UPDATE examination_info SET tag = 'Python' WHERE tag='PYTHON'</code></pre>
+<p><strong>정답 2</strong>:</p>
+<pre><code class="language-sql">UPDATE examination_info
+SET tag = REPLACE(tag,'PYTHON','Python')
+
+# REPLACE (대상 필드, &quot;찾을 내용&quot;, &quot;바꿀 내용&quot;)</code></pre>
+<h3 id="레코드-수정-2">레코드 수정 (2)</h3>
+<p><strong>설명</strong>: 시험지 응시 기록 테이블 exam_record가 있으며, 이 테이블에는 수년간의 사용자 시험지 응시 기록이 들어 있습니다. 구조는 아래 표와 같습니다. 응시 기록 테이블 <code>exam_record</code>에서 **<code>submit_time</code>**은 완료 시간입니다(이 문장에 주목하세요).</p>
+<table>
+<thead>
+<tr>
+<th>Filed</th>
+<th>Type</th>
+<th>Null</th>
+<th>Key</th>
+<th>Extra</th>
+<th>Default</th>
+<th>Comment</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>id</td>
+<td>int(11)</td>
+<td>NO</td>
+<td>PRI</td>
+<td>auto_increment</td>
+<td>(NULL)</td>
+<td>자동 증가 ID</td>
+</tr>
+<tr>
+<td>uid</td>
+<td>int(11)</td>
+<td>NO</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>사용자 ID</td>
+</tr>
+<tr>
+<td>exam_id</td>
+<td>int(11)</td>
+<td>NO</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>시험지 ID</td>
+</tr>
+<tr>
+<td>start_time</td>
+<td>datetime</td>
+<td>NO</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>시작 시간</td>
+</tr>
+<tr>
+<td>submit_time</td>
+<td>datetime</td>
+<td>YES</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>제출 시간</td>
+</tr>
+<tr>
+<td>score</td>
+<td>tinyint(4)</td>
+<td>YES</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>점수</td>
+</tr>
+</tbody></table>
+<p><strong>문제 요구 사항</strong>: <code>exam_record</code> 테이블에서 2021년 9월 1일 ==이전==에 응시를 시작한 ==미완료== 기록을 모두 강제 완료 처리로 바꾸세요. 즉, 완료 시간을 &#39;2099-01-01 00:00:00&#39;으로, 점수를 0으로 변경합니다.</p>
+<p><strong>풀이 방향</strong>: 문제에서 (강조된) 키워드인 <code>&quot;xxx 시간&quot;</code> 이전이라는 조건에 주목하세요. 곧바로 시간 비교를 떠올려야 합니다. <code>xxx_time &lt; &quot;2021-09-01 00:00:00&quot;,</code>처럼 직접 비교해도 되고, <code>date()</code> 함수를 사용해 비교해도 됩니다. 두 번째 조건은 <code>&quot;미완료&quot;</code>, 즉 완료 시간이 NULL이라는 것입니다. 문제에서 말하는 제출 시간, 곧 ----- <code>submit_time이 NULL</code>입니다.</p>
+<p><strong>정답</strong>:</p>
+<pre><code class="language-sql">UPDATE exam_record SET submit_time = '2099-01-01 00:00:00', score = 0 WHERE DATE(start_time) &lt; &quot;2021-09-01&quot; AND submit_time IS null</code></pre>
+<h3 id="레코드-삭제-1">레코드 삭제 (1)</h3>
+<p><strong>설명</strong>: 시험지 응시 기록 테이블 <code>exam_record</code>가 있으며, 이 테이블에는 수년간의 사용자 시험지 응시 기록이 들어 있습니다. 구조는 아래 표와 같습니다.</p>
+<p>응시 기록 테이블 <code>exam_record</code>: **<code>start_time</code>**은 시험 시작 시간이고 <code>submit_time</code>은 답안 제출, 즉 종료 시간입니다.</p>
+<table>
+<thead>
+<tr>
+<th>Filed</th>
+<th>Type</th>
+<th>Null</th>
+<th>Key</th>
+<th>Extra</th>
+<th>Default</th>
+<th>Comment</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>id</td>
+<td>int(11)</td>
+<td>NO</td>
+<td>PRI</td>
+<td>auto_increment</td>
+<td>(NULL)</td>
+<td>자동 증가 ID</td>
+</tr>
+<tr>
+<td>uid</td>
+<td>int(11)</td>
+<td>NO</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>사용자 ID</td>
+</tr>
+<tr>
+<td>exam_id</td>
+<td>int(11)</td>
+<td>NO</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>시험지 ID</td>
+</tr>
+<tr>
+<td>start_time</td>
+<td>datetime</td>
+<td>NO</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>시작 시간</td>
+</tr>
+<tr>
+<td>submit_time</td>
+<td>datetime</td>
+<td>YES</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>제출 시간</td>
+</tr>
+<tr>
+<td>score</td>
+<td>tinyint(4)</td>
+<td>YES</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>점수</td>
+</tr>
+</tbody></table>
+<p><strong>요구 사항</strong>: <code>exam_record</code> 테이블에서 응시 시간이 정확히 5분 미만이면서 점수가 불합격(합격선은 60점)인 기록을 삭제하세요.</p>
+<p><strong>풀이 방향</strong>: 이 문제는 삭제 연습처럼 보이지만, 자세히 보면 시간 함수를 사용하는 방법을 묻는 문제입니다. 여기서 말하는 분 단위 비교에 자주 쓰는 함수는 **<code>TIMEDIFF</code>**와 **<code>TIMESTAMPDIFF</code>**이며, 둘은 사용법이 조금 다릅니다. 후자가 더 유연하지만 어느 쪽을 쓸지는 개인 취향입니다.</p>
+<ol>
+<li><code>TIMEDIFF</code>: 두 시간의 차이</li>
+</ol>
+<pre><code class="language-sql">TIMEDIFF(time1, time2)</code></pre>
+<p>두 인자 모두 필수이며, 시간 또는 날짜 시간 표현식이어야 합니다. 지정한 인자가 유효하지 않거나 NULL이면 함수는 NULL을 반환합니다.</p>
+<p>이 문제에서는 minute 함수 안에 사용할 수 있습니다. TIMEDIFF가 계산한 값은 시간의 차이이므로, 바깥에 MINUTE 함수를 씌우면 분 단위 값이 계산됩니다.</p>
+<ol start="2">
+<li><code>TIMESTAMPDIFF</code>: 두 날짜의 시간 차이를 계산</li>
+</ol>
+<pre><code class="language-sql">TIMESTAMPDIFF(unit,datetime_expr1,datetime_expr2)
+# 인자 설명
+#unit: 날짜 비교 결과로 반환되는 시간 차이의 단위이며, 자주 쓰는 값은 다음과 같습니다:
+SECOND: 초
+MINUTE: 분
+HOUR: 시간
+DAY: 일
+WEEK: 주
+MONTH: 월
+QUARTER: 분기
+YEAR: 연
+# TIMESTAMPDIFF 함수는 datetime_expr2 - datetime_expr1의 결과를 반환합니다(쉽게 말해: 뒤의 값 - 앞의 값, 즉 2-1). 여기서 datetime_expr1과 datetime_expr2는 DATE 또는 DATETIME 타입 값일 수 있습니다(쉽게 말해: &quot;2023-01-01&quot;도 되고 &quot;2023-01-01- 00:00:00&quot;도 됩니다)</code></pre>
+<p>이 문제는 분 단위 비교가 필요하므로 TIMESTAMPDIFF(MINUTE, 시작 시간, 종료 시간) &lt; 5가 됩니다.</p>
+<p><strong>정답</strong>:</p>
+<pre><code class="language-sql">DELETE FROM exam_record WHERE MINUTE (TIMEDIFF(submit_time , start_time)) &lt; 5 AND score &lt; 60</code></pre>
+<pre><code class="language-sql">DELETE FROM exam_record WHERE TIMESTAMPDIFF(MINUTE, start_time, submit_time) &lt; 5 AND score &lt; 60</code></pre>
+<h3 id="레코드-삭제-2">레코드 삭제 (2)</h3>
+<p><strong>설명</strong>: 시험지 응시 기록 테이블 <code>exam_record</code>가 있으며, 이 테이블에는 수년간의 사용자 시험지 응시 기록이 들어 있습니다. 구조는 아래 표와 같습니다.</p>
+<p>응시 기록 테이블 <code>exam_record</code>: <code>start_time</code>은 시험 시작 시간이고, <code>submit_time</code>은 답안 제출 시간, 즉 종료 시간이며 완료하지 않았다면 비어 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>Filed</th>
+<th>Type</th>
+<th align="center">Null</th>
+<th>Key</th>
+<th>Extra</th>
+<th>Default</th>
+<th>Comment</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>id</td>
+<td>int(11)</td>
+<td align="center">NO</td>
+<td>PRI</td>
+<td>auto_increment</td>
+<td>(NULL)</td>
+<td>자동 증가 ID</td>
+</tr>
+<tr>
+<td>uid</td>
+<td>int(11)</td>
+<td align="center">NO</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>사용자 ID</td>
+</tr>
+<tr>
+<td>exam_id</td>
+<td>int(11)</td>
+<td align="center">NO</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>시험지 ID</td>
+</tr>
+<tr>
+<td>start_time</td>
+<td>datetime</td>
+<td align="center">NO</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>시작 시간</td>
+</tr>
+<tr>
+<td>submit_time</td>
+<td>datetime</td>
+<td align="center">YES</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>제출 시간</td>
+</tr>
+<tr>
+<td>score</td>
+<td>tinyint(4)</td>
+<td align="center">YES</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>점수</td>
+</tr>
+</tbody></table>
+<p><strong>요구 사항</strong>: <code>exam_record</code> 테이블에서 응시를 완료하지 않았거나 ==또는== 응시 시간이 정확히 5분 미만인 기록 중, 응시 시작 시간이 가장 빠른 3건의 기록을 삭제하세요.</p>
+<p><strong>풀이 방향</strong>: 이 문제는 비교적 간단하지만, 문제에 주어진 정보에 주의해야 합니다. 종료 시간은 완료하지 않았다면 비어 있다는 점이 하나의 조건입니다.</p>
+<p>또 다른 조건은 5분 미만이라는 것으로 앞 문제와 비슷하지만, 여기서는 <strong>또는</strong>입니다. 즉 두 조건 중 하나만 만족하면 됩니다. 그 밖에 정렬과 limit 사용법도 간단히 묻고 있습니다.</p>
+<p><strong>정답</strong>:</p>
+<pre><code class="language-sql">DELETE FROM exam_record WHERE submit_time IS null OR TIMESTAMPDIFF(MINUTE, start_time, submit_time) &lt; 5
+ORDER BY start_time
+LIMIT 3
+# 기본값이 asc이며, desc는 내림차순 정렬입니다</code></pre>
+<h3 id="레코드-삭제-3">레코드 삭제 (3)</h3>
+<p><strong>설명</strong>: 시험지 응시 기록 테이블 exam_record가 있으며, 이 테이블에는 수년간의 사용자 시험지 응시 기록이 들어 있습니다. 구조는 아래 표와 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th>Filed</th>
+<th>Type</th>
+<th align="center">Null</th>
+<th>Key</th>
+<th>Extra</th>
+<th>Default</th>
+<th>Comment</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>id</td>
+<td>int(11)</td>
+<td align="center">NO</td>
+<td>PRI</td>
+<td>auto_increment</td>
+<td>(NULL)</td>
+<td>자동 증가 ID</td>
+</tr>
+<tr>
+<td>uid</td>
+<td>int(11)</td>
+<td align="center">NO</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>사용자 ID</td>
+</tr>
+<tr>
+<td>exam_id</td>
+<td>int(11)</td>
+<td align="center">NO</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>시험지 ID</td>
+</tr>
+<tr>
+<td>start_time</td>
+<td>datetime</td>
+<td align="center">NO</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>시작 시간</td>
+</tr>
+<tr>
+<td>submit_time</td>
+<td>datetime</td>
+<td align="center">YES</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>제출 시간</td>
+</tr>
+<tr>
+<td>score</td>
+<td>tinyint(4)</td>
+<td align="center">YES</td>
+<td></td>
+<td></td>
+<td>(NULL)</td>
+<td>점수</td>
+</tr>
+</tbody></table>
+<p><strong>요구 사항</strong>: <code>exam_record</code> 테이블의 모든 레코드를 삭제하고, ==자동 증가 기본 키를 초기화==하세요.</p>
+<p><strong>풀이 방향</strong>: 이 문제는 세 가지 삭제 문장의 차이를 묻는 문제입니다. 강조된 부분에 주목하세요. 기본 키를 초기화해야 합니다.</p>
+<ul>
+<li><code>DROP</code>: 테이블을 비우고 테이블 구조까지 삭제하며, 되돌릴 수 없습니다.</li>
+<li><code>TRUNCATE</code>: 테이블을 초기화하며 테이블 구조는 삭제하지 않고, 되돌릴 수 없습니다.</li>
+<li><code>DELETE</code>: 데이터를 삭제하며, 되돌릴 수 있습니다.</li>
+</ul>
+<p>여기서 <code>TRUNCATE</code>를 선택한 이유는 다음과 같습니다. TRUNCATE는 테이블에만 사용할 수 있고, <code>TRUNCATE</code>는 테이블의 모든 행을 비우지만 테이블 구조와 제약 조건, 인덱스 등은 그대로 유지됩니다. <code>TRUNCATE</code>는 테이블의 자동 증가 값을 초기화하며, <code>TRUNCATE</code>를 사용하면 테이블과 인덱스가 차지하던 공간이 초기 크기로 되돌아갑니다.</p>
+<p>이 문제는 <code>DELETE</code>로도 풀 수 있지만, 삭제 후에 <code>ALTER</code>로 테이블 구조를 수정해 기본 키의 초기값을 직접 설정해야 합니다.</p>
+<p>마찬가지로 <code>DROP</code>으로도 할 수 있습니다. 테이블 구조를 포함해 테이블 전체를 삭제한 뒤 다시 테이블을 만들면 됩니다.</p>
+<p><strong>정답</strong>:</p>
+<pre><code class="language-sql">TRUNCATE  exam_record;</code></pre>
+<h2 id="테이블과-인덱스-작업">테이블과 인덱스 작업</h2>
+<h3 id="새-테이블-만들기">새 테이블 만들기</h3>
+<p><strong>설명</strong>: 플랫폼에 수년간 가입한 사용자 정보가 들어 있는 사용자 정보 테이블이 있습니다. Nowcoder 플랫폼이 계속 성장하면서 사용자 수가 빠르게 늘어났고, 활동량이 많은 사용자에게 효율적으로 서비스를 제공하기 위해 일부 사용자를 별도의 새 테이블로 분리해야 합니다.</p>
+<p>기존 사용자 정보 테이블:</p>
+<table>
+<thead>
+<tr>
+<th>Filed</th>
+<th>Type</th>
+<th>Null</th>
+<th>Key</th>
+<th>Default</th>
+<th>Extra</th>
+<th>Comment</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>id</td>
+<td>int(11)</td>
+<td>NO</td>
+<td>PRI</td>
+<td>(NULL)</td>
+<td>auto_increment</td>
+<td>자동 증가 ID</td>
+</tr>
+<tr>
+<td>uid</td>
+<td>int(11)</td>
+<td>NO</td>
+<td>UNI</td>
+<td>(NULL)</td>
+<td></td>
+<td>사용자 ID</td>
+</tr>
+<tr>
+<td>nick_name</td>
+<td>varchar(64)</td>
+<td>YES</td>
+<td></td>
+<td>(NULL)</td>
+<td></td>
+<td>닉네임</td>
+</tr>
+<tr>
+<td>achievement</td>
+<td>int(11)</td>
+<td>YES</td>
+<td></td>
+<td>0</td>
+<td></td>
+<td>성취 점수</td>
+</tr>
+<tr>
+<td>level</td>
+<td>int(11)</td>
+<td>YES</td>
+<td></td>
+<td>(NULL)</td>
+<td></td>
+<td>사용자 등급</td>
+</tr>
+<tr>
+<td>job</td>
+<td>varchar(32)</td>
+<td>YES</td>
+<td></td>
+<td>(NULL)</td>
+<td></td>
+<td>직무 분야</td>
+</tr>
+<tr>
+<td>register_time</td>
+<td>datetime</td>
+<td>YES</td>
+<td></td>
+<td>CURRENT_TIMESTAMP</td>
+<td></td>
+<td>가입 시간</td>
+</tr>
+</tbody></table>
+<p>데이터 분석가로서 사용자 정보 테이블과 구조가 같은 <strong>우수 사용자 정보 테이블 user_info_vip을 생성</strong>하세요.</p>
+<p>반환되어야 하는 출력은 아래 표와 같습니다. 표에 있는 모든 제약 조건과 설명을 테이블에 기록하는 CREATE TABLE 문을 작성하세요.</p>
+<table>
+<thead>
+<tr>
+<th>Filed</th>
+<th>Type</th>
+<th>Null</th>
+<th>Key</th>
+<th>Default</th>
+<th>Extra</th>
+<th>Comment</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>id</td>
+<td>int(11)</td>
+<td>NO</td>
+<td>PRI</td>
+<td>(NULL)</td>
+<td>auto_increment</td>
+<td>자동 증가 ID</td>
+</tr>
+<tr>
+<td>uid</td>
+<td>int(11)</td>
+<td>NO</td>
+<td>UNI</td>
+<td>(NULL)</td>
+<td></td>
+<td>사용자 ID</td>
+</tr>
+<tr>
+<td>nick_name</td>
+<td>varchar(64)</td>
+<td>YES</td>
+<td></td>
+<td>(NULL)</td>
+<td></td>
+<td>닉네임</td>
+</tr>
+<tr>
+<td>achievement</td>
+<td>int(11)</td>
+<td>YES</td>
+<td></td>
+<td>0</td>
+<td></td>
+<td>성취 점수</td>
+</tr>
+<tr>
+<td>level</td>
+<td>int(11)</td>
+<td>YES</td>
+<td></td>
+<td>(NULL)</td>
+<td></td>
+<td>사용자 등급</td>
+</tr>
+<tr>
+<td>job</td>
+<td>varchar(32)</td>
+<td>YES</td>
+<td></td>
+<td>(NULL)</td>
+<td></td>
+<td>직무 분야</td>
+</tr>
+<tr>
+<td>register_time</td>
+<td>datetime</td>
+<td>YES</td>
+<td></td>
+<td>CURRENT_TIMESTAMP</td>
+<td></td>
+<td>가입 시간</td>
+</tr>
+</tbody></table>
+<p><strong>풀이 방향</strong>: 이 문제에서 기존 테이블의 이름이 주어졌다면 바로 <code>create table 새 테이블 as select * from 기존 테이블;</code>을 사용할 수 있습니다. 하지만 이 문제에는 기존 테이블 이름이 주어지지 않았으므로 직접 만들어야 합니다. 기본값과 키를 만드는 부분만 주의하면 되며 비교적 간단합니다. (주의: Nowcoder에서 실행한다면 comment가 문제에 있는 comment와 대소문자를 포함해 완전히 같아야 통과합니다. 문자셋도 설정해야 합니다.)</p>
+<p>정답:</p>
+<pre><code class="language-sql">CREATE TABLE IF NOT EXISTS user_info_vip(
+    id INT(11) PRIMARY KEY AUTO_INCREMENT COMMENT'자동 증가 ID',
+    uid INT(11) UNIQUE NOT NULL COMMENT '사용자 ID',
+    nick_name VARCHAR(64) COMMENT'닉네임',
+    achievement INT(11) DEFAULT 0 COMMENT '성취 점수',
+    `level` INT(11) COMMENT '사용자 등급',
+    job VARCHAR(32) COMMENT '직무 분야',
+    register_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '가입 시간'
+)CHARACTER SET UTF8</code></pre>
+<h3 id="테이블-수정">테이블 수정</h3>
+<p><strong>설명</strong>: 플랫폼에 수년간 가입한 사용자 정보가 들어 있는 사용자 정보 테이블 <code>user_info</code>가 있습니다.</p>
+<p><strong>사용자 정보 테이블 <code>user_info</code>:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Filed</th>
+<th>Type</th>
+<th>Null</th>
+<th>Key</th>
+<th>Default</th>
+<th>Extra</th>
+<th>Comment</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>id</td>
+<td>int(11)</td>
+<td>NO</td>
+<td>PRI</td>
+<td>(NULL)</td>
+<td>auto_increment</td>
+<td>자동 증가 ID</td>
+</tr>
+<tr>
+<td>uid</td>
+<td>int(11)</td>
+<td>NO</td>
+<td>UNI</td>
+<td>(NULL)</td>
+<td></td>
+<td>사용자 ID</td>
+</tr>
+<tr>
+<td>nick_name</td>
+<td>varchar(64)</td>
+<td>YES</td>
+<td></td>
+<td>(NULL)</td>
+<td></td>
+<td>닉네임</td>
+</tr>
+<tr>
+<td>achievement</td>
+<td>int(11)</td>
+<td>YES</td>
+<td></td>
+<td>0</td>
+<td></td>
+<td>성취 점수</td>
+</tr>
+<tr>
+<td>level</td>
+<td>int(11)</td>
+<td>YES</td>
+<td></td>
+<td>(NULL)</td>
+<td></td>
+<td>사용자 등급</td>
+</tr>
+<tr>
+<td>job</td>
+<td>varchar(32)</td>
+<td>YES</td>
+<td></td>
+<td>(NULL)</td>
+<td></td>
+<td>직무 분야</td>
+</tr>
+<tr>
+<td>register_time</td>
+<td>datetime</td>
+<td>YES</td>
+<td></td>
+<td>CURRENT_TIMESTAMP</td>
+<td></td>
+<td>가입 시간</td>
+</tr>
+</tbody></table>
+<p><strong>요구 사항:</strong> 사용자 정보 테이블에서 <code>level</code> 필드 뒤에 중국어 문자 최대 15자를 저장할 수 있는 <code>school</code> 필드를 추가하세요. 또한 테이블의 <code>job</code> 컬럼 이름을 <code>profession</code>으로 바꾸고, 동시에 <code>varchar</code> 필드 길이를 10으로 변경하세요. <code>achievement</code>의 기본값은 0으로 설정합니다.</p>
+<p><strong>풀이 방향</strong>: 이 문제를 풀기 전에 ALTER 문의 기본 사용법을 알아야 합니다.</p>
+<ul>
+<li>컬럼 추가: <code>ALTER TABLE 테이블명 ADD COLUMN 컬럼명 타입 【first | after 필드명】;</code> (first: 특정 컬럼 앞에 추가, after는 그 반대)</li>
+<li>컬럼의 타입 또는 제약 조건 수정: <code>ALTER TABLE 테이블명 MODIFY COLUMN 컬럼명 새 타입 【새 제약 조건】;</code></li>
+<li>컬럼 이름 수정: <code>ALTER TABLE 테이블명 change COLUMN 기존 컬럼명 새 컬럼명 타입;</code></li>
+<li>컬럼 삭제: <code>ALTER TABLE 테이블명 drop COLUMN 컬럼명;</code></li>
+<li>테이블 이름 수정: <code>ALTER TABLE 테이블명 rename 【to】 새 테이블명;</code></li>
+<li>특정 컬럼을 첫 번째 컬럼으로 이동: <code>ALTER TABLE 테이블명 MODIFY COLUMN 컬럼명 타입 first;</code></li>
+</ul>
+<p><code>COLUMN</code> 키워드는 사실 생략할 수 있지만, 여기서는 규범에 맞추기 위해 적었습니다.</p>
+<p>수정할 항목이 여러 개라면 한꺼번에 쓸 수 있지만 형식에 주의해야 합니다.</p>
+<p><strong>정답</strong>:</p>
+<pre><code class="language-sql">ALTER TABLE user_info
+    ADD school VARCHAR(15) AFTER level,
+    CHANGE job profession VARCHAR(10),
+    MODIFY achievement INT(11) DEFAULT 0;</code></pre>
+<h3 id="테이블-삭제">테이블 삭제</h3>
+<p><strong>설명</strong>: 시험지 응시 기록 테이블 <code>exam_record</code>가 있으며, 이 테이블에는 수년간의 사용자 시험지 응시 기록이 들어 있습니다. 보통 매년 <code>exam_record</code> 테이블의 백업 테이블 <code>exam_record_{YEAR}</code>를 만들며, <code>{YEAR}</code>는 해당 연도입니다.</p>
+<p>데이터가 갈수록 많아져 저장 공간이 부족해졌으니, 오래전(2011년부터 2014년까지)의 백업 테이블을 모두 삭제하세요(존재하는 경우).</p>
+<p><strong>풀이 방향</strong>: 이 문제는 아주 간단하며 바로 삭제하면 됩니다. 번거롭다면 삭제할 테이블을 쉼표로 구분해 한 줄에 쓸 수도 있습니다. 여기서 &quot;삭제할 테이블이 아주 많으면 어떻게 하나요?&quot;라고 묻는 분이 분명 있을 것입니다. 걱정하지 마세요. 삭제할 테이블이 많다면 스크립트를 작성해서 삭제하면 됩니다.</p>
+<p><strong>정답</strong>:</p>
+<pre><code class="language-sql">DROP TABLE IF EXISTS exam_record_2011;
+DROP TABLE IF EXISTS exam_record_2012;
+DROP TABLE IF EXISTS exam_record_2013;
+DROP TABLE IF EXISTS exam_record_2014;</code></pre>
+<h3 id="인덱스-생성">인덱스 생성</h3>
+<p><strong>설명</strong>: 다양한 유형의 시험지 정보가 들어 있는 시험지 정보 테이블 <code>examination_info</code>가 있습니다. 테이블을 더 편리하고 빠르게 조회하기 위해 <code>examination_info</code> 테이블에 다음 인덱스를 생성해야 합니다.</p>
+<p>규칙은 다음과 같습니다. <code>duration</code> 컬럼에 일반 인덱스 <code>idx_duration</code>을, <code>exam_id</code> 컬럼에 유니크 인덱스 <code>uniq_idx_exam_id</code>를, <code>tag</code> 컬럼에 전문(Full-Text) 인덱스 <code>full_idx_tag</code>를 생성합니다.</p>
+<p>문제의 의도에 따라 다음 결과가 반환되어야 합니다.</p>
+<table>
+<thead>
+<tr>
+<th>examination_info</th>
+<th>0</th>
+<th>PRIMARY</th>
+<th>1</th>
+<th>id</th>
+<th>A</th>
+<th>0</th>
+<th></th>
+<th></th>
+<th></th>
+<th>BTREE</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>examination_info</td>
+<td>0</td>
+<td>uniq_idx_exam_id</td>
+<td>1</td>
+<td>exam_id</td>
+<td>A</td>
+<td>0</td>
+<td></td>
+<td></td>
+<td>YES</td>
+<td>BTREE</td>
+</tr>
+<tr>
+<td>examination_info</td>
+<td>1</td>
+<td>idx_duration</td>
+<td>1</td>
+<td>duration</td>
+<td>A</td>
+<td>0</td>
+<td></td>
+<td></td>
+<td></td>
+<td>BTREE</td>
+</tr>
+<tr>
+<td>examination_info</td>
+<td>1</td>
+<td>full_idx_tag</td>
+<td>1</td>
+<td>tag</td>
+<td></td>
+<td>0</td>
+<td></td>
+<td></td>
+<td>YES</td>
+<td>FULLTEXT</td>
+</tr>
+</tbody></table>
+<p>참고: 백엔드에서는 <code>SHOW INDEX FROM examination_info</code> 문장으로 출력 결과를 비교합니다.</p>
+<p><strong>풀이 방향</strong>: 이 문제를 풀려면 먼저 일반적인 인덱스 유형을 알아야 합니다.</p>
+<ul>
+<li>B-Tree 인덱스: B-Tree(균형 트리) 인덱스는 가장 흔하고 기본인 인덱스 유형입니다. 다양한 조회 조건에 적합하며 조건에 맞는 데이터를 빠르게 찾을 수 있습니다. B-Tree 인덱스는 일반적인 검색 작업에 적합하며 동등 조회, 범위 조회, 정렬을 지원합니다.</li>
+<li>유니크 인덱스: 유니크 인덱스는 일반 B-Tree 인덱스와 비슷하지만, 인덱싱된 컬럼의 값이 유일해야 한다는 차이가 있습니다. 즉 데이터를 삽입하거나 수정할 때 MySQL이 인덱스 컬럼의 유일성을 검증합니다.</li>
+<li>기본 키 인덱스: 기본 키 인덱스는 테이블의 각 행을 유일하게 식별하는 데 사용되는 특수한 유니크 인덱스입니다. 테이블에는 기본 키 인덱스가 하나만 있을 수 있으며, 데이터 접근 속도와 데이터 무결성을 높이는 데 도움이 됩니다.</li>
+<li>전문(Full-Text) 인덱스: 전문 인덱스는 텍스트 데이터에서 전문 검색을 수행하는 데 사용됩니다. 단순한 동등 조회나 범위 조회뿐 아니라 텍스트 필드에서 키워드 검색을 지원합니다. 전문 검색이 필요한 애플리케이션 시나리오에 적합합니다.</li>
+</ul>
+<pre><code class="language-sql">-- 예시:
+-- B-Tree 인덱스 추가:
+	CREATE INDEX idx_name(인덱스명) ON 테이블명 (필드명);   -- idx_name은 인덱스명이며, 이하 모두 동일
+-- 유니크 인덱스 생성:
+	CREATE UNIQUE INDEX idx_name ON 테이블명 (필드명);
+-- 기본 키 인덱스 생성:
+	ALTER TABLE 테이블명 ADD PRIMARY KEY (필드명);
+-- 전문 인덱스 생성
+	ALTER TABLE 테이블명 ADD FULLTEXT INDEX idx_name (필드명);
+
+-- 위 예시를 보면 create와 alter 모두 인덱스를 추가할 수 있음을 알 수 있습니다</code></pre>
+<p>이 기초 지식을 바탕으로 하면 이 문제의 정답도 자연스럽게 떠오릅니다.</p>
+<p><strong>정답</strong>:</p>
+<pre><code class="language-sql">ALTER TABLE examination_info
+    ADD INDEX idx_duration(duration),
+    ADD UNIQUE INDEX uniq_idx_exam_id(exam_id),
+    ADD FULLTEXT INDEX full_idx_tag(tag);</code></pre>
+<h3 id="인덱스-삭제">인덱스 삭제</h3>
+<p><strong>설명</strong>: <code>examination_info</code> 테이블의 유니크 인덱스 uniq_idx_exam_id와 전문 인덱스 full_idx_tag를 삭제하세요.</p>
+<p><strong>풀이 방향</strong>: 이 문제는 인덱스 삭제의 기본 문법을 묻습니다.</p>
+<pre><code class="language-sql">-- DROP INDEX로 인덱스 삭제
+DROP INDEX idx_name ON 테이블명;
+
+-- ALTER TABLE로 인덱스 삭제
+ALTER TABLE employees DROP INDEX idx_email;</code></pre>
+<p>여기서 주의할 점은, MySQL에서는 한 번에 여러 인덱스를 삭제하는 작업을 지원하지 않는다는 것입니다. 인덱스를 삭제할 때마다 하나의 인덱스 이름만 지정할 수 있습니다.</p>
+<p>그리고 <strong>DROP</strong> 명령은 신중하게 사용해야 합니다!!!</p>
+<p><strong>정답</strong>:</p>
+<pre><code class="language-sql">DROP INDEX uniq_idx_exam_id ON examination_info;
+DROP INDEX full_idx_tag ON examination_info;</code></pre>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/sql/sql-questions-02.md">database/sql/sql-questions-02.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

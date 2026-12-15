@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SQL 전문 주제: 문법 기초, 조회, 집계, 조인, 서브쿼리와 자주 나오는 면접 문제 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="SQL 면접과 데이터베이스 기초 학습 로드맵입니다. SQL 조회, 필터링, 정렬, 집계, 그룹화, 조인, 서브쿼리, 데이터 변경, 제약 조건, 트랜잭션과 자주 나오는 SQL 면접 문제를 다룹니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="database--sql--README.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">SQL 전문 주제: 문법 기초, 조회, 집계, 조인, 서브쿼리와 자주 나오는 면접 문제</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/sql/README.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/sql/README.md</a></p>
+</blockquote>
+<p>SQL은 백엔드 개발자가 피해 갈 수 없는 데이터베이스 기본기입니다. 이후 MySQL 인덱스와 실행 계획을 공부하든 느린 SQL을 최적화하든, 먼저 조회, 필터링, 집계, 조인, 서브쿼리, 데이터 수정이라는 기초 의미를 탄탄하게 익혀 두어야 합니다.</p>
+<h2 id="이런-분들께-추천합니다">이런 분들께 추천합니다</h2>
+<ul>
+<li>데이터베이스 기초와 SQL 문법을 공부하는 백엔드 개발자.</li>
+<li>SQL 기초, SQL 조회 문제, 데이터베이스 CRUD 관련 면접 문제를 준비하는 분.</li>
+<li>간단한 SQL은 작성해 봤지만 JOIN, GROUP BY, HAVING, 서브쿼리, 실행 순서가 아직 익숙하지 않은 독자.</li>
+<li>MySQL 인덱스와 SQL 최적화를 공부하기 전에 SQL 기본기를 보충하고 싶은 엔지니어.</li>
+</ul>
+<h2 id="학습-핵심">학습 핵심</h2>
+<ul>
+<li>SELECT, WHERE, ORDER BY, LIMIT, GROUP BY, HAVING의 역할과 실행 순서는 어떻게 이해해야 할까요?</li>
+<li>INNER JOIN, LEFT JOIN, RIGHT JOIN, UNION, 서브쿼리는 각각 어떤 상황에 적합할까요?</li>
+<li>집계 함수, 그룹별 통계, 조건 필터링은 어떻게 조합해서 사용할까요?</li>
+<li>INSERT, UPDATE, DELETE를 작성할 때 놓치기 쉬운 경계 조건에는 무엇이 있을까요?</li>
+<li>면접의 SQL 문제는 테이블 관계, 필터 조건, 집계 기준, 정렬과 페이징으로 어떻게 나누어 풀어야 할까요?</li>
+</ul>
+<h2 id="권장-읽기-순서">권장 읽기 순서</h2>
+<ol>
+<li><a href="database--sql--sql-syntax-summary.html">SQL 문법 기초 지식 정리</a>: 먼저 SQL의 기본 문법과 자주 쓰는 연산을 체계적으로 익힙니다.</li>
+<li><a href="database--sql--sql-questions-01.html">자주 나오는 SQL 면접 문제 정리 (1)</a>, <a href="database--sql--sql-questions-02.html">자주 나오는 SQL 면접 문제 정리 (2)</a>: 기본 조회, 정렬, 집계와 자주 쓰는 함수를 연습합니다.</li>
+<li><a href="database--sql--sql-questions-03.html">자주 나오는 SQL 면접 문제 정리 (3)</a>: 조인, 서브쿼리와 복잡한 조회의 접근법을 추가로 익힙니다.</li>
+<li><a href="database--sql--sql-questions-04.html">자주 나오는 SQL 면접 문제 정리 (4)</a>, <a href="database--sql--sql-questions-05.html">자주 나오는 SQL 면접 문제 정리 (5)</a>: 더 많은 문제로 조회를 분해하는 능력을 다집니다.</li>
+<li>SQL 기초를 마친 뒤에는 <a href="database--mysql--README.html">MySQL 전문 주제</a>를 이어서 읽으며 SQL 작성법을 인덱스, 실행 계획과 연결해 보시기 바랍니다.</li>
+</ol>
+<h2 id="핵심-글">핵심 글</h2>
+<ul>
+<li><a href="database--sql--sql-syntax-summary.html">SQL 문법 기초 지식 정리</a>: 조회, 필터링, 정렬, 집계, 그룹화, 조인, 서브쿼리, 삽입, 수정, 삭제, 제약 조건 등 기초 문법을 다룹니다.</li>
+<li><a href="database--sql--sql-questions-01.html">자주 나오는 SQL 면접 문제 정리 (1)</a>: 기본 문제로 조회, 정렬, 간단한 필터링에 익숙해집니다.</li>
+<li><a href="database--sql--sql-questions-02.html">자주 나오는 SQL 면접 문제 정리 (2)</a>: 함수, 문자열 처리, 날짜 처리와 자주 쓰는 조회 작성법을 이어서 연습합니다.</li>
+<li><a href="database--sql--sql-questions-03.html">자주 나오는 SQL 면접 문제 정리 (3)</a>: 다중 테이블 조회, 그룹별 통계, 서브쿼리 분해를 훈련하기에 적합합니다.</li>
+<li><a href="database--sql--sql-questions-04.html">자주 나오는 SQL 면접 문제 정리 (4)</a>: 더 많은 SQL 면접 문제와 풀이 사고방식을 보충합니다.</li>
+<li><a href="database--sql--sql-questions-05.html">자주 나오는 SQL 면접 문제 정리 (5)</a>: SQL 조회 문제의 종합 응용 능력을 한층 더 다집니다.</li>
+</ul>
+<h2 id="자주-나오는-질문">자주 나오는 질문</h2>
+<ul>
+<li>SQL 조회문의 논리적 실행 순서는 무엇인가요?</li>
+<li>WHERE와 HAVING은 어떻게 다른가요?</li>
+<li>INNER JOIN과 LEFT JOIN은 어떻게 다른가요?</li>
+<li>UNION과 UNION ALL은 어떻게 다른가요?</li>
+<li>COUNT(*), COUNT(1), COUNT(컬럼명)은 어떻게 다른가요?</li>
+<li>서브쿼리와 JOIN 중 무엇을 선택해야 할까요?</li>
+<li>GROUP BY 이후에는 왜 그룹 컬럼이나 집계 결과만 선택할 수 있나요?</li>
+<li>페이징 조회에는 어떤 일반적인 작성법이 있나요?</li>
+<li>UPDATE와 DELETE에는 왜 반드시 필터 조건을 신중하게 붙여야 할까요?</li>
+<li>SQL 문제는 테이블 관계에 따라 어떻게 분해해야 할까요?</li>
+</ul>
+<h2 id="관련-주제">관련 주제</h2>
+<ul>
+<li><a href="database--README.html">데이터베이스 지식 체계</a></li>
+<li><a href="database--mysql--README.html">MySQL 전문 주제</a></li>
+<li><a href="high-performance--README.html">고성능 시스템 지식 체계</a></li>
+<li><a href="high-performance--sql-optimization.html">자주 쓰는 SQL 최적화 방법 정리</a></li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/sql/README.md">database/sql/README.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

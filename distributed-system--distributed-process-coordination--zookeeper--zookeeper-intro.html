@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZooKeeper 입문 가이드: 핵심 개념, ZNode, Watcher, ACL과 대표적인 활용 시나리오 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="ZooKeeper 입문 가이드. ZooKeeper의 핵심 개념, ZNode 데이터 모델, 노드 유형, Watcher 감시 메커니즘, ACL 권한 제어, 그리고 레지스트리, 분산 락, 설정 센터 등 대표적인 시나리오를 설명합니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="distributed-system--distributed-process-coordination--zookeeper--zookeeper-intro.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">ZooKeeper 입문 가이드: 핵심 개념, ZNode, Watcher, ACL과 대표적인 활용 시나리오</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/distributed-process-coordination/zookeeper/zookeeper-intro.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/distributed-process-coordination/zookeeper/zookeeper-intro.md</a></p>
+</blockquote>
+<p>ZooKeeper는 아마 낯설지 않을 것입니다. 하지만 ZooKeeper가 정확히 어디에 쓰이는지 정말 알고 계신가요? 누군가 또는 면접관이 ZooKeeper에 대한 이해를 설명해 보라고 한다면, 어디까지 답할 수 있을까요?</p>
+<p>제 경우를 예로 들어 보겠습니다. 대학 시절 Dubbo로 분산 프로젝트를 만들 때 ZooKeeper를 레지스트리로 썼습니다. 분산 시스템에서 특정 자원에 동기적으로 접근하도록 보장하기 위해 ZooKeeper로 분산 락을 구현해 본 적도 있습니다. 또 Kafka를 공부할 때는 Kafka의 많은 기능이 ZooKeeper에 의존해 구현된다는 것을 알게 되었습니다.</p>
+<p>며칠 전 프로젝트 경험을 정리하다가 문득 ZooKeeper가 도대체 무엇인지 스스로 물어보았습니다. 한참 생각해 봤지만 머릿속에 떠오르는 건 간단한 몇 마디뿐이었습니다.</p>
+<ol>
+<li>ZooKeeper는 레지스트리와 분산 락으로 쓸 수 있다.</li>
+<li>ZooKeeper는 Hadoop 생태계의 일원이다.</li>
+<li>ZooKeeper 클러스터를 구성할 때는 서버를 홀수 대로 하는 것이 좋다.</li>
+</ol>
+<p>이처럼 ZooKeeper에 대한 제 이해는 겉핥기에 머물러 있었습니다.</p>
+<p>그래서 이 글을 통해 ZooKeeper를 조금 더 자세히 살펴보려고 합니다. ZooKeeper를 배워 본 적이 없다면 이 글이 ZooKeeper의 문턱을 넘는 디딤돌이 될 것이고, 이미 접해 본 적이 있다면 ZooKeeper의 기본 개념을 복습하는 계기가 될 것입니다.</p>
+<p>또한 이 글은 ZooKeeper의 개념만 다루지 않습니다. 뒤따르는 글에서는 ZooKeeper 주요 명령어의 사용법과, Apache Curator를 ZooKeeper 클라이언트로 사용하는 방법을 소개합니다.</p>
+<p><em>글에서 개선하거나 보완해야 할 부분이 있다면 댓글로 알려 주세요. 함께 성장합시다!</em></p>
+<h2 id="zookeeper-소개">ZooKeeper 소개</h2>
+<h3 id="zookeeper의-유래">ZooKeeper의 유래</h3>
+<p>ZooKeeper를 본격적으로 소개하기 전에 먼저 그 유래를 살펴보겠습니다. 꽤 재미있습니다.</p>
+<p>아래 내용은 『Paxos에서 ZooKeeper까지』 4장 1절에서 발췌한 것으로, 읽어 보시길 추천합니다.</p>
+<blockquote>
+<p>ZooKeeper는 Yahoo 리서치의 한 연구 그룹에서 시작되었습니다. 당시 연구원들은 Yahoo 내부의 많은 대형 시스템이 분산 코디네이션을 위해 비슷한 시스템에 의존해야 하는데, 이런 시스템들에는 대개 분산 단일 장애점(SPOF) 문제가 있다는 사실을 발견했습니다. 그래서 Yahoo 개발자들은 단일 장애점 문제가 없는 범용 분산 코디네이션 프레임워크를 개발해, 개발자들이 비즈니스 로직 처리에 집중할 수 있게 하려고 했습니다.</p>
+<p>&quot;ZooKeeper&quot;라는 프로젝트 이름에도 재미있는 일화가 있습니다. 프로젝트 초기에 내부의 많은 프로젝트가 (유명한 Pig 프로젝트처럼) 동물 이름으로 지어졌던 점을 고려해, Yahoo 엔지니어들은 이 프로젝트에도 동물 이름을 붙이고 싶어 했습니다. 당시 리서치 수석 과학자였던 Raghu Ramakrishnan이 &quot;이대로 가다간 우리 여기가 동물원이 되겠네요!&quot;라고 농담을 하자, 모두 그럼 동물원 사육사(ZooKeeper)라고 부르자고 했습니다. 동물 이름을 단 여러 분산 컴포넌트를 한데 모아 놓으면 Yahoo의 분산 시스템 전체가 커다란 동물원처럼 보이고, ZooKeeper는 바로 그 분산 환경을 코디네이션하는 용도였기 때문입니다. 이렇게 ZooKeeper라는 이름이 탄생했습니다.</p>
+</blockquote>
+<h3 id="zookeeper-개요">ZooKeeper 개요</h3>
+<p>ZooKeeper는 오픈소스 <strong>분산 코디네이션 서비스</strong>입니다. 복잡하고 오류가 나기 쉬운 분산 일관성 서비스를 캡슐화해 효율적이고 신뢰할 수 있는 프리미티브(Primitive) 집합으로 만들고, 이를 간단하고 사용하기 쉬운 인터페이스로 사용자에게 제공하는 것이 설계 목표입니다.</p>
+<blockquote>
+<p><strong>프리미티브(원어):</strong> 운영체제나 컴퓨터 네트워크 분야의 용어입니다. 여러 명령어로 구성되어 일정한 기능을 완수하는 하나의 과정이며, 분할할 수 없다는 특성이 있습니다. 즉 프리미티브의 실행은 연속적이어야 하고, 실행 도중에 중단되어서는 안 됩니다.</p>
+</blockquote>
+<p>ZooKeeper는 고가용성, 고성능, 안정적인 분산 데이터 일관성 솔루션을 제공하며, 데이터 발행/구독, 로드 밸런싱, 네이밍 서비스, 분산 코디네이션/알림, 클러스터 관리, Master 선출, 분산 락, 분산 큐 같은 기능을 구현하는 데 주로 쓰입니다. 이런 기능은 주로 ZooKeeper가 제공하는 <strong>데이터 저장 + 이벤트 감시</strong> 기능(뒤에서 자세히 소개합니다)에 의존해 구현됩니다.</p>
+<p>ZooKeeper는 데이터를 메모리에 저장하므로 성능이 좋습니다. 특히 &quot;쓰기&quot;보다 &quot;읽기&quot;가 많은 애플리케이션에서 고성능을 발휘하는데, &quot;쓰기&quot;는 모든 서버 간의 상태 동기화를 유발하기 때문입니다. (&quot;쓰기&quot;보다 &quot;읽기&quot;가 많은 것은 코디네이션 서비스의 전형적인 시나리오입니다.)</p>
+<p>또한 많은 최상위 오픈소스 프로젝트가 ZooKeeper를 사용합니다. 예를 들면 다음과 같습니다.</p>
+<ul>
+<li><strong>Kafka</strong>: ZooKeeper는 Kafka에 Broker와 Topic의 등록, 여러 Partition의 로드 밸런싱 같은 기능을 제공합니다. 다만 Kafka 2.8 이후에는 Raft 프로토콜 기반의 KRaft 모드가 도입되어 더 이상 ZooKeeper에 의존하지 않게 되었고, Kafka의 아키텍처가 크게 단순해졌습니다.</li>
+<li><strong>HBase</strong>: ZooKeeper는 HBase에 클러스터 전체에 Master가 하나만 존재하도록 보장하고, regionserver의 상태 정보(온라인 여부)를 저장하고 제공하는 기능 등을 제공합니다.</li>
+<li><strong>Hadoop</strong>: ZooKeeper는 Namenode에 고가용성을 지원합니다.</li>
+</ul>
+<h3 id="zookeeper의-특징">ZooKeeper의 특징</h3>
+<ul>
+<li><strong>순차 일관성:</strong> 같은 클라이언트가 보낸 트랜잭션 요청은 최종적으로 엄격하게 순서대로 ZooKeeper에 적용됩니다.</li>
+<li><strong>원자성:</strong> 모든 트랜잭션 요청의 처리 결과가 클러스터의 모든 머신에 일관되게 적용됩니다. 즉, 클러스터의 모든 머신이 특정 트랜잭션을 성공적으로 적용하거나, 아니면 모두 적용하지 않습니다.</li>
+<li><strong>단일 시스템 이미지:</strong> 클라이언트가 어느 ZooKeeper 서버에 연결하더라도 보게 되는 서버 측 데이터 모델은 일관됩니다.</li>
+<li><strong>신뢰성:</strong> 한 번 변경 요청이 적용되면 그 결과는 영속화되며, 다음 변경으로 덮어쓰이기 전까지 유지됩니다.</li>
+<li><strong>순차 일관성</strong>: 모든 클라이언트가 보는 데이터 변경 순서는 일관되며, 작업이 제출된 전역 FIFO 순서에 따라 갱신됩니다. 다만 변경이 모든 노드에 즉시 전파된다는 뜻은 아닙니다.</li>
+<li><strong>클러스터 배포</strong>: 3~5대(가급적 홀수 대)의 머신으로 클러스터를 구성할 수 있습니다. 각 머신은 메모리에 ZooKeeper의 전체 데이터를 보관하고, 머신끼리 서로 통신하며 데이터를 동기화하며, 클라이언트는 어느 머신에 연결해도 됩니다.</li>
+<li><strong>고가용성:</strong> 어떤 머신이 다운되더라도 데이터가 유실되지 않도록 보장합니다. 클러스터에서 다운된 머신이 절반을 넘지 않으면 클러스터는 계속 사용 가능합니다. 예를 들어 3대 중 1대, 5대 중 2대까지 다운되어도 됩니다.</li>
+</ul>
+<h3 id="zookeeper-활용-시나리오">ZooKeeper 활용 시나리오</h3>
+<p>ZooKeeper 개요에서 데이터 발행/구독, 로드 밸런싱, 네이밍 서비스, 분산 코디네이션/알림, 클러스터 관리, Master 선출, 분산 락, 분산 큐 같은 기능을 구현하는 데 주로 쓰인다고 소개했습니다.</p>
+<p>아래에서 대표적인 활용 시나리오 3가지를 따로 살펴보겠습니다.</p>
+<ol>
+<li><strong>네이밍 서비스</strong>: ZooKeeper의 순차 노드로 전역 고유 ID를 생성할 수 있습니다.</li>
+<li><strong>데이터 발행/구독</strong>: <strong>Watcher 메커니즘</strong>으로 데이터 발행/구독을 손쉽게 구현할 수 있습니다. 감시 대상 ZooKeeper 노드에 데이터를 발행하면, 다른 머신들이 ZooKeeper 노드의 변화를 감시하는 방식으로 설정을 동적으로 갱신할 수 있습니다.</li>
+<li><strong>분산 락</strong>: 고유한 노드를 생성해 분산 락을 획득하고, 락을 얻은 쪽이 관련 코드를 실행하고 나서, 혹은 죽은 뒤에 락을 해제합니다. 분산 락 구현에도 <strong>Watcher 메커니즘</strong>이 필요합니다. ZooKeeper 기반 분산 락 구현 방법은 <a href="https://javaguide.cn/distributed-system/distributed-lock.html">분산 락 상세 설명</a> 글에서 자세히 소개했습니다.</li>
+</ol>
+<p>사실 이런 기능들은 대부분 ZooKeeper가 데이터를 저장할 수 있다는 점 덕분에 구현되지만, ZooKeeper는 대량의 데이터를 저장하기에는 적합하지 않다는 점에 유의해야 합니다.</p>
+<h2 id="zookeeper의-중요한-개념">ZooKeeper의 중요한 개념</h2>
+<p><em>잠깐: 수첩을 꺼내세요. 아래 내용은 매우 중요합니다!</em></p>
+<h3 id="data-model-데이터-모델">Data model (데이터 모델)</h3>
+<p>ZooKeeper 데이터 모델은 계층적인 다분기 트리 구조를 사용하며, 각 노드에는 데이터를 저장할 수 있습니다. 이 데이터는 숫자, 문자열, 바이너리 시퀀스 모두 가능합니다. 또한 각 노드는 N개의 자식 노드를 가질 수 있고, 최상위는 &quot;/&quot;로 표현하는 루트 노드입니다. ZooKeeper에서 각 데이터 노드는 <strong>znode</strong>라고 부르며, ZooKeeper 데이터의 최소 단위입니다. 그리고 각 znode에는 고유한 경로 식별자가 있습니다.</p>
+<p>한 가지 강조하자면, <strong>ZooKeeper는 주로 서비스를 코디네이션하기 위한 것이지 비즈니스 데이터를 저장하기 위한 것이 아닙니다. 따라서 znode에 큰 데이터를 넣어서는 안 되며, ZooKeeper가 정한 노드당 데이터 크기 상한은 1MB입니다.</strong></p>
+<p>아래 그림을 보면 더 직관적으로 알 수 있습니다. ZooKeeper의 노드 경로 식별 방식은 Unix 파일 시스템 경로와 매우 비슷해서, 모두 슬래시 &quot;/&quot;로 구분된 일련의 경로로 표현됩니다. 개발자는 이 노드에 데이터를 쓸 수도 있고, 노드 아래에 자식 노드를 만들 수도 있습니다. 이런 작업은 뒤에서 모두 소개합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/zookeeper/znode-structure.png" alt="ZooKeeper 데이터 모델"></p>
+<h3 id="znode-데이터-노드">znode (데이터 노드)</h3>
+<p>ZooKeeper의 트리형 데이터 모델을 소개했으니, 이제 ZooKeeper에서 각 데이터 노드를 <strong>znode</strong>라고 부르고 ZooKeeper 데이터의 최소 단위라는 것을 알게 되었습니다. 저장하려는 데이터가 여기에 들어가며, ZooKeeper를 사용하는 과정에서 자주 접하게 되는 개념입니다.</p>
+<p>보통 znode를 크게 4가지로 분류합니다.</p>
+<ul>
+<li><strong>영구(PERSISTENT) 노드</strong>: 한 번 생성되면 ZooKeeper 클러스터가 다운되어도 삭제하기 전까지 계속 존재합니다.</li>
+<li><strong>임시(EPHEMERAL) 노드</strong>: 임시 노드의 수명은 <strong>클라이언트 세션(session)</strong> 에 묶여 있어, <strong>세션이 사라지면 노드도 사라집니다</strong>. 또한 <strong>임시 노드는 리프 노드만 될 수 있으며</strong> 자식 노드를 만들 수 없습니다.</li>
+<li><strong>영구 순차(PERSISTENT_SEQUENTIAL) 노드</strong>: 영구(PERSISTENT) 노드의 특성에 더해, 자식 노드의 이름에 순서가 부여됩니다. 예를 들어 <code>/node1/app0000000001</code>, <code>/node1/app0000000002</code> 같은 식입니다.</li>
+<li><strong>임시 순차(EPHEMERAL_SEQUENTIAL) 노드</strong>: 임시(EPHEMERAL) 노드의 특성에 더해, 자식 노드의 이름에 순서가 부여됩니다.</li>
+</ul>
+<p>각 znode는 두 부분으로 구성됩니다.</p>
+<ul>
+<li><strong>stat</strong>: 상태 정보</li>
+<li><strong>data</strong>: 노드에 저장된 데이터의 실제 내용</li>
+</ul>
+<p>아래는 get 명령어로 루트 디렉터리 아래 dubbo 노드의 내용을 가져온 예입니다. (get 명령어는 아래에서 소개합니다.)</p>
+<pre><code class="language-shell">[zk: 127.0.0.1:2181(CONNECTED) 6] get /dubbo
+# 이 데이터 노드에 연결된 데이터 내용은 비어 있습니다
+null
+# 아래는 이 데이터 노드의 상태 정보이며, 사실상 Stat 객체를 포맷해서 출력한 것입니다
+cZxid = 0x2
+ctime = Tue Nov 27 11:05:34 CST 2018
+mZxid = 0x2
+mtime = Tue Nov 27 11:05:34 CST 2018
+pZxid = 0x3
+cversion = 1
+dataVersion = 0
+aclVersion = 0
+ephemeralOwner = 0x0
+dataLength = 0
+numChildren = 1</code></pre>
+<p>Stat 클래스에는 데이터 노드의 모든 상태 정보 필드가 들어 있으며, 트랜잭션 ID(cZxid), 노드 생성 시간(ctime), 자식 노드 개수(numChildren) 등이 포함됩니다.</p>
+<p>이제 각 znode 상태 정보가 구체적으로 무엇을 뜻하는지 살펴보겠습니다. (아래 내용은 『Paxos에서 ZooKeeper까지: 분산 일관성 원리와 실천』에서 가져왔습니다. Guide도 사실 이 부분을 그다지 잘 알지 못해서이니, 참고 자료를 활용하는 법도 배워야죠!)</p>
+<table>
+<thead>
+<tr>
+<th>znode 상태 정보</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>cZxid</td>
+<td>create ZXID, 즉 이 데이터 노드가 생성될 때의 트랜잭션 id</td>
+</tr>
+<tr>
+<td>ctime</td>
+<td>create time, 즉 이 노드의 생성 시간</td>
+</tr>
+<tr>
+<td>mZxid</td>
+<td>modified ZXID, 즉 이 노드가 마지막으로 갱신될 때의 트랜잭션 id</td>
+</tr>
+<tr>
+<td>mtime</td>
+<td>modified time, 즉 이 노드가 마지막으로 갱신된 시간</td>
+</tr>
+<tr>
+<td>pZxid</td>
+<td>이 노드의 자식 노드 목록이 마지막으로 수정될 때의 트랜잭션 id. 자식 노드 목록이 변경될 때만 pZxid가 갱신되며, 자식 노드의 내용 변경은 갱신하지 않음</td>
+</tr>
+<tr>
+<td>cversion</td>
+<td>자식 노드 버전 번호. 현재 노드의 자식 노드가 변할 때마다 값이 1 증가</td>
+</tr>
+<tr>
+<td>dataVersion</td>
+<td>데이터 노드 내용의 버전 번호. 노드 생성 시 0이며, 노드 내용을 한 번 갱신할 때마다(내용 변경 여부와 무관하게) 이 버전 값이 1 증가</td>
+</tr>
+<tr>
+<td>aclVersion</td>
+<td>노드의 ACL 버전 번호. 이 노드의 ACL 정보가 변경된 횟수를 나타냄</td>
+</tr>
+<tr>
+<td>ephemeralOwner</td>
+<td>이 임시 노드를 생성한 세션의 sessionId. 현재 노드가 영구 노드이면 ephemeralOwner=0</td>
+</tr>
+<tr>
+<td>dataLength</td>
+<td>데이터 노드 내용의 길이</td>
+</tr>
+<tr>
+<td>numChildren</td>
+<td>현재 노드의 자식 노드 개수</td>
+</tr>
+</tbody></table>
+<h3 id="버전-version">버전 (version)</h3>
+<p>앞에서 언급했듯이, ZooKeeper는 각 znode마다 <strong>Stat</strong>이라는 데이터 구조를 유지하며, Stat에는 이 znode와 관련된 세 가지 버전이 기록됩니다.</p>
+<ul>
+<li><strong>dataVersion</strong>: 현재 znode 노드의 버전 번호</li>
+<li><strong>cversion</strong>: 현재 znode 자식 노드의 버전</li>
+<li><strong>aclVersion</strong>: 현재 znode의 ACL 버전</li>
+</ul>
+<h3 id="acl-권한-제어">ACL (권한 제어)</h3>
+<p>ZooKeeper는 UNIX 파일 시스템의 권한 제어와 비슷하게 ACL(Access Control Lists) 정책으로 권한을 제어합니다.</p>
+<p>znode 작업 권한으로 ZooKeeper는 다음 5가지를 제공합니다.</p>
+<ul>
+<li><strong>CREATE</strong>: 자식 노드를 생성할 수 있음</li>
+<li><strong>READ</strong>: 노드 데이터를 가져오고 자식 노드를 나열할 수 있음</li>
+<li><strong>WRITE</strong>: 노드 데이터를 설정/갱신할 수 있음</li>
+<li><strong>DELETE</strong>: 자식 노드를 삭제할 수 있음</li>
+<li><strong>ADMIN</strong>: 노드의 ACL 권한을 설정할 수 있음</li>
+</ul>
+<p>특히 <strong>CREATE</strong>와 <strong>DELETE</strong> 두 권한은 모두 <strong>자식 노드</strong>에 대한 권한 제어라는 점에 유의해야 합니다.</p>
+<p>신원 인증에는 다음과 같은 방식이 제공됩니다.</p>
+<ul>
+<li><strong>world</strong>: 기본 방식으로, 모든 사용자가 조건 없이 접근할 수 있습니다.</li>
+<li><strong>auth</strong>: 어떤 id도 사용하지 않으며, 인증된 모든 사용자를 의미합니다.</li>
+<li><strong>digest</strong>: 사용자 이름:비밀번호 인증 방식으로, <em>username:password</em> 형태입니다.</li>
+<li><strong>ip</strong>: 지정한 ip를 제한합니다.</li>
+</ul>
+<h3 id="watcher-이벤트-리스너">Watcher (이벤트 리스너)</h3>
+<p>Watcher(이벤트 리스너)는 ZooKeeper의 매우 중요한 기능입니다. ZooKeeper는 사용자가 지정한 노드에 Watcher를 등록할 수 있게 하고, 특정 이벤트가 발생하면 ZooKeeper 서버가 관심 있는 클라이언트에 이벤트를 통지합니다. 이 메커니즘은 ZooKeeper가 분산 코디네이션 서비스를 구현하는 중요한 특성입니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/zookeeper/zookeeper-watcher.png" alt="ZooKeeper Watcher 메커니즘"></p>
+<p><em>잠깐: 아주 유용한 기능이니 수첩에 잘 적어 두세요. 나중에 ZooKeeper를 쓰다 보면 Watcher(이벤트 리스너) 메커니즘을 거의 떼어 놓을 수 없습니다.</em></p>
+<h3 id="세션-session">세션 (Session)</h3>
+<p>Session은 ZooKeeper 서버와 클라이언트 사이의 TCP 장기 연결로 볼 수 있습니다. 이 연결을 통해 클라이언트는 하트비트 감지로 서버와 유효한 세션을 유지하고, ZooKeeper 서버에 요청을 보내 응답을 받을 수 있으며, 서버가 보내는 Watcher 이벤트 알림도 이 연결로 받을 수 있습니다.</p>
+<p>Session에는 <code>sessionTimeout</code>이라는 속성이 있으며, <code>sessionTimeout</code>은 세션의 타임아웃 시간을 뜻합니다. 서버 부하가 너무 크거나, 네트워크 장애가 나거나, 클라이언트가 직접 연결을 끊는 등 여러 이유로 클라이언트 연결이 끊어지더라도, <code>sessionTimeout</code>으로 정해진 시간 안에 클러스터의 어느 서버에든 다시 연결할 수 있다면 이전에 생성한 세션은 여전히 유효합니다.</p>
+<p>또한 클라이언트의 세션을 생성하기 전에, 서버는 먼저 각 클라이언트에 <code>sessionID</code>를 할당합니다. <code>sessionID</code>는 ZooKeeper 세션의 중요한 식별자이고 세션과 관련된 많은 동작 메커니즘이 이 <code>sessionID</code>를 기반으로 하므로, 어느 서버가 클라이언트에 <code>sessionID</code>를 할당하든 전역에서 고유함을 반드시 보장해야 합니다.</p>
+<h2 id="zookeeper-클러스터">ZooKeeper 클러스터</h2>
+<p>고가용성을 보장하려면 ZooKeeper를 클러스터 형태로 배포하는 것이 가장 좋습니다. 이렇게 하면 클러스터의 대부분의 머신이 사용 가능한 한(일정 수의 머신 장애를 허용하는 한) ZooKeeper 자체는 계속 사용할 수 있습니다. 보통 서버 3대면 ZooKeeper 클러스터를 구성할 수 있습니다. ZooKeeper 공식 아키텍처 그림은 ZooKeeper 클러스터 전체가 외부에 서비스를 제공하는 모습입니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/zookeeper/zookeeper-cluster.png" alt="ZooKeeper 클러스터 아키텍처"></p>
+<p>위 그림에서 각 Server는 ZooKeeper 서비스가 설치된 서버 하나를 나타냅니다. ZooKeeper 서비스를 구성하는 서버들은 모두 메모리에 현재 서버 상태를 유지하며, 서버끼리 서로 통신을 유지합니다. 클러스터는 ZAB 프로토콜(ZooKeeper Atomic Broadcast)로 데이터 일관성을 유지합니다.</p>
+<p><strong>가장 전형적인 클러스터 모드는 Master/Slave 모드(주-보조 모드)입니다.</strong> 이 모드에서는 보통 Master 서버가 주 서버로서 쓰기 서비스를 제공하고, 나머지 Slave 서버는 비동기 복제 방식으로 Master 서버의 최신 데이터를 받아 읽기 서비스를 제공합니다.</p>
+<h3 id="zookeeper-클러스터-역할">ZooKeeper 클러스터 역할</h3>
+<p>하지만 ZooKeeper는 전통적인 Master/Slave 개념을 택하지 않고 Leader, Follower, Observer 세 가지 역할을 도입했습니다. 아래 그림과 같습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/zookeeper/zookeeper-cluser-roles.png" alt="ZooKeeper 클러스터의 역할"></p>
+<p>ZooKeeper 클러스터의 모든 머신은 <strong>Leader 선출 과정</strong>을 통해 &quot;<strong>Leader</strong>&quot;라는 머신 하나를 정하며, Leader는 클라이언트에 쓰기 서비스와 읽기 서비스를 모두 제공할 수 있습니다. Leader를 제외한 <strong>Follower</strong>와 <strong>Observer</strong>는 읽기 서비스만 제공합니다. Follower와 Observer의 유일한 차이는 Observer 머신은 Leader 선출 과정에 참여하지 않고 쓰기 작업의 &quot;과반 쓰기 성공&quot; 정책에도 참여하지 않는다는 점이며, 그래서 Observer 머신은 쓰기 성능에 영향을 주지 않으면서 클러스터의 읽기 성능을 높일 수 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>역할</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Leader</td>
+<td>클라이언트에 읽기와 쓰기 서비스를 제공하고, 투표의 발의와 결의를 담당하며, 시스템 상태를 갱신합니다.</td>
+</tr>
+<tr>
+<td>Follower</td>
+<td>클라이언트에 읽기 서비스를 제공하며, 쓰기 요청은 Leader에 전달합니다. 선출 과정의 투표에 참여합니다.</td>
+</tr>
+<tr>
+<td>Observer</td>
+<td>클라이언트에 읽기 서비스를 제공하며, 쓰기 요청은 Leader에 전달합니다. 선출 과정의 투표와 &quot;과반 쓰기 성공&quot; 정책에는 참여하지 않습니다. 쓰기 성능에 영향을 주지 않고 클러스터의 읽기 성능을 높입니다. 이 역할은 ZooKeeper 3.3 시리즈에서 추가되었습니다.</td>
+</tr>
+</tbody></table>
+<h3 id="zookeeper-클러스터-leader-선출-과정">ZooKeeper 클러스터 Leader 선출 과정</h3>
+<p>Leader 서버에 네트워크 단절, 크래시 종료, 재시작 같은 이상 상황이 발생하면 Leader 선출 과정에 들어가며, 이 과정에서 새로운 Leader 서버가 선출됩니다.</p>
+<p>이 과정은 대략 다음과 같습니다.</p>
+<ol>
+<li><strong>Leader election (선출 단계)</strong>: 노드들은 처음에 모두 선출 단계에 있으며, 어느 한 노드가 과반수 노드의 표를 얻으면 준 leader로 당선될 수 있습니다.</li>
+<li><strong>Discovery (발견 단계)</strong>: 이 단계에서 followers가 준 leader와 통신하며, followers가 최근에 받은 트랜잭션 제안을 동기화합니다.</li>
+<li><strong>Synchronization (동기화 단계)</strong>: 동기화 단계에서는 주로 leader가 앞 단계에서 얻은 최신 제안 히스토리를 이용해 클러스터의 모든 복제본을 동기화합니다. 동기화가 끝나야 준 leader가 진짜 leader가 됩니다.</li>
+<li><strong>Broadcast (브로드캐스트 단계)</strong>: 이 단계에 이르러서야 ZooKeeper 클러스터가 정식으로 외부에 트랜잭션 서비스를 제공할 수 있고, leader가 메시지 브로드캐스트를 할 수 있습니다. 새 노드가 합류하면 그 노드도 동기화해야 합니다.</li>
+</ol>
+<p>ZooKeeper 클러스터의 서버 상태에는 다음과 같은 것들이 있습니다.</p>
+<ul>
+<li><strong>LOOKING</strong>: Leader를 찾는 중입니다.</li>
+<li><strong>LEADING</strong>: Leader 상태로, 해당 노드가 Leader입니다.</li>
+<li><strong>FOLLOWING</strong>: Follower 상태로, 해당 노드가 Follower입니다.</li>
+<li><strong>OBSERVING</strong>: Observer 상태로, 해당 노드가 Observer이며 이 노드는 Leader 선출에 참여하지 않습니다.</li>
+</ul>
+<h3 id="zookeeper-클러스터는-왜-홀수-대가-좋을까요">ZooKeeper 클러스터는 왜 홀수 대가 좋을까요?</h3>
+<p>ZooKeeper 클러스터는 ZooKeeper 서버 몇 대가 다운된 뒤, 남은 ZooKeeper 서버 수가 다운된 수보다 많아야 전체가 여전히 사용 가능합니다. 클러스터에 ZooKeeper 서버가 n대 있다면 남은 서버 수가 n/2보다 커야 한다는 뜻입니다. 결론부터 말하면 2n과 2n-1의 장애 허용 수는 똑같이 n-1입니다. 아주 간단한 수학 문제이니 먼저 직접 곰곰이 생각해 보셔도 좋습니다.</p>
+<p>예를 들어 3대라면 최대 1대까지 다운되어도 되고, 4대일 때도 마찬가지로 1대까지만 허용됩니다.
+5대라면 최대 2대까지 다운되어도 되고, 6대일 때도 마찬가지로 2대까지만 허용됩니다.</p>
+<p>결론적으로, 불필요한 ZooKeeper 한 대를 굳이 늘릴 이유가 없습니다.</p>
+<h3 id="zookeeper-선출의-과반-메커니즘이-스플릿-브레인을-막는-방법">ZooKeeper 선출의 과반 메커니즘이 스플릿 브레인을 막는 방법</h3>
+<p><strong>클러스터 스플릿 브레인(Split Brain)이란?</strong></p>
+<p>클러스터는 보통 여러 머신을 서로 다른 데이터센터에 배포해 가용성을 높입니다. 그런데 가용성을 확보하는 동시에, 데이터센터 사이의 네트워크 회선에 장애가 나서 데이터센터 간 통신이 끊기고 클러스터가 여러 개의 작은 클러스터로 갈라지는 상황이 발생할 수 있습니다. 이때 하위 클러스터들이 각자 리더를 선출하면서 &quot;스플릿 브레인&quot;이 생깁니다.</p>
+<p>예를 들어 서버 6대로 구성된 클러스터를 데이터센터 2곳에 3대씩 배포했다고 해 보겠습니다. 정상 상황에서는 leader가 1개뿐이지만, 두 데이터센터 사이의 네트워크가 끊기면 각 데이터센터의 서버 3대는 상대 데이터센터의 서버 3대가 다운되었다고 판단하고 자기들끼리 leader를 선출해 외부에 서비스를 제공합니다. 과반 메커니즘이 없다면 네트워크가 복구되었을 때 leader가 2개 존재하게 됩니다. 마치 뇌(leader) 하나가 2개로 나뉜 것 같아서 스플릿 브레인 현상이라고 부릅니다. 스플릿 브레인 동안에는 뇌 2개가 모두 외부에 서비스를 제공했을 수 있으며, 이는 데이터 일관성 등의 문제를 일으킵니다.</p>
+<p><strong>과반 메커니즘은 스플릿 브레인을 어떻게 막을까요?</strong></p>
+<p>ZooKeeper의 과반 메커니즘 때문에 leader 2개가 생기는 것은 불가능합니다. 절반 이하로는 leader가 선출될 수 없으므로, 데이터센터에 머신을 어떻게 배분하더라도 스플릿 브레인이 발생할 수 없습니다.</p>
+<h2 id="zab-프로토콜과-paxos-알고리즘">ZAB 프로토콜과 Paxos 알고리즘</h2>
+<p>Paxos 알고리즘은 ZooKeeper의 영혼이라고 할 수 있습니다. 하지만 ZooKeeper는 Paxos 알고리즘을 그대로 채택하지 않았고, 데이터 일관성을 보장하는 핵심 알고리즘으로 ZAB 프로토콜을 사용합니다. 또한 ZooKeeper 공식 문서에서도, ZAB 프로토콜은 Paxos 알고리즘처럼 범용 분산 일관성 알고리즘이 아니라 ZooKeeper를 위해 특별히 설계된 크래시 복구 가능한 원자적 메시지 브로드캐스트 알고리즘이라고 밝히고 있습니다.</p>
+<h3 id="zab-프로토콜-소개">ZAB 프로토콜 소개</h3>
+<p>ZAB(ZooKeeper Atomic Broadcast, 원자적 브로드캐스트) 프로토콜은 분산 코디네이션 서비스인 ZooKeeper를 위해 특별히 설계된, 크래시 복구를 지원하는 원자적 브로드캐스트 프로토콜입니다. ZooKeeper는 분산 데이터 일관성을 주로 ZAB 프로토콜로 구현하며, 이 프로토콜을 바탕으로 클러스터 내 각 복제본 간의 데이터 일관성을 유지하는 주-보조 모드의 시스템 아키텍처를 구현했습니다.</p>
+<h3 id="zab-프로토콜의-두-가지-기본-모드-크래시-복구와-메시지-브로드캐스트">ZAB 프로토콜의 두 가지 기본 모드: 크래시 복구와 메시지 브로드캐스트</h3>
+<p>ZAB 프로토콜에는 두 가지 기본 모드가 있습니다.</p>
+<ul>
+<li><strong>크래시 복구</strong>: 서비스 프레임워크 전체가 시작되는 과정이거나, Leader 서버에 네트워크 단절, 크래시 종료, 재시작 같은 이상 상황이 발생하면 ZAB 프로토콜은 복구 모드에 들어가 새로운 Leader 서버를 선출합니다. 새 Leader 서버가 선출되고, 클러스터의 과반수 머신이 그 Leader 서버와 상태 동기화를 마치면 ZAB 프로토콜은 복구 모드를 빠져나옵니다. 여기서 <strong>상태 동기화란 데이터 동기화를 뜻하며, 클러스터에 과반수 머신이 Leader 서버와 같은 데이터 상태를 유지하도록 보장하기 위한 것입니다.</strong></li>
+<li><strong>메시지 브로드캐스트</strong>: <strong>클러스터의 과반수 Follower 서버가 Leader 서버와 상태 동기화를 마치면 서비스 프레임워크 전체가 메시지 브로드캐스트 모드에 들어갈 수 있습니다.</strong> 마찬가지로 ZAB 프로토콜을 따르는 서버가 시작해서 클러스터에 합류할 때, 이미 클러스터에 메시지 브로드캐스트를 담당하는 Leader 서버가 있다면 새로 합류한 서버는 자발적으로 데이터 복구 모드에 들어갑니다. 즉 Leader가 있는 서버를 찾아 데이터를 동기화한 뒤, 함께 메시지 브로드캐스트 흐름에 참여합니다.</li>
+</ul>
+<h3 id="zab-프로토콜--paxos-알고리즘-추천-글">ZAB 프로토콜 &amp; Paxos 알고리즘 추천 글</h3>
+<p><strong>ZAB 프로토콜 &amp; Paxos 알고리즘</strong>은 설명하고 이해해야 할 내용이 너무 많으니, 구체적인 내용은 아래 글들을 참고하세요.</p>
+<ul>
+<li><a href="https://javaguide.cn/distributed-system/protocol/paxos-algorithm.html">Paxos 알고리즘 상세 설명</a></li>
+<li><a href="https://javaguide.cn/distributed-system/protocol/zab.html">Zab 프로토콜 상세 설명</a></li>
+<li><a href="https://javaguide.cn/distributed-system/protocol/raft-algorithm.html">Raft 알고리즘 상세 설명</a></li>
+</ul>
+<h2 id="zookeeper-vs-etcd">ZooKeeper VS ETCD</h2>
+<p><a href="https://etcd.io/">ETCD</a>는 강한 일관성을 가진 분산 키-값 저장소로, 분산 시스템이나 머신 클러스터가 접근해야 하는 데이터를 안정적으로 저장하는 방법을 제공합니다. ETCD는 내부적으로 일관성 알고리즘으로 <a href="https://javaguide.cn/distributed-system/protocol/raft-algorithm.html">Raft 알고리즘</a>을 사용하며 Go 언어로 구현되어 있습니다.</p>
+<p>ZooKeeper와 마찬가지로 ETCD도 데이터 발행/구독, 로드 밸런싱, 네이밍 서비스, 분산 코디네이션/알림, 분산 락 같은 시나리오에 쓸 수 있습니다. 그렇다면 둘 중 어느 것을 골라야 할까요?</p>
+<p>Dewu 기술팀의 <a href="https://mp.weixin.qq.com/s/pBI3rjv5NdS1124Z7HQ-JA">ZooKeeper 기반 고가용성 아키텍처 구현 방법 분석 (중국어 글)</a> 글이 아래와 같은 비교 표를 제시했으며(제가 한 번 더 다듬었습니다), 참고할 만합니다.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>ZooKeeper</th>
+<th>ETCD</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>언어</strong></td>
+<td>Java</td>
+<td>Go</td>
+</tr>
+<tr>
+<td><strong>프로토콜</strong></td>
+<td>TCP</td>
+<td>Grpc</td>
+</tr>
+<tr>
+<td><strong>인터페이스 호출</strong></td>
+<td>반드시 자체 client로 호출해야 함</td>
+<td>HTTP로 전송할 수 있어 CURL 같은 명령어로도 호출 가능</td>
+</tr>
+<tr>
+<td><strong>일관성 알고리즘</strong></td>
+<td>Zab 프로토콜</td>
+<td>Raft 알고리즘</td>
+</tr>
+<tr>
+<td><strong>Watcher 메커니즘</strong></td>
+<td>제한적이며 일회성 트리거</td>
+<td>한 번의 Watch로 모든 이벤트를 감시할 수 있음</td>
+</tr>
+<tr>
+<td><strong>데이터 모델</strong></td>
+<td>디렉터리 기반의 계층 구조</td>
+<td>zk의 데이터 모델을 참고했으나 평탄한(flat) kv 모델</td>
+</tr>
+<tr>
+<td><strong>저장소</strong></td>
+<td>kv 저장소. ConcurrentHashMap을 사용하는 인메모리 저장이며, 많은 데이터를 저장하는 것은 권장하지 않음</td>
+<td>kv 저장소. bbolt 스토리지 엔진을 사용하며 수 GB의 데이터를 처리할 수 있음</td>
+</tr>
+<tr>
+<td><strong>MVCC</strong></td>
+<td>지원하지 않음</td>
+<td>지원함. 두 개의 B+ Tree로 버전 관리</td>
+</tr>
+<tr>
+<td><strong>전역 Session</strong></td>
+<td>결함이 있음</td>
+<td>더 유연하게 구현되어 안전성 문제를 피함</td>
+</tr>
+<tr>
+<td><strong>권한 검증</strong></td>
+<td>ACL</td>
+<td>RBAC</td>
+</tr>
+<tr>
+<td><strong>트랜잭션 기능</strong></td>
+<td>간단한 트랜잭션 기능 제공</td>
+<td>버전 번호 검사 기능만 제공</td>
+</tr>
+<tr>
+<td><strong>배포 및 유지보수</strong></td>
+<td>복잡함</td>
+<td>간단함</td>
+</tr>
+</tbody></table>
+<p>ZooKeeper는 저장 성능, 전역 Session, Watcher 메커니즘 등에서 일정한 한계가 있어, 점점 더 많은 오픈소스 프로젝트가 ZooKeeper를 Raft 구현이나 다른 분산 코디네이션 서비스로 대체하고 있습니다. 예: <a href="https://www.confluent.io/blog/removing-zookeeper-dependency-in-kafka/">Kafka Needs No Keeper - Removing ZooKeeper Dependency (confluent.io)</a>, <a href="https://streamnative.io/blog/moving-toward-zookeeper-less-apache-pulsar">Moving Toward a ZooKeeper-Less Apache Pulsar (streamnative.io)</a>.</p>
+<p>ETCD가 상대적으로 더 뛰어나서, 더 안정적인 고부하 읽기/쓰기 능력을 제공하고 ZooKeeper에서 드러난 많은 문제를 개선했습니다. 또한 ETCD는 ZooKeeper의 거의 모든 활용 시나리오를 커버할 수 있어 ZooKeeper를 대체할 수 있습니다.</p>
+<h2 id="정리">정리</h2>
+<ol>
+<li>ZooKeeper 자체가 하나의 분산 프로그램입니다(절반 이상의 노드가 살아 있으면 ZooKeeper는 정상적으로 서비스할 수 있습니다).</li>
+<li>고가용성을 보장하려면 ZooKeeper를 클러스터 형태로 배포하는 것이 가장 좋습니다. 이렇게 하면 클러스터의 대부분의 머신이 사용 가능한 한(일정 수의 머신 장애를 허용하는 한) ZooKeeper 자체는 계속 사용할 수 있습니다.</li>
+<li>ZooKeeper는 데이터를 메모리에 저장하므로 높은 처리량과 낮은 지연 시간이 보장됩니다(다만 메모리가 저장 가능한 용량을 크지 않게 제한하며, 이 제한은 znode에 저장하는 데이터량을 작게 유지해야 하는 또 다른 이유이기도 합니다).</li>
+<li>ZooKeeper는 고성능입니다. 특히 &quot;쓰기&quot;보다 &quot;읽기&quot;가 많은 애플리케이션에서 두드러지는데, &quot;쓰기&quot;는 모든 서버 간의 상태 동기화를 유발하기 때문입니다. (&quot;쓰기&quot;보다 &quot;읽기&quot;가 많은 것은 코디네이션 서비스의 전형적인 시나리오입니다.)</li>
+<li>ZooKeeper에는 임시 노드라는 개념이 있습니다. 임시 노드를 생성한 클라이언트 세션이 계속 활성 상태이면 임시 노드는 계속 존재하고, 세션이 종료되면 임시 노드는 삭제됩니다. 영구 노드는 한 번 생성된 znode가 직접 제거 작업을 하지 않는 한 ZooKeeper에 계속 남아 있는 노드를 말합니다.</li>
+<li>ZooKeeper의 밑바닥은 사실 두 가지 기능만 제공합니다. ① 사용자 프로그램이 제출한 데이터의 관리(저장, 읽기), ② 사용자 프로그램에 데이터 노드 감시 서비스 제공.</li>
+</ol>
+<h2 id="참고">참고</h2>
+<ul>
+<li>『Paxos에서 ZooKeeper까지: 분산 일관성 원리와 실천』(중국어 도서)</li>
+<li>ZooKeeper의 한계에 대하여 (중국어 글): <a href="https://wingsxdu.com/posts/database/zookeeper-limitations/">https://wingsxdu.com/posts/database/zookeeper-limitations/</a></li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/distributed-process-coordination/zookeeper/zookeeper-intro.md">distributed-system/distributed-process-coordination/zookeeper/zookeeper-intro.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

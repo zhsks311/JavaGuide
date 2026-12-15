@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>분산 시스템 지식 체계: 입문, 이론과 프로토콜, RPC, 게이트웨이, 락, 트랜잭션, ID | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="분산 시스템 면접과 학습 로드맵. 분산 시스템 입문, 중앙화와 탈중앙화, CAP, BASE, 비잔틴 장군 문제, Paxos, Raft, ZAB, Gossip, 일관된 해싱, RPC, API 게이트웨이, 분산 락, 분산 트랜잭션, ZooKeeper를 다룹니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="distributed-system--README.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">분산 시스템 지식 체계: 입문, 이론과 프로토콜, RPC, 게이트웨이, 락, 트랜잭션, ID</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/README.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/README.md</a></p>
+</blockquote>
+<p>이 <strong>분산 시스템 지식 체계</strong>는 백엔드 학습, 시스템 설계, 면접 준비를 위해 만들었습니다. 이 사이트의 분산 관련 글을 &quot;분산 입문 -&gt; 통신과 호출 -&gt; 서비스 거버넌스 -&gt; 일관성과 조율 -&gt; 엔지니어링 실무&quot; 순서로 정리했습니다.</p>
+<p>분산을 막 공부하기 시작했다면 먼저 <a href="distributed-system--distributed-system-intro.html">분산 시스템 입문</a>을 읽고 전체적인 그림을 잡는 것을 권장합니다. 시간이 부족하다면 <a href="distributed-system--distributed-system-interview-questions.html">분산 시스템 면접 질문 정리</a>를 먼저 읽고 빈출 질문 목록을 빠르게 파악하세요. 직무에서 마이크로서비스를 명확히 묻는다면 <a href="distributed-system--microservices-interview-questions.html">마이크로서비스 면접 질문 정리</a>를 이어서 읽으면 서비스 분리, 통신, 데이터 일관성, 안정성을 한 줄로 연결할 수 있습니다.</p>
+<h2 id="이런-분께-적합합니다">이런 분께 적합합니다</h2>
+<ul>
+<li>분산 시스템을 체계적으로 공부하는 백엔드 개발자.</li>
+<li>신입·경력 공채, 중대형 IT 기업의 백엔드 면접을 준비하는 분.</li>
+<li>분산 이론, 엔지니어링 실무, 방안 선택 역량을 보강하고 싶은 엔지니어.</li>
+<li>이미 비즈니스 코드를 작성해 봤지만 RPC, 분산 락, 분산 트랜잭션, 설정 센터 같은 하위 원리에 익숙하지 않은 독자.</li>
+</ul>
+<h2 id="학습-포인트">학습 포인트</h2>
+<ul>
+<li>분산 시스템은 왜 일관성, 가용성, 성능, 복잡도 사이에서 트레이드오프를 해야 할까요?</li>
+<li>CAP, BASE, Paxos, Raft, ZAB, Gossip, 일관된 해싱은 각각 어떤 문제를 해결할까요?</li>
+<li>RPC, API 게이트웨이, 설정 센터, 레지스트리는 마이크로서비스 체계에서 각각 어떤 역할을 맡을까요?</li>
+<li>분산 ID, 분산 락, 분산 트랜잭션에는 실제 비즈니스에서 어떤 흔한 방안과 함정이 있을까요?</li>
+<li>면접에서 &quot;개념, 원리, 시나리오, 방안 비교, 적용 경험&quot;을 하나의 완결된 답변으로 엮으려면 어떻게 해야 할까요?</li>
+</ul>
+<h2 id="이-글들은-어떻게-이어질까요">이 글들은 어떻게 이어질까요?</h2>
+<p>이 글들은 4개의 흐름으로 함께 읽을 수 있습니다.</p>
+<p>첫 번째는 <strong>이론 흐름</strong>입니다. <a href="distributed-system--distributed-system-intro.html">분산 시스템 입문</a>은 다중 노드 시스템이 왜 복잡해지는지 설명하고, <a href="distributed-system--protocol--cap-and-base-theorem.html">CAP 정리와 BASE 이론 상세 설명</a>은 파티션이 발생했을 때 일관성과 가용성을 어떻게 취사선택하는지 설명하며, <a href="distributed-system--protocol--centralized-and-decentralized.html">분산 조율 상세 설명</a>은 Leader, Quorum, Lease, Fencing Token, Gossip을 하나의 흐름으로 정리합니다.</p>
+<p>두 번째는 <strong>호출 흐름</strong>입니다. <a href="distributed-system--rpc--README.html">RPC 원격 프로시저 호출 주제</a>는 서비스끼리 서로 어떻게 호출하는지를 다루고, <a href="distributed-system--api-gateway.html">API 게이트웨이 상세 설명</a>은 외부 트래픽이 시스템에 어떻게 들어오는지를 다루며, <a href="distributed-system--spring-cloud-gateway-questions.html">Spring Cloud Gateway 면접 질문 정리</a>는 Spring Cloud Gateway의 라우팅, Predicate, 필터, Rate Limiting(요청 제한)을 풀어서 설명합니다.</p>
+<p>세 번째는 <strong>데이터 일관성 흐름</strong>입니다. <a href="distributed-system--distributed-id.html">분산 ID 생성 방안 상세 설명</a>은 전역 고유 식별자 문제를 해결하고, <a href="distributed-system--distributed-id-design.html">분산 ID 설계 실전</a>은 ID를 주문 번호, 쿠폰, 단축 URL 같은 비즈니스에 적용해 봅니다. <a href="distributed-system--distributed-lock.html">분산 락</a>과 <a href="distributed-system--distributed-transaction.html">분산 트랜잭션</a>은 노드 간 상호 배제와 서비스 간 쓰기 일관성 문제를 이어서 다룹니다.</p>
+<p>네 번째는 <strong>조율 컴포넌트 흐름</strong>입니다. <a href="distributed-system--distributed-configuration-center.html">분산 설정 센터 상세 설명</a>은 설정 배포와 클라이언트 장애 대응을 다루고, <a href="distributed-system--distributed-process-coordination--zookeeper--README.html">ZooKeeper 주제</a>는 조율 컴포넌트의 개념, ZAB, 세션, Watcher, Curator 실전을 다룹니다.</p>
+<h2 id="권장-읽기-순서">권장 읽기 순서</h2>
+<ol>
+<li><a href="distributed-system--distributed-system-intro.html">분산 시스템 입문</a>: 분산 시스템이 무엇인지, 그리고 다중 노드로 나누면 왜 통신, 장애, 일관성 문제가 생기는지 먼저 이해합니다.</li>
+<li><a href="distributed-system--distributed-system-interview-questions.html">분산 시스템 면접 질문 정리</a>: 빈출 질문 목록을 잡아 면접에서 가장 자주 나오는 포인트를 파악합니다.</li>
+<li><a href="distributed-system--microservices-interview-questions.html">마이크로서비스 면접 질문 정리</a>: 서비스 분리, 서비스 통신, 데이터 일관성, 안정성, 마이그레이션 문제를 이해합니다.</li>
+<li><a href="distributed-system--protocol--centralized-and-decentralized.html">분산 조율 상세 설명</a>: Leader, Quorum, Gossip, Lease, 스플릿 브레인, Fencing Token 사이의 관계를 이해합니다.</li>
+<li><a href="distributed-system--protocol--cap-and-base-theorem.html">CAP 정리와 BASE 이론 상세 설명</a>: 분산 시스템에서 가장 핵심적인 트레이드오프 논리를 이해합니다.</li>
+<li><a href="distributed-system--protocol--byzantine-generals-problem.html">비잔틴 장군 문제 상세 설명</a>: 합의 문제에서의 악의적 노드, 장애 가정, BFT 내결함성의 경계를 이해합니다.</li>
+<li><a href="distributed-system--rpc--rpc-intro.html">RPC 원격 프로시저 호출 상세 설명</a>: 서비스 사이에서 어떻게 통신하는지, RPC 프레임워크가 어떤 엔지니어링 문제를 해결하는지 익힙니다.</li>
+<li><a href="distributed-system--distributed-id.html">분산 ID 생성 방안 상세 설명</a>, <a href="distributed-system--distributed-lock.html">분산 락 입문</a>, <a href="distributed-system--distributed-transaction.html">분산 트랜잭션 해결 방안 상세 설명</a>: 빈출 엔지니어링 실무를 보강합니다.</li>
+<li><a href="distributed-system--distributed-process-coordination--zookeeper--zookeeper-intro.html">ZooKeeper 입문 가이드</a>와 <a href="distributed-system--distributed-configuration-center.html">분산 설정 센터 상세 설명</a>: 분산 조율과 설정 거버넌스를 이해합니다.</li>
+</ol>
+<h2 id="핵심-글">핵심 글</h2>
+<h3 id="분산-기초와-이론-프로토콜">분산 기초와 이론, 프로토콜</h3>
+<p>이 부분은 분산 시스템의 밑바탕 인식을 먼저 세우는 데 적합하며, 일관성, 가용성, 파티션 내성, 합의 알고리즘, 데이터 분산을 중점적으로 이해합니다.</p>
+<ul>
+<li><a href="distributed-system--distributed-system-intro.html">분산 시스템 입문</a>: 분산 시스템의 정의, 아키텍처 발전, 전형적인 특징, 대표적인 시스템, 학습 로드맵을 이해합니다.</li>
+<li><a href="distributed-system--microservices-interview-questions.html">마이크로서비스 면접 질문 정리</a>: 서비스 분리, RPC와 메시지, 데이터 귀속, 분산 트랜잭션, 장애 허용, 관측, 마이그레이션을 한데 엮습니다.</li>
+<li><a href="distributed-system--protocol--README.html">분산 이론, 알고리즘, 프로토콜 주제</a>: CAP, BASE, Paxos, Raft, ZAB, Gossip, 일관된 해싱을 하나의 학습 흐름에 놓았습니다.</li>
+<li><a href="distributed-system--protocol--centralized-and-decentralized.html">분산 조율 상세 설명</a>: Leader/Quorum, 스플릿 브레인, Lease, Fencing Token, Gossip을 엮어 &quot;누가 결정하는가, 상태는 어떻게 전파되는가&quot;라는 두 가지 질문을 이해합니다.</li>
+<li><a href="distributed-system--protocol--cap-and-base-theorem.html">CAP 정리와 BASE 이론 상세 설명</a>: 일관성, 가용성, 파티션 내성, 최종 일관성을 이해합니다.</li>
+<li><a href="distributed-system--protocol--byzantine-generals-problem.html">비잔틴 장군 문제 상세 설명</a>: 악의적 노드 시나리오에서의 합의의 어려움, <code>3m + 1</code> 노드 요구 사항, BFT 내결함성을 이해합니다.</li>
+<li><a href="distributed-system--protocol--raft-algorithm.html">Raft 알고리즘 상세 설명</a>: 더 이해하기 쉬운 합의 알고리즘으로 Leader 선출과 로그 복제를 입문합니다.</li>
+<li><a href="distributed-system--protocol--paxos-algorithm.html">Paxos 알고리즘 상세 설명</a>: 고전 합의 알고리즘의 역할, 흐름, 난점을 보강합니다.</li>
+<li><a href="distributed-system--protocol--zab.html">ZAB 프로토콜 상세 설명</a>: ZooKeeper의 원자적 브로드캐스트, 크래시 복구, 트랜잭션 로그 메커니즘을 이해합니다.</li>
+<li><a href="distributed-system--protocol--gossip-protocol.html">Gossip 프로토콜 상세 설명</a>: 대규모 노드 사이의 정보 전파와 최종 일관성을 이해합니다.</li>
+<li><a href="distributed-system--protocol--consistent-hashing.html">일관된 해싱 알고리즘 상세 설명</a>: 분산 캐시, 로드 밸런싱, 샤딩(분할 저장)에서의 데이터 분산 문제를 이해합니다.</li>
+</ul>
+<h3 id="rpc와-서비스-호출">RPC와 서비스 호출</h3>
+<p>RPC가 해결하는 것은 원격 서비스 호출의 엔지니어링 복잡도이며, 직렬화, 네트워크 전송, 서비스 디스커버리, 로드 밸런싱, 타임아웃과 재시도, 서비스 거버넌스를 포함합니다.</p>
+<ul>
+<li><a href="distributed-system--rpc--README.html">RPC 주제</a>: RPC 기초, Dubbo, HTTP와 RPC의 관계까지 다루며 서비스 호출에 대한 완전한 인식을 세웁니다.</li>
+<li><a href="distributed-system--rpc--rpc-intro.html">RPC 원격 프로시저 호출 상세 설명</a>: RPC 호출 흐름, 동적 프록시, 직렬화, 네트워크 전송, 프레임워크 선택을 이해합니다.</li>
+<li><a href="distributed-system--rpc--dubbo.html">Dubbo 면접 질문 정리</a>: Dubbo 아키텍처, 서비스 노출과 참조, SPI, 로드 밸런싱, 클러스터 장애 허용을 엮어 정리합니다.</li>
+<li><a href="cs-basics--network--http-vs-rpc.html">HTTP 프로토콜이 있는데 왜 RPC가 필요할까?</a>: HTTP와 RPC의 계층 관계와 선택 기준을 분명히 합니다.</li>
+</ul>
+<h3 id="api-게이트웨이와-트래픽-진입점">API 게이트웨이와 트래픽 진입점</h3>
+<p>API 게이트웨이는 통합 접속, 라우팅과 전달, 인증과 인가, Rate Limiting(요청 제한)과 Circuit Breaker, 카나리 배포, CORS 처리를 담당하며, 마이크로서비스 체계의 중요한 진입 계층입니다.</p>
+<ul>
+<li><a href="distributed-system--api-gateway.html">API 게이트웨이 상세 설명</a>: 요청 라우팅, 인증과 인가, Rate Limiting(요청 제한)과 Circuit Breaker, 로드 밸런싱, 2계층 게이트웨이 아키텍처를 이해합니다.</li>
+<li><a href="distributed-system--spring-cloud-gateway-questions.html">Spring Cloud Gateway 면접 질문 정리</a>: Predicate, GatewayFilter, GlobalFilter, Rate Limiting(요청 제한)과 Circuit Breaker, 흔한 운영 문제를 익힙니다.</li>
+</ul>
+<h3 id="분산-id-락-트랜잭션">분산 ID, 락, 트랜잭션</h3>
+<p>이 부분은 엔지니어링 적용에 치중되어 있으며, 주문, 결제, 플래시 세일, 재고 차감, 데이터 일관성, 서비스 간 협업 시나리오에서 자주 등장합니다.</p>
+<ul>
+<li><a href="distributed-system--distributed-id.html">분산 ID 생성 방안 상세 설명</a>: UUID, 데이터베이스 자동 증가, 세그먼트 모드, Redis, Snowflake, Leaf, Tinyid 등의 방안을 비교합니다.</li>
+<li><a href="distributed-system--distributed-id-design.html">분산 ID 설계 실전</a>: 주문 번호, 결제 코드, 쿠폰, 통합 QR 결제 등의 비즈니스 시나리오와 결합해 비즈니스 ID 설계를 이해합니다.</li>
+<li><a href="distributed-system--distributed-lock.html">분산 락 입문</a>: 상호 배제 의미론, 락 단위(Granularity), 안전한 해제, 타임아웃 갱신, Fencing Token을 이해합니다.</li>
+<li><a href="distributed-system--distributed-lock-implementations.html">분산 락 구현 방안 상세 설명</a>: Redis, Redisson, Redlock, ZooKeeper, Curator 분산 락을 비교합니다.</li>
+<li><a href="distributed-system--distributed-transaction.html">분산 트랜잭션 해결 방안 상세 설명</a>: XA, AT, TCC, Saga, 로컬 메시지 테이블, 트랜잭션 메시지, 최선 노력 알림을 체계적으로 이해합니다.</li>
+</ul>
+<h3 id="설정-센터와-zookeeper">설정 센터와 ZooKeeper</h3>
+<p>설정 센터와 ZooKeeper는 주로 서비스 설정, 등록과 디스커버리, 분산 조율, 클러스터 일관성 문제를 해결합니다.</p>
+<ul>
+<li><a href="distributed-system--distributed-configuration-center.html">분산 설정 센터 상세 설명</a>: Apollo, Nacos, Spring Cloud Config, Kubernetes ConfigMap을 비교합니다.</li>
+<li><a href="distributed-system--distributed-process-coordination--zookeeper--README.html">ZooKeeper 주제</a>: ZooKeeper 핵심 개념부터 ZAB, Leader 선출, Curator, 분산 락 실습까지 설명합니다.</li>
+<li><a href="distributed-system--distributed-process-coordination--zookeeper--zookeeper-intro.html">ZooKeeper 입문 가이드</a>: ZNode, Watcher, ACL과 전형적인 활용 시나리오를 익힙니다.</li>
+<li><a href="distributed-system--distributed-process-coordination--zookeeper--zookeeper-plus.html">ZooKeeper 심화 상세 설명</a>: ZAB 프로토콜, Leader 선출, 클러스터 배포, 세션 관리를 이해합니다.</li>
+<li><a href="distributed-system--distributed-process-coordination--zookeeper--zookeeper-in-action.html">ZooKeeper 실전 튜토리얼</a>: Docker, zkCli, 4글자 명령(Four Letter Words), Curator로 실습합니다.</li>
+</ul>
+<h2 id="빈출-질문">빈출 질문</h2>
+<ul>
+<li>분산 시스템은 왜 일관성, 가용성, 파티션 내성을 동시에 완벽하게 만족할 수 없을까요?</li>
+<li>CAP과 BASE는 어떤 관계일까요? 최종 일관성은 어떤 시나리오에 적합할까요?</li>
+<li>분산 시스템에는 왜 조율이 필요할까요? 중앙화와 탈중앙화는 각각 어떤 시나리오에 적합할까요?</li>
+<li>Paxos, Raft, ZAB는 어떤 차이가 있고, 각각 어디에 쓰일까요?</li>
+<li>RPC와 HTTP는 어떤 차이가 있을까요? 내부 서비스 호출에 왜 RPC를 자주 사용할까요?</li>
+<li>분산 ID는 어떻게 전역 고유성, 추세 증가, 비즈니스 가독성을 보장할까요?</li>
+<li>Redis 분산 락에는 어떤 함정이 있을까요? Redlock은 반드시 신뢰할 수 있을까요?</li>
+<li>분산 트랜잭션에는 어떤 방안이 있을까요? TCC, Saga, 로컬 메시지 테이블은 각각 어떤 시나리오에 적합할까요?</li>
+<li>설정 센터와 레지스트리는 어떻게 다를까요? Apollo, Nacos, Spring Cloud Config는 어떻게 선택할까요?</li>
+<li>마이크로서비스는 어떻게 분리해야 할까요? 어떤 경우에 분리가 분산 모놀리스로 변질될까요?</li>
+<li>마이크로서비스 사이의 통신 실패, 서비스 간 데이터 일관성, 카나리 배포는 어떻게 처리할까요?</li>
+</ul>
+<h2 id="관련-주제">관련 주제</h2>
+<ul>
+<li><a href="system-design--README.html">시스템 설계</a></li>
+<li><a href="high-availability--README.html">고가용성 시스템 설계</a></li>
+<li><a href="high-performance--README.html">고성능 시스템 설계</a></li>
+<li><a href="cs-basics--network--README.html">컴퓨터 네트워크</a></li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/README.md">distributed-system/README.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

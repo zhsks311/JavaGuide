@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CDN 동작 원리 상세 설명 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="이 글은 CDN(콘텐츠 전송 네트워크)의 핵심 원리를 자세히 설명합니다. GSLB 글로벌 로드 밸런싱 스케줄링 메커니즘, CDN 캐시 전략(프리워밍/Origin Pull/갱신), 적중률과 Origin Pull 비율 최적화, Referer 핫링크 방지와 타임스탬프 핫링크 방지 같은 보안 메커니즘까지 다루어 CDN 가속 기술을 전반적으로 이해할 수 있도록 돕습">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="high-performance--cdn.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">CDN 동작 원리 상세 설명</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-performance/cdn.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-performance/cdn.md</a></p>
+</blockquote>
+<h2 id="cdn이란-무엇인가요">CDN이란 무엇인가요?</h2>
+<p><strong>CDN</strong>의 정식 명칭은 Content Delivery Network 또는 Content Distribution Network이며, 우리말로는 <strong>콘텐츠 전송 네트워크</strong>라고 합니다.</p>
+<p>콘텐츠 전송 네트워크를 나누어 살펴보겠습니다.</p>
+<ul>
+<li><strong>콘텐츠</strong>: 정적 리소스를 말합니다. 이미지, 동영상, 문서, JS, CSS, HTML 등이 포함됩니다.</li>
+<li><strong>전송 네트워크</strong>: 이런 정적 리소스를 여러 지역의 데이터 센터에 있는 서버로 분산해, <strong>가까운 곳에서 접근</strong>하도록 하는 것을 말합니다. 예를 들어 베이징 사용자는 베이징 데이터 센터의 데이터에 바로 접근합니다.</li>
+</ul>
+<p>간단히 말해 <strong>CDN은 정적 리소스를 여러 곳에 분산해 가까운 곳에서 접근하게 함으로써 정적 리소스 접근 속도를 높이고, 오리진(Origin) 서버와 대역폭의 부담을 줄여 주는 기술입니다.</strong></p>
+<p>중국 쇼핑몰 징둥(JD)이 구축한 거대한 물류 창고 체계와 비슷합니다. 징둥 물류는 전국에 매우 많은 창고를 두고 있고, 창고 네트워크가 거의 모든 시·군·구를 포괄합니다. 그래서 사용자가 주문하는 즉시 상품이 사용자와 가장 가까운 창고에서 해당 배송 거점으로 바로 출발하고, 배송 기사가 집까지 가져다줍니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/high-performance/cdn/jingdong-wuliu-cangpei.png" alt="징둥 창고·배송 시스템"></p>
+<p>CDN은 서비스 앞단에 있는 <strong>특수한 캐시 서비스</strong>로 볼 수 있습니다. 전국 각지에 분산되어 있으며 주로 정적 리소스 요청을 처리합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/high-performance/cdn/cdn-101.png" alt="CDN 간단 구조도"></p>
+<p>전체 사이트 가속과 콘텐츠 전송 네트워크를 자주 비교하는데, 둘을 혼동하면 안 됩니다. <strong>전체 사이트 가속</strong>(클라우드 업체마다 부르는 이름이 다르며, Tencent Cloud는 ECDN, Alibaba Cloud는 DCDN이라고 부릅니다)은 정적 리소스와 동적 리소스를 모두 가속할 수 있고, <strong>콘텐츠 전송 네트워크(CDN)</strong> 는 주로 <strong>정적 리소스</strong>를 대상으로 합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/high-performance/cdn/cdn-aliyun-dcdn.png" alt="Alibaba Cloud 문서: https://help.aliyun.com/document_detail/64836.html"></p>
+<p>대부분의 회사가 프로젝트 개발에서 CDN 서비스를 사용하지만, CDN을 직접 구축하는 회사는 거의 없습니다. 비용, 안정성, 사용 편의성을 고려하면 전문 클라우드 업체(예: Alibaba Cloud, Tencent Cloud, Huawei Cloud, QingCloud)나 CDN 업체(예: Wangsu, Lanxun)가 제공하는 바로 쓸 수 있는 CDN 서비스를 그대로 선택하는 것을 권장합니다.</p>
+<h2 id="왜-서비스를-여러-지역에-직접-배포하지-않을까요">왜 서비스를 여러 지역에 직접 배포하지 않을까요?</h2>
+<p>많은 분이 이렇게 물을 수 있습니다. <strong>가까운 곳에서 접근하는 게 목적이라면, 왜 서비스를 여러 지역에 그냥 배포하지 않을까요?</strong></p>
+<p>이는 <strong>정적 리소스와 동적 요청의 아키텍처 분리</strong> 문제와 관련됩니다.</p>
+<ol>
+<li><strong>비용 문제</strong>: 여러 지역에 완전한 서비스를 배포하려면 애플리케이션, 데이터베이스, 미들웨어를 여러 세트 배포해야 해서 비용이 매우 높습니다. 반면 CDN은 정적 리소스만 저장하면 되므로 비용을 통제할 수 있습니다.</li>
+<li><strong>리소스 특성의 차이</strong>: 정적 리소스(이미지, JS, CSS)는 <strong>용량이 크고, 접근이 잦고, 내용이 변하지 않는</strong> 특징이 있어 캐시 후 전송하기에 매우 적합합니다. 동적 요청은 실시간 계산이 필요하므로 반드시 오리진으로 되돌아가(Origin Pull) 처리해야 합니다.</li>
+<li><strong>시스템 자원 소모</strong>: 애플리케이션 서버가 정적 리소스 요청을 직접 처리하면 CPU, 메모리, 대역폭을 많이 차지해 핵심 비즈니스의 정상 동작에 영향을 줄 수 있습니다.</li>
+<li><strong>전문적인 최적화</strong>: CDN은 정적 리소스 전송을 위해 지능형 압축, 프로토콜 최적화, 엣지 컴퓨팅 등 많은 최적화를 적용했고, 이런 능력은 일반 애플리케이션 서버에는 없습니다.</li>
+</ol>
+<blockquote>
+<p><strong>참고</strong>: 같은 서비스를 여러 지역에 여러 벌 배포하는 것(예: 동일 도시 재해 복구, 원격지 재해 복구, 동일 도시 Active-Active, 원격지 Active-Active)은 시스템의 <strong>고가용성</strong>을 위한 것이지, 가까운 곳에서 접근하기 위한 것이 아닙니다.</p>
+</blockquote>
+<h2 id="cdn은-어떻게-동작하나요">CDN은 어떻게 동작하나요?</h2>
+<p>CDN의 동작 원리를 이해하려면 다음 세 가지 핵심 질문을 알아야 합니다.</p>
+<ol>
+<li>정적 리소스는 어떻게 CDN 노드에 캐시되는가?</li>
+<li>가장 적합한 CDN 노드는 어떻게 찾는가?</li>
+<li>정적 리소스가 도용되는 것을 어떻게 막는가?</li>
+</ol>
+<p>운영 환경에서는 다음 두 가지 지표도 추가로 살펴봐야 합니다.</p>
+<ul>
+<li><strong>캐시 적중률</strong>: 적중률이 높을수록 사용자가 Origin Pull을 덜 일으키고, 오리진 서버의 부하가 줄어듭니다.</li>
+<li><strong>Origin Pull 소요 시간과 오류율</strong>: Origin Pull 경로가 느려지거나 오리진 오류가 늘어나면 CDN 노드도 함께 느려집니다.</li>
+</ul>
+<p>따라서 CDN은 &quot;연결만 하면 무조건 빨라지는&quot; 것이 아닙니다. 캐시 규칙이 부적절하거나, 정적 리소스 URL이 불안정하거나, 캐시를 자주 갱신하면 오히려 많은 요청이 오리진으로 몰려 CDN을 쓰지 않을 때보다 오리진 부하가 커질 수 있습니다.</p>
+<h3 id="정적-리소스는-어떻게-cdn-노드에-캐시되나요">정적 리소스는 어떻게 CDN 노드에 캐시되나요?</h3>
+<p>CDN이 정적 리소스를 캐시하는 방식은 크게 <strong>프리워밍</strong>과 <strong>Origin Pull</strong> 두 가지입니다.</p>
+<ul>
+<li><p><strong>프리워밍(Prefetch)</strong>: 오리진의 리소스를 CDN 노드에 미리 밀어 넣는 방식입니다. 이렇게 하면 사용자가 처음 리소스를 요청할 때 Origin Pull 없이 CDN 노드에서 바로 가져올 수 있어, 대규모 프로모션이나 인기 콘텐츠 공개 같은 상황에 적합합니다.</p>
+</li>
+<li><p><strong>Origin Pull(회귀 요청)</strong>: 사용자가 요청한 리소스가 CDN 노드에 없거나 캐시가 만료된 경우, CDN 노드가 오리진에서 최신 리소스 내용을 가져오는 것입니다.</p>
+</li>
+</ul>
+<blockquote>
+<p><strong>참고</strong>: 사용자 요청이 Origin Pull을 일으키면 그 요청의 응답 속도는 CDN을 쓰지 않을 때보다 오히려 느립니다. 오리진에 직접 접근하는 것보다 CDN 노드를 거치는 단계가 하나 더 있기 때문입니다. 따라서 <strong>캐시 적중률</strong>을 높이는 것이 CDN 최적화의 핵심 목표입니다.</p>
+</blockquote>
+<p>CDN 캐시의 전체 수명 주기는 다음 그림과 같습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/high-performance/cdn/cdn-full-life-cycle-of-cdn-cache.png" alt="CDN 캐시의 전체 수명 주기"></p>
+<p>리소스가 업데이트되었다면 <strong>갱신(Refresh)</strong> 작업으로 CDN 노드에 캐시된 이전 리소스를 삭제하고, 다음 요청 때 CDN 노드가 오리진에서 최신 리소스를 가져오도록 강제할 수 있습니다.</p>
+<p>거의 모든 클라우드 업체의 CDN 서비스가 캐시 갱신과 프리워밍 기능을 제공합니다(아래 그림은 Alibaba Cloud CDN 서비스가 제공하는 해당 기능입니다).</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/high-performance/cdn/cdn-refresh-warm-up.png" alt="CDN 캐시의 갱신과 프리워밍"></p>
+<p><strong>적중률</strong>과 <strong>Origin Pull 비율</strong>은 CDN 서비스 품질을 가늠하는 두 가지 핵심 지표입니다.</p>
+<ul>
+<li><strong>적중률</strong>: 사용자 요청을 CDN 노드가 직접 응답하는 비율로, <strong>높을수록 좋습니다</strong>.</li>
+<li><strong>Origin Pull 비율</strong>: 사용자 요청이 오리진으로 가서 가져와야 하는 비율로, <strong>낮을수록 좋습니다</strong>.</li>
+</ul>
+<p>자주 쓰는 적중률 최적화 방법은 다음과 같습니다.</p>
+<ul>
+<li><strong>정적 리소스 파일명에 콘텐츠 해시 포함</strong>: 예를 들어 <code>app.8f3a1c.js</code>처럼 하면 내용이 바뀔 때 파일명이 바뀌므로 캐시 시간을 길게 설정하기에 적합합니다.</li>
+<li><strong>진입 파일은 짧은 캐시</strong>: HTML, sitemap, robots 같은 진입 파일은 오래 캐시하기에 적합하지 않습니다. 이미 삭제된 이전 리소스를 참조하는 일을 막기 위해서입니다.</li>
+<li><strong>인기 리소스 사전 프리워밍</strong>: 대규모 프로모션, 이벤트 페이지, 설치 파일 배포 전에 인기 리소스를 CDN 노드에 미리 밀어 넣습니다.</li>
+<li><strong>불필요한 갱신 줄이기</strong>: 전체 사이트 갱신은 많은 엣지 노드가 동시에 Origin Pull을 일으키므로, URL이나 디렉터리 단위로 정확하게 갱신하는 것을 권장합니다.</li>
+<li><strong>이전 버전 리소스를 일정 기간 유지</strong>: 새 버전을 배포한 뒤 이전 해시 파일을 곧바로 삭제하지 마세요. 이전 HTML이 이전 리소스에 접근할 때 404가 발생하는 것을 막기 위해서입니다.</li>
+</ul>
+<p>적중률이 갑자기 떨어졌다면 캐시 규칙이 바뀌었는지, 리소스 URL에 랜덤 파라미터가 붙어 있는지, 전체 갱신이 일어났는지, 오리진이 캐시를 금지하는 응답 헤더를 반환했는지를 우선 확인해 보세요.</p>
+<h3 id="가장-적합한-cdn-노드는-어떻게-찾나요">가장 적합한 CDN 노드는 어떻게 찾나요?</h3>
+<p><strong>GSLB(Global Server Load Balance, 글로벌 로드 밸런싱)</strong> 는 CDN의 두뇌로, 여러 CDN 노드 사이의 조율과 스케줄링을 담당합니다. 가장 흔한 구현 방식은 <strong>DNS 기반 GSLB</strong>입니다.</p>
+<p>CDN 요청의 전체 스케줄링 흐름은 다음 그림과 같습니다.</p>
+<pre class="mermaid">sequenceDiagram
+    participant User as 사용자 브라우저
+    participant LocalDNS as 로컬 DNS
+    participant AuthDNS as 권한 있는 DNS
+    participant GSLB as CDN 글로벌 로드 밸런서
+    participant Edge as CDN 엣지 노드
+    participant Origin as 오리진 서버
+
+    User-&gt;&gt;LocalDNS: 1. cdn.example.com 해석 요청
+    LocalDNS-&gt;&gt;AuthDNS: 2. 도메인 조회
+    AuthDNS--&gt;&gt;LocalDNS: 3. CDN을 가리키는 CNAME 레코드 반환
+    LocalDNS-&gt;&gt;GSLB: 4. CDN 도메인 해석 요청
+
+    Note over GSLB: 사용자 IP, 노드 부하,&lt;br/&gt;네트워크 상태 등에 따라 최적 노드 선택
+
+    GSLB--&gt;&gt;LocalDNS: 5. 최적 CDN 노드 IP 반환
+    LocalDNS--&gt;&gt;User: 6. CDN 노드 IP 반환
+    User-&gt;&gt;Edge: 7. 정적 리소스 요청
+
+    alt 캐시 적중
+        Edge--&gt;&gt;User: 8a. 캐시된 리소스를 바로 반환
+    else 캐시 미적중
+        Edge-&gt;&gt;Origin: 8b. Origin Pull 요청
+        Origin--&gt;&gt;Edge: 9. 리소스 반환
+        Note over Edge: 리소스 캐시
+        Edge--&gt;&gt;User: 10. 리소스 반환
+    end</pre>
+<p><strong>상세 흐름 설명</strong>:</p>
+<ol>
+<li>사용자 브라우저가 로컬 DNS 서버에 도메인 해석 요청을 보냅니다.</li>
+<li>로컬 DNS가 권한 있는 DNS에 조회하면, 해당 도메인에 CDN 업체의 도메인을 가리키는 <strong>CNAME(Canonical Name) 별칭 레코드</strong>가 설정되어 있음을 확인합니다.</li>
+<li>로컬 DNS가 이어서 CDN의 <strong>GSLB</strong>에 해석 요청을 보냅니다.</li>
+<li>GSLB는 <strong>사용자 IP 주소와 CDN 노드 상태(부하, 성능, 응답 시간, 대역폭)</strong> 등의 지표를 종합적으로 판단해 최적 CDN 노드의 IP 주소를 반환합니다.</li>
+<li>사용자 브라우저가 해당 CDN 노드(엣지 서버)에 직접 리소스를 요청합니다.</li>
+<li>CDN 노드는 로컬 캐시를 확인해, 적중하면 바로 반환하고 적중하지 않았거나 만료되었다면 Origin Pull로 가져온 뒤 사용자에게 반환합니다.</li>
+</ol>
+<blockquote>
+<p><strong>추가 설명</strong>: 위 그림은 어느 정도 단순화한 것입니다. 실제로 GSLB 내부는 <strong>CDN 전용 DNS 서버</strong>와 <strong>로드 밸런싱 시스템</strong>의 조합으로 볼 수 있습니다. CDN 전용 DNS 서버가 로드 밸런싱 시스템의 IP 주소를 반환하면, 브라우저가 그 IP로 로드 밸런싱 시스템에 요청하고, 이를 통해 해당 CDN 노드를 찾게 됩니다.</p>
+</blockquote>
+<h3 id="리소스-도용무단-트래픽-소모은-어떻게-막나요">리소스 도용(무단 트래픽 소모)은 어떻게 막나요?</h3>
+<p>정적 리소스가 다른 사용자나 웹사이트에 의해 불법적으로 도용되면 막대한 추가 대역폭 비용이 발생합니다. 대표적인 핫링크 방지 메커니즘은 다음과 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th>핫링크 방지 메커니즘</th>
+<th>원리</th>
+<th>보안 강도</th>
+<th>구현 비용</th>
+<th>우회 난이도</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Referer 핫링크 방지</strong></td>
+<td>HTTP 요청 헤더의 Referer 필드로 요청 출처를 판단</td>
+<td>낮음</td>
+<td>낮음</td>
+<td>낮음(Referer를 위조하거나 비울 수 있음)</td>
+</tr>
+<tr>
+<td><strong>타임스탬프 핫링크 방지</strong></td>
+<td>URL에 서명과 만료 시간을 담고, 만료되면 URL이 무효화</td>
+<td>중간</td>
+<td>중간</td>
+<td>중간(서명 알고리즘을 알아내야 함)</td>
+</tr>
+<tr>
+<td><strong>IP 블랙/화이트리스트</strong></td>
+<td>특정 IP 주소의 접근을 제한하거나 허용</td>
+<td>중간</td>
+<td>낮음</td>
+<td>중간(프록시로 우회 가능)</td>
+</tr>
+<tr>
+<td><strong>Token 인증</strong></td>
+<td>비즈니스 서버가 Token을 생성하고 CDN 노드가 검증</td>
+<td>높음</td>
+<td>높음</td>
+<td>높음</td>
+</tr>
+</tbody></table>
+<h4 id="referer-핫링크-방지">Referer 핫링크 방지</h4>
+<p>HTTP 요청 헤더의 <strong>Referer</strong> 필드를 검사해 요청 출처가 정당한지 판단합니다. 접근을 허용할 도메인 화이트리스트를 설정할 수 있고, 화이트리스트에 없는 출처의 요청은 거부됩니다.</p>
+<p>CDN 서비스 업체는 거의 모두 이런 기본적인 핫링크 방지 메커니즘을 지원합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/high-performance/cdn/cnd-tencent-cloud-anti-theft.png" alt="Tencent Cloud CDN Referer 핫링크 방지 설정"></p>
+<blockquote>
+<p><strong>참고</strong>: 핫링크 방지 설정에서 Referer가 비어 있는 요청을 허용하면, 공격자가 Referer를 숨기는 방식으로 핫링크 방지 검사를 우회할 수 있습니다. 따라서 Referer 핫링크 방지는 보통 다른 메커니즘과 함께 사용해야 합니다.</p>
+</blockquote>
+<h4 id="타임스탬프-핫링크-방지">타임스탬프 핫링크 방지</h4>
+<p><strong>타임스탬프 핫링크 방지</strong>는 보안성이 더 높습니다. 핵심 원리는 URL에 <strong>서명 문자열</strong>과 <strong>만료 시간</strong>을 담는 것입니다. CDN 노드는 요청을 처리할 때 서명을 검증하고 만료 여부를 확인하며, 만료된 URL은 접근이 거부됩니다.</p>
+<p>서명 문자열은 보통 <strong>암호화 키 + 요청 경로 + 만료 시간</strong>에 MD5 해시를 계산해서 얻습니다.</p>
+<p>타임스탬프 핫링크 방지 URL 예시:</p>
+<pre><code>http://cdn.example.com/video/123.mp4?wsSecret=79aead3bd7b5db4adeffb93a010298b5&amp;wsTime=1601026312</code></pre>
+<ul>
+<li><code>wsSecret</code>: 서명 문자열로, 서버가 키와 요청 정보를 바탕으로 계산해 생성합니다.</li>
+<li><code>wsTime</code>: 만료 시각의 타임스탬프(Unix 타임스탬프 형식)입니다.</li>
+</ul>
+<p><img src="https://oss.javaguide.cn/github/javaguide/high-performance/cdn/timestamp-anti-theft.png" alt=""></p>
+<p>대부분의 CDN 서비스 업체가 바로 쓸 수 있는 타임스탬프 핫링크 방지 메커니즘을 지원합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/high-performance/cdn/qiniuyun-timestamp-anti-theft.png" alt="Qiniu Cloud 타임스탬프 핫링크 방지 설정"></p>
+<blockquote>
+<p><strong>권장 사례</strong>: 운영 환경에서는 <strong>Referer 핫링크 방지 + 타임스탬프 핫링크 방지</strong>를 함께 쓰는 방식을 권장하며, 보안성과 구현 비용을 모두 챙길 수 있습니다. 보안 요구가 매우 높은 시나리오(예: 유료 콘텐츠)에서는 Token 인증 메커니즘을 추가로 도입할 수 있습니다.</p>
+</blockquote>
+<h2 id="cdn은-동적-리소스를-어떻게-가속하나요">CDN은 동적 리소스를 어떻게 가속하나요?</h2>
+<p>전통적인 CDN은 주로 정적 리소스(이미지, CSS, JS 등)를 캐시해 가속합니다. 반면 <strong>동적 리소스</strong>(API, 실시간 조회, 결제 요청, <code>.jsp</code>/<code>.asp</code>/<code>.php</code> 같은 동적 페이지)는 내용이 실시간으로 바뀌어 캐시할 수 없으므로, 전통적인 CDN은 대개 오리진으로 바로 Origin Pull을 하고 가속 효과가 제한적입니다.</p>
+<p><strong>동적 가속(Dynamic Content Acceleration)</strong> 은 바로 이 문제를 해결하려고 설계되었습니다. 내용을 캐시하지 않고, 지능형 라우팅과 프로토콜 최적화 등의 기술로 동적 요청의 전송 속도와 안정성을 높입니다.</p>
+<p>동적 가속은 주로 다음 세 가지 기술로 구현됩니다.</p>
+<ol>
+<li><p><strong>지능형 라우팅 경로 선택(최적 링크 탐지)</strong>: 동적 요청이 사용자 단말에서 나가면 먼저 사용자와 가장 가까운 CDN 엣지 노드에 도착합니다. CDN 내부에서는 <strong>실시간 네트워크 모니터링 기술</strong>로 전체 네트워크의 링크 품질(지연 시간, 패킷 손실률, 대역폭 부하 포함)을 탐지하고, 공용 인터넷에서 혼잡하거나 품질이 나쁜 노드를 피해 오리진까지 가는 최적 전송 경로를 선택합니다.</p>
+</li>
+<li><p><strong>전송 프로토콜 최적화</strong>:</p>
+<ul>
+<li><strong>TCP 최적화</strong>: TCP 슬로 스타트와 혼잡 제어 알고리즘을 최적화해, 지연이 크거나 패킷 손실이 있는 환경에서 전송 효율을 높입니다.</li>
+<li><strong>연결 재사용</strong>: 엣지 노드와 오리진 사이에 장기 연결(Keep-Alive)을 유지해, 잦은 핸드셰이크로 인한 지연을 줄입니다.</li>
+</ul>
+</li>
+<li><p><strong>동적·정적 혼합 가속</strong>: 최신 CDN(예: Alibaba Cloud DCDN, Tencent Cloud ECDN)은 사용자가 요청한 리소스 유형을 자동으로 식별할 수 있습니다.</p>
+<ul>
+<li><strong>정적 리소스</strong>: 엣지 노드 캐시에서 바로 반환합니다.</li>
+<li><strong>동적 리소스</strong>: 지능형 라우팅을 통해 Origin Pull로 가져옵니다.</li>
+</ul>
+</li>
+</ol>
+<blockquote>
+<p><strong>한 줄 요약</strong>: 동적 가속 = 지능형 탐지 + 동적 경로 선택 + 프로토콜 최적화로, 동적 요청이 빠르고 안정적으로 달리게 합니다.</p>
+</blockquote>
+<p>동적 가속에도 한계가 있습니다. 최적화 대상은 네트워크 전송 경로일 뿐, 비즈니스 연산, 데이터베이스 쿼리, 서드파티 API 호출 시간을 줄여 주지는 않습니다. API 자체가 SQL, 락 경합, 하위 의존 서비스 때문에 느리다면 동적 가속만으로는 근본 원인을 해결할 수 없습니다. 면접에서는 이렇게 답할 수 있습니다. 정적 리소스는 캐시 적중이 우선이고, 동적 요청은 주로 링크 최적화와 오리진 자체의 성능 관리에 달려 있으며, 두 가지는 서로 다른 종류의 문제입니다.</p>
+<h2 id="cdn은-https-접근-속도를-어떻게-최적화하나요">CDN은 HTTPS 접근 속도를 어떻게 최적화하나요?</h2>
+<p>HTTPS는 안전하지만 TLS 핸드셰이크와 암복호화 과정에서 지연이 늘어납니다. CDN은 여러 기술로 HTTPS를 가속해, 보안을 지키면서 접근 속도를 높입니다.</p>
+<table>
+<thead>
+<tr>
+<th>최적화 기술</th>
+<th>원리 설명</th>
+<th>효과</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>세션 재사용</strong></td>
+<td>사용자가 처음 HTTPS 연결을 맺으면 노드가 세션 정보를 캐시하고, 다시 접근할 때 세션 파라미터를 재사용해 전체 TLS 핸드셰이크를 줄임</td>
+<td>핸드셰이크 지연 감소</td>
+</tr>
+<tr>
+<td><strong>OCSP Stapling</strong></td>
+<td>CDN 노드가 인증서 상태를 주기적으로 캐시해 두었다가 TLS 핸드셰이크 때 브라우저에 함께 전달해, 브라우저가 CA 기관에 따로 조회하지 않도록 함</td>
+<td>핸드셰이크 효율 향상</td>
+</tr>
+<tr>
+<td><strong>False Start</strong></td>
+<td>TLS 핸드셰이크가 완전히 끝나기 전에 암호화된 데이터 전송을 시작</td>
+<td>RTT 한 번의 오버헤드 감소</td>
+</tr>
+<tr>
+<td><strong>HTTP/2</strong></td>
+<td>멀티플렉싱, 헤더 압축 지원</td>
+<td>연결 수와 전송 지연 감소</td>
+</tr>
+<tr>
+<td><strong>QUIC</strong></td>
+<td>UDP 기반 전송 프로토콜로, 0-RTT로 연결 수립</td>
+<td>연결 수립 시간 단축, 약한 네트워크 환경 경험 개선</td>
+</tr>
+</tbody></table>
+<p><strong>CDN 인증서 위탁 관리의 장점</strong>:</p>
+<p>CDN 업체(예: Tencent Cloud, Alibaba Cloud)는 보통 <strong>무료 SSL 인증서</strong>와 <strong>자동 갱신</strong> 서비스를 제공하며, 다음과 같은 장점이 있습니다.</p>
+<ul>
+<li><strong>운영 부담 없음</strong>: 사용자가 인증서를 수동으로 업데이트할 필요가 없어, 인증서 만료로 인한 접근 실패를 피할 수 있습니다.</li>
+<li><strong>유연한 설정</strong>: CDN 콘솔에 인증서를 업로드하거나 무료 인증서를 한 번에 신청할 수 있습니다.</li>
+<li><strong>다양한 암호화 모드</strong>: &quot;<strong>부분 구간 암호화</strong>&quot;(사용자-CDN은 HTTPS, CDN-오리진은 HTTP) 또는 &quot;<strong>전 구간 암호화</strong>&quot;(양쪽 모두 HTTPS)를 선택할 수 있습니다.</li>
+</ul>
+<p><strong>HTTPS 가속 설정 권장 사항</strong>:</p>
+<ol>
+<li><strong>기본 설정</strong>: CDN 콘솔에서 HTTPS를 켜고 인증서를 설정합니다.</li>
+<li><strong>성능 최적화</strong>: <strong>OCSP Stapling</strong>과 <strong>HTTP/2</strong>를 켭니다.</li>
+<li><strong>보안 강화</strong>: 더 높은 보안 수준이 필요하면 <strong>HSTS</strong>(브라우저가 HTTPS로만 접근하도록 강제)를 켤 수 있습니다.</li>
+<li><strong>약한 네트워크 최적화</strong>: <strong>QUIC</strong> 프로토콜 지원을 켜서 모바일의 약한 네트워크 환경에서 접근 경험을 개선합니다.</li>
+</ol>
+<p>운영 환경에서는 인증서와 Origin Pull 프로토콜의 일관성도 주의해야 합니다. 사용자-CDN 구간은 HTTPS인데 CDN-오리진 구간이 HTTP라면 중간 경로에 평문 전송 위험이 여전히 남습니다. 오리진이 HTTPS를 강제한다면 CDN의 Origin Pull에도 올바른 인증서 검증과 SNI를 설정해야 하며, 그렇지 않으면 Origin Pull 실패가 발생하기 쉽습니다.</p>
+<h2 id="정리">정리</h2>
+<ul>
+<li><strong>CDN의 핵심 가치</strong>: 정적 리소스를 여러 곳에 분산해 <strong>가까운 곳에서 접근</strong>하게 함으로써 정적 리소스 접근 속도를 높이고 오리진 서버와 대역폭의 부담을 줄입니다.</li>
+<li><strong>CDN 서비스 선택</strong>: 비용, 안정성, 사용 편의성을 고려해 전문 클라우드 업체(예: Alibaba Cloud, Tencent Cloud, Huawei Cloud)나 CDN 업체(예: Wangsu, Lanxun)가 제공하는 바로 쓸 수 있는 서비스를 그대로 선택하는 것을 권장합니다.</li>
+<li><strong>GSLB의 역할</strong>: GSLB(글로벌 로드 밸런싱)는 CDN의 두뇌로, 사용자 위치와 노드 상태 등을 기준으로 사용자 요청을 <strong>최적의 CDN 노드</strong>로 스케줄링합니다.</li>
+<li><strong>핵심 지표</strong>: <strong>적중률</strong>은 높을수록, <strong>Origin Pull 비율</strong>은 낮을수록 좋습니다.</li>
+<li><strong>핫링크 방지 메커니즘</strong>: <strong>Referer 핫링크 방지 + 타임스탬프 핫링크 방지</strong>를 함께 쓰는 방식을 권장하며, 보안성과 구현 비용의 균형을 맞출 수 있습니다.</li>
+<li><strong>동적 가속</strong>: <strong>지능형 라우팅 경로 선택</strong>, <strong>전송 프로토콜 최적화</strong>, <strong>동적·정적 혼합 가속</strong>의 세 가지 기술로 동적 요청(API, 실시간 조회 등)의 전송 속도와 안정성을 높입니다.</li>
+<li><strong>HTTPS 가속</strong>: <strong>세션 재사용</strong>, <strong>OCSP Stapling</strong>, <strong>False Start</strong>, <strong>HTTP/2</strong>, <strong>QUIC</strong> 등의 기술로 TLS 핸드셰이크와 전송 과정을 최적화해, 보안을 지키면서 접근 속도를 높입니다.</li>
+</ul>
+<h2 id="참고">참고</h2>
+<ul>
+<li>타임스탬프 핫링크 방지 - Qiniu Cloud CDN(중국어 글): <a href="https://developer.qiniu.com/fusion/kb/1670/timestamp-hotlinking-prevention">https://developer.qiniu.com/fusion/kb/1670/timestamp-hotlinking-prevention</a></li>
+<li>CDN이 도대체 뭘까? 한 편으로 명확하게 설명(중국어 글): <a href="https://mp.weixin.qq.com/s/Pp0C8ALUXsmYCUkM5QnkQw">https://mp.weixin.qq.com/s/Pp0C8ALUXsmYCUkM5QnkQw</a></li>
+<li>《HTTP 프로토콜 꿰뚫어 보기》- 37 | CDN: 네트워크 서비스 가속하기(중국어 도서): <a href="http://gk.link/a/11yOG">http://gk.link/a/11yOG</a></li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-performance/cdn.md">high-performance/cdn.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

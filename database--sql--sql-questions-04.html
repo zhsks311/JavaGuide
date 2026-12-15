@@ -1,0 +1,2015 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SQL 면접 단골 질문 정리 (4) | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="SQL 면접 단골 질문 정리 네 번째 편으로, MySQL 8.0 윈도우 함수 ROW_NUMBER, RANK, DENSE_RANK, NTILE, LAG, LEAD 등의 사용법과 활용 시나리오를 자세히 설명합니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="database--sql--sql-questions-04.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">SQL 면접 단골 질문 정리 (4)</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/sql/sql-questions-04.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/sql/sql-questions-04.md</a></p>
+</blockquote>
+<blockquote>
+<p>문제 출처: <a href="https://www.nowcoder.com/exam/oj?page=1&amp;tab=SQL%E7%AF%87&amp;topicId=240">뉴커왕(Nowcoder) 티거 - SQL 심화 챌린지</a></p>
+</blockquote>
+<p>난이도가 높거나 어려운 문제는 자신의 상황과 면접 필요에 따라 건너뛸지 결정하면 됩니다.</p>
+<h2 id="전용-윈도우-함수">전용 윈도우 함수</h2>
+<p>MySQL 8.0 버전부터 윈도우 함수를 지원합니다. 다음은 MySQL에서 자주 쓰는 윈도우 함수와 그 사용법입니다.</p>
+<ol>
+<li><code>ROW_NUMBER()</code>: 쿼리 결과 집합의 각 행에 고유한 정수 값을 부여합니다.</li>
+</ol>
+<pre><code class="language-sql">SELECT col1, col2, ROW_NUMBER() OVER (ORDER BY col1) AS row_num
+FROM table;</code></pre>
+<ol start="2">
+<li><code>RANK()</code>: 정렬 결과에서 각 행의 순위를 계산합니다.</li>
+</ol>
+<pre><code class="language-sql">SELECT col1, col2, RANK() OVER (ORDER BY col1 DESC) AS ranking
+FROM table;</code></pre>
+<ol start="3">
+<li><code>DENSE_RANK()</code>: 정렬 결과에서 각 행의 순위를 계산하며, 동일한 순위를 유지합니다.</li>
+</ol>
+<pre><code class="language-sql">SELECT col1, col2, DENSE_RANK() OVER (ORDER BY col1 DESC) AS ranking
+FROM table;</code></pre>
+<ol start="4">
+<li><code>NTILE(n)</code>: 결과를 n개의 거의 균등한 버킷으로 나누고, 각 버킷에 식별 번호를 부여합니다.</li>
+</ol>
+<pre><code class="language-sql">SELECT col1, col2, NTILE(4) OVER (ORDER BY col1) AS bucket
+FROM table;</code></pre>
+<ol start="5">
+<li><code>SUM()</code>, <code>AVG()</code>,<code>COUNT()</code>, <code>MIN()</code>, <code>MAX()</code>: 이러한 집계 함수도 윈도우 함수와 결합하여 사용할 수 있으며, 윈도우 내 지정한 컬럼의 합계, 평균, 개수, 최솟값, 최댓값을 계산합니다.</li>
+</ol>
+<pre><code class="language-sql">SELECT col1, col2, SUM(col1) OVER () AS sum_col
+FROM table;</code></pre>
+<ol start="6">
+<li><code>LEAD()</code>와 <code>LAG()</code>: LEAD 함수는 현재 행 이후 특정 오프셋에 있는 행의 값을 가져오고, LAG 함수는 현재 행 이전 특정 오프셋에 있는 행의 값을 가져옵니다.</li>
+</ol>
+<pre><code class="language-sql">SELECT col1, col2, LEAD(col1, 1) OVER (ORDER BY col1) AS next_col1,
+                 LAG(col1, 1) OVER (ORDER BY col1) AS prev_col1
+FROM table;</code></pre>
+<ol start="7">
+<li><code>FIRST_VALUE()</code>와 <code>LAST_VALUE()</code>: FIRST_VALUE 함수는 윈도우 내 지정한 컬럼의 첫 번째 값을 가져오고, LAST_VALUE 함수는 윈도우 내 지정한 컬럼의 마지막 값을 가져옵니다.</li>
+</ol>
+<pre><code class="language-sql">SELECT col1, col2, FIRST_VALUE(col2) OVER (PARTITION BY col1 ORDER BY col2) AS first_val,
+                 LAST_VALUE(col2) OVER (PARTITION BY col1 ORDER BY col2) AS last_val
+FROM table;</code></pre>
+<p>윈도우 함수는 보통 OVER 절과 함께 사용하며, 윈도우의 크기, 정렬 규칙, 그룹화 방식을 정의하는 데 쓰입니다.</p>
+<h3 id="카테고리별-시험지-점수-상위-3명">카테고리별 시험지 점수 상위 3명</h3>
+<p><strong>설명</strong>:</p>
+<p>시험지 정보 테이블 <code>examination_info</code>(<code>exam_id</code> 시험지 ID, <code>tag</code> 시험지 카테고리, <code>difficulty</code> 시험지 난이도, <code>duration</code> 시험 시간, <code>release_time</code> 공개 시간)가 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>exam_id</th>
+<th>tag</th>
+<th>difficulty</th>
+<th>duration</th>
+<th>release_time</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>9001</td>
+<td>SQL</td>
+<td>hard</td>
+<td>60</td>
+<td>2021-09-01 06:00:00</td>
+</tr>
+<tr>
+<td>2</td>
+<td>9002</td>
+<td>SQL</td>
+<td>hard</td>
+<td>60</td>
+<td>2021-09-01 06:00:00</td>
+</tr>
+<tr>
+<td>3</td>
+<td>9003</td>
+<td>알고리즘</td>
+<td>medium</td>
+<td>80</td>
+<td>2021-09-01 10:00:00</td>
+</tr>
+</tbody></table>
+<p>시험지 응시 기록 테이블 <code>exam_record</code>(<code>uid</code> 사용자 ID, <code>exam_id</code> 시험지 ID, <code>start_time</code> 응시 시작 시간, <code>submit_time</code> 제출 시간, score 점수):</p>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>uid</th>
+<th>exam_id</th>
+<th>start_time</th>
+<th>submit_time</th>
+<th>score</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>1001</td>
+<td>9001</td>
+<td>2021-09-01 09:01:01</td>
+<td>2021-09-01 09:31:00</td>
+<td>78</td>
+</tr>
+<tr>
+<td>2</td>
+<td>1002</td>
+<td>9001</td>
+<td>2021-09-01 09:01:01</td>
+<td>2021-09-01 09:31:00</td>
+<td>81</td>
+</tr>
+<tr>
+<td>3</td>
+<td>1002</td>
+<td>9002</td>
+<td>2021-09-01 12:01:01</td>
+<td>2021-09-01 12:31:01</td>
+<td>81</td>
+</tr>
+<tr>
+<td>4</td>
+<td>1003</td>
+<td>9001</td>
+<td>2021-09-01 19:01:01</td>
+<td>2021-09-01 19:40:01</td>
+<td>86</td>
+</tr>
+<tr>
+<td>5</td>
+<td>1003</td>
+<td>9002</td>
+<td>2021-09-01 12:01:01</td>
+<td>2021-09-01 12:31:51</td>
+<td>89</td>
+</tr>
+<tr>
+<td>6</td>
+<td>1004</td>
+<td>9001</td>
+<td>2021-09-01 19:01:01</td>
+<td>2021-09-01 19:30:01</td>
+<td>85</td>
+</tr>
+<tr>
+<td>7</td>
+<td>1005</td>
+<td>9003</td>
+<td>2021-09-01 12:01:01</td>
+<td>2021-09-01 12:31:02</td>
+<td>85</td>
+</tr>
+<tr>
+<td>8</td>
+<td>1006</td>
+<td>9003</td>
+<td>2021-09-07 10:01:01</td>
+<td>2021-09-07 10:21:01</td>
+<td>84</td>
+</tr>
+<tr>
+<td>9</td>
+<td>1003</td>
+<td>9003</td>
+<td>2021-09-08 12:01:01</td>
+<td>2021-09-08 12:11:01</td>
+<td>40</td>
+</tr>
+<tr>
+<td>10</td>
+<td>1003</td>
+<td>9002</td>
+<td>2021-09-01 14:01:01</td>
+<td>(NULL)</td>
+<td>(NULL)</td>
+</tr>
+</tbody></table>
+<p>카테고리별 시험지 점수 상위 3명을 찾아 주세요. 두 사람의 최고 점수가 같으면 최저 점수가 큰 사람을 선택하고, 그것도 같으면 uid가 큰 사람을 선택합니다. 예시 데이터의 결과 출력은 다음과 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th>tid</th>
+<th>uid</th>
+<th>ranking</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SQL</td>
+<td>1003</td>
+<td>1</td>
+</tr>
+<tr>
+<td>SQL</td>
+<td>1004</td>
+<td>2</td>
+</tr>
+<tr>
+<td>SQL</td>
+<td>1002</td>
+<td>3</td>
+</tr>
+<tr>
+<td>알고리즘</td>
+<td>1005</td>
+<td>1</td>
+</tr>
+<tr>
+<td>알고리즘</td>
+<td>1006</td>
+<td>2</td>
+</tr>
+<tr>
+<td>알고리즘</td>
+<td>1003</td>
+<td>3</td>
+</tr>
+</tbody></table>
+<p><strong>설명</strong>: 응시 점수 기록이 있는 시험지 tag는 SQL과 알고리즘입니다. SQL 시험지에서는 사용자 1001, 1002, 1003, 1004가 응시 점수가 있고 최고 점수는 각각 81, 81, 89, 85이며 최저 점수는 각각 78, 81, 86, 40입니다. 따라서 먼저 최고 점수로 순위를 매기고 그다음 최저 점수로 순위를 매겨 상위 3명을 고르면 1003, 1004, 1002입니다.</p>
+<p><strong>답</strong>:</p>
+<pre><code class="language-sql">SELECT tag,
+       UID,
+       ranking
+FROM
+  (SELECT b.tag AS tag,
+          a.uid AS UID,
+          ROW_NUMBER() OVER (PARTITION BY b.tag
+                             ORDER BY b.tag,
+                                      max(a.score) DESC,
+                                      min(a.score) DESC,
+                                      a.uid DESC) AS ranking
+   FROM exam_record a
+   LEFT JOIN examination_info b ON a.exam_id = b.exam_id
+   GROUP BY b.tag,
+            a.uid) t
+WHERE ranking &lt;= 3</code></pre>
+<h3 id="두-번째로-빠른느린-소요-시간의-차이가-시험지-제한-시간의-절반보다-큰-시험지-난이도-높음">두 번째로 빠른/느린 소요 시간의 차이가 시험지 제한 시간의 절반보다 큰 시험지 (난이도 높음)</h3>
+<p><strong>설명</strong>:</p>
+<p>시험지 정보 테이블 <code>examination_info</code>(<code>exam_id</code> 시험지 ID, <code>tag</code> 시험지 카테고리, <code>difficulty</code> 시험지 난이도, <code>duration</code> 시험 시간, <code>release_time</code> 공개 시간)가 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>exam_id</th>
+<th>tag</th>
+<th>difficulty</th>
+<th>duration</th>
+<th>release_time</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>9001</td>
+<td>SQL</td>
+<td>hard</td>
+<td>60</td>
+<td>2021-09-01 06:00:00</td>
+</tr>
+<tr>
+<td>2</td>
+<td>9002</td>
+<td>C++</td>
+<td>hard</td>
+<td>60</td>
+<td>2021-09-01 06:00:00</td>
+</tr>
+<tr>
+<td>3</td>
+<td>9003</td>
+<td>알고리즘</td>
+<td>medium</td>
+<td>80</td>
+<td>2021-09-01 10:00:00</td>
+</tr>
+</tbody></table>
+<p>시험지 응시 기록 테이블 <code>exam_record</code>(<code>uid</code> 사용자 ID, <code>exam_id</code> 시험지 ID, <code>start_time</code> 응시 시작 시간, <code>submit_time</code> 제출 시간, <code>score</code> 점수):</p>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>uid</th>
+<th>exam_id</th>
+<th>start_time</th>
+<th>submit_time</th>
+<th>score</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>1001</td>
+<td>9001</td>
+<td>2021-09-01 09:01:01</td>
+<td>2021-09-01 09:51:01</td>
+<td>78</td>
+</tr>
+<tr>
+<td>2</td>
+<td>1001</td>
+<td>9002</td>
+<td>2021-09-01 09:01:01</td>
+<td>2021-09-01 09:31:00</td>
+<td>81</td>
+</tr>
+<tr>
+<td>3</td>
+<td>1002</td>
+<td>9002</td>
+<td>2021-09-01 12:01:01</td>
+<td>2021-09-01 12:31:01</td>
+<td>81</td>
+</tr>
+<tr>
+<td>4</td>
+<td>1003</td>
+<td>9001</td>
+<td>2021-09-01 19:01:01</td>
+<td>2021-09-01 19:59:01</td>
+<td>86</td>
+</tr>
+<tr>
+<td>5</td>
+<td>1003</td>
+<td>9002</td>
+<td>2021-09-01 12:01:01</td>
+<td>2021-09-01 12:31:51</td>
+<td>89</td>
+</tr>
+<tr>
+<td>6</td>
+<td>1004</td>
+<td>9002</td>
+<td>2021-09-01 19:01:01</td>
+<td>2021-09-01 19:30:01</td>
+<td>85</td>
+</tr>
+<tr>
+<td>7</td>
+<td>1005</td>
+<td>9001</td>
+<td>2021-09-01 12:01:01</td>
+<td>2021-09-01 12:31:02</td>
+<td>85</td>
+</tr>
+<tr>
+<td>8</td>
+<td>1006</td>
+<td>9001</td>
+<td>2021-09-07 10:02:01</td>
+<td>2021-09-07 10:21:01</td>
+<td>84</td>
+</tr>
+<tr>
+<td>9</td>
+<td>1003</td>
+<td>9001</td>
+<td>2021-09-08 12:01:01</td>
+<td>2021-09-08 12:11:01</td>
+<td>40</td>
+</tr>
+<tr>
+<td>10</td>
+<td>1003</td>
+<td>9002</td>
+<td>2021-09-01 14:01:01</td>
+<td>(NULL)</td>
+<td>(NULL)</td>
+</tr>
+<tr>
+<td>11</td>
+<td>1005</td>
+<td>9001</td>
+<td>2021-09-01 14:01:01</td>
+<td>(NULL)</td>
+<td>(NULL)</td>
+</tr>
+<tr>
+<td>12</td>
+<td>1003</td>
+<td>9003</td>
+<td>2021-09-08 15:01:01</td>
+<td>(NULL)</td>
+<td>(NULL)</td>
+</tr>
+</tbody></table>
+<p>두 번째로 빠른 소요 시간과 두 번째로 느린 소요 시간의 차이가 시험지 제한 시간의 절반보다 큰 시험지 정보를 찾아 시험지 ID 내림차순으로 정렬해 주세요. 예시 데이터의 결과 출력은 다음과 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th>exam_id</th>
+<th>duration</th>
+<th>release_time</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>9001</td>
+<td>60</td>
+<td>2021-09-01 06:00:00</td>
+</tr>
+</tbody></table>
+<p><strong>설명</strong>: 시험지 9001의 응시 소요 시간은 50분, 58분, 30분 1초, 19분, 10분입니다. 두 번째로 빠른 시간과 두 번째로 느린 시간의 차이는 50분-19분=31분이고 시험지 제한 시간은 60분이므로 제한 시간의 절반보다 크다는 조건을 만족합니다. 따라서 시험지 ID, 제한 시간, 공개 시간을 출력합니다.</p>
+<p><strong>풀이:</strong></p>
+<p>첫 번째 단계: 각 시험지의 완료 시간에 대한 오름차순 순위와 내림차순 순위를 구합니다. 이것이 테이블 a입니다.</p>
+<p>두 번째 단계: 시험지 정보 테이블 b와 INNER JOIN을 하고 시험지 id로 그룹화한 뒤, <code>having</code>으로 순위가 두 번째인 데이터를 필터링하여 초를 분으로 변환해 비교합니다. 마지막으로 시험지 id 내림차순으로 정렬하면 됩니다.</p>
+<p><strong>답</strong>:</p>
+<pre><code class="language-sql">SELECT a.exam_id,
+       b.duration,
+       b.release_time
+FROM
+  (SELECT exam_id,
+          row_number() OVER (PARTITION BY exam_id
+                             ORDER BY timestampdiff(SECOND, start_time, submit_time) DESC) rn1,
+          row_number() OVER (PARTITION BY exam_id
+                            ORDER BY timestampdiff(SECOND, start_time, submit_time) ASC) rn2,
+                                              timestampdiff(SECOND, start_time, submit_time) timex
+   FROM exam_record
+   WHERE score IS NOT NULL ) a
+INNER JOIN examination_info b ON a.exam_id = b.exam_id
+GROUP BY a.exam_id
+HAVING (max(IF (rn1 = 2, a.timex, 0))- max(IF (rn2 = 2, a.timex, 0)))/ 60 &gt; b.duration / 2
+ORDER BY a.exam_id DESC</code></pre>
+<h3 id="연속-두-번의-시험지-응시-간-최대-시간-구간-난이도-높음">연속 두 번의 시험지 응시 간 최대 시간 구간 (난이도 높음)</h3>
+<p><strong>설명</strong></p>
+<p>시험지 응시 기록 테이블 <code>exam_record</code>(<code>uid</code> 사용자 ID, <code>exam_id</code> 시험지 ID, <code>start_time</code> 응시 시작 시간, <code>submit_time</code> 제출 시간, <code>score</code> 점수)가 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>uid</th>
+<th>exam_id</th>
+<th>start_time</th>
+<th>submit_time</th>
+<th>score</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>1006</td>
+<td>9003</td>
+<td>2021-09-07 10:01:01</td>
+<td>2021-09-07 10:21:02</td>
+<td>84</td>
+</tr>
+<tr>
+<td>2</td>
+<td>1006</td>
+<td>9001</td>
+<td>2021-09-01 12:11:01</td>
+<td>2021-09-01 12:31:01</td>
+<td>89</td>
+</tr>
+<tr>
+<td>3</td>
+<td>1006</td>
+<td>9002</td>
+<td>2021-09-06 10:01:01</td>
+<td>2021-09-06 10:21:01</td>
+<td>81</td>
+</tr>
+<tr>
+<td>4</td>
+<td>1005</td>
+<td>9002</td>
+<td>2021-09-05 10:01:01</td>
+<td>2021-09-05 10:21:01</td>
+<td>81</td>
+</tr>
+<tr>
+<td>5</td>
+<td>1005</td>
+<td>9001</td>
+<td>2021-09-05 10:31:01</td>
+<td>2021-09-05 10:51:01</td>
+<td>81</td>
+</tr>
+</tbody></table>
+<p>2021년에 최소 이틀 이상 시험지를 응시한 사람 중, 해당 연도에 연속으로 두 번 시험지를 응시한 간격의 최대 시간 구간 <code>days_window</code>를 계산하고, 해당 연도의 과거 패턴으로 볼 때 이 사람이 <code>days_window</code>일 동안 평균적으로 몇 세트의 시험지를 풀게 되는지 계산해 주세요. 결과는 최대 시간 구간과 평균 응시 시험지 세트 수의 내림차순으로 정렬합니다. 예시 데이터의 결과 출력은 다음과 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th>uid</th>
+<th>days_window</th>
+<th>avg_exam_cnt</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1006</td>
+<td>6</td>
+<td>2.57</td>
+</tr>
+</tbody></table>
+<p><strong>설명</strong>: 사용자 1006은 20210901, 20210906, 20210907에 각각 시험지를 응시하여 총 3번 응시했고, 연속 두 번 응시 간의 최대 시간 구간은 6일(1일부터 6일까지)입니다. 이 사용자는 1일부터 7일까지 7일 동안 시험지를 총 3장 풀었으므로 하루 평균 3/7=0.428571장이고, 6일 동안 평균적으로 0.428571*6=2.57장의 시험지를 풀게 됩니다(소수점 두 자리까지). 사용자 1005는 20210905에 시험지를 두 장 풀었지만 응시 기록이 하루뿐이므로 걸러 냅니다.</p>
+<p><strong>풀이:</strong></p>
+<p>위 설명에서는 응시 기록의 중복을 제거하라고 암시하지만 절대 속지 마세요. 중복 제거를 하면 테스트 케이스를 통과하지 못합니다. 제한 기간은 2021년이라는 점에 주의하세요.</p>
+<p>또한 시간 차이에 +1일을 해야 한다는 점, 그리고 ==제출하지 않은 것도 포함==된다는 점에 주의하세요!!!! (어쨌든 이 문제는 설명이 명확하지 않고 문제 출제가 별로 좋지 않다고 생각합니다.)</p>
+<p><strong>답</strong>:</p>
+<pre><code class="language-sql">SELECT UID,
+       max(datediff(next_time, start_time)) + 1 AS days_window,
+       round(count(start_time)/(datediff(max(start_time), min(start_time))+ 1) * (max(datediff(next_time, start_time))+ 1), 2) AS avg_exam_cnt
+FROM
+  (SELECT UID,
+          start_time,
+          lead(start_time, 1) OVER (PARTITION BY UID
+                                    ORDER BY start_time) AS next_time
+   FROM exam_record
+   WHERE YEAR (start_time) = '2021' ) a
+GROUP BY UID
+HAVING count(DISTINCT date(start_time)) &gt; 1
+ORDER BY days_window DESC,
+         avg_exam_cnt DESC</code></pre>
+<h3 id="최근-3개월-미완료가-0인-사용자의-완료-현황">최근 3개월 미완료가 0인 사용자의 완료 현황</h3>
+<p><strong>설명</strong>:</p>
+<p>시험지 응시 기록 테이블 <code>exam_record</code>(<code>uid</code>: 사용자 ID, <code>exam_id</code>: 시험지 ID, <code>start_time</code>: 응시 시작 시간, <code>submit_time</code>: 제출 시간(비어 있으면 미완료를 의미), <code>score</code>: 점수)가 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>uid</th>
+<th>exam_id</th>
+<th>start_time</th>
+<th>submit_time</th>
+<th>score</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>1006</td>
+<td>9003</td>
+<td>2021-09-06 10:01:01</td>
+<td>2021-09-06 10:21:02</td>
+<td>84</td>
+</tr>
+<tr>
+<td>2</td>
+<td>1006</td>
+<td>9001</td>
+<td>2021-08-02 12:11:01</td>
+<td>2021-08-02 12:31:01</td>
+<td>89</td>
+</tr>
+<tr>
+<td>3</td>
+<td>1006</td>
+<td>9002</td>
+<td>2021-06-06 10:01:01</td>
+<td>2021-06-06 10:21:01</td>
+<td>81</td>
+</tr>
+<tr>
+<td>4</td>
+<td>1006</td>
+<td>9002</td>
+<td>2021-05-06 10:01:01</td>
+<td>2021-05-06 10:21:01</td>
+<td>81</td>
+</tr>
+<tr>
+<td>5</td>
+<td>1006</td>
+<td>9001</td>
+<td>2021-05-01 12:01:01</td>
+<td>(NULL)</td>
+<td>(NULL)</td>
+</tr>
+<tr>
+<td>6</td>
+<td>1001</td>
+<td>9001</td>
+<td>2021-09-05 10:31:01</td>
+<td>2021-09-05 10:51:01</td>
+<td>81</td>
+</tr>
+<tr>
+<td>7</td>
+<td>1001</td>
+<td>9003</td>
+<td>2021-08-01 09:01:01</td>
+<td>2021-08-01 09:51:11</td>
+<td>78</td>
+</tr>
+<tr>
+<td>8</td>
+<td>1001</td>
+<td>9002</td>
+<td>2021-07-01 09:01:01</td>
+<td>2021-07-01 09:31:00</td>
+<td>81</td>
+</tr>
+<tr>
+<td>9</td>
+<td>1001</td>
+<td>9002</td>
+<td>2021-07-01 12:01:01</td>
+<td>2021-07-01 12:31:01</td>
+<td>81</td>
+</tr>
+<tr>
+<td>10</td>
+<td>1001</td>
+<td>9002</td>
+<td>2021-07-01 12:01:01</td>
+<td>(NULL)</td>
+<td>(NULL)</td>
+</tr>
+</tbody></table>
+<p>각 사람마다 시험지 응시 기록이 있는 최근 3개월 중에 미완료 상태인 시험지가 하나도 없는 사용자의 시험지 응시 완료 수를 찾아 주세요. 시험지 완료 수와 사용자 ID 내림차순으로 순위를 매깁니다. 예시 데이터의 결과 출력은 다음과 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th>uid</th>
+<th>exam_complete_cnt</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1006</td>
+<td>3</td>
+</tr>
+</tbody></table>
+<p><strong>설명</strong>: 사용자 1006이 시험지를 응시한 최근 3개월은 202109, 202108, 202106이고, 응시한 시험지 수는 3이며 모두 완료했습니다. 사용자 1001이 시험지를 응시한 최근 3개월은 202109, 202108, 202107이고, 응시한 시험지 수는 5, 완료한 시험지 수는 4인데 미완료 시험지가 있으므로 걸러 냅니다.</p>
+<p><strong>풀이:</strong></p>
+<ol>
+<li><code>각 사람마다 시험지 응시 기록이 있는 최근 3개월 중에 미완료 상태인 시험지가 하나도 없는 사용자의 시험지 응시 완료 수를 찾아라</code>라는 문장을 먼저 보면, 당연히 먼저 사람별로 그룹화해야 합니다.</li>
+<li>최근 3개월은 연속 중복 순위(DENSE_RANK)를 사용해 내림차순으로 정렬하고 순위&lt;=3으로 처리할 수 있습니다.</li>
+<li>응시 수를 집계합니다.</li>
+<li>나머지 조건을 조립합니다.</li>
+<li>정렬합니다.</li>
+</ol>
+<p><strong>답</strong>:</p>
+<pre><code class="language-sql">SELECT UID,
+       count(score) exam_complete_cnt
+FROM
+  (SELECT *, DENSE_RANK() OVER (PARTITION BY UID
+                             ORDER BY date_format(start_time, '%Y%m') DESC) dr
+   FROM exam_record) t1
+WHERE dr &lt;= 3
+GROUP BY UID
+HAVING count(dr)= count(score)
+ORDER BY exam_complete_cnt DESC,
+         UID DESC</code></pre>
+<h3 id="미완료율이-높은-상위-50-사용자의-최근-3개월-응시-현황-어려움">미완료율이 높은 상위 50% 사용자의 최근 3개월 응시 현황 (어려움)</h3>
+<p><strong>설명</strong>:</p>
+<p>사용자 정보 테이블 <code>user_info</code>(<code>uid</code> 사용자 ID, <code>nick_name</code> 닉네임, <code>achievement</code> 성취 값, <code>level</code> 레벨, <code>job</code> 직무 방향, <code>register_time</code> 가입 시간)가 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>uid</th>
+<th>nick_name</th>
+<th>achievement</th>
+<th>level</th>
+<th>job</th>
+<th>register_time</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>1001</td>
+<td>뉴커왕 1호</td>
+<td>3200</td>
+<td>7</td>
+<td>알고리즘</td>
+<td>2020-01-01 10:00:00</td>
+</tr>
+<tr>
+<td>2</td>
+<td>1002</td>
+<td>뉴커왕 2호</td>
+<td>2500</td>
+<td>6</td>
+<td>알고리즘</td>
+<td>2020-01-01 10:00:00</td>
+</tr>
+<tr>
+<td>3</td>
+<td>1003</td>
+<td>뉴커왕 3호 ♂</td>
+<td>2200</td>
+<td>5</td>
+<td>알고리즘</td>
+<td>2020-01-01 10:00:00</td>
+</tr>
+</tbody></table>
+<p>시험지 정보 테이블 <code>examination_info</code>(<code>exam_id</code> 시험지 ID, <code>tag</code> 시험지 카테고리, <code>difficulty</code> 시험지 난이도, <code>duration</code> 시험 시간, <code>release_time</code> 공개 시간):</p>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>exam_id</th>
+<th>tag</th>
+<th>difficulty</th>
+<th>duration</th>
+<th>release_time</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>9001</td>
+<td>SQL</td>
+<td>hard</td>
+<td>60</td>
+<td>2020-01-01 10:00:00</td>
+</tr>
+<tr>
+<td>2</td>
+<td>9002</td>
+<td>SQL</td>
+<td>hard</td>
+<td>80</td>
+<td>2020-01-01 10:00:00</td>
+</tr>
+<tr>
+<td>3</td>
+<td>9003</td>
+<td>알고리즘</td>
+<td>hard</td>
+<td>80</td>
+<td>2020-01-01 10:00:00</td>
+</tr>
+<tr>
+<td>4</td>
+<td>9004</td>
+<td>PYTHON</td>
+<td>medium</td>
+<td>70</td>
+<td>2020-01-01 10:00:00</td>
+</tr>
+</tbody></table>
+<p>시험지 응시 기록 테이블 <code>exam_record</code>(<code>uid</code> 사용자 ID, <code>exam_id</code> 시험지 ID, <code>start_time</code> 응시 시작 시간, <code>submit_time</code> 제출 시간, <code>score</code> 점수):</p>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>uid</th>
+<th>exam_id</th>
+<th>start_time</th>
+<th>submit_time</th>
+<th>score</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>1001</td>
+<td>9001</td>
+<td>2020-01-01 09:01:01</td>
+<td>2020-01-01 09:21:59</td>
+<td>90</td>
+</tr>
+<tr>
+<td>15</td>
+<td>1002</td>
+<td>9001</td>
+<td>2020-01-01 18:01:01</td>
+<td>2020-01-01 18:59:02</td>
+<td>90</td>
+</tr>
+<tr>
+<td>13</td>
+<td>1001</td>
+<td>9001</td>
+<td>2020-01-02 10:01:01</td>
+<td>2020-01-02 10:31:01</td>
+<td>89</td>
+</tr>
+<tr>
+<td>2</td>
+<td>1002</td>
+<td>9001</td>
+<td>2020-01-20 10:01:01</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>3</td>
+<td>1002</td>
+<td>9001</td>
+<td>2020-02-01 12:11:01</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>5</td>
+<td>1001</td>
+<td>9001</td>
+<td>2020-03-01 12:01:01</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>6</td>
+<td>1002</td>
+<td>9001</td>
+<td>2020-03-01 12:01:01</td>
+<td>2020-03-01 12:41:01</td>
+<td>90</td>
+</tr>
+<tr>
+<td>4</td>
+<td>1003</td>
+<td>9001</td>
+<td>2020-03-01 19:01:01</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>7</td>
+<td>1002</td>
+<td>9001</td>
+<td>2020-05-02 19:01:01</td>
+<td>2020-05-02 19:32:00</td>
+<td>90</td>
+</tr>
+<tr>
+<td>14</td>
+<td>1001</td>
+<td>9002</td>
+<td>2020-01-01 12:11:01</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>8</td>
+<td>1001</td>
+<td>9002</td>
+<td>2020-01-02 19:01:01</td>
+<td>2020-01-02 19:59:01</td>
+<td>69</td>
+</tr>
+<tr>
+<td>9</td>
+<td>1001</td>
+<td>9002</td>
+<td>2020-02-02 12:01:01</td>
+<td>2020-02-02 12:20:01</td>
+<td>99</td>
+</tr>
+<tr>
+<td>10</td>
+<td>1002</td>
+<td>9002</td>
+<td>2020-02-02 12:01:01</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>11</td>
+<td>1002</td>
+<td>9002</td>
+<td>2020-02-02 12:01:01</td>
+<td>2020-02-02 12:43:01</td>
+<td>81</td>
+</tr>
+<tr>
+<td>12</td>
+<td>1002</td>
+<td>9002</td>
+<td>2020-03-02 12:11:01</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>17</td>
+<td>1001</td>
+<td>9002</td>
+<td>2020-05-05 18:01:01</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>16</td>
+<td>1002</td>
+<td>9003</td>
+<td>2020-05-06 12:01:01</td>
+<td></td>
+<td></td>
+</tr>
+</tbody></table>
+<p>SQL 시험지에서 미완료율이 높은 상위 50% 사용자 중, 6레벨과 7레벨 사용자에 대해 시험지 응시 기록이 있는 최근 3개월 동안 월별 응시 시험지 수와 완료 수를 집계해 주세요. 사용자 ID와 월 오름차순으로 정렬합니다.</p>
+<p>예시 데이터의 결과 출력은 다음과 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th>uid</th>
+<th>start_month</th>
+<th>total_cnt</th>
+<th>complete_cnt</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1002</td>
+<td>202002</td>
+<td>3</td>
+<td>1</td>
+</tr>
+<tr>
+<td>1002</td>
+<td>202003</td>
+<td>2</td>
+<td>1</td>
+</tr>
+<tr>
+<td>1002</td>
+<td>202005</td>
+<td>2</td>
+<td>1</td>
+</tr>
+</tbody></table>
+<p>설명: 각 사용자의 SQL 시험지 미완료 수, 전체 응시 수, 미완료율은 다음과 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th>uid</th>
+<th>incomplete_cnt</th>
+<th>total_cnt</th>
+<th>incomplete_rate</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1001</td>
+<td>3</td>
+<td>7</td>
+<td>0.4286</td>
+</tr>
+<tr>
+<td>1002</td>
+<td>4</td>
+<td>8</td>
+<td>0.5000</td>
+</tr>
+<tr>
+<td>1003</td>
+<td>1</td>
+<td>1</td>
+<td>1.0000</td>
+</tr>
+</tbody></table>
+<p>1001, 1002, 1003은 각각 1.0, 0.5, 0.0 위치에 놓이므로, 상위 50% 사용자(순위&lt;=0.5)는 1002, 1003입니다.</p>
+<p>1003은 6레벨 또는 7레벨이 아닙니다.</p>
+<p>시험지 응시 기록이 있는 최근 3개월은 202005, 202003, 202002입니다.</p>
+<p>이 3개월 동안 1002의 응시 시험지 수는 각각 3, 2, 2이고 완료 수는 각각 1, 1, 1입니다.</p>
+<p><strong>풀이:</strong></p>
+<p>주의할 점: 이 문제에서 구하는 것은 모든 응시 횟수와 완료 횟수이며, SQL 카테고리 시험지는 미완료율 순위를 제한하는 조건이고 6, 7레벨 사용자는 문제 풀이 기록을 제한하는 조건입니다.</p>
+<p>먼저 미완료율의 순위를 구합니다.</p>
+<pre><code class="language-sql">SELECT UID,
+       count(submit_time IS NULL
+             OR NULL)/ count(start_time) AS num,
+       PERCENT_RANK() OVER (
+                            ORDER BY count(submit_time IS NULL
+                                           OR NULL)/ count(start_time)) AS ranking
+FROM exam_record
+LEFT JOIN examination_info USING (exam_id)
+WHERE tag = 'SQL'
+GROUP BY UID</code></pre>
+<p>그다음 최근 3개월의 연습 기록을 구합니다.</p>
+<pre><code class="language-sql">SELECT UID,
+       date_format(start_time, '%Y%m') AS month_d,
+       submit_time,
+       exam_id,
+       dense_rank() OVER (PARTITION BY UID
+                          ORDER BY date_format(start_time, '%Y%m') DESC) AS ranking
+FROM exam_record
+LEFT JOIN user_info USING (UID)
+WHERE LEVEL IN (6,7)</code></pre>
+<p><strong>답</strong>:</p>
+<pre><code class="language-sql">SELECT t1.uid,
+       t1.month_d,
+       count(*) AS total_cnt,
+       count(t1.submit_time) AS complete_cnt
+FROM-- 먼저 미완료율의 순위를 구한다
+
+  (SELECT UID,
+          count(submit_time IS NULL OR NULL)/ count(start_time) AS num,
+          PERCENT_RANK() OVER (
+                               ORDER BY count(submit_time IS NULL OR NULL)/ count(start_time)) AS ranking
+   FROM exam_record
+   LEFT JOIN examination_info USING (exam_id)
+   WHERE tag = 'SQL'
+   GROUP BY UID) t
+INNER JOIN
+  (-- 그다음 최근 3개월의 연습 기록을 구한다
+ SELECT UID,
+        date_format(start_time, '%Y%m') AS month_d,
+        submit_time,
+        exam_id,
+        dense_rank() OVER (PARTITION BY UID
+                           ORDER BY date_format(start_time, '%Y%m') DESC) AS ranking
+   FROM exam_record
+   LEFT JOIN user_info USING (UID)
+   WHERE LEVEL IN (6,7) ) t1 USING (UID)
+WHERE t1.ranking &lt;= 3 AND t.ranking &gt;= 0.5 -- 제한 조건을 사용해 조건에 맞는 레코드를 찾는다
+
+GROUP BY t1.uid,
+         t1.month_d
+ORDER BY t1.uid,
+         t1.month_d</code></pre>
+<h3 id="시험지-완료-수의-2020년-대비-증가율-및-순위-변화-어려움">시험지 완료 수의 2020년 대비 증가율 및 순위 변화 (어려움)</h3>
+<p><strong>설명</strong>:</p>
+<p>시험지 정보 테이블 <code>examination_info</code>(<code>exam_id</code> 시험지 ID, <code>tag</code> 시험지 카테고리, <code>difficulty</code> 시험지 난이도, <code>duration</code> 시험 시간, <code>release_time</code> 공개 시간)가 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>exam_id</th>
+<th>tag</th>
+<th>difficulty</th>
+<th>duration</th>
+<th>release_time</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>9001</td>
+<td>SQL</td>
+<td>hard</td>
+<td>60</td>
+<td>2021-01-01 10:00:00</td>
+</tr>
+<tr>
+<td>2</td>
+<td>9002</td>
+<td>C++</td>
+<td>hard</td>
+<td>80</td>
+<td>2021-01-01 10:00:00</td>
+</tr>
+<tr>
+<td>3</td>
+<td>9003</td>
+<td>알고리즘</td>
+<td>hard</td>
+<td>80</td>
+<td>2021-01-01 10:00:00</td>
+</tr>
+<tr>
+<td>4</td>
+<td>9004</td>
+<td>PYTHON</td>
+<td>medium</td>
+<td>70</td>
+<td>2021-01-01 10:00:00</td>
+</tr>
+</tbody></table>
+<p>시험지 응시 기록 테이블 <code>exam_record</code>(<code>uid</code> 사용자 ID, <code>exam_id</code> 시험지 ID, <code>start_time</code> 응시 시작 시간, <code>submit_time</code> 제출 시간, <code>score</code> 점수):</p>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>uid</th>
+<th>exam_id</th>
+<th>start_time</th>
+<th>submit_time</th>
+<th>score</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>1001</td>
+<td>9001</td>
+<td>2020-08-02 10:01:01</td>
+<td>2020-08-02 10:31:01</td>
+<td>89</td>
+</tr>
+<tr>
+<td>2</td>
+<td>1002</td>
+<td>9001</td>
+<td>2020-04-01 18:01:01</td>
+<td>2020-04-01 18:59:02</td>
+<td>90</td>
+</tr>
+<tr>
+<td>3</td>
+<td>1001</td>
+<td>9001</td>
+<td>2020-04-01 09:01:01</td>
+<td>2020-04-01 09:21:59</td>
+<td>80</td>
+</tr>
+<tr>
+<td>5</td>
+<td>1002</td>
+<td>9001</td>
+<td>2021-03-02 19:01:01</td>
+<td>2021-03-02 19:32:00</td>
+<td>20</td>
+</tr>
+<tr>
+<td>8</td>
+<td>1003</td>
+<td>9001</td>
+<td>2021-05-02 12:01:01</td>
+<td>2021-05-02 12:31:01</td>
+<td>98</td>
+</tr>
+<tr>
+<td>13</td>
+<td>1003</td>
+<td>9001</td>
+<td>2020-01-02 10:01:01</td>
+<td>2020-01-02 10:31:01</td>
+<td>89</td>
+</tr>
+<tr>
+<td>9</td>
+<td>1001</td>
+<td>9002</td>
+<td>2020-02-02 12:01:01</td>
+<td>2020-02-02 12:20:01</td>
+<td>99</td>
+</tr>
+<tr>
+<td>10</td>
+<td>1002</td>
+<td>9002</td>
+<td>2021-02-02 12:01:01</td>
+<td>2020-02-02 12:43:01</td>
+<td>81</td>
+</tr>
+<tr>
+<td>11</td>
+<td>1001</td>
+<td>9002</td>
+<td>2020-01-02 19:01:01</td>
+<td>2020-01-02 19:59:01</td>
+<td>69</td>
+</tr>
+<tr>
+<td>16</td>
+<td>1002</td>
+<td>9002</td>
+<td>2020-02-02 12:01:01</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>17</td>
+<td>1002</td>
+<td>9002</td>
+<td>2020-03-02 12:11:01</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>18</td>
+<td>1001</td>
+<td>9002</td>
+<td>2021-05-05 18:01:01</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>4</td>
+<td>1002</td>
+<td>9003</td>
+<td>2021-01-20 10:01:01</td>
+<td>2021-01-20 10:10:01</td>
+<td>81</td>
+</tr>
+<tr>
+<td>6</td>
+<td>1001</td>
+<td>9003</td>
+<td>2021-04-02 19:01:01</td>
+<td>2021-04-02 19:40:01</td>
+<td>89</td>
+</tr>
+<tr>
+<td>15</td>
+<td>1002</td>
+<td>9003</td>
+<td>2021-01-01 18:01:01</td>
+<td>2021-01-01 18:59:02</td>
+<td>90</td>
+</tr>
+<tr>
+<td>7</td>
+<td>1004</td>
+<td>9004</td>
+<td>2020-05-02 12:01:01</td>
+<td>2020-05-02 12:20:01</td>
+<td>99</td>
+</tr>
+<tr>
+<td>12</td>
+<td>1001</td>
+<td>9004</td>
+<td>2021-09-02 12:11:01</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>14</td>
+<td>1002</td>
+<td>9004</td>
+<td>2020-01-01 12:11:01</td>
+<td>2020-01-01 12:31:01</td>
+<td>83</td>
+</tr>
+</tbody></table>
+<p>2021년 상반기 카테고리별 시험지 완료 횟수가 2020년 상반기 같은 기간 대비 얼마나 증가했는지(백분율 형식, 소수점 1자리)와 완료 횟수 순위 변화를 계산하고, 증가율과 21년 순위의 내림차순으로 출력해 주세요.</p>
+<p>예시 데이터의 결과 출력은 다음과 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th>tag</th>
+<th>exam_cnt_20</th>
+<th>exam_cnt_21</th>
+<th>growth_rate</th>
+<th>exam_cnt_rank_20</th>
+<th>exam_cnt_rank_21</th>
+<th>rank_delta</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SQL</td>
+<td>3</td>
+<td>2</td>
+<td>-33.3%</td>
+<td>1</td>
+<td>2</td>
+<td>1</td>
+</tr>
+</tbody></table>
+<p>설명: 2020년 상반기에 응시 완료 기록이 있는 tag는 C++, SQL, PYTHON 3개이고, 각각 완료된 횟수는 3, 3, 2이며 완료 횟수 순위는 1, 1(공동), 3입니다.</p>
+<p>2021년 상반기에 응시 완료 기록이 있는 tag는 알고리즘, SQL 2개이고, 각각 완료된 횟수는 3, 2이며 완료 횟수 순위는 1, 2입니다. 구체적으로는 다음과 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th>tag</th>
+<th>start_year</th>
+<th>exam_cnt</th>
+<th>exam_cnt_rank</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>C++</td>
+<td>2020</td>
+<td>3</td>
+<td>1</td>
+</tr>
+<tr>
+<td>SQL</td>
+<td>2020</td>
+<td>3</td>
+<td>1</td>
+</tr>
+<tr>
+<td>PYTHON</td>
+<td>2020</td>
+<td>2</td>
+<td>3</td>
+</tr>
+<tr>
+<td>알고리즘</td>
+<td>2021</td>
+<td>3</td>
+<td>1</td>
+</tr>
+<tr>
+<td>SQL</td>
+<td>2021</td>
+<td>2</td>
+<td>2</td>
+</tr>
+</tbody></table>
+<p>따라서 전년 대비 결과를 출력할 수 있는 tag는 SQL뿐이며, 2020년에서 2021년으로 완료 횟수가 3=&gt;2로 33.3% 감소했고(소수점 1자리까지), 순위는 1=&gt;2로 1단계 하락했습니다.</p>
+<p><strong>풀이:</strong></p>
+<p>이 문제의 어려운 점은 긴 정수형(long) 데이터 타입에서는 음수 부호가 생기면 안 된다는 점으로, cast 함수로 데이터 타입을 signed로 변환해야 합니다.</p>
+<p>그리고 사용하는 <code>증가율 계산 공식: (exam_cnt_21-exam_cnt_20)/exam_cnt_20</code></p>
+<p>완료 횟수 순위 변화(2021년과 2020년을 비교해 순위가 얼마나 올랐거나 내렸는지)</p>
+<p>계산 공식: <code>exam_cnt_rank_21 - exam_cnt_rank_20</code></p>
+<p>MySQL에서 <code>CAST()</code> 함수는 표현식의 데이터 타입을 다른 데이터 타입으로 변환하는 데 사용합니다. 기본 문법은 다음과 같습니다.</p>
+<pre><code class="language-sql">CAST(expression AS data_type)
+
+-- 문자열을 정수로 변환
+SELECT CAST('123' AS INT);</code></pre>
+<p>예시는 일일이 들지 않겠습니다. 이 함수는 매우 간단합니다.</p>
+<p><strong>답</strong>:</p>
+<pre><code class="language-sql">SELECT
+  tag,
+  exam_cnt_20,
+  exam_cnt_21,
+  concat(
+    round(
+      100 * (exam_cnt_21 - exam_cnt_20) / exam_cnt_20,
+      1
+    ),
+    '%'
+  ) AS growth_rate,
+  exam_cnt_rank_20,
+  exam_cnt_rank_21,
+  cast(exam_cnt_rank_21 AS signed) - cast(exam_cnt_rank_20 AS signed) AS rank_delta
+FROM
+  (
+    #2020년, 2021년 상반기 카테고리별 시험지 완료 횟수와 완료 횟수 순위
+    SELECT
+      tag,
+      count(
+        IF (
+          date_format(start_time, '%Y%m%d') BETWEEN '20200101'
+          AND '20200630',
+          start_time,
+          NULL
+        )
+      ) AS exam_cnt_20,
+      count(
+        IF (
+          substring(start_time, 1, 10) BETWEEN '2021-01-01'
+          AND '2021-06-30',
+          start_time,
+          NULL
+        )
+      ) AS exam_cnt_21,
+      rank() over (
+        ORDER BY
+          count(
+            IF (
+              date_format(start_time, '%Y%m%d') BETWEEN '20200101'
+              AND '20200630',
+              start_time,
+              NULL
+            )
+          ) DESC
+      ) AS exam_cnt_rank_20,
+      rank() over (
+        ORDER BY
+          count(
+            IF (
+              substring(start_time, 1, 10) BETWEEN '2021-01-01'
+              AND '2021-06-30',
+              start_time,
+              NULL
+            )
+          ) DESC
+      ) AS exam_cnt_rank_21
+    FROM
+      examination_info
+      JOIN exam_record USING (exam_id)
+    WHERE
+      submit_time IS NOT NULL
+    GROUP BY
+      tag
+  ) main
+WHERE
+  exam_cnt_21 * exam_cnt_20 &lt;&gt; 0
+ORDER BY
+  growth_rate DESC,
+  exam_cnt_rank_21 DESC</code></pre>
+<h2 id="집계-윈도우-함수">집계 윈도우 함수</h2>
+<h3 id="시험지-점수에-min-max-정규화-적용">시험지 점수에 min-max 정규화 적용</h3>
+<p><strong>설명</strong>:</p>
+<p>시험지 정보 테이블 <code>examination_info</code>(<code>exam_id</code> 시험지 ID, <code>tag</code> 시험지 카테고리, <code>difficulty</code> 시험지 난이도, <code>duration</code> 시험 시간, <code>release_time</code> 공개 시간)가 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>exam_id</th>
+<th>tag</th>
+<th>difficulty</th>
+<th>duration</th>
+<th>release_time</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>9001</td>
+<td>SQL</td>
+<td>hard</td>
+<td>60</td>
+<td>2020-01-01 10:00:00</td>
+</tr>
+<tr>
+<td>2</td>
+<td>9002</td>
+<td>C++</td>
+<td>hard</td>
+<td>80</td>
+<td>2020-01-01 10:00:00</td>
+</tr>
+<tr>
+<td>3</td>
+<td>9003</td>
+<td>알고리즘</td>
+<td>hard</td>
+<td>80</td>
+<td>2020-01-01 10:00:00</td>
+</tr>
+<tr>
+<td>4</td>
+<td>9004</td>
+<td>PYTHON</td>
+<td>medium</td>
+<td>70</td>
+<td>2020-01-01 10:00:00</td>
+</tr>
+</tbody></table>
+<p>시험지 응시 기록 테이블 <code>exam_record</code>(<code>uid</code> 사용자 ID, <code>exam_id</code> 시험지 ID, <code>start_time</code> 응시 시작 시간, <code>submit_time</code> 제출 시간, <code>score</code> 점수):</p>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>uid</th>
+<th>exam_id</th>
+<th>start_time</th>
+<th>submit_time</th>
+<th>score</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>6</td>
+<td>1003</td>
+<td>9001</td>
+<td>2020-01-02 12:01:01</td>
+<td>2020-01-02 12:31:01</td>
+<td>68</td>
+</tr>
+<tr>
+<td>9</td>
+<td>1001</td>
+<td>9001</td>
+<td>2020-01-02 10:01:01</td>
+<td>2020-01-02 10:31:01</td>
+<td>89</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1001</td>
+<td>9001</td>
+<td>2020-01-01 09:01:01</td>
+<td>2020-01-01 09:21:59</td>
+<td>90</td>
+</tr>
+<tr>
+<td>12</td>
+<td>1002</td>
+<td>9002</td>
+<td>2021-05-05 18:01:01</td>
+<td>(NULL)</td>
+<td>(NULL)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>1004</td>
+<td>9002</td>
+<td>2020-01-01 12:01:01</td>
+<td>2020-01-01 12:11:01</td>
+<td>60</td>
+</tr>
+<tr>
+<td>2</td>
+<td>1003</td>
+<td>9002</td>
+<td>2020-01-01 19:01:01</td>
+<td>2020-01-01 19:30:01</td>
+<td>75</td>
+</tr>
+<tr>
+<td>7</td>
+<td>1001</td>
+<td>9002</td>
+<td>2020-01-02 12:01:01</td>
+<td>2020-01-02 12:43:01</td>
+<td>81</td>
+</tr>
+<tr>
+<td>10</td>
+<td>1002</td>
+<td>9002</td>
+<td>2020-01-01 12:11:01</td>
+<td>2020-01-01 12:31:01</td>
+<td>83</td>
+</tr>
+<tr>
+<td>4</td>
+<td>1003</td>
+<td>9002</td>
+<td>2020-01-01 12:01:01</td>
+<td>2020-01-01 12:41:01</td>
+<td>90</td>
+</tr>
+<tr>
+<td>5</td>
+<td>1002</td>
+<td>9002</td>
+<td>2020-01-02 19:01:01</td>
+<td>2020-01-02 19:32:00</td>
+<td>90</td>
+</tr>
+<tr>
+<td>11</td>
+<td>1002</td>
+<td>9004</td>
+<td>2021-09-06 12:01:01</td>
+<td>(NULL)</td>
+<td>(NULL)</td>
+</tr>
+<tr>
+<td>8</td>
+<td>1001</td>
+<td>9005</td>
+<td>2020-01-02 12:11:01</td>
+<td>(NULL)</td>
+<td>(NULL)</td>
+</tr>
+</tbody></table>
+<p>물리학과 통계학의 데이터 계산에서는 min-max 표준화라는 개념이 있으며, 이를 편차 표준화(Deviation Standardization)라고도 합니다. 이는 원본 데이터에 대한 선형 변환으로, 결과 값을 [0 - 1] 사이로 매핑합니다.</p>
+<p>변환 함수는 다음과 같습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/database/sql/29A377601170AB822322431FCDF7EDFE.png" alt=""></p>
+<p>사용자가 고난이도 시험지를 응시해서 얻은 점수를 각 시험지의 응시 기록 안에서 min-max 정규화한 뒤 [0,100] 구간으로 스케일링하고, 사용자 ID, 시험지 ID, 정규화 후 점수의 평균값을 출력해 주세요. 마지막으로 시험지 ID 오름차순, 정규화 점수 내림차순으로 출력합니다. (참고: 점수 구간은 기본적으로 [0,100]이며, 어떤 시험지 응시 기록에 점수가 하나뿐이면 공식을 사용할 필요가 없고 정규화 및 스케일링 후의 점수도 원래 점수 그대로입니다.)</p>
+<p>예시 데이터의 결과 출력은 다음과 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th>uid</th>
+<th>exam_id</th>
+<th>avg_new_score</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1001</td>
+<td>9001</td>
+<td>98</td>
+</tr>
+<tr>
+<td>1003</td>
+<td>9001</td>
+<td>0</td>
+</tr>
+<tr>
+<td>1002</td>
+<td>9002</td>
+<td>88</td>
+</tr>
+<tr>
+<td>1003</td>
+<td>9002</td>
+<td>75</td>
+</tr>
+<tr>
+<td>1001</td>
+<td>9002</td>
+<td>70</td>
+</tr>
+<tr>
+<td>1004</td>
+<td>9002</td>
+<td>0</td>
+</tr>
+</tbody></table>
+<p>설명: 고난이도 시험지는 9001, 9002, 9003입니다.</p>
+<p>9001을 응시한 기록은 3건이고 점수는 각각 68, 89, 90입니다. 주어진 공식으로 정규화하면 점수는 0, 95, 100이 되고, 뒤의 두 점수는 모두 사용자 1001이 응시한 것이므로 사용자 1001의 시험지 9001에 대한 새 점수는 (95+100)/2≈98(정수 부분만 남김)이며, 사용자 1003의 시험지 9001에 대한 새 점수는 0입니다. 마지막으로 결과를 시험지 ID 오름차순, 정규화 점수 내림차순으로 출력합니다.</p>
+<p><strong>풀이:</strong></p>
+<p>주의할 점:</p>
+<ol>
+<li>고난이도 시험지에 대해 시험지 카테고리별 점수에 max/min (col) over() 윈도우 함수를 사용해 각 그룹 내 최댓값과 최솟값을 구한 뒤 정규화 공식을 계산하고, 스케일링 구간은 [0,100]입니다. 즉 min_max*100입니다.</li>
+<li>어떤 시험지에 점수가 하나뿐이면 정규화 공식을 쓸 필요가 없습니다. 점수가 하나뿐이면 max_score=min_score이므로 공식을 적용한 결과가 0이 될 수 있기 때문입니다.</li>
+<li>마지막으로 결과를 uid, exam_id로 그룹화해 정규화 후 평균을 구하고, score가 NULL인 것은 걸러 내야 합니다.</li>
+</ol>
+<p>마지막으로 위 공식을 꼼꼼히 보세요 (솔직히 이 문제는 보기만 해도 꽤 꼬여 있습니다).</p>
+<p><strong>답</strong>:</p>
+<pre><code class="language-sql">SELECT
+  uid,
+  exam_id,
+  round(sum(min_max) / count(score), 0) AS avg_new_score
+FROM
+  (
+    SELECT
+      *,
+      IF (
+        max_score = min_score,
+        score,
+        (score - min_score) / (max_score - min_score) * 100
+      ) AS min_max
+    FROM
+      (
+        SELECT
+          uid,
+          a.exam_id,
+          score,
+          max(score) over (PARTITION BY a.exam_id) AS max_score,
+          min(score) over (PARTITION BY a.exam_id) AS min_score
+        FROM
+          exam_record a
+          LEFT JOIN examination_info b USING (exam_id)
+        WHERE
+          difficulty = 'hard'
+      ) t
+    WHERE
+      score IS NOT NULL
+  ) t1
+GROUP BY
+  uid,
+  exam_id
+ORDER BY
+  exam_id ASC,
+  avg_new_score DESC;</code></pre>
+<h3 id="시험지별-월간-응시-수와-해당-월까지의-누적-응시-수">시험지별 월간 응시 수와 해당 월까지의 누적 응시 수</h3>
+<p><strong>설명:</strong></p>
+<p>시험지 응시 기록 테이블 exam_record(uid 사용자 ID, exam_id 시험지 ID, start_time 응시 시작 시간, submit_time 제출 시간, score 점수)가 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>uid</th>
+<th>exam_id</th>
+<th>start_time</th>
+<th>submit_time</th>
+<th>score</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>1001</td>
+<td>9001</td>
+<td>2020-01-01 09:01:01</td>
+<td>2020-01-01 09:21:59</td>
+<td>90</td>
+</tr>
+<tr>
+<td>2</td>
+<td>1002</td>
+<td>9001</td>
+<td>2020-01-20 10:01:01</td>
+<td>2020-01-20 10:10:01</td>
+<td>89</td>
+</tr>
+<tr>
+<td>3</td>
+<td>1002</td>
+<td>9001</td>
+<td>2020-02-01 12:11:01</td>
+<td>2020-02-01 12:31:01</td>
+<td>83</td>
+</tr>
+<tr>
+<td>4</td>
+<td>1003</td>
+<td>9001</td>
+<td>2020-03-01 19:01:01</td>
+<td>2020-03-01 19:30:01</td>
+<td>75</td>
+</tr>
+<tr>
+<td>5</td>
+<td>1004</td>
+<td>9001</td>
+<td>2020-03-01 12:01:01</td>
+<td>2020-03-01 12:11:01</td>
+<td>60</td>
+</tr>
+<tr>
+<td>6</td>
+<td>1003</td>
+<td>9001</td>
+<td>2020-03-01 12:01:01</td>
+<td>2020-03-01 12:41:01</td>
+<td>90</td>
+</tr>
+<tr>
+<td>7</td>
+<td>1002</td>
+<td>9001</td>
+<td>2020-05-02 19:01:01</td>
+<td>2020-05-02 19:32:00</td>
+<td>90</td>
+</tr>
+<tr>
+<td>8</td>
+<td>1001</td>
+<td>9002</td>
+<td>2020-01-02 19:01:01</td>
+<td>2020-01-02 19:59:01</td>
+<td>69</td>
+</tr>
+<tr>
+<td>9</td>
+<td>1004</td>
+<td>9002</td>
+<td>2020-02-02 12:01:01</td>
+<td>2020-02-02 12:20:01</td>
+<td>99</td>
+</tr>
+<tr>
+<td>10</td>
+<td>1003</td>
+<td>9002</td>
+<td>2020-02-02 12:01:01</td>
+<td>2020-02-02 12:31:01</td>
+<td>68</td>
+</tr>
+<tr>
+<td>11</td>
+<td>1001</td>
+<td>9002</td>
+<td>2020-02-02 12:01:01</td>
+<td>2020-02-02 12:43:01</td>
+<td>81</td>
+</tr>
+<tr>
+<td>12</td>
+<td>1001</td>
+<td>9002</td>
+<td>2020-03-02 12:11:01</td>
+<td>(NULL)</td>
+<td>(NULL)</td>
+</tr>
+</tbody></table>
+<p>시험지별 월간 응시 수와 해당 월까지의 누적 응시 수를 출력해 주세요.
+예시 데이터의 결과 출력은 다음과 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th>exam_id</th>
+<th>start_month</th>
+<th>month_cnt</th>
+<th>cum_exam_cnt</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>9001</td>
+<td>202001</td>
+<td>2</td>
+<td>2</td>
+</tr>
+<tr>
+<td>9001</td>
+<td>202002</td>
+<td>1</td>
+<td>3</td>
+</tr>
+<tr>
+<td>9001</td>
+<td>202003</td>
+<td>3</td>
+<td>6</td>
+</tr>
+<tr>
+<td>9001</td>
+<td>202005</td>
+<td>1</td>
+<td>7</td>
+</tr>
+<tr>
+<td>9002</td>
+<td>202001</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>9002</td>
+<td>202002</td>
+<td>3</td>
+<td>4</td>
+</tr>
+<tr>
+<td>9002</td>
+<td>202003</td>
+<td>1</td>
+<td>5</td>
+</tr>
+</tbody></table>
+<p>설명: 시험지 9001은 202001, 202002, 202003, 202005 총 4개월에 응시 기록이 있고, 월별 응시 수는 각각 2, 1, 3, 1이며 해당 월까지의 누적 응시 총수는 2, 3, 6, 7입니다.</p>
+<p><strong>풀이:</strong></p>
+<p>이 문제에는 핵심이 두 가지 있습니다. 해당 월까지의 응시 총수를 집계하는 것, 그리고 시험지별 월간 응시 수와 해당 월까지의 응시 총수를 출력하는 것입니다.</p>
+<p>핵심은 이것입니다. <code>**sum(count(*)) over(partition by exam_id order by date_format(start_time,&#39;%Y%m&#39;))**</code></p>
+<p><strong>답</strong>:</p>
+<pre><code class="language-sql">SELECT exam_id,
+       date_format(start_time, '%Y%m') AS start_month,
+       count(*) AS month_cnt,
+       sum(count(*)) OVER (PARTITION BY exam_id
+                           ORDER BY date_format(start_time, '%Y%m')) AS cum_exam_cnt
+FROM exam_record
+GROUP BY exam_id,
+         start_month</code></pre>
+<h3 id="월별-및-해당-월까지의-응시-현황-난이도-높음">월별 및 해당 월까지의 응시 현황 (난이도 높음)</h3>
+<p><strong>설명</strong>: 시험지 응시 기록 테이블 <code>exam_record</code>(<code>uid</code> 사용자 ID, <code>exam_id</code> 시험지 ID, <code>start_time</code> 응시 시작 시간, <code>submit_time</code> 제출 시간, <code>score</code> 점수)가 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>uid</th>
+<th>exam_id</th>
+<th>start_time</th>
+<th>submit_time</th>
+<th>score</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>1001</td>
+<td>9001</td>
+<td>2020-01-01 09:01:01</td>
+<td>2020-01-01 09:21:59</td>
+<td>90</td>
+</tr>
+<tr>
+<td>2</td>
+<td>1002</td>
+<td>9001</td>
+<td>2020-01-20 10:01:01</td>
+<td>2020-01-20 10:10:01</td>
+<td>89</td>
+</tr>
+<tr>
+<td>3</td>
+<td>1002</td>
+<td>9001</td>
+<td>2020-02-01 12:11:01</td>
+<td>2020-02-01 12:31:01</td>
+<td>83</td>
+</tr>
+<tr>
+<td>4</td>
+<td>1003</td>
+<td>9001</td>
+<td>2020-03-01 19:01:01</td>
+<td>2020-03-01 19:30:01</td>
+<td>75</td>
+</tr>
+<tr>
+<td>5</td>
+<td>1004</td>
+<td>9001</td>
+<td>2020-03-01 12:01:01</td>
+<td>2020-03-01 12:11:01</td>
+<td>60</td>
+</tr>
+<tr>
+<td>6</td>
+<td>1003</td>
+<td>9001</td>
+<td>2020-03-01 12:01:01</td>
+<td>2020-03-01 12:41:01</td>
+<td>90</td>
+</tr>
+<tr>
+<td>7</td>
+<td>1002</td>
+<td>9001</td>
+<td>2020-05-02 19:01:01</td>
+<td>2020-05-02 19:32:00</td>
+<td>90</td>
+</tr>
+<tr>
+<td>8</td>
+<td>1001</td>
+<td>9002</td>
+<td>2020-01-02 19:01:01</td>
+<td>2020-01-02 19:59:01</td>
+<td>69</td>
+</tr>
+<tr>
+<td>9</td>
+<td>1004</td>
+<td>9002</td>
+<td>2020-02-02 12:01:01</td>
+<td>2020-02-02 12:20:01</td>
+<td>99</td>
+</tr>
+<tr>
+<td>10</td>
+<td>1003</td>
+<td>9002</td>
+<td>2020-02-02 12:01:01</td>
+<td>2020-02-02 12:31:01</td>
+<td>68</td>
+</tr>
+<tr>
+<td>11</td>
+<td>1001</td>
+<td>9002</td>
+<td>2020-01-02 19:01:01</td>
+<td>2020-02-02 12:43:01</td>
+<td>81</td>
+</tr>
+<tr>
+<td>12</td>
+<td>1001</td>
+<td>9002</td>
+<td>2020-03-02 12:11:01</td>
+<td>(NULL)</td>
+<td>(NULL)</td>
+</tr>
+</tbody></table>
+<p>사용자의 응시 기록이 처음 생긴 이후로, 월별 시험지 응시 기록에서 월간 활성 사용자 수, 신규 사용자 수, 해당 월까지의 단월 최대 신규 사용자 수, 해당 월까지의 누적 사용자 수를 출력해 주세요. 결과는 월 오름차순으로 출력합니다.</p>
+<p>예시 데이터의 결과 출력은 다음과 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th>start_month</th>
+<th>mau</th>
+<th>month_add_uv</th>
+<th>max_month_add_uv</th>
+<th>cum_sum_uv</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>202001</td>
+<td>2</td>
+<td>2</td>
+<td>2</td>
+<td>2</td>
+</tr>
+<tr>
+<td>202002</td>
+<td>4</td>
+<td>2</td>
+<td>2</td>
+<td>4</td>
+</tr>
+<tr>
+<td>202003</td>
+<td>3</td>
+<td>0</td>
+<td>2</td>
+<td>4</td>
+</tr>
+<tr>
+<td>202005</td>
+<td>1</td>
+<td>0</td>
+<td>2</td>
+<td>4</td>
+</tr>
+</tbody></table>
+<table>
+<thead>
+<tr>
+<th>month</th>
+<th>1001</th>
+<th>1002</th>
+<th>1003</th>
+<th>1004</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>202001</td>
+<td>1</td>
+<td>1</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>202002</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>202003</td>
+<td>1</td>
+<td></td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>202005</td>
+<td></td>
+<td>1</td>
+<td></td>
+<td></td>
+</tr>
+</tbody></table>
+<p>위 행렬을 보면 2020년 1월에는 2명의 사용자가 활동했고(mau=2) 해당 월의 신규 사용자 수는 2입니다.</p>
+<p>2020년 2월에는 4명의 사용자가 활동했고 해당 월의 신규 사용자 수는 2이며, 단월 최대 신규 사용자 수는 2, 현재 누적 사용자 수는 4입니다.</p>
+<p><strong>풀이:</strong></p>
+<p>어려운 점:</p>
+<ol>
+<li>월별 신규 사용자를 어떻게 구할 것인가</li>
+<li>해당 월까지의 응시 현황</li>
+</ol>
+<p>대략적인 흐름:</p>
+<p>(1) 각 사람의 첫 로그인 월을 집계합니다 <code>min()</code></p>
+<p>(2) 월별 월간 활성 사용자와 신규 사용자 수를 집계합니다. 먼저 각 사람의 첫 로그인 월을 구한 뒤, 첫 로그인 월로 그룹화해 합산하면 그 월의 신규 인원 수가 됩니다.</p>
+<p>(3) 해당 월까지의 단월 최대 신규 사용자 수와 해당 월까지의 누적 사용자 수를 집계하고, 최종적으로 월 오름차순으로 출력합니다.</p>
+<p><strong>답</strong>:</p>
+<pre><code class="language-sql">-- 해당 월까지의 단월 최대 신규 사용자 수, 해당 월까지의 누적 사용자 수를 월 오름차순으로 출력
+SELECT
+	start_month,
+	mau,
+	month_add_uv,
+	max( month_add_uv ) over ( ORDER BY start_month ),
+	sum( month_add_uv ) over ( ORDER BY start_month )
+FROM
+	(
+	-- 월별 월간 활성 사용자와 신규 사용자 수 집계
+	SELECT
+		date_format( a.start_time, '%Y%m' ) AS start_month,
+		count( DISTINCT a.uid ) AS mau,
+		count( DISTINCT b.uid ) AS month_add_uv
+	FROM
+		exam_record a
+		LEFT JOIN (
+         -- 각 사람의 첫 로그인 월 집계
+		SELECT uid, min( date_format( start_time, '%Y%m' )) AS first_month FROM exam_record GROUP BY uid ) b ON date_format( a.start_time, '%Y%m' ) = b.first_month
+	GROUP BY
+		start_month
+	) main
+ORDER BY
+	start_month</code></pre>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/sql/sql-questions-04.md">database/sql/sql-questions-04.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

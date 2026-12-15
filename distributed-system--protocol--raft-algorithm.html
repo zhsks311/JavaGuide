@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Raft 알고리즘 상세 설명: Leader 선출, 로그 복제, 안전성과 멤버십 변경 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="Raft 알고리즘을 상세히 설명하며, Leader 선출, 로그 복제, Leader 추가 전용(Append-Only), 로그 일관성, 안전성 제약, 멤버십 변경과 Paxos와의 비교를 다루어 분산 일관성 프로토콜을 이해하도록 돕습니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="distributed-system--protocol--raft-algorithm.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">Raft 알고리즘 상세 설명: Leader 선출, 로그 복제, 안전성과 멤버십 변경</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/protocol/raft-algorithm.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/protocol/raft-algorithm.md</a></p>
+</blockquote>
+<blockquote>
+<p>이 글은 <a href="https://github.com/Snailclimb">SnailClimb</a>과 <a href="https://github.com/jun0315">Xieqijun</a>이 함께 작성했습니다.</p>
+</blockquote>
+<h2 id="1-배경">1 배경</h2>
+<p>오늘날의 인터넷 아키텍처에서는 막대한 트래픽을 감당하기 위해 시스템이 흔히 머신을 수평으로 쌓아 올립니다. 머신이 많아지면 서버 다운이나 네트워크 단절 같은 골치 아픈 일이 일상다반사가 됩니다. 언제든 연결이 끊길 수 있는 이 서버들이 보조를 맞추고, 외부에 엉터리 데이터를 제공하지 않게 하려면 어떻게 해야 할까요? 여기서 <strong>분산 합의 알고리즘</strong>이 등장합니다.</p>
+<p>2014년 Diego Ongaro 등이 Raft 알고리즘을 발표했습니다. 이 알고리즘의 탄생에는 분명한 사명이 있었습니다. 바로 <strong>Paxos 알고리즘에 시달리는 프로그래머를 구하는 것</strong>입니다. Raft는 &quot;이해하기 쉬움&quot;을 내세우며, 복잡한 합의 문제를 몇 개의 독립적인 모듈로 분해했습니다.</p>
+<ul>
+<li><strong>Leader 선출</strong>: 무작위 선출 타임아웃을 사용합니다(실무에서는 150–300ms 또는 더 넓은 범위가 흔하며, 구체적인 값은 네트워크와 장애 모델에 따라 다릅니다).</li>
+<li><strong>로그 복제</strong>: Leader가 AppendEntries RPC로 로그를 브로드캐스트합니다.</li>
+<li><strong>안전성</strong>: 선출 제한과 로그 매칭을 포함합니다.</li>
+</ul>
+<p>Raft는 실제 운영 환경에서 널리 쓰이고 있으며, etcd, Consul 같은 Raft 기반 구현은 분산 시스템의 중요한 구성 요소가 되었습니다. 이후 학계와 산업계에서는 Raft에 대한 여러 확장과 최적화도 이루어졌습니다.</p>
+<ul>
+<li><strong>Pre-Vote</strong>(2014): 네트워크 분할된 노드가 안정적인 클러스터의 선출을 방해하는 것을 방지</li>
+<li><strong>Read Index</strong>(2014): Leader 임기 내에서 선형 일관성 읽기로 읽기 성능을 최적화</li>
+<li><strong>Lease Read</strong>: 리스(Lease) 기반 선형 일관성 읽기 방안</li>
+<li><strong>Joint Consensus</strong>: 클러스터 멤버십 변경을 위한 공동 합의 메커니즘(과도기 설정을 도입하여, 전형적인 과정은 이전 설정 → 공동 설정 → 새 설정)</li>
+</ul>
+<p>따라서 시스템은 정상 운영 중에 서버가 올라가고 내려가는 상황을 처리해야 합니다. 변고에 대응하여 몇 초 안에 자동으로 적응해야 하며, 고객 입장에서 눈에 띄는 중단은 보통 받아들일 수 없습니다.</p>
+<p>다행히 분산 합의가 이런 과제에 대응하는 데 도움이 됩니다.</p>
+<h3 id="11-비잔틴-장애가-없는-조건에서의-리더-선출-비유">1.1 비잔틴 장애가 없는 조건에서의 &quot;리더 선출&quot; 비유</h3>
+<p>Raft에는 전제 가정이 하나 있습니다. **비잔틴 장애를 허용하지 않는 장애 허용(CFT)**입니다. 쉽게 말해 노드들이 다운되거나 네트워크가 끊길 수는 있지만, 배신자가 나와 거짓 정보를 전달하는 일은 절대 없다는 것입니다.</p>
+<p>&quot;장군이 대장을 뽑는다&quot;는 비유로 이 과정을 대략 이해해 볼 수 있습니다. A, B, C 세 장군이 있고 현재 지휘관이 없다고 합시다. 각자 마음속에 무작위 카운트다운(선출 타임아웃)이 있습니다. 카운트다운이 먼저 끝난 장군이 나서서 &quot;내가 대장군이 되겠소, 내게 표를 주시오!&quot;라고 외칩니다. 다른 장군이 아직 출마하지 않았고 다른 사람에게 표를 주지도 않았다면 흔쾌히 동의합니다. 이 장군이 <strong>과반수</strong>의 찬성표를 얻으면 우두머리(Leader)가 됩니다. 이후 싸울지 말지는 모두 그의 말에 따릅니다. 전령이 도중에 죽어서 아무도 답을 받지 못했다면 카운트다운을 초기화하고 한 라운드를 다시 진행합니다.</p>
+<h3 id="12-합의-알고리즘이란-정확히-무엇인가">1.2 합의 알고리즘이란 정확히 무엇인가?</h3>
+<p>합의 알고리즘의 핵심 목표는 <strong>여러 대의 머신이 마치 한 대의 머신처럼 보이게 하는 것</strong>입니다. 클러스터에서 절반을 넘는 머신이 살아 있기만 하면 시스템 전체가 정상적으로 서비스할 수 있습니다.</p>
+<p>이는 보통 **복제 상태 머신(Replicated State Machine)**으로 구현됩니다. 각 노드에 똑같은 장부(로그)를 한 권씩 나눠 주는 것입니다. 모두가 장부에 적힌 명령을 같은 순서로 실행하기만 하면 최종 결과는 당연히 완전히 같습니다. 그래서 합의 알고리즘이 본질적으로 하는 일은 단 하나, <strong>모든 노드의 장부가 절대적으로 일치하도록 보장하는 것</strong>입니다. 합의는 장애 허용 시스템의 기본 문제로, 장애가 발생하더라도 서버들이 공유 상태에 대해 합의에 이를 수 있게 합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/paxos-rsm-architecture.png" alt="합의 알고리즘 아키텍처"></p>
+<h2 id="2-기본-개념">2 기본 개념</h2>
+<p>Raft를 깊이 살펴보기 전에, 먼저 그 안의 세 가지 핵심 역할, 임기(Term) 메커니즘, 로그 구조를 알아야 합니다.</p>
+<h3 id="21-노드-유형">2.1 노드 유형</h3>
+<p>Raft 클러스터는 여러 서버로 구성되며, 전형적인 5대 서버 클러스터를 예로 들겠습니다. 임의의 시점에 각 서버는 반드시 다음 세 가지 상태 중 하나에 있습니다.</p>
+<ul>
+<li><strong>Leader(리더)</strong>: 우두머리입니다. 클라이언트 응대, 장부 기록, 장부를 부하들에게 동기화하는 일을 전담합니다. 다른 이가 왕위를 찬탈하지 못하도록 &quot;나는 살아 있다&quot;고 선언하는 하트비트를 전원에게 계속 보내야 합니다.</li>
+<li><strong>Follower(팔로워)</strong>: 분수를 지키는 부하입니다. 평소에는 절대 먼저 요청을 보내지 않고, 우두머리의 하트비트와 장부 동기화를 수동적으로 받기만 합니다.</li>
+<li><strong>Candidate(후보자)</strong>: 임시 상태입니다. 부하가 우두머리의 하트비트를 오래 기다려도 오지 않으면 자기가 해 볼 만하다고 생각하여 후보자로 변신해 표를 모으기 시작합니다.</li>
+</ul>
+<p>정상적인 경우 한 대의 서버만 Leader이고 나머지 서버는 Follower입니다. Follower는 수동적이어서 어떤 요청도 보내지 않으며 Leader와 Candidate의 요청에 응답할 뿐입니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/paxos-server-state.png" alt="Raft 서버 상태 전이 도식"></p>
+<h3 id="22-임기term">2.2 임기(Term)</h3>
+<p><img src="https://oss.javaguide.cn/github/javaguide/paxos-term.png" alt="임기(term) 도식"></p>
+<p>Raft 알고리즘은 시간을 임의 길이의 임기(term)로 나누며, 임기는 연속된 숫자로 표현되어 현재 term 번호로 취급합니다. 각 임기의 시작은 하나의 선출이며, 선출이 시작되면 하나 이상의 Candidate가 Leader가 되려고 시도합니다. 한 Candidate가 선출에서 승리하면 해당 임기 동안 Leader를 맡습니다. Leader가 선출되지 않으면(예: 표 분산 split vote 발생) 해당 임기에는 Leader가 없을 수 있으며, 이후 새로운 선출 타임아웃이 지나면 다음 임기로 넘어가 선출을 다시 시작합니다. 과반수 노드가 사용 가능하고 네트워크가 결국 도달 가능하기만 하면, 시스템은 보통 몇 차례의 선출을 거쳐 Leader를 선출할 수 있습니다.</p>
+<p>각 노드는 현재 term 번호를 저장하며, 서버끼리 통신할 때 현재 term 번호를 교환합니다. 어떤 서버가 자신의 term 번호가 다른 서버보다 작다는 것을 발견하면 더 큰 term 값으로 갱신합니다. Candidate나 Leader가 자신의 term이 만료되었음을 발견하면 즉시 Follower로 물러납니다. 서버가 받은 요청의 term 번호가 만료된 것이면 그 요청을 거부합니다.</p>
+<p>아래 그림은 제가 손으로 그린 것으로, 더 이해하기 쉬울 것 같아 준비했습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/protocol/raft-term-progression.png" alt="Raft 임기 논리 전개 (Term Progression)"></p>
+<h3 id="23-로그">2.3 로그</h3>
+<p>Leader만이 장부에 기록(Entry)을 추가할 자격이 있습니다. 로그 하나는 세 가지 핵심 요소를 포함합니다. <code>&lt;현재 임기, 인덱스 번호, 구체적인 작업 명령&gt;</code>입니다.</p>
+<p>여기에는 매우 중요한 진행 포인터가 두 개 있습니다.</p>
+<ul>
+<li><strong>commitIndex</strong>: 모두가 안전하게 반영되었다고 인정한 로그의 진행 위치(이미 과반수 노드에 복제됨).</li>
+<li><strong>lastApplied</strong>: 이 머신이 로컬에서 실제로 실행을 마친 로그의 진행 위치.</li>
+</ul>
+<h2 id="3-리더-선출">3 리더 선출</h2>
+<p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/protocol/raft-election.png" alt="Raft Leader 선출 흐름"></p>
+<p>Raft는 하트비트 메커니즘으로 Leader 선출을 촉발합니다.</p>
+<p>서버가 Leader로부터 AppendEntries(하트비트 또는 로그 복제) 같은 유효한 RPC를 계속 받으면 Follower 상태를 유지하고 선출 타이머를 갱신합니다.</p>
+<p>Leader는 자신의 Leader 지위를 유지하기 위해 모든 Follower에게 주기적으로 하트비트를 보냅니다. Follower가 한 주기 안에 하트비트를 받지 못하면 이를 선출 타임아웃이라 하며, 이때 사용 가능한 Leader가 없다고 판단하고 새로운 Leader를 뽑기 위해 선출을 시작합니다.</p>
+<p>새 선출을 시작하기 위해 Follower는 자신의 term 번호를 1 증가시키고 상태를 Candidate로 전환합니다. 그리고 모든 노드에 RequestVote RPC 요청을 보내며, Candidate 상태는 다음 중 하나가 일어날 때까지 지속됩니다.</p>
+<ul>
+<li>선출에서 승리</li>
+<li>다른 노드가 선출에서 승리</li>
+<li>한 라운드의 선출이 끝났지만 승자가 없음</li>
+</ul>
+<p>선출에서 승리하는 조건은 이렇습니다. Candidate가 한 임기 안에 클러스터 내 과반수 표<code>(N/2+1)</code>를 받으면 Leader가 될 수 있습니다.</p>
+<p>Candidate가 표를 기다리는 동안 다른 노드가 자신이 Leader라고 선언하는 하트비트를 받을 수 있으며, 이때 두 가지 경우가 있습니다.</p>
+<ul>
+<li>그 Leader의 term 번호가 자신의 term 번호보다 크거나 같으면 상대가 이미 Leader가 되었다는 뜻이므로 자신은 Follower로 되돌아갑니다.</li>
+<li>그 Leader의 term 번호가 자신의 term 번호보다 작으면 그 요청을 거부하고 해당 노드가 term을 갱신하도록 합니다.</li>
+</ul>
+<p>같은 시점에 Candidate가 여러 명 나타나 과반수 표를 얻은 Candidate가 없을 수 있고, 표를 다시 배분할 다른 수단이 없다면 이것이 무한히 반복될 수 있습니다.</p>
+<p>Raft는 무작위 선출 타임아웃 시간을 사용하여 이런 상황을 피합니다. 각 Candidate는 선출을 시작한 뒤 새로운 선출 타임아웃 시간을 무작위로 정하며, 이 메커니즘 덕분에 서버들이 분산되어 대부분의 경우 한 서버만 먼저 타임아웃됩니다. 그 서버는 다른 서버가 타임아웃되기 전에 선출에서 승리합니다.</p>
+<h2 id="4-로그-복제">4 로그 복제</h2>
+<p>Leader가 선출되면 클라이언트의 요청을 받기 시작합니다. 각 클라이언트 요청에는 복제 상태 머신(<code>Replicated State Machine</code>)이 실행해야 하는 명령이 하나씩 들어 있습니다.</p>
+<p>Leader는 클라이언트 요청을 받으면 <code>&lt;index,term,cmd&gt;</code>를 포함하는 entry를 생성하여 자신의 로그 끝에 추가한 뒤, 모든 노드에 해당 entry를 브로드캐스트하여 다른 서버들이 이 entry를 복제하도록 요청합니다.</p>
+<p>Follower가 해당 entry를 수락하면 자신의 로그 뒤에 entry를 추가하고, 동시에 Leader에게 동의를 반환합니다.</p>
+<p>Leader가 과반수 Follower로부터 해당 로그 복제에 성공했다는 응답을 받으면 자신의 commitIndex를 앞으로 진행시키고, 이어서 이렇게 커밋된(committed) 로그를 순서대로 상태 머신에 적용(apply)한 뒤 클라이언트에 결과를 반환합니다.</p>
+<p>중요한 제한 사항이 하나 있습니다. Leader는 &quot;현재 임기(current term)에 생성된 로그가 과반수에 복제되는 데 성공했는가&quot;를 기준으로만 commitIndex를 진행할 수 있습니다. 이전 임기에서 남은 로그는 이미 과반수 노드에 복제되었더라도 Leader가 과반수라는 사실만으로 직접 커밋해서는 안 되며, 보통은 현재 임기의 새 로그를 하나 커밋(흔한 방법은 당선 후 no-op 로그를 추가하고 커밋)함으로써 간접적으로 과거 로그가 함께 커밋되도록 합니다.</p>
+<p>Follower는 스스로 커밋 지점을 결정하지 않습니다. Follower는 Leader의 AppendEntries RPC에 담긴 leaderCommit으로부터 현재 커밋 가능한 최대 인덱스를 알아내고, 로컬 commitIndex를 min(leaderCommit, lastLogIndex)로 갱신한 뒤 순서대로 상태 머신에 apply합니다.</p>
+<h3 id="41-로그-매칭-속성log-matching-property">4.1 로그 매칭 속성(Log Matching Property)</h3>
+<p>Raft는 **로그 매칭 속성(Log Matching Property)**을 통해 로그가 절대 갈라지지 않도록 보장하며, 이것은 Raft 안전성의 초석 중 하나입니다. 이 속성은 두 가지 핵심 보장을 포함합니다.</p>
+<ul>
+<li><strong>보장 1</strong>: 두 로그의 같은 index 위치에 있는 entry의 term이 같다면, 그 entry가 저장한 cmd도 반드시 같습니다.</li>
+<li><strong>보장 2</strong>: 두 로그의 같은 index 위치에 있는 entry의 term이 같다면, 그 위치 이전의 모든 entry도 완전히 같습니다.</li>
+</ul>
+<h4 id="귀납법-증명">귀납법 증명</h4>
+<p>로그 매칭 속성은 귀납법으로 보장됩니다.</p>
+<ol>
+<li><strong>기저 사례</strong>: 로그가 비어 있을 때 속성은 자연스럽게 성립합니다.</li>
+<li><strong>귀납 단계</strong>: 로그가 index N 이전까지 완전히 일치한다고 가정할 때, Leader가 entry N+1을 추가하려 하면 <strong>AppendEntries RPC의 일관성 검사</strong>를 통해 다음을 보장합니다.</li>
+</ol>
+<pre><code>AppendEntries RPC 파라미터:
+- prevLogIndex: 이전 로그의 인덱스 (Leader가 Follower와 정렬되어 있다고 생각하는 위치)
+- prevLogTerm: 이전 로그의 임기
+- entries[]: 추가할 새 로그 엔트리</code></pre>
+<p><strong>일관성 검사 로직</strong>:</p>
+<ul>
+<li>Follower는 AppendEntries 요청을 받은 뒤 로컬 로그에서 index = prevLogIndex 위치를 확인합니다.</li>
+<li>해당 위치의 entry.term == prevLogTerm이면 Leader와 Follower의 prevLogIndex 이전 로그가 완전히 일치한다는 뜻이므로 검사를 통과합니다.</li>
+<li>해당 위치가 존재하지 않거나 term이 일치하지 않으면 추가를 거부하고 실패를 반환합니다.</li>
+</ul>
+<p><strong>핵심 포인트</strong>: prevLogIndex와 prevLogTerm의 쌍을 확인함으로써 Leader와 Follower는 로그 이력에 대해 합의했음을 <strong>수학적으로 보장</strong>할 수 있습니다. &quot;마지막으로 알려진 일치 지점&quot;이 실제로 일치할 때만 새 로그가 추가됩니다. 이것이 귀납 증명의 전달 사슬을 이룹니다.</p>
+<pre><code>entry[0] 일치 → entry[1] 일치 → entry[2] 일치 → ... → entry[N] 일치
+    ↑_____________prevLogIndex/prevLogTerm을 통해 재귀적으로 검증_____________↑</code></pre>
+<p>따라서 같은 index 위치에서 서로 다른 두 값이 &quot;커밋&quot;되는 일은 로그에서 결코 발생하지 않습니다. 즉 로그는 갈라지지 않습니다.</p>
+<h4 id="엔지니어링-구현-최적화">엔지니어링 구현 최적화</h4>
+<p>실제 운영 구현(예: etcd 3.5.x)에서는 위의 기본적인 일관성 검사 외에도 여러 엔지니어링 최적화가 포함됩니다.</p>
+<ul>
+<li><p><strong>빠른 롤백(Fast Backup)</strong>: AppendEntries 일관성 검사가 실패하면 Follower는 충돌하는 로그에 해당하는 term과 그 경계 인덱스(해당 term의 첫 번째와 마지막 index)를 반환하고, Leader는 이를 바탕으로 충돌 구간 전체를 한 번에 건너뜁니다. nextIndex를 하나씩 감소시키며 재시도하지 않습니다.</p>
+</li>
+<li><p><strong>재시도 폭풍 방어</strong>: 고부하 상황에서는 AppendEntries 실패 재시도가 대량으로 발생할 수 있으므로, 구현에서는 보통 다음을 추가합니다.</p>
+<ul>
+<li><strong>Jitter 백오프</strong>: 재시도 간격에 무작위 지터를 더해 여러 Follower가 동시에 재시도하는 것을 방지</li>
+<li><strong>백프레셔 메커니즘</strong>: 단일 Follower의 재시도 속도를 제한하여 지나치게 많은 네트워크 대역폭을 점유하지 않도록 방지</li>
+</ul>
+</li>
+</ul>
+<p>이러한 최적화는 로그 매칭 속성의 이론적 정확성에는 영향을 주지 않으며, 비정상 시나리오에서 시스템의 복구 효율을 높여 줍니다.</p>
+<h3 id="42-로그-불일치의-복구">4.2 로그 불일치의 복구</h3>
+<p>정상 운영 시에는 우두머리(Leader)와 부하(Follower)의 장부가 완전히 동기화되어 있습니다. 그러나 이전 Leader가 갑자기 다운되면 세대교체 시점에 클러스터에 정렬되지 않은 오염 데이터가 대량으로 남기 쉽습니다.</p>
+<p>이때 새 Leader가 AppendEntries 동기화 요청을 보내면 &quot;일관성 검사 오류&quot;가 발생합니다. Raft가 데이터 충돌을 해결하는 논리는 매우 막무가내입니다. <strong>모든 것은 현임 Leader의 장부를 최고 기준으로 삼으며</strong>, Follower 로컬에서 일치하지 않는 기록은 가차 없이 지우고 강제로 덮어써야 합니다.</p>
+<p>구체적으로 어떻게 할까요? Leader는 &quot;지퍼&quot;처럼 실마리를 따라 앞으로 거슬러 올라가며 양쪽이 마지막으로 완벽히 일치했던 이력 지점을 찾습니다. 이 &quot;분기점&quot;을 찾으면 Follower는 분기점 이후의 엉망인 부분을 모두 싹둑 잘라 내고 Leader가 제공하는 최신 로그를 성실하게 복사합니다.</p>
+<p>코드 수준에서 Leader는 메모리에 Follower마다 별도의 장부를 하나씩 기록하며, 핵심 포인터는 <code>nextIndex</code>(해당 부하에게 보낼 다음 로그의 예상 위치)입니다. 새로 부임한 Leader는 처음 인수할 때 모든 부하의 <code>nextIndex</code>를 자신의 최신 로그 인덱스 + 1로 자신만만하게 미리 설정합니다. 부하의 데이터가 사실 꽤 뒤처졌거나 충돌한다면 첫 AppendEntries는 필연적으로 거부됩니다. 이후 분기점을 찾는 방식은 두 가지 유파가 있습니다.</p>
+<ul>
+<li><strong>전통적인 소박한 방식(하나씩 탐색)</strong>: 벽에 부딪히면 한 걸음 물러섭니다. Leader는 <code>nextIndex</code>를 1 줄이고 RPC로 다시 탐색합니다. 그래도 안 되면 계속 1씩 줄이며, 거북이걸음으로 한 줄씩 앞으로 물러나 마침내 암호가 완전히 맞을 때까지 이어집니다.</li>
+<li><strong>산업 수준의 속도 향상 최적화(Fast Backup, 빠른 롤백)</strong>: 실제 운영 환경에서 하나씩 물러나는 것은 성능 재앙입니다. 그래서 업계에서는 빠른 롤백 메커니즘을 도입했습니다. 부하는 동기화를 거부할 때 단순히 고개를 젓는 데 그치지 않고, 곧바로 패를 보여 줍니다. &quot;제 어긋난 로그는 어느 과거 임기(term)에 속하고, 그 임기의 처음과 끝 경계가 어디입니다&quot;라고요. Leader는 이 정보를 받아 잘못된 임기 구간 전체를 단번에 크게 건너뛰므로 불필요한 네트워크 재시도 횟수가 대폭 줄어듭니다.</li>
+</ul>
+<p>이러한 줄다리기를 거치면 <code>nextIndex</code>는 마침내 양측의 합의 시작점에 정확히 고정됩니다. 이때 AppendEntries는 드디어 성공 응답을 받고, Follower의 충돌 데이터는 완전히 비워지며, 빠져 있던 정통 로그가 빈틈없이 채워집니다. 이 고비를 넘으면 양측의 장부는 해당 임기 내내 그림자처럼 붙어 높은 일관성을 유지합니다.</p>
+<h2 id="5-안전성">5 안전성</h2>
+<h3 id="51-선출-제한">5.1 선출 제한</h3>
+<p>Leader는 이미 커밋된 모든 로그 엔트리를 자신이 저장하고 있음을 보장해야 합니다. 그래야 로그 엔트리의 흐름이 Leader에서 Follower로 향하는 단 하나의 방향이 되며, Leader는 이미 존재하는 로그 엔트리를 절대 덮어쓰지 않습니다.</p>
+<p>각 Candidate는 RequestVote RPC를 보낼 때 마지막 entry의 정보를 함께 보냅니다. 모든 노드는 투표 정보를 받으면 해당 entry를 비교하여, 자신의 것이 더 최신이라고 판단되면 그 Candidate에게 투표하기를 거부합니다.</p>
+<p>로그의 신구를 판단하는 방법: 두 로그의 term이 다르면 term이 큰 쪽이 더 최신이고, term이 같으면 index가 더 긴 쪽이 더 최신입니다.</p>
+<h3 id="52-커밋-규칙현재-임기의-로그만-커밋">5.2 커밋 규칙(현재 임기의 로그만 커밋)</h3>
+<p>Leader가 commitIndex를 진행시킬 때는 &quot;현재 임기에 생성된 어떤 로그가 과반수에 복제되었다&quot;는 조건을 만족해야 합니다. 이전 임기에서 남은 로그는 이미 과반수에 복제되었더라도 Leader가 그것만으로 직접 커밋해서는 안 되며, 보통 현재 임기의 새 로그(흔히 no-op) 하나를 커밋함으로써 과거 로그를 간접적으로 커밋합니다. 이 제한은 Leader가 자주 교체될 때 이미 커밋된 로그가 덮어써지는 안전성 문제를 피하기 위한 것입니다.</p>
+<h3 id="53-노드-크래시와-네트워크-분할">5.3 노드 크래시와 네트워크 분할</h3>
+<p>Follower와 Candidate가 크래시하는 경우의 처리는 훨씬 간단합니다. 이후 그 노드에 보내는 RequestVote RPC와 AppendEntries RPC는 실패합니다. Raft의 모든 요청은 멱등성을 가지므로 실패하면 무한히 재시도합니다. 크래시 복구 후에는 새로운 요청을 받을 수 있고, 그러면 entry를 추가하거나 거부하기를 선택합니다.</p>
+<p>Leader가 크래시하면 노드들이 electionTimeout 안에 하트비트를 받지 못해 새로운 리더 선출 라운드가 시작됩니다. 선출이 완료되기 전에는 시스템이 보통 선형 일관성 쓰기(및 선형 일관성 읽기)를 외부에 제공할 수 없으며, 일정 시간의 사용 불가 구간으로 나타납니다.</p>
+<p><strong>정량 분석</strong>: 5노드 클러스터에서 Leader 크래시 후의 사용 불가 구간은 보통 1초 미만입니다(P99 &lt; 500ms 선출 타임아웃 + 한 라운드의 선출 시간). 이는 <strong>PACELC 정리</strong>의 구현입니다. 분할(P)이 발생하면 시스템은 일관성(C)을 보장하기 위해 가용성(A)을 희생하기로 선택합니다. 멱등 재시도 메커니즘은 노드가 복구된 뒤 안전하게 데이터 상태를 따라잡을 수 있도록 보장합니다.</p>
+<h4 id="단일-노드-격리와-term-폭증-문제">단일 노드 격리와 Term 폭증 문제</h4>
+<p>표준 Raft 알고리즘에서는 <strong>단일 노드 네트워크 격리</strong>가 <strong>Term 폭증(Term Inflation)</strong> 문제를 일으킬 수 있으며, &quot;악화가 양화를 구축한다&quot;는 식으로 격리된 소수파 노드가 복구 후 건강한 클러스터의 안정성을 해치게 됩니다.</p>
+<p><strong>시나리오 추론</strong>:</p>
+<p>5노드 클러스터가 있고 Leader는 노드 A, Follower는 B, C, D, E라고 가정합니다. 이때 노드 E에 네트워크 분할이 발생해 완전히 격리됩니다.</p>
+<pre><code>정상 영역: {A, B, C, D}    (Leader A + 과반수, 정상 서비스 가능)
+격리 영역: {E}             (단일 노드 격리, 하트비트를 받을 수 없음)</code></pre>
+<table>
+<thead>
+<tr>
+<th>타임라인</th>
+<th>정상 영역 {A, B, C, D}</th>
+<th>격리 영역 {E}</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>T0</td>
+<td>Leader A가 정상 서비스, Term = 5</td>
+<td>E가 하트비트를 받지 못해 선출 타임아웃</td>
+</tr>
+<tr>
+<td>T1</td>
+<td>클러스터는 계속 정상 동작</td>
+<td>E가 Term을 올려 선출 시작(Term 6), 그러나 응답 없음</td>
+</tr>
+<tr>
+<td>T2</td>
+<td>...</td>
+<td>E가 계속 Term 증가(Term 7, 8, ...), Term 99까지 올랐다고 가정</td>
+</tr>
+<tr>
+<td>T3</td>
+<td>네트워크 복구, E가 Term 99를 가지고 클러스터에 접속</td>
+<td>E가 {A, B, C, D}에 RequestVote (Term 99) 브로드캐스트</td>
+</tr>
+<tr>
+<td>T4</td>
+<td>노드 A가 Term 99 &gt; 자신의 Term 5를 받고 <strong>퇴위당함</strong></td>
+<td>E의 &quot;높은 Term&quot;이 건강한 클러스터를 해침</td>
+</tr>
+</tbody></table>
+<p><strong>문제 분석</strong>:</p>
+<ul>
+<li>{A, B, C, D}는 <strong>합법적인 과반수</strong>(4/5)이므로 시스템은 계속 정상 동작해야 합니다.</li>
+<li>노드 E는 <strong>소수파</strong>(1/5)이며, E의 격리가 클러스터 전체에 영향을 주어서는 안 됩니다.</li>
+<li><strong>핵심 문제</strong>: E의 Term 폭등으로 건강한 Leader A가 어쩔 수 없이 내려오게 됩니다.</li>
+<li><strong>결과</strong>: 클러스터 전체가 다시 선출해야 하므로 불필요한 쓰기 중단이 발생합니다.</li>
+</ul>
+<p>이는 표준 Raft의 알려진 경계 문제입니다. 소수파 노드의 &quot;미친 듯한 선출&quot;이 과반수의 정상 운영을 방해할 수 있습니다.</p>
+<h4 id="pre-vote-메커니즘">Pre-Vote 메커니즘</h4>
+<p>위 문제를 해결하기 위해 Raft의 확장 방안인 <strong>Pre-Vote</strong>가 제안되었습니다. Pre-Vote는 노드가 실제로 선출을 시작하기 전에 먼저 &quot;사전 투표&quot;를 한 번 진행하도록 요구합니다.</p>
+<ol>
+<li><strong>사전 투표 단계</strong>: Candidate가 다른 노드들에게 자신의 로그 정보를 담은 PreVoteRequest를 보냅니다.</li>
+<li><strong>사전 투표 조건</strong>:<ul>
+<li>후보자의 로그가 수신자의 로그만큼 이상으로 최신일 것(선출 제한)</li>
+<li><strong>수신자가 자신과 Leader의 연결이 끊어졌음을 확인했을 것</strong>(electionTimeout을 넘도록 하트비트를 받지 못함)</li>
+</ul>
+</li>
+<li><strong>정식 선출</strong>: 과반수 노드의 PreVote 응답을 받은 뒤에야 실제로 term을 증가시키고 RequestVote를 시작합니다.</li>
+</ol>
+<p><strong>Pre-Vote가 Term 폭증을 막는 방법</strong>:</p>
+<ul>
+<li>위의 단일 노드 격리 시나리오에서 E가 격리 기간에 Pre-Vote를 시작하더라도 <strong>다른 노드들은 여전히 Leader A의 하트비트를 받고 있습니다</strong>.</li>
+<li>따라서 다른 노드들은 <strong>E의 PreVote 요청을 거부합니다</strong>(Leader와의 연결이 정상이므로).</li>
+<li>E는 과반수의 PreVote 응답을 얻지 못하므로 <strong>실제로 Term을 증가시키지 않습니다</strong>.</li>
+<li>네트워크가 복구된 뒤에도 E의 Term은 여전히 낮아서 건강한 Leader A를 방해하지 않습니다.</li>
+</ul>
+<p><strong>핵심 아이디어</strong>: 자신이 Leader와의 연결을 잃었음을 확인한 뒤에야 노드가 실제로 Term을 증가시키기 시작합니다. 이는 소수파 노드의 Term 폭등이 과반수를 방해하는 것을 효과적으로 막습니다.</p>
+<p>Pre-Vote 메커니즘은 etcd, TiKV, Consul 등 운영 수준의 Raft 구현에 널리 적용되어 있습니다.</p>
+<h3 id="54-시간과-가용성">5.4 시간과 가용성</h3>
+<p>Raft의 요구 사항 중 하나는 안전성이 시간에 의존하지 않는다는 것입니다. 일부 이벤트가 예상보다 조금 빠르게 또는 느리게 발생했다는 이유만으로 시스템이 오류를 일으켜서는 안 됩니다. 위의 요구를 보장하려면 다음 시간 조건을 만족하는 것이 가장 좋습니다.</p>
+<p><code>broadcastTime &lt;&lt; electionTimeout &lt;&lt; MTBF</code></p>
+<ul>
+<li><code>broadcastTime</code>: 다른 노드들에게 동시에 메시지를 보냈을 때의 평균 응답 시간</li>
+<li><code>electionTimeout</code>: 선출 타임아웃 시간</li>
+<li><code>MTBF(mean time between failures)</code>: 한 대의 머신이 건강하게 유지되는 평균 시간</li>
+</ul>
+<p><code>broadcastTime</code>은 <code>electionTimeout</code>보다 한 자릿수 작아야 <code>Leader</code>가 하트비트(heartbeat)를 지속적으로 보내 <code>Follower</code>가 선출을 시작하지 못하게 막을 수 있습니다.</p>
+<p><code>electionTimeout</code>도 <code>MTBF</code>보다 몇 자릿수 작아야 시스템이 안정적으로 운영됩니다. <code>Leader</code>가 크래시하면 대략 <code>electionTimeout</code> 전체 시간 동안 사용할 수 없게 되는데, 이런 상황이 전체 시간의 아주 작은 일부에 불과하기를 바랍니다.</p>
+<p><code>broadcastTime</code>과 <code>MTBF</code>는 시스템이 결정하는 속성이므로 <code>electionTimeout</code>의 시간을 정해야 합니다.</p>
+<p>일반적으로 broadcastTime은 <code>0.5～20ms</code>, electionTimeout은 <code>10～500ms</code>로 설정할 수 있고(실무에서는 150–300ms가 흔함), MTBF는 보통 한두 달입니다.</p>
+<h2 id="6-참고">6 참고</h2>
+<ul>
+<li><a href="https://tanxinyu.work/raft/">https://tanxinyu.work/raft/</a></li>
+<li><a href="https://github.com/OneSizeFitsQuorum/raft-thesis-zh_cn/blob/master/raft-thesis-zh_cn.md">https://github.com/OneSizeFitsQuorum/raft-thesis-zh_cn/blob/master/raft-thesis-zh_cn.md</a></li>
+<li><a href="https://github.com/ongardie/dissertation/blob/master/stanford.pdf">https://github.com/ongardie/dissertation/blob/master/stanford.pdf</a></li>
+<li><a href="https://knowledge-sharing.gitbooks.io/raft/content/chapter5.html">https://knowledge-sharing.gitbooks.io/raft/content/chapter5.html</a></li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/protocol/raft-algorithm.md">distributed-system/protocol/raft-algorithm.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>
