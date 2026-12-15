@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Codex 사용 가이드: 설정, AGENTS.md, Agentic 워크플로 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="OpenAI 공식 문서와 Codex CLI 커뮤니티 실전 경험을 바탕으로 Codex의 작업 설명, 계획 단계, AGENTS.md, config.toml, 권한 제어, MCP, Skills, Subagents, Hooks, Scheduled Tasks를 정리합니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="ai-coding--practices--codex-best-practices.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">Codex 사용 가이드: 설정, AGENTS.md, Agentic 워크플로</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai-coding/practices/codex-best-practices.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai-coding/practices/codex-best-practices.md</a></p>
+</blockquote>
+<p>안녕하세요, 샤오 G입니다. 그동안 Codex 활용 팁을 여러 번 공유했고 반응도 좋았습니다. 그런데 팁이 여러 글에 흩어져 있다 보니, 프롬프트 한 줄을 다시 찾으려면 글을 일일이 넘겨 봐야 할 때가 있었습니다. 그래서 이번에는 아예 한 번에 정리했습니다. 제가 평소 프로젝트를 진행하는 습관대로, 이 활용법들을 처음부터 끝까지 훑어 보겠습니다.</p>
+<p>이제 막 Codex를 쓰기 시작했다면 앞부분부터 보세요. 로그인 실패 사례를 따라가며 제가 작업을 어떻게 전달하고, 지난번 단서를 이어서 어떻게 조사하고, 테스트와 diff로 변경 사항을 어떻게 검수하는지 볼 수 있습니다. 이미 프로젝트에서 매일 쓰고 있다면 뒷부분의 <code>AGENTS.md</code>와 <code>config.toml</code>부터 보고, 필요에 따라 권한 설정, MCP, Skills, 하위 Agent, 예약 작업을 찾아보시면 됩니다. 본문에는 제가 쓰는 프롬프트도 넣어 두었으니, 여러분의 프로젝트에 맞게 바꿔서 시도해 보세요.</p>
+<h2 id="작업-전달하기-로그인이-실패했을-때-첫-메시지는-어떻게-쓸까">작업 전달하기: 로그인이 실패했을 때 첫 메시지는 어떻게 쓸까</h2>
+<p>흔한 버그 하나로 시작해 보겠습니다. 사용자가 이미 로그인했고 한동안 잘 쓰다가, 다음 페이지를 열었더니 다시 로그인 페이지로 돌려보내집니다. 이때 Codex에 보내는 첫 메시지가 이 한 줄뿐일 수도 있습니다.</p>
+<pre><code>로그인 로직 좀 최적화해 줘.</code></pre>
+<p>&quot;최적화&quot;는 로그인 페이지가 느리게 열리는 문제일 수도 있고, 오래된 클라이언트가 반환값을 읽지 못하는 문제일 수도 있습니다. 이번에 오류가 난 곳이 세션 갱신이라고 가정해 봅시다. 사용자의 session은 만료되었지만 refresh token은 아직 유효하므로, 원래는 다시 로그인할 필요가 없어야 합니다. 제가 Codex에게 조사시키고 싶은 것은 이번 갱신이 왜 실패했는가입니다.</p>
+<pre><code>목표: 사용자 session이 만료된 뒤에도 refresh token이 유효한데 갱신에 실패하는 문제를 수정한다.
+컨텍스트: src/auth, src/session, AuthControllerTest를 중점적으로 읽는다.
+제약: 데이터베이스 테이블 구조를 바꾸지 않는다. 새 의존성을 추가하지 않는다. 기존 Result&lt;T&gt; 반환 형식을 유지한다.
+완료 기준: 문제를 재현하는 테스트를 추가하고, 구현을 수정한 뒤 관련 테스트를 실행하고, 명령과 결과를 보고한다.</code></pre>
+<p>여기서 목표, 컨텍스트, 제약, 완료 기준은 OpenAI 가이드의 Goal, Context, Constraints, Done when에 대응합니다. 실패하는 테스트가 있다면 그 오류 메시지와 스택 트레이스를 그대로 붙여 넣으세요. 문제가 브라우저에서만 나타난다면 갱신 요청의 파라미터와 콘솔 출력을 붙입니다. &quot;캐시를 안 비워서 그런 것 같다&quot; 같은 추측은 이런 자료를 보고 Codex가 직접 조사하도록 남겨 두면 됩니다.</p>
+<h2 id="낯선-프로젝트를-인수받거나-모듈을-넘나드는-수정이라면-먼저-호출-체인을-정리한다">낯선 프로젝트를 인수받거나 모듈을 넘나드는 수정이라면, 먼저 호출 체인을 정리한다</h2>
+<p>session이 어디에 기록되는지조차 말하기 어렵다면, 첫 라운드에는 Codex에게 코드를 같이 읽어 달라고 요청합니다. 위치를 이미 정확히 알고 있는 작은 수정은 훨씬 간단합니다. 로그 추가, 문구 수정, 필드 매핑 수정 같은 경우에는 바로 고치고 diff를 본 뒤 해당 테스트를 돌리면 됩니다.</p>
+<pre><code>파일을 수정하지 마세요.
+사용자 로그인 흐름을 HTTP 요청이 들어오는 시점부터 session이 기록되는 시점까지 설명해 주세요.
+핵심 클래스, 메서드, 설정 항목, 그리고 사람이 확인해야 한다고 생각하는 암묵적 제약을 나열해 주세요.</code></pre>
+<p>답변에서 제가 가장 보고 싶은 것은 session을 기록하는 메서드입니다. 파일 이름과 메서드 이름을 알면 호출부를 거슬러 올라가며, 구버전 클라이언트가 다른 로그인 분기로 우회하지는 않는지 확인할 수 있습니다.</p>
+<p>쪼개야 할 함수가 600줄이 넘거나 가끔씩만 발생하는 타임아웃을 다룰 때는 먼저 계획 모드(Plan)를 씁니다. 결제 콜백도 좋은 예입니다. 콜백이 도착한 뒤 어느 단계에서 재고를 차감할까요? 먼저 코드를 따라가며 확인해야 합니다.</p>
+<pre><code>먼저 계획 단계로 들어가 주세요. 파일을 수정하지 마세요.
+src/payment, src/order와 관련 테스트를 읽고, 결제 성공 이후 재고 차감의 호출 체인을 파악해 주세요.
+핵심 파일, 현재 흐름, 수정 가능 지점, 위험 지점, 권장 검증 명령을 출력해 주세요.</code></pre>
+<p>Codex가 알려 준 파일에서 결제 콜백과 실제 재고 차감이 일어나는 위치를 찾습니다. 두 단계가 같은 트랜잭션 안에 있는지가 이후 수정 방식에 영향을 줍니다. 확인한 뒤에 이렇게 묻습니다.</p>
+<pre><code>방금 분석을 바탕으로 단계별 계획을 제시해 주세요.
+각 단계마다 수정할 파일, 추가할 테스트, 검증 방법을 분명히 적어 주세요.
+구현은 시작하지 말고 제가 확인할 때까지 기다려 주세요.</code></pre>
+<p>계획에 결제, 권한, 데이터 마이그레이션이 포함되어 있다면 과거의 약속과도 맞춰 봐야 합니다. 예를 들어 카나리 스위치를 끄더라도 구버전 클라이언트가 타던 분기는 여전히 남아 있는가? 이런 문제는 구현을 고치기 전에 정해 두는 것이 좋습니다.</p>
+<h2 id="시각화-데모visualize-이어-올리기를-클릭-가능한-인터랙티브-페이지로-만들기">시각화 데모(Visualize): 이어 올리기를 클릭 가능한 인터랙티브 페이지로 만들기</h2>
+<p>지식 베이스 사이트를 만들 때, 대용량 파일 업로드를 다룬 글로 한 번 시도해 봤습니다. 진행률 표시줄만 봐서는 알기 어려운 세부 사항이 하나 있습니다. 2번째 청크는 이미 서버에 저장되었는데 확인 메시지가 도중에 유실된 경우입니다. 네트워크가 복구되면 클라이언트는 2번째 청크를 다시 올릴까요, 아니면 3번째 청크부터 이어서 올릴까요?</p>
+<p>Codex 데스크톱 앱의 입력창에 <code>@v</code>를 입력하고 <a href="https://learn.chatgpt.com/zh-Hans/docs/visualizations">Visualize</a>를 선택한 뒤 시험해 보고 싶은 네트워크 단절 시점을 알려 주면, 답변 안에서 직접 클릭하며 확인할 수 있습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/ai/coding/codex-upload-reconnect.png" alt="이어 올리기 데모: 2번째 청크는 &quot;클라이언트 확인 완료&quot; 행에서는 가로선이고, &quot;서버 저장 완료&quot; 행에서는 체크 표시이다"></p>
+<p>그림에서 2번째 청크에 해당하는 두 행을 보세요. &quot;클라이언트 확인 완료&quot;는 아직 가로선이고 &quot;서버 저장 완료&quot;에는 이미 체크가 되어 있습니다. &quot;재연결 시뮬레이션&quot;을 누르면 이 데모의 클라이언트는 먼저 서버에 어떤 청크가 저장되어 있는지 조회하므로, 다음에 보내는 것은 3번째 청크입니다.</p>
+<p>데모를 남겨 두고 언제든 브라우저에서 열고 싶다면, 이어 올리기를 설명한 원문 부분을 Codex에 붙여 넣고 이 문장을 덧붙이세요.</p>
+<blockquote>
+<p>이 부분을 HTML 파일 하나로 만들어 주세요. 더블클릭하면 바로 해 볼 수 있어야 합니다. 어느 단계에서 네트워크를 끊을지 제가 직접 고른 다음 &quot;재연결&quot;을 누를 수 있게 해 주세요. 클라이언트는 어느 청크까지 올라갔다고 생각하는지, 서버에는 실제로 어떤 청크가 저장되어 있는지 분명하게 보고 싶습니다.</p>
+</blockquote>
+<h2 id="steer로-현재-작업을-바로잡고-queue로-후속-작업을-남겨-두기">Steer로 현재 작업을 바로잡고, Queue로 후속 작업을 남겨 두기</h2>
+<p>로그인 타임아웃을 조사하라고 했는데 Codex가 인증 모듈 전체를 리팩터링하려 합니다. 이 말은 Codex가 손대기 전에 현재 턴에 끼워 넣어야 하므로 <a href="https://learn.chatgpt.com/docs/prompting#steering-and-queuing">Steer(안내)</a>를 쓰기 좋습니다.</p>
+<blockquote>
+<p>먼저 로그인 요청이 어느 단계에서 타임아웃되는지 찾아 주세요. 수정에 필요한 코드만 고쳐야 합니다. 공통 인증 로직을 정말 건드려야 한다면 먼저 이유를 알려 주세요. 이미 수정한 무관한 파일이 있다면 차이를 나열해 주세요. 어떤 것을 되돌릴지는 제가 확인하겠습니다.</p>
+</blockquote>
+<p>메시지를 이미 보냈는데 데스크톱 앱 입력창 위에 대기 중으로 남아 있나요? 그 메시지 오른쪽의 &quot;안내(Steer)&quot;를 누르면 됩니다. &quot;고친 뒤에 원인 분석 문서도 하나 써 줘&quot;처럼 나중에 할 일은 <strong>Queue(대기열)</strong> 에 남겨 두었다가 다음 턴에 처리하게 하는 편이 낫습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/ai/coding/codex-steer-queued-message.png" alt="입력창 위의 대기 중인 메시지. 오른쪽에 &quot;안내(Steer)&quot; 버튼이 있다"></p>
+<p>데스크톱 앱에서는 <a href="https://learn.chatgpt.com/docs/reference/settings#general">설정 → 일반 → 후속 처리 방식</a>에서 기본 동작을 고를 수 있습니다. Codex CLI에서는 작업이 실행되는 동안 <code>Enter</code>를 누르면 현재 턴을 안내하고, <code>Tab</code>을 누르면 다음 턴으로 대기시킵니다. Steer가 적용되기 전에 이미 파일에 기록된 변경은 그대로 남으므로, 되돌리기 전에 diff를 보고 어떤 것이 원래 있던 수정인지 확인하세요.</p>
+<h2 id="세션-재개와-분기-resume-fork-worktree">세션 재개와 분기: resume, /fork, Worktree</h2>
+<p>어제 갱신 요청이 실패하는 것을 확인했고, 오늘은 이어서 응답 속 오류 코드를 보고 싶다면 프로젝트 디렉터리에서 <code>codex resume</code>을 실행해 어제의 그 대화를 고르면 됩니다. 로그와 이미 배제한 원인이 모두 그 안에 있으므로, &quot;지난번에 실패한 그 갱신에서 서버가 무엇을 반환했어?&quot;라고 이어서 물으면 계속 조사할 수 있습니다.</p>
+<p>구버전 클라이언트가 만료된 token을 캐시하고 있는 것은 아닌지도 확인하고 싶다면, 원래 대화에서 <code>/fork</code>를 쓰면 됩니다. 새 대화는 분기 이전의 조사 기록을 그대로 가지고 있으므로, &quot;방금 그 로그를 그대로 활용해서, 클라이언트가 token을 읽고 쓰는 곳만 조사하고 캐시 문제를 뒷받침하거나 배제하는 증거를 나열해 줘&quot;라고 바로 요청하면 됩니다. 원래 대화에서는 서버 쪽을 계속 조사할 수 있습니다.</p>
+<p>양쪽 모두 코드를 고쳐야 하는 단계가 되면, 두 가지 해결 방식에 각각 Git worktree를 하나씩 만들고 같은 커밋에서 시작합니다. 한쪽에서는 클라이언트의 캐시 처리를 고치고 다른 쪽에서는 서버의 갱신 로직을 고치면서, 각자 자기 디렉터리에서 같은 실패 케이스를 돌립니다. <code>/fork</code>만으로는 대화 기록만 나뉠 뿐입니다. 두 세션이 여전히 같은 디렉터리를 가리키고 있으면 고치는 것은 똑같은 파일입니다.</p>
+<h2 id="codex의-변경-사항을-검수하는-방법">Codex의 변경 사항을 검수하는 방법</h2>
+<h3 id="버그-수정-먼저-재현하고-원래-단계-그대로-검증한다">버그 수정: 먼저 재현하고, 원래 단계 그대로 검증한다</h3>
+<p>오류 메시지밖에 없을 때는 실패하는 테스트, 로그, 재현 절차를 같은 메시지에 담아 Codex가 문제가 어느 단계에서 발생하는지 먼저 찾게 합니다.</p>
+<pre><code>아래는 실패하는 테스트, 오류 로그, 재현 절차입니다.
+먼저 근본 원인을 찾고, 바로 코드를 고치지 마세요.
+근본 원인을 찾은 뒤에는 재현 가능한 테스트를 먼저 추가하고, 그다음에 구현을 수정해 주세요.
+완료 후 관련 테스트를 실행하고, 이 테스트가 왜 문제를 커버하는지 설명해 주세요.</code></pre>
+<p>위치를 이미 찾았다면 그 실패하는 테스트에 집중시킵니다. 아래의 &quot;두세 라운드 연속 실패하면 멈춤&quot;도 유용합니다. 가설을 바꿀지 결정하기 편해지기 때문입니다.</p>
+<pre><code>먼저 이 문제를 재현하는 실패하는 테스트를 추가해 주세요.
+테스트가 실패하는 것을 확인한 뒤에 구현을 수정해 주세요.
+수정한 뒤에는 관련 테스트를 실행해 주세요.
+두세 라운드 연속으로 계속 실패하면 멈추고, 현재 막힌 지점과 증거를 보고해 주세요. 계속 무작정 고치지 마세요.</code></pre>
+<p>로그인 타임아웃에는 사람이 맡아야 할 단계가 하나 더 있습니다. 사용자가 당시에 했던 조작을 그대로 따라가 보는 것입니다.</p>
+<blockquote>
+<p>수정이 끝나면 테스트 환경에서 원래 단계대로 로그인을 한 번 해 보세요. 로그인에 성공하고 관련 테스트도 통과하면 결과를 알려 주세요. 재검증이 불가능하다면 어느 단계에서 막혔는지 설명해 주세요.</p>
+</blockquote>
+<p>로컬 테스트를 바로 돌릴 수 있는데도 Codex가 코드를 다 쓰고 멈추는 경우가 있습니다. 프로젝트 규칙을 한번 살펴보세요. &quot;수정이 끝나면 내 검토를 기다릴 것&quot;이라고 적혀 있다면, 공통 인증 로직을 건드릴 때처럼 정말 사람의 결정이 필요한 곳으로 범위를 좁히세요. 테스트가 계속 같은 자리에서 막힌다면, 먼저 어떤 가설이 이미 배제되었는지 확인한 뒤 어떻게 시도할지 정합니다.</p>
+<p>결제 콜백이 두 번 도착한 경우를 예로 들어 봅시다. 두 번 모두 성공을 반환하더라도 재고가 이미 한 번 더 차감되었을 수 있으므로, 이 케이스에서는 재고 수량을 확인해야 합니다.</p>
+<pre><code>아직 구현을 수정하지 마세요.
+OrderStatusService에 대해, 이미 결제된 주문에 콜백이 중복으로 오더라도 재고가 중복 차감되면 안 되는 시나리오를 다루는 실패하는 테스트를 작성해 주세요.
+테스트가 실패하는 것을 확인한 뒤 구현을 수정하고, 테스트가 통과할 때까지 진행해 주세요.</code></pre>
+<h3 id="프런트엔드-검수-확인할-페이지와-조작을-작업에-적어-넣는다">프런트엔드 검수: 확인할 페이지와 조작을 작업에 적어 넣는다</h3>
+<p>관리자 운영 페이지를 만들 때는 모바일에서 그 표가 여전히 잘 보이는지가 더 중요합니다. &quot;모던하고 깔끔하게&quot;라고만 하면 큼직한 그라디언트 배경이 들어간 마케팅 페이지가 돌아오기 쉽습니다. 프로젝트에 이미 있는 필터 영역, 페이지네이션, 색상 구성을 Codex에 알려 주고, 페이지를 열어 실제 모습을 확인하게 하세요.</p>
+<pre><code>이것은 관리자 운영 페이지이므로 정보 밀도가 우선이고, 마케팅 페이지 스타일은 쓰지 않습니다.
+기존 Ant Design 컴포넌트를 사용하고, 새로운 UI 라이브러리는 추가하지 않습니다.
+src/pages/UserList.tsx의 필터 영역, 표, 페이지네이션 레이아웃을 참고합니다.
+메인 색상은 CSS 변수를 그대로 쓰고, 새로운 그라디언트 배경은 추가하지 않습니다.
+완료 후 로컬 페이지를 띄워서 모바일과 데스크톱에서 텍스트가 겹치지 않는지 확인해 주세요.</code></pre>
+<p>페이지가 실행된 뒤, 모바일 너비에서 주문 표의 &quot;작업&quot; 열이 화면 밖으로 밀려났다고 가정해 봅시다. 페이지를 Codex 데스크톱 앱의 내장 브라우저에서 열고 그 열까지 가로로 스크롤한 다음, 버튼에 직접 주석을 달아 요구 사항을 해당 위치에 남깁니다.</p>
+<blockquote>
+<p>모바일 너비에서는 주문 목록을 열자마자 이 버튼이 보이고 누를 수 있어야 합니다. 데스크톱에서는 지금의 레이아웃을 유지하세요. 수정한 뒤에는 방금 그 너비로 목록을 다시 열고, 한 번 눌러서 보여 주세요.</p>
+</blockquote>
+<h3 id="변경-사항-리뷰-diff를-보며-증거를-확인한다">변경 사항 리뷰: diff를 보며 증거를 확인한다</h3>
+<p>CLI에서는 <code>/diff</code>로 어떤 파일이 바뀌었는지 보고, <code>/review</code>로 커밋되지 않은 변경이나 특정 커밋을 리뷰합니다. 이 브랜치가 회귀를 일으키지 않을지만 알고 싶다면 이렇게 요청할 수 있습니다.</p>
+<pre><code>Review current branch against main.
+Focus only on correctness, transaction boundaries, null handling, and missing tests.
+Return findings ordered by severity with file and line references.
+Do not comment on style unless it can cause a bug.</code></pre>
+<p>저는 보통 diff를 보면서 다음 몇 가지를 확인합니다.</p>
+<ul>
+<li><strong>영향 범위</strong>: Codex가 표시한 줄을 직접 열어, 변경이 권한, 호환성, 데이터 일관성에 영향을 주지는 않는지 봅니다.</li>
+<li><strong>어떤 파일이 바뀌었는가</strong>: &quot;테스트만 고쳤다&quot;고 하면 diff에는 해당 테스트 파일만 있어야 합니다.</li>
+<li><strong>검증 결과</strong>: 실패하던 케이스가 수정 전에는 어떤 오류를 냈고, 수정 후에는 어떤 결과가 나왔는가? lint와 빌드는 실제로 어느 것을 돌렸는가?</li>
+<li><strong>출시 준비</strong>: 출시한다면 사람이 확인해야 할 것이 더 있는가? 문제가 생기면 어떻게 롤백하는가?</li>
+</ul>
+<p>이 브랜치가 메인 브랜치 대비 무엇을 해결했는지 알고 싶다면 이렇게 바로 물어볼 수 있습니다.</p>
+<pre><code>Prove to me this works. Compare the diff against main and show the evidence.</code></pre>
+<p>구현이 이미 동작하지만 경계 조건 하나를 처리하느라 여러 겹을 돌아가는 구조가 되었다면, 방금 파악한 컨텍스트를 가지고 더 단순한 방안을 제시하게 하세요.</p>
+<pre><code>Knowing everything you know now, scrap this approach and propose the simpler implementation.</code></pre>
+<h2 id="agentsmd로-프로젝트-규약-관리하기">AGENTS.md로 프로젝트 규약 관리하기</h2>
+<h3 id="claude-code와-기본-규칙을-하나로-공유하기">Claude Code와 기본 규칙을 하나로 공유하기</h3>
+<p>Codex가 반복해서 잘못 실행하는 테스트 명령, 손으로 고치면 안 되는 생성 디렉터리, 구버전 클라이언트가 의존하는 API 필드는 모두 <code>AGENTS.md</code>에 적어 둘 만합니다. 같은 저장소에서 Claude Code도 쓴다면 <code>CLAUDE.md</code>에서 이 파일을 import하고, Claude Code 전용 설명을 몇 줄 덧붙이면 됩니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/ai/coding/claude-agents-md.png" alt="다중 에이전트 주식 분석 프로젝트의 CLAUDE.md와 AGENTS.md"></p>
+<pre><code class="language-markdown">@AGENTS.md
+
+## Claude Code 전용 지침
+
+- `src/billing/` 아래의 변경은 plan mode로 처리한다.</code></pre>
+<p>프로젝트에 이미 <code>CLAUDE.md</code>가 있다면, 먼저 양쪽이 공통으로 쓰는 몇 줄을 뽑아내세요. <code>/init</code>으로 초안을 만들 수도 있지만, 그것이 적어 놓은 실행 및 테스트 명령을 프로젝트 스크립트와 반드시 대조해 보세요.</p>
+<h3 id="저장소-전체에-공통인-규칙은-루트에-모듈별-규약은-가까운-곳에-둔다">저장소 전체에 공통인 규칙은 루트에, 모듈별 규약은 가까운 곳에 둔다</h3>
+<p>Codex는 시작할 때 다음 순서로 규칙을 읽습니다.</p>
+<ol>
+<li>먼저 설정 디렉터리(보통 <code>~/.codex/</code>)를 봅니다. <code>AGENTS.override.md</code>를 먼저 찾고, 없으면 <code>AGENTS.md</code>를 읽습니다.</li>
+<li>그다음 저장소 루트부터 현재 작업 디렉터리까지 차례로 읽습니다. 각 계층에서 최대 한 개의 파일만 읽으며, <code>AGENTS.override.md</code>, <code>AGENTS.md</code>, 설정에 나열된 대체 파일 이름을 차례로 찾고, 하나를 찾으면 다음 계층으로 넘어갑니다.</li>
+</ol>
+<p>특정 계층의 설명을 임시로 대체하려면 같은 디렉터리에 <code>AGENTS.override.md</code>를 두면 됩니다. 어떤 모듈에 자체 규약이 있다면 그 모듈 아래에 둡니다. 규칙이 충돌하면 작업 디렉터리에 가까운 쪽이 우선합니다.</p>
+<p>합쳐진 프로젝트 지침의 크기는 <code>project_doc_max_bytes</code>로 제한되며, 기본값은 32 KiB입니다. 어떤 줄을 남겨야 할지 확신이 안 설 때 저는 보통 이렇게 자문합니다.</p>
+<blockquote>
+<p>이 줄을 지우면 Codex가 실수하기 더 쉬워질까?</p>
+</blockquote>
+<p>프로젝트가 커지면 루트의 파일을 색인으로 쓸 수 있습니다. 제가 <a href="https://javaguide.cn/ai/agent/harness-engineering.html">Harness Engineering 한 번에 이해하기</a>(중국어 글)에서 언급했듯이, OpenAI 프로젝트의 <code>AGENTS.md</code>는 약 100줄이고 상세 설계, 실행 계획, 품질 등급은 모두 <code>docs/</code>에 들어 있습니다.</p>
+<p>문서 진입점 옆에는 언제 읽어야 하는지 적어 두는 것이 좋습니다. <a href="https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra#up-to-date-agentsmd">OpenAI의 프로젝트 규칙 예시</a>에 매우 실용적인 작성법이 있습니다. 서비스 경계를 조정할 때는 <code>architecture.md</code>를, 테이블 구조를 바꿀 때는 <code>database.md</code>를, 배포를 준비할 때는 <code>deployment.md</code>를 읽으라는 식입니다. 이렇게 하면 오타 하나를 고칠 때 문서 세 개를 전부 뒤질 필요가 없습니다.</p>
+<h3 id="codex에게-코드를-기준으로-오래된-규칙을-검토시키기">Codex에게 코드를 기준으로 오래된 규칙을 검토시키기</h3>
+<p>AI 모의 면접 프로젝트 <code>interview-guide</code>를 Codex로 점검했을 때, 오래된 약속 하나가 나왔습니다. &quot;각 <code>@RateLimit</code>은 독립된 차원이며, 각각 Redis Lua 슬라이딩 윈도우로 실행한다&quot;는 내용이었습니다. 이 문장대로 구현하면 먼저 전역 할당량을 차감한 뒤에 현재 IP가 한도를 초과했음을 발견하게 됩니다. 이 요청은 통과하지 못했는데 전역 할당량은 한 몫 줄어든 것입니다.</p>
+<p><code>RateLimitAspect</code>를 직접 확인해 봤습니다. 이 Aspect는 같은 메서드에 걸린 Rate Limiting 차원을 모두 모아서 Lua 스크립트를 한 번만 호출합니다. 스크립트는 먼저 모든 차원을 검사하고, 전부 통과해야만 할당량을 차감합니다. 통합 테스트에는 직관적인 숫자가 있습니다. 전역 할당량이 10이고 첫 번째 요청이 1을 사용했습니다. 두 번째 요청이 IP Rate Limiting에 걸리면, assertion에서 전역 할당량은 여전히 9로 적혀 있습니다. 이번에 제가 확인한 것은 구현과 테스트의 assertion이며, 규칙을 고치지도 않았고 이 테스트 묶음을 실행하지도 않았습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/ai/coding/codex-interview-guide-audit.png" alt="Codex가 AI 모의 면접 프로젝트에서 규칙 파일과 구현을 대조해 검토 의견을 나열한 화면"></p>
+<p>같은 점검에서 <code>npm run lint</code> 관련 항목도 하나 나왔습니다. 명령은 검증 Skill에 적혀 있는데, 프로젝트의 <code>frontend/package.json</code>에는 <code>lint</code> 스크립트가 없었습니다. 여러분의 프로젝트에서 비슷한 문제를 찾아보려면 이렇게 요청해 보세요.</p>
+<pre><code>이 프로젝트의 AGENTS.md와 관련 Skills를 읽기 전용으로 점검해 주세요. 비즈니스 규약을 현재 코드 및 테스트와 대조하고, 점검 명령을 프로젝트 스크립트와 대조해 주세요.
+또한 어떤 작업에서 Skill이 잘못 트리거되는지, 무관한 문서를 읽는지, 계속 검증할 수 있는 곳에서 멈추고 제 응답을 기다리는지도 살펴봐 주세요.
+항목마다 파일 위치, 규칙 원문, 판단 근거를 붙이고, 최소 수정 diff를 제시해 주세요. 추측만 가능한 영향은 따로 설명해 주세요.
+비즈니스 제약, 권한, 꼭 필요한 검수는 유지해 주세요. 이번 라운드에서는 제안만 하고 파일은 수정하지 마세요.</code></pre>
+<p>제안을 받으면 먼저 사실 확인이 가능한 항목 하나부터 고치세요. 예를 들어 Rate Limiting 설명을 고친 뒤에는 새 대화를 열어 &quot;IP가 이미 한도를 초과했는데, 이 요청이 전역 할당량을 여전히 차지하나요?&quot;라고 묻고, Lua 스크립트가 어느 단계에서 반환하는지 짚어 내는지 확인해 볼 수 있습니다.</p>
+<h3 id="구버전-클라이언트가-의존하는-api-규약을-pr-리뷰-규칙에-적어-두기">구버전 클라이언트가 의존하는 API 규약을 PR 리뷰 규칙에 적어 두기</h3>
+<p>누군가 로그인 API의 <code>expires_in</code>을 <code>expiresIn</code>으로 바꿨다고 가정해 봅시다. 서버는 문제없이 컴파일되지만 구버전 클라이언트는 유효 기간을 읽지 못합니다. 이런 의존 관계는 현재 diff만으로는 알아채기 어려우므로, 로그인 서비스의 <code>services/auth/AGENTS.md</code>에 적어 두고 <a href="https://learn.chatgpt.com/docs/third-party/github#customize-what-codex-reviews">Codex의 GitHub 코드 리뷰</a>가 이 디렉터리를 리뷰할 때 함께 확인하게 하는 것이 좋습니다.</p>
+<pre><code class="language-markdown">## Code Review Rules
+
+- 구버전 클라이언트는 `/v1/login`의 `expires_in` 필드에서 유효 기간을 읽으며, 단위는 초이다.
+  필드를 추가하는 것은 호환되지만, 삭제, 이름 변경, 단위 변경은 구버전 클라이언트에 영향을 준다. 이러한 변경이 필요하면 API 버전을 따로 만들고 마이그레이션 방법을 설명할 것.</code></pre>
+<p>저장소를 Codex에 연결하고 코드 리뷰를 활성화한 뒤에는 PR 댓글에 <code>@codex review</code>를 남기면 리뷰를 요청할 수 있습니다. 이 규약을 검증하려면 CI에 API 계약 테스트를 추가해서, 응답에 구버전 필드가 여전히 있고 유효 기간이 여전히 초 단위인지 확인하면 됩니다.</p>
+<h2 id="configtoml로-클라이언트-동작-관리하기"><code>config.toml</code>로 클라이언트 동작 관리하기</h2>
+<p><code>AGENTS.md</code>가 프로젝트 설명이라면, <code>config.toml</code>은 Codex 클라이언트 자체의 설정입니다.</p>
+<p>개인 기본값은 <code>~/.codex/config.toml</code>에, 팀이 공유하는 프로젝트 설정은 <code>.codex/config.toml</code>에 둡니다. 같은 설정이 적용되지 않는 것처럼 보일 때는 <a href="https://learn.chatgpt.com/docs/config-file/config-basic#configuration-precedence">설정 우선순위</a>를 위에서부터 차례로 따라가며 찾습니다.</p>
+<ol>
+<li>이번 실행의 CLI 인자와 <code>--config</code>.</li>
+<li>신뢰된 프로젝트의 <code>.codex/config.toml</code>. 작업 디렉터리에 더 가까운 설정이 우선합니다.</li>
+<li><code>--profile</code>로 선택한 <code>~/.codex/&lt;profile&gt;.config.toml</code>.</li>
+<li>사용자 설정, 작업 영역에서 내려 주는 클라우드 기본값(있는 경우), 시스템 설정(Unix에서는 보통 <code>/etc/codex/config.toml</code>), 마지막으로 내장 기본값.</li>
+</ol>
+<p>프로젝트가 신뢰되지 않은 상태라면 프로젝트 디렉터리 안의 설정, Rules, Hooks는 모두 건너뜁니다.</p>
+<p>본인의 개발 저장소에서는 먼저 아래 설정을 써서, Codex가 작업 영역에서 파일을 수정하고 검증을 실행하되 권한을 넓혀야 할 때는 확인을 요청하게 할 수 있습니다.</p>
+<pre><code class="language-toml">approval_policy = &quot;on-request&quot;
+sandbox_mode = &quot;workspace-write&quot;</code></pre>
+<p><code>approval_policy = &quot;never&quot;</code>는 승인을 요청하지 않는다는 뜻이며, 어떤 작업을 실행할 수 있는지는 여전히 샌드박스가 결정합니다. 임시 worktree는 코드 변경을 격리할 수 있지만, 파일 접근이나 자격 증명을 격리해야 한다면 샌드박스, 컨테이너, 테스트용 계정이 필요합니다.</p>
+<p>Hooks는 현재 기본으로 활성화되어 있습니다. 정말 꺼야 한다면 <code>config.toml</code>에서 다음과 같이 설정하세요.</p>
+<pre><code class="language-toml">[features]
+hooks = false</code></pre>
+<h2 id="샌드박스-rules-hooks는-각각-무슨-역할을-할까">샌드박스, Rules, Hooks는 각각 무슨 역할을 할까</h2>
+<table>
+<thead>
+<tr>
+<th>기능</th>
+<th>주로 해결하는 문제</th>
+<th>적합한 내용</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AGENTS.md</code></td>
+<td>Agent 작업 설명</td>
+<td>프로젝트 규칙, 자주 쓰는 명령, 디렉터리 규약, 검수 기준</td>
+</tr>
+<tr>
+<td><code>config.toml</code></td>
+<td>Codex 클라이언트 설정</td>
+<td>모델, sandbox, approval, profile, MCP 등의 설정</td>
+</tr>
+<tr>
+<td>Rules</td>
+<td>명령 단위 allow / prompt / forbid</td>
+<td>어떤 명령은 허용하고, 어떤 명령은 확인이 필요하며, 어떤 명령은 금지할지</td>
+</tr>
+<tr>
+<td>Hooks</td>
+<td>수명 주기 스크립트</td>
+<td>점검, 감사, 포맷팅, 컨텍스트 주입</td>
+</tr>
+<tr>
+<td>sandbox / approval</td>
+<td>최종 실행 경계</td>
+<td>파일 시스템, 네트워크, 명령 실행, 사람의 확인 정책</td>
+</tr>
+</tbody></table>
+<p><code>rm -rf dist</code>를 예로 들면, 이 명령이 샌드박스 밖에서 실행되는 것을 거부하고 싶을 때 <code>~/.codex/rules/default.rules</code>에 <a href="https://learn.chatgpt.com/docs/agent-configuration/rules">명령 규칙</a>을 하나 적을 수 있습니다. 아래의 <code>pattern</code>은 명령의 접두사만 매칭하며, <code>dist</code>는 이 규칙을 검증하기 위한 예시입니다. Rules는 아직 실험적 기능입니다.</p>
+<pre><code class="language-python">prefix_rule(
+    pattern = [&quot;rm&quot;, &quot;-rf&quot;],
+    decision = &quot;forbidden&quot;,
+    justification = &quot;Codex가 재귀적 강제 삭제를 실행하게 하지 마세요. 사람이 구체적인 디렉터리를 확인한 뒤 직접 처리하세요.&quot;,
+    match = [
+        &quot;rm -rf dist&quot;,
+    ],
+)</code></pre>
+<p><a href="https://learn.chatgpt.com/docs/hooks">Hooks</a>는 정해진 시점에 점검을 수행하기에 적합합니다. 예를 들면 다음과 같습니다.</p>
+<ul>
+<li><code>UserPromptSubmit</code>: 프롬프트를 제출할 때, 입력에 API key가 실수로 붙어 있지 않은지 검사합니다.</li>
+<li><code>PostToolUse</code>: 파일을 편집한 뒤 포맷터를 한 번 실행합니다.</li>
+<li><code>Stop</code>: 종료하기 전에 검증 스크립트를 실행합니다.</li>
+</ul>
+<p>필요에 따라 다른 이벤트도 감시할 수 있습니다.</p>
+<ul>
+<li>도구 호출과 권한 요청: <code>PreToolUse</code>, <code>PermissionRequest</code>.</li>
+<li>컨텍스트 압축 전후: <code>PreCompact</code>, <code>PostCompact</code>.</li>
+<li>세션 시작과 하위 Agent 실행: <code>SessionStart</code>, <code>SubagentStart</code>, <code>SubagentStop</code>.</li>
+</ul>
+<blockquote>
+<p><strong>스크립트 신뢰</strong>: 관리되지 않는 명령 Hook은 로컬 스크립트를 실행하므로, 처음 사용할 때와 내용이 바뀐 뒤에는 반드시 검토하고 신뢰해야 합니다.</p>
+<p><strong>동시 실행</strong>: 같은 이벤트에 매칭된 여러 명령 Hook은 동시에 시작됩니다. 검증이 포맷팅 결과에 의존한다면 두 단계를 같은 스크립트에 적어 순서대로 실행하세요.</p>
+</blockquote>
+<p>일상적인 개발에서는 Codex가 어떤 파일과 자격 증명에 접근할 수 있는지도 살펴야 합니다.</p>
+<ul>
+<li>운영 데이터베이스 비밀번호, 클라우드 업체의 장기 token, SSH key를 Codex에 노출하지 않습니다.</li>
+<li><code>.env</code>, 인증서, 데이터베이스 dump, 운영 로그, 개인 키 디렉터리를 기본적으로 읽지 못하게 합니다.</li>
+<li>임시 자격 증명, 승인, 감사가 없다면 운영 환경을 직접 조작하지 못하게 합니다.</li>
+<li>메인 브랜치로 push하거나 원격 브랜치를 force push하는 것을 기본으로 허용하지 않습니다.</li>
+<li>격리되지 않은 환경에서 출처가 불분명한 원격 스크립트를 실행하지 않습니다.</li>
+</ul>
+<p>백그라운드 작업이 접근이 제한된 리소스를 다뤄야 한다면, 그 작업에 별도의 테스트 계정이나 단기 자격 증명을 주고 작업 로그, 명령 출력, diff, 승인 기록, 롤백 방법을 남겨 두세요.</p>
+<h2 id="mcp로-문서-로그-외부-도구-연결하기">MCP로 문서, 로그, 외부 도구 연결하기</h2>
+<p>오류는 Sentry에, 요구 사항은 Linear에, 디자인은 Figma에, PR 논의는 GitHub에 있습니다. 같은 종류의 자료를 Codex에 자꾸 복사해 줘야 한다면 <a href="https://learn.chatgpt.com/docs/extend/mcp?surface=cli">MCP(Model Context Protocol)</a>로 해당 서비스를 연결해, 허가된 범위 안에서 조회하게 할 수 있습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/ai/skills/mcp-simple-diagram.png" alt="MCP 도식"></p>
+<p>Codex는 로컬에서 실행하는 STDIO 서버와 Streamable HTTP 서버를 모두 지원하며, 후자는 Bearer token이나 OAuth로 인증할 수 있습니다. 예를 들어 Context7을 연결해 개발 문서를 조회하려면 이렇게 합니다.</p>
+<pre><code class="language-bash">codex mcp add context7 -- npx -y @upstash/context7-mcp</code></pre>
+<p>추가한 뒤에는 TUI에서 <code>/mcp</code>로 현재 서버 상태를 볼 수 있습니다.</p>
+<p>프런트엔드를 자주 고친다면 브라우저나 Playwright를 연결할 수 있습니다. 연결할 때 저는 실제로 필요한 작업에 맞춰 권한을 줍니다.</p>
+<ul>
+<li>문서, 오류 로그, Sentry 알림, PR 내용을 조회하는 데는 읽기 전용 권한이면 충분합니다.</li>
+<li>issue 생성, PR 댓글 작성, 테스트 문서 갱신은 쓰기 가능한 저장소나 작업 영역을 제한합니다.</li>
+<li>릴리스, 운영 설정 변경, 클라우드 리소스 삭제는 별도로 승인받고, 최소 권한의 단기 자격 증명을 쓰며 감사 기록을 남깁니다.</li>
+</ul>
+<p>직접 MCP Server를 운영한다면 도구 간 워크플로, 제약, Rate Limiting 요구 사항을 초기화 응답의 <code>instructions</code> 필드에 적어 두세요. 가장 중요한 설명은 앞 512자 안에 넣어야 Codex가 도구를 고를 때 볼 수 있습니다.</p>
+<h2 id="반복되는-절차를-skill로-만들고-명확한-트리거-조건을-준다">반복되는 절차를 Skill로 만들고, 명확한 트리거 조건을 준다</h2>
+<p>프로젝트의 실행 명령과 오류 코드 규약은 <code>AGENTS.md</code>에 적습니다. Java 서비스 레이어 리뷰, TDD로 기능 작성, 기술 문서의 출처와 이미지 확인처럼 특정 작업에서만 필요한 절차는 <a href="https://javaguide.cn/ai/agent/skills.html">Agent Skill</a>로 만들 수 있습니다. Codex는 먼저 이름과 설명을 보고 쓸지 말지 결정하며, 선택한 뒤에야 <code>SKILL.md</code>를 읽고, 필요하면 참고 파일까지 찾아봅니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/ai/skills/skills-agent-execution-link.png" alt="Agent 실행 경로"></p>
+<p>예를 들어 서비스 레이어 변경을 리뷰할 때마다 트랜잭션, null 처리, 회귀 테스트를 확인해야 한다면, 아래 <code>SKILL.md</code>를 프로젝트의 <code>.agents/skills/java-service-review/</code> 디렉터리에 둘 수 있습니다.</p>
+<pre><code class="language-markdown">---
+name: java-service-review
+description: Review Java service-layer changes for transaction boundaries, null handling, logging, and regression tests.
+---
+
+Use this skill when reviewing Java service-layer changes.
+
+Input materials:
+
+- Current diff or target files.
+- Related tests and error logs, if available.
+
+Steps:
+
+1. Read the changed service methods and related tests.
+2. Check transaction boundaries, null handling, logging, and regression coverage.
+3. Return findings with file and line references.
+
+Do not rewrite code unless the user explicitly asks.
+
+Done when:
+
+- Findings are ordered by severity.
+- Each finding explains the risk and a concrete fix direction.</code></pre>
+<ul>
+<li><strong>트리거 조건이 너무 넓다</strong>: &quot;저장&quot;을 &quot;설정 저장&quot;으로 바꾸려는 것뿐인데 Codex가 색상 구성을 연구하기 시작하나요? UI 디자인 Skill의 <code>description</code>을 확인해 보세요. &quot;프런트엔드 코드를 수정할 때 사용&quot;을 &quot;페이지를 만들거나 레이아웃, 색상 등 시각 스타일을 조정할 때 사용&quot;으로 좁힌 다음, &quot;버튼 문구 수정&quot;과 &quot;페이지 레이아웃 재배치&quot;로 Skill을 제대로 고르는지 시험해 보세요.</li>
+<li><strong>두 Skill이 항상 같은 작업에서 함께 트리거된다</strong>: 각자 맡은 동작을 설명에 적어서, Codex가 작업에 따라 고를 수 있게 하세요.</li>
+<li><strong>한 Skill의 절차가 너무 길다</strong>: 진입점에는 적용 조건과 흐름만 남기고, 디자인 점검과 릴리스 절차는 각각의 참고 파일로 분리해 해당 단계에 이르렀을 때 그 파일만 읽게 하세요.</li>
+</ul>
+<p>이미 만들어진 것을 쓰고 싶다면 <a href="https://javaguide.cn/ai-coding/practices/programmer-essential-skills.html">AI 코딩 Skills 선택 목록</a>(중국어 글)을 참고하세요. 예를 들어 Superpowers에는 TDD, 코드 리뷰, Spec, Git worktree, 하위 Agent 협업 흐름이 들어 있습니다. 설치하기 전에 본문, <code>scripts/</code>, <code>references/</code>를 훑어보고 어떤 명령을 실행하는지, 어떤 권한이 필요한지 확인하세요.</p>
+<h2 id="subagents는-곁가지-조사에-적합하다">Subagents는 곁가지 조사에 적합하다</h2>
+<p>버그를 추적하다 보면 수십 개의 파일을 넘기고 여러 라운드에 걸쳐 로그를 대조해야 할 때가 있습니다. 여러 단서가 서로 의존하지 않는다면 그중 하나를 <a href="https://learn.chatgpt.com/docs/agent-configuration/subagents">하위 Agent</a>에게 넘기고 결론과 파일 위치만 가져오게 할 수 있습니다. 메인 대화는 다른 것을 계속 조사할 수 있습니다. DTO 필드 하나만 고치는 정도라면 세션 하나로 충분합니다. 추가로 띄운 Agent는 각자 모델과 도구를 호출해야 하기 때문입니다.</p>
+<p>예를 들어 브랜치 리뷰라면 보안, 동시성, 테스트, 유지보수성을 각각 따로 볼 수 있습니다. 여기에는 &quot;모두 조사를 끝낼 때까지 기다려라&quot;를 명시해 두는 것이 좋습니다. 그렇지 않으면 봐야 할 몇 가지 의견이 다 모이기도 전에 결과가 나옵니다.</p>
+<pre><code>Review current branch against main.
+Spawn one subagent for each topic: security, concurrency, tests, maintainability.
+Wait for all agents, then summarize findings with file references and severity.
+Do not modify files.</code></pre>
+<p>코드를 읽게 하려면 내장된 <code>explorer</code>가 적합합니다. 실제로 수정까지 해야 한다면 <code>worker</code>를 쓰고, 일반 작업은 <code>default</code>에 맡깁니다. CLI에서는 <code>/agent</code>로 세션을 확인합니다. 하위 Agent도 샌드박스 제한을 받으므로 승인 요청이 뜨면 어느 Agent가 신청한 것인지 먼저 확인하세요.</p>
+<p>반복해서 쓰는 리뷰 요구 사항이 있다면 커스텀 역할을 TOML 파일로 작성할 수 있습니다. 이 프로젝트에서만 쓴다면 <code>.codex/agents/</code>에, 개인이 여러 프로젝트에서 쓴다면 <code>~/.codex/agents/</code>에 둡니다.</p>
+<h2 id="scheduled-tasks로-이미-검증된-작업을-정기-실행하기">Scheduled Tasks로 이미 검증된 작업을 정기 실행하기</h2>
+<p>예를 들어 매일 아침 어떤 CI가 실패했는지 알고 싶다면, 먼저 일반 대화에서 이렇게 한 번 시험해 볼 수 있습니다.</p>
+<blockquote>
+<p>이 저장소의 최근 24시간 CI 실패 기록을 훑어서 가능한 원인별로 분류하고, 해당 실행 링크를 붙여 주세요. 결과만 요약해 주세요.</p>
+</blockquote>
+<p>이 요약을 CI 실행 목록과 대조해 보고, 실패 기록 하나를 골라 들어가서 적힌 원인을 로그에서 찾을 수 있는지 확인하세요. 몇 번 수동으로 시험해 보아도 믿을 만하다면, 그때 매일 아침 실행되는 <a href="https://learn.chatgpt.com/docs/automations?surface=app">예약 작업</a>으로 설정합니다. 알림 요약, 최근 커밋 확인, 주간 릴리스 노트 작성도 이렇게 할 수 있습니다. 저장소, 시간 범위, 산출물을 작업에 적어 두고, 반복해서 쓰는 처리 절차는 Skill을 참조하게 하면 됩니다.</p>
+<p>예약 작업을 설정할 때 저는 다음 네 가지를 확인합니다.</p>
+<ul>
+<li><strong>세션 모드</strong>: 논의 기록을 이어 써야 한다면 원래 세션에 둡니다. 독립적인 작업은 저장된 프롬프트대로 실행됩니다.</li>
+<li><strong>데스크톱 앱 실행 조건</strong>: 작업이 로컬 프로젝트를 읽어야 한다면 컴퓨터가 켜져 있어야 하고, Codex 데스크톱 앱도 계속 실행 중이어야 합니다.</li>
+<li><strong>작업 디렉터리</strong>: Git 저장소라면 프로젝트 디렉터리를 고르면 됩니다. 지금 작업 중인 변경과 분리하고 싶다면 작업에 별도의 worktree를 지정하세요.</li>
+<li><strong>권한</strong>: 백그라운드 작업은 샌드박스 설정을 그대로 따릅니다. 위 예시처럼 CI 실패 기록만 요약하는 경우라면 읽기 전용 권한이면 충분합니다.</li>
+</ul>
+<h2 id="자주-쓰는-명령-빠른-참조">자주 쓰는 명령 빠른 참조</h2>
+<p>CLI, 데스크톱 앱, IDE 확장의 명령은 조금씩 다르므로, 사용할 때 현재 클라이언트에서 <code>/</code>를 입력해 확인하세요.</p>
+<table>
+<thead>
+<tr>
+<th>분류</th>
+<th>명령</th>
+<th>용도</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>세션 설정</td>
+<td><code>/permissions</code>, <code>/model</code>, <code>/fast</code></td>
+<td>권한 조정, 모델 선택, 빠른 모드 전환</td>
+</tr>
+<tr>
+<td>세션 상태</td>
+<td><code>/status</code>, <code>/clear</code></td>
+<td>현재 상태 확인 또는 현재 대화 비우기</td>
+</tr>
+<tr>
+<td>작업 계획</td>
+<td><code>/plan</code>, <code>/goal</code></td>
+<td>계획 모드 진입 또는 작업 목표 설정</td>
+</tr>
+<tr>
+<td>변경 리뷰</td>
+<td><code>/diff</code>, <code>/review</code></td>
+<td>파일 차이 확인, 커밋되지 않은 변경이나 특정 커밋 리뷰</td>
+</tr>
+<tr>
+<td>컨텍스트</td>
+<td><code>/compact</code></td>
+<td>긴 대화에서 조사 기록이 너무 많을 때 컨텍스트 압축</td>
+</tr>
+<tr>
+<td>응답과 메모리</td>
+<td><code>/copy</code>, <code>/memories</code></td>
+<td>최근 응답 복사 또는 메모리 관리</td>
+</tr>
+<tr>
+<td>확장 기능</td>
+<td><code>/agent</code>, <code>/mcp</code>, <code>/hooks</code></td>
+<td>하위 Agent 세션, MCP 서버 상태, Hooks 확인</td>
+</tr>
+<tr>
+<td>플러그인과 스킬</td>
+<td><code>/plugins</code>, <code>/apps</code>, <code>/skills</code></td>
+<td>플러그인, 앱, 사용 가능한 Skills 확인</td>
+</tr>
+<tr>
+<td>재개와 분기</td>
+<td><code>/resume</code>, <code>/fork</code></td>
+<td>이전 대화를 이어서 조사하거나, 현재 대화에서 새로운 사고 흐름 분기</td>
+</tr>
+</tbody></table>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai-coding/practices/codex-best-practices.md">ai-coding/practices/codex-best-practices.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

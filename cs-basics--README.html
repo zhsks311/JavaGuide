@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>컴퓨터 기초 지식 체계: 컴퓨터 네트워크, 운영체제, 자료구조와 알고리즘 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="컴퓨터 기초 면접 및 학습 로드맵입니다. 컴퓨터 네트워크, 운영체제, 자료구조, 알고리즘, Linux, TCP/IP, HTTP, DNS 등의 내용을 다루며, 신입 공채와 경력 채용 대비에 적합합니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="cs-basics--README.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">컴퓨터 기초 지식 체계: 컴퓨터 네트워크, 운영체제, 자료구조와 알고리즘</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/README.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/README.md</a></p>
+</blockquote>
+<p>이 <strong>컴퓨터 기초 지식 체계</strong>는 백엔드 학습과 면접 복습을 위해, 이 사이트의 컴퓨터 기초 관련 글을 &quot;컴퓨터 네트워크 -&gt; 운영체제 -&gt; 자료구조 -&gt; 알고리즘&quot; 순서로 정리한 것입니다.</p>
+<p>시간이 부족하다면 먼저 <a href="cs-basics--network--other-network-questions.html">컴퓨터 네트워크 자주 나오는 면접 질문 정리</a>와 <a href="cs-basics--operating-system--operating-system-basic-questions-01.html">운영체제 자주 나오는 면접 질문 정리</a>를 보고 빈출 질문 목록을 빠르게 만들어 두는 것을 권합니다. 기초를 체계적으로 보충하고 싶다면 아래 주제 순서대로 진행하면 됩니다.</p>
+<p>사이트 전체에 <strong>300장 이상의 기술 그림</strong>이 있어, 그림으로 설명하는 방식으로 추상적인 개념을 명확히 풀어 줍니다. 건조한 글의 나열이 아닙니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/network/cs-basics-overview.png" alt="컴퓨터 기초 지식 정리 내용 개요"></p>
+<h2 id="이런-분에게-적합합니다">이런 분에게 적합합니다</h2>
+<ul>
+<li>컴퓨터 기초를 체계적으로 보충하고 있는 백엔드 개발자.</li>
+<li>신입 공채, 경력 채용, 대형·중견 IT 기업의 백엔드 면접을 준비하는 분.</li>
+<li>네트워크, 운영체제, 자료구조, 알고리즘을 하나의 완전한 지식 체계로 엮고 싶은 독자.</li>
+<li>이미 비즈니스 코드를 작성해 본 적은 있지만 TCP/IP, HTTP, 프로세스와 스레드, 메모리 관리, 트리와 그래프, 정렬 등의 기초가 탄탄하지 않은 엔지니어.</li>
+</ul>
+<h2 id="학습-포인트">학습 포인트</h2>
+<ul>
+<li>컴퓨터 네트워크는 계층 모델, TCP/UDP, HTTP/HTTPS, DNS, ARP, NAT, 그리고 흔한 네트워크 보안 문제를 중점적으로 이해합니다.</li>
+<li>운영체제는 프로세스와 스레드, 락과 동기화, 메모리 관리, 가상 메모리, Zero-Copy, I/O 멀티플렉싱, 파일 시스템, Linux 기초와 Shell 사용법을 중점적으로 이해합니다.</li>
+<li>자료구조는 배열, 연결 리스트, 스택, 큐, 해시 테이블, 트리, 그래프, 힙, Trie, Union-Find, 스킵 리스트, 레드-블랙 트리, 블룸 필터, LRU의 특징과 적용 상황을 중점적으로 이해합니다.</li>
+<li>알고리즘은 복잡도 분석, 이진 탐색, 투 포인터, 슬라이딩 윈도우, DFS/BFS, 백트래킹, 동적 계획법, 탐욕법, Top K, 정렬, 문자열, 연결 리스트, 그리고 LeetCode 빈출 문제를 중점적으로 이해합니다.</li>
+<li>면접에서는 &quot;개념 -&gt; 원리 -&gt; 비교 -&gt; 상황 -&gt; 자주 나오는 문제&quot;를 하나의 완결된 답변으로 엮을 수 있어야 합니다.</li>
+</ul>
+<h2 id="권장-읽기-순서">권장 읽기 순서</h2>
+<ol>
+<li><a href="cs-basics--network--README.html">컴퓨터 네트워크 주제</a>: 계층 모델, HTTP, TCP, DNS와 자주 나오는 네트워크 면접 질문부터 시작해 네트워크 통신에 대한 전체적인 인식을 세웁니다.</li>
+<li><a href="cs-basics--operating-system--README.html">운영체제 주제</a>: 프로세스와 스레드, 메모리, 파일 시스템, Linux와 Shell을 이해하여 동시성 프로그래밍, JVM, 데이터베이스의 기반을 다집니다.</li>
+<li><a href="cs-basics--data-structure--README.html">자료구조 주제</a>: 선형 리스트, 해시 테이블, 트리, 그래프, 힙, Trie, Union-Find, 스킵 리스트, 레드-블랙 트리, 블룸 필터, LRU 등 흔히 쓰이는 구조를 익힙니다.</li>
+<li><a href="cs-basics--algorithms--README.html">알고리즘 주제</a>: 복잡도 분석, 핵심 알고리즘 템플릿, LeetCode 빈출 문제와 함께 연습합니다.</li>
+<li>면접 질문으로 돌아가 부족한 부분을 보완합니다. 네트워크와 운영체제의 빈출 질문을 중점적으로 복기한 뒤, 자료구조와 알고리즘 문제를 유형별로 한 번 풀어 봅니다.</li>
+</ol>
+<p>목표 회사가 알고리즘을 중시한다면 3단계와 4단계를 합쳐서 복습하는 것을 권합니다. 자료구조 하나를 본 뒤 해당 유형의 문제를 바로 푸는 식입니다. 예를 들어 <a href="cs-basics--data-structure--hash-table.html">해시 테이블</a>을 본 뒤에는 Two Sum과 누적 합 문제를, <a href="cs-basics--data-structure--heap.html">힙</a>을 본 뒤에는 <a href="cs-basics--algorithms--top-k.html">Top K</a>를, <a href="cs-basics--data-structure--tree.html">트리</a>와 <a href="cs-basics--data-structure--graph.html">그래프</a>를 본 뒤에는 <a href="cs-basics--algorithms--dfs-bfs.html">DFS와 BFS</a>, <a href="cs-basics--algorithms--backtracking.html">백트래킹</a>, <a href="cs-basics--algorithms--dynamic-programming.html">동적 계획법</a>을 집중적으로 연습합니다.</p>
+<h2 id="핵심-글">핵심 글</h2>
+<h3 id="컴퓨터-네트워크">컴퓨터 네트워크</h3>
+<ul>
+<li><a href="cs-basics--network--README.html">컴퓨터 네트워크 주제</a>: 프로토콜 계층별로 컴퓨터 네트워크 핵심 지식과 빈출 면접 질문을 정리했습니다.</li>
+<li><a href="cs-basics--network--other-network-questions.html">컴퓨터 네트워크 자주 나오는 면접 질문 정리(상)</a>: OSI/TCP-IP 모델, HTTP, HTTPS, DNS 등 기초 질문을 다룹니다.</li>
+<li><a href="cs-basics--network--other-network-questions2.html">컴퓨터 네트워크 자주 나오는 면접 질문 정리(하)</a>: TCP, UDP, 네트워크 보안, Socket 등 자주 나오는 질문을 이어서 보충합니다.</li>
+<li><a href="cs-basics--network--osi-and-tcp-ip-model.html">OSI 7계층 모델과 TCP/IP 4계층 모델 상세 설명</a>: 네트워크 계층과 프로토콜 역할에 대한 인식을 세웁니다.</li>
+<li><a href="cs-basics--network--the-whole-process-of-accessing-web-pages.html">URL을 입력하고 페이지가 표시되기까지 도대체 무슨 일이 일어날까?</a>: 하나의 완전한 요청으로 DNS, TCP, HTTP, 브라우저 렌더링 등의 지식 포인트를 연결합니다.</li>
+<li><a href="cs-basics--network--http-vs-https.html">HTTP vs HTTPS</a>, <a href="cs-basics--network--http1.0-vs-http1.1.html">HTTP 1.0 vs HTTP 1.1</a>, <a href="cs-basics--network--http-status-codes.html">HTTP 상태 코드 정리</a>: HTTP 관련 빈출 시험 포인트를 한데 모아 이해합니다.</li>
+<li><a href="cs-basics--network--tcp-connection-and-disconnection.html">TCP 3-way Handshake와 4-way Handshake</a>, <a href="cs-basics--network--tcp-reliability-guarantee.html">TCP 전송 신뢰성 보장</a>: TCP의 가장 핵심적인 연결 관리와 신뢰성 있는 전송 메커니즘을 익힙니다.</li>
+</ul>
+<h3 id="운영체제">운영체제</h3>
+<ul>
+<li><a href="cs-basics--operating-system--README.html">운영체제 주제</a>: 운영체제 기초부터 Linux 관련 자주 나오는 문제까지 다룹니다.</li>
+<li><a href="cs-basics--operating-system--operating-system-basic-questions-01.html">운영체제 자주 나오는 면접 질문 정리(상)</a>: 운영체제 기초, 프로세스와 스레드, 데드락, 메모리 관리 등의 질문을 다룹니다.</li>
+<li><a href="cs-basics--operating-system--operating-system-basic-questions-02.html">운영체제 자주 나오는 면접 질문 정리(하)</a>: 파일 시스템, I/O, Linux 등 면접 시험 포인트를 이어서 정리합니다.</li>
+<li><a href="cs-basics--operating-system--process-and-thread.html">프로세스와 스레드 상세 설명: 차이, 상태, 통신, Context Switch, 가상 스레드</a>: 프로세스와 스레드의 자원 경계, 상태 전이, Context Switch, Java 가상 스레드를 명확히 설명합니다.</li>
+<li><a href="cs-basics--operating-system--ipc.html">프로세스 간 통신(IPC) 상세 설명: 파이프, 메시지 큐, 공유 메모리, Socket, Binder</a>: 파이프, 메시지 큐, 공유 메모리, Socket, Binder 등의 IPC 메커니즘을 비교합니다.</li>
+<li><a href="cs-basics--operating-system--os-lock-and-sync.html">운영체제 락과 동기화 메커니즘 상세 설명: mutex, semaphore, condition variable, spinlock, futex</a>: 임계 구역, 뮤텍스, 세마포어, 조건 변수, 스핀락, futex를 명확히 설명합니다.</li>
+<li><a href="cs-basics--operating-system--memory-management.html">운영체제 메모리 관리 상세 설명: 페이징, 세그멘테이션, 페이지 교체, Swap, OOM</a>: 메모리 할당, 메모리 단편화, 페이지 테이블, TLB, 페이지 교체, Swap, OOM을 명확히 설명합니다.</li>
+<li><a href="cs-basics--operating-system--virtual-memory.html">가상 메모리 상세 설명: 주소 변환, TLB, 페이지 폴트, 페이지 교체</a>: 페이징, 페이지 테이블, TLB, 페이지 폴트, 페이지 교체를 명확히 설명합니다.</li>
+<li><a href="cs-basics--operating-system--file-system.html">운영체제 파일 시스템 상세 설명: inode, VFS, Page Cache, 저널링 메커니즘</a>: inode, dentry, 파일 디스크립터, VFS, Page Cache, 저널링 메커니즘을 명확히 설명합니다.</li>
+<li><a href="cs-basics--operating-system--io-multiplexing.html">I/O 멀티플렉싱 상세 설명: select, poll, epoll의 원리와 차이</a>: select, poll, epoll의 구현 원리, 성능 차이, 적용 상황을 명확히 설명합니다.</li>
+<li><a href="cs-basics--operating-system--zero-copy.html">Zero-Copy 상세 설명: mmap, sendfile, splice</a>: 기존 I/O, mmap, sendfile, splice의 복사 경로와 엔지니어링 적용을 명확히 설명합니다.</li>
+<li><a href="cs-basics--operating-system--linux-intro.html">Linux 기초 지식 정리</a>: Linux 디렉터리, 파일 권한, 자주 쓰는 명령어와 시스템 기초를 익힙니다.</li>
+<li><a href="cs-basics--operating-system--shell-intro.html">Shell 프로그래밍 기초 지식 정리</a>: 스크립트 작성, 변수, 흐름 제어, 자주 쓰는 명령어 능력을 보충합니다.</li>
+</ul>
+<h3 id="자료구조">자료구조</h3>
+<ul>
+<li><a href="cs-basics--data-structure--README.html">자료구조 주제</a>: 구조 유형별로 흔히 쓰는 자료구조와 그림 설명을 정리했습니다.</li>
+<li><a href="cs-basics--data-structure--linear-data-structure.html">선형 자료구조 상세 설명</a>: 배열, 연결 리스트, 스택, 큐의 저장 특성과 연산 복잡도를 이해합니다.</li>
+<li><a href="cs-basics--data-structure--hash-table.html">해시 테이블 면접 질문 정리</a>: 해시 함수, 해시 충돌, 확장(resize), 그리고 Java <code>HashMap</code>과의 관계를 이해합니다.</li>
+<li><a href="cs-basics--data-structure--tree.html">트리 구조 상세 설명</a>: 이진 트리, 이진 탐색 트리, AVL, B 트리, B+ 트리 등 흔한 트리 구조를 익힙니다.</li>
+<li><a href="cs-basics--data-structure--graph.html">그래프 상세 설명</a>: 그래프의 표현, DFS, BFS, 최단 경로 등 기초 알고리즘을 이해합니다.</li>
+<li><a href="cs-basics--data-structure--heap.html">힙 상세 설명</a>, <a href="cs-basics--data-structure--red-black-tree.html">레드-블랙 트리 상세 설명</a>, <a href="cs-basics--data-structure--bloom-filter.html">블룸 필터 상세 설명</a>: 자주 쓰이는 엔지니어링 구조와 면접 시험 포인트를 보충합니다.</li>
+<li><a href="cs-basics--data-structure--trie.html">Trie(접두사 트리) 면접 질문 정리</a>, <a href="cs-basics--data-structure--union-find.html">Union-Find 면접 질문 정리</a>, <a href="cs-basics--data-structure--skip-list.html">스킵 리스트 면접 질문 정리</a>, <a href="cs-basics--data-structure--lru-cache.html">LRU 캐시 면접 질문 정리</a>: 문자열 집합, 연결성, Redis ZSet, 캐시 교체 등 빈출 상황을 보충합니다.</li>
+</ul>
+<p>자료구조를 복습할 때는 Java와 데이터베이스 주제도 함께 돌아보세요. 배열/연결 리스트/해시 테이블은 <a href="java--collection--README.html">Java 컬렉션</a>에, B+ 트리는 <a href="database--mysql--mysql-index.html">MySQL 인덱스</a>에, 스킵 리스트는 <a href="database--redis--redis-skiplist.html">Redis 스킵 리스트</a>에, LRU와 블룸 필터는 캐시 상황에 대응합니다.</p>
+<h3 id="알고리즘">알고리즘</h3>
+<ul>
+<li><a href="cs-basics--algorithms--README.html">알고리즘 주제</a>: 흔한 알고리즘 사상, LeetCode 빈출 문제, 고전 정렬을 정리했습니다.</li>
+<li><a href="cs-basics--algorithms--complexity-analysis.html">시간 복잡도와 공간 복잡도 면접 가이드</a>: Big O, 재귀 복잡도, 흔한 복잡도 오판을 익힙니다.</li>
+<li><a href="cs-basics--algorithms--binary-search.html">이진 탐색 면접 질문 정리</a>, <a href="cs-basics--algorithms--two-pointers-and-sliding-window.html">투 포인터와 슬라이딩 윈도우 면접 질문 정리</a>: 배열, 문자열, 연결 리스트 문제에서 가장 흔한 손코딩 템플릿을 익힙니다.</li>
+<li><a href="cs-basics--algorithms--dfs-bfs.html">DFS와 BFS 면접 질문 정리</a>, <a href="cs-basics--algorithms--backtracking.html">백트래킹 알고리즘 면접 질문 정리</a>: 트리, 그래프, 행렬 탐색, 순열·조합, 경로 열거를 익힙니다.</li>
+<li><a href="cs-basics--algorithms--dynamic-programming.html">동적 계획법 면접 질문 정리</a>, <a href="cs-basics--algorithms--greedy.html">탐욕 알고리즘 면접 질문 정리</a>, <a href="cs-basics--algorithms--top-k.html">Top K 문제 면접 질문 정리</a>: 최적값, 구간 탐욕, 힙, 데이터 스트림 관련 유형을 보충합니다.</li>
+<li><a href="cs-basics--algorithms--classical-algorithm-problems-recommendations.html">고전 알고리즘 사상 정리</a>: 이진 탐색, 투 포인터, 슬라이딩 윈도우, 백트래킹, 동적 계획법 등 흔한 사상을 다룹니다.</li>
+<li><a href="cs-basics--algorithms--common-data-structures-leetcode-recommendations.html">흔한 자료구조별 고전 LeetCode 문제 추천</a>: 자료구조 유형별로 문제 풀이 로드맵을 정리했습니다.</li>
+<li><a href="cs-basics--algorithms--string-algorithm-problems.html">흔한 문자열 알고리즘 문제 몇 가지</a>, <a href="cs-basics--algorithms--linkedlist-algorithm-problems.html">흔한 연결 리스트 알고리즘 문제 몇 가지</a>: 빈출 문제 유형을 집중적으로 연습합니다.</li>
+<li><a href="cs-basics--algorithms--the-sword-refers-to-offer.html">검지 Offer 일부 코딩 문제</a>, <a href="cs-basics--algorithms--10-classical-sorting-algorithms.html">10대 고전 정렬 알고리즘 정리</a>: 면접 전에 복기하기에 적합합니다.</li>
+</ul>
+<p>알고리즘 문제 풀이는 먼저 유형별 템플릿을 확실히 쓸 수 있게 만든 뒤 문제 목록을 푸는 것을 권합니다. <a href="cs-basics--algorithms--classical-algorithm-problems-recommendations.html">고전 알고리즘 사상 정리</a>는 유형별로 풀기에, <a href="cs-basics--algorithms--common-data-structures-leetcode-recommendations.html">흔한 자료구조별 고전 LeetCode 문제 추천</a>은 자료구조별로 풀기에 적합합니다.</p>
+<h2 id="빈출-질문">빈출 질문</h2>
+<ul>
+<li>OSI 7계층 모델과 TCP/IP 4계층 모델은 각각 무엇인가요? 각 계층은 어떤 문제를 해결하나요?</li>
+<li>URL을 입력하고 페이지가 표시되기까지 어떤 단계를 거치나요?</li>
+<li>HTTP와 HTTPS는 어떻게 다른가요? HTTPS는 왜 더 안전한가요?</li>
+<li>TCP 3-way Handshake와 4-way Handshake는 각각 어떤 문제를 해결하나요? TIME_WAIT는 왜 존재하나요?</li>
+<li>TCP는 어떻게 신뢰성 있는 전송을 보장하나요? TCP와 UDP는 어떻게 선택하나요?</li>
+<li>프로세스와 스레드는 어떻게 다른가요? 데드락이란 무엇이고 어떻게 피하나요?</li>
+<li>운영체제의 메모리 관리, 가상 메모리, 페이징과 세그멘테이션은 각각 무엇인가요?</li>
+<li>배열, 연결 리스트, 스택, 큐, 트리, 그래프, 힙은 각각 어떤 상황에 적합한가요?</li>
+<li>해시 테이블, 레드-블랙 트리, B+ 트리, 스킵 리스트, 블룸 필터, LRU는 실무에서 주로 어디에 쓰이나요?</li>
+<li>알고리즘 문제를 풀 때 유형별로 풀이 템플릿을 어떻게 세우나요?</li>
+</ul>
+<h2 id="관련-주제">관련 주제</h2>
+<ul>
+<li><a href="java--README.html">Java 지식 체계</a></li>
+<li><a href="database--README.html">데이터베이스 지식 체계</a></li>
+<li><a href="distributed-system--README.html">분산 시스템 지식 체계</a></li>
+<li><a href="high-performance--README.html">고성능 시스템 지식 체계</a></li>
+<li><a href="system-design--README.html">시스템 설계</a></li>
+<li><a href="books--cs-basics.html">컴퓨터 기초 도서 추천</a></li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/README.md">cs-basics/README.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

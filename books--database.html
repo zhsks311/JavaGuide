@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>데이터베이스 필독 고전 도서 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="데이터베이스 도서 추천입니다. MySQL, PostgreSQL, Redis 등 데이터베이스 고전 도서를 입문 튜토리얼, 원리 분석, 성능 최적화 등의 내용과 함께 소개합니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="books--database.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">데이터베이스 필독 고전 도서</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/books/database.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/books/database.md</a></p>
+</blockquote>
+<h2 id="데이터베이스-기초">데이터베이스 기초</h2>
+<p>데이터베이스 기초 분야에서 책이 지루해서 혼자서는 끝까지 읽기 어렵다면, 먼저 괜찮은 영상 강의를 보시길 추천합니다. 베이징사범대학교의 <a href="https://www.icourse163.org/course/BNU-1002842007">『데이터베이스 시스템 원리』</a>, 하얼빈공업대학의 <a href="https://www.icourse163.org/course/HIT-1001578001">『데이터베이스 시스템(하): 관리와 기술』</a>이 아주 좋습니다.</p>
+<p><a href="https://www.icourse163.org/course/BNU-1002842007">『데이터베이스 시스템 원리』</a> 강좌는 교수님의 설명이 매우 상세하고, 각 절의 과제도 배운 내용과 잘 맞게 설계되어 있으며, 뒤에는 연계된 실험도 많이 있습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/books/up-e113c726a41874ef5fb19f7ac14e38e16ce.png" alt=""></p>
+<p>직접 손으로 해 보는 것을 좋아하고 이론 지식에는 거부감이 있다면 <a href="https://cstack.github.io/db_tutorial/">『간단한 데이터베이스를 개발하는 방법』(How to Build a Simple Database)</a>을 추천합니다. 이 project는 간단한 데이터베이스를 직접 작성하는 과정을 손에 잡힐 듯이 알려 줍니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/books/up-11de8cb239aa7201cc8d78fa28928b9ec7d.png" alt=""></p>
+<p>GitHub에는 이미 어떤 고수가 Java로 간단한 데이터베이스를 구현해 둔 것도 있습니다. 소개가 꽤 상세하니 관심 있는 분은 보시기 바랍니다. 주소: <a href="https://github.com/alchemystar/Freedom">https://github.com/alchemystar/Freedom</a> .</p>
+<p>Java로 작성된 이것 외에도 <strong><a href="https://github.com/cstack/db_tutorial">db_tutorial</a></strong> 프로젝트는 해외의 한 고수가 C 언어로 작성한 것이니 한번 살펴보셔도 좋습니다.</p>
+<p><strong>검색 엔진을 잘 활용하면 다양한 언어로 구현된 장난감 데이터베이스를 찾을 수 있습니다.</strong></p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/books/up-d32d853f847633ac7ed0efdecf56be1f1d2.png" alt=""></p>
+<p><strong>책으로만 배운 것은 결국 얕고, 진정으로 알려면 직접 실천해야 합니다! CS 전공자라면 꼭 많이 실습해 보시길 강력히 추천합니다!!!</strong></p>
+<h3 id="데이터베이스-시스템-개념">『데이터베이스 시스템 개념』</h3>
+<p><a href="https://book.douban.com/subject/10548379/">『데이터베이스 시스템 개념』(Database System Concepts, 중국어판)</a>은 데이터베이스 시스템의 전체 개념을 다루고 지식 체계가 명확해서, 데이터베이스 시스템을 배우기에 매우 고전적인 교재입니다! 참고서가 아닙니다!</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/booksimage-20220409150441742.png" alt=""></p>
+<h3 id="데이터베이스-시스템-구현">『데이터베이스 시스템 구현』</h3>
+<p>MySQL의 밑바닥 원리를 연구하고 싶다면 먼저 <a href="https://book.douban.com/subject/4838430/">『데이터베이스 시스템 구현』(Database System Implementation, 중국어판)</a>을 읽어 보시길 추천합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/books/database-system-implementation.png" alt=""></p>
+<p>MySQL이든 Oracle이든 전체적인 뼈대는 비슷합니다. 다른 점은 데이터베이스 인덱스의 자료구조, 스토리지 엔진의 구현 방식 등 내부 구현입니다.</p>
+<p>이 책은 번역이 어색한 부분이 있으므로, 영어판을 읽을 수 있다면 영어판으로 보시길 권합니다.</p>
+<p>『데이터베이스 시스템 구현』은 스탠퍼드의 교재이고, 선수 과목에 해당하는 <a href="https://book.douban.com/subject/3923575/">『데이터베이스 시스템 기초 교정』(A First Course in Database Systems, 중국어판)</a>도 있어서 데이터베이스 입문에 도움이 됩니다.</p>
+<h2 id="mysql">MySQL</h2>
+<p>웹사이트나 APP의 데이터는 모두 데이터베이스를 사용해 저장해야 합니다.</p>
+<p>일반적인 기업 프로젝트 개발에서는 MySQL을 많이 씁니다. MySQL을 배우고 싶다면 아래 3권을 볼 수 있습니다.</p>
+<ul>
+<li><strong><a href="https://book.douban.com/subject/3354490/">『MySQL 필수 지식』(MySQL Crash Course, 중국어판)</a></strong>: 매우 얇습니다! MySQL 초보자가 읽기에 아주 적합한 훌륭한 입문 교재입니다.</li>
+<li><strong><a href="https://book.douban.com/subject/23008813/">『고성능 MySQL』(High Performance MySQL)</a></strong>: MySQL 분야의 고전입니다! MySQL을 배운다면 꼭 봐야 합니다! 심화 내용으로, MySQL을 더 잘 사용하는 방법을 주로 알려 줍니다. 이론과 실전이 모두 있습니다! 전부 읽을 시간이 없다면 제5장(고성능 인덱스 만들기)과 제6장(쿼리 성능 최적화)만큼은 꼭 꼼꼼히 읽어 보시길 권합니다.</li>
+<li><strong><a href="https://book.douban.com/subject/24708143/">『MySQL 기술 내막』(MySQL Technology Insider, 중국어 도서)</a></strong>: MySQL 스토리지 엔진을 깊이 이해하고 싶다면 이 책이 틀림없습니다!</li>
+</ul>
+<p><img src="https://oss.javaguide.cn/github/javaguide/books/up-3d31e762933f9e50cc7170b2ebd8433917b.png" alt=""></p>
+<p>영상으로는 동력노드(Dongliqiandian)의 <a href="https://www.bilibili.com/video/BV1fx411X7BD">『MySQL 데이터베이스 튜토리얼 영상』</a>을 볼 수 있습니다. 이 영상은 MySQL의 입문 지식을 거의 다 소개합니다.</p>
+<p>또한 <strong><a href="https://book.douban.com/subject/35231266/">『MySQL은 어떻게 실행되는가』(중국어 도서)</a></strong> 를 강력히 추천합니다. 면접 준비에 아주 적합한 내용입니다. 세부 사항까지 자세히 다루면서도 지루하지 않고, 내용이 정말 양심적입니다!</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/csdn/20210703120643370.png" alt=""></p>
+<h2 id="postgresql">PostgreSQL</h2>
+<p>MySQL과 마찬가지로 PostgreSQL도 오픈소스이면서 무료이고 기능이 강력한 관계형 데이터베이스입니다. PostgreSQL의 슬로건은 &quot;<strong>세계에서 가장 진보한 오픈소스 관계형 데이터베이스</strong>&quot;입니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/books/image-20220702144954370.png" alt=""></p>
+<p>최근 몇 년 사이 PostgreSQL의 여러 신기능이 매우 훌륭해서, MySQL 대신 PostgreSQL을 사용하는 프로젝트가 점점 늘고 있습니다.</p>
+<p>PostgreSQL을 써 볼지 아직 고민 중이라면 다음 즈후 토픽을 한번 보시길 권합니다: <a href="https://www.zhihu.com/question/20010554">PostgreSQL은 MySQL에 비해 어떤 장점이 있나요? - 즈후</a> .</p>
+<h3 id="postgresql-가이드-내부-탐구">『PostgreSQL 가이드: 내부 탐구』</h3>
+<p><a href="https://book.douban.com/subject/33477094/">『PostgreSQL 가이드: 내부 탐구』(The Internals of PostgreSQL, 중국어판)</a>는 데이터베이스 객체의 논리적 구성과 물리적 구현, 프로세스와 메모리 아키텍처 등 PostgreSQL 내부의 동작 원리를 주로 소개합니다.</p>
+<p>일을 막 시작했을 무렵 PostgreSQL을 써야 해서 내용의 약 1/3을 읽어 보았는데 꽤 괜찮다고 느꼈습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/books/PostgreSQL-Guide.png" alt=""></p>
+<h3 id="postgresql-기술-내막-쿼리-최적화-심층-탐구">『PostgreSQL 기술 내막: 쿼리 최적화 심층 탐구』</h3>
+<p><a href="https://book.douban.com/subject/30256561/">『PostgreSQL 기술 내막: 쿼리 최적화 심층 탐구』(중국어 도서)</a>는 PostgreSQL의 쿼리 최적화에 관한 몇 가지 기술 구현 세부 사항을 주로 다루며, PostgreSQL의 쿼리 옵티마이저를 깊이 있게 이해할 수 있게 해 줍니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/books/PostgreSQL-TechnologyInsider.png" alt="『PostgreSQL 기술 내막: 쿼리 최적화 심층 탐구』"></p>
+<h2 id="redis">Redis</h2>
+<p><strong>Redis는 C 언어로 개발된 데이터베이스</strong>이지만, 기존 데이터베이스와 다른 점은 <strong>Redis의 데이터는 메모리에 저장된다</strong>는 것입니다. 즉 인메모리 데이터베이스이므로 읽기/쓰기 속도가 매우 빠르고, 그래서 Redis는 캐시 용도로 널리 쓰입니다.</p>
+<p>Redis를 배우고 싶다면 아래 두 권을 강력히 추천합니다.</p>
+<ul>
+<li><a href="https://book.douban.com/subject/25900156/">『Redis 설계와 구현』(중국어 도서)</a>: 주로 Redis 이론 지식 관련 내용으로 비교적 전면적입니다. 저는 이전에 이 책을 소개하는 글 <a href="https://mp.weixin.qq.com/s?__biz=Mzg2OTA0Njk0OA==&amp;mid=2247507030&amp;idx=1&amp;sn=0a5fd669413991b30163ab6f5834a4ad&amp;chksm=cea1939df9d61a8b93925fae92f4cee0838c449534e60731cfaf533369831192e296780b32a6&amp;token=709354671&amp;lang=zh_CN&amp;scene=21#wechat_redirect">『7년 전, 24세에 Redis 명저를 출간하다』(중국어 글)</a>을 쓴 적이 있습니다.</li>
+<li><a href="https://book.douban.com/subject/26612779/">『Redis 핵심 원리와 실전』(중국어 도서)</a>: 소스 코드를 결합해 각종 자료구조와 고급 기능 같은 Redis의 중요한 지식 포인트를 분석합니다.</li>
+</ul>
+<p><img src="https://oss.javaguide.cn/github/javaguide/books/redis-books.png" alt="『Redis 설계와 구현』과 『Redis 핵심 원리와 실전』"></p>
+<p>또한 <a href="https://book.douban.com/subject/26971561/">『Redis 개발과 운영』(중국어 도서)</a>도 아주 좋은 책입니다. 기초 소개와 일선 개발·운영 경험 공유가 모두 담겨 있습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/books/redis-kaifa-yu-yunwei.png" alt="『Redis 개발과 운영』"></p>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/books/database.md">books/database.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

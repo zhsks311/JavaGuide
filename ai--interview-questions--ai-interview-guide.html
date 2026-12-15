@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2026 LLM 면접 질문 | Agent 면접 질문 | RAG 면접 질문 | AI 애플리케이션 개발 면접 가이드(답변과 도해 포함) | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="2026 AI 애플리케이션 개발 면접 가이드. LLM 면접 질문, AI Agent 면접 질문, RAG 면접 질문, AI 시스템 설계 면접 질문, MCP 면접 질문, Prompt 엔지니어링 면접 질문 등 고빈도 출제 포인트를 체계적으로 정리했으며, 답변 아이디어, 도해, 참고 글을 포함합니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="ai--interview-questions--ai-interview-guide.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">2026 LLM 면접 질문 | Agent 면접 질문 | RAG 면접 질문 | AI 애플리케이션 개발 면접 가이드(답변과 도해 포함)</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/interview-questions/ai-interview-guide.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/interview-questions/ai-interview-guide.md</a></p>
+</blockquote>
+<p>AI 애플리케이션 개발 면접은 보통 한 번의 모델 호출에 대한 질문에서 시작해 RAG, Agent, 도구 호출, 시스템 설계로 확장됩니다. 개념뿐 아니라 전체 파이프라인을 설명할 수 있는지, 효과 문제를 찾아낼 수 있는지, 비용·안정성·권한 리스크를 다룰 수 있는지도 면접에서 확인합니다.</p>
+<p>이 글은 AI 면접 질문의 종합 입구입니다. 네 개의 질문 페이지에서는 질문을 한데 모아 보여 주고, 자세한 원리, 코드, 도해, 엔지니어링 방안은 해당 특집 글에 담았습니다.</p>
+<h2 id="면접-질문-목차">면접 질문 목차</h2>
+<table>
+<thead>
+<tr>
+<th>면접 질문 모듈</th>
+<th>주요 내용</th>
+<th>집중 복습을 추천하는 대상</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="ai--interview-questions--llm-interview-questions.html">LLM 기초 면접 질문 정리</a></td>
+<td>Token, 컨텍스트 윈도우, 샘플링 파라미터, API 호출, 스트리밍 출력, 구조화 출력, Function Calling, AI 애플리케이션 평가</td>
+<td>AI 애플리케이션 개발 면접을 준비하는 모든 분</td>
+</tr>
+<tr>
+<td><a href="ai--interview-questions--agent-interview-questions.html">AI Agent 면접 질문 정리</a></td>
+<td>Agent Loop, Memory, Prompt Engineering, Context Engineering, MCP, Agent Skills, Harness Engineering, Workflow, Graph, Loop</td>
+<td>Agent, 도구 호출, 워크플로 관련 직무를 준비하는 분</td>
+</tr>
+<tr>
+<td><a href="ai--interview-questions--rag-interview-questions.html">RAG 면접 질문 정리</a></td>
+<td>RAG 기초, Embedding, 벡터 데이터베이스, 문서 처리, Hybrid Search, Query Rewrite, Rerank, GraphRAG, 지식 베이스 업데이트와 평가</td>
+<td>지식 베이스 질의응답과 검색 증강 생성 관련 직무를 준비하는 분</td>
+</tr>
+<tr>
+<td><a href="ai--interview-questions--ai-system-design-interview-questions.html">AI 시스템 설계 면접 질문 정리</a></td>
+<td>프로덕션급 아키텍처, 모델 게이트웨이, 호출 거버넌스, 관측 가능성, 평가, 보안·컴플라이언스, 실시간 음성 Agent</td>
+<td>프로젝트 경험이 있거나 시스템 설계 면접을 준비해야 하는 분</td>
+</tr>
+</tbody></table>
+<h2 id="네-모듈은-어떻게-이어지는가">네 모듈은 어떻게 이어지는가</h2>
+<p>LLM 기초는 한 번의 호출이 어떻게 동작하는지를 결정합니다. Token과 컨텍스트 윈도우는 용량과 비용에 영향을 주고, 샘플링 파라미터는 출력의 변동에 영향을 주며, Streaming, 재시도, Rate Limiting(요청 제한), 구조화 출력은 백엔드가 모델 결과를 안정적으로 받아낼 수 있는지를 좌우합니다. 이 부분은 먼저 <a href="ai--interview-questions--llm-interview-questions.html">LLM 기초 면접 질문 정리</a>를 보면 됩니다.</p>
+<p>RAG와 Agent는 서로 다른 두 종류의 문제를 다룹니다. RAG는 외부 지식 소스에서 근거를 검색하고, Agent는 작업 상태에 따라 다음 동작을 결정하고 도구를 호출합니다. 기업 지식 베이스, 스마트 고객 상담, 데이터 분석 어시스턴트는 보통 둘을 함께 사용하며, 해당 질문은 <a href="ai--interview-questions--rag-interview-questions.html">RAG 면접 질문 정리</a>와 <a href="ai--interview-questions--agent-interview-questions.html">AI Agent 면접 질문 정리</a>에 있습니다.</p>
+<p>모델 호출, 검색, 도구가 실제 비즈니스에 들어가면 모델 게이트웨이, 권한, 감사, 평가, 카나리 배포, 롤백도 보완해야 합니다. 이 내용은 <a href="ai--interview-questions--ai-system-design-interview-questions.html">AI 시스템 설계 면접 질문 정리</a>에 집중적으로 나옵니다.</p>
+<h2 id="경력에-따른-복습-깊이-선택">경력에 따른 복습 깊이 선택</h2>
+<table>
+<thead>
+<tr>
+<th>경력 단계</th>
+<th>복습 포인트</th>
+<th>답변이 도달해야 하는 수준</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>신입, 0~1년</td>
+<td>LLM 기초, RAG 파이프라인, Agent Loop, 간단한 애플리케이션 아키텍처</td>
+<td>주요 개념을 설명하고, 한 번의 모델 호출이나 지식 베이스 질의응답의 전체 흐름을 명확히 말할 수 있어야 함</td>
+</tr>
+<tr>
+<td>2~3년</td>
+<td>API 호출 엔지니어링, RAG 원인 분석, 도구 거버넌스, 상태와 관측 가능성</td>
+<td>실패 현상을 바탕으로 문제 단계를 찾아내고, 방안 선택과 예외 처리를 설명할 수 있어야 함</td>
+</tr>
+<tr>
+<td>3년 이상</td>
+<td>모델 게이트웨이, 비용, 보안, 평가, 카나리 배포, 롤백, 아키텍처 진화</td>
+<td>전체 시스템을 설계하고, 용량, 권한, 장애 복구, 품질 검증, 향후 진화를 설명할 수 있어야 함</td>
+</tr>
+</tbody></table>
+<p>경력 연수는 꼬리 질문의 깊이에만 영향을 줍니다. 이력서에 기업 지식 베이스, Agent 플랫폼, AI 고객 상담을 적었다면, 면접관은 보통 프로젝트를 따라 데이터 출처, 권한, 효과 지표, 예외 처리, 배포 후 유지보수 방식을 계속 물어봅니다.</p>
+<h2 id="면접-질문-페이지와-특집-글을-함께-활용하는-방법">면접 질문 페이지와 특집 글을 함께 활용하는 방법</h2>
+<p>먼저 질문 페이지를 빠르게 훑어보고, 아직 설명하지 못하는 질문을 표시한 뒤, 해당 특집 글로 들어가 전체 맥락을 확인하면 됩니다. 예를 들어:</p>
+<ul>
+<li>Token, 컨텍스트 윈도우, 샘플링 파라미터는 <a href="ai--llm-basis--README.html">LLM 기초 특집</a>으로 돌아가 보세요.</li>
+<li>Agent Loop, Memory, MCP, Skills는 <a href="ai--agent--README.html">AI Agent 특집</a>으로 돌아가 보세요.</li>
+<li>Chunk, 벡터 검색, Rerank, 지식 베이스 업데이트는 <a href="ai--rag--README.html">RAG 특집</a>으로 돌아가 보세요.</li>
+<li>모델 게이트웨이, 실시간 음성, 프로덕션 아키텍처는 <a href="ai--system-design--README.html">AI 시스템 설계 특집</a>으로 돌아가 보세요.</li>
+</ul>
+<p>원문을 읽은 뒤에는 다시 질문으로 돌아와 직접 말로 설명해 보세요. 답변에는 구체적인 메커니즘, 적용 시나리오, 한계가 담겨야 하고, 프로젝트를 다룰 때는 당시의 비즈니스 제약, 데이터 규모, 장애 처리 방식도 덧붙여야 합니다.</p>
+<p>이미 Agent 프로젝트가 있다면 <a href="ai--interview-questions--agent-project-interview-guide.html">《Agent 프로젝트 면접에서 어떻게 설명할까? 시스템 아키텍처, 기술 선정부터 Badcase 복기까지》</a>를 이어서 보세요. 이 글은 더 이상 지식 포인트별로 질문을 나열하지 않고, 실제 경험을 &quot;배경 제약 → 아키텍처 파이프라인 → 선정 트레이드오프 → 효과 근거 → 실패 복기&quot;라는 완결된 답변으로 정리하는 방법을 보여 줍니다.</p>
+<h2 id="프로젝트-경험에서-자주-나오는-꼬리-질문">프로젝트 경험에서 자주 나오는 꼬리 질문</h2>
+<ul>
+<li>프로젝트에서 왜 현재 모델을 선택했나요? 모델을 교체하려면 어떤 지표를 비교해야 하나요?</li>
+<li>RAG에서 검색이 안 되거나, 순위가 틀리거나, 답변이 근거에 충실하지 않을 때 각각 어떻게 원인을 찾나요?</li>
+<li>Agent가 잘못된 도구를 호출하거나, 파라미터가 유효하지 않거나, 쓰기 작업이 타임아웃되면 시스템은 어떻게 처리하나요?</li>
+<li>Prompt, 모델, 검색 설정을 조정한 것이 개선을 가져왔다는 것을 어떻게 증명하나요?</li>
+<li>모델 공급자가 Rate Limiting(요청 제한)을 걸거나 사용할 수 없을 때, 어떻게 대기열 처리, 서비스 저하(Fallback), 전환을 하나요?</li>
+<li>지식 베이스와 도구 호출에서 테넌트 격리, 권한 검증, 감사는 어떻게 하나요?</li>
+<li>프로젝트 배포 후 품질, 비용, 지연 시간, 오류 지표는 어떤 것을 기록했나요?</li>
+</ul>
+<p>이 질문들은 모두 네 개의 질문 페이지에서 해당 모듈을 찾을 수 있습니다. 프로젝트 경험을 준비할 때는 자신의 프로젝트에 있었던 실제 제약과 처리 과정을 우선 사용하고, 특집 글의 방안은 원리와 대안을 보완하는 용도로 쓰세요. 존재하지 않는 데이터나 역할을 지어내서는 안 됩니다.</p>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/interview-questions/ai-interview-guide.md">ai/interview-questions/ai-interview-guide.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

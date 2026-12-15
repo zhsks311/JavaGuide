@@ -1,0 +1,1031 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM 게이트웨이 상세 해설: 멀티 모델 라우팅, Fallback, Rate Limiting과 비용 관리 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="LLM Gateway의 경계, 모델 라우팅, Fallback, Rate Limiting과 쿼터, Token 예산, 비용 집계, 관측과 감사, 캐시 전략, Java 백엔드 적용 방안과 주요 솔루션 선택 기준을 소개합니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="ai--system-design--llm-gateway.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">LLM 게이트웨이 상세 해설: 멀티 모델 라우팅, Fallback, Rate Limiting과 비용 관리</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/system-design/llm-gateway.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/system-design/llm-gateway.md</a></p>
+</blockquote>
+<p>얼마 전 한 독자분이 LLM 게이트웨이에 대해 이야기해 달라고 요청하셨습니다. 도대체 어떤 문제를 해결하는지, 언제 별도로 배포할 가치가 있는지, 어떻게 선택해야 하는지에 대한 내용이었습니다.</p>
+<p>그래서 제가 프로젝트를 하면서 쌓은 실전 경험과 생각을 정리해 이 상세한 글로 만들었습니다. 내용이 다소 빡빡하고, 아주 적은 코드까지 포함하면 3만 자 이상의 분량입니다.</p>
+<p>결론부터 말씀드리겠습니다. 대부분의 단일 애플리케이션이나 단일 팀 프로젝트에서는 애플리케이션 내부에 가벼운 LLM 게이트웨이를 직접 작성하는 것으로 충분합니다. 먼저 여러 비즈니스 모듈에 흩어져 있는 모델 호출을 하나의 통일된 진입점으로 모으고, 필요에 따라 타임아웃, 재시도, 로그, 간단한 라우팅을 추가하면 됩니다. 보통은 LiteLLM, Kong AI Gateway 같은 별도 구성 요소를 굳이 도입할 필요가 없고, 처음부터 독립된 게이트웨이 플랫폼을 구축할 필요는 더더욱 없습니다.</p>
+<p>의도 분류, 제목 생성, JSON 복구, 복잡한 보고서 생성을 모두 같은 플래그십 모델로 호출하면 초기 개발은 확실히 편합니다. 하지만 트래픽이 늘어나면 비용, 지연 시간, 공급자의 Rate Limiting 문제가 한꺼번에 드러납니다. 가벼운 작업이 비싼 모델의 쿼터를 차지하고, 핵심 작업이 실패했을 때는 대체 경로가 없으며, 월말 청구서는 어떤 테넌트와 기능에서 발생한 비용인지 귀속시킬 수 없습니다.</p>
+<p>이런 문제는 각 비즈니스 모듈이 각자 해결하도록 두기에 적합하지 않습니다. 그렇게 하면 모델 선택, 재시도, Rate Limiting, 호출 기록 같은 로직이 금세 비즈니스 코드 곳곳에 흩어집니다. LLM Gateway의 역할은 애플리케이션 계층과 모델 공급자 사이에 통일된 호출 진입점을 두고 이런 공통 로직을 한곳에서 관리하는 것입니다.</p>
+<h2 id="llm-게이트웨이-기초">LLM 게이트웨이 기초</h2>
+<h3 id="llm-gateway란-정확히-무엇인가">LLM Gateway란 정확히 무엇인가?</h3>
+<p>LLM Gateway는 <strong>API 게이트웨이 기능 + 모델 호출 컨트롤 플레인</strong>에 가깝습니다.</p>
+<p>전통적인 API 게이트웨이는 클라이언트와 백엔드 서비스 사이에 위치한 <strong>통합 진입점</strong>입니다. 모든 클라이언트 요청이 먼저 게이트웨이를 거치고, 게이트웨이가 이를 구체적인 대상 서비스로 라우팅합니다. 주로 HTTP 트래픽을 다루며 인증, Rate Limiting, 포워딩, 로그, Circuit Breaker 등을 담당합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/api-gateway-overview.png" alt="전통적인 API 게이트웨이 개념도"></p>
+<p>LLM Gateway가 마주하는 것은 LLM 호출입니다. 일반 API의 문제 외에도 모델에 특유한 문제를 다뤄야 합니다. 모델 선택, Token 예산, 컨텍스트 길이, 공급자 간 차이, 스트리밍 출력, 도구 호출, 구조화된 응답, 비용 집계, Prompt 버전, 출력 품질 같은 것들입니다.</p>
+<p>더 정확히 말하면 <strong>LLM Gateway는 애플리케이션 계층과 모델 공급자 사이에 놓인 거버넌스 진입점</strong>입니다. 기업에 이미 있는 API 게이트웨이를 반드시 대체하는 것은 아니지만, 모델 호출과 관련된 라우팅, 예산, 감사, 어댑터 로직을 한곳으로 모아 줍니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/ai/llm/llm-gateway-overview.png" alt="LLM 게이트웨이 개념도"></p>
+<p>비즈니스 코드는 OpenAI, Anthropic, Gemini, Qwen, DeepSeek, 사내 구축 모델을 각각 어떻게 호출하는지 직접 신경 쓰지 않고, Gateway에 표준 요청 하나만 보냅니다. Gateway는 시나리오, 예산, 지연 시간, 모델 가용성, 비즈니스 정책을 근거로 어떤 모델을 호출할지, 어느 공급자를 거칠지, 재시도가 필요한지, 서비스 저하(Fallback)가 필요한지, 로그를 어떻게 남길지 결정합니다.</p>
+<p>첫 버전의 Gateway는 아주 가벼워도 됩니다. 통일된 래핑, 타임아웃, 재시도, 로그만 담당하면 됩니다. 프로덕션 단계에 이르면 보통 모델 라우팅, Token 예산, Rate Limiting, 비용 귀속, 캐시, 감사, 보안 정책까지 관리하게 됩니다.</p>
+<p>단지 &quot;요청을 전달&quot;하는 일만 한다면 그것은 프록시일 뿐입니다. 왜 이 모델을 골랐는지, 예산을 어떻게 차감하는지, 실패 후 어떻게 대비하는지를 기록하기 시작할 때부터 Gateway의 범위에 들어갑니다.</p>
+<h3 id="왜-llm-gateway가-필요한가">왜 LLM Gateway가 필요한가?</h3>
+<p>많은 팀이 처음 AI 애플리케이션을 만들 때 비즈니스 서비스 안에서 모델을 바로 호출합니다.</p>
+<pre><code>Controller -&gt; Service -&gt; OpenAI SDK -&gt; 답변 반환</code></pre>
+<p>이 경로는 매우 짧고 개발 경험도 좋습니다. 하지만 서비스 규모가 조금만 커져도 문제가 한꺼번에 드러납니다.</p>
+<table>
+<thead>
+<tr>
+<th>모델 직접 호출의 전형적인 문제</th>
+<th>운영 환경에서의 증상</th>
+<th>Gateway의 대응 기능</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>모델 이름 하드코딩</td>
+<td>모델 업그레이드, 종료, 공급자 변경 시 여기저기 코드를 수정해야 함</td>
+<td>모델 레지스트리 + 설정 기반 라우팅</td>
+</tr>
+<tr>
+<td>API Key 분산</td>
+<td>여러 서비스가 각자 키를 보관해 교체가 어려움</td>
+<td>통합 키 관리</td>
+</tr>
+<tr>
+<td>공급자 Rate Limiting</td>
+<td>429를 받은 비즈니스 서비스가 미친 듯이 재시도하고, 재시도할수록 악화됨</td>
+<td>Rate Limiting, 대기열, Fallback, Circuit Breaker</td>
+</tr>
+<tr>
+<td>비용이 보이지 않음</td>
+<td>월말에 총 청구액만 알 뿐, 어떤 테넌트, 기능, Prompt가 비용을 썼는지 모름</td>
+<td>usage 기록 + 비용 귀속</td>
+</tr>
+<tr>
+<td>모든 요청이 같은 모델 사용</td>
+<td>단순한 작업은 돈을 낭비하고 복잡한 작업은 결과가 나쁨</td>
+<td>작업 유형별 모델 라우팅</td>
+</tr>
+<tr>
+<td>로그 부재</td>
+<td>사용자가 &quot;방금 AI가 헛소리했다&quot;고 불평해도 모델 입력과 출력을 찾을 수 없음</td>
+<td>Trace, Prompt 버전, 모델 호출 로그</td>
+</tr>
+<tr>
+<td>공급자 SDK 분산</td>
+<td>각 비즈니스가 스트리밍, 에러 코드, 재시도, 구조화 파싱을 각자 처리함</td>
+<td>Provider Adapter로 통일</td>
+</tr>
+</tbody></table>
+<p>접근 제어 외에도 비용 귀속과 문제 재현(replay)을 별도로 설계해야 합니다.</p>
+<p>여기서 간단히 설명하겠습니다.</p>
+<ul>
+<li>비용 귀속이란 &quot;모델 비용 한 건이 누구에게, 어떤 기능에, 어떤 호출에 쓰였는가&quot;를 가리킵니다. 예를 들어 테넌트, 사용자, 비즈니스 시나리오, Prompt 버전, 모델, 공급자별로 Token과 금액을 나누어 집계합니다.</li>
+<li>문제 재현은 사용자가 &quot;방금 답변이 틀렸다&quot;고 피드백했을 때, <code>request_id</code>로 당시 사용된 Prompt 버전, 검색된 컨텍스트, 라우팅 결과, 모델 버전, 도구 호출, 에러 정보를 찾아내 문제가 입력, 라우팅, 모델 출력, 하위 파싱 중 어디에 있는지 판단할 수 있는 것을 말합니다.</li>
+</ul>
+<p>전통적인 API 호출이 실패하면 보통 상태 코드, 요청 파라미터, 데이터베이스 상태에서 원인을 찾을 수 있습니다. LLM 호출 실패는 훨씬 골치 아픕니다. Prompt 버전이 바뀌었을 수도 있고, 모델이 업그레이드되었을 수도 있고, 검색된 컨텍스트에 노이즈가 너무 많을 수도 있고, 출력이 잘렸을 수도 있고, 저렴하지만 성능이 부족한 모델로 라우팅되었을 수도 있습니다.</p>
+<p>Gateway가 없으면 이 모든 단서가 비즈니스 시스템 곳곳에 흩어집니다.</p>
+<p>흩어지면 관리하기 어렵습니다.</p>
+<h3 id="llm-gateway와-llm-router는-어떻게-다른가">LLM Gateway와 LLM Router는 어떻게 다른가?</h3>
+<p>Router가 하는 일은 비교적 좁습니다. 이 요청에 어떤 모델을 선택할지만 정합니다. 입력은 사용자 질문, 작업 유형, 예산, 컨텍스트 길이 같은 것들이고, 출력은 모델 이름 하나 또는 후보 목록입니다.</p>
+<p>Gateway의 범위는 훨씬 넓습니다. 요청이 들어와서 결과가 반환될 때까지 그 사이에 거치는 인증, Rate Limiting, 라우팅, fallback, 로그, 비용 기록이 모두 Gateway의 관할입니다. Router는 Gateway 안의 한 단계일 뿐입니다.</p>
+<table>
+<thead>
+<tr>
+<th>구분</th>
+<th>LLM Router</th>
+<th>LLM Gateway</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>주요 책임</td>
+<td>모델 선택</td>
+<td>통합 연동, 라우팅, Rate Limiting, Fallback, 관측, 비용 거버넌스</td>
+</tr>
+<tr>
+<td>결정 단위</td>
+<td>단일 요청에 대한 모델 선택</td>
+<td>요청 전체 수명 주기에 대한 거버넌스</td>
+</tr>
+<tr>
+<td>전형적 입력</td>
+<td>사용자 질문, 작업 유형, 예산, 컨텍스트 길이</td>
+<td>요청, 사용자, 테넌트, 시나리오, Prompt, 모델, 공급자, 정책</td>
+</tr>
+<tr>
+<td>전형적 출력</td>
+<td>대상 모델 또는 모델 집합</td>
+<td>완전한 호출 결과, usage, 로그, 에러, 비용, Fallback 경로</td>
+</tr>
+<tr>
+<td>적합한 단계</td>
+<td>멀티 모델 호출이 복잡해지기 시작할 때</td>
+<td>AI 애플리케이션이 프로덕션에 진입했을 때</td>
+</tr>
+</tbody></table>
+<p><strong>Router는 모델 선택을 맡고, Gateway는 모델 호출 전체를 관리한다</strong>고 이해하면 됩니다.</p>
+<p>Gateway 없이 Router만 두고 간단한 모델 라우팅 기능만 만들 수도 있습니다. 예를 들어 작업 유형에 따라 해당하는 모델을 반환하는 함수 하나를 작성하는 식입니다.</p>
+<p>이것으로 비용 문제의 일부는 해결할 수 있지만, 키 관리, Rate Limiting, 로그, 감사, 통일된 에러 처리, 공급자 전환은 해결할 수 없습니다.</p>
+<p>반대로 초기 Gateway에 복잡한 Router가 없어도 괜찮습니다. 첫 버전에서 통합 연동, 로그, Fallback만 구현해도 많은 프로덕션 사고를 줄일 수 있습니다.</p>
+<p>라우팅 전략을 특정 모델 이름에 묶어 두면 안 되고, 모델 티어, 비용 구간, 컨텍스트 처리 능력, 위험 등급처럼 비교적 안정적인 속성에 연결해야 합니다. 모델은 업그레이드되고 이름도 바뀌지만, 이런 의사결정 기준은 사라지지 않습니다.</p>
+<h3 id="llm-gateway와-rag-agent-mcp는-어떤-관계인가">LLM Gateway와 RAG, Agent, MCP는 어떤 관계인가?</h3>
+<p>이 개념들은 자주 함께 등장하지만 경계는 서로 다릅니다.</p>
+<table>
+<thead>
+<tr>
+<th>개념</th>
+<th>주로 해결하는 문제</th>
+<th>Gateway와의 관계</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>RAG</td>
+<td>외부 지식을 검색해 관련 컨텍스트를 모델 요청에 넣음</td>
+<td>Gateway는 Token을 제한하고, Prompt 버전을 기록하고, 검색 이후의 결과를 캐시할 수 있지만 검색 품질 자체는 담당하지 않음</td>
+</tr>
+<tr>
+<td>Agent</td>
+<td>작업을 분해하고, 도구를 호출하고, 여러 턴에 걸쳐 실행</td>
+<td>Gateway는 각 단계의 모델 호출에 대한 예산, 라우팅, Fallback을 관리할 수 있지만 Agent의 작업 계획 로직은 결정하지 않음</td>
+</tr>
+<tr>
+<td>MCP</td>
+<td>모델이나 Agent가 통일된 프로토콜로 도구, 리소스, 컨텍스트에 접근하게 함</td>
+<td>Gateway는 모델 요청을 감사하고 관리할 수 있고 도구 호출 로그와 연계할 수도 있지만, MCP Server나 도구 레지스트리를 대체하지는 않음</td>
+</tr>
+</tbody></table>
+<p>따라서 Gateway는 &quot;모델 호출 거버넌스&quot;에 가깝고, RAG, Agent, MCP는 &quot;애플리케이션 기능 구성&quot;에 가깝습니다.</p>
+<p>복잡한 Agent는 여러 단계에서 Gateway를 호출할 수 있고, Gateway도 각 단계마다 <code>scene</code>, <code>route_reason</code>, Token 사용량, 비용을 따로 기록할 수 있습니다.</p>
+<h3 id="llm-gateway를-두면-지연-시간이-늘어나지-않나">LLM Gateway를 두면 지연 시간이 늘어나지 않나?</h3>
+<p>조금은 늘어나지만, 보통 이 부분이 사용자가 기다리는 시간의 주된 원인은 아닙니다.</p>
+<p>Gateway가 같은 데이터센터 안에서 라우팅, Token 추정, 로그 기록을 처리하는 데 드는 시간은 상대적으로 한정적입니다. 엔드 투 엔드 지연을 늘리기 쉬운 것은 모델 대기열, 긴 컨텍스트 추론, 리전 간 네트워크, 출력 Token, 도구 호출, 재시도입니다.</p>
+<p>게이트웨이가 개입할 수 있는 부분도 바로 여기입니다. 의도 분류는 저지연 모델로 바로 보내고, 반복되는 FAQ는 캐시된 결과를 반환하고, 긴 컨텍스트는 전송 전에 압축합니다. 음성 상호작용이나 온라인 고객 상담에서는 TTFT를 후보 모델의 상태 지표에 포함해야 합니다. 공급자에 변동이 생겼을 때 정책에 따라 후보를 전환하거나 대기열에 넣는 편이, 비즈니스 API가 타임아웃까지 계속 기다리게 하는 것보다 제어하기 쉽습니다.</p>
+<p>라우팅 자체에도 비용이 듭니다. 요청마다 먼저 강력한 모델을 호출해 &quot;어떤 모델을 써야 하는지&quot;를 판단하게 하면, 아껴 둔 Token과 시간을 다시 써 버릴 가능성이 높습니다. 요청량, 평가 데이터셋, 품질 피드백이 충분하지 않을 때는 시나리오별 규칙을 설정하거나 가벼운 분류기를 쓰는 것으로 충분합니다.</p>
+<h3 id="정말로-llm-gateway가-필요한가">정말로 LLM Gateway가 필요한가?</h3>
+<p>먼저 모델 호출이 시스템에서 어떤 위치에 있는지 봐야 합니다. 내부 도구가 한 공급자의 모델만 호출하고 하루 요청 수도 적다면, 별도의 Gateway를 배포할 필요는 보통 없습니다. 비즈니스 서비스 바깥에 <code>LLMClient</code>를 하나 래핑해 타임아웃, 재시도, 기본 로그, 에러 변환만 통일해서 처리하면 충분합니다.</p>
+<p>호출이 여러 서비스, 팀, 테넌트에서 재사용되기 시작하면 상황이 달라집니다. 모델 설정이 여기저기 흩어져 있으면 공급자를 바꿀 때 서비스마다 코드를 고쳐야 합니다. 특정 시나리오의 비용이 갑자기 올라도 청구서를 테넌트, 기능, Prompt 버전별로 나눌 수 없습니다. 멀티 공급자 전환, 쿼터, Fallback, 감사, 품질 재현 같은 요구도 모든 호출 지점에서 반복해서 나타납니다.</p>
+<p>이때 필요한 것이 반드시 무거운 플랫폼은 아니지만, 모델 호출에는 유일한 진입점이 있어야 합니다. 먼저 통합 모듈이 모델 이름, 키, 호출 로그, 에러 처리를 관리하도록 하고, 이후 단계적으로 라우팅, 예산, Rate Limiting을 붙이면 됩니다. 여러 사업 라인이 모델을 공유하거나, 테넌트별 과금이 필요하거나, Prompt 보관과 민감 콘텐츠를 관리해야 할 때 이를 완전한 LLM Gateway로 발전시키면 됩니다.</p>
+<p>제 <a href="https://javaguide.cn/zhuanlan/interview-guide.html">AI 면접 플랫폼</a>이 바로 이 길을 걸었습니다. 이 프로젝트는 게이트웨이를 별도로 배포하지 않았고 전용 LLM Gateway 구성 요소도 도입하지 않았습니다. 대신 애플리케이션 내부에서 <code>LlmProviderRegistry</code>로 각 Provider의 설정, 기본 모델, API Key, <code>ChatClient</code>, Embedding 모델을 통합 관리하고, <code>StructuredOutputInvoker</code>로 구조화 출력의 검증, 복구, 재시도, 메트릭을 한곳에서 처리합니다. 이 정도면 이미 경량 LLM 게이트웨이의 핵심 형태를 갖추었고 현재 프로젝트의 요구를 충족할 수 있습니다.</p>
+<p>다만 이것이 이 글 뒷부분에서 말하는 완전한 프로덕션급 게이트웨이는 아닙니다. Provider 간 자동 Fallback, Token 예산, 호출별 비용 귀속, 게이트웨이 수준의 다차원 Rate Limiting, 지능형 라우팅 같은 기능은 비즈니스에서 정말 필요해질 때 추가하면 됩니다. 이 경계는 한 가지를 보여 줍니다. LLM Gateway는 우선 집중 관리해야 할 일련의 책임이며, 반드시 독립 서비스나 서드파티 구성 요소여야 하는 것은 아닙니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/ai/llm/llm-gateway-evolution-path.webp" alt="LLM Gateway 발전 경로"></p>
+<p>한곳으로 모을지는 모델 정책 한 번을 수정할 때 영향받는 서비스가 몇 개인지, 장애 한 번에 조사해야 할 호출 체인이 얼마나 되는지를 보고 판단해야 합니다. 호출이 한 모듈에 모여 있으면 이후 모델 추가, 공급자 전환, 감사 보강은 모두 그 한 곳만 고치면 됩니다. 호출이 여러 비즈니스 서비스에 흩어져 있다면 트래픽이 많지 않더라도 먼저 통일된 진입점을 만들어야 합니다.</p>
+<h2 id="왜-모든-요청에-가장-강력한-모델을-쓰면-안-되는가">왜 모든 요청에 가장 강력한 모델을 쓰면 안 되는가?</h2>
+<h3 id="가장-비싼-모델이-가장-적합한-모델은-아니다">가장 비싼 모델이 가장 적합한 모델은 아니다</h3>
+<p>가장 강력한 모델을 기본값으로 두면 초기에 선택할 일이 확실히 줄어들지만, 작업 등급 분류를 대신할 수는 없습니다. 의도 분류, 제목 생성, JSON 복구, 경량 요약은 응답 속도, 구조화 출력, 실패 시 대비책이 더 중요합니다. 이런 작업이 강력한 모델을 계속 점유하면 비용과 대기 시간만 키울 뿐입니다. 복잡한 작업도 모델이 비싸다고 결과가 항상 좋은 것은 아니며, 검색된 컨텍스트, 도구 반환값, 출력 제약 역시 최종 품질을 좌우합니다.</p>
+<p><code>tier-fast</code>, <code>tier-pro</code> 같은 이름은 능력 티어만 나타냅니다. 이것이 어떤 공급자, 모델 버전, 컨텍스트 윈도, 가격에 매핑되는지는 모델 레지스트리가 관리해야 합니다. 공급자가 모델을 교체하거나 가격을 조정해도 역할 규칙을 함께 고칠 필요가 없습니다.</p>
+<p>따라서 라우팅 기록에는 최종 모델 이름만 남겨서는 안 되고, 시나리오, 모델 티어, 후보, 라우팅 이유, 실제 usage도 보존해야 합니다. 그래야 어떤 호출에서 왜 빠른 모델을 선택했는지, 언제 대체 모델로 바꿨는지, 그 결정이 지연 시간과 비용에 어떤 영향을 줬는지 되짚어 볼 수 있습니다.</p>
+<h3 id="어떤-작업에-소형-모델이-적합하고-어떤-작업에-강력한-모델이-필요한가">어떤 작업에 소형 모델이 적합하고, 어떤 작업에 강력한 모델이 필요한가?</h3>
+<p>모델 선택은 모델 순위표를 비교하기 전에 작업 자체에서 출발하는 것이 좋습니다. 고정된 규칙 필터링, 키워드 판단, 권한 검증, 템플릿 채우기는 코드에 맡겨야 합니다. 모델에게 &quot;입력이 비어 있는가&quot;나 &quot;파일 확장자가 PDF인가&quot;를 판단시키면 비용이 늘 뿐 아니라 불필요한 불확실성도 생깁니다.</p>
+<p>의도 분류, 제목 생성, 경량 요약, 단순 재작성, 저위험 정보 추출에는 보통 저비용 모델이 적합합니다. 여기서 더 필요한 것은 열거형 제약, 구조화 출력 검증, 명확한 실패 경로이지 가장 큰 파라미터 규모가 아닙니다. 파싱에 실패하거나 신뢰도가 부족할 때 시나리오에 따라 모델을 올리면 됩니다.</p>
+<p>여러 문서에 걸친 종합, 코드 아키텍처 설계, 복잡한 Agent 계획, 강한 사실 검증에는 추론 능력이 더 필요합니다. 금융, 법무, 의료처럼 오류의 대가가 큰 시나리오에서는 사람의 검토나 비즈니스 규칙도 함께 적용해야 합니다. 강력한 모델은 이런 요청을 위해 남겨 두어야 하며, 모든 요청의 기본 통로가 되어서는 안 됩니다.</p>
+<p>제 멀티 에이전트 주식 분석 프로젝트를 예로 들면, 기술 지표 정리와 뉴스 1차 선별에는 저지연 모델을 우선 쓸 수 있습니다. 리서치 자료의 종합이나 여러 역할의 결론이 충돌할 때의 취합에는 더 강한 추론 능력이 필요합니다.</p>
+<h3 id="llm-router는-모델을-어떻게-선택하는가">LLM Router는 모델을 어떻게 선택하는가?</h3>
+<p>LLM Router의 임무는 요청마다 적합한 모델을 하나 고르는 것입니다.</p>
+<p>여기서 적합하다는 것은 답변 품질만이 아니라 비용, 지연 시간, 컨텍스트 길이, 공급자 가용성, 위험 정책까지 포함합니다.</p>
+<p><a href="https://github.com/ulab-uiuc/LLMRouter">LLMRouter</a> 같은 지능형 라우팅 프로젝트는 쿼리마다 더 적합한 모델을 동적으로 선택해 품질, 비용, 지연 시간 사이에서 균형을 잡는 것을 목표로 합니다. 단일 턴 라우팅, 멀티 턴 라우팅, 개인화 라우팅, Agentic 라우팅 등의 방향을 다루고, KNN, SVM, MLP, Matrix Factorization, Elo Rating, Graph-based routing 같은 전략도 제공합니다.</p>
+<p>이런 전략은 학습과 실험에 적합하지만, 프로덕션에서는 먼저 설명 가능성과 재현(replay) 능력을 확보해야 합니다. 더 안정적인 경로는 다음과 같습니다. <strong>모델 라우팅은 단순한 규칙에서 출발해, 실제 시나리오에 맞춰 학습 가능하고 평가 가능하며 반복 개선 가능한 시스템으로 서서히 발전시키는 것</strong>입니다.</p>
+<p>흔한 라우팅 전략은 다음과 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th><strong>라우팅 전략</strong></th>
+<th><strong>방법</strong></th>
+<th><strong>적합한 시나리오</strong></th>
+<th><strong>리스크</strong></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>고정 규칙 라우팅</td>
+<td>비즈니스 시나리오, 인터페이스, 테넌트 요금제에 따라 모델 선택</td>
+<td>첫 버전의 Gateway, 대부분의 비즈니스에 충분</td>
+<td>규칙 유지가 사람에게 의존해 뒤처지기 쉬움</td>
+</tr>
+<tr>
+<td>비용 우선 / 캐스케이드 라우팅</td>
+<td>기본은 저렴한 모델, 실패하거나 신뢰도가 낮으면 상위 모델로 올림</td>
+<td>분류, 요약, 고객 상담 FAQ</td>
+<td>저비용 모델의 오판이 전파됨</td>
+</tr>
+<tr>
+<td>의미 / 분류 라우팅</td>
+<td>Query의 의미, 복잡도, 위험 등급에 따라 모델 선택</td>
+<td>질문 유형이 안정적이고 트래픽이 큰 경우</td>
+<td>임계값과 분류기를 지속적으로 튜닝해야 함</td>
+</tr>
+<tr>
+<td>학습형 라우팅</td>
+<td>과거의 품질, 비용, 지연 시간으로 Router를 학습</td>
+<td>멀티 모델, 멀티 태스크, 대용량 트래픽</td>
+<td>평가 데이터와 피드백 루프에 의존</td>
+</tr>
+<tr>
+<td>개인화 라우팅</td>
+<td>사용자 선호와 과거 상호작용을 반영해 모델 선택</td>
+<td>소비자용 어시스턴트, 교육, 콘텐츠 플랫폼</td>
+<td>프라이버시와 일관성 비용이 더 큼</td>
+</tr>
+<tr>
+<td>Agentic 라우팅</td>
+<td>멀티 턴 작업에서 모델과 도구를 동적으로 전환</td>
+<td>복잡한 Agent, 긴 체인의 작업</td>
+<td>디버깅과 비용 통제 난도가 높음</td>
+</tr>
+</tbody></table>
+<p>첫 버전은 보통 고정 규칙에서 시작합니다. 번역, 코드 생성, 기본 대화에 각각 모델 티어를 연결하고, 요금제나 위험 등급이 다르면 기본 규칙을 덮어씁니다. 규칙은 비즈니스가 커지면서 늘어나지만, 설정으로 관리할 수 있고 감사할 수 있으며 언제든 되돌릴 수도 있어서 모델 호출을 먼저 한곳으로 모으기에 적합합니다.</p>
+<p>캐스케이드 라우팅은 저비용 모델을 앞에 두고, 구조화 출력 파싱에 실패하거나 신뢰도가 부족하거나 비즈니스 검증을 통과하지 못했을 때만 상위 모델로 올립니다. 추론이나 평가가 한 번 더 늘어나므로, 요약, 분류, 고객 상담 FAQ처럼 추가 대기를 감수할 수 있는 시나리오에 적합합니다. 실시간 음성이나 온라인 공동 편집 같은 곳에서는 보통 메인 경로에 두지 않는 편이 좋습니다.</p>
+<p>의미/분류 라우팅은 embedding과 작업 프로토타입 및 모델 profile 사이의 유사도, 또는 경량 분류기로 요청에 복잡도와 위험 등급을 표시합니다. 모델 능력, 사용자 표현, 요청 분포는 모두 변하기 때문에 임계값, 오라우팅 비율, 평가 샘플을 지속적으로 점검해야 합니다. 학습형, 개인화, Agentic 라우팅은 이런 데이터에 더 크게 의존합니다. 앞의 두 가지는 프라이버시와 설명 가능성도 다뤄야 하고, 마지막은 멀티 턴 단계별 비용 상한과 디버깅 문제를 다뤄야 합니다.</p>
+<p>멀티 에이전트 시나리오에는 역할 선택이라는 계층이 하나 더 있습니다. 먼저 역할 설정을 조회하고, 그다음 전체 정책 세트가 상속하는 기본 모델을 쓰고, 마지막에야 시스템 기본값을 사용하면 됩니다. 기술 분석, 여론 정리, 최종 보고서를 서로 다른 역할이 맡을 때는 이 방식이 인터페이스 이름만으로 라우팅하는 것보다 안정적입니다. 설정된 Provider가 정상이면 그대로 사용하고, 등록되지 않았거나 헬스 체크를 통과하지 못했을 때만 사용 가능한 후보 중에서 능력, 지연 시간, 비용, 성공률을 기준으로 선택합니다.</p>
+<p>Agent 호출을 시작하기 전에 선택된 모델, Provider, 모델 이름, 호출 전 대비책 발생 여부를 하나의 라우팅 결과로 고정해야 합니다. 스트리밍 생성 중에 상태가 바뀌었다고 종료 후에 다시 라우팅해서 usage를 기록하면 안 됩니다. 그렇게 하면 실제로 A가 발생시킨 비용이 B에 기록될 수 있습니다. 여기서 말하는 호출 전 대비책은 실패 후 Provider 간 재실행과도 다릅니다. 후자는 어떤 예외를 재실행할 수 있는지, ReAct 도구 결과를 재사용할지, 이미 출력된 스트리밍 텍스트를 어떻게 처리할지도 정의해야 합니다.</p>
+<h2 id="llm-gateway에는-어떤-기능이-필요한가">LLM Gateway에는 어떤 기능이 필요한가?</h2>
+<p><img src="https://oss.javaguide.cn/github/javaguide/ai/llm/llm-gateway-overview.png" alt="LLM 게이트웨이 개념도"></p>
+<h3 id="멀티-모델-통합-연동">멀티 모델 통합 연동</h3>
+<p>비즈니스 코드 곳곳에 흩어져서는 안 되는 것이 바로 공급자 SDK 호출입니다.</p>
+<p>오늘은 한 서비스가 OpenAI를 호출하고, 내일은 다른 서비스가 DeepSeek를 호출하고, 모레는 스케줄 작업이 Gemini를 연동합니다. 단기적으로는 모두 동작하지만 시간이 지나면 중복 로직이 쌓입니다. API Key, 타임아웃, 재시도, 스트리밍 파싱, 에러 코드, usage, 로그 형식, 모델 이름 매핑을 곳곳에서 매번 처리하게 됩니다.</p>
+<p>더 안정적인 방법은 먼저 통일된 요청과 응답을 정의하는 것입니다.</p>
+<pre><code class="language-java">public record LLMRequest(
+        String requestId,
+        String idempotencyKey,
+        String tenantId,
+        String userId,
+        String scene,
+        List&lt;ChatMessage&gt; messages,
+        Map&lt;String, Object&gt; responseSchema,
+        LLMOptions options
+) {
+}
+
+public record LLMResponse(
+        String requestId,
+        String model,
+        String provider,
+        String content,
+        TokenUsage usage,
+        String finishReason,
+        boolean fallbackUsed
+) {
+}
+
+public interface ProviderClient {
+
+    String providerName();
+
+    boolean supports(String model);
+
+    LLMResponse chat(LLMRequest request, RenderedPrompt prompt, ModelRoute route);
+
+    Flux&lt;LLMChunk&gt; streamChat(LLMRequest request, RenderedPrompt prompt, ModelRoute route);
+}
+
+public interface LLMGateway {
+
+    LLMResponse chat(LLMRequest request);
+}</code></pre>
+<p>이 몇 가지 인터페이스는 다음과 같은 실제 문제를 해결합니다.</p>
+<ul>
+<li>비즈니스 측은 <code>LLMGateway</code>에만 의존하고 특정 공급자 SDK에는 의존하지 않습니다.</li>
+<li>모델 이름, 공급자, fallback 정책을 모두 설정으로 관리할 수 있습니다.</li>
+<li>usage, 비용, 에러, 지연 시간을 통일해서 기록할 수 있습니다.</li>
+<li>이후 새 모델을 연동할 때 Provider Adapter만 추가하면 됩니다.</li>
+</ul>
+<p>통일된 요청의 입구 형태는 엔지니어링에서 OpenAI Chat Completions 호환 스타일이 흔합니다. LiteLLM, DeepSeek, Qwen 등의 솔루션이 비슷한 입구를 제공하고, Kong AI Gateway 같은 게이트웨이도 OpenAI 호환 형식을 AI 플러그인의 공통 입구 중 하나로 사용합니다.</p>
+<p>OpenAI 호환 인터페이스를 외부에 노출하는 장점은 단순합니다. 비즈니스 측은 보통 SDK를 크게 바꿀 필요 없이 <code>base_url</code>이나 게이트웨이 주소만 바꾸면 공급자 직접 연결에서 통합 진입점으로 전환할 수 있습니다.</p>
+<p>하지만 이것은 입구의 형태가 통일된 것일 뿐, 출구까지 통일되었다는 뜻은 아닙니다.</p>
+<p>Cloudflare AI Gateway 같은 관리형 게이트웨이도 현재 문서가 지원하는 Provider Native, REST, Binding 연동 방식에 맞춰 연결해야 하며, 모든 공급자를 같은 OpenAI 프로토콜로 그대로 통과시킬 수 있다고 가정해서는 안 됩니다. OpenAI 프로토콜은 일부 공급자 고유의 기능도 표현하지 못합니다. 예를 들어 Anthropic의 extended thinking, Gemini의 grounding 메타데이터가 그렇습니다. 이런 기능은 보통 <code>extra_body</code>, <code>metadata</code>, 내부 확장 필드에 담아 두고, Provider Adapter가 대상 공급자 고유의 요청 형식으로 변환합니다.</p>
+<p>Provider Adapter의 일은 endpoint와 인증 헤더에 그치지 않습니다. 도구 호출, 스트리밍 이벤트, 시스템 프롬프트, 구조화 출력, usage, 에러 코드도 올바르게 변환해야 합니다.</p>
+<table>
+<thead>
+<tr>
+<th>구분</th>
+<th>OpenAI Chat Completions</th>
+<th>Anthropic Messages API</th>
+<th>Gemini generateContent</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>도구 호출 필드</td>
+<td><code>tool_calls</code></td>
+<td><code>tool_use</code> content block</td>
+<td><code>functionCall</code> part</td>
+</tr>
+<tr>
+<td>도구 결과 반환</td>
+<td><code>role=tool</code> 메시지</td>
+<td><code>role=user</code> + <code>tool_result</code> content block</td>
+<td><code>functionResponse</code> part</td>
+</tr>
+<tr>
+<td>도구 Schema</td>
+<td>JSON Schema</td>
+<td>JSON Schema 부분 집합</td>
+<td>OpenAPI 부분 집합</td>
+</tr>
+<tr>
+<td>시스템 프롬프트 위치</td>
+<td><code>messages</code> 안의 system/developer</td>
+<td>최상위 <code>system</code> 필드</td>
+<td><code>systemInstruction</code></td>
+</tr>
+<tr>
+<td>다중 도구 호출</td>
+<td>네이티브 지원</td>
+<td>네이티브 지원</td>
+<td>모델과 SDK 동작에 따라 별도 검증 필요</td>
+</tr>
+<tr>
+<td>고유 기능 확장</td>
+<td><code>metadata</code> / 확장 파라미터</td>
+<td>thinking, cache_control 등</td>
+<td>grounding, cachedContent 등</td>
+</tr>
+</tbody></table>
+<p>OpenAI 호환 인터페이스가 해결하는 것은 비즈니스 측의 연동 방식일 뿐, 공급자 프로토콜 간 차이를 없애 주지는 않습니다. Claude, Gemini, 사내 모델을 지원하는지는 주로 Provider Adapter가 요청과 이벤트를 올바르게 변환할 수 있는지에 달려 있습니다. 제품 문서의 &quot;특정 종류의 Provider를 지원한다&quot;는 문구가 모든 고유 기능을 손실 없이 매핑할 수 있다는 뜻은 아닙니다.</p>
+<p>먼저 모델 호출을 한곳으로 모으고 이후 라우팅, Rate Limiting, 감사를 차례로 채워 나가는 편이, 처음부터 모든 고유 기능을 포괄하려는 것보다 검증하기 쉽습니다.</p>
+<h3 id="모델-라우팅">모델 라우팅</h3>
+<p>모델 라우팅은 특히 작업 계층이 뚜렷한 시스템에서 효과를 쉽게 볼 수 있습니다.</p>
+<p>첫 버전은 설정 기반으로 만들면 되고 모델을 학습시킬 필요는 없습니다.</p>
+<pre><code class="language-yaml">routes:
+  - scene: intent_classification
+    primary: tier-fast
+    fallback:
+      - tier-nano
+      - tier-balanced
+    max_output_tokens: 256
+    risk_level: low
+
+  - scene: complex_reasoning
+    primary: tier-flagship
+    fallback:
+      - tier-pro
+      - tier-balanced
+    max_output_tokens: 4096
+    risk_level: medium
+
+  - scene: legal_review
+    primary: tier-flagship
+    fallback:
+      - tier-compliance
+    require_human_review: true
+    risk_level: high
+
+default:
+  primary: tier-balanced
+  fallback:
+    - tier-fast</code></pre>
+<p>여기서 <code>tier-*</code>는 게이트웨이 내부의 모델 티어 이름이며 공급자의 실제 모델 ID가 아닙니다. 프로덕션에서는 보통 <code>Model Registry</code>가 <code>tier-fast</code>, <code>tier-balanced</code>, <code>tier-flagship</code>를 현재 사용 가능한 구체적 모델에 매핑하고, 로그에는 &quot;모델 티어&quot;와 &quot;실제 모델 이름&quot;을 함께 기록합니다. 이렇게 하면 모델을 업그레이드할 때 레지스트리와 카나리 설정만 바꾸면 되고 비즈니스 라우팅 규칙은 고칠 필요가 없습니다.</p>
+<p>라우팅을 결정할 때 Gateway는 최소한 다음 요소들을 살펴야 합니다.</p>
+<table>
+<thead>
+<tr>
+<th>요소</th>
+<th>역할</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>scene</code></td>
+<td>비즈니스 시나리오. 기본 모델과 위험 등급을 결정</td>
+</tr>
+<tr>
+<td>입력 Token</td>
+<td>모델의 컨텍스트 윈도나 예산을 초과하는지 판단</td>
+</tr>
+<tr>
+<td>출력 길이</td>
+<td>비용과 지연 시간을 통제</td>
+</tr>
+<tr>
+<td>사용자 요금제</td>
+<td>무료 사용자와 기업 사용자가 서로 다른 모델을 사용하도록 할 수 있음</td>
+</tr>
+<tr>
+<td>위험 등급</td>
+<td>고위험 작업은 규정 준수 모델이나 사람의 검토를 강제</td>
+</tr>
+<tr>
+<td>현재 모델 상태</td>
+<td>공급자 이상, 429, P95 지연 시간 상승 시 다른 모델로 전환</td>
+</tr>
+<tr>
+<td>과거 품질</td>
+<td>특정 작업에서 모델이 계속 실패하면 가중치를 낮춤</td>
+</tr>
+</tbody></table>
+<p>간단한 라우터는 우선 다음과 같이 작성할 수 있습니다.</p>
+<pre><code class="language-java">public class RuleBasedModelRouter {
+
+    private final RouteConfigRepository routeConfigRepository;
+    private final ModelHealthService modelHealthService;
+
+    public ModelRoute route(LLMRequest request, TokenBudget budget) {
+        RoutePolicy policy = routeConfigRepository.findByScene(request.scene())
+                .orElseGet(routeConfigRepository::defaultPolicy);
+
+        for (String model : policy.candidates()) {
+            if (!budget.fits(model)) {
+                continue;
+            }
+            if (!modelHealthService.isAvailable(model)) {
+                continue;
+            }
+            return ModelRoute.of(model, policy.providerOf(model), policy);
+        }
+
+        throw new NoAvailableModelException(request.scene());
+    }
+}</code></pre>
+<p>이 코드는 복잡하지 않으며, 핵심은 책임의 경계입니다. 라우터는 모델 선택만 맡고 모델 호출은 맡지 않습니다. 헬스 체크는 상태만 제공하고 비즈니스 로직을 섞지 않습니다. 예산 판단은 따로 분리해 두면 이후 추정 방식을 교체하기도 쉽습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/ai/llm/llm-gateway-routing-decision.webp" alt="LLM Gateway 모델 라우팅 의사결정도"></p>
+<h3 id="우아한-서비스-저하">우아한 서비스 저하</h3>
+<p>Fallback은 실패하면 다른 모델로 바꿔서 다시 시도하는 것처럼 단순하지 않습니다.</p>
+<p>먼저 에러 유형을 구분해야 합니다.</p>
+<table>
+<thead>
+<tr>
+<th>에러 유형</th>
+<th>Fallback 적합 여부</th>
+<th>처리 방식</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>일시적인 네트워크 끊김</td>
+<td>적합</td>
+<td>짧게 재시도한 뒤 대체 모델로 전환</td>
+</tr>
+<tr>
+<td>공급자 5xx</td>
+<td>적합</td>
+<td>재시도 + Circuit Breaker + 공급자 전환</td>
+</tr>
+<tr>
+<td>429 Rate Limiting</td>
+<td>적합하나 신중해야 함</td>
+<td><code>Retry-After</code>를 읽고, 필요하면 대기열에 넣거나 모델 전환</td>
+</tr>
+<tr>
+<td>컨텍스트 초과</td>
+<td>바로 재시도하기엔 부적합</td>
+<td>컨텍스트 압축, 검색 조각 축소, 또는 긴 컨텍스트 모델로 교체</td>
+</tr>
+<tr>
+<td>파라미터 오류</td>
+<td>부적합</td>
+<td>요청을 고칠 것. 공급자를 반복 호출하지 말 것</td>
+</tr>
+<tr>
+<td>안전 거부 응답</td>
+<td>보통 부적합</td>
+<td>비즈니스 거부 응답 또는 사람 처리 절차로 이동</td>
+</tr>
+<tr>
+<td>구조화 파싱 실패</td>
+<td>제한적으로 복구 가능</td>
+<td>같은 Schema로 재시도하거나, 형식을 복구하거나, 명확히 실패 처리</td>
+</tr>
+</tbody></table>
+<p>표의 &quot;대체 모델로 전환&quot;은 Gateway가 새로운 호출 attempt를 만든다는 뜻이며, 범용 재시도 콜백이 예외 발생 후 임의로 다른 클라이언트로 바꾸게 하는 것이 아닙니다. 한 요청이 이미 쓰기 작업, 도구 호출, 과금을 수행했다면 해당 단계를 재실행해도 되는지 먼저 확인해야 합니다. 스트리밍 출력이 이미 사용자에게 전달되었다면 두 모델의 조각을 그대로 이어 붙여 하나의 결과로 만들어서도 안 됩니다.</p>
+<p>스트리밍 호출은 사용자 취소, TTFT 타임아웃, 연결 끊김, 클라이언트 재연결도 따로 처리해야 합니다. Gateway는 스트리밍 응답의 상태, 순번, 종료 사유를 저장해, 중간에 끊긴 요청을 성공으로 기록하지 않도록 하고, 재연결 후 이미 전송한 조각을 다시 반환하지 않도록 해야 합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/ai/llm/llm-api-engineering-streaming-exceptions.webp" alt="스트리밍 호출 예외 처리"></p>
+<p>Fallback 체인은 다음과 같이 쓸 수 있습니다.</p>
+<pre><code>우선 모델 사용 가능 -&gt; 정상 호출
+우선 모델 429 -&gt; Rate Limiting 정보 확인 -&gt; 동급 대체 모델로 전환
+대체 모델도 사용 불가 -&gt; 경량 모델로 전환하고 출력 단축
+그래도 사용 불가 -&gt; 대기열 처리, 서비스 저하 안내 반환 또는 사람에게 이관</code></pre>
+<p>보고서 DB 저장, 도구 실행, 과금처럼 부작용이 있는 요청은 Fallback을 멱등성 메커니즘과 함께 설계해야 합니다. 순수한 텍스트 생성은 비즈니스 상태를 바꾸지 않지만, 중복 호출하면 추가 비용이 들고 서로 다른 버전의 내용이 생깁니다. 그러므로 attempt마다 기록을 남기고, 결과 재사용 여부는 시나리오에 따라 결정해야 합니다.</p>
+<p>서비스 저하 이후의 의미도 드러나야 합니다. 법무 검토 같은 고위험 작업이 강력한 모델에서 저비용 모델로 바뀌었다면 이를 표시하고 검토 대상에 포함해야 합니다. 품질 제약을 만족하는 후보가 없을 때는 낮은 품질의 결론을 슬며시 반환하기보다 &quot;현재 시스템이 혼잡하니 잠시 후 다시 시도해 주세요&quot;라고 응답하는 편이 낫습니다.</p>
+<p>멱등성 기록에 &quot;처리 완료&quot; 표시 하나만 저장해서는 안 됩니다. 결과를 재사용해야 하는 시나리오에서는 최종 <code>LLMResponse</code>를 저장할 수 있지만, 키와 값 모두 요청의 의미에 묶여야 합니다. 예를 들어 <code>tenant_id + scene + idempotency_key + request_fingerprint</code>를 키로 쓰고, Prompt/라우팅 정책 버전과 만료 시간도 함께 기록합니다. 같은 멱등성 키에 대응하는 요청 지문이 다르면 재사용을 거부해야, 다른 요청의 과거 결과가 사용자에게 반환되는 일을 막을 수 있습니다.</p>
+<p>동시 요청에는 원자적 선점도 필요합니다. 데이터베이스 유니크 제약, 조건부 업데이트, Redis <code>SET NX</code>로 <code>running</code> 레코드를 만들 수 있으며, 선점(claim)에 성공한 요청만 모델을 호출할 수 있습니다. 다른 요청은 대기하거나, 충돌을 반환하거나, <code>completed</code> 결과를 재사용합니다. <code>failed</code>, 타임아웃된 <code>running</code>, 리스(lease) 인수도 명확히 정의해야 하며, &quot;먼저 조회하고 나중에 쓰는&quot; 방식으로 멱등성을 구현해서는 안 됩니다. 로그와 캐시 역시 테넌트 격리, 민감 데이터, 보존 정책을 지켜야 합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/ai/llm/llm-api-engineering-retry-idempotency.webp" alt="모델 호출 재시도와 멱등성 처리 흐름"></p>
+<h3 id="rate-limiting과-쿼터">Rate Limiting과 쿼터</h3>
+<p>LLM API도 여전히 QPS, RPM, 동시 요청 수로 Rate Limiting을 할 수 있지만, 요청 수만 봐서는 부족합니다.</p>
+<p>두 요청 모두 호출은 1회이지만 비용은 수십 배 차이가 날 수 있습니다.</p>
+<ul>
+<li>요청 A: 입력 500 Token, 출력 100 Token.</li>
+<li>요청 B: 입력 80K Token, 출력 8K Token.</li>
+</ul>
+<p>요청 수만 보면 B와 A는 같습니다. 하지만 공급자 쿼터, 청구액, 지연 시간 관점에서는 전혀 다른 규모입니다.</p>
+<p>LLM Gateway는 보통 다음과 같은 여러 계층에서 Rate Limiting을 봐야 합니다.</p>
+<table>
+<thead>
+<tr>
+<th>Rate Limiting 차원</th>
+<th>제어 대상</th>
+<th>해결하는 문제</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>사용자 수준</td>
+<td>단일 사용자의 요청</td>
+<td>남용 방지, 스크립트의 API 도배 방지</td>
+</tr>
+<tr>
+<td>테넌트 수준</td>
+<td>팀 예산</td>
+<td>비용 통제, 요금제 간 격리</td>
+</tr>
+<tr>
+<td>모델 수준</td>
+<td>특정 모델</td>
+<td>인기 모델이 포화되는 것 방지</td>
+</tr>
+<tr>
+<td>공급자 수준</td>
+<td>OpenAI / Anthropic / DeepSeek 등</td>
+<td>외부 의존성이 시스템을 끌어내리는 것 방지</td>
+</tr>
+<tr>
+<td>Token 수준</td>
+<td>입력과 출력 Token</td>
+<td>실제 비용과 쿼터 압박 통제</td>
+</tr>
+</tbody></table>
+<p>더 안정적인 방법은 요청을 공급자에게 보내기 전에 먼저 예산을 차감하는 것입니다.</p>
+<pre><code class="language-java">public record TokenBudget(
+        int estimatedInputTokens,
+        int reservedOutputTokens,
+        int totalReservedTokens
+) {
+}
+
+public interface LLMRateLimiter {
+
+    RateLimitPermit acquire(String tenantId, String userId, String model, TokenBudget budget);
+
+    void reconcile(RateLimitPermit permit, TokenUsage actualUsage);
+
+    void release(RateLimitPermit permit);
+}</code></pre>
+<p>Gateway에 들어오면 먼저 <code>input_tokens + reserved_output_tokens</code>를 추정합니다. 사용자 버킷, 테넌트 버킷, 모델 버킷, 공급자 버킷에서 모두 차감할 수 있을 때 요청을 보냅니다. 차감할 수 없으면 대기열에 넣거나, 서비스 저하를 적용하거나, 거부합니다.</p>
+<p>예산은 attempt 단위로 예약하고 정산해야 합니다. 주 모델이 타임아웃되거나 스트림이 끊겼을 때 이미 Token이 발생했을 수 있으므로 전체 한도를 그대로 반환해서는 안 됩니다. 대체 모델로 전환할 때는 대체 공급자와 가격 티어에 맞춰 다시 reserve해야 합니다. 공급자가 usage를 반환하면 <code>reconcile</code>을 호출하고, 아직 usage를 받지 못했다면 보수적인 값으로 미결 처리한 뒤 청구서나 비동기 대사(reconciliation)로 보정합니다.</p>
+<p>Token 추정이 완벽히 정확할 수는 없지만, 대략적인 추정이라도 하지 않는 것보다 낫습니다. 특히 RAG, 긴 컨텍스트, Agent 도구 호출 같은 시나리오에서는 예산 없이는 쉽게 통제를 벗어납니다.</p>
+<p>여기서는 네 단계를 권장합니다. <strong>estimate → reserve → 실제 usage → reconcile</strong>입니다. 먼저 추정값으로 예산을 선점하고, 호출이 끝난 뒤 공급자가 반환한 실제 <code>usage</code>로 대사해 보정합니다. 공급자와 모델마다 tokenizer와 usage 필드가 완전히 같지는 않으므로, 프로덕션에서는 보통 먼저 통일된 근사기로 예산을 차감하고 이후 실제 <code>input_tokens</code>, <code>output_tokens</code>로 보정합니다. 추정값을 그대로 저장하면 장시간 운영하는 동안 비용과 쿼터 통계에 편차가 쉽게 누적됩니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/ai/llm/llm-gateway-token-budget-lifecycle.webp" alt="Token 예산 예약과 대사 폐쇄 루프"></p>
+<h3 id="비용-집계">비용 집계</h3>
+<p>많은 팀이 &quot;LLM 비용을 줄이겠다&quot;고 말하지만, 돈이 어디에 쓰이는지조차 모릅니다.</p>
+<p>이것은 최적화가 아니라 추측입니다.</p>
+<p>LLM Gateway는 호출마다 비용 귀속 필드를 기록해야 합니다.</p>
+<table>
+<thead>
+<tr>
+<th>필드</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>request_id</code></td>
+<td>하나의 비즈니스 요청의 고유 ID</td>
+</tr>
+<tr>
+<td><code>attempt_id</code></td>
+<td>모델 호출 시도 한 번. fallback이나 재시도가 있으면 여러 개 생김</td>
+</tr>
+<tr>
+<td><code>tenant_id</code></td>
+<td>테넌트 또는 팀</td>
+</tr>
+<tr>
+<td><code>user_id</code></td>
+<td>사용자</td>
+</tr>
+<tr>
+<td><code>scene</code></td>
+<td>비즈니스 시나리오. 예: 고객 상담, 요약, 코드 생성</td>
+</tr>
+<tr>
+<td><code>prompt_version</code></td>
+<td>Prompt 버전</td>
+</tr>
+<tr>
+<td><code>provider</code></td>
+<td>공급자</td>
+</tr>
+<tr>
+<td><code>model_tier</code></td>
+<td>라우팅이 선택한 내부 모델 티어</td>
+</tr>
+<tr>
+<td><code>model</code></td>
+<td>실제로 호출한 모델</td>
+</tr>
+<tr>
+<td><code>input_tokens</code></td>
+<td>입력 Token</td>
+</tr>
+<tr>
+<td><code>output_tokens</code></td>
+<td>출력 Token</td>
+</tr>
+<tr>
+<td><code>cached_tokens</code></td>
+<td>Prompt cache나 공급자 캐시에 적중한 Token</td>
+</tr>
+<tr>
+<td><code>cost</code></td>
+<td>가격 스냅샷으로 계산한 비용</td>
+</tr>
+<tr>
+<td><code>price_version</code></td>
+<td>비용 계산에 사용한 가격 버전 또는 적용 시점</td>
+</tr>
+<tr>
+<td><code>latency_ms</code></td>
+<td>전체 지연 시간</td>
+</tr>
+<tr>
+<td><code>ttft_ms</code></td>
+<td>첫 Token까지의 지연 시간</td>
+</tr>
+<tr>
+<td><code>fallback_used</code></td>
+<td>fallback 발생 여부</td>
+</tr>
+<tr>
+<td><code>error_code</code></td>
+<td>에러 유형</td>
+</tr>
+</tbody></table>
+<p>비용은 보통 가격 스냅샷으로 계산합니다. <code>input_tokens × 입력 단가 + output_tokens × 출력 단가</code>에 캐시 쓰기, 캐시 읽기, 공급자의 추가 과금 항목을 더하는 방식입니다. 따라서 <code>cached_tokens</code>를 일반 입력 Token으로만 취급해서는 안 되고, 모델과 가격 버전을 함께 해석해야 호출 한 건의 금액을 복원할 수 있습니다.</p>
+<p>이 필드들은 청구서를 구체적인 의사결정으로 되짚어 갈 수 있게 합니다. 테넌트나 기능의 비용이 갑자기 늘었다면 먼저 Token, Prompt 버전, 모델 티어를 봅니다. 특정 Fallback이 집중적으로 발생했다면 당시의 공급자, 후보, 에러 코드를 확인합니다. 모델을 업그레이드한 뒤에는 같은 시나리오의 품질, 지연 시간, 비용으로 비교할 수 있습니다.</p>
+<p>가격표, 캐시 할인, 공급자의 과금 항목은 변하므로 비용 기록에 <code>cost</code>만 저장해서는 안 됩니다. <code>usage</code> 상세, 가격 버전, 계산 시각을 호출마다 함께 보존해야 청구서에 차이가 생겼을 때 어떤 규칙으로 다시 계산해야 하는지 알 수 있습니다. 이후 라우팅을 조정할 때도 이런 호출 기록과 실패 샘플을 근거로 삼아야 합니다.</p>
+<h3 id="관측과-감사">관측과 감사</h3>
+<p>전통적인 시스템에 문제가 생기면 로그, Trace, 메트릭을 봅니다. AI 시스템도 마찬가지이며, 다만 모델 관련 필드를 더 기록해야 합니다.</p>
+<p>Cloudflare AI Gateway, LiteLLM, Kong AI Gateway 같은 제품은 모두 로그, Token, 비용, 에러, 지연 시간, 캐시, Rate Limiting을 눈에 띄는 위치에 둡니다. AI 애플리케이션에 문제가 생겼을 때 최종 답변만 기록해 두었다면 사후 분석은 사실상 불가능합니다.</p>
+<p>모델 호출 한 건의 Trace는 최소한 다음과 같은 모습이어야 합니다.</p>
+<pre><code class="language-json">{
+  &quot;request_id&quot;: &quot;req_202605210001&quot;,
+  &quot;attempt_id&quot;: &quot;att_01&quot;,
+  &quot;tenant_id&quot;: &quot;team_java&quot;,
+  &quot;user_id&quot;: &quot;u_1024&quot;,
+  &quot;scene&quot;: &quot;knowledge_qa&quot;,
+  &quot;prompt_version&quot;: &quot;rag_qa_v7&quot;,
+  &quot;provider&quot;: &quot;openai&quot;,
+  &quot;model_tier&quot;: &quot;tier-balanced&quot;,
+  &quot;model&quot;: &quot;provider-model-id&quot;,
+  &quot;route_reason&quot;: &quot;scene=knowledge_qa,cost_priority=true&quot;,
+  &quot;input_tokens&quot;: 4210,
+  &quot;output_tokens&quot;: 612,
+  &quot;cost&quot;: 0.0059,
+  &quot;ttft_ms&quot;: 680,
+  &quot;latency_ms&quot;: 4120,
+  &quot;fallback_used&quot;: false,
+  &quot;finish_reason&quot;: &quot;stop&quot;
+}</code></pre>
+<p><code>request_id</code>, 모델, 라우팅 이유, usage만으로도 대부분의 집계 기반 장애 분석을 뒷받침할 수 있습니다. 반면 전체 Prompt와 답변에는 개인정보, 기업 문서, 내부 코드, 계약 조항이 포함될 수 있습니다. 로그에 원문을 보관할지는 기본값으로 전량을 장기 보관하는 방식을 택해서는 안 되며, 데이터 분류, 처리 목적, 계약, 적용 법규, 장애 분석 필요성을 종합해 결정해야 합니다. Cloudflare AI Gateway 같은 제품은 이미 요청/응답 본문 수집을 설정 가능한 항목으로 만들었으며, 자체 개발하는 시스템도 이를 로그 코드에 하드코딩하지 말고 정책에 포함시켜야 합니다.</p>
+<p>메타데이터에도 명확한 보존 기한이 있어야 합니다. <code>usage</code>, 모델, 지연 시간, 비용, <code>route_reason</code>, 에러 코드 역시 개인이나 테넌트와 연결될 수 있기 때문입니다. Prompt나 응답을 샘플링해서 저장해야 한다면 데이터 등급, 테넌트 승인, 필요한 최소 기간에 따라 비율과 기간을 통제해야 합니다. 휴대폰 번호, 주민등록번호, 은행 카드, 이메일, 주소 같은 정보는 입구에서 마스킹한 뒤에 로그 파이프라인에 들어가도록 해야 합니다. 보존 스위치 외에도 접근 제어, 암호화, 내보내기, 삭제, 법적 보존(legal hold) 메커니즘이 있어야 하고, 데이터 종류별 처리 목적과 삭제 결과도 기록해야 합니다.</p>
+<h3 id="캐시와-시맨틱-캐시">캐시와 시맨틱 캐시</h3>
+<p>캐시는 답변을 재사용할 수 있을 때만 비용을 절감합니다. 요청에 권한, 실시간 상태, 비공개 컨텍스트, 전문적 판단이 필요한 내용이 들어 있다면 캐시를 우회하거나 엄격히 격리된 키를 사용해야 합니다.</p>
+<table>
+<thead>
+<tr>
+<th>캐시 유형</th>
+<th>방법</th>
+<th>적합한 시나리오</th>
+<th>리스크</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>정확 일치 캐시</td>
+<td>요청이 완전히 같을 때 이전 결과를 반환</td>
+<td>FAQ, 고정된 안내, 반복 테스트</td>
+<td>개인화와 권한 시나리오에서 오류가 나기 쉬움</td>
+</tr>
+<tr>
+<td>OpenAI Prompt Caching</td>
+<td>안정적인 긴 prefix가 자동으로 캐시에 적중</td>
+<td>긴 시스템 프롬프트, 안정적인 도구 Schema</td>
+<td>지원 모델, 임계값, 할인율은 공식 문서와 가격표 기준</td>
+</tr>
+<tr>
+<td>Anthropic Prompt Caching</td>
+<td><code>cache_control</code>로 캐시 가능한 블록을 표시</td>
+<td>긴 시스템 프롬프트, 대용량 문서, 멀티 턴 Agent</td>
+<td>쓰기와 읽기의 과금 규칙은 현재 가격표로 확인해야 함</td>
+</tr>
+<tr>
+<td>Gemini Context Caching</td>
+<td>cached content 메커니즘으로 긴 컨텍스트를 재사용</td>
+<td>긴 문서, 동영상, 코드베이스, 멀티 턴 Q&amp;A</td>
+<td>캐시 객체, TTL, 저장 비용, 무효화를 관리해야 함</td>
+</tr>
+<tr>
+<td>시맨틱 캐시</td>
+<td>의미가 비슷한 질문에 이전 답변을 재사용</td>
+<td>고객 상담 FAQ, 제품 설명, 저위험 Q&amp;A</td>
+<td>비슷하다고 같은 것은 아니어서 엉뚱한 답이 나오기 쉬움</td>
+</tr>
+<tr>
+<td>결과 조각 캐시</td>
+<td>중간 요약, 검색 결과, 도구 결과를 캐시</td>
+<td>긴 문서 요약, 배치 처리</td>
+<td>캐시 무효화와 버전 관리가 복잡함</td>
+</tr>
+</tbody></table>
+<p>고객 상담 FAQ 같은 질문은 캐시에 매우 적합합니다. &quot;비밀번호는 어떻게 바꾸나요&quot;, &quot;영수증은 어디서 다운로드하나요&quot;, &quot;멤버십은 어떻게 환불하나요&quot; 같은 질문입니다. 이런 답변은 안정적이고 개인화가 적어 캐시 효과가 뚜렷합니다.</p>
+<p>사용자 권한이 걸린 질문, 실시간 상태, 금융, 의료, 법률 조언, 비공개 멀티 턴 대화, 현재 시각, 주문, 재고 상태에 의존하는 질문은 범용 답변을 그대로 재사용하기에 적합하지 않습니다.</p>
+<p>시맨틱 캐시의 키는 최소한 테넌트, 권한 범위, 데이터 버전, 시나리오, Prompt 버전을 격리해야 합니다. 벡터 유사도는 후보 적중 조건으로만 쓸 수 있고, 이런 경계를 대체할 수 없습니다. &quot;내 주문이 왜 배송되지 않았나요&quot;와 &quot;내 주문을 환불할 수 있나요&quot;는 벡터 공간에서 가까울 수 있지만, 하나는 물류 상태를 설명해야 하고 다른 하나는 애프터서비스 규칙과 관련됩니다. 잘못 적중하면 사용자를 틀린 절차로 이끌게 됩니다. 적중률은 비즈니스 검증, 불만 접수율, 사람 상담 이관율과 함께 봐야 합니다.</p>
+<p>Prompt cache도 켜 둔다고 무조건 이득은 아닙니다. 명시적 캐시는 보통 쓰기와 읽기를 구분하며, 자동 캐시도 지원 모델, 최소 prefix 길이, 가격표 변동의 영향을 받습니다. system prompt, 도구 Schema, 컨텍스트에 매번 타임스탬프, 랜덤 ID, 사용자의 임시 상태가 섞여 들어가 prefix가 계속 바뀌면 캐시 적중률이 오르지 않고 비용 효과도 매우 나빠집니다. 안정적인 내용은 앞에, 동적인 내용은 뒤에 두는 것이 공급자 캐시를 쓸 때 가장 중요한 Prompt 구조 원칙입니다.</p>
+<h2 id="llm-gateway를-설계하라고-한다면-어떻게-하겠는가">LLM Gateway를 설계하라고 한다면 어떻게 하겠는가?</h2>
+<h3 id="프로덕션급-llm-gateway는-어떤-모습인가">프로덕션급 LLM Gateway는 어떤 모습인가?</h3>
+<p>LLM Gateway를 설계할 때는 먼저 다음과 같은 구성 요소로 나눌 수 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>책임</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>API Adapter</td>
+<td>통일된 API를 외부에 노출하고, OpenAI 스타일 요청 또는 내부 표준 요청과 호환</td>
+</tr>
+<tr>
+<td>Auth / Tenant</td>
+<td>인증, 테넌트 식별, 요금제와 권한 검증</td>
+</tr>
+<tr>
+<td>Prompt Renderer</td>
+<td>Prompt 템플릿을 렌더링하고 Prompt 버전을 기록</td>
+</tr>
+<tr>
+<td>Token Budget Estimator</td>
+<td>입력과 출력 Token을 추정해 예산 초과 여부를 판단</td>
+</tr>
+<tr>
+<td>Model Registry</td>
+<td>모델 능력, 가격, 컨텍스트, 공급자, 상태를 관리</td>
+</tr>
+<tr>
+<td>Router</td>
+<td>시나리오, 예산, 지연 시간, 위험을 기준으로 모델을 선택</td>
+</tr>
+<tr>
+<td>Provider Adapter</td>
+<td>통일된 <code>ProviderClient</code> 인터페이스로 각 사의 프로토콜 차이(도구 호출, 스트리밍 이벤트, usage, 에러 코드 포함)를 흡수</td>
+</tr>
+<tr>
+<td>Retry / Fallback</td>
+<td>에러 유형에 따라 재시도, 서비스 저하, Circuit Breaker를 수행</td>
+</tr>
+<tr>
+<td>Rate Limiter</td>
+<td>사용자, 테넌트, 모델, 공급자, Token의 다차원 Rate Limiting</td>
+</tr>
+<tr>
+<td>Cost Tracker</td>
+<td>usage를 기록하고 비용을 계산해 테넌트와 시나리오별로 귀속</td>
+</tr>
+<tr>
+<td>Observability</td>
+<td>메트릭, 로그, Trace, 알림을 출력</td>
+</tr>
+<tr>
+<td>Audit Log</td>
+<td>핵심 요청을 감사하고 마스킹, 보존, 재현(replay)을 지원</td>
+</tr>
+</tbody></table>
+<p>첫 버전에서는 통일된 API, Provider Adapter, 그리고 usage, 비용, 에러, 지연 시간 로그를 먼저 완성합니다. 호출 기록이 충분히 안정되면 규칙 기반 라우팅, Fallback, Token 예산, 테넌트 쿼터를 붙입니다. 품질 재현, 감사, 분류 라우팅은 이런 데이터 위에 구축해야 합니다. 이렇게 하면 모델 호출이 제대로 한곳으로 모였는지를 먼저 검증한 뒤, 새로 추가되는 라우팅 복잡도가 유지할 만한 가치가 있는지 판단할 수 있습니다.</p>
+<h3 id="요청이-들어온-뒤-gateway-내부에서는-어떻게-동작하는가">요청이 들어온 뒤 Gateway 내부에서는 어떻게 동작하는가?</h3>
+<p>요청이 Gateway에 들어오면 먼저 인증과 테넌트 식별을 마쳐 사용할 수 있는 기능, 요금제, 예산 경계를 얻습니다. 그다음 인터페이스 파라미터나 경량 분류기로 <code>scene</code>을 정하고, 해당 버전의 Prompt, 컨텍스트, 도구 Schema를 렌더링합니다.</p>
+<p>Token 추정과 라우팅이 이어서 일어납니다. 게이트웨이는 후보 모델에 대해 입력 Token과 최대 출력 Token을 예약하고, 사용자, 테넌트, 모델, 공급자 차원에서 한도를 신청합니다. 라우팅 결과가 고정되면 Provider Adapter가 동기 또는 스트리밍 호출을 수행합니다. 응답에 담긴 텍스트, 구조화 JSON, tool call, usage, finish reason은 모두 이번 attempt에 귀속시켜야 합니다.</p>
+<p>네트워크 에러, 429, 파싱 실패가 발생하면 에러 분류에 따라 재시도할지, 후보를 바꿀지, 대기열에 넣을지, 곧바로 실패 처리할지가 결정됩니다. 새로운 attempt마다 예산을 다시 예약하고, 호출이 끝나면 실제 usage로 정산하며, 모델, 공급자, Prompt 버전, 라우팅 이유, 지연 시간, 에러 정보를 기록한 뒤 마지막에야 통일된 결과를 비즈니스 서비스에 돌려줍니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/ai/llm/llm-gateway-request-lifecycle.webp" alt="LLM Gateway 요청 수명 주기"></p>
+<h3 id="라우팅-전략을-단순한-것에서-지능형으로-어떻게-발전시키는가">라우팅 전략을 단순한 것에서 지능형으로 어떻게 발전시키는가?</h3>
+<p>라우팅 전략을 한 번에 완성하려 하지 마십시오. 앞에서 언급한 고정 규칙, 캐스케이드 라우팅, 의미 / 분류 라우팅, 학습형 라우팅, 개인화 라우팅, Agentic 라우팅은 사실 하나의 발전 경로에 해당하며, &quot;첫 버전에 전부 해야 하는 목록&quot;이 아닙니다.</p>
+<p>더 안정적인 속도는 이렇습니다. 먼저 시스템을 통제 가능하게 만들고, 그다음 시스템이 비용을 아끼게 하고, 마지막에야 시스템을 똑똑하게 만듭니다.</p>
+<table>
+<thead>
+<tr>
+<th>단계</th>
+<th>해당 전략</th>
+<th>핵심 역량</th>
+<th>다음 단계로 넘어가는 신호</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1단계</td>
+<td>고정 모델 + 수동 설정</td>
+<td>모델 호출을 한곳으로 모아 SDK가 흩어지는 것을 방지</td>
+<td>여러 시나리오가 모델을 공유하기 시작하고 비용과 지연 시간 차이가 뚜렷해짐</td>
+</tr>
+<tr>
+<td>2단계</td>
+<td>고정 규칙 라우팅</td>
+<td>시나리오, 테넌트, 위험 등급별로 모델 선택</td>
+<td>규칙이 점점 늘어나 사람이 유지하기 버거워짐</td>
+</tr>
+<tr>
+<td>3단계</td>
+<td>비용 우선 / 캐스케이드 라우팅</td>
+<td>소형 모델이 먼저 시도하고, 실패나 낮은 신뢰도일 때 상위 모델로 올림</td>
+<td>안정적인 품질 검증이 있고 추가 지연 시간을 감수할 수 있음</td>
+</tr>
+<tr>
+<td>4단계</td>
+<td>의미 / 분류 라우팅</td>
+<td>Query 유형, 복잡도, 위험에 따라 라우팅</td>
+<td>요청 샘플이 충분해 분류기의 드리프트를 평가할 수 있음</td>
+</tr>
+<tr>
+<td>5단계</td>
+<td>품질 피드백 + 비용 회귀</td>
+<td>trace로 모델의 품질과 비용 효과를 재현</td>
+<td>평가 데이터셋, 사람 샘플링, 비즈니스 피드백 루프가 있음</td>
+</tr>
+<tr>
+<td>6단계</td>
+<td>학습형 / 개인화 / Agentic</td>
+<td>모델을 동적으로 선택하고 단계별로 모델을 바꾸기도 함</td>
+<td>대용량 트래픽, 다수의 작업과 모델, 지속적인 평가 체계가 있음</td>
+</tr>
+</tbody></table>
+<p>다음 단계로 넘어가기 전에, 표의 신호로 새로 추가되는 복잡도가 실제로 이득이 되는지 검증하고, 고정 규칙을 롤백 경로로 남겨 두어야 합니다. 분류 라우팅은 오라우팅과 임계값 드리프트를 모니터링해야 하고, 학습형이나 Agentic 라우팅은 안정적인 평가 데이터셋, 온라인 Trace, 비용 상한, 프라이버시 통제도 필요합니다.</p>
+<h3 id="라우팅이-틀리면-어떻게-하는가">라우팅이 틀리면 어떻게 하는가?</h3>
+<p>라우팅은 반드시 틀립니다.</p>
+<p>어떤 라우팅 전략이든 오판은 발생하므로, 프로덕션 시스템은 오판을 발견하고, 대비하고, 재현할 수 있는 통로를 마련해야 합니다.</p>
+<p>흔한 대비책은 다음과 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th>문제</th>
+<th>대비책</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>분류기의 신뢰도가 낮음</td>
+<td>기본 중상급 모델을 쓰거나 사용자에게 명확히 해 달라고 요청</td>
+</tr>
+<tr>
+<td>소형 모델의 출력 품질이 낮음</td>
+<td>자동으로 강력한 모델로 올려 재시도</td>
+</tr>
+<tr>
+<td>고위험 작업이 저위험 경로로 라우팅됨</td>
+<td>위험 규칙의 우선순위를 비용 규칙보다 높게 설정</td>
+</tr>
+<tr>
+<td>신규 모델 출시 후 효과가 드리프트</td>
+<td>카나리, A/B, 고정 평가 데이터셋 회귀 테스트</td>
+</tr>
+<tr>
+<td>사용자가 답변 오류를 신고</td>
+<td>request_id로 Prompt, 모델, 컨텍스트, 라우팅 이유를 재현</td>
+</tr>
+<tr>
+<td>특정 모델의 P95 지연 시간이 상승</td>
+<td>헬스 체크로 가중치를 낮추거나 일시적으로 Circuit Breaker 적용</td>
+</tr>
+</tbody></table>
+<p>&quot;자동으로 강력한 모델로 올려 재시도&quot;는 부작용이 없고 재실행이 가능한 요청에만 적합합니다. 도구 호출이 있는 Agent는 먼저 이번 턴의 도구 결과를 영속화하거나 이번 실행을 명시적으로 포기해야 합니다. 그렇지 않으면 상위 모델로 올린 뒤 도구가 중복 호출되어 상태와 비용이 모두 어긋날 수 있습니다.</p>
+<p>라우팅 로그에는 모델 이름 외에 <code>route_reason</code>도 기록해야 합니다. 그렇지 않으면 이번 선택의 근거를 복원할 수 없습니다.</p>
+<p>예를 들면 다음과 같습니다.</p>
+<pre><code class="language-json">{
+  &quot;scene&quot;: &quot;intent_classification&quot;,
+  &quot;selected_model_tier&quot;: &quot;tier-fast&quot;,
+  &quot;selected_model&quot;: &quot;provider-model-id&quot;,
+  &quot;route_reason&quot;: &quot;scene_rule:low_risk,cost_priority,estimated_tokens=320&quot;,
+  &quot;confidence&quot;: 0.91,
+  &quot;fallback_candidates&quot;: [&quot;tier-nano&quot;, &quot;tier-balanced&quot;]
+}</code></pre>
+<p><code>route_reason</code>이 없으면 라우팅 시스템은 후반에 튜닝하기가 매우 어려워집니다.</p>
+<h2 id="주요-솔루션은-어떻게-선택하는가">주요 솔루션은 어떻게 선택하는가?</h2>
+<h3 id="자체-개발-litellm-cloudflare-ai-gateway-kong-ai-gateway-inworld-router-중-무엇을-고를까">자체 개발, LiteLLM, Cloudflare AI Gateway, Kong AI Gateway, Inworld Router 중 무엇을 고를까?</h3>
+<p>지금은 LLM Gateway / Router 솔루션이 많으니 &quot;몇 개의 모델을 지원하는가&quot;만 보지 마십시오. 선택할 때는 먼저 몇 가지를 따져 봐야 합니다. 팀의 기술 스택은 무엇인지, 규정 준수 요구는 얼마나 강한지, 트래픽 규모는 얼마나 되는지, 자체 호스팅이 필요한지, 이미 API 게이트웨이가 있는지, 깊이 있는 관측이 필요한지입니다.</p>
+<table>
+<thead>
+<tr>
+<th>솔루션</th>
+<th>주요 강점</th>
+<th>적합한 시나리오</th>
+<th>부적합한 시나리오</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>자체 개발 경량 게이트웨이</td>
+<td>통제 가능하고 비즈니스에 맞으며, 내부 권한, 과금, 감사와 깊이 결합 가능</td>
+<td>백엔드 역량이 있고 요구가 명확하며 규칙 라우팅에서 점진적으로 발전시키고 싶을 때</td>
+<td>많은 공급자를 빠르게 연동하고 싶거나, 게이트웨이를 유지할 역량이 부족할 때</td>
+</tr>
+<tr>
+<td>LiteLLM</td>
+<td>멀티 공급자 연동, OpenAI 호환 형식, 성숙한 Proxy / SDK 생태계</td>
+<td>플랫폼 팀, 빠른 통합, 멀티 모델 실험, 통합 진입점</td>
+<td>강한 규정 준수나 심층 엔터프라이즈 거버넌스에는 추가 개조 필요. 프로덕션 사용 시 버전 고정과 공급망 보안에 유의</td>
+</tr>
+<tr>
+<td>Cloudflare AI Gateway</td>
+<td>관리형 진입점, 로그 분석, 캐시, Rate Limiting, 재시도, 동적 라우팅, DLP, BYOK 등</td>
+<td>이미 Cloudflare 플랫폼을 쓰고 있고 관측, 캐시, 통합 진입점을 빠르게 얻고 싶을 때</td>
+<td>강한 자체 호스팅, 사내 구축(프라이빗 배포), 복잡한 엔터프라이즈 거버넌스</td>
+</tr>
+<tr>
+<td>Kong AI Gateway</td>
+<td>엔터프라이즈 API 거버넌스가 강하고 플러그인 체계가 성숙하며, 인증, Rate Limiting, PII 마스킹, 비용 거버넌스와 결합 가능</td>
+<td>이미 Kong 인프라가 있거나, AI 요청을 엔터프라이즈 API 게이트웨이 체계에 편입해야 할 때</td>
+<td>소규모 팀의 초기 프로젝트, 또는 완전한 API 게이트웨이 체계를 도입하고 싶지 않을 때</td>
+</tr>
+<tr>
+<td>Inworld Router</td>
+<td>조건부 라우팅, 트래픽 분할, 실험, sticky user assignment</td>
+<td>실시간 음성, 대화형 AI, AI 코딩 도구, 사용자 계층화와 A/B 테스트</td>
+<td>오픈소스 소스 코드 감사, 사내 구축, 명확한 엔터프라이즈 SLA가 필요한 시나리오는 별도 확인 필요</td>
+</tr>
+<tr>
+<td>LLMRouter / RouteLLM 류 연구 프로젝트</td>
+<td>풍부한 라우팅 알고리즘. 복잡도 라우팅과 비용 대비 품질 트레이드오프 검증에 적합</td>
+<td>연구, 실험, 오프라인 평가, 라우팅 전략 검증</td>
+<td>그대로 프로덕션 Gateway로 쓰려면 인증, 과금, 감사, Rate Limiting, 관측, 고가용성을 보완해야 함</td>
+</tr>
+</tbody></table>
+<p>LiteLLM은 주로 여러 모델 SDK를 중복해서 연동하는 문제를 해결합니다. 비즈니스는 OpenAI 호환 인터페이스를 일관되게 사용하고, Proxy가 여러 공급자와의 연동을 담당하며, Key, 예산, 권한, 로그, 라우팅도 한곳에서 관리할 수 있습니다. 여러 모델 공급자를 빠르게 연동하고 싶지만 어댑터 계층을 직접 개발하고 싶지 않은 팀에 적합합니다.</p>
+<p>주의할 점은 Proxy가 공급자 키를 보관하고 모든 모델 요청이 Proxy를 거친다는 것입니다. 프로덕션 환경에서는 의존성과 이미지 버전을 고정하고, 업그레이드 테스트, 취약점 스캔, 키 교체를 갖춰야 하며, <code>latest</code> 이미지를 장기간 사용해서는 안 됩니다.</p>
+<p>Cloudflare AI Gateway는 이미 Cloudflare를 사용하는 팀에 더 적합합니다. 요청 경로를 크게 바꾸지 않고도 로그, 캐시, Rate Limiting, 재시도, Fallback을 추가할 수 있고, 동적 라우팅, BYOK, DLP 스캔도 지원합니다.</p>
+<p>구체적으로 어떤 모델을 선택할지는 여전히 비즈니스가 직접 결정해야 합니다. 데이터, 네트워크, 감사를 모두 완전히 직접 통제해야 한다면 도입 전에 Cloudflare의 관리형 방식이 적합한지 먼저 확인해야 합니다.</p>
+<p>Kong AI Gateway는 이미 Kong을 쓰고 있거나 API 게이트웨이를 통합 구축하려는 팀에 적합합니다. 기존의 인증, Rate Limiting, 감사, 보안, 모니터링 기능을 그대로 재사용하고, AI 플러그인으로 모델 변환, 라우팅, 로드 밸런싱을 구현할 수 있습니다.</p>
+<p>소규모 팀에게 Kong은 다소 무거울 수 있습니다. 일부 고급 AI 플러그인은 엔터프라이즈 라이선스도 필요하므로, 선택할 때 라이선스, 배포, 운영 비용을 함께 고려해야 합니다.</p>
+<p>Inworld Router는 실시간 라우팅과 A/B 실험에 더 치우쳐 있습니다. 가격, 속도, 모델 능력, 사용자 유형에 따라 모델을 선택할 수 있고, 서로 다른 모델과 Prompt의 품질, 리텐션, 비용도 비교할 수 있습니다.</p>
+<p>실시간 대화, 음성 상호작용, AI 코딩 도구에 비교적 적합합니다. 다만 관리형 서비스입니다. 사내 구축, 데이터 제한, SLA, 구매 예산이 관련된다면 최신 공식 설명과 상업 계약 조건을 기준으로 해야 합니다.</p>
+<p>LLMRouter는 라우팅 알고리즘의 연구와 평가에 더 적합하며, KNN, SVM, MLP, Elo, Graph, 개인화, 멀티 턴, Agentic Router 등의 방법을 지원합니다.</p>
+<p>프로덕션 게이트웨이로 바로 사용할 수는 없습니다. 권한, 쿼터, 과금, 감사, Rate Limiting, 운영은 모두 직접 보완해야 합니다. 안정적인 평가 데이터셋과 온라인 Trace가 없으면 복잡한 알고리즘이 규칙 라우팅보다 낫다는 것을 증명하기도 어렵습니다.</p>
+<h3 id="선택-제안">선택 제안</h3>
+<p>비즈니스가 막 시작되었다면 먼저 경량 자체 개발 Gateway를 만드십시오. 처음부터 무거운 플랫폼을 사려고 하지 말고, 먼저 모델 호출을 한곳으로 모아 최소한 로그, usage, Token 예산, Fallback은 갖추도록 하십시오.</p>
+<p>많은 모델과 공급자를 빠르게 연동해야 한다면 LiteLLM 같은 성숙한 통합 인터페이스를 우선 검토하십시오. 팀이 &quot;곳곳에 SDK를 작성하는&quot; 단계에서 &quot;통합 진입점&quot;으로 빠르게 전환할 수 있습니다.</p>
+<p>기업이 이미 Kong을 사용 중이라면 Kong AI Gateway를 고려할 수 있습니다. 그 가치는 AI 트래픽을 기존 API 거버넌스 체계 안에 넣을 수 있다는 점에 있습니다.</p>
+<p>이미 Cloudflare를 많이 사용하고 있다면 Cloudflare AI Gateway로 관측, 캐시, Rate Limiting, 통합 진입점을 먼저 보강할 수 있습니다.</p>
+<p>지능형 라우팅을 하려면 먼저 평가 데이터셋과 온라인 trace를 준비한 다음에 LLMRouter 같은 학습형 전략을 논해야 합니다. 데이터가 없으면 라우팅 알고리즘이 복잡할수록 설명하기도 어려워집니다.</p>
+<p>여기서 순서를 뒤집어서는 안 됩니다. <strong>먼저 엔지니어링 거버넌스를 해결하고, 그다음에 지능형 라우팅을 추구하십시오.</strong></p>
+<h2 id="llm-gateway가-잘-만들어졌는지-어떻게-측정하는가">LLM Gateway가 잘 만들어졌는지 어떻게 측정하는가?</h2>
+<p>LLM Gateway가 잘 만들어졌는지는 &quot;몇 개의 모델을 연동했는가&quot;만으로 판단할 수 없습니다. 모델을 많이 연동했다는 것은 어댑터 계층을 많이 작성했다는 뜻일 뿐, 운영 환경의 경로가 안정적이라는 뜻은 아닙니다.</p>
+<p>라우팅 적중률, 품질 통과율, Fallback 비율, 비용, 지연 시간 같은 지표는 시나리오, 모델 티어, 공급자별로 따로 집계해야 합니다.</p>
+<table>
+<thead>
+<tr>
+<th>지표</th>
+<th>의미</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>라우팅 적중률</td>
+<td>요청이 예상한 모델 또는 예상한 모델 티어로 들어갔는가</td>
+</tr>
+<tr>
+<td>품질 통과율</td>
+<td>출력이 평가, 사람 샘플링, 비즈니스 검증을 통과했는가</td>
+</tr>
+<tr>
+<td>Fallback 비율</td>
+<td>주 경로가 안정적인가, 대체 경로가 자주 발동되는가</td>
+</tr>
+<tr>
+<td>평균 비용</td>
+<td>요청 한 건 또는 비즈니스 시나리오 하나당 비용</td>
+</tr>
+<tr>
+<td>P95 지연 시간</td>
+<td>사용자 경험. 특히 온라인 상호작용과 음성 시나리오</td>
+</tr>
+<tr>
+<td>TTFT</td>
+<td>첫 Token까지의 지연 시간. 스트리밍 경험에 영향</td>
+</tr>
+<tr>
+<td>429 비율</td>
+<td>공급자 Rate Limiting 압박</td>
+</tr>
+<tr>
+<td>캐시 적중률</td>
+<td>캐시로 절약한 요청과 Token</td>
+</tr>
+<tr>
+<td>구조화 파싱 실패율</td>
+<td>Schema, Prompt, 모델 적합도가 안정적인가</td>
+</tr>
+<tr>
+<td>라우팅 드리프트</td>
+<td>모델 업그레이드나 트래픽 변화 후 기존 라우팅 전략이 무효화되었는가</td>
+</tr>
+</tbody></table>
+<p>이 중에서 가장 간과되기 쉬운 것이 &quot;라우팅 드리프트&quot;입니다.</p>
+<p>모델 능력은 고정되어 있지 않습니다. 저렴한 모델이 오늘은 복잡한 요약에 적합하지 않더라도 3개월 뒤 업그레이드되면 충분해질 수 있습니다. 반대로 원래 안정적이던 모델이 업그레이드 후 특정 포맷팅 작업에서 나빠질 수도 있습니다.</p>
+<p>그러므로 라우팅 규칙은 한 번 쓰고 방치해서는 안 됩니다. Prompt처럼 버전을 두고, 코드처럼 회귀 테스트를 해야 합니다.</p>
+<h2 id="정리">정리</h2>
+<p>LLM Gateway는 비즈니스 서비스가 공급자 프로토콜, 모델 라우팅, Rate Limiting, 캐시, Token 예산, 감사의 세부 사항에서 벗어나 통일된 모델 호출 진입점 하나만 남기게 해 줍니다.</p>
+<p>하지만 대부분의 프로젝트에서 이 진입점은 애플리케이션 안에 직접 작성한 경량 모듈이면 충분하며, &quot;LLM Gateway를 썼다&quot;는 이유만으로 별도 구성 요소를 도입할 필요는 없습니다. 제 <a href="https://javaguide.cn/zhuanlan/interview-guide.html">AI 면접 플랫폼</a>도 현재 그렇게 하고 있습니다. 먼저 통일된 Provider 레지스트리와 호출 래핑으로 당면한 문제를 해결하고, 이후 라우팅, 예산, Fallback, 비용 집계를 보완할지 독립 게이트웨이로 발전시킬지는 실제 트래픽과 거버넌스 요구가 결정하도록 하는 것입니다.</p>
+<p>첫 버전에서는 세 가지를 먼저 검증하십시오. 요청이 올바르게 변환되는가, 호출마다 실제 모델과 usage로 재현할 수 있는가, 장애 시 예상대로 대비책이 동작하는가입니다. 쿼터, 비용 거버넌스, 캐시는 실제 트래픽이 이끌도록 하고, 분류형이나 학습형 라우팅은 안정적인 평가 데이터셋, 온라인 Trace, 롤백 메커니즘이 갖춰진 뒤에 도입해야 합니다.</p>
+<p>모델 버전과 가격이 바뀌면 같은 라우팅 규칙이라도 품질, 지연 시간, 비용을 다시 평가해야 합니다.</p>
+<h2 id="참고-자료">참고 자료</h2>
+<ul>
+<li><a href="https://docs.litellm.ai/docs/">LiteLLM Docs</a></li>
+<li><a href="https://docs.litellm.ai/blog/security-update-march-2026">LiteLLM Security Update: Suspected Supply Chain Incident</a></li>
+<li><a href="https://developers.cloudflare.com/ai-gateway/">Cloudflare AI Gateway Docs</a></li>
+<li><a href="https://developers.cloudflare.com/ai-gateway/configuration/request-handling/">Cloudflare AI Gateway Request Handling</a></li>
+<li><a href="https://developers.cloudflare.com/ai-gateway/configuration/fallbacks/">Cloudflare AI Gateway Fallbacks</a></li>
+<li><a href="https://developers.cloudflare.com/ai-gateway/features/dlp/set-up-dlp/">Cloudflare AI Gateway DLP</a></li>
+<li><a href="https://developers.cloudflare.com/ai-gateway/configuration/bring-your-own-keys/">Cloudflare AI Gateway BYOK</a></li>
+<li><a href="https://developer.konghq.com/ai-gateway/">Kong AI Gateway Docs</a></li>
+<li><a href="https://docs.inworld.ai/router/introduction">Inworld Router Docs</a></li>
+<li><a href="https://github.com/ulab-uiuc/LLMRouter">LLMRouter GitHub Repository</a></li>
+<li><a href="https://platform.openai.com/docs/guides/prompt-caching">OpenAI Prompt Caching</a></li>
+<li><a href="https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching">Anthropic Prompt Caching</a></li>
+<li><a href="https://ai.google.dev/gemini-api/docs/caching">Gemini Context Caching</a></li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/system-design/llm-gateway.md">ai/system-design/llm-gateway.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

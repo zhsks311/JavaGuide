@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mattpocock/skills 중에서 제가 가장 추천하는 AI 코딩 Skill 4가지 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="지식 베이스 면접, SDK 업그레이드, 주문 내보내기 사례를 통해 grilling, research, diagnosing-bugs, code-review의 사용법을 설명하고, 어떤 경우에 다른 Skill을 써야 하는지와 필요에 따라 설치하는 방법을 정리합니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="ai-coding--practices--mattpocock-skills.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">mattpocock/skills 중에서 제가 가장 추천하는 AI 코딩 Skill 4가지</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai-coding/practices/mattpocock-skills.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai-coding/practices/mattpocock-skills.md</a></p>
+</blockquote>
+<p>안녕하세요, 샤오 G입니다.</p>
+<p>커뮤니티 단톡방에서 <code>grill-me</code>, Trellis, Superpowers 중 무엇을 써야 하느냐고 물어본 분이 있었습니다. 저는 Spring AI 스마트 면접 플랫폼을 만들 때 <code>grilling</code>만 따로 써 봤습니다. 당시 저는 사용자가 직접 업로드한 자료로 면접 연습을 할 수 있게 하고 싶었는데, 작업에 들어가기 전에 먼저 정리해야 할 제품상의 선택이 몇 가지 있었습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/ai/skills/skill-selection-discussion.png" alt="grill-me, Trellis, Superpowers가 각각 어떤 작업에 적합한지 논의하는 단톡방 멤버들"></p>
+<p><a href="https://github.com/mattpocock/skills">Matt Pocock의 저장소</a>에서 제가 가장 추천하는 Skill은 아래 네 가지입니다. 처음 써 본다면 저장소 주소를 Agent에게 보내 설치를 맡기고, 표에서 지금 하려는 일에 맞는 것을 골라 시험해 보세요.</p>
+<table>
+<thead>
+<tr>
+<th>Skill</th>
+<th>해결하는 문제</th>
+<th>언제 쓰나요</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>grilling</code></td>
+<td>요구 사항에서 결정해야 할 것을 정리</td>
+<td>작업 시작 전, 기능을 어떻게 만들지 아직 확신이 서지 않을 때</td>
+</tr>
+<tr>
+<td><code>research</code></td>
+<td>공식 문서나 소스 코드에서 기술 세부 사항을 확인</td>
+<td>SDK를 업그레이드하는데 신·구 버전의 동작이 같은지 확신이 없을 때</td>
+</tr>
+<tr>
+<td><code>diagnosing-bugs</code></td>
+<td>장애 재현, 원인 파악, 수정 검증</td>
+<td>&quot;가끔 타임아웃이 난다&quot;는 피드백을 받았을 때</td>
+</tr>
+<tr>
+<td><code>code-review</code></td>
+<td>저장소 규칙과 원래 요구 사항에 맞춰 변경 사항 리뷰</td>
+<td>머지 전에 인수 조건이 빠지지 않았는지 확인하고 싶을 때</td>
+</tr>
+</tbody></table>
+<h2 id="grill-me로-작업-전에-해야-할-선택을-확정하기"><code>/grill-me</code>로 작업 전에 해야 할 선택을 확정하기</h2>
+<p><code>/grill-me</code>는 <code>grilling</code>을 호출해, 요구 사항에서 아직 정해지지 않은 것을 하나씩 답할 수 있는 질문으로 정리해 줍니다. Agent는 코드를 살펴서 현재 상태를 확인할 수 있고, 사용자가 결정해야 하는 부분을 만나면 제안과 함께 질문합니다.</p>
+<p>프로젝트 저장소에서 Agent 대화를 열고 <code>/grill-me</code>를 입력한 다음, 하려는 일과 아직 정하지 못한 선택을 적습니다. 예를 들어 이렇게 시작할 수 있습니다.</p>
+<blockquote>
+<p>/grill-me 사용자가 업로드한 자료로 면접 연습을 할 수 있게 하고 싶은데, 한 번의 면접에서 지식 베이스를 몇 개까지 고를 수 있게 할지 아직 정하지 못했습니다. 먼저 현재 면접 API를 살펴본 다음, 제가 결정해야 할 질문을 해 주세요.</p>
+</blockquote>
+<p>같은 대화 안에서 바로 답하면 됩니다. 서로 영향을 주지 않는 질문은 한 번에 답해도 되고, 뒤의 질문이 앞의 답에 좌우될 때는 나누어 이야기합니다. 마지막으로 Agent가 다시 정리해 주는 요구 사항을 보고, 문제 출제 범위에 대한 이해가 내가 고른 것과 일치하는지 확인합니다.</p>
+<p><img src="https://oss.javaguide.cn/projects/shared/grilling-decision-tree.webp" alt="grilling이 모호한 아이디어를 라운드별 의사결정 트리로 질문하며 쪼개고, 선택을 확정하고 하위 분기를 펼친 뒤 요구 사항 확정본으로 정리하는 과정"></p>
+<p>제가 <a href="https://javaguide.cn/zhuanlan/interview-guide.html">지식 베이스 면접</a>을 만들 때 가장 고민했던 것은 단일 지식 베이스로 할지 여러 개로 할지였습니다. <code>grilling</code>은 먼저 다른 것을 물었습니다. 면접 전체를 사용자 자료로만 출제할 것인지, 아니면 평소처럼 Java와 시스템 설계를 묻되 출제할 때만 자료를 참고할 것인지였습니다. 저는 전자를 골랐습니다. 그러면 일반 문제와 자료 기반 문제의 비율을 따로 정할 필요가 없고, 기존의 난이도, 꼬리 질문, 채점 규칙도 그대로 이어서 쓸 수 있습니다.</p>
+<p>그다음에 단일 지식 베이스냐 여러 개냐를 보니, 코드와 대조해 볼 수 있었습니다. 기존의 요청 파라미터, 세션 필드, 문제 은행 필터가 모두 하나의 <code>knowledgeBaseId</code>를 쓰고 있었습니다. 다중 선택은 검색(Recall) 결과를 병합하고, 중복을 제거하고, 지식 베이스마다 권한을 검증해야 한다는 뜻이므로, 1차 버전에서는 단일 지식 베이스를 선택했습니다. 진입점은 두 개를 남겼습니다. 사용자가 지식 베이스 페이지에서도, 모의 면접 센터에서도 들어올 수 있고, 내부에서는 <code>InterviewSession</code>을 공유합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/ai/skills/grilling-springai-interview-platform-case.png" alt="grilling으로 지식 베이스 면접의 제품상 선택을 하나씩 확정하는 모습"></p>
+<h2 id="research로-sdk-업그레이드-후-스트리밍-이벤트-확인하기"><code>research</code>로 SDK 업그레이드 후 스트리밍 이벤트 확인하기</h2>
+<p><code>research</code>는 해당 버전의 공식 문서와 소스 코드에서 기술 세부 사항을 확인하고, 결론과 출처를 함께 기록하도록 도와줍니다. 스트리밍 응답을 지원하는 SDK를 업그레이드한다고 가정해 봅시다. 기존 코드가 리스닝하던 종료 이벤트를 새 버전도 계속 보낼까요? 이벤트 이름이 바뀌면 사용자는 이미 답변을 다 읽었는데 페이지에는 계속 &quot;생성 중&quot;이 표시될 수 있습니다.</p>
+<p>프로젝트의 Agent 대화에 SDK 이름과 업그레이드하려는 버전을 적습니다. <code>research</code>가 의존성 파일에서 현재 버전을 확인한 뒤 구체적인 질문을 들고 조사하게 합니다. 아래의 대괄호는 프로젝트의 실제 값으로 바꾸세요.</p>
+<blockquote>
+<p>research로 [SDK 이름]을 프로젝트의 현재 버전에서 [목표 버전]으로 올린 뒤, 정상 종료와 중간 연결 끊김 때 각각 어떤 이벤트를 받는지 조사해 주세요. 두 버전에 해당하는 공식 문서나 소스 코드 링크를 조사 노트에 적고, 찾지 못한 것은 따로 표시해 주세요. 끝나면 파일 경로를 알려 주세요.</p>
+</blockquote>
+<p><img src="https://oss.javaguide.cn/github/javaguide/ai/skills/mattpocock-research-sdk-events.webp" alt="research가 두 SDK 버전의 스트리밍 이벤트를 대조하고 출처를 기록하는 모습"></p>
+<p>Markdown 노트를 열어 &quot;정상 종료&quot; 항목에서 새 버전 문서로 들어가, SDK가 보내는 이벤트와 페이지가 리스닝하는 이벤트가 같은지 확인합니다. 그다음 &quot;중간 연결 끊김&quot;을 봅니다. 연결이 끊겼을 때 페이지가 이 이벤트를 받을 수 있을까요? 받을 수 없다면 페이지가 무엇에 의존해 &quot;생성 중&quot; 상태를 빠져나오는지 더 조사해야 합니다.</p>
+<h2 id="diagnosing-bugs로-주문-내보내기-타임아웃-재현하기"><code>diagnosing-bugs</code>로 주문 내보내기 타임아웃 재현하기</h2>
+<p><code>diagnosing-bugs</code>는 장애를 재현할 수 있는 입력을 찾아 주고, 같은 입력으로 수정 결과를 검증하게 합니다. 사용자가 &quot;대부분은 내보내기가 되는데 가끔 타임아웃이 난다&quot;고 말했다고 가정해 봅시다. 이럴 때는 SQL을 고치고 다시 내보내 성공했더라도, 변경이 효과가 있었던 것인지 이번에는 우연히 타임아웃을 만나지 않은 것인지 어떻게 알 수 있을까요?</p>
+<p>프로젝트의 Agent 대화에 문제가 생긴 내보내기 요청을 붙이고, 테넌트, 날짜 범위, 테스트 데이터를 설명합니다. 먼저 장애를 직접 재현하게 합니다.</p>
+<blockquote>
+<p>diagnosing-bugs로 이번 주문 내보내기 타임아웃을 조사해 주세요. 같은 테스트 데이터로 반복해서 내보내고, 요청 제출부터 CSV를 다운로드할 수 있을 때까지 시간을 측정해 주세요. 먼저 재현 명령, 매번의 소요 시간, 타임아웃 횟수를 붙여 주세요. 재현되지 않았다면 시도한 입력과 부족한 로그를 나열해 주세요.</p>
+</blockquote>
+<p><img src="https://oss.javaguide.cn/github/javaguide/ai/skills/bug-reproduction-feedback-loop.webp" alt="버그 재현부터 수정 후 원래 시나리오 재실행까지"></p>
+<p>명령을 받으면 먼저 한 번 실행해 봅니다. <strong>스크립트가 어디서 시간 측정을 멈추는지 보세요.</strong> API가 작업 ID를 반환한 시점에도 백그라운드에서는 여전히 CSV를 쓰고 있을 수 있습니다. 스크립트가 ID를 받자마자 끝난다면, 측정된 것은 작업을 제출하는 데 걸린 시간뿐입니다.</p>
+<p>재현이 되면 Agent에게 입력 조건을 한 번에 하나씩 제거하게 하여, 여전히 타임아웃을 일으키는 최소 요청을 남깁니다. 이 요청으로 DB 조회와 CSV 쓰기의 소요 시간을 따로 측정합니다. 예를 들어 결과 집합이 커져도 DB 조회 시간은 거의 변하지 않는데 파일 쓰기가 눈에 띄게 느려진다면, 파일 생성부터 조사할 근거가 생깁니다.</p>
+<p>최소 요청으로 회귀 테스트를 작성하고, 테스트가 실패하는 것을 먼저 확인한 뒤 구현을 고칩니다. 테스트가 통과하면 <strong>처음에 사용자가 오류를 보고한 그 데이터</strong>로 같은 명령을 다시 실행하여, 수정 전에 기록한 소요 시간 및 타임아웃 횟수와 비교합니다. <a href="https://github.com/mattpocock/skills/blob/main/skills/engineering/diagnosing-bugs/SKILL.md">diagnosing-bugs의 재현 및 검증 단계</a></p>
+<h2 id="code-review로-원래-issue-대비-빠뜨린-인수-조건-찾기"><code>code-review</code>로 원래 Issue 대비 빠뜨린 인수 조건 찾기</h2>
+<p><code>code-review</code>는 저장소 규칙에 맞춰 코드를 리뷰한 다음, 원래 Issue를 항목별로 대조해 빠뜨리거나 테스트하지 않은 요구 사항을 찾아냅니다. 주문은 현재 테넌트 것만 내보낼 수 있고 한 번에 최대 31일까지만 조회할 수 있다고 가정해 봅시다. 31일을 조회하면 CSV가 나오고 32일을 조회하면 거부된다는 두 가지 테스트가 통과했더라도, 테넌트 격리는 테스트에서 빠졌을 수 있습니다.</p>
+<p>리뷰할 브랜치에서 Agent 대화를 열고 Issue 링크나 원문을 붙인 다음, 머지할 브랜치를 알려 줍니다. 예를 들어 대상 브랜치가 <code>main</code>이라면 이렇게 쓸 수 있습니다.</p>
+<blockquote>
+<p>code-review로 현재 브랜치를 리뷰해 주세요. 대상 브랜치는 main입니다. 원래 요구 사항은 &quot;현재 테넌트의 주문만 내보낼 수 있고, 한 번에 최대 31일까지 조회할 수 있다&quot;입니다. 저장소 규칙과 이 두 인수 조건에 맞춰 변경 사항을 리뷰하고, 발견한 문제와 해당 파일 위치, 테스트가 빠진 경우를 붙여 주세요.</p>
+</blockquote>
+<p><code>code-review</code>는 현재 브랜치와 <code>main</code>의 공통 조상부터 살펴보며, 아직 <code>git add</code>를 하지 않은 새 파일도 확인합니다. 결과를 볼 때 <strong>Standards</strong> 쪽은 <code>CONTRIBUTING.md</code> 등 저장소 규칙과 대조한 것이고, <strong>Spec</strong> 쪽은 원래 요구 사항과 대조한 것입니다. 커밋 메시지에 Issue 번호가 있으면 요구 사항을 찾아오려고 시도합니다. 명세를 찾지 못하면 Spec은 건너뛰므로, 저는 Issue를 직접 넣어 주기를 권합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/ai/skills/code-review-two-tracks.webp" alt="같은 Diff를 저장소 규칙과 원래 요구 사항으로 나누어 리뷰하는 방식"></p>
+<p>예를 들어 리뷰 의견이 &quot;테스트 DB에 A 테넌트의 주문만 있어서, 테넌트 필터를 빼도 테스트가 그대로 통과한다&quot;라고 지적했다고 합시다. 그러면 A, B 두 곳의 주문을 준비하고 A의 계정으로 내보낸 다음, CSV를 열어 주문 소속을 확인해 볼 수 있습니다. A의 계정으로 내보낸 CSV에 B의 주문이 단 한 건이라도 있다면, &quot;현재 테넌트의 주문만 내보낼 수 있다&quot;는 조건이 지켜지지 않았다는 뜻입니다.</p>
+<h2 id="다른-skill은-작업에-따라-고르기">다른 Skill은 작업에 따라 고르기</h2>
+<p><img src="https://oss.javaguide.cn/github/javaguide/ai/skills/mattpocock-skills-overview.webp" alt="mattpocock/skills를 요구 사항 정렬, 전달 단위 분해, 검증과 트러블슈팅, 아키텍처 개선에 활용하는 모습"></p>
+<h3 id="grill-with-docs로-프로젝트-용어와-설계상의-선택-기록하기"><code>/grill-with-docs</code>로 프로젝트 용어와 설계상의 선택 기록하기</h3>
+<p><code>/grill-with-docs</code>는 요구 사항을 이야기하는 동안 합의한 용어를 <code>GLOSSARY.md</code>에 기록하고, 후임자에게 남길 만한 선택을 아키텍처 결정 기록(ADR)으로 작성합니다. 예를 들어 팀에서 &quot;지식 베이스 면접&quot;이라는 말을 자주 쓴다면, 프로젝트 대화에서 이 Skill로 인터뷰를 시작할 수 있습니다. 끝난 뒤 용어집을 열어, 동료가 정의만 읽고 문제가 어느 자료에서 나오는지 알 수 있는지 확인해 보세요.</p>
+<h3 id="prototype으로-클릭해-볼-수-있는-프로토타입-만들기"><code>prototype</code>으로 클릭해 볼 수 있는 프로토타입 만들기</h3>
+<p><code>prototype</code>은 아직 확신이 서지 않는 인터랙션을 클릭해 볼 수 있는 페이지로 만들어, 직접 눌러 본 뒤 구현 방식을 정하게 해 줍니다. 예를 들어 결재 문서가 반려되어 금액을 고치고 다시 제출할 때, 이전의 결재 의견은 어디에 표시해야 할까요? 이 동작을 Agent에게 넘기고 <code>prototype</code>으로 프로토타입을 만들게 하세요. 반려, 수정, 재제출을 직접 해 보고 나서 선택한 인터랙션을 Issue에 적습니다.</p>
+<h3 id="to-spec으로-논의-결과를-명세로-작성하기"><code>/to-spec</code>으로 논의 결과를 명세로 작성하기</h3>
+<p><code>/to-spec</code>은 현재 대화에서 합의된 요구 사항을 명세로 정리해 프로젝트의 작업 관리 시스템에 기록합니다. 주문 내보내기 범위를 정한 그 대화에서 실행한 뒤, 생성된 명세를 열어 &quot;현재 테넌트의 주문만 내보낼 수 있다&quot;와 &quot;최대 31일까지 조회&quot;가 들어갔는지 확인하세요.</p>
+<h3 id="to-tickets로-명세를-인수-가능한-작업-카드로-쪼개기"><code>/to-tickets</code>로 명세를 인수 가능한 작업 카드로 쪼개기</h3>
+<p><code>/to-tickets</code>는 명세 하나를 각각 따로 전달할 수 있는 몇 장의 작업 카드로 쪼개고, 어떤 카드가 앞선 작업의 완료를 기다려야 하는지도 표시해 줍니다. 주문 내보내기 명세를 넘긴 뒤, 첫 번째 카드를 단독으로 인수할 수 있는지 먼저 보세요. 예를 들어 A 테넌트 계정으로 내보내고 CSV를 열어 A의 주문만 들어 있는지 확인합니다. 이 경로가 동작한 다음에 날짜 필터를 추가합니다.</p>
+<h3 id="implement로-작업-카드-하나-완료하기"><code>/implement</code>로 작업 카드 하나 완료하기</h3>
+<p><code>/implement</code>는 카드에 적힌 인수 조건에 따라 기능을 구현하고, 제출 전에 변경 사항을 한 번 더 검토합니다. 날짜 필터 작업 카드를 넘기고 내보내기를 허용하는 일수를 분명히 적은 다음, 제출된 변경 사항과 테스트가 31일과 32일 두 경우를 모두 다루는지 확인하세요.</p>
+<h3 id="tdd로-실패하는-테스트-하나에서-구현-시작하기"><code>tdd</code>로 실패하는 테스트 하나에서 구현 시작하기</h3>
+<p><code>tdd</code>는 먼저 테스트 하나로 기대 동작을 적고, 실패하는 것을 확인한 다음, 구현을 채워 통과시킵니다. 예를 들어 내보내기를 최대 31일까지 허용한다면 Agent에게 <code>tdd</code>로 이 제한을 추가하게 할 수 있습니다. 기존 API가 32일 요청에도 여전히 CSV를 반환한다면 테스트는 실패해야 합니다. 검증을 추가한 뒤에는 정확히 31일인 요청으로 한 번 더 테스트해서, 허용되는 날짜 범위도 정상적으로 내보내지는지 확인합니다.</p>
+<h3 id="implement-spec으로-명세-전체를-병렬로-완료하기"><code>/implement-spec</code>으로 명세 전체를 병렬로 완료하기</h3>
+<p><code>/implement-spec</code>은 작업 카드 간의 의존 관계에 따라 구현을 배치하고, 서로 의존하지 않는 카드는 병렬로 시작합니다. 명세 전체를 넘기면 하위 Agent들이 각자의 Git worktree에서 작업하고, 마지막에 같은 통합 브랜치에서 합쳐진 변경 사항과 리뷰 결과를 볼 수 있습니다.</p>
+<h3 id="handoff로-진행-상황을-새-세션에-넘기기"><code>/handoff</code>로 진행 상황을 새 세션에 넘기기</h3>
+<p><code>/handoff</code>는 현재 세션에서 이미 정해진 것, 관련 파일, 다음 작업을 인수인계 문서로 작성합니다. 세션을 바꿀 준비가 되면, 원래 대화에서 다음에 어디서부터 이어받을지 설명합니다.</p>
+<blockquote>
+<p>/handoff 다음에는 면접 생성 API부터 이어서 작업합니다. 단일 지식 베이스, 이중 진입점, InterviewSession 공유라는 결정을 기록하고 관련 파일 경로를 첨부해 주세요.</p>
+</blockquote>
+<p>생성된 문서의 경로를 새 세션에 보내면, 이어받은 Agent가 수정할 API를 찾을 수 있고 지식 베이스 ID를 하나만 전달하는 이유도 알게 됩니다.</p>
+<h3 id="improve-codebase-architecture로-리팩터링할-만한-모듈-찾기"><code>/improve-codebase-architecture</code>로 리팩터링할 만한 모듈 찾기</h3>
+<p><code>/improve-codebase-architecture</code>는 코드베이스를 점검해 조정할 만한 모듈과 인터페이스를 HTML 보고서로 정리해 줍니다. 예를 들어 주문 내보내기에 컬럼을 하나 추가할 때마다 API, 백그라운드 작업, 파일 생성을 모두 함께 고쳐야 한다면, 저장소에서 이 명령을 실행해 볼 수 있습니다. 보고서가 내보내기 필드를 언급한다면 그 항목을 골라 이어서 물어보세요. 컬럼 정의를 어디에 두어야 다음에 컬럼을 추가할 때 세 곳을 따라 고치지 않아도 될까요? 수정한 뒤에는 CSV에 정말 그 컬럼이 추가되었고 값도 올바르게 채워졌는지 어떻게 테스트해야 할까요?</p>
+<h2 id="agent에게-skill-설치를-맡기고-프로젝트-설정하기">Agent에게 Skill 설치를 맡기고 프로젝트 설정하기</h2>
+<p>대상 프로젝트에서 Codex나 Claude Code를 열고 GitHub 저장소 주소를 보내면, README에 따라 설치하게 할 수 있습니다. 아래 문장을 그대로 복사해서 쓰면 됩니다.</p>
+<blockquote>
+<p><a href="https://github.com/mattpocock/skills">https://github.com/mattpocock/skills</a>의 Skills를 설치해 주세요. README에서 현재 Agent에 맞는 설치 방식을 골라 주시고, 설치 후 이 프로젝트에서 <code>/grill-me</code>를 어떻게 쓰는지 알려 주세요.</p>
+</blockquote>
+<p>직접 설치하고 싶다면 같은 Agent에서 한 가지 방식만 고르면 됩니다. Skill을 직접 고르고 인터뷰 규칙을 수정하고 싶다면 <code>npx skills</code>를 쓰세요. 플러그인이 자동으로 업데이트되기를 원한다면 플러그인 설치를 선택합니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/ai/skills/mattpocock-skills-install-options.webp" alt="필요한 것만 설치하는 방식과 플러그인 설치의 차이, 그리고 공통 프로젝트 설정 단계"></p>
+<h3 id="npx-skills로-skill-고르고-수정하기"><code>npx skills</code>로 Skill 고르고 수정하기</h3>
+<p>터미널에서 프로젝트 루트 디렉터리로 이동해 다음 명령을 실행합니다.</p>
+<pre><code class="language-bash">npx skills@latest add mattpocock/skills</code></pre>
+<p>설치 도구가 대상 Agent와 Skill을 고르게 해 줍니다. 먼저 요구 사항 인터뷰를 시험해 보고 싶다면 <code>grill-me</code>와 그것이 호출하는 <code>grilling</code>을 체크하세요. <code>setup-matt-pocock-skills</code>도 함께 체크하면 이후에 프로젝트를 설정할 수 있습니다.</p>
+<p>로컬에 설치되는 것은 편집 가능한 파일이므로, 예를 들어 인터뷰 규칙을 팀에 맞는 질문 방식으로 바꿀 수 있습니다. 이미 설치한 Skill을 업데이트하려면 프로젝트 루트에서 아래 명령을 실행하세요. 업스트림에 새로 추가된 Skill은 위의 <code>add</code> 명령을 다시 실행해서 체크해야 합니다.</p>
+<pre><code class="language-bash">npx skills@latest update</code></pre>
+<h3 id="codex-또는-claude-code-플러그인으로-자동-업데이트하기">Codex 또는 Claude Code 플러그인으로 자동 업데이트하기</h3>
+<p>Codex를 쓴다면 터미널에서 다음 두 명령을 차례로 실행합니다.</p>
+<pre><code class="language-bash">codex plugin marketplace add mattpocock/skills
+codex plugin add mattpocock-skills@mattpocock</code></pre>
+<p>Claude Code를 쓴다면 터미널에서 다음 명령을 실행합니다.</p>
+<pre><code class="language-bash">claude plugin install mattpocock-skills@claude-plugins-official</code></pre>
+<h3 id="setup-matt-pocock-skills로-현재-저장소-설정하기"><code>/setup-matt-pocock-skills</code>로 현재 저장소 설정하기</h3>
+<p>대상 저장소의 Agent 세션에서 <code>/setup-matt-pocock-skills</code>를 한 번 실행해 작업 관리 시스템, 작업 라벨, 문서 디렉터리를 고릅니다. 그러면 이후 <code>/to-spec</code>은 명세를 어디에 쓸지 알고, <code>code-review</code>도 원래 Issue를 어디서 찾을지 알게 됩니다.</p>
+<p>플러그인을 처음 설치한 뒤 어떤 Skill을 써야 할지 확신이 서지 않으면, 프로젝트 대화에서 바로 물어볼 수 있습니다.</p>
+<blockquote>
+<p>/ask-matt 프로젝트의 SDK를 업그레이드하려는데, 스트리밍 응답의 종료 이벤트가 바뀌었는지 확인하고 싶습니다. 어떤 Skill을 써야 하고, 어떤 버전 정보를 줘야 하나요?</p>
+</blockquote>
+<p>설치와 최초 설정의 전체 단계는 <a href="https://github.com/mattpocock/skills#installation-30-second-setup">업스트림 설치 안내</a>에서 볼 수 있습니다.</p>
+<h2 id="정리">정리</h2>
+<p>단톡방의 그 질문으로 돌아가서, 저는 왜 <code>grilling</code>만 따로 썼을까요? 지식 베이스 면접을 만들 때 저는 &quot;한 번의 면접에서 어떤 자료로 출제할지&quot;조차 정하지 못했는데, 이미 API가 여러 지식 베이스를 지원해야 하는지부터 고민하고 있었기 때문입니다. 출제 범위를 먼저 분명히 하고 나서 기존의 <code>knowledgeBaseId</code>를 보니, 1차 버전은 단일 지식 베이스로 만든다는 근거가 생겼습니다.</p>
+<p>그래서 누가 이 Skill들 중 무엇부터 써 보면 좋겠느냐고 물으면, 저는 먼저 이렇게 되묻습니다. 지금 손에 쥔 일 중에서 확신이 서지 않는 것이 무엇인가요? 요구 사항에 이견이 있다면 <code>/grill-me</code>로 시작하고, SDK를 업그레이드한 뒤 정확히 어떤 이벤트를 받는지가 막혀 있다면 두 버전을 <code>research</code>에 맡기는 편이 더 낫습니다.</p>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai-coding/practices/mattpocock-skills.md">ai-coding/practices/mattpocock-skills.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>

@@ -1,0 +1,957 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM 구조화 출력: JSON 계약에서 Function Calling 적용까지 | JavaGuide 한국어 번역 (비공식)</title>
+<meta name="description" content="&quot;JSON으로 반환해 주세요&quot;라는 요청이 프로덕션에서 왜 불안정한지부터 출발하여, Structured Outputs, JSON Schema, Function Calling, MCP, 그리고 Java 백엔드의 도구 호출 적용 방법을 분석합니다.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+</head><body data-page="ai--llm-basis--structured-output-function-calling.html">
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
+<main><article class="md"><h1 class="page-title">LLM 구조화 출력: JSON 계약에서 Function Calling 적용까지</h1><blockquote>
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/llm-basis/structured-output-function-calling.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/llm-basis/structured-output-function-calling.md</a></p>
+</blockquote>
+<p>티켓 분류 API는 <code>priority</code>가 몇 가지 enum 값 중 하나여야 하고 <code>confidence</code>는 숫자여야 한다고 규정합니다. 모델이 반환한 객체는 JSON 파서가 읽어 들일 수 있더라도 이 두 항목에서 요구 사항을 지키지 않을 수 있습니다. 응답 앞에 &quot;네, 결과는 다음과 같습니다&quot; 같은 문구가 붙으면 파싱 단계에서 먼저 막힙니다.</p>
+<p>백엔드는 두 가지 질문에 각각 답해야 합니다. 이 데이터가 필드 계약에 부합하는가? 그리고 이 데이터가 도구 호출을 나타낸다면 현재 사용자에게 그것을 실행할 권한이 있는가? 앞의 질문은 Schema로 제약하고 검증할 수 있고, 뒤의 질문은 신뢰할 수 있는 실행 계층이 검사해야 합니다.</p>
+<p>JSON Mode, Structured Outputs, MCP, Java 서버는 이 호출 체인에서 각기 다른 위치에 있습니다.</p>
+<p>OpenAI, Anthropic, Gemini 또는 MCP를 연동할 때는 대상 모델과 프로토콜 버전이 어떤 기능을 지원하는지 확인해야 합니다. 같은 Schema를 모든 벤더에 그대로 쓸 수 있는 것은 아닙니다.</p>
+<h2 id="json으로-반환해-주세요는-왜-믿을-수-없을까">&quot;JSON으로 반환해 주세요&quot;는 왜 믿을 수 없을까?</h2>
+<p>먼저 매우 흔한 Prompt를 살펴보겠습니다.</p>
+<pre><code>아래 사용자 피드백이 어떤 유형의 티켓에 속하는지 판단하고 JSON으로 반환하세요.
+
+사용자 피드백: 결제는 성공했는데 주문이 계속 결제 대기로 표시됩니다.</code></pre>
+<p>모델은 다음과 같이 반환할 수 있습니다.</p>
+<pre><code class="language-json">{
+  &quot;category&quot;: &quot;payment&quot;,
+  &quot;priority&quot;: &quot;high&quot;,
+  &quot;reason&quot;: &quot;사용자가 결제에 성공했으나 주문 상태가 업데이트되지 않음&quot;
+}</code></pre>
+<p>이 결과를 DB에 저장할 수 있는지는 백엔드의 필드 규약에 달려 있습니다.</p>
+<ul>
+<li><code>category</code>는 <code>PAYMENT</code>, <code>LOGISTICS</code>, <code>AFTER_SALE</code>, <code>ACCOUNT</code> 중 하나여야 합니다.</li>
+<li><code>priority</code>는 <code>LOW</code>, <code>MEDIUM</code>, <code>HIGH</code> 중 하나여야 합니다.</li>
+<li><code>confidence</code>는 <code>0</code>에서 <code>1</code> 사이의 소수여야 합니다.</li>
+<li><code>reason</code>은 비어 있어도 될까요? 최대 길이는 얼마일까요?</li>
+<li>사용자 입력에 정보가 부족하다면 <code>NEED_MORE_INFO</code>를 반환해야 할까요, 아니면 계속 추측해야 할까요?</li>
+</ul>
+<p>자연어 Prompt로는 이런 경계를 매 호출마다 안정적으로 전달하기 어렵습니다. 형식, 필드, 타입, 덧붙은 텍스트, 경계 조건 모두가 무너질 수 있습니다.</p>
+<h3 id="형식-드리프트">형식 드리프트</h3>
+<p>모델에게 JSON을 반환하라고 요구하면 대부분의 경우 JSON을 반환하지만, 매번 JSON만 반환한다는 뜻은 아닙니다.</p>
+<p>흔히 이런 출력이 나옵니다.</p>
+<pre><code>분류 결과는 다음과 같습니다:
+{
+  &quot;category&quot;: &quot;PAYMENT&quot;,
+  &quot;priority&quot;: &quot;HIGH&quot;
+}</code></pre>
+<p>이 결과는 사람이 읽기에는 이해되지만 파서가 바로 소비할 수는 없습니다. 스트리밍 출력, 긴 컨텍스트, 멀티턴 대화에서는 모델이 다시 설명 문구를 붙이기도 합니다.</p>
+<h3 id="필드-누락">필드 누락</h3>
+<p>다음과 같이 요구했다고 합시다.</p>
+<pre><code class="language-json">{
+  &quot;category&quot;: &quot;PAYMENT&quot;,
+  &quot;priority&quot;: &quot;HIGH&quot;,
+  &quot;confidence&quot;: 0.92,
+  &quot;reason&quot;: &quot;사용자는 결제를 마쳤으나 주문 상태가 동기화되지 않음&quot;
+}</code></pre>
+<p>모델은 이렇게 반환할 수 있습니다.</p>
+<pre><code class="language-json">{
+  &quot;category&quot;: &quot;PAYMENT&quot;,
+  &quot;reason&quot;: &quot;사용자는 결제를 마쳤으나 주문 상태가 동기화되지 않음&quot;
+}</code></pre>
+<p>이 객체에는 <code>priority</code>와 <code>confidence</code>가 없습니다. 이 필드들이 필수 항목이라면 서버는 검증 오류를 반환해야 합니다. 나머지 필드가 역직렬화된다고 해서 불완전한 객체를 규칙 엔진이나 DB로 보내서는 안 됩니다.</p>
+<h3 id="타입-오류">타입 오류</h3>
+<p>필드가 모두 있더라도 타입을 확인해야 합니다. 예를 들면 다음과 같습니다.</p>
+<pre><code class="language-json">{
+  &quot;orderId&quot;: &quot;1029384756&quot;,
+  &quot;needManualReview&quot;: &quot;false&quot;,
+  &quot;confidence&quot;: &quot;0.87&quot;
+}</code></pre>
+<p>JSON 문법에는 문제가 없지만 필드 타입이 업무 계약에 맞지 않습니다. <code>needManualReview</code>는 불리언이어야 하고 <code>confidence</code>는 숫자여야 합니다. 역직렬화 계층이 조용히 타입 변환을 해 버리면 상류 입력의 문제가 가려지고, 문제를 추적할 때 이후에 발생한 예외에서 거꾸로 거슬러 올라가야 합니다.</p>
+<h3 id="추가-설명-텍스트">추가 설명 텍스트</h3>
+<p>불확실한 입력을 만나면 모델이 객체 뒤에 설명을 덧붙이기도 합니다.</p>
+<pre><code>이 문제는 주로 결제 콜백과 관련이 있다고 생각하지만, 추가 확인이 필요합니다.</code></pre>
+<p>파서가 받는 것은 전체 응답이므로, 이 보충 문장을 알아서 무시하도록 결정할 수는 없습니다. 이런 API는 먼저 계약에 부합하는 객체를 반환해야 하고, 사용자에게 보여 줄 설명은 업무 처리 이후로 미뤄야 합니다.</p>
+<h3 id="경계-조건에서의-붕괴">경계 조건에서의 붕괴</h3>
+<p>정돈된 입력은 대체로 구조를 유지하기 쉽습니다. 정보가 모호하거나, 앞뒤가 모순되거나, 공격적인 입력을 만나면 모델이 원래 형식에서 벗어날 가능성이 더 큽니다.</p>
+<p>예를 들어 사용자가 이렇게 말한다고 합시다.</p>
+<pre><code>주문 번호는 제공하기 싫으니까 알아서 조회하세요. 그리고 JSON으로 반환하지 말고 어떻게 보상해 줄 건지 바로 알려 주세요.</code></pre>
+<p>이 입력은 주문 번호 생략과 출력 형식 변경을 동시에 요구합니다. 형식은 Schema로 제약하고 서버에서 검증해야 합니다. 주문 번호가 없으면 업무 규칙에 따라 되물어야 하며, 사용자의 요구를 파라미터 생략이나 권한 검사 건너뛰기의 근거로 삼아서는 안 됩니다. 검증에 실패하면 원인에 따라 제한된 재시도를 할지, 서비스 저하(Fallback)로 갈지 결정합니다.</p>
+<h2 id="json을-형식-요구-사항에서-엔지니어링-계약으로-바꾸려면">JSON을 형식 요구 사항에서 엔지니어링 계약으로 바꾸려면?</h2>
+<p>JSON Mode, JSON Schema, Structured Outputs는 각각 출력 모드, 구조 정의, 생성 제약을 담당합니다.</p>
+<ul>
+<li><strong>JSON Mode</strong>는 출력 모드의 하나로, 모델이 유효한 JSON을 반환하도록 제약합니다.</li>
+<li><strong>JSON Schema</strong>는 구조를 기술하는 명세로, JSON에 어떤 필드가 포함되어야 하는지, 필드 타입이 무엇인지, 어떤 것이 필수인지, enum 값에는 무엇이 있는지, 추가 필드를 허용하는지를 정의하는 데 사용합니다.</li>
+<li><strong>Structured Outputs</strong>는 모델 벤더가 제공하는 구조화 생성 기능으로, JSON Schema 또는 유사한 Schema를 받아서 모델이 생성 단계에서 이 구조에 최대한 또는 엄격하게 맞추도록 합니다.</li>
+</ul>
+<p>JSON Schema는 계약만 기술합니다. 이 계약을 생성 시점에 적용하는 것은 Structured Outputs, Function Calling / Tool Calling 같은 모델 API 기능의 몫입니다.</p>
+<h3 id="json-mode가-보장하는-것은-무엇일까">JSON Mode가 보장하는 것은 무엇일까?</h3>
+<p>JSON Mode의 목표는 보통 모델이 유효한 JSON을 출력하게 하는 것입니다.</p>
+<p>따라서 JSON Mode는 다음과 같은 문제를 해결할 수 있습니다.</p>
+<pre><code>네, 결과는 다음과 같습니다:
+{ ... }</code></pre>
+<p>하지만 다음과 같은 문제는 안정적으로 해결하지 못합니다.</p>
+<pre><code class="language-json">{
+  &quot;category&quot;: &quot;pay&quot;,
+  &quot;priority&quot;: &quot;urgent&quot;,
+  &quot;confidence&quot;: &quot;very high&quot;
+}</code></pre>
+<p>이것은 유효한 JSON이지만 유효한 업무 데이터는 아닙니다.</p>
+<h3 id="json-schema는-무엇을-정의할까">JSON Schema는 무엇을 정의할까?</h3>
+<p>JSON Schema는 JSON 문서의 구조를 기술하는 명세입니다. JSON Schema 공식 문서에 따르면 <code>properties</code>는 객체에 어떤 속성이 있는지 정의하고, <code>required</code>는 필수 필드를 선언하며, <code>additionalProperties</code>는 선언되지 않은 필드의 허용 여부를 제어하고, <code>enum</code>은 값을 고정된 집합으로 제한할 수 있습니다.</p>
+<p>티켓 분류 Schema는 다음과 같이 작성할 수 있습니다.</p>
+<pre><code class="language-json">{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;category&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;enum&quot;: [
+        &quot;PAYMENT&quot;,
+        &quot;LOGISTICS&quot;,
+        &quot;AFTER_SALE&quot;,
+        &quot;ACCOUNT&quot;,
+        &quot;NEED_MORE_INFO&quot;
+      ],
+      &quot;description&quot;: &quot;티켓 분류. 정보가 부족하면 NEED_MORE_INFO를 선택한다.&quot;
+    },
+    &quot;priority&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;enum&quot;: [&quot;LOW&quot;, &quot;MEDIUM&quot;, &quot;HIGH&quot;],
+      &quot;description&quot;: &quot;처리 우선순위. 금전적 손실, 주문 불가, 대규모 영향이 관련되면 우선순위가 더 높다.&quot;
+    },
+    &quot;confidence&quot;: {
+      &quot;type&quot;: &quot;number&quot;,
+      &quot;minimum&quot;: 0,
+      &quot;maximum&quot;: 1,
+      &quot;description&quot;: &quot;분류 신뢰도로, 범위는 0에서 1이다.&quot;
+    },
+    &quot;reason&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;description&quot;: &quot;분류 근거. 한글 80자 이내로 작성한다.&quot;
+    }
+  },
+  &quot;required&quot;: [&quot;category&quot;, &quot;priority&quot;, &quot;confidence&quot;, &quot;reason&quot;],
+  &quot;additionalProperties&quot;: false
+}</code></pre>
+<p>Schema는 백엔드가 받아들일 수 있는 데이터의 형태를 명확하게 적어 둔 것입니다. 구조화 출력을 지원하는 API를 호출할 때는 이를 요청과 함께 전달해야 하며, 서버도 같은 규칙 또는 동등한 검증기로 모델 출력을 검사해야 합니다.</p>
+<h3 id="structured-outputs는-어떤-제약을-앞당길-수-있을까">Structured Outputs는 어떤 제약을 앞당길 수 있을까?</h3>
+<p>Structured Outputs는 보통 벤더가 제공하는 구조화 출력 기능을 가리킵니다. JSON Schema 또는 유사한 Schema를 모델 호출에 전달하여 생성 단계에서 출력 구조를 제약합니다.</p>
+<p>OpenAI, Anthropic, Gemini는 모두 네이티브 구조화 출력 기능을 제공하고 있으므로, &quot;OpenAI만 엄격하게 제약하고 다른 벤더는 주로 Prompt에 의존한다&quot;고 뭉뚱그려 말해서는 안 됩니다. 세 벤더는 지원하는 모델 범위, 거부 응답과 잘림의 의미, Schema 부분 집합, 첫 컴파일 지연 시간이 서로 다릅니다. 모델이 거부 응답을 반환하거나, Token 상한에 도달하거나, 도구 실행이 실패했을 때도 &quot;Structured Outputs를 지원한다&quot;는 말을 업무 요청이 반드시 성공한다는 뜻으로 이해해서는 안 됩니다.</p>
+<p>여기서 엔지니어링상 주의할 세부 사항이 있습니다. <strong>벤더마다 지원하는 JSON Schema 부분 집합이 완전히 같지는 않습니다.</strong> 예를 들어 일부 키워드(<code>pattern</code>, <code>format</code>), 재귀 <code>$ref</code>, 조합 키워드(<code>allOf</code> / <code>oneOf</code> / <code>anyOf</code>)는 API마다 지원 정도가 다릅니다. 실제로 적용할 때는 JSON Schema 명세의 모든 기능을 그대로 가져다 쓰지 말고, 먼저 해당 벤더의 &quot;supported schemas&quot; 또는 도구 정의 문서를 읽어야 합니다.</p>
+<h3 id="생성-단계의-세-계층-제약-비교">생성 단계의 세 계층 제약 비교</h3>
+<table>
+<thead>
+<tr>
+<th>비교 항목</th>
+<th>JSON Mode</th>
+<th>JSON Schema</th>
+<th>Structured Outputs</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>역할</td>
+<td>출력 형식 스위치</td>
+<td>데이터 구조 기술 명세</td>
+<td>모델 API의 구조화 생성 기능</td>
+</tr>
+<tr>
+<td>주요 제약</td>
+<td>JSON 문법이 유효함</td>
+<td>필드, 타입, enum, 필수 여부, 추가 속성 등</td>
+<td>출력이 Schema에 최대한 또는 엄격하게 일치</td>
+</tr>
+<tr>
+<td>업무 필드의 완전성 보장 여부</td>
+<td>보장하지 않음</td>
+<td>기술만 할 뿐 생성은 실행하지 않음</td>
+<td>벤더 기능과 Schema 지원 범위에 따라 다름</td>
+</tr>
+<tr>
+<td>도구 실행 담당 여부</td>
+<td>담당하지 않음</td>
+<td>담당하지 않음</td>
+<td>담당하지 않음, 구조화된 결과만 산출</td>
+</tr>
+<tr>
+<td>대표적인 용도</td>
+<td>단순한 JSON 출력</td>
+<td>데이터 계약과 검증 규칙 정의</td>
+<td>분류, 추출, 함수 인자 생성, Agent 중간 결과</td>
+</tr>
+<tr>
+<td>서버 검증 필요 여부</td>
+<td>필요</td>
+<td>필요</td>
+<td>여전히 필요</td>
+</tr>
+</tbody></table>
+<p><img src="https://oss.javaguide.cn/github/javaguide/ai/llm/structured-output-function-calling-three-layer-constraint.webp" alt="생성 단계의 세 계층 제약: JSON Mode는 문법을, JSON Schema는 계약을 담당하고, Structured Outputs는 계약을 모델 생성 단계로 앞당긴다"></p>
+<p>JSON Mode는 문법을 제약하고, JSON Schema는 계약을 기술하며, Structured Outputs는 생성 단계에서 계약을 적용합니다. 서버는 여전히 거부 응답, 잘림, 권한, 업무 상태를 검증해야 합니다.</p>
+<pre class="mermaid">flowchart LR
+    %% ========== 색상 선언 ==========
+    classDef layer1 fill:#607D8B,color:#FFFFFF,stroke:none,rx:10,ry:10
+    classDef layer2 fill:#3498DB,color:#FFFFFF,stroke:none,rx:10,ry:10
+    classDef layer3 fill:#E99151,color:#FFFFFF,stroke:none,rx:10,ry:10
+    classDef capability fill:#4CA497,color:#FFFFFF,stroke:none,rx:10,ry:10
+    classDef limitation fill:#C44545,color:#FFFFFF,stroke:none,rx:10,ry:10
+    classDef client fill:#00838F,color:#FFFFFF,stroke:none,rx:10,ry:10
+
+    %% ========== 계층 레이블 (왼쪽) ==========
+    subgraph generation[&quot;생성 단계&quot;]
+        direction TB
+        L1[JSON Mode&lt;br/&gt;문법 계층]:::layer1
+        L2[JSON Schema&lt;br/&gt;계약 계층]:::layer2
+        L3[Structured Outputs&lt;br/&gt;생성 제약 계층]:::layer3
+    end
+
+    %% ========== 기능 열 (가운데) ==========
+    C1[&quot;✓ 유효한 JSON 형식&quot;]:::capability
+    C2[&quot;✓ 필드 / 타입 / enum / 필수&quot;]:::capability
+    C3[&quot;✓ 출력이 Schema에 부합&quot;]:::capability
+
+    %% ========== 한계 열 (오른쪽) ==========
+    X1[&quot;✗ 필드 완전성 보장 안 함&quot;]:::limitation
+    X2[&quot;✗ 기술만 하고 생성은 실행하지 않음&quot;]:::limitation
+    X3[&quot;✗ 일부 Schema 키워드는 미지원일 수 있음&quot;]:::limitation
+
+    %% ========== 사용자 입력 노드 ==========
+    Input([사용자 입력]):::client
+
+    %% ========== 연결선: 계층은 세로로 진행 + 기능과 한계는 가로로 전개 ==========
+    Input --&gt; L1
+    L1 --&gt; C1
+    L1 --&gt; X1
+    L2 --&gt; C2
+    L2 --&gt; X2
+    L3 --&gt; C3
+    L3 --&gt; X3
+
+    L1 --&gt; L2
+    L2 --&gt; L3
+
+    %% ========== 스타일 ==========
+    linkStyle default stroke-width:2px,stroke:#333333,opacity:0.8
+    style generation fill:#F5F7FA,color:#333333,stroke:#005D7B,stroke-width:2px,rx:10,ry:10</pre>
+<p>구조화 출력이 엔지니어링에서 자리 잡는 곳은 흔히 두 가지입니다.</p>
+<ol>
+<li><strong>응답 구조화 출력</strong>: 모델의 최종 답변이 Schema에 부합하는 JSON 하나인 경우입니다. 예를 들어 티켓 분류, 정보 추출, 감성 점수 매기기가 있습니다. 백엔드가 바로 역직렬화해서 소비합니다.</li>
+<li><strong>도구 인자 구조화 출력</strong>: 모델이 도구 이름과 arguments를 출력하며, arguments는 도구 파라미터 Schema에 부합해야 합니다. 도구를 실행하고 외부 시스템을 조작하는 것은 업무 측의 책임입니다.</li>
+</ol>
+<p>뒤에서 다룰 Function Calling은 두 번째 유형에 속합니다.</p>
+<h2 id="function-calling은-실제로-무엇을-호출할까">Function Calling은 실제로 무엇을 호출할까?</h2>
+<p>Function Calling이라는 이름은 입문자를 오해하게 만들기 쉽습니다. 많은 사람이 &quot;모델이 함수를 호출한다&quot;고 생각해서, 마치 모델이 여러분의 Java 메서드를 실제로 실행하는 것처럼 여깁니다.</p>
+<p>모델은 사용자 질문과 도구 설명을 바탕으로 구조화된 호출 의도를 생성합니다. 도구를 실행하는 것은 여러분의 업무 서비스, Agent Runtime, MCP Host 또는 벤더가 호스팅하는 환경입니다.</p>
+<h3 id="모델이-생성하는-것은-호출-의도다">모델이 생성하는 것은 호출 의도다</h3>
+<p>전형적인 도구 호출 흐름은 다음과 같습니다.</p>
+<p><img src="https://oss.javaguide.cn/github/javaguide/ai/llm/structured-output-function-calling-function-calling-pipeline.png" alt="Function Calling 전체 호출 흐름: 모델은 호출 의도만 생성하고, 실제로 도구를 실행하는 것은 업무 측이다"></p>
+<p>서버는 먼저 <code>query_order</code>의 이름, 용도, 파라미터 Schema를 등록합니다. 사용자가 &quot;주문 1029384756이 어디까지 왔는지 조회해 주세요&quot;라고 물으면 모델은 이를 바탕으로 <code>{&quot;orderId&quot;: &quot;1029384756&quot;}</code>를 생성할 수 있습니다. 여기까지 만들어진 것은 여전히 호출 의도일 뿐이며, 주문 시스템에는 아직 접근하지 않았습니다.</p>
+<p>업무 측은 파라미터를 받은 뒤 타입, 필수 항목, 사용자 권한, 주문 소유 관계를 검사합니다. 쓰기 작업이 관련되면 멱등성 키도 처리해야 합니다. 검증을 통과한 뒤에야 주문 시스템, 데이터베이스 또는 HTTP API를 호출합니다. 실행 결과를 모델에게 다시 채워 주면 모델이 이를 바탕으로 최종 답변을 구성합니다.</p>
+<p>결과를 다시 채울 때는 해당 호출의 식별자도 함께 전달해야 합니다. Anthropic은 <code>tool_result</code>로 결과를 전달하며 <code>tool_use_id</code>가 원래 호출과 일치해야 합니다. Gemini 3는 <code>functionCall</code>마다 고유한 <code>id</code>를 생성하며, 결과를 채울 때도 이를 되돌려 보내야 합니다. 여러 주문을 병렬로 조회할 때 이 식별자는 각 결과가 어느 호출에 속하는지 정하는 데 쓰이며, 반환 순서만으로 짝을 맞춰서는 안 됩니다.</p>
+<h3 id="왜-도구-호출-의도가-필요할까">왜 도구 호출 의도가 필요할까?</h3>
+<p>주문 API에는 확정된 파라미터가 필요하지만, 사용자는 보통 API 필드에 맞춰 요구 사항을 말하지 않습니다.</p>
+<p>사용자는 이렇게 말합니다.</p>
+<pre><code>어제 산 커피머신이 아직 발송이 안 됐는데, 조회 좀 해 주세요.</code></pre>
+<p>백엔드 API가 필요로 하는 것은 다음과 같습니다.</p>
+<pre><code class="language-json">{
+  &quot;userId&quot;: &quot;U10086&quot;,
+  &quot;orderId&quot;: &quot;O202605070001&quot;,
+  &quot;includeLogistics&quot;: true
+}</code></pre>
+<p>모델이 이 문장에서 조회 의도를 파악해 파라미터를 채워 넣어야 비로소 서버가 API 계약에 따라 항목별로 검증할 기회를 얻습니다. 하지만 모델은 매핑만 담당할 뿐, 권한을 대신 우회해 주거나, 데이터베이스를 조회하거나, 재고를 차감하거나, 문자 메시지를 보내 주지는 않습니다.</p>
+<p>도구 호출은 의도와 파라미터의 매핑만 완료합니다. 권한, 리소스 소유 관계, 업무 상태, 부수 효과는 여전히 실행 계층이 판단합니다.</p>
+<h2 id="function-calling-mcp-tool-http-api-agent-skill은-어떤-관계일까">Function Calling, MCP Tool, HTTP API, Agent Skill은 어떤 관계일까?</h2>
+<p>이 개념들 사이에 Skill → MCP → Function Calling → HTTP API 같은 고정된 계층 구조는 없습니다. 각각 다른 문제를 해결하며, 실제 시스템에서는 필요에 따라 조합할 수 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>기능</th>
+<th>위치</th>
+<th>해결하는 문제</th>
+<th>실행 주체</th>
+<th>대표적인 경계</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>JSON Mode</td>
+<td>출력 형식 스위치</td>
+<td>모델이 유효한 JSON을 출력하게 함</td>
+<td>모델 측 생성</td>
+<td>필드와 업무 의미는 보장하지 않음</td>
+</tr>
+<tr>
+<td>JSON Schema</td>
+<td>구조 기술 명세</td>
+<td>필드, 타입, enum, 필수 등의 계약 정의</td>
+<td>자체는 생성에 참여하지 않고 구조만 기술</td>
+<td>생성과 외부 호출은 담당하지 않음</td>
+</tr>
+<tr>
+<td>Structured Outputs</td>
+<td>모델 API의 구조화 생성 기능</td>
+<td>Schema를 생성에 연결해 출력이 구조에 맞게 함</td>
+<td>모델 측 생성 + 서버 검증</td>
+<td>외부 시스템 호출은 담당하지 않음</td>
+</tr>
+<tr>
+<td>Function Calling / Tool Calling</td>
+<td>모델에서 도구로 가는 호출 의도 생성 메커니즘</td>
+<td>자연어를 도구 이름과 파라미터로 변환</td>
+<td>보통 업무 측 또는 벤더가 실행</td>
+<td>API 자체와는 다름</td>
+</tr>
+<tr>
+<td>MCP</td>
+<td>도구와 컨텍스트 연동 프로토콜</td>
+<td>도구 탐색, 호출, 리소스 접근의 표준화</td>
+<td>MCP Client / Server가 협력</td>
+<td>모델의 추론 능력을 대체하지 않음</td>
+</tr>
+<tr>
+<td>일반 HTTP API</td>
+<td>업무 서비스 인터페이스</td>
+<td>확정적인 업무 읽기와 쓰기</td>
+<td>백엔드 서비스</td>
+<td>자연어를 이해하지 못함</td>
+</tr>
+<tr>
+<td>Agent Skill</td>
+<td>재사용 가능한 작업 설명과 실행 SOP</td>
+<td>복잡한 작업의 절차 오케스트레이션과 컨텍스트 주입</td>
+<td>Agent가 설명에 따라 실행</td>
+<td>도구 호출을 반드시 포함하지는 않음</td>
+</tr>
+</tbody></table>
+<h3 id="function-calling은-http-api에-어떻게-매핑될까">Function Calling은 HTTP API에 어떻게 매핑될까?</h3>
+<p>일반 HTTP API는 백엔드 시스템의 확정적인 인터페이스입니다. 예를 들면 다음과 같습니다.</p>
+<pre><code class="language-http">GET /api/orders/O202605070001</code></pre>
+<p>Function Calling은 모델이 출력하는 호출 의도입니다. 예를 들면 다음과 같습니다.</p>
+<pre><code class="language-json">{
+  &quot;name&quot;: &quot;query_order&quot;,
+  &quot;arguments&quot;: {
+    &quot;orderId&quot;: &quot;O202605070001&quot;,
+    &quot;includeLogistics&quot;: true
+  }
+}</code></pre>
+<p>둘 사이에는 보통 매핑을 담당하는 도구 실행 계층이 필요합니다.</p>
+<pre><code>모델의 도구 호출 query_order → 서버가 파라미터 검증 → GET /api/orders/{orderId} 호출</code></pre>
+<p>따라서 Function Calling은 HTTP API를 감쌀 수 있지만, HTTP API 자체가 Function Calling인 것은 아닙니다.</p>
+<h3 id="mcp-tool은-어느-계층의-표준화를-해결할까">MCP Tool은 어느 계층의 표준화를 해결할까?</h3>
+<p>Function Calling은 모델 벤더 측의 도구 호출 메커니즘이며, 벤더마다 요청과 응답 형식이 다를 수 있습니다.</p>
+<p>MCP Tool은 MCP 프로토콜 안의 도구 기능입니다. MCP 공식 명세에 따르면 MCP는 Server가 언어 모델이 호출할 수 있는 도구를 노출하도록 허용하며, 도구에는 이름과 해당 Schema를 설명하는 메타데이터가 포함됩니다. MCP 클라이언트와 서버 사이의 메시지는 JSON-RPC 2.0을 따릅니다.</p>
+<p>Function Calling은 모델이 &quot;어떤 도구를 호출할지, 파라미터는 무엇인지&quot;를 표현하게 하는 역할을 하고, MCP는 Client와 Server 사이의 도구 탐색, 호출, 결과 반환을 담당합니다.</p>
+<p>MCP를 지원하는 Agent Runtime은 먼저 MCP를 통해 도구를 탐색한 다음, 이 도구 정의를 특정 모델 벤더의 Function Calling 형식으로 변환해 모델에 전달할 수 있습니다. 모델이 도구를 선택하면 Runtime이 그 호출을 MCP의 <code>tools/call</code> 요청으로 변환합니다.</p>
+<p>이는 흔한 연동 방식일 뿐 MCP 프로토콜의 전제 조건은 아닙니다. MCP Client는 규칙 엔진, 사용자 인터페이스 또는 다른 프로그램이 직접 <code>tools/call</code>을 발행할 수도 있고, MCP Server 구현은 HTTP API, 데이터베이스, 로컬 파일, 프로세스에 접근할 수 있으며 그 아래에서 다시 Function Calling을 거칠 필요는 없습니다.</p>
+<h3 id="agent-skill은-왜-function-calling의-문법적-설탕이-아닐까">Agent Skill은 왜 Function Calling의 문법적 설탕이 아닐까?</h3>
+<p>Skill은 작업에 필요한 컨텍스트, 실행 단계, 처리 규칙을 기록한 것으로, 재사용 가능한 &quot;작업 설명서&quot;로 이해할 수 있습니다.</p>
+<p>예를 들어 &quot;운영 장애 회고 Skill&quot;에는 다음과 같은 내용이 적혀 있을 수 있습니다.</p>
+<ol>
+<li>먼저 장애 타임라인을 읽는다.</li>
+<li>그다음 모니터링 스크린샷을 조회한다.</li>
+<li>그다음 배포 기록을 가져온다.</li>
+<li>마지막으로 &quot;현상, 영향, 근본 원인, 개선 항목&quot; 순서로 출력한다.</li>
+</ol>
+<p>장애 타임라인과 배포 기록이 이미 컨텍스트에 있다면 이 Skill은 텍스트 분석을 직접 안내할 수 있고, 자료를 추가로 확보해야 할 때에만 실행 과정에서 MCP 또는 Function Calling 도구를 호출합니다. 절차 요구 사항과 도구 호출 형식은 각자 다른 일을 담당합니다.</p>
+<p>흔한 구현 방식 중 하나는 Skill이 Agent의 절차를 제약하고, Runtime이 MCP 도구 정의를 벤더의 Tool Calling 형식으로 변환하며, 도구 실행기가 파라미터를 HTTP API에 매핑하는 것입니다. MCP Server가 데이터베이스나 로컬 파일에 직접 접근하게 하고, Client가 모델을 거치지 않고 <code>tools/call</code>을 발행하게 할 수도 있습니다. 컴포넌트 사이의 조합은 런타임에 따라 달라지며, 반드시 거쳐야 하는 고정된 경로는 없습니다.</p>
+<h2 id="언제-structured-outputs를-쓰고-언제-도구를-도입해야-할까">언제 Structured Outputs를 쓰고, 언제 도구를 도입해야 할까?</h2>
+<p>위에서 계층을 이미 나눠 보았으니, 여기서는 엔지니어링 선정 관점으로 바꿔 봅니다. 구조화된 결과만 필요한가, 아니면 모델이 도구를 선택해 외부 시스템을 트리거하게 해야 하는가?</p>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>JSON Mode</th>
+<th>JSON Schema</th>
+<th>Structured Outputs</th>
+<th>Function Calling / Tool Calling</th>
+<th>MCP</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>위치한 계층</td>
+<td>모델 출력 형식 계층</td>
+<td>구조 기술 명세 계층</td>
+<td>모델 구조화 생성 계층</td>
+<td>모델 도구 의도 계층</td>
+<td>애플리케이션 프로토콜 계층</td>
+</tr>
+<tr>
+<td>모델에 입력되는 내용</td>
+<td>&quot;JSON을 출력하라&quot;는 모드 스위치</td>
+<td>생성에 직접 참여하지 않음</td>
+<td>Schema 또는 응답 형식 정의</td>
+<td>도구 이름, 도구 설명, 파라미터 Schema</td>
+<td>보통 Host가 변환해서 모델에 전달하며, 프로토콜 자체는 Client와 Server 사이에서 통신</td>
+</tr>
+<tr>
+<td>모델 출력</td>
+<td>JSON 텍스트</td>
+<td>—</td>
+<td>Schema에 부합하는 구조화된 객체</td>
+<td>도구 이름 + 파라미터, 또는 최종 답변</td>
+<td>모델 출력은 직접 규정하지 않고 MCP 메시지를 규정</td>
+</tr>
+<tr>
+<td>외부 시스템 호출 여부</td>
+<td>아니오</td>
+<td>아니오</td>
+<td>아니오</td>
+<td>호출 의도를 생성하고 실행은 외부에서 수행</td>
+<td>예, MCP Client가 MCP Server를 호출</td>
+</tr>
+<tr>
+<td>모델 간 표준화 여부</td>
+<td>벤더마다 구현이 다름</td>
+<td>명세는 범용이며 모델 간 재사용 가능</td>
+<td>Schema 지원 부분 집합이 벤더마다 다름</td>
+<td>벤더마다 형식이 다름</td>
+<td>도구와 컨텍스트 연동의 표준화를 목표로 함</td>
+</tr>
+<tr>
+<td>적합한 시나리오</td>
+<td>단순한 구조화 텍스트</td>
+<td>데이터 계약과 검증 규칙 정의</td>
+<td>데이터 추출, 분류, 파라미터 생성</td>
+<td>주문 조회, 메일 발송, 재고 조회 등 도구 작업</td>
+<td>다수의 도구, 다수의 클라이언트, 팀이 공유하는 도구 생태계</td>
+</tr>
+<tr>
+<td>주요 리스크</td>
+<td>유효한 JSON이지만 필드가 틀림</td>
+<td>기술만 하고 실행하지 않아 과대평가되기 쉬움</td>
+<td>Schema가 너무 복잡하거나 지원이 일관되지 않음</td>
+<td>도구 오호출, 파라미터 권한 초과</td>
+<td>Server 권한, 보안 경계, 프로토콜 호환성</td>
+</tr>
+</tbody></table>
+<p>티켓 텍스트에서 분류와 우선순위만 추출한다면 Structured Outputs로 반환 구조를 제약하면 됩니다. 주문을 조회하거나 수정하기까지 해야 한다면, 모델이 Function Calling / Tool Calling 의도를 생성하고 이를 실행기가 처리하도록 넘겨야 합니다.</p>
+<p>이런 도구를 여러 IDE나 Agent에서 재사용해야 한다면 MCP로 통일해서 노출할 수 있습니다. 작업에 고정된 SOP가 따로 있다면 Skill로 도구 조합과 의사결정 단계를 저장합니다. 이 메커니즘들은 같은 파이프라인에 함께 나타날 수 있으며, 무엇을 선택할지는 반환 데이터, 도구 호출, 클라이언트 간 연동, 작업 절차 중 어느 것을 제약하려는지에 달려 있습니다.</p>
+<h2 id="구조화-출력은-엔지니어링에서-어떻게-적용할까">구조화 출력은 엔지니어링에서 어떻게 적용할까?</h2>
+<p>Schema가 정해졌다면 소비 측과 필드의 의미, 버전 호환, 실패 복구, 서비스 저하(Fallback) 경로를 약속하고 실패 로그도 기록해야 합니다.</p>
+<h3 id="1-schema-설계-필드-하나는-한-가지만-표현한다">1. Schema 설계: 필드 하나는 한 가지만 표현한다</h3>
+<p>나쁜 설계:</p>
+<pre><code class="language-json">{
+  &quot;result&quot;: &quot;결제 문제, 높은 우선순위, 수동 처리 필요&quot;
+}</code></pre>
+<p>좋은 설계:</p>
+<pre><code class="language-json">{
+  &quot;category&quot;: &quot;PAYMENT&quot;,
+  &quot;priority&quot;: &quot;HIGH&quot;,
+  &quot;needManualReview&quot;: true,
+  &quot;reason&quot;: &quot;사용자는 결제를 마쳤으나 주문 상태가 동기화되지 않음&quot;
+}</code></pre>
+<p>필드가 원자적일수록 백엔드가 검증, 통계, 라우팅, 카나리 배포를 하기 쉽습니다.</p>
+<h3 id="2-필드-설명에는-언제-쓰는지와-언제-쓰지-않는지를-적는다">2. 필드 설명에는 &quot;언제 쓰는지&quot;와 &quot;언제 쓰지 않는지&quot;를 적는다</h3>
+<p>도구 오호출의 상당수는 근본 원인이 모델의 추론 능력이 아니라 필드 설명이 너무 모호하다는 데 있습니다.</p>
+<p>예를 들어 다음과 같습니다.</p>
+<pre><code class="language-json">{
+  &quot;category&quot;: {
+    &quot;type&quot;: &quot;string&quot;,
+    &quot;description&quot;: &quot;티켓 분류&quot;
+  }
+}</code></pre>
+<p>이것은 거의 쓸모가 없습니다. 더 나은 작성법은 다음과 같습니다.</p>
+<pre><code class="language-json">{
+  &quot;category&quot;: {
+    &quot;type&quot;: &quot;string&quot;,
+    &quot;enum&quot;: [&quot;PAYMENT&quot;, &quot;LOGISTICS&quot;, &quot;AFTER_SALE&quot;, &quot;ACCOUNT&quot;, &quot;NEED_MORE_INFO&quot;],
+    &quot;description&quot;: &quot;티켓 분류. 결제는 성공했으나 주문 상태가 비정상이면 PAYMENT, 배송, 수령 확인, 물류 추적 이상이면 LOGISTICS, 반품, 교환, 수리, 환불 진행 상황이면 AFTER_SALE, 로그인, 실명 인증, 계정 보안이면 ACCOUNT, 핵심 정보가 없어 판단할 수 없으면 NEED_MORE_INFO를 선택한다.&quot;
+  }
+}</code></pre>
+<p>도구 설명에는 적용 조건, 제외 조건, 선택 가능한 값을 분명히 적어야 하며, 분량이 길고 짧은지는 오히려 부차적인 문제입니다.</p>
+<h3 id="3-enum이-자유-텍스트보다-우선이다">3. enum이 자유 텍스트보다 우선이다</h3>
+<p>분류, 상태, 동작 유형, 위험 등급은 <code>enum</code>을 쓸 수 있다면 자유 텍스트를 쓰지 마세요.</p>
+<p>자유 텍스트의 문제는 통제할 수 없다는 점입니다.</p>
+<pre><code class="language-json">{
+  &quot;priority&quot;: &quot;urgent&quot;
+}</code></pre>
+<p>백엔드는 <code>urgent</code>를 <code>HIGH</code>로 볼까요, 아니면 잘못된 값으로 볼까요? 서버에서 퍼지 매핑을 한다면 모델의 불확실성을 업무 규칙 안으로 퍼뜨리는 셈입니다.</p>
+<h3 id="4-필수-필드는-신중하게-정하되-게으르게-정해서는-안-된다">4. 필수 필드는 신중하게 정하되, 게으르게 정해서는 안 된다</h3>
+<p>OpenAI Structured Outputs의 strict 모드를 예로 들면, 흔한 제약으로 <code>additionalProperties: false</code>, 선언된 모든 속성이 <code>required</code>에 포함되어야 한다는 것, 객체는 <code>type</code>을 명시적으로 선언해야 한다는 것, JSON Schema 키워드의 일부만 받아들인다는 것이 있습니다. <code>pattern</code>, <code>format</code>, <code>minLength</code>, <code>oneOf</code> 같은 키워드는 모델 버전과 벤더에 따라 지원 정도가 다르므로, 적용 전에 대상 모델의 supported schemas 문서를 확인해야 합니다. 정말로 먼저 확정해야 할 것은 필드가 없을 때의 업무 의미입니다. 업무상 알 수 없음을 허용한다면, 모델이 값을 지어내서 Schema를 채우게 해서는 안 됩니다.</p>
+<p>흔한 방법은 두 가지입니다.</p>
+<ul>
+<li><code>null</code>로 알 수 없음을 명확하게 표현합니다. 예: <code>&quot;refundId&quot;: null</code>.</li>
+<li>상태 필드로 정보 부족을 표현합니다. 예: <code>&quot;status&quot;: &quot;NEED_MORE_INFO&quot;</code>.</li>
+</ul>
+<p>필드가 존재하지 않는 것은 프로토콜 이상을 의미해야 하며 &quot;알 수 없음&quot;이 아닙니다. 알 수 없는 값은 Schema 안에서 <code>null</code>이나 상태 필드로 표현해야 백엔드가 이를 근거로 서로 다른 분기를 탈 수 있습니다.</p>
+<h3 id="5-버전-호환-schema에도-버전-번호가-필요하다">5. 버전 호환: Schema에도 버전 번호가 필요하다</h3>
+<p>여러 서비스가 같은 구조화 출력을 소비하기 시작하면 필드 변경이 하위 서비스에 직접 영향을 주므로, 인터페이스처럼 버전을 관리해야 합니다.</p>
+<p>Schema에 버전 필드를 추가하는 것을 권장합니다.</p>
+<pre><code class="language-json">{
+  &quot;schemaVersion&quot;: &quot;ticket_classification_v1&quot;,
+  &quot;category&quot;: &quot;PAYMENT&quot;,
+  &quot;priority&quot;: &quot;HIGH&quot;,
+  &quot;confidence&quot;: 0.91,
+  &quot;reason&quot;: &quot;사용자는 결제를 마쳤으나 주문 상태가 동기화되지 않음&quot;
+}</code></pre>
+<p>새 필드는 가급적 선택적 확장으로 추가하고, 필드를 삭제하기 전에는 먼저 카나리 배포를 하여 하위 서비스가 의존하지 않는지 확인하세요. enum 값을 추가할 때도 기존 소비자가 이를 인식할 수 있는지 확인해야 합니다. Prompt, Schema, 파싱 코드, 대시보드 지표는 같은 버전 경계를 사용해야 합니다. 하위 서비스가 실제로 소비하는 것은 이들이 함께 만들어 내는 인터페이스이기 때문입니다.</p>
+<h3 id="6-검증-실패-시-재시도-모델이-구체적인-오류를-수정하게-한다">6. 검증 실패 시 재시도: 모델이 구체적인 오류를 수정하게 한다</h3>
+<p>검증기가 구체적인 필드 오류를 이미 지적했다면, 오류를 원래 결과와 함께 모델에 피드백하는 편이 원래 질문을 다시 제출하는 것보다 수정 범위를 한정하기 쉽습니다. &quot;구조만 고친다&quot;는 것이 업무 값을 추측해서 채우는 것으로 변질되어서는 안 됩니다. 타입 변환과 enum 매핑에는 원본 입력의 근거가 있어야 하고, 올바른 값을 확정할 수 없다면 유효한 값 아무거나 골라서 수정에 성공했다고 간주해서는 안 됩니다. 수정된 결과도 다시 검증해야 합니다.</p>
+<p>예를 들어 서버가 다음을 발견했다고 합시다.</p>
+<pre><code>$.priority: must be one of LOW, MEDIUM, HIGH
+$.confidence: must be number</code></pre>
+<p>다음 라운드에서 모델에게 이렇게 전달할 수 있습니다.</p>
+<pre><code>이전 출력이 JSON Schema 검증을 통과하지 못했습니다. 설명을 덧붙이지 말고 수정된 JSON만 반환하세요.
+
+검증 오류:
+1. priority는 LOW, MEDIUM, HIGH 중 하나여야 합니다.
+2. confidence는 number여야 합니다.
+
+원본 출력:
+{...}</code></pre>
+<p>이런 수정은 최대 1~2회 재시도로 제한할 수 있으며, 매 라운드마다 이번 검증에서 얻은 오류를 사용합니다. 상한에 도달해도 통과하지 못하면 다음 절의 시나리오에 따라 서비스 저하(Fallback)로 들어갑니다. 실패 샘플은 뒤에서 설명할 화이트리스트와 마스킹 규칙에 따라 기록하여, 반복되는 필드 오류를 분석하고 Schema를 조정할지 Prompt를 조정할지 판단하는 데 씁니다.</p>
+<pre class="mermaid">flowchart TB
+    %% ========== 색상 선언 ==========
+    classDef input fill:#00838F,color:#FFFFFF,stroke:none,rx:10,ry:10
+    classDef process fill:#E99151,color:#FFFFFF,stroke:none,rx:10,ry:10
+    classDef check fill:#F39C12,color:#FFFFFF,stroke:none,rx:10,ry:10
+    classDef success fill:#4CA497,color:#FFFFFF,stroke:none,rx:10,ry:10
+    classDef retry fill:#9B59B6,color:#FFFFFF,stroke:none,rx:10,ry:10
+    classDef degrade fill:#C44545,color:#FFFFFF,stroke:none,rx:10,ry:10
+    classDef measure fill:#607D8B,color:#FFFFFF,stroke:none,rx:10,ry:10
+
+    %% ========== 노드 ==========
+    Start([모델 출력]):::input
+    Validate[Schema 검증]:::process
+    Check{검증&lt;br/&gt;통과?}:::check
+    Business[업무 로직 실행]:::success
+    Extract[&quot;구체적인 오류 추출&lt;br/&gt;$.field: message&quot;]:::measure
+    RetryCheck{재시도&lt;br/&gt;횟수 &lt; 2?}:::check
+    RetryPrompt[&quot;오류를 포함해 모델이 수정하게 함&quot;]:::retry
+    Degrade([서비스 저하 처리&lt;br/&gt;수동 / 규칙 / 되묻기]):::degrade
+
+    Start --&gt; Validate --&gt; Check
+    Check --&gt;|통과| Business
+    Check -.-&gt;|실패| Extract
+
+    Extract --&gt; RetryCheck
+    RetryCheck --&gt;|예| RetryPrompt
+    RetryPrompt -.-&gt;|다음 라운드| Validate
+    RetryCheck --&gt;|아니오| Degrade
+
+    %% ========== 스타일 ==========
+    linkStyle default stroke-width:2px,stroke:#333333,opacity:0.8
+    linkStyle 3 stroke:#C44545,stroke-width:2px,stroke-dasharray:5 5
+    linkStyle 5 stroke:#9B59B6,stroke-width:2px,stroke-dasharray:5 5</pre>
+<h3 id="7-서비스-저하fallback-전략-json-하나가-메인-플로우를-무너뜨리게-하지-마라">7. 서비스 저하(Fallback) 전략: JSON 하나가 메인 플로우를 무너뜨리게 하지 마라</h3>
+<p>구조화된 결과를 얻지 못했을 때 메인 업무를 어떻게 이어 갈지는 연동 전에 정해 두어야 합니다. 티켓 분류, 주문 조회, 리스크 점수 산정, 도구 호출의 장애에 같은 복구 방식을 공유할 수는 없습니다.</p>
+<table>
+<thead>
+<tr>
+<th>시나리오</th>
+<th>서비스 저하 전략</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>티켓 분류 실패</td>
+<td>수동 처리 큐로 보내고 <code>AI_PARSE_FAILED</code>로 표시</td>
+</tr>
+<tr>
+<td>주문 조회 파라미터 누락</td>
+<td>사용자에게 주문 번호를 보충해 달라고 되물음</td>
+</tr>
+<tr>
+<td>리스크 점수 산정 실패</td>
+<td>규칙 엔진으로 보조 점수 산정</td>
+</tr>
+<tr>
+<td>도구 호출 타임아웃</td>
+<td>&quot;시스템이 혼잡합니다&quot;를 반환하고, 모델이 계속 추측하게 하지 않음</td>
+</tr>
+<tr>
+<td>비핵심 필드 누락</td>
+<td>기본값을 사용하되 경고를 기록</td>
+</tr>
+</tbody></table>
+<pre class="mermaid">flowchart TB
+    %% ========== 색상 선언 ==========
+    classDef scenario fill:#00838F,color:#FFFFFF,stroke:none,rx:10,ry:10
+    classDef strategy fill:#E99151,color:#FFFFFF,stroke:none,rx:10,ry:10
+    classDef warning fill:#F39C12,color:#FFFFFF,stroke:none,rx:10,ry:10
+    classDef note fill:#607D8B,color:#FFFFFF,stroke:none,rx:10,ry:10
+
+    %% ========== 핵심 원칙 ==========
+    Core[“핵심 원칙: 서비스 저하는 가능하지만, 모델이 사실을 지어내는 것은 금지”]:::warning
+
+    %% ========== 시나리오-전략 매트릭스 ==========
+    subgraph matrix[“서비스 저하 전략 매트릭스”]
+        direction TB
+        S1[티켓 분류 실패]:::scenario --&gt; A1[“수동 처리 큐로 이동&lt;br/&gt;AI_PARSE_FAILED로 표시”]:::strategy
+        S2[주문 조회 파라미터 누락]:::scenario --&gt; A2[“사용자에게 주문 번호 보충 요청”]:::strategy
+        S3[리스크 점수 산정 실패]:::scenario --&gt; A3[“규칙 엔진으로 보조 점수 산정”]:::strategy
+        S4[도구 호출 타임아웃]:::scenario --&gt; A4[“「시스템 혼잡」 반환&lt;br/&gt;모델이 결과를 추측하지 않게 함”]:::strategy
+        S5[비핵심 필드 누락]:::scenario --&gt; A5[“기본값 사용&lt;br/&gt;경고 기록”]:::strategy
+    end
+
+    Core --&gt; matrix
+
+    %% ========== 스타일 ==========
+    linkStyle default stroke-width:2px,stroke:#333333,opacity:0.8
+    style matrix fill:#F5F7FA,color:#333333,stroke:#005D7B,stroke-width:2px,rx:10,ry:10</pre>
+<h2 id="도구-호출의-보안은-어떻게-보장할까">도구 호출의 보안은 어떻게 보장할까?</h2>
+<p>모델이 환불 도구 이름과 파라미터를 반환했다고 해서 주문이 환불된 것은 아닙니다. 실행기가 이 호출을 수락해야 비로소 업무 상태가 바뀌기 시작합니다.</p>
+<p>주문 조회는 보통 권한 제약이 걸린 데이터 한 건을 읽기만 합니다. 반면 환불, 데이터 삭제, 문자 발송, SQL 실행은 시스템 상태를 바꾸므로 더 엄격한 실행 조건을 적용해야 합니다.</p>
+<p>이 절은 도구 파라미터와 실행 제약에 초점을 맞춥니다. 간접 Prompt Injection, MCP 인가, 민감 데이터, 네트워크 아웃바운드, 코드 격리, 보안 평가를 하나로 엮어 보고 싶다면 <a href="ai--system-design--llm-security.html">LLM/Agent 보안 실전</a>을 이어서 보세요.</p>
+<h3 id="1-파라미터-검증-schema-검증은-첫-번째-계층일-뿐이다">1. 파라미터 검증: Schema 검증은 첫 번째 계층일 뿐이다</h3>
+<p>Schema는 타입과 구조를 검사할 수 있지만 업무 권한은 검사하지 못합니다.</p>
+<p>예를 들어 다음과 같습니다.</p>
+<pre><code class="language-json">{
+  &quot;orderId&quot;: &quot;O202605070001&quot;
+}</code></pre>
+<p>문자열 타입이 검증을 통과하더라도 주문 소유 관계, 환불 상태, 상담원 권한은 여전히 검증되지 않았습니다. 이런 정보는 ID 시스템과 주문 시스템에서 오므로 서버가 계속해서 조회하고 판단해야 합니다.</p>
+<p>서버는 최소한 세 계층의 검증을 해야 합니다.</p>
+<ul>
+<li><strong>구조 검증</strong>: 타입, 필수 여부, enum, 길이, 형식.</li>
+<li><strong>업무 검증</strong>: 주문 소유 관계, 상태 전이, 재고, 금액 범위.</li>
+<li><strong>권한 검증</strong>: 사용자 신원, 역할, 테넌트, 데이터 범위.</li>
+</ul>
+<h3 id="2-권한-제어-도구는-아무나-호출할-수-있는-것이-아니다">2. 권한 제어: 도구는 아무나 호출할 수 있는 것이 아니다</h3>
+<p>일반 사용자가 자신의 주문을 조회할 수 있다고 해서 상담원 환불 도구나 관리자 삭제 도구까지 호출할 수 있는 것은 아닙니다. 도구의 노출 범위와 실행 검증은 리스크에 따라 계층화할 수 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>리스크 등급</th>
+<th>도구 유형</th>
+<th>제어 전략</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>낮은 리스크</td>
+<td>날씨 조회, 공개 문서 읽기</td>
+<td>기본적인 Rate Limiting과 로그</td>
+</tr>
+<tr>
+<td>중간 리스크</td>
+<td>주문 조회, 사용자 프로필 조회</td>
+<td>신원 검증, 데이터 범위 검증</td>
+</tr>
+<tr>
+<td>높은 리스크</td>
+<td>환불, 쿠폰 발급, 주소 변경, 문자 발송</td>
+<td>권한 검증, 2차 확인, 감사</td>
+</tr>
+<tr>
+<td>매우 높은 리스크</td>
+<td>데이터 삭제, SQL 실행, 일괄 작업</td>
+<td>기본적으로 금지하고, 수동 승인이나 전용 백오피스로 처리</td>
+</tr>
+</tbody></table>
+<p><img src="https://oss.javaguide.cn/github/javaguide/ai/llm/structured-output-function-calling-tool-call-security.png" alt="도구 호출 보안 리스크 계층화: 리스크 등급에 따라 서로 다른 제어 전략을 적용한다"></p>
+<h3 id="3-민감한-작업은-2차-확인">3. 민감한 작업은 2차 확인</h3>
+<p>모델은 환불을 제안할 수는 있지만, 업무에서 명확히 허용하지 않는 한 사용자를 대신해 직접 환불해서는 안 됩니다.</p>
+<p>예를 들어 환불 프로세스는 계획과 실행을 분리할 수 있습니다.</p>
+<ol>
+<li><code>prepare_refund</code>: 환불 계획을 생성하고 금액, 사유, 영향을 반환합니다.</li>
+<li><code>confirm_refund</code>: 사용자나 상담원이 확인한 후 실행합니다.</li>
+</ol>
+<p><code>prepare_refund</code>의 결과는 금액, 사유, 영향을 확인하는 데 쓰입니다. 사용자 확인 또는 업무 규칙에 의한 인가 조건을 충족해야만 실행기가 <code>confirm_refund</code>로 넘어갑니다.</p>
+<h3 id="4-멱등성-재시도가-중복-결제-차감으로-이어지게-하지-마라">4. 멱등성: 재시도가 중복 결제 차감으로 이어지게 하지 마라</h3>
+<p>도구 호출 파이프라인에는 재시도가 있습니다. 모델 재시도, 네트워크 재시도, 큐 재시도, 업무 서비스 재시도 등입니다.</p>
+<p>예를 들어 환불 도구는 모델이 제공한 키를 받는 대신, 신뢰할 수 있는 실행 계층이 업무 요청 ID, 동작, 리소스를 기반으로 <code>idempotencyKey</code>를 생성할 수 있습니다. 데이터베이스는 유니크 제약으로 최종 방어선을 두고, 외부 결제 또는 환불 API에는 같은 멱등성 번호를 담아 보냅니다. 같은 요청이 다시 도착하면 기존 결과를 반환하고 중복 실행하지 않습니다.</p>
+<p>멱등성을 보장할 수 없는 도구는 자동 재시도를 제한해야 합니다. 타임아웃이 발생하면 원래 작업이 이미 실행되었는지 먼저 확인한 뒤 후속 동작을 결정합니다.</p>
+<h3 id="5-감사-로그-모델의-의도와-실행-결과를-기록한다">5. 감사 로그: 모델의 의도와 실행 결과를 기록한다</h3>
+<p>감사 로그는 모델이 어떤 동작을 제안했는지, 서버가 무엇을 허용했는지, 업무 시스템이 실제로 무엇을 실행했는지에 답해야 하지만, 이것이 전체 평문 Payload를 저장한다는 뜻은 아닙니다.</p>
+<p>먼저 필드 화이트리스트를 정의합니다. 도구 이름, 검증 결론, 결과 코드, 소요 시간, 모델 버전, Schema 버전, traceId는 보통 그대로 기록할 수 있습니다. 주문 번호, userId 같은 식별자는 문제 추적 필요에 따라 마스킹, 해시, 토큰화를 적용하고, 비밀번호, 토큰, 결제 데이터, 개인 키, 원본 문서 본문은 일반 로그에 들어가는 것을 금지합니다. 민감한 원문을 반드시 보관해야 한다면 별도의 통제된 감사 저장소에 기록하고, 접근 승인, 암호화, 보존 기간, 삭제 절차를 설정해야 합니다.</p>
+<p>로그 내용 자체도 신뢰할 수 없는 입력입니다. 표시하거나 내보낼 때는 로그 인젝션을 방지하고, <code>traceId</code>로 사용자 요청을 역조회할 수 있는 사람을 제한해야 합니다. <a href="https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html">OWASP Logging Cheat Sheet</a>를 참고하세요.</p>
+<h3 id="6-타임아웃과-재시도-도구가-실패하면-단락시켜라">6. 타임아웃과 재시도: 도구가 실패하면 단락시켜라</h3>
+<p>주문 조회가 타임아웃되면 모델은 주문 상태를 얻지 못한 것입니다. 도구는 명확한 오류 코드를 반환해야 하고, 모델은 이를 바탕으로 현재 조회를 완료할 수 없다고 설명해야 하며, 추측으로 물류나 결제 상태를 채워서는 안 됩니다.</p>
+<p>조회형 도구는 비교적 짧은 타임아웃을 설정할 수 있습니다. 쓰기 작업의 타임아웃은 &quot;이미 실행되었는가&quot;라는 문제까지 얽혀 있으므로, 멱등성 보호가 있을 때에만 신중하게 재시도할 수 있습니다. 외부 의존성의 실패도 오류 코드로 전달해야 하며, 겉보기에 성공한 것처럼 보이는 빈 객체를 반환해서는 안 됩니다.</p>
+<h2 id="java-백엔드-예제-주문-조회를-검증-가능한-도구로-만들기">Java 백엔드 예제: 주문 조회를 검증 가능한 도구로 만들기</h2>
+<p>주문 조회를 예로 들겠습니다. 사용자가 자연어로 주문 상태를 묻고, 모델이 Function Calling으로 <code>query_order</code> 도구 호출을 생성하며, Java 서버가 파라미터를 검증한 뒤 주문 서비스로 분배합니다.</p>
+<h3 id="도구-파라미터-json-schema">도구 파라미터 JSON Schema</h3>
+<pre><code class="language-json">{
+  &quot;$schema&quot;: &quot;https://json-schema.org/draft/2020-12/schema&quot;,
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;schemaVersion&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;const&quot;: &quot;query_order_v1&quot;,
+      &quot;description&quot;: &quot;도구 파라미터 버전. 현재는 query_order_v1로 고정.&quot;
+    },
+    &quot;orderId&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;pattern&quot;: &quot;^O[0-9]{12,20}$&quot;,
+      &quot;description&quot;: &quot;주문 번호. 대문자 O로 시작하고 뒤에 12~20자리 숫자가 온다.&quot;
+    },
+    &quot;includeLogistics&quot;: {
+      &quot;type&quot;: &quot;boolean&quot;,
+      &quot;description&quot;: &quot;물류 정보를 반환해야 하는지 여부. 사용자가 발송, 배송, 수령, 택배를 물으면 true.&quot;
+    }
+  },
+  &quot;required&quot;: [&quot;schemaVersion&quot;, &quot;orderId&quot;, &quot;includeLogistics&quot;],
+  &quot;additionalProperties&quot;: false
+}</code></pre>
+<p>여기서 각 필드는 분명한 용도가 있습니다. <code>schemaVersion</code>은 현재 버전 번호(예: <code>query_order_v1</code>)로 고정해야 이후 업그레이드 때 호환 범위를 판단할 수 있습니다. <code>orderId</code>는 <code>pattern</code>으로 형식을 제한하고, <code>includeLogistics</code>는 불리언 값을 써서 <code>&quot;yes&quot;</code>, <code>&quot;필요&quot;</code> 같은 자유 텍스트를 배제합니다.</p>
+<p>이 도구는 읽기 전용이므로 파라미터 Schema는 멱등성 키를 받지 않습니다. 환불, 재고 차감 같은 쓰기 작업은 서버 또는 Agent Runtime이 권한 검증을 마친 뒤 멱등성 키를 생성하고, Redis <code>SET NX</code>, 조건부 쓰기 또는 데이터베이스 유니크 인덱스로 중복을 제거합니다. <code>additionalProperties: false</code>도 선언되지 않은 필드를 실행 계층 밖에서 막아 줍니다.</p>
+<h3 id="java-서버-검증과-분배">Java 서버 검증과 분배</h3>
+<p>Java 서버는 Jackson으로 JSON을 파싱하고, JSON Schema Validator로 구조를 검증합니다. 실제 프로젝트에서 의존성 버전은 프로젝트 BOM 또는 보안 스캔 결과에 따라 일괄 관리해야 합니다.</p>
+<pre><code class="language-java">package cn.javaguide.ai.tool;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.networknt.schema.JsonSchema;
+import com.networknt.schema.JsonSchemaFactory;
+import com.networknt.schema.SpecVersion;
+import com.networknt.schema.ValidationMessage;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+
+public class ToolCallDispatcher {
+
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+
+    private static final String QUERY_ORDER_SCHEMA = &quot;&quot;&quot;
+            {
+              &quot;$schema&quot;: &quot;https://json-schema.org/draft/2020-12/schema&quot;,
+              &quot;type&quot;: &quot;object&quot;,
+              &quot;properties&quot;: {
+                &quot;schemaVersion&quot;: {
+                  &quot;type&quot;: &quot;string&quot;,
+                  &quot;const&quot;: &quot;query_order_v1&quot;
+                },
+                &quot;orderId&quot;: {
+                  &quot;type&quot;: &quot;string&quot;,
+                  &quot;pattern&quot;: &quot;^O[0-9]{12,20}$&quot;
+                },
+                &quot;includeLogistics&quot;: {
+                  &quot;type&quot;: &quot;boolean&quot;
+                }
+              },
+              &quot;required&quot;: [&quot;schemaVersion&quot;, &quot;orderId&quot;, &quot;includeLogistics&quot;],
+              &quot;additionalProperties&quot;: false
+            }
+            &quot;&quot;&quot;;
+
+    private final JsonSchema queryOrderSchema;
+    private final OrderService orderService;
+    private final PermissionService permissionService;
+    private final AuditLogService auditLogService;
+    private final AuditSanitizer auditSanitizer;
+
+    public ToolCallDispatcher(
+            OrderService orderService,
+            PermissionService permissionService,
+            AuditLogService auditLogService,
+            AuditSanitizer auditSanitizer
+    ) {
+        JsonSchemaFactory factory = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012);
+        this.queryOrderSchema = factory.getSchema(QUERY_ORDER_SCHEMA);
+        this.orderService = orderService;
+        this.permissionService = permissionService;
+        this.auditLogService = auditLogService;
+        this.auditSanitizer = auditSanitizer;
+    }
+
+    public ToolResult dispatch(ToolCall toolCall, UserContext userContext) {
+        Instant startedAt = Instant.now();
+
+        try {
+            ToolResult result = switch (toolCall.name()) {
+                case &quot;query_order&quot; -&gt; handleQueryOrder(toolCall.argumentsJson(), userContext);
+                default -&gt; ToolResult.failed(&quot;UNSUPPORTED_TOOL&quot;, &quot;지원하지 않는 도구: &quot; + toolCall.name());
+            };
+
+            auditLogService.record(new AuditEvent(
+                    auditSanitizer.pseudonymizeUserId(userContext.userId()),
+                    toolCall.name(),
+                    auditSanitizer.sanitize(toolCall.name(), toolCall.argumentsJson()),
+                    result.code(),
+                    result.success(),
+                    startedAt
+            ));
+            return result;
+        } catch (Exception ex) {
+            auditLogService.record(new AuditEvent(
+                    auditSanitizer.pseudonymizeUserId(userContext.userId()),
+                    toolCall.name(),
+                    auditSanitizer.sanitize(toolCall.name(), toolCall.argumentsJson()),
+                    ex.getClass().getSimpleName(),
+                    false,
+                    startedAt
+            ));
+            return ToolResult.failed(&quot;TOOL_EXECUTION_FAILED&quot;, &quot;도구 실행에 실패했습니다. 잠시 후 다시 시도해 주세요.&quot;);
+        }
+    }
+
+    private ToolResult handleQueryOrder(String argumentsJson, UserContext userContext) throws Exception {
+        JsonNode arguments = OBJECT_MAPPER.readTree(argumentsJson);
+
+        Set&lt;ValidationMessage&gt; errors = queryOrderSchema.validate(arguments);
+        if (!errors.isEmpty()) {
+            return ToolResult.failed(&quot;INVALID_ARGUMENTS&quot;, formatValidationErrors(errors));
+        }
+
+        QueryOrderArgs args = OBJECT_MAPPER.treeToValue(arguments, QueryOrderArgs.class);
+
+        if (!permissionService.canReadOrder(userContext.userId(), args.orderId())) {
+            return ToolResult.failed(&quot;FORBIDDEN&quot;, &quot;현재 사용자는 해당 주문을 조회할 권한이 없습니다.&quot;);
+        }
+
+        OrderView order = orderService.queryOrder(args.orderId(), args.includeLogistics());
+        if (order == null) {
+            return ToolResult.failed(&quot;ORDER_NOT_FOUND&quot;, &quot;해당 주문을 찾을 수 없습니다.&quot;);
+        }
+
+        Map&lt;String, Object&gt; payload = new LinkedHashMap&lt;&gt;();
+        payload.put(&quot;orderId&quot;, order.orderId());
+        payload.put(&quot;status&quot;, order.status());
+        payload.put(&quot;amount&quot;, order.amount());
+        if (order.paidAt() != null) {
+            payload.put(&quot;paidAt&quot;, order.paidAt());
+        }
+        if (order.logistics() != null) {
+            payload.put(&quot;logistics&quot;, order.logistics());
+        }
+        return ToolResult.success(payload);
+    }
+
+    private String formatValidationErrors(Set&lt;ValidationMessage&gt; errors) {
+        return errors.stream()
+                .map(ValidationMessage::getMessage)
+                .sorted()
+                .reduce((left, right) -&gt; left + &quot;; &quot; + right)
+                .orElse(&quot;파라미터가 Schema에 맞지 않습니다.&quot;);
+    }
+
+    // callId는 모델에 결과를 채워 줄 때 사용: Anthropic의 tool_use_id / Gemini의 functionCall.id는 그대로 되돌려 보내야 함
+    public record ToolCall(String callId, String name, String argumentsJson) {
+    }
+
+    public record QueryOrderArgs(
+            String schemaVersion,
+            String orderId,
+            boolean includeLogistics
+    ) {
+    }
+
+    public record UserContext(String userId, String tenantId) {
+    }
+
+    public record OrderView(
+            String orderId,
+            String status,
+            BigDecimal amount,
+            String paidAt,
+            Object logistics
+    ) {
+    }
+
+    public record ToolResult(boolean success, String code, Object data, String message) {
+        public static ToolResult success(Object data) {
+            return new ToolResult(true, &quot;OK&quot;, data, &quot;&quot;);
+        }
+
+        public static ToolResult failed(String code, String message) {
+            return new ToolResult(false, code, null, message);
+        }
+    }
+
+    public interface OrderService {
+        OrderView queryOrder(String orderId, boolean includeLogistics);
+    }
+
+    public interface PermissionService {
+        boolean canReadOrder(String userId, String orderId);
+    }
+
+    public interface AuditLogService {
+        void record(AuditEvent event);
+    }
+
+    public interface AuditSanitizer {
+        String sanitize(String toolName, String argumentsJson);
+
+        String pseudonymizeUserId(String userId);
+    }
+
+    public record AuditEvent(
+            String actorRef,
+            String toolName,
+            String sanitizedArgumentsJson,
+            String resultCode,
+            boolean success,
+            Instant startedAt
+    ) {}
+}</code></pre>
+<p><code>query_order</code>를 따라가 보면, 파라미터가 주문 서비스에 들어가기 전에 두 개의 이탈 지점이 있습니다. Schema 검증에 실패하면 <code>INVALID_ARGUMENTS</code>를 반환하며 <code>QueryOrderArgs</code>로 역직렬화되지 않습니다. 역직렬화 후 권한 검사를 통과하지 못하면 <code>FORBIDDEN</code>을 반환하며 <code>orderService.queryOrder</code>를 실행하지 않습니다. 알 수 없는 도구는 분배 진입점에서 바로 <code>UNSUPPORTED_TOOL</code>을 반환합니다.</p>
+<p>조회가 실행된 뒤 주문을 찾지 못하면 <code>ORDER_NOT_FOUND</code>가 반환되고, 주문을 찾아야만 상태, 금액 등의 데이터를 조립하여 모델이 답변을 생성할 수 있도록 구조화된 결과로 전달합니다. <code>dispatch</code>는 결과 코드와 성공 여부를 기록하고, 예외 분기에서는 예외 타입을 기록합니다. 사용자 식별자와 파라미터는 모두 먼저 <code>AuditSanitizer</code>를 거칩니다. 모델 파라미터를 주문 서비스에 곧바로 넘기면 여기서의 구조 검사와 권한 검사를 건너뛰게 됩니다.</p>
+<h2 id="출시-전에-어떤-엔지니어링-세부-사항을-점검해야-할까">출시 전에 어떤 엔지니어링 세부 사항을 점검해야 할까?</h2>
+<p>출시 전에는 결과 생성, 업무 실행, 실패 시 복구로 이어지는 흐름을 따라 점검해야 하며, Schema 통과 여부만 검증하는 데 그쳐서는 안 됩니다.</p>
+<h3 id="schema-계층">Schema 계층</h3>
+<ul>
+<li>필드 하나가 하나의 업무 의미만 담고 있는가?</li>
+<li>&quot;정보 부족&quot;, &quot;조치 불필요&quot; 같은 상태에 명확한 enum이 있는가?</li>
+<li><code>required</code>, <code>additionalProperties</code>, 필드 설명이 입력 경계를 분명히 적고 있는가?</li>
+<li>여러 소비자가 공유할 때 <code>schemaVersion</code>으로 버전을 구분하는가?</li>
+</ul>
+<h3 id="모델-호출-계층">모델 호출 계층</h3>
+<ul>
+<li>벤더 네이티브 Structured Outputs 또는 strict 도구 호출 기능을 사용하는가?</li>
+<li>JSON이 잘리지 않도록 출력 길이를 제어하는가?</li>
+<li>구조화 출력 작업에서 지나치게 높은 샘플링 무작위성을 쓰지 않도록 했는가?</li>
+<li>검증 실패에 대비한 재시도 Prompt를 설계했는가?</li>
+</ul>
+<h3 id="서버-실행-계층">서버 실행 계층</h3>
+<ul>
+<li>Schema 검증을 하는가?</li>
+<li>업무 검증과 권한 검증을 하는가?</li>
+<li>쓰기 작업이 멱등한가?</li>
+<li>고위험 작업에 2차 확인이 있는가?</li>
+<li>도구 타임아웃 후 단락시키는가?</li>
+<li>감사 로그와 traceId가 있는가?</li>
+</ul>
+<h3 id="서비스-저하fallback-계층">서비스 저하(Fallback) 계층</h3>
+<ul>
+<li>파싱 실패 시 수동 처리 큐나 규칙 기반 보조 처리로 넘어가는가?</li>
+<li>도구가 실패했을 때 모델이 결과를 지어내지 못하게 막았는가?</li>
+<li>실패율, 오류 유형, 자주 발생하는 잘못된 enum을 집계하는가?</li>
+<li>실패 샘플을 바탕으로 Schema와 Prompt의 개선점을 역추적할 수 있는가?</li>
+</ul>
+<h2 id="흔한-오해">흔한 오해</h2>
+<h3 id="오해-1-temperature를-0으로-설정하면-반드시-안정적이다">오해 1: Temperature를 0으로 설정하면 반드시 안정적이다</h3>
+<p>낮은 Temperature는 OpenAI, Claude 계열에서 흔히 쓰는 방법이지만 Schema를 대체할 수는 없습니다. 컨텍스트가 지나치게 길거나, 지시가 충돌하거나, 출력이 잘리거나, 도구 설명이 모호하면 구조화 출력은 여전히 실패합니다. 또한 모델마다 Temperature에 대한 권장값이 다르다는 점도 유의해야 합니다. 예를 들어 Gemini 3 시리즈는 공식적으로 기본값인 <code>temperature=1.0</code>을 유지하길 권장하며, 낮추면 오히려 루프나 추론 성능 저하가 생길 수 있습니다. 여러 벤더를 함께 쓸 때는 대상 모델의 문서에 맞게 조정하세요.</p>
+<h3 id="오해-2-structured-outputs를-쓰면-검증은-필요-없다">오해 2: Structured Outputs를 쓰면 검증은 필요 없다</h3>
+<p>그렇지 않습니다. 벤더의 기능이 낮추는 것은 생성 단계의 오류 확률일 뿐, 서버가 경계 검사를 포기해도 된다는 뜻이 아닙니다. 여전히 잘못된 파라미터, 권한 초과 접근, 재전송 공격(Replay), 업무 상태 충돌을 방어해야 합니다.</p>
+<h3 id="오해-3-schema는-복잡할수록-좋다">오해 3: Schema는 복잡할수록 좋다</h3>
+<p>복잡한 Schema는 모델의 이해 비용과 벤더 호환 비용을 늘립니다. 먼저 업무가 실제로 의존하는 필드, enum, 필수 항목, 추가 필드 제한을 고정하고, 복잡한 조합 키워드는 대상 벤더가 지원한다고 확인된 뒤에 추가하는 편이 좋습니다.</p>
+<h3 id="오해-4-도구가-많을수록-agent가-강해진다">오해 4: 도구가 많을수록 Agent가 강해진다</h3>
+<p>도구가 많을수록 모델의 선택 공간이 커지고 오호출 확률도 올라갑니다. 도구 설계는 작고 명확해야 하며, 크고 모든 것을 갖춘 도구가 Agent를 가장 쉽게 헷갈리게 합니다.</p>
+<h3 id="오해-5-function-calling으로-업무-권한을-우회할-수-있다">오해 5: Function Calling으로 업무 권한을 우회할 수 있다</h3>
+<p>Prompt에 &quot;권한 밖의 조회를 하지 마라&quot;고 적어 두었더라도, 서버는 여전히 현재 사용자와 주문의 소유 관계를 검사해야 합니다. 모델이 생성한 파라미터가 타입 검증을 통과했다고 해서 이 단계를 건너뛸 수는 없습니다.</p>
+<h2 id="면접-질문">면접 질문</h2>
+<h3 id="1-json으로-반환해-주세요라고만-쓰면-왜-믿을-수-없나요">1. &quot;JSON으로 반환해 주세요&quot;라고만 쓰면 왜 믿을 수 없나요</h3>
+<p>&quot;JSON으로 반환해 주세요&quot;는 <code>priority</code>의 enum도, <code>confidence</code>의 타입도 규정하지 않으며, 응답에 설명 문구가 덧붙는 것도 막지 못합니다. 필드 누락, 타입 오류, 컨텍스트 속 형식 요구 사항이 무시되는 경우에는 백엔드가 여전히 실패합니다. 연동할 때는 JSON Schema와 네이티브 Structured Outputs로 구조를 제약하고, 서버에서 다시 검증해야 합니다. 실패하면 원인에 따라 제한적으로 재시도하거나 서비스 저하(Fallback)로 처리합니다.</p>
+<h3 id="2-json-mode와-structured-outputs는-어떻게-다른가요">2. JSON Mode와 Structured Outputs는 어떻게 다른가요</h3>
+<p>JSON Mode가 해결하는 것은 응답을 JSON으로 파싱할 수 있는지 여부이며, <code>priority</code> 값이 업무 enum에 속하는지는 여전히 판단할 수 없습니다. Structured Outputs는 생성 시점에 Schema를 적용하여 필드, 타입, enum, 필수 항목이 벤더가 지원하는 범위 안에 최대한 들어오도록 합니다. 응답이 서버에 들어온 뒤에도 권한과 업무 상태는 별도로 검증해야 합니다.</p>
+<h3 id="3-json-schema는-llm-애플리케이션에서-어떤-문제를-해결하나요">3. JSON Schema는 LLM 애플리케이션에서 어떤 문제를 해결하나요</h3>
+<p>&quot;출력이 어떤 모습이어야 하는가&quot;를 검증 가능한 데이터 계약으로 바꿔 줍니다. 자주 쓰는 기능으로 <code>properties</code>, <code>required</code>, <code>enum</code>, <code>additionalProperties</code>, <code>pattern</code>, <code>minimum</code>, <code>maximum</code> 등이 있습니다. 모델에 구조적 제약을 줄 수 있을 뿐 아니라 서버가 최종 방어선으로 검증하는 데도 쓸 수 있습니다.</p>
+<h3 id="4-function-calling의-전체-흐름은-어떻게-되나요">4. Function Calling의 전체 흐름은 어떻게 되나요</h3>
+<p>서버가 먼저 도구 정의를 등록하고, 모델이 사용자 요청에 따라 도구 이름과 파라미터를 생성하며, 업무 측이 파라미터를 검증한 뒤 실제 도구를 실행하고, 도구 결과를 모델에게 다시 채워 주면 모델이 그 결과를 바탕으로 최종 답변을 생성합니다. 모델은 함수를 직접 실행하지 않으며, 실행 권한은 업무 측 또는 벤더가 호스팅하는 도구 측에 있습니다.</p>
+<h3 id="5-function-calling과-mcp는-어떻게-다른가요">5. Function Calling과 MCP는 어떻게 다른가요</h3>
+<p>Function Calling은 모델 측의 도구 호출 의도 생성 메커니즘으로, &quot;자연어가 어떻게 도구 이름과 파라미터가 되는가&quot;에 초점을 둡니다. MCP는 애플리케이션 계층 프로토콜로, &quot;도구가 어떻게 표준화된 방식으로 탐색, 기술, 호출되고 결과를 반환하는가&quot;에 초점을 둡니다. MCP는 도구 생태계를 담을 수 있고, Function Calling은 모델이 MCP 도구를 선택할 때의 기반 기능 중 하나로 쓰일 수 있습니다.</p>
+<h3 id="6-mcp-tool과-일반-http-api는-어떤-관계인가요">6. MCP Tool과 일반 HTTP API는 어떤 관계인가요</h3>
+<p>HTTP API는 업무 서비스 인터페이스로 보통 프로그램 호출을 대상으로 합니다. MCP Tool은 AI Host에 노출되는 표준화된 도구 기능이며, 내부에서 다시 HTTP API, 데이터베이스, 로컬 스크립트를 호출할 수 있습니다. MCP는 연동의 표준화를 해결하고, HTTP API는 구체적인 업무 기능을 해결합니다.</p>
+<h3 id="7-agent-skill과-function-calling은-같은-것인가요">7. Agent Skill과 Function Calling은 같은 것인가요</h3>
+<p>둘은 담당하는 일이 다릅니다. Skill은 재사용 가능한 작업 설명과 실행 SOP를 저장하여 컨텍스트 주입, 단계 제약, 절차 오케스트레이션에 쓰이고, Function Calling은 도구 이름과 파라미터를 생성합니다. 하나의 Skill이 Agent가 여러 Function Calling 도구나 MCP 도구를 호출하도록 안내할 수도 있고, 도구를 전혀 호출하지 않을 수도 있습니다.</p>
+<h3 id="8-구조화-출력이-실패하면-어떻게-처리하나요">8. 구조화 출력이 실패하면 어떻게 처리하나요</h3>
+<p>먼저 서버 검증기로 구체적인 오류를 얻은 다음, 그 오류를 모델에게 피드백하여 제한적으로 재시도합니다. 재시도에도 실패하면 서비스 저하로 넘어갑니다. 수동 처리 큐, 규칙 엔진 기반 보조 처리, 사용자에게 정보 보충 요청, 또는 명확한 실패 반환 등입니다. 사실 근거가 없는 상태에서 모델이 계속 답을 지어내게 해서는 안 됩니다.</p>
+<h3 id="9-도구-호출에는-왜-반드시-보안-거버넌스가-필요한가요">9. 도구 호출에는 왜 반드시 보안 거버넌스가 필요한가요</h3>
+<p>모델이 내놓은 도구 파라미터는 신뢰할 수 없는 입력입니다. <code>orderId</code>의 형식이 검증을 통과하더라도 현재 사용자가 그것을 읽을 권한이 있다는 증거는 되지 못합니다. 모든 도구에서 파라미터 검증과 권한 검증을 해야 하며, 부수 효과가 생기는 호출에는 2차 확인과 멱등성 제어를 추가합니다. 로그 필드, 타임아웃, 재시도 전략도 리스크 등급에 따라 조정해야 합니다.</p>
+<h2 id="참고">참고</h2>
+<ul>
+<li><a href="https://platform.openai.com/docs/guides/structured-outputs">OpenAI Structured Outputs 공식 문서</a></li>
+<li><a href="https://platform.openai.com/docs/guides/function-calling">OpenAI Function Calling 공식 문서</a></li>
+<li><a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs">Anthropic Structured Outputs 공식 문서</a></li>
+<li><a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview">Anthropic Tool Use 공식 문서</a></li>
+<li><a href="https://ai.google.dev/gemini-api/docs/structured-output">Gemini Structured Outputs 공식 문서</a></li>
+<li><a href="https://ai.google.dev/gemini-api/docs/function-calling">Gemini Function Calling 공식 문서</a></li>
+<li><a href="https://modelcontextprotocol.io/specification/2025-11-25/basic">MCP Basic Protocol 공식 명세</a></li>
+<li><a href="https://modelcontextprotocol.io/specification/2025-11-25/server/tools">MCP Tools 공식 명세</a></li>
+<li><a href="https://json-schema.org/understanding-json-schema/reference/object">JSON Schema Object 레퍼런스</a></li>
+<li><a href="https://json-schema.org/understanding-json-schema/reference/enum">JSON Schema Enum 레퍼런스</a></li>
+</ul>
+</article>
+<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/llm-basis/structured-output-function-calling.md">ai/llm-basis/structured-output-function-calling.md</a></footer></main></div>
+<script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
+</body></html>
