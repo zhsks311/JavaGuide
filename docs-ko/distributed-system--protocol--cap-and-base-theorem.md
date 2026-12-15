@@ -212,7 +212,7 @@ flowchart TB
     P5 --> P6[전체 호출 체인 눈사태]:::danger
 
     P2 -.->|CAP 속성 이해| S1[적합한 컴포넌트 선택]:::solution
-    P3 -.->|다층 방어| S2[로컬 캐시 + Circuit Breaker·서비스 저하(Fallback)]:::solution
+    P3 -.->|다층 방어| S2["로컬 캐시 + Circuit Breaker·서비스 저하(Fallback)"]:::solution
     P4 -.->|타임아웃 재시도| S3[타임아웃 시간을 합리적으로 설정]:::solution
     P5 -.->|격리 메커니즘| S4[업무별로 인스턴스 격리]:::solution
 

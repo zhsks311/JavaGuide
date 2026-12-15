@@ -9,12 +9,12 @@
 
 총 437편
 
-## (root) (2)
+## 홈 (2)
 
 - [Java 면접 가이드(JavaGuide 백엔드 공통 면접 질문 정리)](home.md)
 - [JavaGuide（Java 면접 & 백엔드 범용 지식 체계）](home-README.md)
 
-## about-the-author (12)
+## 저자 이야기 (12)
 
 - [이미 도태된 Java 기술, 더는 배우지 마세요!](about-the-author--deprecated-java-technologies.md)
 - [표절견아, 겨울에 잘 때 발이 꽁꽁 얼 거다!!!](about-the-author--dog-that-copies-other-people-essay.md)
@@ -29,7 +29,7 @@
 - [자기소개 Q&A](about-the-author--README.md)
 - [기술 블로그를 6년째 꾸준히 쓰고 있습니다!](about-the-author--writing-technology-blog-six-years.md)
 
-## ai (43)
+## AI 애플리케이션 (43)
 
 - [AI Agent 핵심 개념: Agent Loop, Plan-and-Execute, 구조화된 작업 계약, Agentic Workflows, Tools 등록](ai--agent--agent-basis.md)
 - [AI Agent 메모리 시스템: 단기 메모리, 장기 메모리, 메모리 진화 메커니즘](ai--agent--agent-memory.md)
@@ -75,7 +75,7 @@
 - [AI 시스템 설계 특집: 프로덕션급 아키텍처부터 보안, 관측 가능성, 음성 Agent까지](ai--system-design--README.md)
 - [AI 콘텐츠 기획 TODO](ai--TODO.md)
 
-## ai-coding (31)
+## AI 코딩 (31)
 
 - [Claude Code에 서드파티 모델 연동 실전: JVM 지능형 진단과 슬로우 쿼리 개선](ai-coding--cases--cc-glm5.1.md)
 - [MiniMax M3 + Claude Code 실전: Redis 장애 추적, SCAN 알고리즘 재구현, 모니터링 대시보드 구축](ai-coding--cases--cc-m3.md)
@@ -109,7 +109,7 @@
 - [IDEA에서 Claude Code와 Codex 사용하기: CC GUI 시작 가이드](ai-coding--project--cc-guide.md)
 - [AI 코딩 실전 가이드: Claude Code, Cursor, Codex, Trae 사용 팁과 면접 질문](ai-coding--README.md)
 
-## books (7)
+## 도서 (7)
 
 - [컴퓨터 기초 필독 고전 도서](books--cs-basics.md)
 - [데이터베이스 필독 고전 도서](books--database.md)
@@ -119,7 +119,7 @@
 - [검색 엔진 필독 고전 도서](books--search-engine.md)
 - [소프트웨어 품질 필독 고전 도서](books--software-quality.md)
 
-## cs-basics (68)
+## 컴퓨터 기초 (68)
 
 - [10대 고전 정렬 알고리즘 정리](cs-basics--algorithms--10-classical-sorting-algorithms.md)
 - [백트래킹 알고리즘 면접 문제 정리: 조합, 순열, 부분집합, 가지치기와 Java 템플릿](cs-basics--algorithms--backtracking.md)
@@ -190,7 +190,7 @@
 - [제로 카피 상세 설명: mmap, sendfile, splice](cs-basics--operating-system--zero-copy.md)
 - [컴퓨터 기초 지식 체계: 컴퓨터 네트워크, 운영체제, 자료구조와 알고리즘](cs-basics--README.md)
 
-## database (44)
+## 데이터베이스 (44)
 
 - [데이터베이스 기초 면접 질문 총정리](database--basis.md)
 - [문자 집합 상세 설명: 문자 집합이란? 어떻게 사용할까?](database--character-set.md)
@@ -237,7 +237,7 @@
 - [SQL 면접 질문 정리(5)](database--sql--sql-questions-05.md)
 - [SQL 문법 기초 지식 정리](database--sql--sql-syntax-summary.md)
 
-## distributed-system (28)
+## 분산 시스템 (28)
 
 - [API 게이트웨이 상세 해설: 핵심 기능, 동작 원리와 Spring Cloud Gateway / Kong / APISIX 선정](distributed-system--api-gateway.md)
 - [분산 설정 센터 상세 해설: Apollo, Nacos, Spring Cloud Config와 K8s ConfigMap 비교](distributed-system--distributed-configuration-center.md)
@@ -268,7 +268,7 @@
 - [RPC 원격 프로시저 호출 상세 설명: 원리, 호출 흐름, 직렬화 프로토콜과 프레임워크 선택](distributed-system--rpc--rpc-intro.md)
 - [Spring Cloud Gateway 면접 질문 정리: 라우팅, Predicate, Filter, Rate Limiting과 Circuit Breaker, 동작 원리](distributed-system--spring-cloud-gateway-questions.md)
 
-## high-availability (9)
+## 고가용성 (9)
 
 - [서비스 저하와 Circuit Breaker 상세 해설: Fallback, Circuit Breaker 상태 머신, Sentinel / Hystrix / Resilience4j 선택](high-availability--fallback-and-circuit-breaker.md)
 - [고가용성 시스템 설계 상세 해설: SLA, Rate Limiting·Circuit Breaker, 서비스 저하·재해 복구, 캐시와 카나리 배포](high-availability--high-availability-system-design.md)
@@ -280,7 +280,7 @@
 - [중복화 설계 상세 해설: RTO/RPO, 고가용성 클러스터, 동일 도시 재해 복구와 지역 간 액티브-액티브](high-availability--redundancy.md)
 - [타임아웃과 재시도 메커니즘 상세 해설: 타임아웃 설정, 지수 백오프, 랜덤 지터, 재시도 폭풍과 멱등성](high-availability--timeout-and-retry.md)
 
-## high-performance (15)
+## 고성능 (15)
 
 - [CDN 동작 원리 상세 설명](high-performance--cdn.md)
 - [데이터 콜드/핫 분리 상세 설명](high-performance--data-cold-hot-separation.md)
@@ -298,7 +298,7 @@
 - [고성능 시스템 지식 체계: CDN, 로드 밸런싱, 데이터베이스 최적화, 캐시와 메시지 큐](high-performance--README.md)
 - [자주 쓰는 SQL 최적화 기법 정리](high-performance--sql-optimization.md)
 
-## high-quality-technical-articles (27)
+## 기술 아티클 (27)
 
 - [형편없는 개발자의 20가지 나쁜 습관](high-quality-technical-articles--advanced-programmer--20-bad-habits-of-bad-programmers.md)
 - [메이퇀에서의 3년, 정리한 10가지 뼈아픈 교훈](high-quality-technical-articles--advanced-programmer--meituan-three-year-summary-lesson-10.md)
@@ -328,7 +328,7 @@
 - [대기업의 성과 평가 이야기](high-quality-technical-articles--work--employee-performance.md)
 - [새 회사에 입사했을 때 빠르게 업무 상태에 들어가는 방법](high-quality-technical-articles--work--get-into-work-mode-quickly-when-you-join-a-company.md)
 
-## interview-preparation (10)
+## 면접 준비 (10)
 
 - [2026 최신판 Java 백엔드 면접 합격 계획 (백엔드 공통 체계 포함)](interview-preparation--backend-interview-plan.md)
 - [백엔드 프로젝트 면접에서 어떻게 설명할까? 프로젝트 소개부터 기술적 난제와 장애 복기까지](interview-preparation--backend-project-interview-guide.md)
@@ -341,7 +341,7 @@
 - [개발자 이력서 작성 가이드](interview-preparation--resume-guide.md)
 - [Java 면접을 효율적으로 준비하는 방법](interview-preparation--teach-you-how-to-prepare-for-the-interview-hand-in-hand.md)
 
-## java (79)
+## Java (79)
 
 - [BigDecimal 상세 설명](java--basis--bigdecimal.md)
 - [제네릭&와일드카드 상세 설명](java--basis--generics-and-wildcards.md)
@@ -423,7 +423,7 @@
 - [Java 신기능 특집: Java 8부터 Java 26까지 주요 기능 정리](java--new-features--README.md)
 - [Java 지식 체계: 기초, 컬렉션, 동시성, JVM, IO, 신기능](java--README.md)
 
-## javaguide (5)
+## JavaGuide 소개 (5)
 
 - [기여 가이드](javaguide--contribution-guideline.md)
 - [자주 묻는 질문](javaguide--faq.md)
@@ -431,7 +431,7 @@
 - [프로젝트 소개](javaguide--intro.md)
 - [이용 가이드](javaguide--use-suggestion.md)
 
-## open-source-project (8)
+## 오픈소스 프로젝트 (8)
 
 - [Java 우수 오픈소스 빅데이터 프로젝트](open-source-project--big-data.md)
 - [Java 우수 오픈소스 AI 프로젝트](open-source-project--machine-learning.md)
@@ -442,7 +442,7 @@
 - [Java 우수 오픈소스 개발 도구](open-source-project--tools.md)
 - [Java 우수 오픈소스 기술 튜토리얼](open-source-project--tutorial.md)
 
-## roadmap (6)
+## 로드맵 (6)
 
 - [백엔드 개발자의 AI Agent 전환 학습 조언(2026 최신판)](roadmap--backend-to-ai-agent-roadmap.md)
 - [백엔드 개발자를 위한 풀스택 학습 로드맵(2026 최신판): AI 시대에 프런트엔드와 전달 역량을 보완하는 방법](roadmap--full-stack-roadmap.md)
@@ -451,7 +451,7 @@
 - [학습 로드맵 모음(2026 최신판): Java 백엔드, AI Agent, AI 애플리케이션 개발, 풀스택, 테스트 개발](roadmap--README.md)
 - [테스트 개발 학습 로드맵 (2026 최신판): AI 시대에 테스트에서 품질 엔지니어링으로](roadmap--test-development-roadmap.md)
 
-## system-design (32)
+## 시스템 설계 (32)
 
 - [코드 네이밍 가이드](system-design--basis--naming.md)
 - [시스템 설계 기초 주제: RESTful API, 소프트웨어 공학, 코드 네이밍, 리팩터링, 단위 테스트](system-design--basis--README.md)
@@ -486,7 +486,7 @@
 - [상태 머신과 프로세스 오케스트레이션: 선택 기준, 병렬 작업과 안정적인 실행](system-design--state-machine-and-workflow.md)
 - [Web 실시간 메시지 푸시 상세 설명](system-design--web-real-time-message-push.md)
 
-## tools (11)
+## 도구 (11)
 
 - [Docker 실전](tools--docker--docker-in-action.md)
 - [Docker 핵심 개념 정리](tools--docker--docker-intro.md)
