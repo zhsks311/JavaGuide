@@ -1,5 +1,5 @@
 ---
-title: 서비스 Rate Limiting 상세 해설: 고정 윈도우, 슬라이딩 윈도우, 토큰 버킷, 리키 버킷과 분산 Rate Limiting
+title: "서비스 Rate Limiting 상세 해설: 고정 윈도우, 슬라이딩 윈도우, 토큰 버킷, 리키 버킷과 분산 Rate Limiting"
 description: 서비스 Rate Limiting의 원리와 구현을 상세히 설명합니다. 고정 윈도우, 슬라이딩 윈도우, 토큰 버킷, 리키 버킷 등 Rate Limiting 알고리즘과 Guava RateLimiter, Bucket4j, Sentinel, Redis Lua, Redisson을 이용한 단일 서버 Rate Limiting 및 분산 Rate Limiting 방안을 체계적으로 다룹니다.
 category: 고가용성
 icon: "mdi:speedometer-slow"
