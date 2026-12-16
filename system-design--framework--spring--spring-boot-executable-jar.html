@@ -8,11 +8,7 @@
 </head><body data-page="system-design--framework--spring--spring-boot-executable-jar.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">Spring Boot의 JAR은 왜 바로 실행될 수 있을까?</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/framework/spring/spring-boot-executable-jar.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/framework/spring/spring-boot-executable-jar.md</a></p>
-</blockquote>
-<p><strong>Spring Boot 실행 가능한 JAR의 핵심은 매니페스트에 지정된 시작 진입점과, 중첩된 의존성을 로드할 수 있는 Boot Loader입니다.</strong> 내장 Tomcat은 HTTP 서비스를 제공하며 Web 애플리케이션이 시작된 이후의 구성 요소 중 하나일 뿐입니다. Web 컨테이너가 없는 커맨드라인 애플리케이션도 똑같이 패키징해서 실행할 수 있습니다.</p>
+<main><article class="md"><h1 class="page-title">Spring Boot의 JAR은 왜 바로 실행될 수 있을까?</h1><p><strong>Spring Boot 실행 가능한 JAR의 핵심은 매니페스트에 지정된 시작 진입점과, 중첩된 의존성을 로드할 수 있는 Boot Loader입니다.</strong> 내장 Tomcat은 HTTP 서비스를 제공하며 Web 애플리케이션이 시작된 이후의 구성 요소 중 하나일 뿐입니다. Web 컨테이너가 없는 커맨드라인 애플리케이션도 똑같이 패키징해서 실행할 수 있습니다.</p>
 <h2 id="일반-jar도-java--jar로-실행할-수-있을까">일반 JAR도 java -jar로 실행할 수 있을까?</h2>
 <p>가능합니다. JAR은 아카이브 형식일 뿐, Spring Boot 전용 형식이 아닙니다. <code>java -jar app.jar</code>를 사용하면 Java 런처가 <code>META-INF/MANIFEST.MF</code>의 <code>Main-Class</code>를 읽어 해당 진입점을 호출합니다. 일반 애플리케이션도 대상 JDK 요구 사항에 맞는 진입점을 제공하고 의존성을 로드할 수 있게 해 두면 이렇게 시작할 수 있습니다. 자세한 내용은 <a href="https://docs.oracle.com/en/java/javase/17/docs/specs/man/java.html">Java 17의 java 명령 문서</a>를 참고하세요.</p>
 <p>Boot가 추가로 해결하는 것은 의존성을 애플리케이션과 함께 배포하는 방법과, 바깥쪽 JAR 안에서 의존성을 로드하는 방법입니다. 표준 Java 클래스 로딩 메커니즘은 JAR 내부에 있는 다른 JAR을 자동으로 재귀 로드하지 않으므로, 의존성 파일을 압축 파일 안에 복사해 넣는 것만으로는 충분하지 않습니다.</p>
@@ -89,6 +85,6 @@ java -jar target/app.jar</code></pre>
 </tbody></table>
 <p>실행 가능한 JAR에는 애플리케이션과 그에 포함된 Java 의존성이 패키징되어 있지만, 호환되는 Java 런타임은 여전히 필요합니다. 데이터베이스, 외부 설정, 운영체제 네이티브 라이브러리 같은 환경 의존성도 이로 인해 자동으로 사라지지 않습니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/framework/spring/spring-boot-executable-jar.md">system-design/framework/spring/spring-boot-executable-jar.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

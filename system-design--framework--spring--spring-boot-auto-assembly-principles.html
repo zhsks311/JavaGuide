@@ -9,10 +9,6 @@
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
 <main><article class="md"><h1 class="page-title">SpringBoot 자동 구성 원리 상세 해설</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/framework/spring/spring-boot-auto-assembly-principles.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/framework/spring/spring-boot-auto-assembly-principles.md</a></p>
-</blockquote>
-<blockquote>
 <p>작성자: <a href="https://github.com/Miki-byte-1024">Miki-byte-1024</a> &amp; <a href="https://github.com/Snailclimb">Snailclimb</a></p>
 </blockquote>
 <p>Spring Boot 이야기가 나오면 면접관이 무척 좋아하는 질문이 있습니다. &quot;SpringBoot 자동 구성 원리를 설명해 보세요.&quot;</p>
@@ -235,6 +231,6 @@ public class RabbitAutoConfiguration {
 <h2 id="정리">정리</h2>
 <p>Spring Boot는 <code>@EnableAutoConfiguration</code>으로 자동 구성을 활성화하고, 클래스패스에 등록된 후보 자동 구성 클래스를 로드합니다. Spring Boot 2.6 및 그 이전 버전에서는 주로 <code>spring.factories</code>로 등록하고, Spring Boot 2.7 이상에서는 <code>AutoConfiguration.imports</code>를 사용합니다. 자동 구성 클래스는 <code>@Conditional</code> 계열 애너테이션과 결합하여 필요할 때만 적용됩니다. Starter의 주된 역할은 자주 쓰는 의존성을 묶는 것이며, 자동 구성이 적용되기 위해 요구되는 고정된 패키지 이름이 아닙니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/framework/spring/spring-boot-auto-assembly-principles.md">system-design/framework/spring/spring-boot-auto-assembly-principles.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

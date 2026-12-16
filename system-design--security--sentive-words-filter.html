@@ -8,11 +8,7 @@
 </head><body data-page="system-design--security--sentive-words-filter.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">민감어 필터링 방안 정리</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/security/sentive-words-filter.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/security/sentive-words-filter.md</a></p>
-</blockquote>
-<p>민감어 필터링은 콘텐츠 보안의 핵심 단계입니다. 소셜 미디어, 이커머스 플랫폼, 온라인 게임은 물론 요즘의 AI 애플리케이션까지, 입력과 생성된 콘텐츠를 실시간으로 필터링해 음란물, 폭력, 혐오 발언 같은 위반 정보가 퍼지는 것을 막아야 합니다.</p>
+<main><article class="md"><h1 class="page-title">민감어 필터링 방안 정리</h1><p>민감어 필터링은 콘텐츠 보안의 핵심 단계입니다. 소셜 미디어, 이커머스 플랫폼, 온라인 게임은 물론 요즘의 AI 애플리케이션까지, 입력과 생성된 콘텐츠를 실시간으로 필터링해 음란물, 폭력, 혐오 발언 같은 위반 정보가 퍼지는 것을 막아야 합니다.</p>
 <p>기술적 관점에서 민감어 필터링은 본질적으로 <strong>다중 패턴 문자열 매칭 문제</strong>입니다. 한 텍스트에서 여러 키워드를 동시에 찾는 것입니다.</p>
 <p>이 글은 분량이 2만 자에 가깝습니다. 알고리즘의 발전 과정부터 설명하고, 변형어 대응, 고동시성 최적화, 단어 사전 관리 같은 실무 경험도 공유하겠습니다.</p>
 <p><strong>핵심 결론</strong>:</p>
@@ -714,6 +710,6 @@ private boolean quickCheck(String text, int maxWordLen) {
 <li><a href="https://patents.google.com/patent/CN103714160A/zh">온라인 게임에서의 민감어 필터링 방법 및 시스템</a>(중국어 특허)</li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/security/sentive-words-filter.md">system-design/security/sentive-words-filter.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

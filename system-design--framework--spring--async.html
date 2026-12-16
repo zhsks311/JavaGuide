@@ -8,11 +8,7 @@
 </head><body data-page="system-design--framework--spring--async.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">Async 애너테이션 원리 분석</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/framework/spring/async.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/framework/spring/async.md</a></p>
-</blockquote>
-<p><code>@Async</code> 애너테이션은 Spring 프레임워크가 제공하며, 이 애너테이션이 붙은 클래스나 메서드는 <strong>비동기 스레드</strong>에서 실행됩니다. 즉 메서드가 호출되어도 호출자는 해당 메서드의 실행이 끝나기를 기다리지 않고 이어서 다음 코드를 계속 실행할 수 있습니다.</p>
+<main><article class="md"><h1 class="page-title">Async 애너테이션 원리 분석</h1><p><code>@Async</code> 애너테이션은 Spring 프레임워크가 제공하며, 이 애너테이션이 붙은 클래스나 메서드는 <strong>비동기 스레드</strong>에서 실행됩니다. 즉 메서드가 호출되어도 호출자는 해당 메서드의 실행이 끝나기를 기다리지 않고 이어서 다음 코드를 계속 실행할 수 있습니다.</p>
 <p><code>@Async</code> 애너테이션은 사용법이 매우 간단하며 두 단계가 필요합니다.</p>
 <ol>
 <li>시작 클래스에 <code>@EnableAsync</code> 애너테이션을 추가하여 비동기 작업을 활성화합니다.</li>
@@ -572,6 +568,6 @@ dataFuture.thenCompose(data -&gt; asyncService.processDataAsync(data))
           .thenAccept(result -&gt; System.out.println(result));</code></pre>
 <h2 id=""></h2>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/framework/spring/async.md">system-design/framework/spring/async.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

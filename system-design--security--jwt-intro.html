@@ -8,11 +8,7 @@
 </head><body data-page="system-design--security--jwt-intro.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">JWT란 무엇인가? JWT 구조, 파싱과 로그인 인증 상세 설명</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/security/jwt-intro.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/security/jwt-intro.md</a></p>
-</blockquote>
-<h2 id="jwt란-무엇인가">JWT란 무엇인가?</h2>
+<main><article class="md"><h1 class="page-title">JWT란 무엇인가? JWT 구조, 파싱과 로그인 인증 상세 설명</h1><h2 id="jwt란-무엇인가">JWT란 무엇인가?</h2>
 <p>JWT(JSON Web Token)는 <a href="https://datatracker.ietf.org/doc/html/rfc7519">RFC 7519</a>에서 정의한, 간결하고 URL에 안전한 클레임(claim) 표현 형식입니다. 로그인에 성공한 뒤 서버는 사용자 식별자, 권한 범위, 만료 시간 같은 클레임을 JWT에 담을 수 있습니다. 클라이언트는 이후 요청에 이를 포함해 보내고, 서버는 서명과 관련 클레임을 검증한 뒤 통과 여부를 결정합니다.</p>
 <p>JWT에는 인증에 필요한 클레임을 담을 수 있으므로, 서버가 전통적인 Session 방식처럼 세션 상태를 저장하지 않아도 될 수 있습니다. 다만 토큰 폐기, 권한 변경, 강제 로그아웃 같은 요구 사항에는 여전히 서버 측 상태가 필요할 수 있으므로, &quot;JWT를 쓴다&quot;는 이유만으로 시스템이 완전히 무상태라고 단정해서는 안 됩니다.</p>
 <p>JWT의 Header와 Payload는 Base64Url로 인코딩되어 있을 뿐이어서 토큰을 얻은 사람은 누구나 디코딩할 수 있으므로, 비밀번호나 주민등록번호 같은 민감한 정보를 Payload에 넣어서는 안 됩니다. 서명은 내용이 변조되었는지 검증하기 위한 것이며, 내용을 암호화하지는 않습니다.</p>
@@ -129,6 +125,6 @@ SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c</code></pre>
 <li>키는 반드시 안전하게 보관하고 교체를 지원해야 합니다. 더 완전한 보안 요구 사항은 <a href="https://www.rfc-editor.org/rfc/rfc8725.html">RFC 8725：JSON Web Token Best Current Practices</a>를 참고하세요.</li>
 </ol>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/security/jwt-intro.md">system-design/security/jwt-intro.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

@@ -8,11 +8,7 @@
 </head><body data-page="system-design--state-machine-and-workflow.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">상태 머신과 프로세스 오케스트레이션: 선택 기준, 병렬 작업과 안정적인 실행</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/state-machine-and-workflow.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/state-machine-and-workflow.md</a></p>
-</blockquote>
-<p>주문 결제, 애프터서비스 심사, 상품 검수 같은 업무에서는 두 가지 질문에 답할 수 있어야 합니다. 지금 어떤 상태이고, 다음에는 무엇을 해도 되는가? 하나의 업무가 여러 작업, 조건 분기, 비동기 대기를 포함하게 되면, 어떤 작업이 끝났고 어떤 작업을 이어서 실행할 수 있는지도 알아야 합니다.</p>
+<main><article class="md"><h1 class="page-title">상태 머신과 프로세스 오케스트레이션: 선택 기준, 병렬 작업과 안정적인 실행</h1><p>주문 결제, 애프터서비스 심사, 상품 검수 같은 업무에서는 두 가지 질문에 답할 수 있어야 합니다. 지금 어떤 상태이고, 다음에는 무엇을 해도 되는가? 하나의 업무가 여러 작업, 조건 분기, 비동기 대기를 포함하게 되면, 어떤 작업이 끝났고 어떤 작업을 이어서 실행할 수 있는지도 알아야 합니다.</p>
 <p><strong>상태 머신은 상태 변화의 규칙을 표현하는 데 적합하고, 프로세스 오케스트레이션은 작업과 작업 간 의존 관계를 조직하는 데 중점을 둡니다.</strong> 둘은 함께 쓸 수 있습니다. 프로세스 엔진이 작업을 스케줄링하고, 작업 내부에서는 상태 머신으로 &quot;실행 대기, 실행 중, 성공, 실패&quot; 같은 상태 변화를 제약합니다.</p>
 <h2 id="상태-머신은-어떤-문제를-해결하나요">상태 머신은 어떤 문제를 해결하나요?</h2>
 <p>일반적인 업무 상태 머신은 다음 요소로 구성됩니다.</p>
@@ -130,6 +126,6 @@
 </ul>
 <p>복잡도가 주로 소수의 업무 차이에서 온다면, 먼저 규칙과 작업 인터페이스를 분리해 두고 이후 점진적으로 오케스트레이션 기능을 추가할 수 있습니다. 성숙한 엔진을 도입할지 자체 개발할지는 프로세스 요구 사항, 마이그레이션 비용, 장애 복구 능력, 동일 조건에서의 부하 테스트 결과를 종합해 결정해야 합니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/state-machine-and-workflow.md">system-design/state-machine-and-workflow.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>
