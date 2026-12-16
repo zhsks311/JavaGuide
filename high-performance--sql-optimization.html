@@ -6,10 +6,10 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
 </head><body data-page="high-performance--sql-optimization.html">
-<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
 <main><article class="md"><h1 class="page-title">자주 쓰는 SQL 최적화 기법 정리</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-performance/sql-optimization.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-performance/sql-optimization.md</a></p>
 </blockquote>
 <p>SQL이 느려졌다고 해서 처음부터 &quot;인덱스 추가&quot;, &quot;<code>SELECT *</code> 금지&quot; 같은 규칙을 기계적으로 적용해서는 안 됩니다. 먼저 느린 SQL을 찾아내고, 그 느림이 스캔 행 수, 정렬, 테이블 룩업(회표), 락 대기, 또는 지나치게 높은 호출 빈도 중 어디에서 오는지 살펴보세요. 실행 계획과 비즈니스의 접근 방식이 맞춰진 뒤에야 인덱스를 바꿀지, SQL을 바꿀지, 테이블 구조를 바꿀지, 아니면 쿼리를 캐시나 검색 엔진, 오프라인 리포트로 옮길지 결정할 수 있습니다.</p>
