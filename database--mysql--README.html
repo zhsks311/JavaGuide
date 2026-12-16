@@ -6,10 +6,10 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
 </head><body data-page="database--mysql--README.html">
-<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
 <main><article class="md"><h1 class="page-title">MySQL 특집: 인덱스, 트랜잭션, 로그, 백업·복구, MVCC와 성능 최적화</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/mysql/README.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/mysql/README.md</a></p>
 </blockquote>
 <p>MySQL은 백엔드 개발에서 가장 많이 쓰는 관계형 데이터베이스 중 하나이며, 데이터베이스 면접에서 가장 끝까지 파고드는 질문이 나오기 쉬운 주제이기도 합니다. MySQL을 학습할 때는 &quot;인덱스는 어떻게 쿼리를 빠르게 만드는가, 트랜잭션은 어떻게 일관성을 보장하는가, 로그는 어떻게 복구와 복제를 보장하는가, 데이터는 어떻게 검색 같은 이기종 시스템으로 동기화되는가, 실행 계획으로 슬로 SQL을 어떻게 찾아내는가&quot;라는 몇 가지 큰 줄기를 중심으로 전개하기를 권장합니다.</p>
