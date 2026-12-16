@@ -8,11 +8,7 @@
 </head><body data-page="java--basis--proxy.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">Java 프록시 패턴 상세 설명</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/basis/proxy.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/basis/proxy.md</a></p>
-</blockquote>
-<h2 id="1-프록시-패턴">1. 프록시 패턴</h2>
+<main><article class="md"><h1 class="page-title">Java 프록시 패턴 상세 설명</h1><h2 id="1-프록시-패턴">1. 프록시 패턴</h2>
 <p>프록시 패턴은 비교적 이해하기 쉬운 디자인 패턴입니다. 간단히 말해 <strong>프록시 객체를 사용해 실제 객체(real object)에 대한 접근을 대신하는 것입니다. 이렇게 하면 원래의 대상 객체를 수정하지 않고도 추가 기능을 제공하여 대상 객체의 기능을 확장할 수 있습니다.</strong></p>
 <p><strong>프록시 패턴의 주된 역할은 대상 객체의 기능을 확장하는 것입니다. 예를 들어 대상 객체의 어떤 메서드가 실행되기 전후에 사용자 정의 동작을 추가할 수 있습니다.</strong></p>
 <p>예를 들어 보겠습니다. 신부가 자신의 이모를 불러 신랑의 질문에 대신 대응하게 합니다. 신부에게 전달되는 질문은 모두 이모가 처리하고 걸러낸 뒤의 것들입니다. 여기서 이모는 신부를 대리하는 프록시 객체로 볼 수 있고, 프록시의 행위(메서드)는 신랑의 질문을 받고 답하는 것입니다.</p>
@@ -328,6 +324,6 @@ after method send</code></pre>
 <p>이 글에서는 프록시 패턴의 두 가지 구현인 정적 프록시와 동적 프록시를 주로 소개했습니다. 정적 프록시와 동적 프록시 실습, 정적 프록시와 동적 프록시의 차이, JDK 동적 프록시와 CGLIB 동적 프록시의 차이 등을 다루었습니다.</p>
 <p>글에서 다룬 모든 소스 코드는 여기에서 찾을 수 있습니다: <a href="https://github.com/Snailclimb/guide-rpc-framework-learning/tree/master/src/main/java/github/javaguide/proxy">https://github.com/Snailclimb/guide-rpc-framework-learning/tree/master/src/main/java/github/javaguide/proxy</a>.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/basis/proxy.md">java/basis/proxy.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

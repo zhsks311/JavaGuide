@@ -9,10 +9,6 @@
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
 <main><article class="md"><h1 class="page-title">Java 매직 클래스 Unsafe 상세 설명</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/basis/unsafe.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/basis/unsafe.md</a></p>
-</blockquote>
-<blockquote>
 <p>이 글은 아래 두 편의 훌륭한 글을 바탕으로 정리하고 보완한 것입니다.</p>
 <ul>
 <li><a href="https://tech.meituan.com/2019/02/14/talk-about-java-magic-class-unsafe.html">Java 매직 클래스: Unsafe 활용 해설 - 메이퇀 기술팀 - 2019 (중국어 글)</a></li>
@@ -539,6 +535,6 @@ public native int pageSize();</code></pre>
 <h2 id="정리">정리</h2>
 <p>이 글에서는 <code>Unsafe</code>의 기본 개념, 동작 원리, 그리고 일부 과거 API를 소개했습니다. 주의할 점은 <code>sun.misc.Unsafe</code>가 지원되지 않는 내부 API이며, 여러 메서드가 JDK 버전별로 이미 제거되었다는 것입니다. JDK 23에서는 메모리 접근 메서드가 제거 예정(deprecated for removal)으로 표시되었고, JDK 24부터는 기본적으로 처음 호출할 때 런타임 경고가 출력됩니다. 새 코드에서는 표준 API를 우선 사용해야 합니다. 힙 내 필드와 배열 접근에는 <code>VarHandle</code>, 오프힙 메모리 접근에는 Foreign Function and Memory API(<code>MemorySegment</code> 등), 스레드 동기화에는 <code>java.util.concurrent</code>를 사용하세요.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/basis/unsafe.md">java/basis/unsafe.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

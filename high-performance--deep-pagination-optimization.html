@@ -8,11 +8,7 @@
 </head><body data-page="high-performance--deep-pagination-optimization.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">깊은 페이징 소개 및 최적화 제안</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-performance/deep-pagination-optimization.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-performance/deep-pagination-optimization.md</a></p>
-</blockquote>
-<h2 id="깊은-페이징이란-왜-발생할까요">깊은 페이징이란? 왜 발생할까요?</h2>
+<main><article class="md"><h1 class="page-title">깊은 페이징 소개 및 최적화 제안</h1><h2 id="깊은-페이징이란-왜-발생할까요">깊은 페이징이란? 왜 발생할까요?</h2>
 <p>조회 오프셋이 지나치게 큰 상황을 깊은 페이징(Deep Pagination)이라고 하며, 이는 조회 성능을 떨어뜨립니다. 예를 들면 다음과 같습니다.</p>
 <pre><code class="language-sql"># MySQL은 인덱스를 활용할 수 없을 때 1000000개 레코드를 건너뛴 뒤 10개 레코드를 가져옵니다
 SELECT * FROM t_order ORDER BY id LIMIT 1000000, 10</code></pre>
@@ -217,6 +213,6 @@ LIMIT 1000000, 10;</code></pre>
 <li>MySQL 깊은 페이징 최적화 - Dewu Tech(중국어 글): <a href="https://juejin.cn/post/6985478936683610149">https://juejin.cn/post/6985478936683610149</a></li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-performance/deep-pagination-optimization.md">high-performance/deep-pagination-optimization.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

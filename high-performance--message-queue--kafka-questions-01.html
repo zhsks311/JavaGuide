@@ -9,10 +9,6 @@
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
 <main><article class="md"><h1 class="page-title">Kafka 자주 묻는 질문 정리</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-performance/message-queue/kafka-questions-01.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-performance/message-queue/kafka-questions-01.md</a></p>
-</blockquote>
-<blockquote>
 <p><strong>번역자 주:</strong> 원문의 Producer 설정 설명 중 <code>acks</code> 기본값이 1이라는 내용과 <code>retries</code> 3회 권장은 오래되었습니다. Kafka Java producer는 3.0부터 <code>acks=all</code>이 기본이고, 4.x에서 <code>retries</code> 기본값은 2147483647이며 공식 문서는 재시도 횟수보다 <code>delivery.timeout.ms</code>로 제어하라고 안내합니다. <a href="https://kafka.apache.org/44/configuration/producer-configs/">https://kafka.apache.org/44/configuration/producer-configs/</a> 또한 같은 key가 항상 같은 파티션으로 간다는 설명은 파티션 수를 늘리면 달라질 수 있습니다.</p>
 </blockquote>
 <h2 id="kafka-기초">Kafka 기초</h2>
@@ -348,6 +344,6 @@ private void customer(String message) {
 <li>Geek Time 『Kafka 핵심 기술과 실전』 제11강: 무손실 메시지 설정은 어떻게 구현하나요?</li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-performance/message-queue/kafka-questions-01.md">high-performance/message-queue/kafka-questions-01.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

@@ -8,11 +8,7 @@
 </head><body data-page="java--collection--delayqueue-source-code.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">DelayQueue 소스 코드 분석</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/collection/delayqueue-source-code.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/collection/delayqueue-source-code.md</a></p>
-</blockquote>
-<h2 id="delayqueue-소개">DelayQueue 소개</h2>
+<main><article class="md"><h1 class="page-title">DelayQueue 소스 코드 분석</h1><h2 id="delayqueue-소개">DelayQueue 소개</h2>
 <p><code>DelayQueue</code> 는 JUC 패키지(<code>java.util.concurrent)</code> 가 제공하는 지연 큐로, 주문 후 15 분 안에 결제하지 않으면 바로 취소하는 것과 같은 지연 작업을 구현하는 데 사용됩니다. <code>BlockingQueue</code> 의 한 종류이며, 내부적으로는 <code>PriorityQueue</code> 를 기반으로 구현된 무한 크기(unbounded) 큐이고 스레드 안전합니다. <code>PriorityQueue</code> 에 대해서는 필자가 작성한 이 글을 참고하세요：<a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/collection/priorityqueue-source-code.md">PriorityQueue 소스 코드 분석</a>.</p>
 <p><img src="https://oss.javaguide.cn/github/javaguide/java/collection/blocking-queue-hierarchy.png" alt="BlockingQueue 의 구현 클래스"></p>
 <p><code>DelayQueue</code> 에 저장되는 요소는 반드시 <code>Delayed</code> 인터페이스를 구현해야 하며, <code>getDelay()</code> 메서드를 오버라이드해야 합니다（만료 여부를 계산）.</p>
@@ -278,6 +274,6 @@ public DelayQueue(Collection&lt;? extends E&gt; c) {
 <li>그림으로 보는 DelayQueue 소스 코드（java 8）——지연 큐의 속사정 (중국어 글): <a href="https://blog.csdn.net/every__day/article/details/113810985">https://blog.csdn.net/every__day/article/details/113810985</a></li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/collection/delayqueue-source-code.md">java/collection/delayqueue-source-code.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

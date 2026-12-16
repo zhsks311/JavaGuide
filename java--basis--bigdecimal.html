@@ -8,11 +8,7 @@
 </head><body data-page="java--basis--bigdecimal.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">BigDecimal 상세 설명</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/basis/bigdecimal.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/basis/bigdecimal.md</a></p>
-</blockquote>
-<p>《알리바바 Java 개발 매뉴얼》에는 &quot;정밀도 손실을 피하려면 <code>BigDecimal</code>을 사용해 부동소수점 연산을 할 수 있다&quot;는 내용이 있습니다.</p>
+<main><article class="md"><h1 class="page-title">BigDecimal 상세 설명</h1><p>《알리바바 Java 개발 매뉴얼》에는 &quot;정밀도 손실을 피하려면 <code>BigDecimal</code>을 사용해 부동소수점 연산을 할 수 있다&quot;는 내용이 있습니다.</p>
 <p>부동소수점 연산에서 정밀도가 손실될 위험이 있다니, 정말 그럴까요? 정말 그렇습니다!</p>
 <p>예시 코드:</p>
 <pre><code class="language-java">float a = 2.0f - 1.9f;
@@ -293,6 +289,6 @@ public class BigDecimalUtil {
 <p>많은 십진 소수는 유한한 자릿수의 이진수로 정확하게 표현할 수 없으므로, <code>float</code>나 <code>double</code>로 연산할 때 정밀도가 손실될 위험이 있습니다.</p>
 <p>그래서 Java는 부동소수점을 다루기 위한 <code>BigDecimal</code>을 제공합니다. <code>BigDecimal</code>의 구현은 <code>BigInteger</code>(큰 정수를 다루는 클래스)를 활용하며, 다른 점은 <code>BigDecimal</code>에는 소수 자릿수라는 개념이 추가되었다는 것입니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/basis/bigdecimal.md">java/basis/bigdecimal.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

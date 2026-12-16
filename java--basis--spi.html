@@ -9,10 +9,6 @@
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
 <main><article class="md"><h1 class="page-title">Java SPI 메커니즘 상세 설명</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/basis/spi.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/basis/spi.md</a></p>
-</blockquote>
-<blockquote>
 <p>이 글은 <a href="https://github.com/jjx0708">Kingshion</a>님이 기고했습니다.</p>
 </blockquote>
 <p>객체 지향 설계는 모듈 간에 구체적인 구현이 아닌 인터페이스를 기반으로 프로그래밍하도록 권장하여, 모듈 간 결합도를 낮추고 의존성 역전 원칙을 따르며 개방-폐쇄 원칙(확장에는 열려 있고 수정에는 닫혀 있음)을 지원합니다. 그러나 구체적인 구현에 직접 의존하면 구현을 교체할 때 코드를 수정해야 하므로 개방-폐쇄 원칙을 위반하게 됩니다. 이 문제를 해결하기 위해 SPI가 등장했으며, SPI는 프로그램 외부에서 구체적인 구현을 동적으로 지정할 수 있게 하는 서비스 탐색 메커니즘을 제공합니다. 이는 제어의 역전(IoC) 사상과 비슷하게, 컴포넌트 조립의 제어권을 프로그램 바깥으로 넘깁니다.</p>
@@ -460,6 +456,6 @@ public class MyServiceLoader&lt;S&gt; {
 <li>단일 <code>ServiceLoader</code> 인스턴스는 멀티스레드 안전성을 보장하지 않으며, 스레드 간에 공유하려면 호출자가 동기화해야 합니다. 서로 다른 <code>ServiceLoader</code> 인스턴스가 동시에 <code>load</code>를 호출한다고 해서 반드시 동시성 충돌이 발생하는 것은 아닙니다.</li>
 </ol>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/basis/spi.md">java/basis/spi.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

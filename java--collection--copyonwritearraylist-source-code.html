@@ -8,11 +8,7 @@
 </head><body data-page="java--collection--copyonwritearraylist-source-code.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">CopyOnWriteArrayList 소스 코드 분석</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/collection/copyonwritearraylist-source-code.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/collection/copyonwritearraylist-source-code.md</a></p>
-</blockquote>
-<h2 id="copyonwritearraylist-소개">CopyOnWriteArrayList 소개</h2>
+<main><article class="md"><h1 class="page-title">CopyOnWriteArrayList 소스 코드 분석</h1><h2 id="copyonwritearraylist-소개">CopyOnWriteArrayList 소개</h2>
 <p>JDK1.5 이전에 동시성 안전한 <code>List</code> 를 사용하려면 <code>Vector</code> 나 <code>Collections.synchronizedList()</code> 가 반환하는 동기화 래퍼를 선택할 수 있었습니다. 그런데 <code>Vector</code> 는 낡은 컬렉션이라 이미 도태되었습니다. <code>Vector</code> 는 추가·삭제·수정·조회 등 대부분의 메서드에 <code>synchronized</code> 가 붙어 있는데, 이 방식은 동기화를 보장할 수는 있지만 <code>Vector</code> 전체에 큰 락 하나를 건 것과 같아서 모든 메서드가 실행될 때마다 락을 획득해야 하므로 성능이 매우 떨어집니다.</p>
 <p>JDK1.5 에서는 <code>Java.util.concurrent</code>（JUC） 패키지가 도입되어 스레드 안전하면서 동시성 성능도 좋은 컨테이너가 많이 제공되었으며, 그중 유일한 스레드 안전 <code>List</code> 구현이 <code>CopyOnWriteArrayList</code> 입니다. <code>java.util.concurrent</code> 패키지의 주요 동시성 컨테이너 정리는 제가 쓴 이 글을 참고하세요：<a href="https://javaguide.cn/java/concurrent/java-concurrent-collections.html">Java 주요 동시성 컨테이너 정리</a>.</p>
 <h3 id="copyonwritearraylist-의-대단한-점은-무엇일까요">CopyOnWriteArrayList 의 대단한 점은 무엇일까요?</h3>
@@ -270,6 +266,6 @@ System.out.println(&quot;비운 후 리스트：&quot; + list);</code></pre>
 일괄 삭제 후 리스트：[PHP]
 비운 후 리스트：[]</code></pre>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/collection/copyonwritearraylist-source-code.md">java/collection/copyonwritearraylist-source-code.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

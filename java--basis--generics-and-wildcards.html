@@ -8,11 +8,7 @@
 </head><body data-page="java--basis--generics-and-wildcards.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">제네릭&amp;와일드카드 상세 설명</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/basis/generics-and-wildcards.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/basis/generics-and-wildcards.md</a></p>
-</blockquote>
-<h2 id="제네릭">제네릭</h2>
+<main><article class="md"><h1 class="page-title">제네릭&amp;와일드카드 상세 설명</h1><h2 id="제네릭">제네릭</h2>
 <h3 id="제네릭이란-무엇인가요-어떤-역할을-하나요">제네릭이란 무엇인가요? 어떤 역할을 하나요?</h3>
 <p><strong>Java 제네릭(Generics)</strong> 은 JDK 5에서 도입된 새로운 기능입니다. 제네릭 파라미터를 사용하면 코드의 가독성과 안정성을 높일 수 있습니다. <strong>별도로 언급하지 않는 한, 아래 동작은 Java 8을 기준으로 합니다.</strong></p>
 <p>컴파일러는 제네릭 파라미터를 검사할 수 있고, 제네릭 파라미터를 통해 전달할 객체의 타입을 지정할 수 있습니다. 예를 들어 <code>ArrayList&lt;Person&gt; persons = new ArrayList&lt;Person&gt;()</code>이라는 코드는 이 <code>ArrayList</code>에 <code>Person</code> 타입의 객체만 전달할 수 있음을 나타내며, 다른 타입을 전달하면 오류가 발생합니다(JDK 7부터는 <code>new ArrayList&lt;&gt;()</code>로 쓸 수 있고, 컴파일러가 타입 파라미터를 추론합니다).</p>
@@ -245,6 +241,6 @@ Node&lt;Circle&gt;  ns = nc;</code></pre>
 <li>Java 기초 한 번에 이해하는 제네릭(중국어 글): <a href="https://www.cnblogs.com/XiiX/p/14719568.html">https://www.cnblogs.com/XiiX/p/14719568.html</a></li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/basis/generics-and-wildcards.md">java/basis/generics-and-wildcards.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

@@ -8,11 +8,7 @@
 </head><body data-page="java--basis--reflection.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">Java 리플렉션 메커니즘 상세 설명</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/basis/reflection.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/basis/reflection.md</a></p>
-</blockquote>
-<h2 id="리플렉션이란">리플렉션이란?</h2>
+<main><article class="md"><h1 class="page-title">Java 리플렉션 메커니즘 상세 설명</h1><h2 id="리플렉션이란">리플렉션이란?</h2>
 <p>프레임워크의 내부 동작 원리를 살펴본 적이 있거나 직접 프레임워크를 만들어 본 적이 있다면, 리플렉션이라는 개념이 낯설지 않을 것입니다.</p>
 <p>리플렉션이 프레임워크의 영혼이라 불리는 이유는, 런타임에 클래스를 분석하고 클래스 안의 메서드를 실행할 수 있는 능력을 주기 때문입니다.</p>
 <p>리플렉션을 통해 클래스의 필드, 메서드, 생성자 등의 정보를 얻을 수 있고, 접근 제어와 모듈 경계가 허용하는 범위 안에서 호출하거나 읽고 쓸 수 있습니다. API마다 범위도 다릅니다. 예를 들어 <code>getMethods()</code>는 접근 가능한 public 메서드를 반환하고, <code>getDeclaredMethods()</code>는 현재 클래스에 선언된 메서드를 반환하지만 상속받은 메서드는 포함하지 않습니다.</p>
@@ -142,6 +138,6 @@ value is JavaGuide</code></pre>
 다음 글(중국어 글)을 참고하세요: <a href="https://www.cnblogs.com/chanshuyi/p/head_first_of_reflection.html">https://www.cnblogs.com/chanshuyi/p/head_first_of_reflection.html</a></p>
 <pre><code class="language-java">Class&lt;?&gt; targetClass = Class.forName(&quot;cn.javaguide.TargetObject&quot;);</code></pre>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/basis/reflection.md">java/basis/reflection.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

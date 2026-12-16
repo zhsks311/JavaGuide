@@ -8,11 +8,7 @@
 </head><body data-page="high-performance--message-queue--rabbitmq-questions.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">RabbitMQ 자주 묻는 질문 정리</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-performance/message-queue/rabbitmq-questions.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-performance/message-queue/rabbitmq-questions.md</a></p>
-</blockquote>
-<p>이제 RabbitMQ를 &quot;Exchange + Queue&quot;라는 옛 답안만으로 준비해서는 안 됩니다. RabbitMQ 4.0에서는 미러 큐가 제거되었습니다. 복제와 고가용성이 필요하다면 주로 Quorum Queue를 보고, 로그형 저장, 이력 리플레이, 대량 적체가 필요하다면 그때 Streams를 검토합니다.</p>
+<main><article class="md"><h1 class="page-title">RabbitMQ 자주 묻는 질문 정리</h1><p>이제 RabbitMQ를 &quot;Exchange + Queue&quot;라는 옛 답안만으로 준비해서는 안 됩니다. RabbitMQ 4.0에서는 미러 큐가 제거되었습니다. 복제와 고가용성이 필요하다면 주로 Quorum Queue를 보고, 로그형 저장, 이력 리플레이, 대량 적체가 필요하다면 그때 Streams를 검토합니다.</p>
 <p>이 글은 RabbitMQ 4.x 최신 버전을 중심으로 소개하되, 3.x 기존 클러스터에서 여전히 마주칠 수 있는 미러 큐 문제도 함께 남겨 두었습니다. 핵심은 네 가지입니다. AMQP 모델이 어떻게 동작하는지, Exchange가 어떻게 라우팅하는지, 메시지 신뢰성을 어떻게 보장하는지, 그리고 Classic Queue, Quorum Queue, Streams 중 무엇을 선택해야 하는지입니다.</p>
 <h2 id="rabbitmq란-무엇인가요">RabbitMQ란 무엇인가요?</h2>
 <p>RabbitMQ는 Erlang으로 작성된 오픈소스 메시지 미들웨어로, 가장 많이 쓰는 프로토콜은 AMQP 0-9-1이며 AMQP 1.0, MQTT, STOMP 등의 프로토콜도 지원합니다.</p>
@@ -343,6 +339,6 @@ vm_memory_high_watermark_paging_ratio = 0.5</code></pre>
 <p><strong>오해 5: 트랜잭션 메커니즘을 켜면 Publisher Confirms는 필요 없다</strong></p>
 <p>트랜잭션 메커니즘은 동기 블로킹 방식이며, 공식 문서에서도 처리량을 눈에 띄게 떨어뜨린다고 명시합니다. 생산자 측에서는 보통 Publisher Confirms를 우선 사용하고, 여기에 mandatory return이나 Alternate Exchange를 더해 라우팅 실패를 처리합니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-performance/message-queue/rabbitmq-questions.md">high-performance/message-queue/rabbitmq-questions.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

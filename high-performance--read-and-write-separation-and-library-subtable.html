@@ -8,11 +8,7 @@
 </head><body data-page="high-performance--read-and-write-separation-and-library-subtable.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">읽기/쓰기 분리와 데이터베이스 샤딩 상세 설명</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-performance/read-and-write-separation-and-library-subtable.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-performance/read-and-write-separation-and-library-subtable.md</a></p>
-</blockquote>
-<h2 id="읽기쓰기-분리">읽기/쓰기 분리</h2>
+<main><article class="md"><h1 class="page-title">읽기/쓰기 분리와 데이터베이스 샤딩 상세 설명</h1><h2 id="읽기쓰기-분리">읽기/쓰기 분리</h2>
 <h3 id="읽기쓰기-분리란">읽기/쓰기 분리란?</h3>
 <p><strong>읽기/쓰기 분리는 주로 데이터베이스의 읽기 작업과 쓰기 작업을 서로 다른 데이터베이스 노드로 분산하기 위한 것입니다.</strong> 쓰기 요청은 여전히 주(Primary) 데이터베이스로 들어가고, 읽기 요청은 하나 이상의 읽기 전용 복제본으로 분산됩니다. 따라서 주로 향상되는 것은 데이터베이스의 읽기 확장 능력입니다. 주 데이터베이스가 원래 대량의 읽기 요청 때문에 느려져 있었다면, 읽기 트래픽이 빠져나간 뒤에야 쓰기 경로도 간접적으로 이득을 볼 수 있습니다.</p>
 <p>읽기/쓰기 분리가 낯선 분들의 이해를 돕기 위해 그림을 하나 간단히 그려 봤습니다.</p>
@@ -319,6 +315,6 @@ table_index = slot % table_count</code></pre>
 <li>반드시 수동으로 샤딩해야 한다면 ShardingSphere를 우선 조사해 볼 수 있습니다. 팀이 분산 관계형 데이터베이스 도입을 받아들일 수 있다면 TiDB 같은 방안도 평가해 볼 수 있지만, 마이그레이션과 운영 비용은 미리 분명히 따져 봐야 합니다.</li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-performance/read-and-write-separation-and-library-subtable.md">high-performance/read-and-write-separation-and-library-subtable.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>
