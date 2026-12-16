@@ -6,10 +6,10 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
 </head><body data-page="ai--rag--embedding-reranker.html">
-<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
 <main><article class="md"><h1 class="page-title">Embedding과 Reranker는 어떻게 고를까? 후보 제약 조건부터 문항별 비교까지</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/rag/embedding-reranker.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/rag/embedding-reranker.md</a></p>
 </blockquote>
 <p>지식 베이스에서 올바른 자료를 찾지 못한다면 Embedding 모델을 바꾸는 것이 도움이 될 수 있습니다. 반면 올바른 자료가 이미 후보 풀에 들어왔는데 순위가 뒤에 있다면 재순위화를 점검하는 편이 더 가치 있습니다. 원문이 누락되었거나, 권한 필터가 잘못되었거나, 분할 과정에서 조건이 잘려 나갔다면 모델을 바꿔도 그 정보를 되살릴 수 없습니다.</p>
