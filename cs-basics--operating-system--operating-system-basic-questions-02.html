@@ -8,11 +8,7 @@
 </head><body data-page="cs-basics--operating-system--operating-system-basic-questions-02.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">운영체제 면접 단골 질문 총정리 (하)</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/operating-system/operating-system-basic-questions-02.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/operating-system/operating-system-basic-questions-02.md</a></p>
-</blockquote>
-<p>이 글 「운영체제 면접 단골 질문 총정리(하)」는 상편에 이어 <strong>메모리 관리, 가상 메모리, 페이징과 세그멘테이션, TLB, 페이지 폴트, 페이지 교체, I/O 멀티플렉싱, 제로 카피, 파일 시스템, 디스크 스케줄링</strong>에 초점을 맞춥니다.</p>
+<main><article class="md"><h1 class="page-title">운영체제 면접 단골 질문 총정리 (하)</h1><p>이 글 「운영체제 면접 단골 질문 총정리(하)」는 상편에 이어 <strong>메모리 관리, 가상 메모리, 페이징과 세그멘테이션, TLB, 페이지 폴트, 페이지 교체, I/O 멀티플렉싱, 제로 카피, 파일 시스템, 디스크 스케줄링</strong>에 초점을 맞춥니다.</p>
 <p>상편이 &quot;프로세스, 스레드, 동시성 제어&quot;에 더 가까웠다면, 이 글은 &quot;프로그램이 실행될 때 실제로 메모리를 어떻게 사용하고, I/O를 어떻게 하고, 파일 시스템과 어떻게 상호작용하는가&quot;에 더 가깝습니다. 이런 내용은 비즈니스 코드와 거리가 멀어 보이지만, 많은 백엔드 문제가 결국 여기로 귀결됩니다. mmap은 왜 복사를 한 번 줄일 수 있을까? epoll은 왜 대량의 커넥션을 버틸 수 있을까? 같은 가상 주소가 서로 다른 프로세스에서 왜 서로 영향을 주지 않을까? 페이지 폴트가 잦으면 왜 시스템이 느려질까?</p>
 <p>읽을 때 한 가지 큰 줄기를 잡아 두면 좋습니다. <strong>운영체제는 가상 메모리로 주소와 격리를 관리하고, I/O 메커니즘으로 데이터 흐름을 관리하며, 파일 시스템으로 영속 데이터를 관리합니다.</strong> 이 줄기를 연결하고 나면 흩어져 있던 많은 개념이 더 이상 단순한 용어로만 남지 않습니다.</p>
 <h2 id="메모리-관리">메모리 관리</h2>
@@ -512,6 +508,6 @@ iostat -x 1</code></pre>
 <li>가상 메모리에 관한 이야기 (중국어 글): <a href="https://juejin.cn/post/6844903507594575886">https://juejin.cn/post/6844903507594575886</a></li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/operating-system/operating-system-basic-questions-02.md">cs-basics/operating-system/operating-system-basic-questions-02.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

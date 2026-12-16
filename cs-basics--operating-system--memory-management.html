@@ -8,11 +8,7 @@
 </head><body data-page="cs-basics--operating-system--memory-management.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">운영체제 메모리 관리 상세 해설: 페이징, 세그멘테이션, 페이지 교체, Swap, OOM</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/operating-system/memory-management.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/operating-system/memory-management.md</a></p>
-</blockquote>
-<p>평범한 프로세스의 메모리 정보를 열어 보면 직관에 어긋나 보이는 숫자가 많이 보입니다. 프로세스는 자신만의 가상 주소 공간을 가지며 주소 범위가 매우 클 수 있습니다. 실제로 차지하는 물리 메모리는 또 다른 이야기입니다. 같은 동적 라이브러리가 여러 프로세스에 공유되기도 합니다.</p>
+<main><article class="md"><h1 class="page-title">운영체제 메모리 관리 상세 해설: 페이징, 세그멘테이션, 페이지 교체, Swap, OOM</h1><p>평범한 프로세스의 메모리 정보를 열어 보면 직관에 어긋나 보이는 숫자가 많이 보입니다. 프로세스는 자신만의 가상 주소 공간을 가지며 주소 범위가 매우 클 수 있습니다. 실제로 차지하는 물리 메모리는 또 다른 이야기입니다. 같은 동적 라이브러리가 여러 프로세스에 공유되기도 합니다.</p>
 <p>프로그램을 작성할 때는 주소에 접근할 뿐이지만, 운영체제가 보는 것은 훨씬 구체적인 문제들입니다. 이 메모리를 누구에게 줄 것인가? 다른 프로세스가 건드려도 되는가? 물리 메모리가 부족하면 누구를 내보낼 것인가? 해제한 뒤 남은 빈 공간을 계속 쓸 수 있는가?</p>
 <p>이것이 바로 메모리 관리가 다루는 일입니다. 필자는 처음부터 페이징, 세그멘테이션, TLB 같은 용어를 외우기보다 한 가지 줄기를 먼저 잡기를 권합니다. <strong>운영체제는 프로그램이 보는 주소와 실제 물리 메모리를 분리하고, 할당, 매핑, 보호, 회수를 통해 메모리를 관리합니다.</strong></p>
 <h2 id="vsz-rss-pss는-각각-무엇을-나타낼까요">VSZ, RSS, PSS는 각각 무엇을 나타낼까요?</h2>
@@ -187,6 +183,6 @@ jcmd &lt;pid&gt; VM.native_memory summary</code></pre>
 <p>Page Fault는 처리 과정에 따라 설명할 수 있습니다. CPU가 어떤 가상 주소에 접근했는데 페이지 테이블 엔트리가 없거나, 페이지가 메모리에 없거나, 권한이 맞지 않으면 Page Fault가 발생합니다. 커널은 먼저 이 접근이 유효한지 판단합니다. 잘못된 접근은 보통 <code>SIGSEGV</code>가 되고, 유효한 접근에 대해서만 매핑 유형에 따라 페이지를 만듭니다. 예를 들어 이미 있는 Page Cache 페이지를 매핑하거나, 익명 페이지를 할당하거나, COW를 처리하거나, 파일과 Swap에서 페이지를 불러옵니다. <code>minor fault</code>는 보통 I/O가 필요 없고, <code>major fault</code>는 I/O가 필요합니다.</p>
 <p>운영 환경 점검까지 이야기하게 된다면 이 제약을 덧붙이십시오. 교과서 알고리즘은 원리를 이해하기에는 좋지만, Linux의 메모리 회수, THP, NUMA, cgroup 메모리 제한, 메모리 압축, 데이터베이스 자체의 캐시 관리가 모두 겹쳐 있습니다. 문제를 찾을 때 하나의 &quot;LRU&quot;로 모든 현상을 설명하면 보통 부족합니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/operating-system/memory-management.md">cs-basics/operating-system/memory-management.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

@@ -8,11 +8,7 @@
 </head><body data-page="cs-basics--network--tcp-time-wait.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">TCP TIME_WAIT 상세 설명: 왜 기다려야 하고, 문제가 될 수 있고, 재사용할 수 있나요?</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/tcp-time-wait.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/tcp-time-wait.md</a></p>
-</blockquote>
-<p>TCP 4-way Handshake의 마지막 단계에서 능동적으로 닫는 쪽은 ACK를 보낸 뒤 곧바로 연결을 닫지 않고 <code>TIME_WAIT</code> 상태에 들어가 기본적으로 60초를 기다립니다.</p>
+<main><article class="md"><h1 class="page-title">TCP TIME_WAIT 상세 설명: 왜 기다려야 하고, 문제가 될 수 있고, 재사용할 수 있나요?</h1><p>TCP 4-way Handshake의 마지막 단계에서 능동적으로 닫는 쪽은 ACK를 보낸 뒤 곧바로 연결을 닫지 않고 <code>TIME_WAIT</code> 상태에 들어가 기본적으로 60초를 기다립니다.</p>
 <p>이 60초는 자주 오해를 받습니다. 리소스 낭비라고 생각하는 사람도 있고, 커널 파라미터로 강제로 끄려는 사람도 있으며, <code>CLOSE_WAIT</code>와 <code>TIME_WAIT</code>를 섞어서 조사하는 사람도 있습니다.</p>
 <p>이 글은 운영 환경에서 가장 흔한 몇 가지 질문에 답합니다.</p>
 <ol>
@@ -156,6 +152,6 @@ ss -ltn</code></pre>
 <li>SoByte - 왜 TCP에는 TIME_WAIT 상태가 필요한가 (중국어 글)：<a href="https://www.sobyte.net/post/2022-10/tcp-time-wait/">https://www.sobyte.net/post/2022-10/tcp-time-wait/</a></li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/tcp-time-wait.md">cs-basics/network/tcp-time-wait.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

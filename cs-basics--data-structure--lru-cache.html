@@ -8,11 +8,7 @@
 </head><body data-page="cs-basics--data-structure--lru-cache.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">LRU 캐시 면접 질문 정리: 해시 테이블, 이중 연결 리스트와 LinkedHashMap</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/data-structure/lru-cache.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/data-structure/lru-cache.md</a></p>
-</blockquote>
-<p>LRU는 Least Recently Used의 약자로, 가장 최근에 가장 적게 사용되었다는 뜻입니다. 캐시 용량이 가득 차면 가장 오래 접근되지 않은 데이터를 교체(evict)해야 합니다.</p>
+<main><article class="md"><h1 class="page-title">LRU 캐시 면접 질문 정리: 해시 테이블, 이중 연결 리스트와 LinkedHashMap</h1><p>LRU는 Least Recently Used의 약자로, 가장 최근에 가장 적게 사용되었다는 뜻입니다. 캐시 용량이 가득 차면 가장 오래 접근되지 않은 데이터를 교체(evict)해야 합니다.</p>
 <p>면접에서 LRU를 직접 구현하는 문제는 매우 자주 나옵니다. 해시 테이블과 이중 연결 리스트를 결합한 구조이기 때문입니다. 해시 테이블은 <code>O(1)</code>로 노드를 찾고, 이중 연결 리스트는 <code>O(1)</code>로 노드를 이동하고 꼬리 노드를 삭제합니다.</p>
 <p>문서 내용 개요:</p>
 <ol>
@@ -354,6 +350,6 @@ put(3, 3)</code></pre>
 <li><a href="https://github.com/ben-manes/caffeine/wiki/Eviction">Caffeine Wiki: Eviction</a></li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/data-structure/lru-cache.md">cs-basics/data-structure/lru-cache.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

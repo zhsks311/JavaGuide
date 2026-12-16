@@ -8,11 +8,7 @@
 </head><body data-page="cs-basics--operating-system--file-system.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">운영체제 파일 시스템 상세 해설 - inode, VFS, Page Cache, 저널링 메커니즘</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/operating-system/file-system.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/operating-system/file-system.md</a></p>
-</blockquote>
-<p>파일을 저장하는 인터페이스를 작성할 때 가장 직관적인 방법은 이렇습니다. 경로를 받아서 파일을 <code>open</code>하고, 데이터를 <code>write</code>한 뒤, 마지막에 <code>close</code>합니다. 파일이 적고, 동시성이 낮고, 서버에 장애가 나지 않는다면 이 흐름은 별로 어려워 보이지 않습니다.</p>
+<main><article class="md"><h1 class="page-title">운영체제 파일 시스템 상세 해설 - inode, VFS, Page Cache, 저널링 메커니즘</h1><p>파일을 저장하는 인터페이스를 작성할 때 가장 직관적인 방법은 이렇습니다. 경로를 받아서 파일을 <code>open</code>하고, 데이터를 <code>write</code>한 뒤, 마지막에 <code>close</code>합니다. 파일이 적고, 동시성이 낮고, 서버에 장애가 나지 않는다면 이 흐름은 별로 어려워 보이지 않습니다.</p>
 <p>하지만 면접에서 꼬리 질문이 시작되면 문제가 생깁니다. <code>open()</code>이 반환하는 fd는 정확히 무엇을 가리킬까요? 파일 이름은 inode에 저장될까요? 두 하드 링크는 왜 같은 내용을 볼 수 있을까요? <code>write()</code>가 성공을 반환했다면 데이터는 이미 디스크에 기록된 걸까요? 로그 파일을 삭제했는데 왜 <code>df -h</code>에는 여전히 디스크가 가득 찼다고 표시될까요?</p>
 <p>이 질문들은 모두 파일 시스템을 빼놓고는 설명할 수 없습니다. 파일 시스템은 경로를 파일 객체로 해석하고, 파일의 N번째 바이트를 하위 데이터 블록에 대응시키며, 권한, 캐시, 삭제, 이름 변경, 크래시 복구까지 처리해야 합니다.</p>
 <p>답은 inode, dentry, VFS, Page Cache, 저널링 메커니즘 속에 있습니다.</p>
@@ -235,6 +231,6 @@ ls -l /proc/&lt;pid&gt;/fd</code></pre>
 <p>&quot;하드 링크와 심볼릭 링크&quot;를 꼬리 질문으로 받으면 한 문장만 잡으면 됩니다. 하드 링크는 여러 디렉터리 항목이 같은 inode를 가리키는 것이고, 심볼릭 링크는 내용이 대상 경로인 독립된 파일입니다.</p>
 <p>&quot;파일을 다 썼는데 왜 유실될 수 있습니까?&quot;를 물으면 Page Cache와 write-back 정책으로 답합니다. <code>write()</code>가 성공했다는 것은 보통 데이터가 커널 캐시에 들어갔다는 뜻일 뿐 이미 영속화되었다는 뜻이 아닙니다. 더 강한 보장이 필요하면 <code>fsync()</code>, 저널링 메커니즘, 올바른 쓰기 순서를 함께 써야 합니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/operating-system/file-system.md">cs-basics/operating-system/file-system.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

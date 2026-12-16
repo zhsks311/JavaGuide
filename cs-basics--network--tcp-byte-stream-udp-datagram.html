@@ -8,11 +8,7 @@
 </head><body data-page="cs-basics--network--tcp-byte-stream-udp-datagram.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">왜 TCP는 바이트 스트림 지향이고 UDP는 메시지 지향일까? (전송 계층)</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/tcp-byte-stream-udp-datagram.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/tcp-byte-stream-udp-datagram.md</a></p>
-</blockquote>
-<p>앞에서 TCP는 바이트 스트림 지향이고 UDP는 메시지 지향이라고 했습니다. 이 내용은 단순한 정의처럼 보이지만, 패킷 뭉침·분할 문제의 상당수가 사실 여기에 숨어 있습니다.</p>
+<main><article class="md"><h1 class="page-title">왜 TCP는 바이트 스트림 지향이고 UDP는 메시지 지향일까? (전송 계층)</h1><p>앞에서 TCP는 바이트 스트림 지향이고 UDP는 메시지 지향이라고 했습니다. 이 내용은 단순한 정의처럼 보이지만, 패킷 뭉침·분할 문제의 상당수가 사실 여기에 숨어 있습니다.</p>
 <p>먼저 결론부터 말씀드리면, <strong>TCP는 바이트가 안정적이고 순서대로 도착하는 것만 보장하며 애플리케이션 계층의 메시지 경계는 보장하지 않습니다. 반면 UDP는 애플리케이션 계층이 넘겨준 메시지의 경계를 보존합니다.</strong></p>
 <p>이 글에서는 주로 다음 질문에 답합니다.</p>
 <ol>
@@ -93,6 +89,6 @@ world\n</code></pre>
 <p>UDP는 메시지 지향입니다. 애플리케이션 계층이 UDP에 한 번 넘긴 데이터는 UDP 데이터그램 하나로 전송되고, 수신 측도 데이터그램 단위로 읽기 때문에 메시지 경계가 자연스럽게 보존됩니다. 다만 UDP는 안정적인 도착도, 순서도 보장하지 않습니다.</p>
 <p>TCP 패킷 뭉침/분할을 해결하는 것은 본질적으로 애플리케이션 계층 프로토콜이 직접 메시지 경계를 정의하는 일입니다. 흔한 방안으로는 고정 길이, 구분자, 길이 헤더가 있습니다. 실무에서는 바이너리 프로토콜과 가변 길이 메시지에 더 유리한 길이 헤더를 더 많이 쓰지만, 바이트 순서, 최대 길이 제한, 반쪽 패킷 버퍼링, 비정상적인 연결 종료 등을 처리해야 합니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/tcp-byte-stream-udp-datagram.md">cs-basics/network/tcp-byte-stream-udp-datagram.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

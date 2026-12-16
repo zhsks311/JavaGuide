@@ -8,11 +8,7 @@
 </head><body data-page="cs-basics--network--can-tcp-and-udp-use-the-same-port.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">TCP와 UDP는 같은 포트를 사용할 수 있을까?</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/can-tcp-and-udp-use-the-same-port.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/can-tcp-and-udp-use-the-same-port.md</a></p>
-</blockquote>
-<p>면접에서 이런 질문을 자주 만납니다. 한 머신에서 TCP가 이미 <code>8080</code>을 리슨하고 있을 때, UDP도 <code>8080</code>을 리슨할 수 있을까요?</p>
+<main><article class="md"><h1 class="page-title">TCP와 UDP는 같은 포트를 사용할 수 있을까?</h1><p>면접에서 이런 질문을 자주 만납니다. 한 머신에서 TCP가 이미 <code>8080</code>을 리슨하고 있을 때, UDP도 <code>8080</code>을 리슨할 수 있을까요?</p>
 <p>먼저 결론부터 말하면 <strong>가능합니다. TCP와 UDP의 포트 바인딩 네임스페이스는 전송 계층 프로토콜별로 구분되므로, 같은 숫자의 포트라도 프로토콜이 다르면 충돌하지 않습니다.</strong> 한 프로세스가 <code>TCP/8080</code>을 리슨하고 다른 프로세스가 <code>UDP/8080</code>을 리슨하면, 커널이 프로토콜 스택에 따라 각각 분배합니다.</p>
 <h2 id="포트-번호는-누가-관리하는가">포트 번호는 누가 관리하는가?</h2>
 <p>포트는 전송 계층에서 애플리케이션 프로세스를 구분하기 위해 쓰는 번호입니다. IP 주소는 호스트를 찾고, 포트 번호는 그 호스트의 구체적인 애플리케이션을 찾습니다.</p>
@@ -111,6 +107,6 @@ HTTP/3                   -&gt; UDP/443</code></pre>
 <p>TCP와 UDP는 서로 다른 전송 계층 프로토콜이므로 같은 숫자 포트를 사용할 수 있습니다. 커널은 먼저 IP 프로토콜 번호에 따라 TCP 스택 또는 UDP 스택으로 분배하고, 그다음 각 프로토콜 스택 안에서 주소와 포트로 socket을 찾기 때문에 <code>TCP/8080</code>과 <code>UDP/8080</code>은 공존할 수 있습니다.</p>
 <p>실제로 충돌하기 쉬운 것은 같은 프로토콜 안에서의 바인딩입니다. 예를 들어 두 TCP 서비스는 보통 같은 로컬 IP와 포트를 동시에 리슨할 수 없으며, 이때 비로소 <code>SO_REUSEADDR</code>, <code>SO_REUSEPORT</code> 같은 socket 재사용 옵션이 관련됩니다. 예시는 두 가지만 기억하면 충분합니다. DNS는 <code>UDP/53</code>과 <code>TCP/53</code>을 동시에 사용하고, HTTP/3의 흔한 배포는 <code>UDP/443</code>이며 전통적인 HTTPS의 <code>TCP/443</code>과 동시에 존재할 수 있습니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/can-tcp-and-udp-use-the-same-port.md">cs-basics/network/can-tcp-and-udp-use-the-same-port.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

@@ -8,11 +8,7 @@
 </head><body data-page="books--cs-basics.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">컴퓨터 기초 필독 고전 도서</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/books/cs-basics.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/books/cs-basics.md</a></p>
-</blockquote>
-<p>영상으로 공부하는 것을 좋아하는 분이 많기 때문에, 이 부분에서는 책뿐 아니라 제가 괜찮다고 생각하는 영상 강의와 여러 대학의 Project도 함께 추천합니다.</p>
+<main><article class="md"><h1 class="page-title">컴퓨터 기초 필독 고전 도서</h1><p>영상으로 공부하는 것을 좋아하는 분이 많기 때문에, 이 부분에서는 책뿐 아니라 제가 괜찮다고 생각하는 영상 강의와 여러 대학의 Project도 함께 추천합니다.</p>
 <h2 id="운영체제">운영체제</h2>
 <p><strong>왜 운영체제를 공부해야 할까요?</strong></p>
 <p><strong>개인 역량 향상 측면에서 보면</strong>, 운영체제의 많은 사상과 고전 알고리즘은 우리가 일상적인 개발에서 쓰는 각종 도구나 프레임워크에서도 그 모습을 찾아볼 수 있습니다. 예를 들어 우리가 개발하는 시스템에서 쓰는 캐시(예: Redis)는 운영체제의 고속 캐시와 매우 비슷합니다. CPU의 고속 캐시는 여러 종류가 있지만, 대부분 CPU 처리 속도와 메모리 처리 속도가 맞지 않는 문제를 해결하기 위한 것입니다. 메모리를 외부 저장장치의 고속 캐시로 볼 수도 있습니다. 프로그램이 실행될 때 외부 저장장치의 데이터를 메모리로 복사하는데, 메모리의 처리 속도가 외부 저장장치보다 훨씬 빠르기 때문에 처리 속도가 향상됩니다. 마찬가지로 우리가 쓰는 Redis 캐시도 프로그램 처리 속도와 일반적인 관계형 데이터베이스 접근 속도가 맞지 않는 문제를 해결하기 위한 것입니다. 고속 캐시는 보통 지역성 원리(2-8 법칙)에 따라 적절한 교체(eviction) 알고리즘으로 캐시 안의 데이터가 자주 접근되는 데이터가 되도록 보장합니다. 평소 쓰는 Redis 캐시도 많은 경우 2-8 법칙에 따라 동작하며, 많은 교체 알고리즘이 운영체제의 것과 비슷합니다. 2-8 법칙을 이야기했으니 적중률(hit rate)도 빼놓을 수 없는데, 이것은 모든 캐시 개념에 공통으로 적용됩니다. 간단히 말해 접근하려는 데이터 중 얼마나 많은 비율이 캐시에서 바로 발견되는가 하는 것입니다. 적중률이 높다면 보통 캐시 설계가 합리적이고 시스템 처리 속도도 상대적으로 빠르다는 뜻입니다.</p>
@@ -170,6 +166,6 @@
 <p>위에서 추천한 책들은 난이도가 꽤 높아서 끝까지 읽어 내기가 정말 어렵습니다. 여기서 <a href="https://www.icourse163.org/course/HIT-1002123007">하얼빈공업대학 컴파일러 영상 강의</a>를 강력히 추천합니다. 정말 좋고 국가 우수 강좌이기도 한데, 무엇보다 예쁘고 다정한 여자 선생님이 강의한다는 점이 핵심입니다!</p>
 <p><img src="https://oss.javaguide.cn/github/javaguide/books/20210406152847824.png" alt=""></p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/books/cs-basics.md">books/cs-basics.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

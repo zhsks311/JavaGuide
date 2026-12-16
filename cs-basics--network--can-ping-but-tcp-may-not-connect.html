@@ -8,11 +8,7 @@
 </head><body data-page="cs-basics--network--can-ping-but-tcp-may-not-connect.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">Ping이 되면 TCP도 반드시 연결될까?</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/can-ping-but-tcp-may-not-connect.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/can-ping-but-tcp-may-not-connect.md</a></p>
-</blockquote>
-<p>Ping이 되면 TCP도 반드시 연결될까요? 샤오 G가 결론부터 말씀드리면 <strong>아닙니다</strong>.</p>
+<main><article class="md"><h1 class="page-title">Ping이 되면 TCP도 반드시 연결될까?</h1><p>Ping이 되면 TCP도 반드시 연결될까요? 샤오 G가 결론부터 말씀드리면 <strong>아닙니다</strong>.</p>
 <p>이쯤에서 이런 의문이 들 수 있습니다. 분명 Ping은 되는데 TCP는 왜 안 될까? 더 정확히 말하면, Ping이 된다는 것은 현재 정책에서 ICMP Echo 경로가 왕복할 수 있다는 것만 보여 줄 뿐, 대상 TCP 포트에 반드시 도달할 수 있다는 뜻은 아닙니다.</p>
 <p>솔직히 저도 네트워크를 꼼꼼히 공부했고 칼럼 자료도 꽤 많이 봤지만, 면접에서 이 질문을 처음 받았을 때는 정말 멍해졌습니다.</p>
 <p>답은 사실 간단합니다. <strong>Ping은 ICMP를 쓰고, TCP 연결은 TCP를 씁니다. 둘은 같은 네트워크 경로를 지날 수 있지만, 중간 장비는 프로토콜 종류, 포트, 연결 상태, 보안 정책에 따라 각각 따로 처리합니다.</strong></p>
@@ -108,6 +104,6 @@ tcpdump -nn icmp</code></pre>
 <p>샤오 G는 보통 이 순서로 확인합니다. 도메인이라면 먼저 DNS를 보고, <code>ping</code>으로 ICMP를 확인하고, <code>nc</code>로 포트를 테스트하고, 마지막으로 <code>curl</code>이나 <code>openssl s_client</code>로 HTTPS/TLS를 봅니다. <code>ping</code> 하나가 문제의 성격을 너무 일찍 규정하게 두지 마세요.</p>
 <p><img src="https://oss.javaguide.cn/github/javaguide/cs-basics/network/can-ping-but-tcp-may-not-connect-https-connection-troubleshooting-layers.png" alt="HTTPS 연결 원인 조사 계층"></p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/can-ping-but-tcp-may-not-connect.md">cs-basics/network/can-ping-but-tcp-may-not-connect.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

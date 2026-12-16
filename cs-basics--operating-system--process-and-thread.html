@@ -8,11 +8,7 @@
 </head><body data-page="cs-basics--operating-system--process-and-thread.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">프로세스와 스레드 상세 정리: 차이, 상태, 통신, 컨텍스트 스위칭, 가상 스레드</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/operating-system/process-and-thread.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/operating-system/process-and-thread.md</a></p>
-</blockquote>
-<p>프로세스와 스레드는 운영체제에서 가장 기본적인 개념이면서, 서로 섞어서 외우기 쉬운 개념이기도 합니다.</p>
+<main><article class="md"><h1 class="page-title">프로세스와 스레드 상세 정리: 차이, 상태, 통신, 컨텍스트 스위칭, 가상 스레드</h1><p>프로세스와 스레드는 운영체제에서 가장 기본적인 개념이면서, 서로 섞어서 외우기 쉬운 개념이기도 합니다.</p>
 <p>면접에서 둘의 차이를 물으면 많은 답변이 &quot;프로세스는 리소스 할당의 기본 단위이고, 스레드는 CPU 스케줄링의 기본 단위&quot;라는 말에서 멈춥니다. 이 문장은 출발점으로는 좋지만 그것만으로는 부족합니다.</p>
 <p>더 파고들면 좀 더 구체적인 질문들이 이어집니다. 프로세스는 왜 기본적으로 서로 격리되어 있을까? 스레드는 정확히 무엇을 공유할까? <code>fork()</code> 이후 부모 프로세스와 자식 프로세스에서 같은 것은 무엇이고 이미 분리된 것은 무엇일까? 멀티스레드 프로그램에서 함부로 <code>fork()</code>를 호출하면 왜 문제가 생길까? Java 가상 스레드는 운영체제 스레드일까?</p>
 <p>이 글은 이런 질문을 따라 전개합니다. 먼저 프로그램, 프로세스, 스레드의 경계를 분명히 하고, 이어서 Linux의 <code>fork</code>, <code>exec</code>, <code>wait</code>, <code>clone</code>을 살펴본 뒤, 마지막으로 컨텍스트 스위칭, 스레드 모델, Java 가상 스레드로 돌아옵니다. 읽을 때 한 가지 큰 줄기를 잡아두면 좋습니다. 프로세스는 리소스와 격리의 경계에 가깝고, 스레드는 스케줄링될 수 있는 하나의 실행 경로에 가깝습니다.</p>
@@ -199,6 +195,6 @@
 <p><strong>오해 4: Java 가상 스레드는 운영체제 스레드다.</strong></p>
 <p>플랫폼 스레드는 보통 OS 스레드를 얇게 감싼 것이고, 가상 스레드는 Java 런타임이 스케줄링하며 플랫폼 스레드에 마운트되어 실행됩니다. 둘 다 <code>Thread</code>로 나타나지만 리소스 모델과 스케줄링 방식은 다릅니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/operating-system/process-and-thread.md">cs-basics/operating-system/process-and-thread.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

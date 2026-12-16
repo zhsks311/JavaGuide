@@ -8,11 +8,7 @@
 </head><body data-page="cs-basics--network--tcp-connection-and-disconnection.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">TCP 3-way Handshake와 4-way Handshake(전송 계층)</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/tcp-connection-and-disconnection.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/tcp-connection-and-disconnection.md</a></p>
-</blockquote>
-<p>TCP 3-way Handshake와 4-way Handshake는 흔히 하나의 흐름도로 외워집니다. 클라이언트가 <code>SYN</code>을 보내고, 서버가 <code>SYN+ACK</code>로 응답하고, 마지막으로 <code>ACK</code>가 한 번 더 오갑니다. 연결을 닫을 때는 다시 <code>FIN</code>, <code>ACK</code>, <code>FIN</code>, <code>ACK</code> 순서로 진행됩니다.</p>
+<main><article class="md"><h1 class="page-title">TCP 3-way Handshake와 4-way Handshake(전송 계층)</h1><p>TCP 3-way Handshake와 4-way Handshake는 흔히 하나의 흐름도로 외워집니다. 클라이언트가 <code>SYN</code>을 보내고, 서버가 <code>SYN+ACK</code>로 응답하고, 마지막으로 <code>ACK</code>가 한 번 더 오갑니다. 연결을 닫을 때는 다시 <code>FIN</code>, <code>ACK</code>, <code>FIN</code>, <code>ACK</code> 순서로 진행됩니다.</p>
 <p>하지만 실제로 네트워크 문제를 조사하거나 패킷 캡처를 보거나 면접 질문을 이야기할 때는 순서만 외워서는 부족한 경우가 많습니다. 예를 들어 연결 수립은 왜 2-way Handshake가 아닐까요? 서버가 세 번째 Handshake를 받은 뒤 연결은 정확히 어느 큐에 들어갈까요? 4-way Handshake에서 ACK와 FIN은 왜 보통 따로 보내질까요? 그리고 어떤 조건에서 3-way로 합쳐질 수 있을까요?</p>
 <p>이 글은 TCP 연결의 수립과 해제를 중심으로 이런 질문을 하나로 엮어 설명합니다.</p>
 <ol>
@@ -317,6 +313,6 @@
 <li>SoByte - 왜 TCP에는 TIME_WAIT 상태가 필요한가 (중국어 글)：<a href="https://www.sobyte.net/post/2022-10/tcp-time-wait/">https://www.sobyte.net/post/2022-10/tcp-time-wait/</a></li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/tcp-connection-and-disconnection.md">cs-basics/network/tcp-connection-and-disconnection.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

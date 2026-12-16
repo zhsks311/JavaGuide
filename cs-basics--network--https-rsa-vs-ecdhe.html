@@ -8,11 +8,7 @@
 </head><body data-page="cs-basics--network--https-rsa-vs-ecdhe.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">HTTPS 핸드셰이크의 RSA와 ECDHE, 도대체 무엇이 다를까?(애플리케이션 계층)</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/https-rsa-vs-ecdhe.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/https-rsa-vs-ecdhe.md</a></p>
-</blockquote>
-<p>HTTPS를 처음 배울 때 많은 분이 머릿속에 아주 거친 인상 하나를 남깁니다.</p>
+<main><article class="md"><h1 class="page-title">HTTPS 핸드셰이크의 RSA와 ECDHE, 도대체 무엇이 다를까?(애플리케이션 계층)</h1><p>HTTPS를 처음 배울 때 많은 분이 머릿속에 아주 거친 인상 하나를 남깁니다.</p>
 <p><strong>HTTPS = HTTP + 암호화이고, 암호화 = RSA다. 그러므로 HTTPS = RSA 암호화다.</strong></p>
 <p>이런 이해가 아무 근거 없이 나온 것은 아닙니다. 초기 HTTPS 배포에서는 RSA 기반 암호 스위트가 실제로 많이 쓰였고, 입문 설명에서도 RSA를 예로 드는 경우가 많았기 때문입니다.</p>
 <p>하지만 엄밀히 말해 HTTPS는 한 번도 RSA 암호화와 같았던 적이 없습니다. TLS 1.0, TLS 1.1 시절에도 RSA는 선택지 중 하나일 뿐이었고, 프로토콜에는 DHE 같은 키 교환 방식도 존재했습니다. TLS 1.3에 이르러서는 정적 RSA 키 교환이 제거되었고, RSA는 주로 인증서 서명이나 신원 인증 같은 자리에 등장합니다.</p>
@@ -247,6 +243,6 @@ SHA256：TLS 1.2 PRF와 Finished 메시지에 사용되는 해시 알고리즘. 
 <p>ECDHE는 공유 비밀을 직접 전송하지 않습니다. 클라이언트와 서버가 각자 임시 키 쌍을 생성하고 임시 공개 키를 교환한 뒤, 양측이 로컬에서 동일한 공유 비밀을 계산합니다. 서버 인증서 개인 키는 주로 서명 인증에 쓰여 임시 파라미터가 중간자에게 바꿔치기되지 않았음을 증명하며, 세션 키를 복호화하는 데 쓰이지 않습니다.</p>
 <p>면접에서는 이렇게 답할 수 있습니다. TLS 1.2의 정적 RSA 핸드셰이크는 클라이언트가 <code>PreMasterSecret</code>을 생성해 서버의 RSA 공개 키로 암호화해서 보냅니다. 공격자가 완전한 핸드셰이크 트래픽을 저장해 두고 이후 서버 개인 키를 얻으면 과거 세션이 복호화될 수 있으므로 전방 보안성이 없습니다. ECDHE는 공유 비밀을 직접 전송하지 않고, 양측이 임시 공개 키를 교환한 뒤 각자 로컬에서 같은 비밀을 계산합니다. 인증서 개인 키는 주로 서명 인증에 쓰이며 세션 키를 직접 복호화하지 않습니다. TLS 1.3은 정적 RSA 키 교환을 제거했고 (EC)DHE, PSK 또는 둘의 결합 방식으로 키를 수립합니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/cs-basics/network/https-rsa-vs-ecdhe.md">cs-basics/network/https-rsa-vs-ecdhe.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>
