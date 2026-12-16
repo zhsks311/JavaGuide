@@ -8,11 +8,7 @@
 </head><body data-page="java--io--nio-basis.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">Java NIO 핵심 지식 정리</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/io/nio-basis.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/io/nio-basis.md</a></p>
-</blockquote>
-<p>NIO를 배우기 전에 컴퓨터 I/O 모델의 기초 이론 지식을 먼저 알아 둘 필요가 있습니다. 아직 모른다면 제가 쓴 글 <a href="https://javaguide.cn/java/io/io-model.html">Java IO 모델 상세 해설</a>을 참고하세요.</p>
+<main><article class="md"><h1 class="page-title">Java NIO 핵심 지식 정리</h1><p>NIO를 배우기 전에 컴퓨터 I/O 모델의 기초 이론 지식을 먼저 알아 둘 필요가 있습니다. 아직 모른다면 제가 쓴 글 <a href="https://javaguide.cn/java/io/io-model.html">Java IO 모델 상세 해설</a>을 참고하세요.</p>
 <h2 id="nio-소개">NIO 소개</h2>
 <p>전통적인 Java I/O 모델(BIO)에서는 I/O 작업이 블로킹 방식으로 이루어집니다. 즉, 스레드 하나가 I/O 작업을 수행하면 그 작업이 끝날 때까지 블로킹됩니다. 이런 블로킹 모델은 여러 동시 연결을 처리할 때 성능 병목이 될 수 있습니다. 연결마다 스레드를 하나씩 만들어야 하는데, 스레드의 생성과 전환에는 비용이 들기 때문입니다.</p>
 <p>이 문제를 해결하기 위해 Java 1.4 버전에서 새로운 I/O 모델인 <strong>NIO</strong>(New IO, Non-blocking IO라고도 함)가 도입되었습니다. NIO는 동기 블로킹 I/O의 부족한 점을 보완하며, 표준 Java 코드에서 논블로킹, 버퍼 지향, 채널 기반 I/O를 제공합니다. 소수의 스레드로 여러 연결을 처리할 수 있어 I/O 효율과 동시성이 크게 향상됩니다.</p>
@@ -353,6 +349,6 @@ public class NioSelectorExample {
 </li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/io/nio-basis.md">java/io/nio-basis.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

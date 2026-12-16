@@ -8,11 +8,7 @@
 </head><body data-page="java--concurrent--optimistic-lock-and-pessimistic-lock.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">낙관적 락과 비관적 락 상세 설명</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/concurrent/optimistic-lock-and-pessimistic-lock.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/concurrent/optimistic-lock-and-pessimistic-lock.md</a></p>
-</blockquote>
-<p>비관적 락(Pessimistic Lock)과 낙관적 락(Optimistic Lock)을 현실 생활에 빗대어 보겠습니다. 비관적 락은 다소 비관적인(또는 유비무환의 자세를 가진) 사람과 비슷해서, 늘 최악의 상황을 가정하고 문제가 생기지 않도록 미리 대비합니다. 낙관적 락은 다소 낙관적인 사람과 비슷해서, 늘 최선의 상황을 가정하고 문제가 생기려는 순간에 재빨리 해결합니다.</p>
+<main><article class="md"><h1 class="page-title">낙관적 락과 비관적 락 상세 설명</h1><p>비관적 락(Pessimistic Lock)과 낙관적 락(Optimistic Lock)을 현실 생활에 빗대어 보겠습니다. 비관적 락은 다소 비관적인(또는 유비무환의 자세를 가진) 사람과 비슷해서, 늘 최악의 상황을 가정하고 문제가 생기지 않도록 미리 대비합니다. 낙관적 락은 다소 낙관적인 사람과 비슷해서, 늘 최선의 상황을 가정하고 문제가 생기려는 순간에 재빨리 해결합니다.</p>
 <h2 id="비관적-락이란-무엇인가요">비관적 락이란 무엇인가요?</h2>
 <p>비관적 락은 항상 최악의 상황을 가정합니다. 공유 자원에 접근할 때마다 문제(예: 공유 데이터가 수정되는 것)가 생길 것이라고 보기 때문에, 자원을 가져오는 연산을 할 때마다 락을 겁니다. 그러면 다른 스레드가 이 자원을 가져가려 할 때 앞선 락 보유자가 락을 해제할 때까지 블로킹됩니다. 즉, <strong>공유 자원은 한 번에 하나의 스레드만 사용하고 나머지 스레드는 블로킹되며, 사용이 끝나면 자원을 다른 스레드에 넘겨줍니다.</strong></p>
 <p>Java의 <code>synchronized</code>와 <code>ReentrantLock</code> 같은 배타적 락이 비관적 락 사상을 구현한 것입니다.</p>
@@ -91,6 +87,6 @@ sum.increment();</code></pre>
 <li>쉽게 이해하는 비관적 락, 낙관적 락, 재진입 락, 스핀 락, 편향 락, 경량/중량 락, 읽기-쓰기 락, 각종 락과 그 Java 구현! (중국어 글): <a href="https://zhuanlan.zhihu.com/p/71156910">https://zhuanlan.zhihu.com/p/71156910</a></li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/concurrent/optimistic-lock-and-pessimistic-lock.md">java/concurrent/optimistic-lock-and-pessimistic-lock.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

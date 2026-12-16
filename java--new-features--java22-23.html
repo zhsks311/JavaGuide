@@ -8,11 +8,7 @@
 </head><body data-page="java--new-features--java22-23.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">Java 22 &amp; 23 새로운 기능 개요</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/new-features/java22-23.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/new-features/java22-23.md</a></p>
-</blockquote>
-<p>JDK 23은 JDK 22와 마찬가지로 non-LTS(장기 지원이 아닌) 버전이며, Oracle은 보통 이런 버전에 대해 6개월 동안만 업데이트를 제공합니다. 이후의 장기 지원(LTS) 버전은 2025년 9월에 출시된 JDK 25입니다.</p>
+<main><article class="md"><h1 class="page-title">Java 22 &amp; 23 새로운 기능 개요</h1><p>JDK 23은 JDK 22와 마찬가지로 non-LTS(장기 지원이 아닌) 버전이며, Oracle은 보통 이런 버전에 대해 6개월 동안만 업데이트를 제공합니다. 이후의 장기 지원(LTS) 버전은 2025년 9월에 출시된 JDK 25입니다.</p>
 <p>아래 그림은 JDK 8부터 JDK 24까지 각 버전의 업데이트에 포함된 새로운 기능 수와 출시 시점을 보여줍니다.</p>
 <p><img src="https://oss.javaguide.cn/github/javaguide/java/new-features/jdk8~jdk24.png" alt=""></p>
 <p>JDK 22와 JDK 23은 겹치는 새로운 기능이 많으므로, 여기서는 주로 JDK 23을 중심으로 소개하고 JDK 22에만 있는 기능을 추가로 다룹니다.</p>
@@ -318,6 +314,6 @@ class Helper {
 <p><code>java Prog.java</code> 명령을 실행하면 Java 런처가 메모리에서 <code>Prog</code> 클래스를 컴파일하고 <code>main</code> 메서드를 실행합니다. <code>Prog</code> 클래스의 코드가 <code>Helper</code> 클래스를 참조하므로, 런처는 파일 시스템에서 <code>Helper.java</code> 파일을 자동으로 찾아 그 안의 <code>Helper</code> 클래스를 컴파일하고 메모리에서 실행합니다. 이 과정은 자동으로 이루어지며, 개발자가 <code>javac</code>를 명시적으로 호출해 모든 소스 파일을 컴파일할 필요가 없습니다.</p>
 <p>이 기능 덕분에 작은 프로젝트에서 큰 프로젝트로의 전환이 더 매끄러워지고, 개발자는 빌드 도구를 언제 도입할지 자유롭게 선택할 수 있으며, 빠르게 반복 개발하는 중에 복잡한 프로젝트 구조를 억지로 설정할 필요가 없습니다. 이 기능은 단일 파일 제한을 없애 단일 파일에서 다중 파일 프로그램으로 이어지는 개발 과정을 한층 단순하게 만들며, 특히 프로토타입 개발, 빠른 실험, 초기 프로젝트 탐색 단계에 적합합니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/new-features/java22-23.md">java/new-features/java22-23.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

@@ -8,11 +8,7 @@
 </head><body data-page="java--io--io-basis.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">Java IO 기초 지식 정리</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/io/io-basis.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/io/io-basis.md</a></p>
-</blockquote>
-<h2 id="io-스트림-소개">IO 스트림 소개</h2>
+<main><article class="md"><h1 class="page-title">Java IO 기초 지식 정리</h1><h2 id="io-스트림-소개">IO 스트림 소개</h2>
 <p>IO는 <code>Input/Output</code>, 즉 입력과 출력을 뜻합니다. 데이터가 컴퓨터 메모리로 들어오는 과정이 입력이고, 반대로 외부 저장소(예: 데이터베이스, 파일, 원격 호스트)로 나가는 과정이 출력입니다. 데이터가 전송되는 모습이 물의 흐름과 비슷해서 IO 스트림이라고 부릅니다. Java에서 IO 스트림은 입력 스트림과 출력 스트림으로 나뉘며, 데이터를 처리하는 방식에 따라 다시 바이트 스트림과 문자 스트림으로 나뉩니다.</p>
 <p>Java IO 스트림의 40여 개 클래스는 모두 다음 4개의 추상 기반 클래스에서 파생되었습니다.</p>
 <ul>
@@ -376,6 +372,6 @@ randomAccessFile.write(new byte[]{'H', 'I', 'J', 'K'});</code></pre>
 <p><img src="https://oss.javaguide.cn/github/javaguide/java/io/20210609164749122.png" alt=""></p>
 <p><code>RandomAccessFile</code>의 구현은 <code>FileDescriptor</code>(파일 디스크립터)와 <code>FileChannel</code>(메모리 매핑 파일)에 의존합니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/io/io-basis.md">java/io/io-basis.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

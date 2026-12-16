@@ -8,11 +8,7 @@
 </head><body data-page="java--jvm--class-loading-process.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">클래스 로딩 과정 상세 해설</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/jvm/class-loading-process.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/jvm/class-loading-process.md</a></p>
-</blockquote>
-<h2 id="클래스의-생명주기">클래스의 생명주기</h2>
+<main><article class="md"><h1 class="page-title">클래스 로딩 과정 상세 해설</h1><h2 id="클래스의-생명주기">클래스의 생명주기</h2>
 <p>클래스는 가상 머신 메모리에 로딩되는 순간부터 메모리에서 언로딩될 때까지 전체 생명주기를 7개 단계로 간단히 정리할 수 있습니다. 로딩(Loading), 검증(Verification), 준비(Preparation), 해석(Resolution), 초기화(Initialization), 사용(Using), 언로딩(Unloading)입니다. 이 중 검증, 준비, 해석 세 단계를 묶어 연결(Linking)이라고 부릅니다.</p>
 <p>이 7개 단계의 순서는 아래 그림과 같습니다.</p>
 <p><img src="https://oss.javaguide.cn/github/javaguide/java/jvm/lifecycle-of-a-class.png" alt="클래스 하나의 전체 생명주기"></p>
@@ -116,6 +112,6 @@
 <li>Chapter 5. Loading, Linking, and Initializing - Java Virtual Machine Specification：<a href="https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-5.html#jvms-5.4">https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-5.html#jvms-5.4</a></li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/jvm/class-loading-process.md">java/jvm/class-loading-process.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

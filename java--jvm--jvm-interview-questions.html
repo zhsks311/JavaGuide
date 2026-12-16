@@ -8,11 +8,7 @@
 </head><body data-page="java--jvm--jvm-interview-questions.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">2026 최신 JVM 면접 질문 정리: 메모리 영역, 클래스 로딩, 가비지 컬렉션과 운영 장애 대응</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/jvm/jvm-interview-questions.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/jvm/jvm-interview-questions.md</a></p>
-</blockquote>
-<p>JVM 면접은 &quot;힙과 스택은 어떻게 다른가요&quot;에서 끝나는 경우가 드뭅니다. 메모리 영역을 답하고 나면 면접관은 보통 객체가 어떻게 할당되는지, 어떤 객체를 회수할 수 있는지, GC 한 번이 왜 중단(pause)을 일으키는지, 그리고 운영 환경에서 OOM, 잦은 Full GC, CPU 급등이 발생했을 때 어떻게 조사하는지를 이어서 묻습니다.</p>
+<main><article class="md"><h1 class="page-title">2026 최신 JVM 면접 질문 정리: 메모리 영역, 클래스 로딩, 가비지 컬렉션과 운영 장애 대응</h1><p>JVM 면접은 &quot;힙과 스택은 어떻게 다른가요&quot;에서 끝나는 경우가 드뭅니다. 메모리 영역을 답하고 나면 면접관은 보통 객체가 어떻게 할당되는지, 어떤 객체를 회수할 수 있는지, GC 한 번이 왜 중단(pause)을 일으키는지, 그리고 운영 환경에서 OOM, 잦은 Full GC, CPU 급등이 발생했을 때 어떻게 조사하는지를 이어서 묻습니다.</p>
 <p>이 글은 JavaGuide JVM 주제의 면접 복습 진입점으로, 질문을 메모리와 객체, 클래스 파일과 클래스 로딩, 가비지 컬렉션, 인자와 진단 도구, 운영 장애 대응의 다섯 부분으로 정리했습니다. 각 질문의 완전한 답변은 해당 주제 글에 있습니다.</p>
 <p>시간이 빠듯하다면 먼저 <a href="https://interview.javaguide.cn/java/java-jvm.html">JVM 자주 나오는 면접 질문 정리</a>를 보고 답변이 불완전한 질문을 표시한 뒤, 이 글과 주제 글로 돌아와 세부 내용을 보충하세요.</p>
 <h2 id="jvm을-복습할-때-먼저-잡아야-할-질문은">JVM을 복습할 때 먼저 잡아야 할 질문은?</h2>
@@ -184,6 +180,6 @@
 </tbody></table>
 <p>경력직과 중·고급 포지션에서는 인자의 근거와 조사 증거를 계속 꼬리 질문으로 묻는 경우가 많습니다. 실제 운영 JVM 장애를 처리해 본 적이 없다면, 테스트 환경에서의 관찰과 주제 자료를 바탕으로 무엇을 먼저 수집하고 범위를 어떻게 좁힐지 설명하면 됩니다. 학습한 사례를 직접 겪은 운영 사고인 것처럼 말해서는 안 됩니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/jvm/jvm-interview-questions.md">java/jvm/jvm-interview-questions.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

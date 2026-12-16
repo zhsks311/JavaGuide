@@ -8,11 +8,7 @@
 </head><body data-page="java--jvm--jvm-in-action.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">Java 백엔드 운영 장애 대응: CPU, 메모리, GC, 스레드 풀, 데이터베이스와 Redis</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/jvm/jvm-in-action.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/jvm/jvm-in-action.md</a></p>
-</blockquote>
-<p>알림이 울리는 순간, 대응은 모니터링 화면에서 가장 눈에 띄는 곡선에 끌려가기 쉽습니다. CPU가 높으면 스레드 스택을 뜨고, Full GC가 보이면 힙을 조사하고, 배포가 막 끝났으면 롤백부터 준비합니다. 하지만 이런 현상들은 서로 전파되는 경우가 많습니다. 슬로우 SQL이 데이터베이스 커넥션을 붙잡고, 커넥션 풀 대기가 다시 비즈니스 스레드를 붙잡아, 결국 지연 시간, 에러율, CPU 상승이 동시에 보일 수 있습니다. 그중 하나만 봐서는 근본 원인을 정하기 어렵습니다.</p>
+<main><article class="md"><h1 class="page-title">Java 백엔드 운영 장애 대응: CPU, 메모리, GC, 스레드 풀, 데이터베이스와 Redis</h1><p>알림이 울리는 순간, 대응은 모니터링 화면에서 가장 눈에 띄는 곡선에 끌려가기 쉽습니다. CPU가 높으면 스레드 스택을 뜨고, Full GC가 보이면 힙을 조사하고, 배포가 막 끝났으면 롤백부터 준비합니다. 하지만 이런 현상들은 서로 전파되는 경우가 많습니다. 슬로우 SQL이 데이터베이스 커넥션을 붙잡고, 커넥션 풀 대기가 다시 비즈니스 스레드를 붙잡아, 결국 지연 시간, 에러율, CPU 상승이 동시에 보일 수 있습니다. 그중 하나만 봐서는 근본 원인을 정하기 어렵습니다.</p>
 <p>장애가 계속 커지고 있다면 먼저 런북(대응 절차)에 따라 영향을 통제합니다. 인스턴스에 여유가 있고 증거 수집이 서비스를 더 무너뜨리지 않는다는 것을 확인한 뒤에 로그, Trace, 스레드 스택, 메모리 정보를 저장합니다. 재시작은 대개 일시적으로 복구해 주지만 현장도 함께 지워 버립니다. 반대로 Heap Dump를 뜨겠다고 이상 인스턴스에 계속 트래픽을 태우면 문제가 더 커질 수도 있습니다. 트래픽을 먼저 빼낼지, 롤백할지, 증거부터 수집할지는 현장 상황이 결정합니다.</p>
 <p>아래에서는 Java 애플리케이션 쪽에서 흔히 생기는 문제만 다룹니다. 증거가 컨테이너 스케줄링, 커널, 네트워크 장비, 클라우드 플랫폼을 가리킨다면 해당 플랫폼의 모니터링과 운영 매뉴얼로 넘어가 계속 조사해야 하며, 여기서는 다루지 않습니다.</p>
 <div class="custom-container warning"><p class="custom-container-title">운영 환경 작업 시 주의</p><p>운영 환경에서 진단 명령을 실행하기 전에 인스턴스가 아직 트래픽을 처리하고 있는지, 디스크 여유 공간이 얼마인지, 명령 자체의 오버헤드가 어느 정도인지 먼저 확인하세요. 스레드 스택을 연속으로 뜰 때는 빈도를 조절해야 하며, Heap Dump, 클래스 히스토그램, 수동 GC는 눈에 띄는 CPU, I/O 부하나 중단(pause)을 일으킬 수 있습니다. 인스턴스가 이미 거의 사용 불가능한 상태라면 먼저 트래픽을 빼내거나 피해를 막아야 하며, 현장을 남기겠다고 계속 비즈니스 트래픽을 떠안고 있어서는 안 됩니다.</p>
@@ -339,6 +335,6 @@ jcmd &lt;pid&gt; GC.heap_info</code></pre>
 <li><a href="https://tech.meituan.com/2020/11/12/java-9-cms-gc.html">Java에서 흔한 9가지 CMS GC 문제 분석과 해결</a> (중국어 글)</li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/jvm/jvm-in-action.md">java/jvm/jvm-in-action.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

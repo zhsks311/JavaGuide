@@ -8,11 +8,7 @@
 </head><body data-page="java--concurrent--java-concurrent-questions-03.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">Java 동시성 면접 단골 질문 정리 (하)</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/concurrent/java-concurrent-questions-03.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/concurrent/java-concurrent-questions-03.md</a></p>
-</blockquote>
-<h2 id="threadlocal">ThreadLocal</h2>
+<main><article class="md"><h1 class="page-title">Java 동시성 면접 단골 질문 정리 (하)</h1><h2 id="threadlocal">ThreadLocal</h2>
 <h3 id="threadlocal은-어디에-쓰나요">ThreadLocal은 어디에 쓰나요?</h3>
 <p>일반적으로 우리가 만든 변수는 어떤 스레드에서든 접근하고 수정할 수 있습니다. 이는 멀티스레드 환경에서 데이터 경쟁과 스레드 안전성 문제를 일으킬 수 있습니다. 그렇다면 <strong>각 스레드가 자신만의 전용 로컬 변수를 가지게 하려면 어떻게 해야 할까요?</strong></p>
 <p>JDK가 제공하는 <code>ThreadLocal</code> 클래스가 바로 이 문제를 해결하기 위한 것입니다. <strong><code>ThreadLocal</code> 클래스는 각 스레드가 자기만의 값을 바인딩할 수 있게 해 주며</strong>, &quot;데이터를 담는 상자&quot;에 비유할 수 있습니다. 스레드마다 독립된 상자가 있어 비공개 데이터를 저장하고, 서로 다른 스레드의 데이터가 간섭하지 않도록 보장합니다.</p>
@@ -1207,6 +1203,6 @@ public CyclicBarrier(int parties, Runnable barrierAction) {
 <li>Java 동시성 패키지의 초석 - AQS 상세 설명 (중국어 글): <a href="https://www.cnblogs.com/chengxiao/archive/2017/07/24/7141160.html">https://www.cnblogs.com/chengxiao/archive/2017/07/24/7141160.html</a></li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/concurrent/java-concurrent-questions-03.md">java/concurrent/java-concurrent-questions-03.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

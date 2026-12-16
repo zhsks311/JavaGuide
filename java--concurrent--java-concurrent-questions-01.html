@@ -8,11 +8,7 @@
 </head><body data-page="java--concurrent--java-concurrent-questions-01.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">Java 동시성 주요 면접 질문 정리 (상)</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/concurrent/java-concurrent-questions-01.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/concurrent/java-concurrent-questions-01.md</a></p>
-</blockquote>
-<h2 id="스레드">스레드</h2>
+<main><article class="md"><h1 class="page-title">Java 동시성 주요 면접 질문 정리 (상)</h1><h2 id="스레드">스레드</h2>
 <h3 id="스레드와-프로세스란-무엇인가요">⭐️ 스레드와 프로세스란 무엇인가요?</h3>
 <h4 id="프로세스란">프로세스란?</h4>
 <p>프로세스는 프로그램의 한 번의 실행 과정이며, 시스템이 프로그램을 실행하는 기본 단위입니다. 따라서 프로세스는 동적입니다. 시스템이 프로그램 하나를 실행한다는 것은 하나의 프로세스가 생성되어 실행되고 소멸하는 과정을 뜻합니다.</p>
@@ -292,6 +288,6 @@ Process finished with exit code 0</code></pre>
 <p>위 코드가 왜 데드락을 피할 수 있는지 분석해 보겠습니다.</p>
 <p>스레드 1이 먼저 resource1의 모니터 락을 얻으면 이때 스레드 2는 얻을 수 없습니다. 그다음 스레드 1이 resource2의 모니터 락을 얻으려 하면 얻을 수 있습니다. 이어서 스레드 1이 resource1, resource2의 모니터 락 점유를 해제하면 스레드 2가 락을 얻어 실행할 수 있습니다. 이렇게 순환 대기 조건을 깨뜨리므로 데드락이 방지됩니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/concurrent/java-concurrent-questions-01.md">java/concurrent/java-concurrent-questions-01.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

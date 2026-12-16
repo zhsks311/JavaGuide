@@ -8,11 +8,7 @@
 </head><body data-page="java--new-features--java17.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">Java 17(JDK 17) 새로운 기능: 실드 클래스, switch 패턴 매칭, 난수 API</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/new-features/java17.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/new-features/java17.md</a></p>
-</blockquote>
-<p>Java 17(JDK 17)은 2021년 9월 14일에 정식 출시되었으며, Oracle이 지정한 장기 지원(LTS) 버전입니다.</p>
+<main><article class="md"><h1 class="page-title">Java 17(JDK 17) 새로운 기능: 실드 클래스, switch 패턴 매칭, 난수 API</h1><p>Java 17(JDK 17)은 2021년 9월 14일에 정식 출시되었으며, Oracle이 지정한 장기 지원(LTS) 버전입니다.</p>
 <p>Oracle이 2026년 4월에 업데이트한 Java SE 지원 로드맵에 따르면 Oracle JDK 17의 Premier Support는 2026년 9월까지, Extended Support는 2029년 9월까지 이어집니다. JDK 배포판마다 무료 업데이트와 상용 지원 주기가 다르므로, 운영 환경에서는 실제로 사용하는 배포판을 기준으로 확인해야 합니다.</p>
 <p><img src="https://oss.javaguide.cn/github/javaguide/java/new-features/4c1611fad59449edbbd6e233690e9fa7.png" alt=""></p>
 <p>JDK 11에서 JDK 17로 업그레이드할 때는 실드 클래스, switch 패턴 매칭, 새로운 의사 난수 API, 그리고 JDK 내부 API 강한 캡슐화로 인한 호환성 변화에 특히 주의하길 권장합니다. Spring 6.x와 Spring Boot 3.x의 최소 Java 버전도 Java 17입니다.</p>
@@ -135,6 +131,6 @@ static void testFooBar(String s) {
 <p>이 인큐베이터 API는 벡터 연산을 표현하기 위한 API의 초기 버전을 제공합니다. 이 연산은 런타임에 지원되는 CPU 아키텍처의 최적 벡터 하드웨어 명령어로 안정적으로 컴파일되어, 동등한 스칼라 연산보다 뛰어난 성능을 내며 단일 명령어 다중 데이터(SIMD) 기술(대부분의 현대 CPU에서 사용할 수 있는 명령어의 한 종류)을 충분히 활용합니다. HotSpot도 자동 벡터화를 지원하지만, 변환 가능한 스칼라 연산의 집합이 제한적이고 코드 변경에 취약합니다. 이 API를 사용하면 개발자가 Java로 이식성 높은 고성능 벡터 알고리즘을 쉽게 작성할 수 있습니다.</p>
 <p><a href="java--new-features--java18.html">Java 18 새로운 기능 개요</a>에서 벡터 API를 자세히 소개했으므로 여기서는 추가로 다루지 않습니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/new-features/java17.md">java/new-features/java17.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

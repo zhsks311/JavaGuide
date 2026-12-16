@@ -8,11 +8,7 @@
 </head><body data-page="open-source-project--machine-learning.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">Java 우수 오픈소스 AI 프로젝트</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/open-source-project/machine-learning.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/open-source-project/machine-learning.md</a></p>
-</blockquote>
-<p>기존 Spring Boot 애플리케이션에 이력서 평가 API를 추가한다고 해 봅시다. 백엔드는 이력서와 평가 요구 사항을 모델에 보내고, 모델의 응답을 화면에 표시할 수 있는 점수와 제안으로 변환해야 합니다. 지식 베이스 질의응답을 만들 때는 자체 자료에서 근거도 검색해야 합니다. 어시스턴트가 자료를 찾고, 도구를 호출하고, 사람의 확인을 기다렸다가 다시 실행을 이어 가게 하려면 진행 상황을 누가 저장하고 다음 단계를 누가 결정할지 고민해야 합니다. 세 가지 요구 모두 대규모 언어 모델을 쓰지만, 프레임워크를 고를 때 봐야 할 능력은 각기 다릅니다.</p>
+<main><article class="md"><h1 class="page-title">Java 우수 오픈소스 AI 프로젝트</h1><p>기존 Spring Boot 애플리케이션에 이력서 평가 API를 추가한다고 해 봅시다. 백엔드는 이력서와 평가 요구 사항을 모델에 보내고, 모델의 응답을 화면에 표시할 수 있는 점수와 제안으로 변환해야 합니다. 지식 베이스 질의응답을 만들 때는 자체 자료에서 근거도 검색해야 합니다. 어시스턴트가 자료를 찾고, 도구를 호출하고, 사람의 확인을 기다렸다가 다시 실행을 이어 가게 하려면 진행 상황을 누가 저장하고 다음 단계를 누가 결정할지 고민해야 합니다. 세 가지 요구 모두 대규모 언어 모델을 쓰지만, 프레임워크를 고를 때 봐야 할 능력은 각기 다릅니다.</p>
 <table>
 <thead>
 <tr>
@@ -74,6 +70,6 @@
 <p>기존 Java 서비스에 이력서 평가나 지식 베이스 질의응답을 추가하려면, 먼저 Spring AI 또는 LangChain4j부터 시작해 이력서 한 장으로 평가 필드를 확인하거나 매뉴얼 규칙 한 건으로 답변의 출처를 확인해 보세요. 작업이 단계 간 진행 상황 저장을 필요로 하게 되면 그때 오케스트레이션 프레임워크를 살펴보세요. 비즈니스가 정한 승인 순서는 워크플로에 작성하기에 적합하고, 도구 결과에 의존하는 다음 단계는 Agent에 맡길 수 있습니다. 손에 쥔 작업이 레이블된 데이터로 분류기를 학습하거나 자체 머신에서 모델을 실행하는 것이라면 Smile의 알고리즘이나 DJL의 추론 엔진부터 시작해야 합니다.</p>
 <p>실전 소스 코드를 읽을 때도 이런 접근을 그대로 쓸 수 있습니다. 모델 응답이 어떻게 비즈니스 데이터로 바뀌는지 알고 싶다면 interview-guide에서 이력서 한 장을 따라 평가 저장까지 가 보세요. 여러 단계가 어떻게 협력하는지 알고 싶다면 PaiAgent에서 입력 하나를 따라 마지막 노드까지 가 보세요. 프레임워크를 정한 뒤에는 프로젝트가 실제로 쓰는 JDK, Spring Boot 버전과 결과를 대조할 수 있는 샘플 하나로 이 경로를 끝까지 실행해 보세요.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/open-source-project/machine-learning.md">open-source-project/machine-learning.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

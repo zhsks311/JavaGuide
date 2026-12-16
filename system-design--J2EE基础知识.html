@@ -8,11 +8,7 @@
 </head><body data-page="system-design--J2EE基础知识.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">J2EE 기초 지식</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/J2EE%E5%9F%BA%E7%A1%80%E7%9F%A5%E8%AF%86.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/J2EE%E5%9F%BA%E7%A1%80%E7%9F%A5%E8%AF%86.md</a></p>
-</blockquote>
-<h2 id="servlet-정리">Servlet 정리</h2>
+<main><article class="md"><h1 class="page-title">J2EE 기초 지식</h1><h2 id="servlet-정리">Servlet 정리</h2>
 <blockquote>
 <p>참고: J2EE는 과거의 명칭이며 이후 Java EE로 바뀌었고, 현재 규격 이름은 Jakarta EE입니다. 이 글은 주로 전통적인 Servlet/JSP 프로그래밍 모델을 소개합니다.</p>
 </blockquote>
@@ -215,6 +211,6 @@ if(cookies !=null){
 <p>Cookie 데이터는 클라이언트(브라우저 측)에 저장되고, Session 데이터는 서버 측에 저장됩니다.</p>
 <p>Cookie는 클라이언트에 저장되고 Session 상태는 보통 서버가 관리하지만, 그렇다고 Session을 쓰기만 하면 본질적으로 더 안전하다는 뜻은 아닙니다. 일반적인 Session도 세션 식별자를 전달하기 위해 여전히 Cookie에 의존하며, 이 식별자가 탈취되면 재사용(replay)될 수 있습니다. 세션 Cookie는 강도 높고 업무적 의미가 없는 무작위 식별자를 사용하고, HTTPS로 전송하며, 상황에 따라 <code>Secure</code>, <code>HttpOnly</code>, <code>SameSite</code>, <code>Path</code>, <code>Domain</code> 등의 속성을 설정해야 합니다. 비밀번호, 카드 번호 같은 민감한 업무 데이터를 Cookie에 직접 써서는 안 되며, 암호화가 무결성 보호, 만료, 폐기, 서버 측 인가 검증을 대체할 수도 없습니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/system-design/J2EE基础知识.md">system-design/J2EE基础知识.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>
