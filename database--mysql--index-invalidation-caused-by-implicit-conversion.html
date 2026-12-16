@@ -9,10 +9,6 @@
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
 <main><article class="md"><h1 class="page-title">MySQL 암묵적 형변환으로 인한 인덱스 무효화</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/mysql/index-invalidation-caused-by-implicit-conversion.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/mysql/index-invalidation-caused-by-implicit-conversion.md</a></p>
-</blockquote>
-<blockquote>
 <p>이번 테스트에 사용한 MySQL 버전은 <code>5.7.26</code>입니다. MySQL 버전이 업데이트되면서 일부 특성이 바뀔 수 있으므로, 이 글의 관점과 결론이 모든 MySQL 버전에서 정확하다고 보장하지 않습니다. 버전 차이는 직접 확인하시기 바랍니다.</p>
 <p>원문: <a href="https://www.guitu18.com/post/2019/11/24/61.html">https://www.guitu18.com/post/2019/11/24/61.html</a></p>
 </blockquote>
@@ -128,6 +124,6 @@ INSERT INTO `test1` (`id`, `num1`, `num2`, `type1`, `type2`, `str1`, `str2`) VAL
 </ol>
 <p>따라서 SQL을 작성할 때는 좋은 습관을 들여야 합니다. 조회하는 필드가 어떤 타입이든 등호 오른쪽의 조건도 그에 맞는 타입으로 작성해야 합니다. 특히 조회하는 필드가 문자열일 때는 등호 오른쪽 조건을 반드시 따옴표로 감싸 문자열임을 명시해야 하며, 그렇지 않으면 인덱스가 무효화되어 풀 테이블 스캔이 발생합니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/mysql/index-invalidation-caused-by-implicit-conversion.md">database/mysql/index-invalidation-caused-by-implicit-conversion.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

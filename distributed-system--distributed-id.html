@@ -8,11 +8,7 @@
 </head><body data-page="distributed-system--distributed-id.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">분산 ID 생성 방안 상세 해설: UUID, Snowflake, 번호 구간(Segment) 모드, Leaf와 Tinyid 비교</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/distributed-id.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/distributed-id.md</a></p>
-</blockquote>
-<h2 id="분산-id-소개">분산 ID 소개</h2>
+<main><article class="md"><h1 class="page-title">분산 ID 생성 방안 상세 해설: UUID, Snowflake, 번호 구간(Segment) 모드, Leaf와 Tinyid 비교</h1><h2 id="분산-id-소개">분산 ID 소개</h2>
 <p>이 글은 주로 &quot;ID 생성 방안을 어떻게 선택할까&quot;를 다룹니다. 예를 들면 UUID, 데이터베이스 번호 구간(Segment), Redis, Snowflake, Leaf, Tinyid입니다. 방안 비교를 본 뒤에 주문번호, 쿠폰 코드, TraceId, 단축 URL 같은 비즈니스 ID를 어떻게 설계하는지 더 알고 싶다면 <a href="distributed-system--distributed-id-design.html">분산 ID 설계 실전</a>을 읽어 보세요.</p>
 <h3 id="id란-무엇인가요">ID란 무엇인가요?</h3>
 <p>일상적인 개발에서는 시스템의 각종 데이터를 ID로 고유하게 표시해야 합니다. 예를 들어 사용자 ID는 사용자 한 명을 고유하게 식별하고, 상품 ID는 상품 하나를 고유하게 식별하며, 주문 ID는 주문 한 건을 고유하게 식별합니다.</p>
@@ -502,6 +498,6 @@ int version = uuid.version();// 4</code></pre>
 </tbody></table>
 <p>다만 이 글은 주로 분산 ID의 이론 지식을 소개했습니다. 실제 면접에서는 면접관이 구체적인 비즈니스 시나리오와 결합하여 분산 ID 설계 능력을 평가할 수 있으며, 이때 <a href="distributed-system--distributed-id-design.html">분산 ID 설계 가이드</a>를 참고할 수 있습니다(실무에서 분산 ID를 설계할 때도 매우 도움이 됩니다).</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/distributed-id.md">distributed-system/distributed-id.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

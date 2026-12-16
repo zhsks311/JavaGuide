@@ -8,11 +8,7 @@
 </head><body data-page="database--mysql--mysql-backup-and-restore.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">MySQL 백업과 복구 상세 해설: mysqldump, XtraBackup, binlog, PITR</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/mysql/mysql-backup-and-restore.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/mysql/mysql-backup-and-restore.md</a></p>
-</blockquote>
-<p>운영 환경에서 가장 무서운 데이터베이스 사고는 MySQL 프로세스가 죽는 경우가 아닌 때가 많습니다.</p>
+<main><article class="md"><h1 class="page-title">MySQL 백업과 복구 상세 해설: mysqldump, XtraBackup, binlog, PITR</h1><p>운영 환경에서 가장 무서운 데이터베이스 사고는 MySQL 프로세스가 죽는 경우가 아닌 때가 많습니다.</p>
 <p>프로세스가 죽으면 재시작하면 되고, 마스터가 죽으면 슬레이브로 전환하면 됩니다. 정말 곤란한 것은 데이터가 삭제되었거나, 잘못된 스크립트가 데이터를 바꿔 버렸거나, 디스크가 망가졌거나, 마이그레이션 중에 테이블 여러 개가 빠진 것을 발견하는 경우입니다. 이럴 때는 마스터-슬레이브 복제, redo log, undo log로는 부족하고, 결국 위기를 넘겨 주는 것은 보통 백업과 복구 방안입니다.</p>
 <p>이 글은 MySQL 백업과 복구만 다루며 PostgreSQL, Redis, 클라우드 업체의 백업 제품은 다루지 않습니다. 명령어는 주로 MySQL 8.4 LTS 기준으로 검증했고, 2026-06-25 기준 MySQL 9.7 최신 문서도 함께 참고했습니다. 버전마다 파라미터 이름, 필요한 권한, 도구 호환성이 달라질 수 있으므로 운영에 적용하기 전에는 반드시 자신의 환경에서 <code>mysqldump --help</code>, <code>mysqlbinlog --help</code>와 각 도구의 문서를 기준으로 확인하세요.</p>
 <h2 id="백업은-정확히-어떤-문제를-해결하는가">백업은 정확히 어떤 문제를 해결하는가?</h2>
@@ -398,6 +394,6 @@ SELECT
 <li><a href="https://docs.percona.com/percona-xtrabackup/8.0/supported-versions.html">Percona XtraBackup 8.0 Supported Versions</a></li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/mysql/mysql-backup-and-restore.md">database/mysql/mysql-backup-and-restore.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

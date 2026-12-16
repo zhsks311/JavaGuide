@@ -8,11 +8,7 @@
 </head><body data-page="distributed-system--api-gateway.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">API 게이트웨이 상세 해설: 핵심 기능, 동작 원리와 Spring Cloud Gateway / Kong / APISIX 선정</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/api-gateway.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/api-gateway.md</a></p>
-</blockquote>
-<h2 id="게이트웨이란-무엇인가요">게이트웨이란 무엇인가요?</h2>
+<main><article class="md"><h1 class="page-title">API 게이트웨이 상세 해설: 핵심 기능, 동작 원리와 Spring Cloud Gateway / Kong / APISIX 선정</h1><h2 id="게이트웨이란-무엇인가요">게이트웨이란 무엇인가요?</h2>
 <p>API 게이트웨이(API Gateway)는 클라이언트와 백엔드 서비스 사이에 위치한 <strong>통합 진입점</strong>입니다. 모든 클라이언트 요청은 먼저 게이트웨이를 거치고, 게이트웨이가 이를 구체적인 대상 서비스로 라우팅합니다.</p>
 <p>이 분산 시스템 글 묶음에서 게이트웨이는 &quot;트래픽 진입점&quot;이라는 계층에 속합니다. <a href="distributed-system--rpc--README.html">RPC</a>는 서비스끼리 서로 어떻게 호출하는지를 주로 다루고, 게이트웨이는 외부 요청이 시스템으로 들어온 뒤 라우팅, 인증·인가, Rate Limiting(요청 제한), 카나리 릴리스, 프로토콜 적응을 어떻게 처리하는지를 다룹니다. Spring Cloud Gateway의 라우팅, Predicate, Filter, Rate Limiting 세부 내용만 보고 싶다면 <a href="distributed-system--spring-cloud-gateway-questions.html">Spring Cloud Gateway 면접 질문 정리</a>를 이어서 읽어 보세요.</p>
 <h3 id="핵심-가치">핵심 가치</h3>
@@ -392,6 +388,6 @@
 <li>마이크로서비스는 왜 API 게이트웨이가 필요한가?(중국어 글): <a href="https://apisix.apache.org/zh/blog/2023/03/08/why-do-microservices-need-an-api-gateway/">https://apisix.apache.org/zh/blog/2023/03/08/why-do-microservices-need-an-api-gateway/</a></li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/api-gateway.md">distributed-system/api-gateway.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

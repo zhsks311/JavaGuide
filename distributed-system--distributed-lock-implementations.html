@@ -8,11 +8,7 @@
 </head><body data-page="distributed-system--distributed-lock-implementations.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">분산 락 구현 방안 상세 설명: Redis, Redlock, ZooKeeper와 Redisson 워치독</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/distributed-lock-implementations.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/distributed-lock-implementations.md</a></p>
-</blockquote>
-<p>일반적으로 분산 락은 Redis 또는 ZooKeeper 기반으로 구현하며, 그중 Redis를 조금 더 많이 사용합니다. 여기서도 먼저 Redis를 예로 들어 분산 락의 구현을 소개하겠습니다.</p>
+<main><article class="md"><h1 class="page-title">분산 락 구현 방안 상세 설명: Redis, Redlock, ZooKeeper와 Redisson 워치독</h1><p>일반적으로 분산 락은 Redis 또는 ZooKeeper 기반으로 구현하며, 그중 Redis를 조금 더 많이 사용합니다. 여기서도 먼저 Redis를 예로 들어 분산 락의 구현을 소개하겠습니다.</p>
 <p>이 글은 분산 락이 왜 필요한지 이미 알고 있다고 가정합니다. 락 단위(Granularity), owner token, 락 타임아웃, 비즈니스 임계 구역이 아직 명확하지 않다면 먼저 <a href="distributed-system--distributed-lock.html">분산 락 입문</a>을 읽어 보시길 권장합니다. 락 만료, 이전 클라이언트의 복귀, Fencing Token을 더 큰 코디네이션 모델 안에서 이해하고 싶다면 <a href="distributed-system--protocol--centralized-and-decentralized.html">분산 코디네이션 상세 설명</a>을 함께 보세요.</p>
 <h2 id="redis-기반-분산-락-구현">Redis 기반 분산 락 구현</h2>
 <h3 id="redis로-가장-간단한-분산-락을-구현하려면">Redis로 가장 간단한 분산 락을 구현하려면?</h3>
@@ -331,6 +327,6 @@ private static class LockData
 </ul>
 <p>주의할 점은, Redis, ZooKeeper, etcd 등 어떤 방식으로 분산 락을 구현하든 프로세스 GC 중지, 네트워크 지연, 네트워크 파티션, 클럭 드리프트 같은 이상 상황에서는 리스(lease) 기반의 모든 분산 락에 클라이언트가 자신이 여전히 락을 가졌다고 착각하는 시간 창이 존재한다는 것입니다. 시스템의 신뢰성을 더 높이려면 Fencing Token 같은 자원 측 최종 방어 메커니즘을 도입해 오래된 클라이언트의 쓰기를 막길 권장합니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/distributed-lock-implementations.md">distributed-system/distributed-lock-implementations.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

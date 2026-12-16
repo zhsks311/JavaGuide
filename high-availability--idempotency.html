@@ -8,11 +8,7 @@
 </head><body data-page="high-availability--idempotency.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">API 멱등성 설계 상세 해설: 멱등 키, Token, 유니크 인덱스, 중복 제거 테이블, 결제 콜백</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-availability/idempotency.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-availability/idempotency.md</a></p>
-</blockquote>
-<p>API 멱등성은 면접에서 자주 나오는 질문이자, 일상적인 개발 과정에서도 자주 해결해야 하는 문제입니다.</p>
+<main><article class="md"><h1 class="page-title">API 멱등성 설계 상세 해설: 멱등 키, Token, 유니크 인덱스, 중복 제거 테이블, 결제 콜백</h1><p>API 멱등성은 면접에서 자주 나오는 질문이자, 일상적인 개발 과정에서도 자주 해결해야 하는 문제입니다.</p>
 <h2 id="멱등idempotency이란">멱등(idempotency)이란?</h2>
 <p>멱등(idempotency)은 원래 수학 개념으로, 추상대수학에서 흔히 등장하며 어떤 연산을 한 번 수행한 결과와 여러 번 수행한 결과가 같다는 뜻입니다. 함수로 옮기면 $f(f(x)) = f(x)$ 로 이해할 수 있습니다. 예를 들어 $f(x)=|x|$ 는 멱등입니다. 어떤 수에 절댓값을 한 번 취하든 여러 번 취하든 결과가 같기 때문입니다.</p>
 <p>API 의미론에서 멱등이란 주로, 동일한 요청을 여러 번 보냈을 때 서버 리소스에 미치는 기대 효과가 한 번 요청한 것과 같다는 뜻입니다. 응답 내용까지 완전히 같아야 하는지는 비즈니스 설계에 달려 있으며, 자금 관련 API는 보통 안정적인(일관된) 비즈니스 결과를 반환하도록 추가로 요구합니다.</p>
@@ -175,6 +171,6 @@ try {
 <li>멱등 문제 해결은 이 암기 공식만 기억하면 된다! (중국어 글): <a href="https://mp.weixin.qq.com/s/EatpiCzNlTw1viO_flQIpg">https://mp.weixin.qq.com/s/EatpiCzNlTw1viO_flQIpg</a></li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-availability/idempotency.md">high-availability/idempotency.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

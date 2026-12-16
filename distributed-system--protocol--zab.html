@@ -8,11 +8,7 @@
 </head><body data-page="distributed-system--protocol--zab.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">ZAB 프로토콜 상세 설명: ZooKeeper 원자 브로드캐스트, 메시지 브로드캐스트, 크래시 복구와 Leader 선출</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/protocol/zab.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/protocol/zab.md</a></p>
-</blockquote>
-<p>매우 뛰어난 분산 코디네이션 프레임워크인 ZooKeeper는 고가용성과 데이터 일관성으로 업계의 높은 평가를 받습니다. 많은 사람이 ZooKeeper가 유명한 Paxos 알고리즘을 쓴다고 오해하지만, 실제로 ZooKeeper의 &quot;영혼&quot;은 ZooKeeper만을 위해 맞춤 설계된 합의 프로토콜인 **ZAB(ZooKeeper Atomic Broadcast, 원자 브로드캐스트 프로토콜)**입니다.</p>
+<main><article class="md"><h1 class="page-title">ZAB 프로토콜 상세 설명: ZooKeeper 원자 브로드캐스트, 메시지 브로드캐스트, 크래시 복구와 Leader 선출</h1><p>매우 뛰어난 분산 코디네이션 프레임워크인 ZooKeeper는 고가용성과 데이터 일관성으로 업계의 높은 평가를 받습니다. 많은 사람이 ZooKeeper가 유명한 Paxos 알고리즘을 쓴다고 오해하지만, 실제로 ZooKeeper의 &quot;영혼&quot;은 ZooKeeper만을 위해 맞춤 설계된 합의 프로토콜인 **ZAB(ZooKeeper Atomic Broadcast, 원자 브로드캐스트 프로토콜)**입니다.</p>
 <p>ZAB는 Paxos처럼 범용적인 분산 일관성 알고리즘이 아니라, <strong>ZooKeeper를 위해 특별히 설계된, 크래시 복구를 지원하는 원자 메시지 브로드캐스트 알고리즘</strong>입니다. ZooKeeper는 ZAB 프로토콜을 기반으로 주-백업 모드의 아키텍처를 구현하여 클러스터 내 각 복제본 간의 데이터 일관성을 유지합니다.</p>
 <p>이 글은 ZAB의 프로토콜 과정만 다룹니다. ZooKeeper의 ZNode, Watcher, Session, 활용 시나리오에 아직 익숙하지 않다면 먼저 <a href="distributed-system--distributed-process-coordination--zookeeper--zookeeper-intro.html">ZooKeeper 입문 가이드</a>를 읽으시기 바랍니다. Leader, Quorum, 스플릿 브레인 같은 범용적인 문제를 먼저 이해하고 싶다면 <a href="distributed-system--protocol--centralized-and-decentralized.html">분산 코디네이션 상세 설명</a>을 먼저 읽어도 좋습니다.</p>
 <h2 id="zab-클러스터의-핵심-역할과-상태">ZAB 클러스터의 핵심 역할과 상태</h2>
@@ -81,6 +77,6 @@
 <p>Follower가 클라이언트의 읽기 요청을 직접 처리할 수 있고 데이터가 절대적으로 동기화되어 있음을 강제하지 않기 때문에, 클라이언트는 Leader보다 뒤처진 오래된 데이터(Stale Read)를 읽을 가능성이 충분히 있습니다. 운영 환경에서 분산 락처럼 데이터 최신성 요구가 매우 높은 시나리오를 다룬다면, <code>read()</code> 작업을 실행하기 전에 반드시 <code>sync()</code> 프리미티브를 명시적으로 호출하여, 연결된 Follower가 Leader의 트랜잭션 상태 머신을 따라잡도록 강제해야 합니다.</p>
 <p>네트워크 분할이 발생했을 때 클라이언트가 격리된 소수파 Follower에 연결되어 있다면, 쓰기 작업은 실패하더라도 만료된 데이터는 여전히 읽을 수 있습니다. 이는 ZAB 프로토콜을 사용할 때 반드시 고려해야 하는 경계 시나리오입니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/protocol/zab.md">distributed-system/protocol/zab.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

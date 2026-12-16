@@ -8,11 +8,7 @@
 </head><body data-page="distributed-system--protocol--cap-and-base-theorem.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">CAP 정리와 BASE 이론 상세 해설: 일관성, 가용성, 분할 허용성, 최종 일관성</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/protocol/cap-and-base-theorem.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/protocol/cap-and-base-theorem.md</a></p>
-</blockquote>
-<p>기술 면접을 경험해 본 분이라면 CAP와 BASE 이 두 이론은 아주 익숙할 것입니다!</p>
+<main><article class="md"><h1 class="page-title">CAP 정리와 BASE 이론 상세 해설: 일관성, 가용성, 분할 허용성, 최종 일관성</h1><p>기술 면접을 경험해 본 분이라면 CAP와 BASE 이 두 이론은 아주 익숙할 것입니다!</p>
 <p>제가 면접을 보던 시절에는 과장 없이, 분산 관련 내용을 물을 때마다 면접관이 거의 항상 이 두 가지 기초 이론을 질문했습니다. 하나는 분산 지식을 공부하기 위한 필수 선행 기초이기 때문이고, 다른 하나는 많은 면접관 스스로 이 이론에 익숙해서(질문하기 편해서)입니다.</p>
 <p>이 두 이론은 반드시 제대로 이해하고, 자신의 이해를 바탕으로 다른 사람에게 설명할 수 있어야 합니다.</p>
 <p>이 글은 주로 &quot;파티션이 발생했을 때 시스템이 어떻게 취사선택하는가&quot;를 다룹니다. Leader, Quorum, Lease, Gossip 같은 설계가 왜 등장했는지 이어서 이해하고 싶다면 <a href="distributed-system--protocol--centralized-and-decentralized.html">분산 코디네이션 상세 해설</a>을 읽어 보세요. 비즈니스 측면에서 최종 일관성을 어떻게 구현하는지 알고 싶다면 <a href="distributed-system--distributed-transaction.html">분산 트랜잭션 해결 방안 상세 해설</a>을 이어서 읽어 보세요.</p>
@@ -593,6 +589,6 @@
 </ul>
 </blockquote>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/protocol/cap-and-base-theorem.md">distributed-system/protocol/cap-and-base-theorem.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

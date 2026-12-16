@@ -8,11 +8,7 @@
 </head><body data-page="distributed-system--distributed-id-design.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">분산 ID 설계 실전: 주문번호, 쿠폰, 통합 QR 결제와 비즈니스 ID 생성 전략</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/distributed-id-design.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/distributed-id-design.md</a></p>
-</blockquote>
-<div class="custom-container tip"><p class="custom-container-title">TIP</p><p>바이두 Geek이 구체적인 시나리오와 결합해 분산 ID 설계를 이야기한 글을 보았는데 꽤 좋다고 느꼈습니다. 그래서 이 글의 일부 내용을 여기에 정리했습니다. 원문 링크: <a href="https://mp.weixin.qq.com/s/bFDLb6U6EgI-DvCdLTq_QA">분산 ID 생성 서비스의 기술 원리와 프로젝트 실전</a>(중국어 글) .</p>
+<main><article class="md"><h1 class="page-title">분산 ID 설계 실전: 주문번호, 쿠폰, 통합 QR 결제와 비즈니스 ID 생성 전략</h1><div class="custom-container tip"><p class="custom-container-title">TIP</p><p>바이두 Geek이 구체적인 시나리오와 결합해 분산 ID 설계를 이야기한 글을 보았는데 꽤 좋다고 느꼈습니다. 그래서 이 글의 일부 내용을 여기에 정리했습니다. 원문 링크: <a href="https://mp.weixin.qq.com/s/bFDLb6U6EgI-DvCdLTq_QA">분산 ID 생성 서비스의 기술 원리와 프로젝트 실전</a>(중국어 글) .</p>
 </div><p>인터넷에 있는 대부분의 분산 ID 생성 서비스 글은 보통 기술 원리 분석에 치중하며, 구체적인 비즈니스 시나리오에 따라 ID 생성 서비스를 선정하는 글은 거의 보기 어렵습니다.</p>
 <p>이 글은 몇 가지 사용 시나리오와 결합하여, 비즈니스 시나리오에서 ID에 어떤 구체적인 요구 사항이 있는지 더 깊이 살펴봅니다.</p>
 <p>UUID, 번호 구간(Segment) 모드, Snowflake, Leaf, Tinyid 같은 방안의 원리와 트레이드오프를 아직 보지 않았다면 먼저 <a href="distributed-system--distributed-id.html">분산 ID 생성 방안 상세 해설</a>을 읽어 보시길 권장합니다. 이 글은 비즈니스 설계 쪽에 더 가깝습니다. 같은 ID라도 주문번호는 조회 가능성과 보안을 더 중시하고, TraceId는 호출 체인 전파를 더 중시하며, 단축 URL은 길이와 가독성을 더 중시합니다.</p>
@@ -120,6 +116,6 @@
 <li>진법 변환 후의 단축 URL: <a href="https://dwz.cn/2ezwDJ0">https://dwz.cn/2ezwDJ0</a> (시연용이며 올바르게 열리지 않을 수 있음)</li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/distributed-id-design.md">distributed-system/distributed-id-design.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

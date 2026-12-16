@@ -8,11 +8,7 @@
 </head><body data-page="database--mysql--mysql-to-elasticsearch-sync.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">MySQL 데이터를 Elasticsearch로 동기화하기: 주요 방안과 일관성 처리</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/mysql/mysql-to-elasticsearch-sync.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/mysql/mysql-to-elasticsearch-sync.md</a></p>
-</blockquote>
-<p>MySQL은 트랜잭션 처리에 강하고, Elasticsearch는 전문 검색과 복잡한 검색에 강합니다. 많은 시스템이 MySQL을 권위 있는 데이터 소스(source of truth)로 두고, 검색에 필요한 필드를 문서로 가공해 Elasticsearch에 씁니다.</p>
+<main><article class="md"><h1 class="page-title">MySQL 데이터를 Elasticsearch로 동기화하기: 주요 방안과 일관성 처리</h1><p>MySQL은 트랜잭션 처리에 강하고, Elasticsearch는 전문 검색과 복잡한 검색에 강합니다. 많은 시스템이 MySQL을 권위 있는 데이터 소스(source of truth)로 두고, 검색에 필요한 필드를 문서로 가공해 Elasticsearch에 씁니다.</p>
 <p>처음 서비스를 오픈할 때는 MySQL의 기존 데이터를 ES로 가져와야 하고, 오픈 이후에는 추가·수정·삭제도 계속 동기화해야 합니다. 동기화 작업이 중단되거나 재시도되면 데이터 누락, 중복 소비, 이전 값이 새 값을 덮어쓰는 문제 등이 생깁니다. 인덱스 구조를 조정할 때는 데이터를 재구축하면서도 검색 서비스를 유지해야 합니다.</p>
 <p>따라서 MySQL을 ES로 동기화할 때는 <strong>전체 동기화, 증분 동기화, 실패 복구, 데이터 검증</strong>을 함께 고려해야 합니다.</p>
 <h2 id="먼저-동기화-목표를-명확히-하기">먼저 동기화 목표를 명확히 하기</h2>
@@ -328,6 +324,6 @@ public void rebuildArticleIndex() {
 <li><a href="https://docs.spring.io/spring-framework/reference/integration/scheduling.html">Spring Framework: Task Execution and Scheduling</a></li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/mysql/mysql-to-elasticsearch-sync.md">database/mysql/mysql-to-elasticsearch-sync.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

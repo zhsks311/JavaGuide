@@ -8,11 +8,7 @@
 </head><body data-page="distributed-system--protocol--consistent-hashing.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">컨시스턴트 해싱 알고리즘 상세 해설: 해시 링, 가상 노드, 데이터 쏠림, 분산 캐시 활용</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/protocol/consistent-hashing.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/protocol/consistent-hashing.md</a></p>
-</blockquote>
-<p>시작하기 전에 흔한 시나리오 두 가지를 먼저 살펴보겠습니다.</p>
+<main><article class="md"><h1 class="page-title">컨시스턴트 해싱 알고리즘 상세 해설: 해시 링, 가상 노드, 데이터 쏠림, 분산 캐시 활용</h1><p>시작하기 전에 흔한 시나리오 두 가지를 먼저 살펴보겠습니다.</p>
 <ol>
 <li><strong>로드 밸런싱</strong>: 접속자가 너무 많아서 웹사이트에 서버를 여러 대 배포해 같은 서비스를 함께 제공하지만, 각 서버에 저장된 데이터는 서로 다릅니다. 요청이 올바르게 응답되려면 같은 파라미터(key)를 가진 요청(예: 같은 IP의 요청, 같은 사용자의 요청)은 같은 서버로 보내 처리해야 합니다.</li>
 <li><strong>분산 캐시</strong>: 캐시 데이터 양이 너무 커서 캐시 서버를 여러 대 배포해 캐시 서비스를 함께 제공합니다. 캐시 데이터는 이 캐시 서버들에 최대한 균등하게 분산되어야 하고, key로 해당하는 캐시 서버를 찾을 수 있어야 합니다.</li>
@@ -94,6 +90,6 @@
 <li>컨시스턴트 Hash 알고리즘 원리 정리(중국어 글): <a href="https://mp.weixin.qq.com/s/WTz1KA9kOGrqFVTtALJzjQ">https://mp.weixin.qq.com/s/WTz1KA9kOGrqFVTtALJzjQ</a></li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/protocol/consistent-hashing.md">distributed-system/protocol/consistent-hashing.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

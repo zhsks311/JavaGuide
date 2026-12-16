@@ -8,11 +8,7 @@
 </head><body data-page="distributed-system--rpc--rpc-intro.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">RPC 원격 프로시저 호출 상세 설명: 원리, 호출 흐름, 직렬화 프로토콜과 프레임워크 선택</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/rpc/rpc-intro.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/rpc/rpc-intro.md</a></p>
-</blockquote>
-<p>이 글에서는 RPC와 관련된 기본 개념을 간단히 소개합니다.</p>
+<main><article class="md"><h1 class="page-title">RPC 원격 프로시저 호출 상세 설명: 원리, 호출 흐름, 직렬화 프로토콜과 프레임워크 선택</h1><p>이 글에서는 RPC와 관련된 기본 개념을 간단히 소개합니다.</p>
 <p>분산 시스템 관점에서 보면 RPC가 해결하는 것은 <strong>서비스끼리 서로 어떻게 호출할 것인가</strong>입니다. 외부 요청은 보통 먼저 <a href="distributed-system--api-gateway.html">API 게이트웨이</a>를 거쳐 시스템에 들어오고, 내부 서비스에 들어온 뒤에는 서비스끼리 RPC, HTTP Client, 메시지 큐 등의 방식으로 계속 협력합니다. Dubbo 같은 성숙한 RPC 프레임워크의 서비스 거버넌스 세부 사항이 궁금하다면 <a href="distributed-system--rpc--dubbo.html">Dubbo 면접 질문 정리</a>를 이어서 읽어 보세요.</p>
 <h2 id="rpc란-무엇인가">RPC란 무엇인가?</h2>
 <p><img src="https://oss.javaguide.cn/github/javaguide/distributed-system/rpc/rpc-overview.png" alt="RPC 개요"></p>
@@ -96,6 +92,6 @@ Java, Golang 등 여러 언어의 SDK 구현을 아우릅니다.</p>
 <h2 id="http-프로토콜이-있는데-왜-rpc가-또-필요한가요">HTTP 프로토콜이 있는데 왜 RPC가 또 필요한가요?</h2>
 <p>이 질문에 대한 자세한 답은 <a href="cs-basics--network--http-vs-rpc.html">HTTP 프로토콜이 있는데 왜 RPC가 또 필요한가?</a> 글을 참고하세요.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/rpc/rpc-intro.md">distributed-system/rpc/rpc-intro.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

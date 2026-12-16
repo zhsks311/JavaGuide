@@ -8,11 +8,7 @@
 </head><body data-page="high-performance--high-performance-system-interview-questions.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">고성능 시스템 자주 나오는 면접 질문 정리</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-performance/high-performance-system-interview-questions.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-performance/high-performance-system-interview-questions.md</a></p>
-</blockquote>
-<p>고성능 시스템 면접은 보통 구체적인 증상에서 시작합니다. API가 느려졌거나, 데이터베이스 CPU가 올라갔거나, 메시지가 적체되기 시작했거나, 대규모 프로모션 트래픽이 기존 용량을 넘어선 경우입니다. 답할 때는 먼저 QPS, P99, 데이터 규모, 읽기/쓰기 비율을 확인한 뒤 요청 경로를 따라 진입점, 애플리케이션, 캐시, 데이터베이스, 메시지 큐를 차례로 점검해야 합니다. &quot;캐시 추가, MQ 도입, 샤딩&quot;을 곧바로 말하면 꼬리 질문을 받기 쉽습니다.</p>
+<main><article class="md"><h1 class="page-title">고성능 시스템 자주 나오는 면접 질문 정리</h1><p>고성능 시스템 면접은 보통 구체적인 증상에서 시작합니다. API가 느려졌거나, 데이터베이스 CPU가 올라갔거나, 메시지가 적체되기 시작했거나, 대규모 프로모션 트래픽이 기존 용량을 넘어선 경우입니다. 답할 때는 먼저 QPS, P99, 데이터 규모, 읽기/쓰기 비율을 확인한 뒤 요청 경로를 따라 진입점, 애플리케이션, 캐시, 데이터베이스, 메시지 큐를 차례로 점검해야 합니다. &quot;캐시 추가, MQ 도입, 샤딩&quot;을 곧바로 말하면 꼬리 질문을 받기 쉽습니다.</p>
 <p>이 글은 JavaGuide 고성능 특집의 복습 진입점으로, 트래픽 진입점, 데이터베이스 최적화, 메시지 큐, 종합 시스템 설계의 네 부분으로 나누어 정리했습니다. 각 부분에 자주 나오는 꼬리 질문을 나열했고, 구체적인 원리와 구현은 해당 특집 글에서 다룹니다.</p>
 <p>시간이 빠듯하다면 먼저 <a href="https://interview.javaguide.cn/high-performance/high-performance-system-interview-questions.html">고성능 시스템 자주 나오는 면접 질문 정리</a>를 보고 아직 설명하지 못하는 질문에 표시해 둔 뒤, 이 글로 돌아와 원리와 엔지니어링 세부 사항을 보충하세요.</p>
 <h2 id="복습할-때-먼저-잡아야-할-질문은">복습할 때 먼저 잡아야 할 질문은?</h2>
@@ -154,6 +150,6 @@
 </tr>
 </tbody></table>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-performance/high-performance-system-interview-questions.md">high-performance/high-performance-system-interview-questions.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

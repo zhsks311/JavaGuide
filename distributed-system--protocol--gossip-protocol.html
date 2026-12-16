@@ -8,11 +8,7 @@
 </head><body data-page="distributed-system--protocol--gossip-protocol.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">Gossip 프로토콜 상세 해설: 안티 엔트로피, 소문 전파, SWIM, 최종 일관성</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/protocol/gossip-protocol.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/protocol/gossip-protocol.md</a></p>
-</blockquote>
-<h2 id="배경">배경</h2>
+<main><article class="md"><h1 class="page-title">Gossip 프로토콜 상세 해설: 안티 엔트로피, 소문 전파, SWIM, 최종 일관성</h1><h2 id="배경">배경</h2>
 <p>분산 시스템에서 노드 간에 상태를 공유하는 것은 기본적인 요구 사항입니다.</p>
 <p>간단한 방법 하나는 <strong>중앙 집중식 브로드캐스트</strong>입니다. 중심 노드가 다른 모든 노드에 정보를 동기화합니다. 이 방식은 중앙집중형 시스템에는 적합하지만 뚜렷한 결함이 있습니다. 노드 수가 늘어나면 동기화 효율이 떨어지고(O(N) 복잡도), 중심 노드에 지나치게 의존하므로 단일 장애점 위험이 있습니다.</p>
 <p><strong>분산형 전파</strong> 방식인 <strong>Gossip 프로토콜</strong>은 이에 대한 분산형 대안을 제공합니다.</p>
@@ -226,6 +222,6 @@
 <li>《Redis 설계와 구현》(중국어 도서)</li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/distributed-system/protocol/gossip-protocol.md">distributed-system/protocol/gossip-protocol.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

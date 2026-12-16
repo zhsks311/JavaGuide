@@ -8,11 +8,7 @@
 </head><body data-page="high-availability--high-availability-system-design.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">고가용성 시스템 설계 상세 해설: SLA, Rate Limiting·Circuit Breaker, 서비스 저하·재해 복구, 캐시와 카나리 배포</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-availability/high-availability-system-design.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-availability/high-availability-system-design.md</a></p>
-</blockquote>
-<p>평소 쓰는 쇼핑몰이나 온라인 결제, 혹은 회사 내부의 핵심 업무 시스템까지, 사용자가 &quot;서비스 이용 불가&quot;를 참아 주는 정도는 갈수록 낮아지고 있습니다. 몇 분간 이어진 장애 한 번이 대규모 사용자 이탈, 심하면 직접적인 금전 손실로 이어질 수 있습니다.</p>
+<main><article class="md"><h1 class="page-title">고가용성 시스템 설계 상세 해설: SLA, Rate Limiting·Circuit Breaker, 서비스 저하·재해 복구, 캐시와 카나리 배포</h1><p>평소 쓰는 쇼핑몰이나 온라인 결제, 혹은 회사 내부의 핵심 업무 시스템까지, 사용자가 &quot;서비스 이용 불가&quot;를 참아 주는 정도는 갈수록 낮아지고 있습니다. 몇 분간 이어진 장애 한 번이 대규모 사용자 이탈, 심하면 직접적인 금전 손실로 이어질 수 있습니다.</p>
 <p>그래서 다양한 이상 상황에서도 시스템이 안정적으로 서비스를 제공하게 만드는 일은 백엔드 개발과 아키텍처 설계에서 피해 갈 수 없는 주제가 되었습니다. 이 글에서는 고가용성 시스템 설계의 핵심 사고방식과 대표적인 방안을 정리합니다. SLA 지표, 단일 장애점 대응, Rate Limiting과 Circuit Breaker, 서비스 저하(Fallback), 캐시 고가용성, 비동기 피크 완화, 중복화와 재해 복구, 카나리 배포, 장애 복구 등을 다룹니다.</p>
 <h2 id="고가용성이란-가용성은-어떤-기준으로-판단할까">고가용성이란? 가용성은 어떤 기준으로 판단할까?</h2>
 <p><strong>고가용성(High Availability, HA)</strong> 은 시스템이 대부분의 시간 동안 정상적인 서비스를 계속 제공할 수 있는 능력을 말합니다. 하드웨어 장애가 나거나 시스템을 업그레이드하는 중에도 서비스를 계속 이용할 수 있다는 뜻입니다.</p>
@@ -156,6 +152,6 @@
 <li><strong>하드웨어 정기 점검/교체</strong>: 클라우드 서비스를 쓰지 않는다면 하드웨어를 정기적으로 점검해야 하며, 교체나 업그레이드가 필요한 하드웨어는 제때 교체하거나 업그레이드해야 합니다.</li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-availability/high-availability-system-design.md">high-availability/high-availability-system-design.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

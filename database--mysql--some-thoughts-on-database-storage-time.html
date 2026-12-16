@@ -8,11 +8,7 @@
 </head><body data-page="database--mysql--some-thoughts-on-database-storage-time.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">MySQL 날짜 타입 선택 가이드</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/mysql/some-thoughts-on-database-storage-time.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/mysql/some-thoughts-on-database-storage-time.md</a></p>
-</blockquote>
-<p>일상적인 소프트웨어 개발에서 시간을 저장하는 것은 기본적이면서 흔한 요구 사항입니다. 데이터의 작업 시간, 금융 거래 발생 시간, 여정의 출발 시간, 사용자의 주문 시간 등 시간 정보는 비즈니스 로직 및 시스템 기능과 밀접하게 연관되어 있습니다. 따라서 MySQL의 날짜/시간 타입을 올바르게 선택하고 사용하는 것은 매우 중요하며, 적절한지 여부가 비즈니스의 정확성과 시스템의 안정성에 상당한 영향을 줄 수도 있습니다.</p>
+<main><article class="md"><h1 class="page-title">MySQL 날짜 타입 선택 가이드</h1><p>일상적인 소프트웨어 개발에서 시간을 저장하는 것은 기본적이면서 흔한 요구 사항입니다. 데이터의 작업 시간, 금융 거래 발생 시간, 여정의 출발 시간, 사용자의 주문 시간 등 시간 정보는 비즈니스 로직 및 시스템 기능과 밀접하게 연관되어 있습니다. 따라서 MySQL의 날짜/시간 타입을 올바르게 선택하고 사용하는 것은 매우 중요하며, 적절한지 여부가 비즈니스의 정확성과 시스템의 안정성에 상당한 영향을 줄 수도 있습니다.</p>
 <p>이 글은 개발자가 MySQL의 다양한 시간 저장 방식을 다시 살펴보고 깊이 이해하여, 프로젝트의 비즈니스 시나리오에 더 적합한 선택을 할 수 있도록 돕는 것을 목표로 합니다.</p>
 <h2 id="날짜를-문자열로-저장하지-마세요">날짜를 문자열로 저장하지 마세요</h2>
 <p>많은 데이터베이스 입문자와 마찬가지로, 필자도 초기 학습 단계에서 문자열(VARCHAR 등) 타입으로 날짜와 시간을 저장해 본 적이 있으며, 한때는 이것이 단순하고 직관적인 방법이라고 생각하기도 했습니다. &#39;YYYY-MM-DD HH:MM:SS&#39; 같은 형식은 명확하고 이해하기 쉬워 보이니까요.</p>
@@ -163,6 +159,6 @@ mysql&gt; SELECT FROM_UNIXTIME(1578707612);
 <li>비교 성능을 극도로 중시하거나, 시스템 간에 시간 데이터를 자주 전달해야 하며 가독성을 희생할 수 있다면(또는 항상 애플리케이션 계층에서 변환한다면), 숫자형 타임스탬프가 강력한 선택지입니다.</li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/database/mysql/some-thoughts-on-database-storage-time.md">database/mysql/some-thoughts-on-database-storage-time.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>
