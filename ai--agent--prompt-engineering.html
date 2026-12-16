@@ -8,11 +8,7 @@
 </head><body data-page="ai--agent--prompt-engineering.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">대규모 언어 모델 프롬프트 엔지니어링(Prompt Engineering)이란? 프롬프트 기법에는 무엇이 있나?</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/agent/prompt-engineering.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/agent/prompt-engineering.md</a></p>
-</blockquote>
-<p>배경, 제약, 예시를 한 Prompt에 전부 쌓아 넣는다고 해서 모델이 더 안정적이 되는 것은 아닙니다. 중복된 정보는 입력 비용을 늘리고, 서로 충돌하는 요구는 출력을 작업에서 벗어나게 만듭니다. Prompt에는 작업, 필요한 배경, 제약, 출력 형식을 분명히 쓰고, 나머지 자료는 필요할 때 컨텍스트에 넣어야 합니다.</p>
+<main><article class="md"><h1 class="page-title">대규모 언어 모델 프롬프트 엔지니어링(Prompt Engineering)이란? 프롬프트 기법에는 무엇이 있나?</h1><p>배경, 제약, 예시를 한 Prompt에 전부 쌓아 넣는다고 해서 모델이 더 안정적이 되는 것은 아닙니다. 중복된 정보는 입력 비용을 늘리고, 서로 충돌하는 요구는 출력을 작업에서 벗어나게 만듭니다. Prompt에는 작업, 필요한 배경, 제약, 출력 형식을 분명히 쓰고, 나머지 자료는 필요할 때 컨텍스트에 넣어야 합니다.</p>
 <blockquote>
 <p>선행 지식: 이 글은 Token, 컨텍스트 윈도우, Temperature, Top-p 같은 LLM의 기본 개념을 이미 이해하고 있다고 가정합니다. 아직 낯설다면 먼저 <a href="ai--llm-basis--llm-operation-mechanism.html">《LLM 동작 원리: Token, 컨텍스트 윈도우, 샘플링 파라미터는 출력에 어떤 영향을 주는가》</a>를 읽어 보세요.</p>
 </blockquote>
@@ -436,6 +432,6 @@ ActorsFilms result = ChatClient.create(chatModel).prompt()
 <p>Prompt를 쓸 때는 먼저 모델이 작업을 완수하는 데 필요한 조건을 받도록 해야 합니다. 주문 API 리뷰에는 코드와 부하 정보가, 필드 추출에는 필드 정의와 누락값 규칙이 필요하며, 역할과 예시는 이런 조건이 분명해진 뒤에야 쓸모가 있습니다.</p>
 <p>검색, 도구, 멀티턴 상태를 연결한 뒤에는 자료가 관련 있는지, 도구 권한이 적절한지, 결과가 검증을 통과하는지도 각각 점검해야 합니다. 답변 한 번이 그럴듯해 보인다고 해서 Prompt 변경이 효과적이라고 판단하기에는 부족하며, 여전히 회귀 세트로 검증해야 합니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/agent/prompt-engineering.md">ai/agent/prompt-engineering.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

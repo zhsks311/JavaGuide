@@ -8,11 +8,7 @@
 </head><body data-page="ai--llm-basis--llm-api-engineering.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">LLM API 호출 엔지니어링 실전: 스트리밍 출력, 재시도, Rate Limiting, 구조화된 응답</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/llm-basis/llm-api-engineering.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/llm-basis/llm-api-engineering.md</a></p>
-</blockquote>
-<p>사용자가 질문을 제출하고 8초를 기다렸는데도 화면에 아무 내용이 나오지 않아서 새로고침 후 다시 시도했다고 가정해 봅시다. 이때 백엔드는 판단해야 합니다. 이전 요청이 아직 생성 중인가, 아니면 이미 중단되었는가? 새 요청은 이전 작업을 구독해야 하는가, 아니면 모델 호출을 새로 만들어야 하는가? 공급자 API를 그냥 한 번 더 호출하면 결과가 두 개 생기고 비용도 두 번 나갈 수 있습니다.</p>
+<main><article class="md"><h1 class="page-title">LLM API 호출 엔지니어링 실전: 스트리밍 출력, 재시도, Rate Limiting, 구조화된 응답</h1><p>사용자가 질문을 제출하고 8초를 기다렸는데도 화면에 아무 내용이 나오지 않아서 새로고침 후 다시 시도했다고 가정해 봅시다. 이때 백엔드는 판단해야 합니다. 이전 요청이 아직 생성 중인가, 아니면 이미 중단되었는가? 새 요청은 이전 작업을 구독해야 하는가, 아니면 모델 호출을 새로 만들어야 하는가? 공급자 API를 그냥 한 번 더 호출하면 결과가 두 개 생기고 비용도 두 번 나갈 수 있습니다.</p>
 <p>응답을 이미 받았더라도 곧바로 성공으로 표시해서는 안 됩니다. <code>{&quot;answer&quot;: &quot;근본 원인은</code> 같은 반쪽짜리 JSON은 하위 시스템에 넘길 수 없습니다. 공급자가 429를 반환했을 때 즉시 재시도하면 오히려 Rate Limiting을 악화시킬 수 있습니다. 호출 체인은 생성 상태를 저장하고, 취소·재시도·쿼터·결과 검증을 이 상태에 연결해야 합니다.</p>
 <p>이 호출 체인을 읽으려면 Token, 컨텍스트 윈도우, Temperature, Top-p 같은 기본 개념을 알아야 합니다. 궁금한 점이 있다면 먼저 <a href="ai--llm-basis--llm-operation-mechanism.html">《LLM 동작 메커니즘: Token, 컨텍스트 윈도우, 샘플링 파라미터는 출력에 어떤 영향을 주는가》(중국어 글)</a>와 <a href="ai--agent--prompt-engineering.html">《LLM 프롬프트 엔지니어링(Prompt Engineering)이란? 프롬프트 기법에는 무엇이 있는가?》(중국어 글)</a>를 보시기 바랍니다.</p>
 <p>참고: OpenAI, Anthropic, Gemini 등 공급자의 기능과 파라미터는 변화가 빠르므로, 프로덕션 시스템은 문서에 적힌 정적인 숫자에 의존하지 말고 콘솔, 응답 헤더 또는 설정 센터에서 동적으로 관리해야 합니다.</p>
@@ -926,6 +922,6 @@ provider_request_id</code></pre>
 <li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Transfer-Encoding">MDN Transfer-Encoding</a></li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/llm-basis/llm-api-engineering.md">ai/llm-basis/llm-api-engineering.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

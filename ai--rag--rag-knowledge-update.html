@@ -8,11 +8,7 @@
 </head><body data-page="ai--rag--rag-knowledge-update.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">RAG 지식 베이스 문서는 어떻게 갱신하나: 증분 갱신, 버전 관리, 중복 제거, 전체 재구축</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/rag/rag-knowledge-update.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/rag/rag-knowledge-update.md</a></p>
-</blockquote>
-<p>첫 번째 기업 지식 베이스 RAG 시스템을 출시하고 나면, 많은 팀이 아주 현실적인 문제에 부딪힙니다. 문서는 분명히 갱신되었는데 답변은 여전히 예전 그대로라는 것입니다.</p>
+<main><article class="md"><h1 class="page-title">RAG 지식 베이스 문서는 어떻게 갱신하나: 증분 갱신, 버전 관리, 중복 제거, 전체 재구축</h1><p>첫 번째 기업 지식 베이스 RAG 시스템을 출시하고 나면, 많은 팀이 아주 현실적인 문제에 부딪힙니다. 문서는 분명히 갱신되었는데 답변은 여전히 예전 그대로라는 것입니다.</p>
 <p>이럴 때 LLM부터 탓하지 마세요. 더 흔한 원인은 지식 베이스가 동기화되지 않았거나, 갱신 파이프라인이 “새 내용 기록”만 하고 이전 버전, 권한, 인덱스 일관성 같은 세부 사항을 처리하지 않았다는 점입니다.</p>
 <p>문서 변경이 잦아지면 문제는 더 뚜렷해집니다. 매번 인덱스를 전체 재구축하자니 비용과 시간을 감당할 수 없고, 변경된 부분만 갱신하자니 이전 블록을 빠뜨릴까 걱정됩니다. 새 벡터만 삽입하고 이전 버전을 정리하지 않으면 만료된 내용이 계속 Recall되고, Embedding 모델을 바꾸면 기존 데이터를 전부 다시 인덱싱해야 하는지도 피해 갈 수 없는 문제입니다.</p>
 <p>지식 베이스 갱신은 버전, 권한, 여러 인덱스 간의 일관성을 동시에 처리해야 합니다. 이 글에서는 추가, 수정, 삭제라는 세 가지 이벤트를 따라가며 증분 동기화, 전체 재구축, 카나리 배포, 롤백, 모니터링이 어떻게 맞물리는지 설명합니다.</p>
@@ -567,6 +563,6 @@ def process_document_change(event):
 <li><a href="https://www.dbi-services.com/blog/rag-series-embedding-versioning-with-pgvector-why-event-driven-architecture-is-a-precondition-to-ai-data-workflows/">RAG Series: Embedding Versioning with pgvector</a></li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/rag/rag-knowledge-update.md">ai/rag/rag-knowledge-update.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

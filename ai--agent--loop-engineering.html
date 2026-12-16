@@ -8,11 +8,7 @@
 </head><body data-page="ai--agent--loop-engineering.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">Loop Engineering이란? 왜 &quot;새 병에 담긴 오래된 술&quot;이라고 할까?</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/agent/loop-engineering.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/agent/loop-engineering.md</a></p>
-</blockquote>
-<p>Agent에게 <code>auth</code> 모듈의 실패한 테스트를 고치게 하되 최대 5라운드까지 시도하도록 한다고 가정해 보겠습니다. 첫 라운드가 끝났을 때 &quot;아직 못 고쳤다&quot;는 한 문장만 남는다면, 두 번째 라운드에서도 로그를 처음부터 다시 봐야 합니다. 실패한 케이스, 테스트 명령, 종료 코드(exit code), diff를 남겨 두어야 이후 작업이 무엇을 이미 시도했는지 알 수 있습니다.</p>
+<main><article class="md"><h1 class="page-title">Loop Engineering이란? 왜 &quot;새 병에 담긴 오래된 술&quot;이라고 할까?</h1><p>Agent에게 <code>auth</code> 모듈의 실패한 테스트를 고치게 하되 최대 5라운드까지 시도하도록 한다고 가정해 보겠습니다. 첫 라운드가 끝났을 때 &quot;아직 못 고쳤다&quot;는 한 문장만 남는다면, 두 번째 라운드에서도 로그를 처음부터 다시 봐야 합니다. 실패한 케이스, 테스트 명령, 종료 코드(exit code), diff를 남겨 두어야 이후 작업이 무엇을 이미 시도했는지 알 수 있습니다.</p>
 <p>이런 기록은 파일, Issue, Linear 카드, 데이터베이스에 둘 수 있습니다. 작업 진입점에서는 식별자로 이를 다시 가져오면 됩니다. 예를 들어 CI 실행 식별자로 해당 건의 조사 진행 상황을 찾는 식입니다.</p>
 <h2 id="loop-engineering이란-정확히-무엇인가">Loop Engineering이란 정확히 무엇인가?</h2>
 <p><strong>Loop Engineering은 Agent의 여러 번 실행을 이어 가고, 검사하고, 멈출 수 있는 흐름으로 조직하는 것입니다.</strong> 이번 라운드의 Prompt 말고도 언제 다음 라운드를 시작할지, 다음 라운드가 어떤 결과를 읽을지를 정해야 합니다. 스케줄링, 워크플로, 상태 저장은 모두 기존 구현을 그대로 쓸 수 있습니다.</p>
@@ -297,6 +293,6 @@ stop_condition:
 <p>Loop가 제대로 연결되었는지 점검하려면 같은 조사를 연속으로 두 번 실행해 보면 됩니다. 두 번째에는 이전 기록을 읽고, 이미 처리된 실패 항목을 건너뛰고, 아직 해결되지 않은 문제를 이어서 조사해야 합니다. 타이머가 두 번 성공적으로 시작되었다는 것만으로는 이런 일들이 모두 이루어졌다고 말할 수 없습니다.</p>
 <p>이 부분을 확인한 뒤에 자동 수정을 여는 것을 고려하세요. 남겨 둔 diff, 검증 결과, 미완료 사항은 다음 라운드가 사용할 뿐 아니라 이어받는 개발자가 대조하는 데도 쓰입니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/agent/loop-engineering.md">ai/agent/loop-engineering.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

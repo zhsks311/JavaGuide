@@ -8,11 +8,7 @@
 </head><body data-page="ai--agent--workflow-graph-loop.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">AI 워크플로의 Workflow, Graph, Loop: 개념부터 구현까지</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/agent/workflow-graph-loop.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/agent/workflow-graph-loop.md</a></p>
-</blockquote>
-<p>모델이 초안을 내놓았는데 검수에서 &quot;참고 자료가 부족하다&quot;는 의견이 나왔습니다. 그렇다면 검수 의견을 모델에게 그대로 전달하면 될까요? 수정이 필요한 원고도 함께 보내야 합니다. 그렇지 않으면 모델이 처음부터 다시 새 글을 쓸 수 있습니다. 수정이 끝난 뒤에는 다시 검수해야 하며, 이번 출력을 곧바로 완성본으로 취급해서는 안 됩니다.</p>
+<main><article class="md"><h1 class="page-title">AI 워크플로의 Workflow, Graph, Loop: 개념부터 구현까지</h1><p>모델이 초안을 내놓았는데 검수에서 &quot;참고 자료가 부족하다&quot;는 의견이 나왔습니다. 그렇다면 검수 의견을 모델에게 그대로 전달하면 될까요? 수정이 필요한 원고도 함께 보내야 합니다. 그렇지 않으면 모델이 처음부터 다시 새 글을 쓸 수 있습니다. 수정이 끝난 뒤에는 다시 검수해야 하며, 이번 출력을 곧바로 완성본으로 취급해서는 안 됩니다.</p>
 <p>이런 작업에는 여러 번의 호출이 포함됩니다. Workflow, Graph, Loop는 이 호출들을 어떻게 조직할지를 설명하는 개념이며, 아래에서는 글 검수 흐름을 예로 들어 설명합니다.</p>
 <h2 id="ai-시스템에는-왜-워크플로가-필요한가">AI 시스템에는 왜 워크플로가 필요한가?</h2>
 <p>프로그램은 &quot;초안 생성 → 검수 → 수정 → 재검수&quot; 순서로 실행될 수 있습니다. 검수가 끝날 때마다 점수와 의견을 저장하고, 계속 수정할지 판단합니다. 이것이 바로 워크플로입니다.</p>
@@ -371,6 +367,6 @@ public static class ExitNode implements NodeAction {
 <p>Workflow는 작업을 어떻게 처리할지 규정하고, Graph는 단계와 전이를 조직하며, Loop는 그중 한 구간을 반복 실행할 수 있게 합니다. 이 글의 <code>review → revise → review</code>가 바로 횟수 제한이 있는 루프입니다.</p>
 <p>루프가 가능하다는 것만으로는 부족하며, 호출자는 왜 종료되었는지도 알아야 합니다. <code>exit_reason</code>은 검수 통과와 횟수 소진을 구분합니다. 외부 쓰기 작업에는 멱등성이나 결과 조회가 필요해서, 노드를 복구할 때 중복 쓰기가 일어나지 않게 해야 합니다. 이런 처리는 모두 비즈니스에 맞게 구현해야 하며, 그래프 하나를 그렸다고 해서 자동으로 얻어지지는 않습니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/agent/workflow-graph-loop.md">ai/agent/workflow-graph-loop.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

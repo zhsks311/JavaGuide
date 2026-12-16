@@ -8,11 +8,7 @@
 </head><body data-page="ai--llm-basis--llm-operation-mechanism.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">LLM 동작 메커니즘: Token, 컨텍스트 윈도우, 샘플링 파라미터는 출력에 어떻게 영향을 주는가</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/llm-basis/llm-operation-mechanism.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/llm-basis/llm-operation-mechanism.md</a></p>
-</blockquote>
-<p>Temperature를 0으로 설정했는데 왜 반환된 JSON에는 닫는 중괄호가 빠져 있을까요? 생성이 이미 출력 상한에 도달했다면 온도를 낮춘다고 해서 계속 생성되지는 않습니다. 마찬가지로 문서가 컨텍스트 윈도우에 들어간다고 해서 모델이 그 안의 핵심 제약을 반드시 찾아낸다는 뜻도 아닙니다.</p>
+<main><article class="md"><h1 class="page-title">LLM 동작 메커니즘: Token, 컨텍스트 윈도우, 샘플링 파라미터는 출력에 어떻게 영향을 주는가</h1><p>Temperature를 0으로 설정했는데 왜 반환된 JSON에는 닫는 중괄호가 빠져 있을까요? 생성이 이미 출력 상한에 도달했다면 온도를 낮춘다고 해서 계속 생성되지는 않습니다. 마찬가지로 문서가 컨텍스트 윈도우에 들어간다고 해서 모델이 그 안의 핵심 제약을 반드시 찾아낸다는 뜻도 아닙니다.</p>
 <p>한 번의 호출에서는 입력이 Token을 얼마나 차지하는지, 출력에 공간을 얼마나 남겨 두었는지, 디코딩할 때 후보 Token을 어떻게 고르는지를 각각 점검해야 합니다. 글에 나오는 수치는 이런 메커니즘을 설명하기 위한 것이며, 실제 과금은 응답의 <code>usage</code>를, 용량과 파라미터 지원 범위는 대상 모델의 API 문서를 확인하세요.</p>
 <h2 id="token과-컨텍스트는-왜-비용과-효과를-좌우할까">Token과 컨텍스트는 왜 비용과 효과를 좌우할까?</h2>
 <p>입력기에 &quot;오늘 날씨 정말&quot;이라고 치면 &quot;좋다&quot;를 자동으로 제안해 줍니다. 대규모 언어 모델도 뒤에 올 내용을 똑같이 예측하는데, 참고하는 것이 앞의 수천 자, 많게는 수십만 자라는 점이 다릅니다. 한 번에 Token(텍스트 조각) 하나를 생성하고, 그것을 컨텍스트에 추가한 다음 다음 Token을 예측하는 일을 답변이 끝날 때까지 반복합니다.</p>
@@ -447,6 +443,6 @@
 <p>용량 계획은 Token 기준으로 하고, 과금과 알림은 API가 반환하는 <code>usage</code>를 기준으로 합니다. 호출마다 최소한 모델 버전, 입력 Token, 캐시 Token, 추론 Token(공급자가 반환하는 경우), 출력 Token, 컨텍스트 잘라내기 전략, 샘플링 파라미터를 저장하세요.</p>
 <p>예를 들어 같은 Prompt로 두 번 호출했는데 결과가 다르다면, 먼저 모델 버전, 입력, 잘라내기 기록, 디코딩 파라미터를 대조해 실제로 전송된 요청이 같은지 확인할 수 있습니다. 조건이 같아도 서버 측에서 발생하는 소폭의 비결정성은 남아 있을 수 있습니다. 구조화된 결과를 최종적으로 쓸 수 있는지는 Schema와 서버 측 검증이 결정해야 합니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/llm-basis/llm-operation-mechanism.md">ai/llm-basis/llm-operation-mechanism.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

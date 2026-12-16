@@ -8,11 +8,7 @@
 </head><body data-page="ai--rag--rag-basis.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">RAG 기본 개념: 검색, 생성, 그리고 엔지니어링 트레이드오프</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/rag/rag-basis.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/rag/rag-basis.md</a></p>
-</blockquote>
-<p>기업 지식 베이스 기반 질의응답을 만들 때, 많은 팀이 처음에는 문서를 그대로 대규모 모델의 컨텍스트에 밀어 넣습니다. 문서가 몇 편뿐일 때는 실제로 잘 동작하지만, 분량이 수십만 자, 심지어 수백만 자로 늘어나면 한 번의 요청만으로도 금세 Token 상한에 부딪히거나 첫 글자 지연 시간이 크게 늘어납니다. 여기에 기업 문서는 자주 갱신되고, 직원마다 열람 권한이 다르며, 답변의 출처도 확인할 수 있어야 하고 호출 비용도 통제해야 합니다. 문서를 통째로 컨텍스트에 이어 붙이는 방식으로는 일상적인 질의를 감당할 수 없습니다.</p>
+<main><article class="md"><h1 class="page-title">RAG 기본 개념: 검색, 생성, 그리고 엔지니어링 트레이드오프</h1><p>기업 지식 베이스 기반 질의응답을 만들 때, 많은 팀이 처음에는 문서를 그대로 대규모 모델의 컨텍스트에 밀어 넣습니다. 문서가 몇 편뿐일 때는 실제로 잘 동작하지만, 분량이 수십만 자, 심지어 수백만 자로 늘어나면 한 번의 요청만으로도 금세 Token 상한에 부딪히거나 첫 글자 지연 시간이 크게 늘어납니다. 여기에 기업 문서는 자주 갱신되고, 직원마다 열람 권한이 다르며, 답변의 출처도 확인할 수 있어야 하고 호출 비용도 통제해야 합니다. 문서를 통째로 컨텍스트에 이어 붙이는 방식으로는 일상적인 질의를 감당할 수 없습니다.</p>
 <p>RAG는 모델이 답변을 생성하기 전에 먼저 지식 베이스에서 질문과 관련된 조각을 검색하고, 그 조각들을 컨텍스트에 넣어 모델에게 답하게 함으로써 결론이 검증 가능한 원문에 근거하도록 합니다. 검색, 컨텍스트 구성, 생성 중 어느 한 단계라도 문제가 생기면 최종 답변은 원문에서 벗어날 수 있습니다.</p>
 <h2 id="rag란-무엇인가요">RAG란 무엇인가요?</h2>
 <p><strong>RAG(Retrieval-Augmented Generation, 검색 증강 생성)</strong> 는 정보 검색과 대규모 언어 모델의 생성을 하나로 엮은 방식입니다. 사용자가 질문하면 시스템은 모델이 사전 학습 파라미터에 기억해 둔 지식만으로 억지로 답하지 않고, 먼저 데이터베이스, 문서 저장소, 기업 내부 시스템에서 관련 조각을 검색합니다. 그런 다음 원래 질문과 함께 Prompt로 조립해 LLM에 전달하고, 모델이 검색된 자료를 바탕으로 답하도록 합니다.</p>
@@ -270,6 +266,6 @@
 <li>Naive RAG, Advanced RAG, Modular RAG의 핵심 차이는 무엇인가요?</li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/rag/rag-basis.md">ai/rag/rag-basis.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

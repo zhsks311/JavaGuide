@@ -8,11 +8,7 @@
 </head><body data-page="ai--llm-basis--llm-evaluation.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">AI 애플리케이션 평가 체계: Golden Set 구축부터 온라인 카나리 배포 폐루프까지</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/llm-basis/llm-evaluation.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/llm-basis/llm-evaluation.md</a></p>
-</blockquote>
-<p>고객센터 RAG에 하이브리드 검색을 적용하고 Reranker까지 추가했습니다. 로컬에서 수십 개 질문을 시험해 보니 답변이 이전 버전보다 매끄럽게 읽힙니다. 이 결과만으로 트래픽을 늘려도 될까요?</p>
+<main><article class="md"><h1 class="page-title">AI 애플리케이션 평가 체계: Golden Set 구축부터 온라인 카나리 배포 폐루프까지</h1><p>고객센터 RAG에 하이브리드 검색을 적용하고 Reranker까지 추가했습니다. 로컬에서 수십 개 질문을 시험해 보니 답변이 이전 버전보다 매끄럽게 읽힙니다. 이 결과만으로 트래픽을 늘려도 될까요?</p>
 <p>일주일 뒤 &quot;일부 질문은 예전보다 오히려 부정확하다&quot;는 피드백이 들어왔다고 해 봅시다. 이 말을 검증하려면 같은 질문 묶음에 대한 이전 버전의 결과를 찾아야 합니다. 반품·교환 정책을 검색해 오는지, 배송 조회에 제대로 답하는지, 상품 사양 비교에서 빠뜨린 항목은 없는지를 각각 대조해야 합니다. 이력이 없으면 원본 대화를 다시 뒤질 수밖에 없고, 그래도 당시의 지식 베이스와 Prompt를 그대로 복원할 수 있다는 보장은 없습니다.</p>
 <p>평가 세트는 이런 비교의 근거를 남겨 두는 장치입니다. 모델을 바꾸거나 Prompt를 고치거나 검색 전략을 조정한 뒤, 같은 입력과 같은 채점 기준으로 변화를 확인해야 어떤 시나리오가 좋아졌고 어떤 시나리오를 더 조사해야 하는지 알 수 있습니다.</p>
 <p>RAGAS, TruLens, LangSmith, Langfuse 같은 프레임워크는 계속 발전하고 있으므로, 실제 서비스 연동은 각 도구의 최신 공식 문서를 기준으로 해야 합니다. 이 글은 평가 방법과 지표 설계만 다루며, 도구 간 비교 평가는 하지 않고 검증되지 않은 benchmark 수치도 인용하지 않습니다.</p>
@@ -1200,6 +1196,6 @@ public record EvalRunSummary(
 <li><a href="https://mp.weixin.qq.com/s/n9zkbKTi3Q1j-L2vgmO1Vw">알리바바 클라우드 개발자: 최상위 Agent(Claude Code) 기반 Harness 엔지니어링 구축식 업무 Agent 평가 방안 (중국어 글)</a></li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/llm-basis/llm-evaluation.md">ai/llm-basis/llm-evaluation.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

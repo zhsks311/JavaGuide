@@ -8,11 +8,7 @@
 </head><body data-page="ai--system-design--ai-observability.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">AI 관측성과 Trace: Agent의 전체 실행 과정을 복원하는 방법</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/system-design/ai-observability.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/system-design/ai-observability.md</a></p>
-</blockquote>
-<p>API는 200을 반환했고 소요 시간도 정상인데, 스마트 고객 상담 봇이 알려 준 환불 규정은 틀렸습니다.</p>
+<main><article class="md"><h1 class="page-title">AI 관측성과 Trace: Agent의 전체 실행 과정을 복원하는 방법</h1><p>API는 200을 반환했고 소요 시간도 정상인데, 스마트 고객 상담 봇이 알려 준 환불 규정은 틀렸습니다.</p>
 <p>모니터링 대시보드를 열어 보면 이 요청이 대규모 모델을 호출했고 답변을 정상적으로 생성했다는 사실만 보입니다. 여기서부터 더 파고들기가 까다롭습니다. 지식 베이스가 올바른 자료를 회수하지 못한 걸까요, Prompt를 잘못 조립한 걸까요, 모델이 컨텍스트를 무시한 걸까요, 아니면 어떤 도구가 오래된 데이터를 반환한 걸까요? 일반적인 API 로그로는 이런 질문에 답하기 어렵습니다.</p>
 <p>AI 요청 하나는 질문 재작성, 지식 베이스 검색, 재순위(Rerank), 모델 호출, 도구 호출, 결과 검증을 거칠 수 있습니다. Agent는 이 중 몇 단계를 반복 실행하기도 합니다. 각 단계는 호출에 성공한 것처럼 보여도 잘못된 결과가 다음 단계로 계속 전달되어, 결국 형식은 정상이지만 내용에 문제가 있는 답변이 나옵니다.</p>
 <p>원인을 찾으려면 이 실행 과정을 거슬러 올라가야 합니다. 당시 어떤 모델과 Prompt를 썼는지, 어떤 문서가 검색되었는지, 어떤 도구를 호출했는지, Agent가 몇 번 재시도했는지, 최종 답변이 어떤 결과를 참고했는지를 말입니다.</p>
@@ -645,6 +641,6 @@ public ValidationResult validate(AgentResponse response) {
 <li><a href="https://skywalking.apache.org/zh/2026-04-05-virtual-genai-monitoring/">Apache SkyWalking: SkyWalking 10.4 기반 대규모 모델 애플리케이션 모니터링(중국어 글)</a></li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/system-design/ai-observability.md">ai/system-design/ai-observability.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

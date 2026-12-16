@@ -8,11 +8,7 @@
 </head><body data-page="ai--agent--mcp.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">Model Context Protocol(MCP)란 무엇인가? Function Calling, Agent와는 어떤 관계인가?</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/agent/mcp.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/agent/mcp.md</a></p>
-</blockquote>
-<p>Git 커밋 기록을 읽는 코드를 이미 작성했더라도, Claude Desktop에 연결하려면 한 번 맞춰야 하고, Cursor나 직접 만든 Agent로 바꾸면 또 한 번 맞춰야 합니다. 이런 반복 작업은 대개 도구를 어떻게 발견하고, 파라미터를 어떻게 전달하고, 결과를 어떻게 돌려받는지에서 생깁니다.</p>
+<main><article class="md"><h1 class="page-title">Model Context Protocol(MCP)란 무엇인가? Function Calling, Agent와는 어떤 관계인가?</h1><p>Git 커밋 기록을 읽는 코드를 이미 작성했더라도, Claude Desktop에 연결하려면 한 번 맞춰야 하고, Cursor나 직접 만든 Agent로 바꾸면 또 한 번 맞춰야 합니다. 이런 반복 작업은 대개 도구를 어떻게 발견하고, 파라미터를 어떻게 전달하고, 결과를 어떻게 돌려받는지에서 생깁니다.</p>
 <p>MCP가 표준화하는 것이 바로 이 통신 부분입니다. Git 도구를 MCP Server에 넣어 두면 각 애플리케이션이 자신의 Client로 이를 호출할 수 있습니다. 커밋 기록을 받은 뒤 변경 사항을 요약할지, 코드를 계속 분석할지는 상위 애플리케이션이 결정합니다.</p>
 <p><img src="https://oss.javaguide.cn/github/javaguide/ai/skills/mcp-simple-diagram.png" alt="MCP 도해"></p>
 <blockquote>
@@ -270,6 +266,6 @@ npx @modelcontextprotocol/inspector node build/index.js</code></pre>
 <p>MCP는 Host, Client, Server에 통일된 기능 발견 및 호출 방식을 제공하며, 외부 도구와 데이터 소스를 연결하는 문제를 해결합니다. 모델이 어떻게 호출을 결정하는지, 업무를 어떻게 오케스트레이션하는지, 요청이 승인되었는지는 여전히 각각 Function Calling, Agent/Workflow, 업무 보안 정책이 책임집니다.</p>
 <p>연동할 때는 먼저 프로토콜 revision, SDK, Host의 기능 협상 결과를 확인하고, 최소 Server로 연결, Schema, 오류 처리를 검증하세요. 프로덕션 환경에서는 도구 권한, 데이터 마스킹, 디렉터리 또는 SQL 검증, Rate Limiting(요청 제한), 감사, 버전 호환을 Server와 Host가 함께 책임지고 이행해야 합니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/agent/mcp.md">ai/agent/mcp.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

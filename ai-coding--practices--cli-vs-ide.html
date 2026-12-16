@@ -8,11 +8,7 @@
 </head><body data-page="ai-coding--practices--cli-vs-ide.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">AI 코딩, CLI와 IDE 중 무엇을 고를까? 작업에 맞는 워크플로 선택하기</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai-coding/practices/cli-vs-ide.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai-coding/practices/cli-vs-ide.md</a></p>
-</blockquote>
-<p>커뮤니티 그룹에서 여러 번 받은 질문이 있습니다. &quot;Claude Code의 그 검은 창이 도대체 뭐가 좋은가요? Cursor를 잘 쓰고 있는데 왜 바꿔야 하죠?&quot;</p>
+<main><article class="md"><h1 class="page-title">AI 코딩, CLI와 IDE 중 무엇을 고를까? 작업에 맞는 워크플로 선택하기</h1><p>커뮤니티 그룹에서 여러 번 받은 질문이 있습니다. &quot;Claude Code의 그 검은 창이 도대체 뭐가 좋은가요? Cursor를 잘 쓰고 있는데 왜 바꿔야 하죠?&quot;</p>
 <p>저는 평소에 둘 다 씁니다. Java를 작성할 때 자동 완성, 호출부로 이동, 브레이크포인트 설정 같은 작업은 Cursor에서도 이미 충분히 편합니다. 굳이 터미널을 여는 때는 대개 지금 맡은 일 중 한 덩어리를 따로 떼어 넘길 수 있을 때입니다. 주문 내보내기를 예로 들어 보겠습니다.</p>
 <h2 id="필터를-초기화한-뒤-내보낸-결과가-이상하다면-먼저-ide에서-어디를-볼까">필터를 초기화한 뒤 내보낸 결과가 이상하다면, 먼저 IDE에서 어디를 볼까?</h2>
 <p>주문 목록에 방금 상태 필터를 추가했다고 가정해 봅시다. &quot;취소됨&quot;을 선택하면 목록에는 취소된 주문만 남습니다. &quot;초기화&quot;를 누르면 완료된 주문도 다시 돌아옵니다. 그런데 내보내기를 누르는 순간 문제가 드러납니다. CSV에는 왜 여전히 취소된 주문만 들어 있을까요?</p>
@@ -82,6 +78,6 @@
 <p><a href="https://www.youtube.com/watch?v=IACHfKmZMr8">YC가 AI 생성 코드를 논의한 영상</a>에서는 한 팀의 코드 중 얼마나 많은 부분을 AI가 작성하는지가 언급되었습니다. 주문 내보내기 머지 리퀘스트에서 제가 보고 싶은 것은 세 가지입니다. 초기화 전후에 발송된 요청, CSV에 실제로 나타난 주문 번호, 그리고 예전 오류를 막아 주는 테스트입니다.</p>
 <p>팀에서 누군가는 Cursor에 머물고 누군가는 터미널을 열어도, 이 기록만 있으면 같은 변경을 함께 검수할 수 있습니다. 다음에 내보내기에서 또 문제가 생기면, 인수받은 사람이 커밋 기록을 찾아보고 어디서 재현해야 하는지 알 수 있습니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai-coding/practices/cli-vs-ide.md">ai-coding/practices/cli-vs-ide.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

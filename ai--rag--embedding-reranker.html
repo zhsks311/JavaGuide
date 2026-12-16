@@ -8,11 +8,7 @@
 </head><body data-page="ai--rag--embedding-reranker.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">Embedding과 Reranker는 어떻게 고를까? 후보 제약 조건부터 문항별 비교까지</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/rag/embedding-reranker.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/rag/embedding-reranker.md</a></p>
-</blockquote>
-<p>지식 베이스에서 올바른 자료를 찾지 못한다면 Embedding 모델을 바꾸는 것이 도움이 될 수 있습니다. 반면 올바른 자료가 이미 후보 풀에 들어왔는데 순위가 뒤에 있다면 재순위화를 점검하는 편이 더 가치 있습니다. 원문이 누락되었거나, 권한 필터가 잘못되었거나, 분할 과정에서 조건이 잘려 나갔다면 모델을 바꿔도 그 정보를 되살릴 수 없습니다.</p>
+<main><article class="md"><h1 class="page-title">Embedding과 Reranker는 어떻게 고를까? 후보 제약 조건부터 문항별 비교까지</h1><p>지식 베이스에서 올바른 자료를 찾지 못한다면 Embedding 모델을 바꾸는 것이 도움이 될 수 있습니다. 반면 올바른 자료가 이미 후보 풀에 들어왔는데 순위가 뒤에 있다면 재순위화를 점검하는 편이 더 가치 있습니다. 원문이 누락되었거나, 권한 필터가 잘못되었거나, 분할 과정에서 조건이 잘려 나갔다면 모델을 바꿔도 그 정보를 되살릴 수 없습니다.</p>
 <p>문제 진단 방법은 <a href="ai--rag--rag-optimization.html">RAG 검색 최적화</a>에서 이미 다뤘습니다. 이 글에서는 모델을 비교할 가치가 있다고 확인한 뒤에 후보를 어떻게 추리고, 대조 실험을 어떻게 구성하고, 어떤 근거로 모델을 교체할지 다룹니다.</p>
 <h2 id="embedding과-reranker를-함께-교체해야-할까">Embedding과 Reranker를 함께 교체해야 할까?</h2>
 <p><strong>그럴 필요 없습니다. 먼저 두 모델이 각각 어떤 문제를 해결하는지 판단한 다음, 조합 효과를 테스트하세요.</strong> 일반적인 이중 타워(Bi-Encoder) 검색은 질문과 문서를 따로 인코딩하므로, 대량의 문서에서 후보를 가져오는 데 적합합니다. Cross-Encoder 계열 재순위화 모델은 질문과 후보 내용을 함께 처리하여 관련성을 더 정밀하게 비교합니다. 구체적인 흐름은 <a href="https://www.sbert.net/examples/sentence_transformer/applications/retrieve_rerank/README.html">Sentence Transformers의 Retrieve &amp; Re-Rank 문서</a>를 참고하세요.</p>
@@ -136,6 +132,6 @@
 <p>인덱스 마이그레이션의 구체적인 절차는 <a href="ai--rag--rag-knowledge-update.html">RAG 지식 베이스 문서 업데이트 전략</a>을 참고하세요.</p>
 <p>평가가 끝나면 채택한 설정, 해결한 문제, 남은 실패 사례, 롤백 조건을 함께 기록해 두세요. 이후 퇴보가 발생했을 때 당시의 대조 자료를 바로 찾을 수 있습니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/rag/embedding-reranker.md">ai/rag/embedding-reranker.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

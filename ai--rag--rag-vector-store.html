@@ -8,11 +8,7 @@
 </head><body data-page="ai--rag--rag-vector-store.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">RAG 벡터 인덱스 알고리즘과 벡터 데이터베이스</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/rag/rag-vector-store.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/rag/rag-vector-store.md</a></p>
-</blockquote>
-<p>Embedding을 일반 컬럼에 저장하고 한 건씩 거리를 계산하는 방식은 데이터 양이 적을 때 정확한 검색의 기준선(Baseline)으로 쓸 수 있습니다. 하지만 데이터 규모, 동시성, 지연 시간 요구 사항이 높아지면 전체 테이블 스캔의 계산 비용이 벡터 수에 비례해 선형으로 증가하므로, ANN 인덱스나 전용 벡터 검색 시스템을 검토해야 합니다.</p>
+<main><article class="md"><h1 class="page-title">RAG 벡터 인덱스 알고리즘과 벡터 데이터베이스</h1><p>Embedding을 일반 컬럼에 저장하고 한 건씩 거리를 계산하는 방식은 데이터 양이 적을 때 정확한 검색의 기준선(Baseline)으로 쓸 수 있습니다. 하지만 데이터 규모, 동시성, 지연 시간 요구 사항이 높아지면 전체 테이블 스캔의 계산 비용이 벡터 수에 비례해 선형으로 증가하므로, ANN 인덱스나 전용 벡터 검색 시스템을 검토해야 합니다.</p>
 <p>이 글은 거리 척도와 인덱스 알고리즘에서 시작해, PostgreSQL + pgvector를 바탕으로 HNSW와 IVFFLAT의 파라미터, 필터링 동작, 선정 방법을 설명합니다.</p>
 <h2 id="embedding과-벡터-검색은-어떤-관계인가">Embedding과 벡터 검색은 어떤 관계인가?</h2>
 <p>벡터 데이터베이스는 텍스트를 직접 이해하지 않습니다. 저장하고 검색하는 대상은 Embedding입니다.</p>
@@ -500,6 +496,6 @@ SET ivfflat.probes = 10;</code></pre>
 <p>실습할 때는 먼저 HNSW의 그래프 구조와 IVF의 클러스터링 원리를 확실히 이해한 다음, pgvector나 Milvus로 최소한의 Demo를 만들어 인덱스 파라미터에 따른 재현율과 지연 시간을 비교해 보기를 권장합니다. <code>ef_search</code>, <code>nprobe</code> 같은 파라미터는 감으로 조정하지 말고, 실제 비즈니스 질문으로 평가하는 것이 가장 좋습니다.</p>
 <p>벡터 데이터베이스 선정과 인덱스 튜닝은 RAG 시스템이 프로덕션 환경에서 자리를 잡을 수 있는지를 직접 좌우합니다. 잘못 고르면 검색은 느리고, 재현율은 낮고, 비용은 폭발하는 삼중고를 겪게 됩니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/rag/rag-vector-store.md">ai/rag/rag-vector-store.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

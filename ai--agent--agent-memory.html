@@ -8,11 +8,7 @@
 </head><body data-page="ai--agent--agent-memory.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">AI Agent 메모리 시스템: 단기 메모리, 장기 메모리, 메모리 진화 메커니즘</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/agent/agent-memory.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/agent/agent-memory.md</a></p>
-</blockquote>
-<p>사용자가 이미 &quot;프로젝트를 Java 21로 업그레이드했다&quot;고 말했는데, 세션을 바꾸자 Agent가 다시 Java 8 설정을 내놓습니다. 이런 경우가 꼭 모델이 Java 21을 몰라서만은 아니며, 지난번 정보가 이번 요청에 아예 들어오지 않았기 때문일 수도 있습니다.</p>
+<main><article class="md"><h1 class="page-title">AI Agent 메모리 시스템: 단기 메모리, 장기 메모리, 메모리 진화 메커니즘</h1><p>사용자가 이미 &quot;프로젝트를 Java 21로 업그레이드했다&quot;고 말했는데, 세션을 바꾸자 Agent가 다시 Java 8 설정을 내놓습니다. 이런 경우가 꼭 모델이 Java 21을 몰라서만은 아니며, 지난번 정보가 이번 요청에 아예 들어오지 않았기 때문일 수도 있습니다.</p>
 <p>Agent가 과거 정보를 재사용하려면 그 정보를 저장해 둘 곳이 있어야 하고, 관련된 질문에 답할 때 꺼내 읽을 수 있어야 합니다. 현재 작업의 진행 상황, 사용자가 오래 써 온 기술 스택, 이미 폐기된 프로젝트 규약은 저장하고 사용하는 방식도 서로 다릅니다. 이것이 바로 메모리 시스템이 다루는 문제입니다.</p>
 <p>슬라이딩 윈도우와 결과 오프로딩은 컨텍스트 용량과 관련이 있으며, 구체적인 구현은 <a href="ai--agent--context-engineering.html">《컨텍스트 엔지니어링(Context Engineering)이란 무엇인가? Prompt Engineering과 무엇이 다른가?》</a>도 참고하세요.</p>
 <h2 id="agent의-메모리-시스템은-어떻게-설계하나요">Agent의 메모리 시스템은 어떻게 설계하나요?</h2>
@@ -513,6 +509,6 @@ paths:
 <h2 id="정리">정리</h2>
 <p>현재 작업의 진행 상황은 세션 상태에 두고, 세션을 넘어서도 가치가 있는 선호와 결정은 따로 저장합니다. 프로젝트 코딩 규약처럼 소량의 정보라면 Markdown만으로도 기본적인 요구를 충족할 수 있습니다. 히스토리 기록이 많이 쌓이면 쿼리 방식에 따라 인덱스와 검색을 추가하면 됩니다. 저장한 뒤에도 갱신, 정정, 삭제의 진입로를 남겨 두어야 합니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/agent/agent-memory.md">ai/agent/agent-memory.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

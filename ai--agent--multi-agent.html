@@ -8,11 +8,7 @@
 </head><body data-page="ai--agent--multi-agent.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">멀티 Agent 협업 시스템 설계: 작업 분할, 상태 공유, 충돌 처리, 실패 복구</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/agent/multi-agent.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/agent/multi-agent.md</a></p>
-</blockquote>
-<p>AgentInvest에서 저는 주식 분석을 네 가지 역할로 나눴습니다. 리서처가 먼저 기초 자료를 조회하고, 이어서 기술 분석가와 여론 분석가가 병렬로 처리하며, 마지막으로 투자 매니저가 결과를 종합합니다. 각 역할은 내부적으로 ReAct를 통해 도구를 선택할 수 있지만, 언제 시작하고 누구의 완료를 기다릴지는 바깥쪽 파이프라인이 정합니다.</p>
+<main><article class="md"><h1 class="page-title">멀티 Agent 협업 시스템 설계: 작업 분할, 상태 공유, 충돌 처리, 실패 복구</h1><p>AgentInvest에서 저는 주식 분석을 네 가지 역할로 나눴습니다. 리서처가 먼저 기초 자료를 조회하고, 이어서 기술 분석가와 여론 분석가가 병렬로 처리하며, 마지막으로 투자 매니저가 결과를 종합합니다. 각 역할은 내부적으로 ReAct를 통해 도구를 선택할 수 있지만, 언제 시작하고 누구의 완료를 기다릴지는 바깥쪽 파이프라인이 정합니다.</p>
 <p>기술 분석가가 타임아웃되면 투자 매니저는 계속 진행해야 할까요? 나머지 두 경로가 무엇을 전달했는지, 그 자료가 하위 단계의 조건을 충족하는지에 달려 있습니다. 역할을 나눴다면 의존 관계, 산출물 전달, 실패 처리도 함께 설계해야 합니다. 면접관이 멀티 Agent 프로젝트를 꼬리 질문으로 파고들 때 보통 이 부분을 묻습니다.</p>
 <p><a href="ai--agent--agent-basis.html#multi-agent">AI Agent 핵심 개념</a>에서 Orchestrator-Subagent, Peer-to-Peer 같은 협업 패턴을 이미 소개했습니다. 이 글에서는 이런 패턴이 프로젝트에 적용된 뒤 작업, 상태, 충돌, 실패 복구를 어떻게 다뤄야 하는지 이어서 논의합니다.</p>
 <p>AgentInvest 외에도 기술 조사, 고객 상담 이관, 코드 리뷰 등의 예시를 곁들입니다.</p>
@@ -539,6 +535,6 @@ WHERE task_id = :taskId
 <p>검색 도구 호출이 하나 실패했더라도, 모델은 여전히 문장이 매끄럽고 구조가 완전한 보고서를 생성할 수 있습니다. 최종 텍스트만 보면 이런 결과를 성공으로 착각하기 쉽습니다.</p>
 <p>검수할 때는 필수 도구가 성공적으로 호출됐는지, 각 역할이 계약대로 전달했는지, 인용이 원본 자료로 이어지는지, 병합 노드가 실패한 분기를 숨기지 않았는지도 확인해야 합니다. 최종 응답은 산출물 중 하나일 뿐이며 실행 과정의 검수를 대신할 수 없습니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/agent/multi-agent.md">ai/agent/multi-agent.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

@@ -8,11 +8,7 @@
 </head><body data-page="ai-coding--practices--codex-best-practices.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">Codex 사용 가이드: 설정, AGENTS.md, Agentic 워크플로</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai-coding/practices/codex-best-practices.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai-coding/practices/codex-best-practices.md</a></p>
-</blockquote>
-<p>안녕하세요, 샤오 G입니다. 그동안 Codex 활용 팁을 여러 번 공유했고 반응도 좋았습니다. 그런데 팁이 여러 글에 흩어져 있다 보니, 프롬프트 한 줄을 다시 찾으려면 글을 일일이 넘겨 봐야 할 때가 있었습니다. 그래서 이번에는 아예 한 번에 정리했습니다. 제가 평소 프로젝트를 진행하는 습관대로, 이 활용법들을 처음부터 끝까지 훑어 보겠습니다.</p>
+<main><article class="md"><h1 class="page-title">Codex 사용 가이드: 설정, AGENTS.md, Agentic 워크플로</h1><p>안녕하세요, 샤오 G입니다. 그동안 Codex 활용 팁을 여러 번 공유했고 반응도 좋았습니다. 그런데 팁이 여러 글에 흩어져 있다 보니, 프롬프트 한 줄을 다시 찾으려면 글을 일일이 넘겨 봐야 할 때가 있었습니다. 그래서 이번에는 아예 한 번에 정리했습니다. 제가 평소 프로젝트를 진행하는 습관대로, 이 활용법들을 처음부터 끝까지 훑어 보겠습니다.</p>
 <p>이제 막 Codex를 쓰기 시작했다면 앞부분부터 보세요. 로그인 실패 사례를 따라가며 제가 작업을 어떻게 전달하고, 지난번 단서를 이어서 어떻게 조사하고, 테스트와 diff로 변경 사항을 어떻게 검수하는지 볼 수 있습니다. 이미 프로젝트에서 매일 쓰고 있다면 뒷부분의 <code>AGENTS.md</code>와 <code>config.toml</code>부터 보고, 필요에 따라 권한 설정, MCP, Skills, 하위 Agent, 예약 작업을 찾아보시면 됩니다. 본문에는 제가 쓰는 프롬프트도 넣어 두었으니, 여러분의 프로젝트에 맞게 바꿔서 시도해 보세요.</p>
 <h2 id="작업-전달하기-로그인이-실패했을-때-첫-메시지는-어떻게-쓸까">작업 전달하기: 로그인이 실패했을 때 첫 메시지는 어떻게 쓸까</h2>
 <p>흔한 버그 하나로 시작해 보겠습니다. 사용자가 이미 로그인했고 한동안 잘 쓰다가, 다음 페이지를 열었더니 다시 로그인 페이지로 돌려보내집니다. 이때 Codex에 보내는 첫 메시지가 이 한 줄뿐일 수도 있습니다.</p>
@@ -360,6 +356,6 @@ Do not modify files.</code></pre>
 </tr>
 </tbody></table>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai-coding/practices/codex-best-practices.md">ai-coding/practices/codex-best-practices.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

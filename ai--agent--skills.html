@@ -8,11 +8,7 @@
 </head><body data-page="ai--agent--skills.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">Agent Skills란 무엇인가? Prompt, MCP와는 정확히 어떻게 다른가?</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/agent/skills.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/agent/skills.md</a></p>
-</blockquote>
-<p>Code Review를 할 때는 같은 체크리스트가 반복해서 필요합니다. 이번 변경에 권한 우회 위험은 없는지, 반복문 안에서 DB를 조회하는 곳은 없는지, 프로젝트 규약에 맞는지 같은 항목들입니다. 이 체크리스트를 Skill에 저장해 두면 다음 리뷰 때 필요한 시점에 읽어 올 수 있어서, 매번 다시 붙여 넣을 필요가 없습니다.</p>
+<main><article class="md"><h1 class="page-title">Agent Skills란 무엇인가? Prompt, MCP와는 정확히 어떻게 다른가?</h1><p>Code Review를 할 때는 같은 체크리스트가 반복해서 필요합니다. 이번 변경에 권한 우회 위험은 없는지, 반복문 안에서 DB를 조회하는 곳은 없는지, 프로젝트 규약에 맞는지 같은 항목들입니다. 이 체크리스트를 Skill에 저장해 두면 다음 리뷰 때 필요한 시점에 읽어 올 수 있어서, 매번 다시 붙여 넣을 필요가 없습니다.</p>
 <p>프로젝트 전체에 적용되는 규약은 여전히 <code>AGENTS.md</code>에 둘 수 있습니다. Skill에는 이런 종류의 작업에 대한 작업 지침이 담기며, 리뷰 작업에서만 필요한 긴 체크리스트와 자료도 함께 관리할 수 있습니다.</p>
 <h2 id="agent-skills란-무엇인가">Agent Skills란 무엇인가?</h2>
 <p><strong>Skill은 <code>SKILL.md</code>를 진입점으로 하는 작업 자료 패키지</strong>이며, 안에 지침, 참고 파일, 스크립트, 템플릿을 담을 수 있습니다. Agent는 먼저 이름과 설명만 보고, 해당 유형의 작업을 수행해야 할 때 상세한 지침을 읽습니다.</p>
@@ -598,6 +594,6 @@ MAX_RETRIES = 3 # 첫 실패 후 최대 3회 추가 재시도; 작업 전체 제
 <li>skills.sh(기성 Skills를 찾는 플랫폼): <a href="https://skills.sh/">https://skills.sh/</a></li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/agent/skills.md">ai/agent/skills.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

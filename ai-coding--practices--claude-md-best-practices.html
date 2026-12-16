@@ -8,11 +8,7 @@
 </head><body data-page="ai-coding--practices--claude-md-best-practices.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">CLAUDE.md 모범 사례: 무엇을 쓰고, 무엇을 쓰지 말아야 하며, 프로젝트가 커지면 어떻게 나눌까</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai-coding/practices/claude-md-best-practices.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai-coding/practices/claude-md-best-practices.md</a></p>
-</blockquote>
-<p>안녕하세요, 샤오 G입니다. 며칠 전 <a href="https://javaguide.cn/ai-coding/practices/claudecode-tips.html">Claude Code 사용 팁</a>을 공유하면서 <code>CLAUDE.md</code>를 간단히 소개했는데, 댓글에서 이 파일만 따로 한 편으로 써 달라는 G 독자분이 계셨습니다.</p>
+<main><article class="md"><h1 class="page-title">CLAUDE.md 모범 사례: 무엇을 쓰고, 무엇을 쓰지 말아야 하며, 프로젝트가 커지면 어떻게 나눌까</h1><p>안녕하세요, 샤오 G입니다. 며칠 전 <a href="https://javaguide.cn/ai-coding/practices/claudecode-tips.html">Claude Code 사용 팁</a>을 공유하면서 <code>CLAUDE.md</code>를 간단히 소개했는데, 댓글에서 이 파일만 따로 한 편으로 써 달라는 G 독자분이 계셨습니다.</p>
 <p>많은 분이 <code>CLAUDE.md</code>를 처음 보면 또 하나의 README로 생각합니다. README는 주로 사람에게 프로젝트를 소개하는 문서이고, <code>CLAUDE.md</code>는 Claude Code에게 작업 지침을 주는 파일입니다. 예를 들어 프로젝트를 어떻게 실행하는지, 어떤 파일은 수정하면 안 되는지, API 응답 형식은 무엇인지, 코드를 고친 뒤 어떤 검사를 돌려야 하는지 같은 내용입니다.</p>
 <p>이런 내용을 새 세션을 열 때마다 다시 설명해도 되지만 빠뜨리기 쉽습니다. 오래 유효하면서 Claude가 코드만으로는 정확히 추론할 수 없는 규칙은 미리 <code>CLAUDE.md</code>에 적어 두는 편이 낫습니다.</p>
 <p>이 글에서는 <a href="https://code.claude.com/docs/en/best-practices">Claude Code 공식 문서</a>와 제 사용 경험을 바탕으로 <code>CLAUDE.md</code>에 무엇을 쓸지, 어떻게 나눌지, 이후 어떻게 유지할지 소개합니다.</p>
@@ -403,6 +399,6 @@ paths:
 <p>프로젝트가 아직 작을 때는 복잡한 규칙 체계를 서둘러 만들 필요도 없습니다. 먼저 루트에 짧은 <code>CLAUDE.md</code> 하나를 두고, 그것으로 충분하면 그대로 쓰세요. 내용이 정말 많아지면 그때 국소적인 규칙을 <code>.claude/rules/</code>나 별도 문서로 나누면 됩니다. 나눈 뒤에는 <code>/context</code>로 한 번 확인하세요. 파일을 제대로 놓았으니 Claude도 틀림없이 읽었으리라 생각하면 안 됩니다.</p>
 <p><code>CLAUDE.md</code>도 한 번 쓰고 봉인해 두는 설명서가 아닙니다. Claude가 같은 실수를 반복하면 규칙을 하나 보태고, 프로젝트가 바뀌면 낡은 규칙을 지우고, 테스트, Linter, Hook, CI로 막을 수 있는 것은 도구에 맡기세요. 파일은 짧고 규칙은 정확한 쪽이 모든 것을 갖춘 쪽보다 더 쓸모 있는 경우가 많습니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai-coding/practices/claude-md-best-practices.md">ai-coding/practices/claude-md-best-practices.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

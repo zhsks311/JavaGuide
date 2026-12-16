@@ -8,11 +8,7 @@
 </head><body data-page="ai-coding--cases--cc-m3.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">MiniMax M3 + Claude Code 실전: Redis 장애 추적, SCAN 알고리즘 재구현, 모니터링 대시보드 구축</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai-coding/cases/cc-m3.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai-coding/cases/cc-m3.md</a></p>
-</blockquote>
-<p>안녕하세요, 샤오 G입니다. MiniMax M3가 며칠 전에 출시되었고, 많은 분들이 바로 써 보시고 반응도 대체로 좋았습니다. 직접 실측해 달라는 댓글도 꽤 많이 남겨 주셨습니다.</p>
+<main><article class="md"><h1 class="page-title">MiniMax M3 + Claude Code 실전: Redis 장애 추적, SCAN 알고리즘 재구현, 모니터링 대시보드 구축</h1><p>안녕하세요, 샤오 G입니다. MiniMax M3가 며칠 전에 출시되었고, 많은 분들이 바로 써 보시고 반응도 대체로 좋았습니다. 직접 실측해 달라는 댓글도 꽤 많이 남겨 주셨습니다.</p>
 <p>테스트하기 싫었던 것이 아니라, 며칠 전에는 정말 바빴습니다. 가을 채용 시즌 전에 JavaGuide를 한 차례 손보려고 했는데, 이는 매년 하는 일입니다.</p>
 <p><img src="https://oss.javaguide.cn/github/javaguide/ai/coding/m3/image-20260604122811898.png" alt="MiniMax M3 실측을 바라는 독자 댓글"></p>
 <p>MiniMax 공식 소개에 따르면 M3는 1M 컨텍스트, 네이티브 멀티모달, 최첨단 Coding 능력을 동시에 제공하는 첫 오픈 웨이트 모델입니다. 이는 제조사가 제품을 포지셔닝한 것이며, 특정 코드베이스에 적합한지는 여전히 작업으로 검증해야 합니다.</p>
@@ -112,6 +108,6 @@
 <p>반면 모니터링 대시보드 시나리오에서 M3는 주목할 만한 한계를 드러냈습니다. 0에서 1로 가는 단계에서 제시한 아키텍처 선택은 &quot;돌아가는 무난한 방안&quot;이었지 &quot;트레이드오프를 거친 최적 방안&quot;이 아니었습니다. 링 버퍼를 예로 들면, 왜 락 프리 큐가 아니라 링 버퍼인가? 버퍼가 가득 찼을 때 가장 오래된 데이터를 덮어쓰면 높은 QPS에서 핵심 지표를 놓치지 않는가? 이런 결정 지점에서 M3는 표준적인 답을 기본값으로 택했고, 먼저 trade-off를 제시하지 않았습니다. 개발자가 해당 분야의 지식이 없다면 브레인스토밍 단계에서 최선의 방안을 결정할 수 없고, 결국 손에 쥐게 되는 것은 &quot;설계가 합리적인&quot; 프로토타입이 아니라 &quot;돌아가기만 하는&quot; 프로토타입입니다.</p>
 <p>이는 다시 Addy Osmani의 관점으로 이어집니다. 도구는 당신 대신 학습해 주지 않습니다. M3는 서비스 저하 코드와 rev 알고리즘을 생성했지만, <code>SCAN</code> 블로킹과 <code>count × 10</code>에 대한 모델의 설명은 여전히 문서, 소스 코드, 부하 테스트로 바로잡아야 했습니다. 저에게 이번 실측의 가치는 바로 여기에 있습니다. 읽기와 구현을 빠르게 해 줄 수는 있지만, 엔지니어링 결론은 여전히 스스로 검증해야 합니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai-coding/cases/cc-m3.md">ai-coding/cases/cc-m3.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

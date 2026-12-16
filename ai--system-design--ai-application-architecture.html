@@ -8,11 +8,7 @@
 </head><body data-page="ai--system-design--ai-application-architecture.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">AI 애플리케이션 시스템 설계: Prompt 데모에서 프로덕션급 아키텍처까지</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/system-design/ai-application-architecture.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/system-design/ai-application-architecture.md</a></p>
-</blockquote>
-<p>최소 버전의 AI 애플리케이션은 만들기 쉽습니다. 프런트엔드가 사용자 질문 한 줄을 받고, 백엔드가 그 질문과 시스템 프롬프트를 이어 붙여 모델 API를 한 번 호출하면, 화면에 그럴듯한 답변이 나타납니다.</p>
+<main><article class="md"><h1 class="page-title">AI 애플리케이션 시스템 설계: Prompt 데모에서 프로덕션급 아키텍처까지</h1><p>최소 버전의 AI 애플리케이션은 만들기 쉽습니다. 프런트엔드가 사용자 질문 한 줄을 받고, 백엔드가 그 질문과 시스템 프롬프트를 이어 붙여 모델 API를 한 번 호출하면, 화면에 그럴듯한 답변이 나타납니다.</p>
 <p>데모를 보여 주는 단계에서는 여기까지만 해도 충분합니다.</p>
 <p>실제 사용자가 들어오면 문제는 훨씬 구체적으로 바뀝니다. 사용자가 사내 규정을 물었는데 검색 계층이 권한 없는 문서까지 컨텍스트에 넣어 버립니다. 운영팀이 Prompt를 한 번 고쳤더니 어제까지 맞게 답하던 질문이 오늘부터 엉뚱하게 흘러갑니다. 모델 호출이 타임아웃 났는데 브라우저는 계속 기다립니다. 월말에 청구서를 보면 Token 소비가 늘었다는 것만 알 뿐, 어느 테넌트, 어느 기능, 어느 모델에 쓰였는지는 설명하지 못합니다. 장애 회고 때는 애플리케이션 로그, 벡터 DB 적중 결과, 모델 응답을 하나씩 짜 맞춰서 당시 무슨 일이 있었는지 재구성해야 합니다.</p>
 <p>이 글에서 다루는 것은 바로 이 뒷부분입니다. 실행만 되는 Prompt 데모를, 출시할 수 있고, 원인을 추적할 수 있고, 롤백할 수 있고, 비용을 통제할 수 있는 프로덕션급 AI 애플리케이션으로 바꾸는 방법입니다.</p>
@@ -825,6 +821,6 @@ public enum ToolRiskLevel {
 </li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/system-design/ai-application-architecture.md">ai/system-design/ai-application-architecture.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

@@ -8,11 +8,7 @@
 </head><body data-page="ai--ai-core-concepts.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">AI 핵심 개념 총정리: LLM, Agent, RAG, MCP와 시스템 설계</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/ai-core-concepts.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/ai-core-concepts.md</a></p>
-</blockquote>
-<p>모델은 왜 매번 똑같이 답하지 않을까요? Agent는 왜 루프가 필요할까요? RAG가 이미 문서를 검색했는데도 왜 여전히 틀린 답이 나올 수 있을까요? 이런 질문은 각각 모델 생성, 작업 실행, 지식 검색, 애플리케이션 거버넌스라는 서로 다른 흐름에 속합니다.</p>
+<main><article class="md"><h1 class="page-title">AI 핵심 개념 총정리: LLM, Agent, RAG, MCP와 시스템 설계</h1><p>모델은 왜 매번 똑같이 답하지 않을까요? Agent는 왜 루프가 필요할까요? RAG가 이미 문서를 검색했는데도 왜 여전히 틀린 답이 나올 수 있을까요? 이런 질문은 각각 모델 생성, 작업 실행, 지식 검색, 애플리케이션 거버넌스라는 서로 다른 흐름에 속합니다.</p>
 <p>이 글은 JavaGuide AI 특집의 관련 개념을 한데 모았으며, 구체적인 구현과 사례는 각 특집 문서에서 다룹니다.</p>
 <h2 id="대규모-언어-모델-기초">대규모 언어 모델 기초</h2>
 <p>관련 원문:</p>
@@ -889,6 +885,6 @@
 <p>텍스트 채팅에서는 1초 느린 것을 보통 받아들일 수 있지만, 음성 대화에서는 1초만 느려도 뚜렷한 끊김이 생깁니다. 최적화할 때는 엔드 투 엔드 P95/P99 지연 시간을 보고, 병렬로 처리할 수 있는 단계를 앞당겨야 합니다. ASR이 안정적인 접두어를 내놓으면 의도를 미리 예측하고, LLM이 첫 번째 짧은 문장을 출력하자마자 TTS를 시작하며, 클라이언트는 오디오 블록을 받는 대로 재생합니다.</p>
 <p>끼어들기(Barge-in)도 단순히 플레이어를 일시 정지하는 것이 아닙니다. 시스템은 현재 TTS를 중지하고, 재생 대기 큐를 비우고, 아직 생성 중인 모델 요청을 취소하고, 이미 트리거된 도구를 되돌릴 수 있는지 판단해야 합니다. 도구에 외부 부작용이 있다면 끼어들기 전략은 멱등성, 보상, 작업 상태와 함께 설계해야 합니다.</p>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/ai-core-concepts.md">ai/ai-core-concepts.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>

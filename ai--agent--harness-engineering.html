@@ -8,11 +8,7 @@
 </head><body data-page="ai--agent--harness-engineering.html">
 <header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
-<main><article class="md"><h1 class="page-title">Harness란? Harness Engineering의 6계층 아키텍처와 Agent 엔지니어링 실무</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
-원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/agent/harness-engineering.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/agent/harness-engineering.md</a></p>
-</blockquote>
-<p>Claude Code, Codex 같은 코딩 Agent를 쓰면, 요구 사항을 전달하는 것만으로 프로젝트를 읽고, 파일을 수정하고, 테스트를 실행합니다. 그런데 모델 자체가 출력하는 것은 텍스트 또는 도구 호출입니다. 명령은 누가 실행할까요? 테스트 결과는 어디서 돌아올까요? 프로세스가 종료된 뒤 절반쯤 진행된 작업은 어떻게 될까요?</p>
+<main><article class="md"><h1 class="page-title">Harness란? Harness Engineering의 6계층 아키텍처와 Agent 엔지니어링 실무</h1><p>Claude Code, Codex 같은 코딩 Agent를 쓰면, 요구 사항을 전달하는 것만으로 프로젝트를 읽고, 파일을 수정하고, 테스트를 실행합니다. 그런데 모델 자체가 출력하는 것은 텍스트 또는 도구 호출입니다. 명령은 누가 실행할까요? 테스트 결과는 어디서 돌아올까요? 프로세스가 종료된 뒤 절반쯤 진행된 작업은 어떻게 될까요?</p>
 <p><strong>Harness는 이런 일을 담당하는 외부 실행 시스템이고, 이 시스템을 설계하고 개선하는 일을 Harness Engineering이라고 합니다.</strong> 같은 모델이라도 어떤 실행 시스템에 연결하느냐에 따라 결과가 크게 달라질 수 있습니다. Can.ac의 <a href="https://blog.can.ac/2026/02/12/the-harness-problem/">편집 인터페이스 실험</a>에서 Grok Code Fast 1의 점수는 6.7%에서 68.3%로 올랐습니다. 모델은 바뀌지 않았고, 바뀐 것은 수정 내용을 파일에 쓰는 방식입니다. 구체적인 테스트 조건은 뒤의 Hashline 부분에서 설명합니다.</p>
 <h2 id="harness란">Harness란?</h2>
 <h3 id="agent--model--harness">Agent = Model + Harness</h3>
@@ -623,6 +619,6 @@
 <li><a href="https://martinfowler.com/articles/harness-engineering.html">Birgitta Böckeler: 코딩 Agent 사용자를 위한 Harness Engineering</a></li>
 </ul>
 </article>
-<footer>비공식 한국어 번역 (원문 커밋 2396368, Apache-2.0). 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/ai/agent/harness-engineering.md">ai/agent/harness-engineering.md</a></footer></main></div>
+</main></div>
 <script src="assets/nav.js"></script><script src="assets/site.js" type="module"></script>
 </body></html>
