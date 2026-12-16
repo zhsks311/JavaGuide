@@ -6,10 +6,10 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
 </head><body data-page="java--concurrent--java-thread-pool-best-practices.html">
-<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역 · 미검수</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
+<header class="top"><button id="menu" aria-label="메뉴">☰</button><a class="brand" href="index.html">JavaGuide 한국어 번역 <small>비공식 · LLM 번역</small></a><a class="orig" href="https://github.com/Snailclimb/JavaGuide">원본 저장소</a></header>
 <div class="layout"><nav id="nav"><input id="q" type="search" placeholder="제목 검색"><div id="navlist"></div></nav>
 <main><article class="md"><h1 class="page-title">Java 스레드 풀 모범 사례</h1><blockquote>
-<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역, 미검수.
+<p>이 문서는 <a href="https://github.com/Snailclimb/JavaGuide">JavaGuide</a>(Apache-2.0)의 비공식 한국어 번역입니다. 원문 커밋: 2396368. LLM 번역.
 원문: <a href="https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/concurrent/java-thread-pool-best-practices.md">https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/java/concurrent/java-thread-pool-best-practices.md</a></p>
 </blockquote>
 <p><code>corePoolSize = 8</code>, <code>maximumPoolSize = 16</code>, <code>queueCapacity = 1000</code>이라는 설정을 보더라도, 머신에 CPU 코어가 8개 있다는 사실만으로는 이 설정이 적절한지 판단할 수 없습니다. 이미지 압축, 데이터베이스 일괄 조회, 외부 API 호출은 소요 시간의 구성이 서로 달라서 필요한 스레드 수가 크게 다를 수 있습니다. 작업이 얼마나 빠르게 들어오는지, 얼마나 오래 실행되는지, 얼마나 오래 대기해도 되는지, 그리고 데이터베이스와 하위 시스템이 얼마만큼의 동시성을 감당할 수 있는지가 모두 최종 설정에 영향을 줍니다.</p>
