@@ -29,17 +29,15 @@ icon: "mdi:compass-outline"
 
 ## 기여를 매끄럽게 제출하려면?
 
-### 간편 모드: "이 페이지 편집" 클릭(3분이면 시작)
+### 간편 모드: GitHub에서 바로 고치기(3분이면 시작)
 
-[원본 사이트](https://javaguide.cn/)(원본, 중국어)의 모든 페이지 **왼쪽 아래**에는 **「이 페이지 편집」** 버튼이 있습니다. 이 한국어 번역 사이트에는 이 버튼이 없습니다. 한국어 번역의 오류는 [한국어판 저장소](https://github.com/zhsks311/JavaGuide)에 Issue나 PR로 알려 주세요.
+[원본 사이트](https://javaguide.cn/)(원본, 중국어)에는 페이지마다 「이 페이지 편집」 버튼이 있지만, 이 한국어판 사이트에는 그 버튼이 없습니다. 대신 [한국어판 저장소](https://github.com/zhsks311/JavaGuide)에서 문서 파일을 직접 열어 고칠 수 있습니다.
 
-1. **클릭하여 이동**: GitHub 온라인 편집 화면으로 바로 이동합니다.
-2. **온라인 수정**: 브라우저에서 바로 내용을 고칠 수 있어 `git clone`의 번거로움이 없습니다.
-3. **제출 요청**: 커밋 메시지(Commit Message)를 작성하고 제출을 누르면 자동으로 `Pull Request`가 생성됩니다.
+1. **파일 찾기**: 사이트 주소에서 `https://zhsks311.github.io/JavaGuide/` 뒤의 경로가 저장소 `docs/` 폴더의 파일 경로입니다. 예를 들어 `…/JavaGuide/java/basis/java-basic-questions-01` 페이지는 `docs/java/basis/java-basic-questions-01.md` 파일입니다. 주소가 `/`로 끝나는 페이지는 그 폴더의 `README.md`입니다.
+2. **온라인 수정**: GitHub에서 파일을 열고 오른쪽 위의 연필 아이콘(Edit this file)을 누릅니다. 내 계정에 Fork가 자동으로 만들어지고, 브라우저에서 바로 고칠 수 있어 `git clone`이 필요 없습니다.
+3. **제출 요청**: `Commit changes...`를 눌러 변경 내용을 적고 `Propose changes`를 누릅니다. 이어지는 화면에서 `Create pull request`를 누르면 `Pull Request`가 만들어집니다.
 
-이 방식은 오탈자 수정이나 소규모 내용 개선에 가장 적합합니다.
-
-![](../images/oss/github/javaguide/about/javaguide-contribution-edit-page.png)
+이 방식은 번역 오류, 오탈자 수정, 소규모 내용 개선에 가장 적합합니다. 직접 고치기 어렵다면 아래처럼 Issue로 알려 주세요.
 
 ### 고급 모드: Fork + PR(표준 오픈소스 절차)
 
