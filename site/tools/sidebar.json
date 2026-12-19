@@ -798,39 +798,21 @@
  ],
  "/books/": [
   {
-   "text": "한국 독자를 위한 추천 도서",
-   "link": "korean-recommendations",
-   "icon": "mdi:book-open-variant"
+   "text": "기술 도서 추천",
+   "link": "/books/"
   },
   {
-   "text": "计算机基础",
-   "link": "cs-basics",
-   "icon": "mdi:desktop-classic"
+   "text": "한국 독자 추천 도서",
+   "prefix": "korean/",
+   "collapsible": true,
+   "collapsed": false,
+   "children": ["cs-basics", "java", "database", "distributed-system", "search-engine", "software-quality"]
   },
   {
-   "text": "数据库",
-   "link": "database",
-   "icon": "mdi:database-outline"
-  },
-  {
-   "text": "搜索引擎",
-   "link": "search-engine",
-   "icon": "mdi:magnify"
-  },
-  {
-   "text": "Java",
-   "link": "java",
-   "icon": "mdi:language-java"
-  },
-  {
-   "text": "软件质量",
-   "link": "software-quality",
-   "icon": "mdi:check-network-outline"
-  },
-  {
-   "text": "分布式",
-   "link": "distributed-system",
-   "icon": "mdi:transit-connection-variant"
+   "text": "원본 도서 목록(중국 기준)",
+   "collapsible": true,
+   "collapsed": false,
+   "children": ["original", "cs-basics", "java", "database", "distributed-system", "search-engine", "software-quality"]
   }
  ],
  "/go/": [

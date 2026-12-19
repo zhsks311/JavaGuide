@@ -5,7 +5,7 @@ category: 컴퓨터 도서
 icon: "mdi:transit-connection-variant"
 ---
 
-> 이 목록은 원작자가 중국 독자를 기준으로 고른 책입니다. 중국 저자의 중국어 도서와 한국에서 구하기 어려운 책이 섞여 있습니다. 한국에서 구할 수 있는 책은 [한국 독자를 위한 추천 도서](./korean-recommendations.md#distributed-system)를 보세요.
+> 이 목록은 원작자가 중국 독자를 기준으로 고른 책입니다. 중국 저자의 중국어 도서와 한국에서 구하기 어려운 책이 섞여 있습니다. 한국에서 구할 수 있는 책은 [한국 독자를 위한 분산 시스템과 시스템 설계 추천 도서](./korean/distributed-system.md)를 보세요.
 
 ## 『분산 시스템 깊이 이해하기』
 

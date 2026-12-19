@@ -27,7 +27,7 @@ export function genSidebar(srcDir){
       if(typeof it==='string'){ const i=info('/'+join(prefix,it).replace(/^\//,'')); if(i) out.push({text:i.title,link:i.url}); continue; }
       if(it.children){ const p= it.prefix? (it.prefix.startsWith('/')?it.prefix:prefix+it.prefix) : prefix;
         const ch=conv(it.children,p); const head= it.link? info('/'+join(p,it.link).replace(/^\//,'')) : null;
-        if(ch.length) out.push({text:gko[it.text]||it.text,collapsed:true,items:ch,...(head?{link:head.url}:{})}); continue; }
+        if(ch.length) out.push({text:gko[it.text]||it.text,collapsed:it.collapsed!==false,items:ch,...(head?{link:head.url}:{})}); continue; }
       if(it.link){ if(/^https?:/.test(it.link)) continue; const i=info('/'+join(prefix,it.link).replace(/^\//,'')); if(i) out.push({text:i.title,link:i.url}); } }
     return out; };
   const sb={};

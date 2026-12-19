@@ -57,4 +57,4 @@ head:
 - [시스템 설계](../system-design/README.md)
 - [분산 시스템 지식 체계](../distributed-system/README.md)
 - [고성능 시스템 지식 체계](../high-performance/README.md)
-- [기술 도서 선정](../books/korean-recommendations.md)
+- [기술 도서 선정](../books/README.md)

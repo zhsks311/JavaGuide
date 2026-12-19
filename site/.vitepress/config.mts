@@ -47,7 +47,7 @@ export default defineConfig({
       { text: '더 읽을거리', items: [
         { text: '학습 로드맵', link: '/roadmap/' },
         { text: '오픈소스 프로젝트', link: '/open-source-project/' },
-        { text: '기술 서적', link: '/books/korean-recommendations' },
+        { text: '기술 서적', link: '/books/' },
         { text: '프로그래머의 삶', link: '/high-quality-technical-articles/' },
         { text: '저자 이야기', link: '/about-the-author/' } ] },
     ],

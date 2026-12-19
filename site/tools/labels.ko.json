@@ -1,4 +1,12 @@
 {
+ "/books/": "기술 도서 추천 소개",
+ "/books/original": "원작자 도서 목록 소개",
+ "/books/korean/cs-basics": "컴퓨터 기초",
+ "/books/korean/java": "Java",
+ "/books/korean/database": "데이터베이스",
+ "/books/korean/distributed-system": "분산 시스템과 시스템 설계",
+ "/books/korean/search-engine": "검색 엔진",
+ "/books/korean/software-quality": "소프트웨어 품질과 설계",
  "/ai-coding/practices/claudecode-tips": "Claude Code 사용 가이드",
  "/ai-coding/practices/codex-best-practices": "Codex 사용 가이드",
  "/ai-coding/practices/deepseek-harness-guide": "DeepSeek Harness 해설",

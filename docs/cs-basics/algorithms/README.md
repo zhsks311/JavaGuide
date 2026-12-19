@@ -110,4 +110,4 @@ head:
 - [고전 알고리즘 사상 정리](./classical-algorithm-problems-recommendations.md)
 - [Java 컬렉션](../../java/collection/java-collection-questions-01.md)
 - [면접 준비](../../interview-preparation/README.md)
-- [컴퓨터 기초 도서 추천](../../books/korean-recommendations.md#cs-basics)
+- [컴퓨터 기초 도서 추천](../../books/korean/cs-basics.md)

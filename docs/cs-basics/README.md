@@ -124,4 +124,4 @@ head:
 - [분산 시스템 지식 체계](../distributed-system/README.md)
 - [고성능 시스템 지식 체계](../high-performance/README.md)
 - [시스템 설계](../system-design/README.md)
-- [컴퓨터 기초 도서 추천](../books/korean-recommendations.md#cs-basics)
+- [컴퓨터 기초 도서 추천](../books/korean/cs-basics.md)

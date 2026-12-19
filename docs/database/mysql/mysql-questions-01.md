@@ -1057,7 +1057,7 @@ MySQL 성능 최적화는 여러 측면에 걸친 체계적인 작업이어서 �
 
 ## MySQL 학습 자료 추천
 
-[**도서 추천**](../../books/korean-recommendations.md#database) .
+[**도서 추천**](../../books/korean/database.md) .
 
 **글 추천**:
 

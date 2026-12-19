@@ -24,7 +24,7 @@ head:
 
 ![Java 백엔드 학습 로드맵 개요](../images/oss/github/javaguide/interview-preparation/java-learning-route/java-learning-route-2024.png)
 
-네트워크, 운영체제, 자료구조와 알고리즘도 틈틈이 학습해야 하며, 프로젝트에서 부딪힌 문제와 함께 [컴퓨터 기초 도서 추천](../books/korean-recommendations.md#cs-basics)을 참고하면 좋습니다. 학습 방법과 기술 성장에 관해서는 다음 글들을 따로 추천합니다.
+네트워크, 운영체제, 자료구조와 알고리즘도 틈틈이 학습해야 하며, 프로젝트에서 부딪힌 문제와 함께 [컴퓨터 기초 도서 추천](../books/korean/cs-basics.md)을 참고하면 좋습니다. 학습 방법과 기술 성장에 관해서는 다음 글들을 따로 추천합니다.
 
 - [프로그래머가 새로운 기술을 빠르게 배우는 방법](../high-quality-technical-articles/advanced-programmer/programmer-quickly-learn-new-technology.md)
 - [프로그래머의 기술 성장 전략](../high-quality-technical-articles/advanced-programmer/the-growth-strategy-of-the-technological-giant.md)
@@ -231,7 +231,7 @@ MySQL과 마찬가지로 PostgreSQL도 오픈 소스 무료이면서 강력한 �
 
 ![](https://oss.javaguide.cn/github/javaguide/books/image-20220702144954370.png)
 
-MySQL을 공부해 본 분이라면 직접 작성했던 테이블 생성문과 조회문을 PostgreSQL에서 실행해 보세요. 자동 증가 기본 키는 어떻게 정의하는지, 같은 쿼리의 실행 계획은 어떻게 달라지는지 살펴보시기 바랍니다. 문법을 찾아볼 때는 [PostgreSQL 공식 문서](https://www.postgresql.org/docs/)에서 프로젝트와 맞는 버전을 골라 보시길 권하고, 서적은 [데이터베이스 서적 추천](../books/korean-recommendations.md#postgresql)을 참고하세요.
+MySQL을 공부해 본 분이라면 직접 작성했던 테이블 생성문과 조회문을 PostgreSQL에서 실행해 보세요. 자동 증가 기본 키는 어떻게 정의하는지, 같은 쿼리의 실행 계획은 어떻게 달라지는지 살펴보시기 바랍니다. 문법을 찾아볼 때는 [PostgreSQL 공식 문서](https://www.postgresql.org/docs/)에서 프로젝트와 맞는 버전을 골라 보시길 권하고, 서적은 [데이터베이스 서적 추천](../books/korean/database.md#postgresql)을 참고하세요.
 
 ### Redis
 

@@ -89,5 +89,5 @@ head:
 - [면접 준비](../interview-preparation/README.md)
 - [Java 지식 체계](../java/README.md)
 - [컴퓨터 기초 지식 체계](../cs-basics/README.md)
-- [기술 서적 모음](../books/korean-recommendations.md)
+- [기술 서적 모음](../books/README.md)
 - [Java 오픈소스 프로젝트 모음](../open-source-project/README.md)
