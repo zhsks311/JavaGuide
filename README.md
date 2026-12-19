@@ -1,9 +1,10 @@
 **[English](./README_EN.md)** | **[日本語](./README_JA.md)** | **한국어**
 
-> 이 저장소는 [Snailclimb/JavaGuide](https://github.com/Snailclimb/JavaGuide)(Apache-2.0)의 한국어 번역 포크이며, LLM으로 번역했습니다.
+> 이  문서는 Snailclimb 의 JavaGuide 를 한국어 번역한 저장소입니다.
 > 번역 기준 원문 커밋은 `fa20ae6`이며, 원본 저장소는 https://github.com/Snailclimb/JavaGuide 입니다.
 
-- 한국어판 온라인 문서 사이트에서 읽기를 권장합니다(경험이 더 좋고 속도도 더 빠릅니다): [zhsks311.github.io/JavaGuide](https://zhsks311.github.io/JavaGuide/) · 원본(중국어) 사이트: [javaguide.cn](https://javaguide.cn/)
+- 원본(중국어) 사이트: [javaguide.cn](https://javaguide.cn/)
+- 한국어판 사이트: [zhsks311.github.io/JavaGuide](https://zhsks311.github.io/JavaGuide/)
 
 <div align="center">
 
@@ -16,7 +17,6 @@
 </div>
 
 > - **사용 팁**: Java 백엔드 면접을 체계적으로 준비하고 싶은데 어디서부터 시작해야 할지 모르겠다면 [Java 백엔드 면접 통과 계획(백엔드 공통)](https://zhsks311.github.io/JavaGuide/interview-preparation/backend-interview-plan)을 참고하세요.
-> - **전재 안내**: 아래의 모든 글은 글 첫머리에 전재라고 명시한 경우를 제외하면 모두 JavaGuide의 오리지널 글입니다. 전재할 때는 글 첫머리에 출처를 밝혀 주세요. 악의적인 표절/무단 복제가 발견되면 법적 수단으로 권리를 지키겠습니다. 함께 건강한 기술 창작 환경을 만들어 갑시다!
 
 <!-- #region home -->
 
@@ -24,8 +24,8 @@
 
 백엔드 개발자를 위한 AI 애플리케이션 개발, AI 코딩 실전 및 면접 가이드가 오픈소스로 공개되었습니다. LLM, Agent, RAG, MCP, Claude Code, Codex 등 핵심 기술과 엔지니어링 실무를 다룹니다. JavaGuide에 견줄 만한 가이드를 목표로 합니다.
 
-- **프로젝트 주소**: [https://github.com/Snailclimb/AIGuide](https://github.com/Snailclimb/AIGuide)
-- **온라인 읽기**: [https://zhsks311.github.io/JavaGuide/ai/](https://zhsks311.github.io/JavaGuide/ai/)
+- **원본 프로젝트 주소**: [https://github.com/Snailclimb/AIGuide](https://github.com/Snailclimb/AIGuide)
+- **온라인 읽기(한국판)**: [https://zhsks311.github.io/JavaGuide/ai/](https://zhsks311.github.io/JavaGuide/ai/)
 
 ## 백엔드 면접 준비
 
