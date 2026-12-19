@@ -1,73 +1,71 @@
 ---
-title: ZooKeeper 专题：核心概念、ZNode、Watcher、ZAB、集群部署、Curator 与分布式锁
-description: ZooKeeper 面试与分布式协调学习路线，涵盖 ZNode、节点类型、Watcher、ACL、ZAB 协议、Leader 选举、集群部署、Curator 和分布式锁。
-category: 分布式
+title: "ZooKeeper 특집: 핵심 개념, ZNode, Watcher, ZAB, 클러스터 배포, Curator와 분산 락"
+description: ZooKeeper 면접과 분산 코디네이션 학습 로드맵. ZNode, 노드 유형, Watcher, ACL, ZAB 프로토콜, Leader 선출, 클러스터 배포, Curator, 분산 락을 다룹니다.
+category: 분산
 tag:
   - ZooKeeper
-  - 分布式协调
-  - 分布式锁
+  - 분산 코디네이션
+  - 분산 락
 sitemap:
   changefreq: weekly
   priority: 0.9
 head:
   - - meta
     - name: keywords
-      content: ZooKeeper,ZooKeeper入门,ZooKeeper进阶,ZNode,Watcher,ZAB协议,Leader选举,Curator,分布式协调,分布式锁,注册中心,后端面试
+      content: ZooKeeper,ZooKeeper 입문,ZooKeeper 심화,ZNode,Watcher,ZAB 프로토콜,Leader 선출,Curator,분산 코디네이션,분산 락,레지스트리,백엔드 면접
 ---
 
-ZooKeeper 是经典的分布式协调组件，常用于注册中心、配置管理、分布式锁、Leader 选举和集群元数据管理。学习 ZooKeeper 时，可以先掌握数据模型和 Watcher，再理解 ZAB 协议、Leader 选举和工程实践。
+ZooKeeper는 대표적인 분산 코디네이션 컴포넌트로, 레지스트리, 설정 관리, 분산 락, Leader 선출, 클러스터 메타데이터 관리 등에 자주 쓰입니다. ZooKeeper를 학습할 때는 먼저 데이터 모델과 Watcher를 익힌 뒤, ZAB 프로토콜, Leader 선출, 실무 활용으로 넘어가는 것이 좋습니다.
 
-## 适合谁看
+## 이런 분께 추천합니다
 
-- 想系统学习 ZooKeeper 的后端开发者。
-- 准备 ZooKeeper、注册中心、分布式锁、分布式协调相关面试题的同学。
-- 用过 ZooKeeper 或 Curator，但对 ZNode、Watcher、ZAB、Leader 选举不够熟的读者。
-- 需要对比 ZooKeeper、Eureka、Nacos 等注册中心和协调组件的工程师。
+- ZooKeeper를 체계적으로 학습하고 싶은 백엔드 개발자.
+- ZooKeeper, 레지스트리, 분산 락, 분산 코디네이션 관련 면접 질문을 준비하는 분.
+- ZooKeeper나 Curator를 써 봤지만 ZNode, Watcher, ZAB, Leader 선출이 아직 익숙하지 않은 독자.
+- ZooKeeper, Eureka, Nacos 같은 레지스트리 및 코디네이션 컴포넌트를 비교해야 하는 엔지니어.
 
-## 学习重点
+## 학습 포인트
 
-- ZooKeeper 的数据模型为什么是树形 ZNode？
-- 临时节点、有序节点、Watcher 机制分别适合解决哪些问题？
-- ZooKeeper 如何通过 ZAB 协议处理消息广播、主从同步和崩溃恢复？
-- 为什么 ZooKeeper 集群通常建议部署奇数个节点？
-- Curator 如何简化原生 ZooKeeper 客户端开发和分布式锁实现？
+- ZooKeeper의 데이터 모델은 왜 트리 형태의 ZNode일까요?
+- 임시 노드, 순차 노드, Watcher 메커니즘은 각각 어떤 문제를 해결하는 데 적합할까요?
+- ZooKeeper는 ZAB 프로토콜로 메시지 브로드캐스트, 리더-팔로워 동기화, 크래시 복구를 어떻게 처리할까요?
+- ZooKeeper 클러스터는 왜 보통 홀수 개의 노드로 배포하라고 권장할까요?
+- Curator는 네이티브 ZooKeeper 클라이언트 개발과 분산 락 구현을 어떻게 단순화할까요?
 
-## 和其他文章的关系
+## 다른 글과의 관계
 
-[分布式协调详解](../../protocol/centralized-and-decentralized.md) 先讲 Leader、Quorum、脑裂和租约这些通用问题；ZooKeeper 专题把这些问题落到 ZNode、Watcher、Session 和 ZAB 上。
+[분산 코디네이션 상세 설명](../../protocol/centralized-and-decentralized.md)에서는 먼저 Leader, Quorum, 스플릿 브레인, 리스(Lease) 같은 공통 문제를 다룹니다. ZooKeeper 특집은 이 문제들을 ZNode, Watcher, Session, ZAB 위에서 구체적으로 풀어냅니다.
 
-[ZAB 协议详解](../../protocol/zab.md) 只讲 ZooKeeper 的原子广播和崩溃恢复，不展开 ZNode、Curator 命令和应用场景。想看实际命令和客户端代码，可以继续读 [ZooKeeper 实战教程](./zookeeper-in-action.md)。
+[ZAB 프로토콜 상세 설명](../../protocol/zab.md)은 ZooKeeper의 원자적 브로드캐스트와 크래시 복구만 다루며, ZNode, Curator 명령어, 활용 시나리오는 다루지 않습니다. 실제 명령어와 클라이언트 코드가 궁금하다면 [ZooKeeper 실전 튜토리얼](./zookeeper-in-action.md)을 이어서 읽어 보세요.
 
-## 建议阅读顺序
+## 권장 읽기 순서
 
-1. [分布式协调详解](../../protocol/centralized-and-decentralized.md)：先理解分布式协调、Leader、Quorum、脑裂和租约这些共性问题。
-2. [ZooKeeper 入门指南](./zookeeper-intro.md)：再理解 ZNode、Watcher、ACL 和典型应用场景。
-3. [ZooKeeper 进阶详解](./zookeeper-plus.md)：继续补齐 ZAB、Leader 选举、集群部署和会话机制。
-4. [ZooKeeper 实战教程](./zookeeper-in-action.md)：最后通过 Docker、zkCli、四字命令和 Curator 做实践。
+1. [분산 코디네이션 상세 설명](../../protocol/centralized-and-decentralized.md): 먼저 분산 코디네이션, Leader, Quorum, 스플릿 브레인, 리스(Lease) 같은 공통 문제를 이해합니다.
+2. [ZooKeeper 입문 가이드](./zookeeper-intro.md): 그다음 ZNode, Watcher, ACL, 대표적인 활용 시나리오를 이해합니다.
+3. [ZooKeeper 심화 상세 설명](./zookeeper-plus.md): ZAB, Leader 선출, 클러스터 배포, 세션 메커니즘을 이어서 보충합니다.
+4. [ZooKeeper 실전 튜토리얼](./zookeeper-in-action.md): 마지막으로 Docker, zkCli, Four Letter Words 명령어, Curator로 실습합니다.
 
-## 核心文章
+## 핵심 글
 
-- [ZooKeeper 入门指南](./zookeeper-intro.md)：讲解 ZooKeeper 核心概念、ZNode 数据模型、节点类型、Watcher 监听机制、ACL 权限控制和典型应用场景。
-- [ZooKeeper 进阶详解](./zookeeper-plus.md)：深入讲解 ZAB 协议、Leader 选举、集群部署策略、奇数节点原则、会话管理以及与 Eureka、Nacos 等注册中心的对比。
-- [ZooKeeper 实战教程](./zookeeper-in-action.md)：覆盖 Docker 安装部署、zkCli 常用命令、四字命令、Curator Java 客户端 CRUD 操作和分布式锁示例。
+- [ZooKeeper 입문 가이드](./zookeeper-intro.md): ZooKeeper의 핵심 개념, ZNode 데이터 모델, 노드 유형, Watcher 감시 메커니즘, ACL 권한 제어, 대표적인 활용 시나리오를 설명합니다.
+- [ZooKeeper 심화 상세 설명](./zookeeper-plus.md): ZAB 프로토콜, Leader 선출, 클러스터 배포 전략, 홀수 노드 원칙, 세션 관리, 그리고 Eureka, Nacos 같은 레지스트리와의 비교를 깊이 있게 설명합니다.
+- [ZooKeeper 실전 튜토리얼](./zookeeper-in-action.md): Docker 설치 및 배포, zkCli 주요 명령어, Four Letter Words 명령어, Curator Java 클라이언트의 CRUD 작업과 분산 락 예제를 다룹니다.
 
-## 高频问题
+## 자주 나오는 질문
 
-- ZooKeeper 适合解决哪些分布式协调问题？
-- ZNode 有哪些类型？临时顺序节点为什么常用于分布式锁？
-- Watcher 为什么是一次性触发？使用时有什么注意事项？
-- ZAB 协议和 Raft、Paxos 有什么关系？
-- ZooKeeper 集群为什么通常部署奇数个节点？
-- ZooKeeper 和 Eureka、Nacos 作为注册中心有什么区别？
-- Curator 相比原生 ZooKeeper 客户端解决了哪些开发痛点？
+- ZooKeeper는 어떤 분산 코디네이션 문제를 해결하기에 적합한가요?
+- ZNode에는 어떤 유형이 있나요? 임시 순차 노드는 왜 분산 락에 자주 쓰이나요?
+- Watcher는 왜 한 번만 트리거되나요? 사용할 때 주의할 점은 무엇인가요?
+- ZAB 프로토콜과 Raft, Paxos는 어떤 관계인가요?
+- ZooKeeper 클러스터는 왜 보통 홀수 개의 노드로 배포하나요?
+- ZooKeeper와 Eureka, Nacos를 레지스트리로 쓸 때 어떤 차이가 있나요?
+- Curator는 네이티브 ZooKeeper 클라이언트와 비교해 어떤 개발상의 불편을 해결해 주나요?
 
-## 相关专题
+## 관련 특집
 
-- [分布式系统知识体系](../../)
-- [分布式理论、算法与协议专题](../../protocol/)
-- [分布式协调详解](../../protocol/centralized-and-decentralized.md)
-- [ZAB 协议详解](../../protocol/zab.md)
-- [分布式锁实现方案详解](../../distributed-lock-implementations.md)
-- [分布式配置中心详解](../../distributed-configuration-center.md)
-
-<!-- @include: @article-footer.snippet.md -->
+- [분산 시스템 지식 체계](../../README.md)
+- [분산 이론, 알고리즘, 프로토콜 특집](../../protocol/README.md)
+- [분산 코디네이션 상세 설명](../../protocol/centralized-and-decentralized.md)
+- [ZAB 프로토콜 상세 설명](../../protocol/zab.md)
+- [분산 락 구현 방안 상세 설명](../../distributed-lock-implementations.md)
+- [분산 설정 센터 상세 설명](../../distributed-configuration-center.md)

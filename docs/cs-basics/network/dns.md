@@ -1,116 +1,116 @@
 ---
-title: DNS 域名系统详解（应用层）
-description: 详解 DNS 的层次结构与解析流程，覆盖递归/迭代、缓存与权威服务器，明确应用层端口与性能优化要点。
-category: 计算机基础
+title: DNS 도메인 네임 시스템 상세 설명(애플리케이션 계층)
+description: DNS의 계층 구조와 해석 과정을 상세히 설명합니다. 재귀/반복 질의, 캐시, 권위 서버를 다루고 애플리케이션 계층 포트와 성능 최적화 포인트를 정리합니다.
+category: 컴퓨터 기초
 tag:
-  - 计算机网络
+  - 컴퓨터 네트워크
 head:
   - - meta
     - name: keywords
-      content: DNS,域名解析,递归查询,迭代查询,缓存,权威DNS,端口53,UDP
+      content: DNS,도메인 해석,재귀 질의,반복 질의,캐시,권위 DNS,포트 53,UDP
 ---
 
-在浏览器地址栏输入域名之后，真正发起 HTTP 请求之前，通常要先经过 DNS 解析。
+브라우저 주소창에 도메인을 입력하고 실제로 HTTP 요청을 보내기 전에, 보통 먼저 DNS 해석을 거칩니다.
 
-DNS 要解决的是**域名和 IP 地址的映射问题**。它看起来只是“把域名翻译成 IP”，但背后涉及本地缓存、递归查询、迭代查询、权威服务器、根服务器、UDP/TCP 切换等一整套机制。
+DNS가 해결하는 문제는 **도메인과 IP 주소의 매핑**입니다. 겉보기에는 "도메인을 IP로 번역"할 뿐이지만, 그 뒤에는 로컬 캐시, 재귀 질의, 반복 질의, 권위 서버, 루트 서버, UDP/TCP 전환 같은 일련의 메커니즘이 얽혀 있습니다.
 
-这篇文章主要回答几个问题：
+이 글은 주로 다음 질문에 답합니다.
 
-1. DNS 为什么需要分层设计？
-2. 一次完整的域名解析通常会经过哪些步骤？
-3. 递归查询和迭代查询有什么区别？
-4. DNS 为什么通常基于 UDP，什么情况下会改用 TCP？
+1. DNS는 왜 계층적으로 설계해야 할까요?
+2. 한 번의 완전한 도메인 해석은 보통 어떤 단계를 거치나요?
+3. 재귀 질의와 반복 질의는 무엇이 다른가요?
+4. DNS는 왜 보통 UDP를 쓰고, 어떤 경우에 TCP로 바꾸나요?
 
-![DNS 将域名解析为 IP 地址的系统概览](https://oss.javaguide.cn/github/javaguide/cs-basics/network/dns-overview.png)
+![DNS가 도메인을 IP 주소로 해석하는 시스템 개요](../../images/oss/github/javaguide/cs-basics/network/dns-overview.png)
 
-在实际使用中，有一种情况下，浏览器是可以不必动用 DNS 就可以获知域名和 IP 地址的映射的。浏览器在本地会维护一个 `hosts` 列表，一般来说浏览器要先查看要访问的域名是否在 `hosts` 列表中，如果有的话，直接提取对应的 IP 地址记录，就好了。如果本地 `hosts` 列表内没有域名-IP 对应记录的话，那么 DNS 就闪亮登场了。
+실제로는 브라우저가 DNS를 쓰지 않고도 도메인과 IP 주소의 매핑을 알아낼 수 있는 경우가 있습니다. 브라우저는 로컬에 `hosts` 목록을 유지하며, 일반적으로 접속하려는 도메인이 `hosts` 목록에 있는지 먼저 확인합니다. 있으면 해당 IP 주소 레코드를 바로 가져다 쓰면 됩니다. 로컬 `hosts` 목록에 도메인-IP 대응 레코드가 없다면 그때 DNS가 등장합니다.
 
-目前 DNS 的设计采用的是分布式、层次数据库结构，**DNS 是应用层协议，通常基于 UDP 协议，端口为 53**。当响应数据超过 UDP 报文长度限制（512 字节，EDNS0 可扩展至更大）或进行区域传送（Zone Transfer）时，会改用 TCP 协议以保证数据完整性。
+현재 DNS는 분산된 계층형 데이터베이스 구조로 설계되어 있으며, **DNS는 애플리케이션 계층 프로토콜이고 보통 UDP 프로토콜을 사용하며 포트는 53입니다**. 응답 데이터가 UDP 메시지 길이 제한(512바이트, EDNS0로 더 크게 확장 가능)을 넘거나 영역 전송(Zone Transfer)을 할 때는 데이터 무결성을 보장하기 위해 TCP 프로토콜로 전환합니다.
 
-![TCP/IP 各层协议概览](https://oss.javaguide.cn/github/javaguide/cs-basics/network/network-protocol-overview.png)
+![TCP/IP 각 계층 프로토콜 개요](../../images/oss/github/javaguide/cs-basics/network/network-protocol-overview.png)
 
-## DNS 服务器
+## DNS 서버
 
-DNS 可以从两个维度描述。权威层次包括根、顶级域和具体区域的权威服务器；查询侧则包括存根解析器、递归解析器和转发器等角色。同一套软件或同一台服务器也可能承担多个角色，因此这些类别不是互斥且穷尽的“服务器类型”。
+DNS는 두 가지 관점에서 설명할 수 있습니다. 권위 계층에는 루트, 최상위 도메인, 개별 영역의 권위 서버가 있고, 질의 측에는 스텁 리졸버(stub resolver), 재귀 리졸버(recursive resolver), 포워더(forwarder) 같은 역할이 있습니다. 같은 소프트웨어나 같은 서버가 여러 역할을 맡을 수도 있으므로, 이 분류는 서로 배타적이거나 빠짐없는 "서버 유형"이 아닙니다.
 
-- 根 DNS 服务器。根服务器向查询方提供顶级域服务器的转介信息。
-- 顶级域 DNS 服务器（TLD 服务器）。顶级域是指域名的后缀，如 `com`、`org`、`net` 和 `edu` 等。国家和地区也有自己的顶级域，如 `uk`、`fr` 和 `ca`。TLD 服务器通常返回目标域权威服务器的转介信息。
-- 权威 DNS 服务器。权威服务器保存一个或多个 DNS 区域的数据，并对这些区域内的查询给出权威回答。
-- 递归解析器。本地网络、ISP 或公共 DNS 服务通常会提供递归解析器。它接收客户端查询，先检查缓存，必要时再向根、TLD 和权威服务器逐级查询。递归解析器属于查询侧角色，不是权威 DNS 层次的一层。
+- 루트 DNS 서버. 루트 서버는 질의자에게 최상위 도메인 서버의 위임(referral) 정보를 제공합니다.
+- 최상위 도메인 DNS 서버(TLD 서버). 최상위 도메인은 도메인의 접미사로, `com`, `org`, `net`, `edu` 등이 있습니다. 국가와 지역도 `uk`, `fr`, `ca`처럼 자체 최상위 도메인을 가집니다. TLD 서버는 보통 대상 도메인의 권위 서버에 대한 위임 정보를 반환합니다.
+- 권위 DNS 서버. 권위 서버는 하나 이상의 DNS 영역(zone) 데이터를 보관하며, 해당 영역 내 질의에 대해 권위 있는 응답을 줍니다.
+- 재귀 리졸버. 로컬 네트워크, ISP 또는 공개 DNS 서비스가 보통 재귀 리졸버를 제공합니다. 클라이언트의 질의를 받아 먼저 캐시를 확인하고, 필요하면 루트, TLD, 권위 서버에 차례로 질의합니다. 재귀 리졸버는 질의 측 역할이며 권위 DNS 계층의 한 층이 아닙니다.
 
-**世界上真的只有 13 台根服务器吗？** 这是一个流传已久的技术误解。如果你在网上搜索，仍能看到许多陈旧文章宣称“全球仅有 13 台根服务器，且全部由美国控制”。
+**세상에 정말 루트 서버가 13대뿐일까요?** 이는 오래전부터 퍼져 있는 기술적 오해입니다. 인터넷에서 검색해 보면 지금도 "전 세계에 루트 서버는 13대뿐이고 전부 미국이 통제한다"고 주장하는 오래된 글을 많이 볼 수 있습니다.
 
-**事实并非如此。**
+**사실은 그렇지 않습니다.**
 
-根服务器系统逻辑上有 13 个命名的根服务器标识，从 `a.root-servers.net` 到 `m.root-servers.net`，由 12 个独立运营组织负责。这个数量与早期 DNS 使用 UDP 传输时的报文大小约束有关，但不能理解为全球只有 13 台物理服务器。
+루트 서버 시스템에는 논리적으로 `a.root-servers.net`부터 `m.root-servers.net`까지 이름이 붙은 13개의 루트 서버 식별자가 있으며, 12개의 독립 운영 기관이 운영합니다. 이 숫자는 초기 DNS가 UDP로 전송하던 시절의 메시지 크기 제약과 관련이 있지만, 전 세계에 물리 서버가 13대뿐이라는 뜻으로 이해해서는 안 됩니다.
 
-每个根服务器标识背后可以通过 **IP 任播（Anycast）** 部署多个物理实例。BGP 会根据当前网络路由把查询引导到路径上合适的实例，而不一定是地理距离最近的实例。实例数量和地点会持续变化，应以 **[Root-Servers.org](https://root-servers.org/)** 的实时数据为准。
+각 루트 서버 식별자 뒤에는 **IP 애니캐스트(Anycast)** 로 배포된 여러 물리 인스턴스가 있을 수 있습니다. BGP가 현재 네트워크 라우팅에 따라 질의를 경로상 적절한 인스턴스로 유도하며, 반드시 지리적으로 가장 가까운 인스턴스는 아닙니다. 인스턴스의 수와 위치는 계속 변하므로 **[Root-Servers.org](https://root-servers.org/)** 의 실시간 데이터를 기준으로 삼아야 합니다.
 
-![Root-Servers.org 展示全球根服务器实例分布](https://oss.javaguide.cn/github/javaguide/cs-basics/network/root-servers-org.png)
+![Root-Servers.org가 보여 주는 전 세계 루트 서버 인스턴스 분포](../../images/oss/github/javaguide/cs-basics/network/root-servers-org.png)
 
-## DNS 工作流程
+## DNS 동작 과정
 
-以下图为例，介绍 DNS 的查询解析过程。DNS 的查询解析过程分为两种模式：
+아래 그림을 예로 DNS의 질의 해석 과정을 설명합니다. DNS의 질의 해석 과정에는 두 가지 모드가 있습니다.
 
-- **迭代**
-- **递归**
+- **반복**
+- **재귀**
 
-下图是实践中常采用的方式，从请求主机到本地 DNS 服务器的查询是递归的，其余的查询时迭代的。
+아래 그림은 실제로 흔히 쓰이는 방식으로, 요청 호스트에서 로컬 DNS 서버까지의 질의는 재귀이고 나머지 질의는 반복입니다.
 
-![DNS 递归查询与迭代查询结合的解析流程](https://oss.javaguide.cn/github/javaguide/cs-basics/network/DNS-process.png)
+![재귀 질의와 반복 질의를 결합한 DNS 해석 과정](https://oss.javaguide.cn/github/javaguide/cs-basics/network/DNS-process.png)
 
-现在，主机 `cis.poly.edu` 想知道 `gaia.cs.umass.edu` 的 IP 地址。假设主机 `cis.poly.edu` 的本地 DNS 服务器为 `dns.poly.edu`，并且 `gaia.cs.umass.edu` 的权威 DNS 服务器为 `dns.cs.umass.edu`。
+이제 호스트 `cis.poly.edu`가 `gaia.cs.umass.edu`의 IP 주소를 알고 싶다고 합시다. 호스트 `cis.poly.edu`의 로컬 DNS 서버는 `dns.poly.edu`이고, `gaia.cs.umass.edu`의 권위 DNS 서버는 `dns.cs.umass.edu`라고 가정합니다.
 
-1. 首先，主机 `cis.poly.edu` 向本地 DNS 服务器 `dns.poly.edu` 发送一个 DNS 请求，该查询报文包含被转换的域名 `gaia.cs.umass.edu`。
-2. 本地 DNS 服务器 `dns.poly.edu` 检查本机缓存，发现并无记录，也不知道 `gaia.cs.umass.edu` 的 IP 地址该在何处，不得不向根服务器发送请求。
-3. 根服务器注意到请求报文中含有 `edu` 顶级域，因此告诉本地 DNS，你可以向 `edu` 的 TLD DNS 发送请求，因为目标域名的 IP 地址很可能在那里。
-4. 本地 DNS 获取到了 `edu` 的 TLD DNS 服务器地址，向其发送请求，询问 `gaia.cs.umass.edu` 的 IP 地址。
-5. `edu` 的 TLD DNS 服务器仍不清楚请求域名的 IP 地址，但是它注意到该域名有 `umass.edu` 前缀，因此返回告知本地 DNS，`umass.edu` 的权威服务器可能记录了目标域名的 IP 地址。
-6. 这一次，本地 DNS 将请求发送给权威 DNS 服务器 `dns.cs.umass.edu`。
-7. 终于，由于 `gaia.cs.umass.edu` 向权威 DNS 服务器备案过，在这里有它的 IP 地址记录，权威 DNS 成功地将 IP 地址返回给本地 DNS。
-8. 最后，本地 DNS 获取到了目标域名的 IP 地址，将其返回给请求主机。
+1. 먼저 호스트 `cis.poly.edu`가 로컬 DNS 서버 `dns.poly.edu`에 DNS 요청을 보냅니다. 이 질의 메시지에는 변환할 도메인 `gaia.cs.umass.edu`가 담겨 있습니다.
+2. 로컬 DNS 서버 `dns.poly.edu`는 자신의 캐시를 확인하지만 레코드가 없고, `gaia.cs.umass.edu`의 IP 주소가 어디에 있는지도 알지 못하므로 어쩔 수 없이 루트 서버에 요청을 보냅니다.
+3. 루트 서버는 요청 메시지에 `edu` 최상위 도메인이 들어 있음을 확인하고, 로컬 DNS에 `edu`의 TLD DNS에 요청을 보내라고 알려 줍니다. 대상 도메인의 IP 주소가 그곳에 있을 가능성이 높기 때문입니다.
+4. 로컬 DNS는 `edu`의 TLD DNS 서버 주소를 얻어 그곳에 `gaia.cs.umass.edu`의 IP 주소를 질의합니다.
+5. `edu`의 TLD DNS 서버도 요청한 도메인의 IP 주소는 모르지만, 해당 도메인에 `umass.edu` 접두사가 있음을 확인하고, `umass.edu`의 권위 서버에 대상 도메인의 IP 주소가 기록되어 있을 수 있다고 로컬 DNS에 알려 줍니다.
+6. 이번에는 로컬 DNS가 권위 DNS 서버 `dns.cs.umass.edu`에 요청을 보냅니다.
+7. 마침내 `gaia.cs.umass.edu`가 권위 DNS 서버에 등록되어 있어 IP 주소 레코드가 그곳에 있으므로, 권위 DNS가 IP 주소를 로컬 DNS에 성공적으로 반환합니다.
+8. 마지막으로 로컬 DNS가 대상 도메인의 IP 주소를 얻어 요청한 호스트에 돌려줍니다.
 
-除了迭代式查询，还有一种递归式查询如下图，具体过程和上述类似，只是顺序有所不同。
+반복식 질의 외에 아래 그림과 같은 재귀식 질의도 있습니다. 구체적인 과정은 위와 비슷하고 순서만 다릅니다.
 
-![DNS 递归查询解析域名的流程](https://oss.javaguide.cn/github/javaguide/cs-basics/network/DNS-process2.png)
+![재귀 질의로 도메인을 해석하는 DNS 과정](https://oss.javaguide.cn/github/javaguide/cs-basics/network/DNS-process2.png)
 
-递归解析器会缓存此前查询得到的转介和资源记录，因此很多查询不需要每次都从根服务器开始。只要相关缓存仍在 TTL 有效期内，解析器就可以直接联系已知的 TLD 或权威服务器，从而缩短查询路径并减少上游服务器负担。
+재귀 리졸버는 이전에 질의해서 얻은 위임 정보와 리소스 레코드를 캐시하므로, 많은 질의가 매번 루트 서버에서 시작할 필요가 없습니다. 관련 캐시가 TTL 유효 기간 안에 있기만 하면, 리졸버는 이미 알고 있는 TLD 서버나 권위 서버에 바로 접속할 수 있어 질의 경로가 짧아지고 상위 서버의 부담도 줄어듭니다.
 
-## DNS 报文格式
+## DNS 메시지 형식
 
-DNS 的报文格式如下图所示：
+DNS의 메시지 형식은 아래 그림과 같습니다.
 
-![DNS 查询报文和回答报文的字段格式](https://oss.javaguide.cn/github/javaguide/cs-basics/network/DNS-packet.png)
+![DNS 질의 메시지와 응답 메시지의 필드 형식](../../images/oss/github/javaguide/cs-basics/network/DNS-packet.png)
 
-DNS 报文分为查询和回答报文，两种形式的报文结构相同。
+DNS 메시지는 질의 메시지와 응답 메시지로 나뉘며, 두 형식의 메시지 구조는 같습니다.
 
-- 标识符。16 比特，用于标识该查询。这个标识符会被复制到对查询的回答报文中，以便让客户用它来匹配发送的请求和接收到的回答。
-- 标志。1 比特的“查询/回答”标识位，`0` 表示查询报文，`1` 表示回答报文；1 比特的“权威的”标志位（当某 DNS 服务器是所请求名字的权威 DNS 服务器时，且是回答报文，使用“权威的”标志）；1 比特的“希望递归”标志位，显式地要求执行递归查询；1 比特的“递归可用”标志位，用于回答报文中，表示 DNS 服务器支持递归查询。
-- 问题数、回答 RR 数、权威 RR 数、附加 RR 数。分别指示了后面 4 类数据区域出现的数量。
-- 问题区域。包含正在被查询的主机名字，以及正被询问的问题类型。
-- 回答区域。包含了对最初请求的名字的资源记录。**在回答报文的回答区域中可以包含多条 RR，因此一个主机名能够有多个 IP 地址。**
-- 权威区域。包含了其他权威服务器的记录。
-- 附加区域。包含了其他有帮助的记录。
+- 식별자(Identifier). 16비트이며 해당 질의를 식별하는 데 쓰입니다. 이 식별자는 질의에 대한 응답 메시지에 복사되어, 클라이언트가 보낸 요청과 받은 응답을 짝지을 수 있게 해 줍니다.
+- 플래그(Flags). 1비트 "질의/응답" 구분 비트로, `0`은 질의 메시지, `1`은 응답 메시지를 뜻합니다. 1비트 "권위(authoritative)" 플래그는 DNS 서버가 요청된 이름의 권위 DNS 서버이면서 응답 메시지일 때 사용합니다. 1비트 "재귀 요청(recursion desired)" 플래그는 재귀 질의 수행을 명시적으로 요구합니다. 1비트 "재귀 가능(recursion available)" 플래그는 응답 메시지에서 DNS 서버가 재귀 질의를 지원함을 나타냅니다.
+- 질문 수, 응답 RR 수, 권위 RR 수, 추가 RR 수. 뒤따르는 4종류의 데이터 영역에 각각 몇 개의 항목이 있는지 나타냅니다.
+- 질문 영역(Question section). 질의 대상 호스트 이름과 질의 유형이 들어 있습니다.
+- 응답 영역(Answer section). 처음 요청한 이름에 대한 리소스 레코드가 들어 있습니다. **응답 메시지의 응답 영역에는 여러 RR이 들어갈 수 있으므로 하나의 호스트 이름이 여러 IP 주소를 가질 수 있습니다.**
+- 권위 영역(Authority section). 다른 권위 서버의 레코드가 들어 있습니다.
+- 추가 영역(Additional section). 그 밖에 도움이 되는 레코드가 들어 있습니다.
 
-## DNS 记录
+## DNS 레코드
 
-DNS 服务器在响应查询时，需要查询自己的数据库，数据库中的条目被称为 **资源记录（Resource Record，RR）**。RR 提供了主机名到 IP 地址的映射。RR 是一个包含了 `Name`、`Value`、`Type`、`TTL` 四个字段的四元组。
+DNS 서버는 질의에 응답할 때 자신의 데이터베이스를 조회해야 하며, 데이터베이스의 항목을 **리소스 레코드(Resource Record, RR)** 라고 합니다. RR은 호스트 이름에서 IP 주소로의 매핑을 제공합니다. RR은 `Name`, `Value`, `Type`, `TTL` 네 개의 필드로 이루어진 4-튜플입니다.
 
-![DNS 资源记录的四元组字段](https://oss.javaguide.cn/github/javaguide/cs-basics/network/20210506174303797.png)
+![DNS 리소스 레코드의 4-튜플 필드](https://oss.javaguide.cn/github/javaguide/cs-basics/network/20210506174303797.png)
 
-`TTL` 是该记录的生存时间，它决定了资源记录应当从缓存中删除的时间。
+`TTL`은 해당 레코드의 생존 시간으로, 리소스 레코드를 캐시에서 삭제해야 하는 시점을 결정합니다.
 
-`Name` 和 `Value` 字段的取值取决于 `Type`：
+`Name`과 `Value` 필드의 값은 `Type`에 따라 달라집니다.
 
-![不同 DNS 资源记录类型的 Name 和 Value 含义](https://oss.javaguide.cn/github/javaguide/cs-basics/network/20210506170307897.png)
+![DNS 리소스 레코드 유형별 Name과 Value의 의미](https://oss.javaguide.cn/github/javaguide/cs-basics/network/20210506170307897.png)
 
-- 如果 `Type=A`，则 `Name` 是主机名信息，`Value` 是该主机名对应的 IP 地址。这样的 RR 记录了一条主机名到 IP 地址的映射。
-- 如果 `Type=AAAA`（与 `A` 记录非常相似），唯一的区别是 A 记录使用的是 IPv4，而 `AAAA` 记录使用的是 IPv6。
-- 如果 `Type=CNAME`（Canonical Name Record，真实名称记录），则 `Value` 是别名为 `Name` 的主机对应的规范主机名。`Value` 值才是规范主机名。`CNAME` 记录将一个主机名映射到另一个主机名。`CNAME` 记录用于为现有的 `A` 记录创建别名。下文有示例。
-- 如果 `Type=NS`，则 `Name` 是个域，而 `Value` 是个知道如何获得该域中主机 IP 地址的权威 DNS 服务器的主机名。通常这样的 RR 是由 TLD 服务器发布的。
-- 如果 `Type=MX`，则 `Value` 是个别名为 `Name` 的邮件服务器的规范主机名。既然有了 `MX` 记录，那么邮件服务器可以和其他服务器使用相同的别名。为了获得邮件服务器的规范主机名，需要请求 `MX` 记录；为了获得其他服务器的规范主机名，需要请求 `CNAME` 记录。
+- `Type=A`이면 `Name`은 호스트 이름 정보이고 `Value`는 그 호스트 이름에 해당하는 IP 주소입니다. 이런 RR은 호스트 이름에서 IP 주소로의 매핑 하나를 기록합니다.
+- `Type=AAAA`(`A` 레코드와 매우 비슷)이면, 유일한 차이는 A 레코드가 IPv4를 쓰고 `AAAA` 레코드가 IPv6를 쓴다는 점입니다.
+- `Type=CNAME`(Canonical Name Record, 정식 이름 레코드)이면 `Value`는 별칭이 `Name`인 호스트의 정식 호스트 이름(canonical hostname)입니다. 정식 호스트 이름은 `Value` 값입니다. `CNAME` 레코드는 한 호스트 이름을 다른 호스트 이름에 매핑하며, 기존 `A` 레코드에 별칭을 만들 때 사용합니다. 아래에 예시가 있습니다.
+- `Type=NS`이면 `Name`은 도메인이고 `Value`는 그 도메인 안의 호스트 IP 주소를 구하는 방법을 아는 권위 DNS 서버의 호스트 이름입니다. 보통 이런 RR은 TLD 서버가 발행합니다.
+- `Type=MX`이면 `Value`는 별칭이 `Name`인 메일 서버의 정식 호스트 이름입니다. `MX` 레코드가 있으므로 메일 서버가 다른 서버와 같은 별칭을 쓸 수 있습니다. 메일 서버의 정식 호스트 이름을 얻으려면 `MX` 레코드를 요청하고, 다른 서버의 정식 호스트 이름을 얻으려면 `CNAME` 레코드를 요청해야 합니다.
 
-`CNAME` 记录总是指向另一则域名，而非 IP 地址。假设有下述 DNS zone：
+`CNAME` 레코드는 항상 IP 주소가 아니라 다른 도메인 이름을 가리킵니다. 다음과 같은 DNS zone이 있다고 가정해 보겠습니다.
 
 ```plain
 NAME                    TYPE   VALUE
@@ -119,12 +119,10 @@ bar.example.com.        CNAME  foo.example.com.
 foo.example.com.        A      192.0.2.23
 ```
 
-当用户查询 `bar.example.com` 的时候，DNS Server 实际返回的是 `foo.example.com` 的 IP 地址。
+사용자가 `bar.example.com`을 질의하면 DNS Server가 실제로 반환하는 것은 `foo.example.com`의 IP 주소입니다.
 
-## 参考
+## 참고
 
-- DNS 服务器类型：<https://www.cloudflare.com/zh-cn/learning/dns/dns-server-types/>
-- DNS Message Resource Record Field Formats：<http://www.tcpipguide.com/free/t_DNSMessageResourceRecordFieldFormats-2.htm>
-- Understanding Different Types of Record in DNS Server：<https://www.mustbegeek.com/understanding-different-types-of-record-in-dns-server/>
-
-<!-- @include: @article-footer.snippet.md -->
+- DNS 서버 유형(중국어 글): <https://www.cloudflare.com/zh-cn/learning/dns/dns-server-types/>
+- DNS Message Resource Record Field Formats: <http://www.tcpipguide.com/free/t_DNSMessageResourceRecordFieldFormats-2.htm>
+- Understanding Different Types of Record in DNS Server: <https://www.mustbegeek.com/understanding-different-types-of-record-in-dns-server/>

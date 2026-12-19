@@ -1,46 +1,46 @@
 ---
-title: HTTP 常见状态码总结（应用层）
-description: 汇总常见 HTTP 状态码含义与使用场景，强调 201/204 等易混淆点，提升接口设计与调试效率。
-category: 计算机基础
+title: HTTP 주요 상태 코드 정리(애플리케이션 계층)
+description: 자주 쓰이는 HTTP 상태 코드의 의미와 사용 시나리오를 정리하고, 201/204처럼 헷갈리기 쉬운 부분을 짚어 API 설계와 디버깅 효율을 높입니다.
+category: 컴퓨터 기초
 tag:
-  - 计算机网络
+  - 컴퓨터 네트워크
 head:
   - - meta
     - name: keywords
-      content: HTTP 状态码,2xx,3xx,4xx,5xx,重定向,错误码,201 Created,204 No Content
+      content: HTTP 상태 코드,2xx,3xx,4xx,5xx,리다이렉트,에러 코드,201 Created,204 No Content
 ---
 
-HTTP 状态码是服务端返回给客户端的处理结果摘要。看到一个状态码，基本就能判断请求是成功、重定向、客户端出错，还是服务端出错。
+HTTP 상태 코드는 서버가 클라이언트에 돌려주는 처리 결과 요약입니다. 상태 코드 하나만 봐도 요청이 성공했는지, 리다이렉트인지, 클라이언트 쪽 오류인지, 서버 쪽 오류인지 대부분 판단할 수 있습니다.
 
-状态码看起来只是数字，但很多码很容易混淆：比如 301 和 302、401 和 403、500 和 502、201 和 204。
+상태 코드는 그저 숫자처럼 보이지만, 301과 302, 401과 403, 500과 502, 201과 204처럼 헷갈리기 쉬운 코드가 많습니다.
 
-这篇文章主要回答几个问题：
+이 글은 주로 다음 질문에 답합니다.
 
-1. 1xx、2xx、3xx、4xx、5xx 分别代表什么类型的结果？
-2. 常见成功状态码如 200、201、204 有什么区别？
-3. 常见客户端错误如 400、401、403、404 应该怎么理解？
-4. 常见服务端错误如 500、502、503、504 通常意味着什么？
+1. 1xx, 2xx, 3xx, 4xx, 5xx는 각각 어떤 유형의 결과를 나타내나요?
+2. 자주 쓰는 성공 상태 코드인 200, 201, 204는 어떻게 다른가요?
+3. 자주 보는 클라이언트 오류인 400, 401, 403, 404는 어떻게 이해해야 하나요?
+4. 자주 보는 서버 오류인 500, 502, 503, 504는 보통 무엇을 의미하나요?
 
-![常见 HTTP 状态码](https://oss.javaguide.cn/github/javaguide/cs-basics/network/http-status-code.png)
+![주요 HTTP 상태 코드](../../images/oss/github/javaguide/cs-basics/network/http-status-code.png)
 
-### 1xx Informational（信息性状态码）
+### 1xx Informational(정보성 상태 코드)
 
-相比于其他类别状态码来说，1xx 你平时你大概率不会碰到，所以这里直接跳过。
+다른 범주의 상태 코드와 달리 1xx는 평소에 마주칠 일이 거의 없으므로 여기서는 건너뜁니다.
 
-### 2xx Success（成功状态码）
+### 2xx Success(성공 상태 코드)
 
-- **200 OK**：请求被成功处理。例如，发送一个查询用户数据的 HTTP 请求到服务端，服务端正确返回了用户数据。这个是我们平时最常见的一个 HTTP 状态码。
-- **201 Created**：请求被成功处理并且在服务端创建了~~一个新的资源~~。例如，通过 POST 请求创建一个新的用户。
-- **202 Accepted**：服务端已经接收到了请求，但是还未处理。例如，发送一个需要服务端花费较长时间处理的请求（如报告生成、Excel 导出），服务端接收了请求但尚未处理完毕。
-- **204 No Content**：服务端已经成功处理了请求，但是没有返回任何内容。例如，发送请求删除一个用户，服务器成功处理了删除操作但没有返回任何内容。
+- **200 OK**: 요청이 성공적으로 처리되었습니다. 예를 들어 사용자 데이터를 조회하는 HTTP 요청을 서버에 보냈고, 서버가 사용자 데이터를 올바르게 반환한 경우입니다. 평소 가장 흔하게 보는 HTTP 상태 코드입니다.
+- **201 Created**: 요청이 성공적으로 처리되어 서버에 ~~새로운 리소스 하나~~가 생성되었습니다. 예를 들어 POST 요청으로 새 사용자를 생성하는 경우입니다.
+- **202 Accepted**: 서버가 요청을 받았지만 아직 처리하지 않았습니다. 예를 들어 리포트 생성이나 Excel 내보내기처럼 서버가 처리하는 데 오래 걸리는 요청을 보냈을 때, 서버가 요청은 받았지만 아직 처리를 끝내지 못한 경우입니다.
+- **204 No Content**: 서버가 요청을 성공적으로 처리했지만 반환할 내용이 없습니다. 예를 들어 사용자를 삭제하는 요청을 보냈고, 서버가 삭제를 성공적으로 처리했지만 아무 내용도 반환하지 않는 경우입니다.
 
-🐛 修正（参见：[issue#2458](https://github.com/Snailclimb/JavaGuide/issues/2458)）：201 Created 状态码更准确点来说是创建一个或多个新的资源，可以参考：<https://httpwg.org/specs/rfc9110.html#status.201>。
+🐛 정정(참고: [issue#2458](https://github.com/Snailclimb/JavaGuide/issues/2458)): 201 Created 상태 코드는 더 정확하게는 하나 이상의 새로운 리소스를 생성했다는 의미입니다. 참고: <https://httpwg.org/specs/rfc9110.html#status.201>.
 
-![RFC 9110 中 201 Created 状态码的定义](https://oss.javaguide.cn/github/javaguide/cs-basics/network/rfc9110-201-created.png)
+![RFC 9110의 201 Created 상태 코드 정의](https://oss.javaguide.cn/github/javaguide/cs-basics/network/rfc9110-201-created.png)
 
-这里格外提一下 204 状态码，平时学习/工作中见到的次数并不多。
+여기서는 204 상태 코드를 특별히 짚고 넘어가겠습니다. 평소 공부하거나 일하면서 마주치는 횟수가 많지 않기 때문입니다.
 
-[HTTP RFC 2616 对 204 状态码的描述](https://tools.ietf.org/html/rfc2616#section-10.2.5)如下：
+[HTTP RFC 2616의 204 상태 코드 설명](https://tools.ietf.org/html/rfc2616#section-10.2.5)은 다음과 같습니다.
 
 > The server has fulfilled the request but does not need to return an
 > entity-body, and might want to return updated metainformation. The
@@ -58,33 +58,31 @@ HTTP 状态码是服务端返回给客户端的处理结果摘要。看到一个
 > The 204 response MUST NOT include a message-body, and thus is always
 > terminated by the first empty line after the header fields.
 
-简单来说，204 状态码描述的是我们向服务端发送 HTTP 请求之后，只关注处理结果是否成功的场景。也就是说我们需要的就是一个结果：true/false。
+간단히 말해 204 상태 코드는 서버에 HTTP 요청을 보낸 뒤 처리 성공 여부만 중요한 상황을 나타냅니다. 즉 우리가 필요한 것은 true/false라는 결과 하나뿐입니다.
 
-举个例子：你要追一个女孩子，你问女孩子：“我能追你吗？”，女孩子回答：“好！”。我们把这个女孩子当做是服务端就很好理解 204 状态码了。
+예를 들어 보겠습니다. 마음에 둔 여자에게 "제가 당신을 좋아해도 될까요?"라고 물었고, 상대가 "좋아요!"라고 답했다고 해 봅시다. 이 여자를 서버라고 생각하면 204 상태 코드를 이해하기 쉽습니다.
 
-### 3xx Redirection（重定向状态码）
+### 3xx Redirection(리다이렉트 상태 코드)
 
-- **301 Moved Permanently**：资源被永久重定向了。比如你的网站的网址更换了。
-- **302 Found**：资源被临时重定向了。比如你的网站的某些资源被暂时转移到另外一个网址。
+- **301 Moved Permanently**: 리소스가 영구적으로 리다이렉트되었습니다. 예를 들어 웹사이트 주소가 바뀐 경우입니다.
+- **302 Found**: 리소스가 임시로 리다이렉트되었습니다. 예를 들어 웹사이트의 일부 리소스가 일시적으로 다른 주소로 옮겨진 경우입니다.
 
-### 4xx Client Error（客户端错误状态码）
+### 4xx Client Error(클라이언트 오류 상태 코드)
 
-- **400 Bad Request**：发送的 HTTP 请求存在问题。比如请求参数不合法、请求方法错误。
-- **401 Unauthorized**：未认证却请求需要认证之后才能访问的资源。
-- **403 Forbidden**：直接拒绝 HTTP 请求，不处理。一般用来针对非法请求。
-- **404 Not Found**：你请求的资源未在服务端找到。比如你请求某个用户的信息，服务端并没有找到指定的用户。
-- **409 Conflict**：表示请求的资源与服务端当前的状态存在冲突，请求无法被处理。
+- **400 Bad Request**: 보낸 HTTP 요청에 문제가 있습니다. 예를 들어 요청 파라미터가 유효하지 않거나 요청 메서드가 잘못된 경우입니다.
+- **401 Unauthorized**: 인증되지 않은 상태에서 인증이 필요한 리소스를 요청했습니다.
+- **403 Forbidden**: HTTP 요청을 처리하지 않고 곧바로 거부합니다. 보통 부적절한 요청에 대해 사용합니다.
+- **404 Not Found**: 요청한 리소스를 서버에서 찾지 못했습니다. 예를 들어 특정 사용자의 정보를 요청했는데 서버가 해당 사용자를 찾지 못한 경우입니다.
+- **409 Conflict**: 요청한 리소스가 서버의 현재 상태와 충돌하여 요청을 처리할 수 없음을 나타냅니다.
 
-### 5xx Server Error（服务端错误状态码）
+### 5xx Server Error(서버 오류 상태 코드)
 
-- **500 Internal Server Error**：服务端出问题了（通常是服务端出 Bug 了）。比如你服务端处理请求的时候突然抛出异常，但是异常并未在服务端被正确处理。
-- **502 Bad Gateway**：我们的网关将请求转发到服务端，但是服务端返回的却是一个错误的响应。
+- **500 Internal Server Error**: 서버에 문제가 생겼습니다(보통 서버에 버그가 있는 경우입니다). 예를 들어 서버가 요청을 처리하다가 갑자기 예외가 발생했는데, 그 예외가 서버에서 제대로 처리되지 않은 경우입니다.
+- **502 Bad Gateway**: 게이트웨이가 요청을 서버로 전달했는데, 서버가 잘못된 응답을 반환했습니다.
 
-### 参考
+### 참고
 
 - <https://www.restapitutorial.com/httpstatuscodes.html>
 - <https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Status>
 - <https://en.wikipedia.org/wiki/List_of_HTTP_status_codes>
-- <https://segmentfault.com/a/1190000018264501>
-
-<!-- @include: @article-footer.snippet.md -->
+- <https://segmentfault.com/a/1190000018264501> (중국어)

@@ -1,49 +1,49 @@
 ---
-title: Java 魔法类 Unsafe 详解
-description: 深入解析Java魔法类Unsafe：讲解Unsafe直接内存操作、CAS原子操作、对象实例化等底层能力，理解JUC并发工具类实现原理及使用风险。
+title: Java 매직 클래스 Unsafe 상세 설명
+description: Java 매직 클래스 Unsafe를 깊이 있게 분석합니다. Unsafe의 직접 메모리 조작, CAS 원자 연산, 객체 인스턴스화 등 저수준 기능을 설명하고, JUC 동시성 유틸리티 클래스의 구현 원리와 사용 시 위험을 이해합니다.
 category: Java
 tag:
-  - Java基础
+  - Java 기초
 head:
   - - meta
     - name: keywords
-      content: Unsafe类,内存操作,CAS原子操作,堆外内存,直接内存,sun.misc.Unsafe,JUC底层实现
+      content: Unsafe 클래스,메모리 조작,CAS 원자 연산,오프힙 메모리,다이렉트 메모리,sun.misc.Unsafe,JUC 하위 구현
 ---
 
-> 本文整理完善自下面这两篇优秀的文章：
+> 이 글은 아래 두 편의 훌륭한 글을 바탕으로 정리하고 보완한 것입니다.
 >
-> - [Java 魔法类：Unsafe 应用解析 - 美团技术团队 -2019](https://tech.meituan.com/2019/02/14/talk-about-java-magic-class-unsafe.html)
-> - [Java 双刃剑之 Unsafe 类详解 - 码农参上 - 2021](https://xie.infoq.cn/article/8b6ed4195e475bfb32dacc5cb)
+> - [Java 매직 클래스: Unsafe 활용 해설 - 메이퇀 기술팀 - 2019 (중국어 글)](https://tech.meituan.com/2019/02/14/talk-about-java-magic-class-unsafe.html)
+> - [Java의 양날의 검, Unsafe 클래스 상세 설명 - 마눙찬상 - 2021 (중국어 글)](https://xie.infoq.cn/article/8b6ed4195e475bfb32dacc5cb)
 
 <!-- markdownlint-disable MD024 -->
 
-阅读过 JUC 源码的同学，一定会发现很多并发工具类都调用了一个叫做 `Unsafe` 的类。
+JUC 소스 코드를 읽어 본 분이라면 많은 동시성 유틸리티 클래스가 `Unsafe`라는 클래스를 호출한다는 것을 분명 발견했을 것입니다.
 
-那这个类主要是用来干什么的呢？有什么使用场景呢？这篇文章就带你搞清楚！
+그렇다면 이 클래스는 주로 무엇에 쓰이고, 어떤 사용 시나리오가 있을까요? 이 글에서 확실히 알려 드리겠습니다!
 
-## Unsafe 介绍
+## Unsafe 소개
 
-`Unsafe` 是位于 `sun.misc` 包下的一个类，主要提供一些用于执行低级别、不安全操作的方法，如直接访问系统内存资源、自主管理内存资源等，这些方法在提升 Java 运行效率、增强 Java 语言底层资源操作能力方面起到了很大的作用。但由于 `Unsafe` 类使 Java 语言拥有了类似 C 语言指针一样操作内存空间的能力，这无疑也增加了程序发生相关指针问题的风险。在程序中过度、不正确使用 `Unsafe` 类会使得程序出错的概率变大，使得 Java 这种安全的语言变得不再“安全”，因此对 `Unsafe` 的使用一定要慎重。
+`Unsafe`는 `sun.misc` 패키지에 있는 클래스로, 시스템 메모리 리소스에 직접 접근하거나 메모리 리소스를 직접 관리하는 등 저수준의 안전하지 않은 작업을 수행하는 메서드를 주로 제공합니다. 이 메서드들은 Java의 실행 효율을 높이고 Java 언어의 하위 리소스 조작 능력을 강화하는 데 큰 역할을 했습니다. 하지만 `Unsafe` 클래스 덕분에 Java 언어가 C 언어의 포인터처럼 메모리 공간을 조작할 수 있게 되면서, 프로그램에서 포인터 관련 문제가 발생할 위험도 분명 커졌습니다. 프로그램에서 `Unsafe` 클래스를 과도하게 또는 잘못 사용하면 오류가 발생할 확률이 높아지고, 안전한 언어인 Java가 더 이상 "안전"하지 않게 되므로 `Unsafe`는 반드시 신중하게 사용해야 합니다.
 
-另外，`Unsafe` 提供的这些功能的实现需要依赖本地方法（Native Method）。你可以将本地方法看作是 Java 中使用其他编程语言编写的方法。本地方法使用 **`native`** 关键字修饰，Java 代码中只是声明方法头，具体的实现则交给 **本地代码**。
+또한 `Unsafe`가 제공하는 이 기능들의 구현은 네이티브 메서드(Native Method)에 의존합니다. 네이티브 메서드는 Java에서 다른 프로그래밍 언어로 작성한 메서드라고 볼 수 있습니다. 네이티브 메서드는 **`native`** 키워드로 수식하며, Java 코드에서는 메서드 선언부만 두고 실제 구현은 **네이티브 코드**에 맡깁니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/java/basis/unsafe/image-20220717115231125.png)
 
-**为什么要使用本地方法呢？**
+**왜 네이티브 메서드를 사용할까요?**
 
-1. 需要用到 Java 中不具备的依赖于操作系统的特性，Java 在实现跨平台的同时要实现对底层的控制，需要借助其他语言发挥作用。
-2. 对于其他语言已经完成的一些现成功能，可以使用 Java 直接调用。
-3. 程序对时间敏感或对性能要求非常高时，有必要使用更加底层的语言，例如 C/C++甚至是汇编。
+1. Java에는 없는 운영체제 의존적인 기능이 필요한 경우입니다. Java는 크로스 플랫폼을 구현하면서도 하위 계층을 제어해야 하므로 다른 언어의 도움이 필요합니다.
+2. 다른 언어로 이미 구현된 기존 기능을 Java에서 직접 호출해 사용할 수 있습니다.
+3. 프로그램이 시간에 민감하거나 성능 요구가 매우 높을 때는 C/C++, 심지어 어셈블리 같은 더 저수준의 언어를 사용할 필요가 있습니다.
 
-在 JUC 包的很多并发工具类在实现并发机制时，都调用了本地方法，通过它们打破了 Java 运行时的界限，能够接触到操作系统底层的某些功能。对于同一本地方法，不同的操作系统可能会通过不同的方式来实现，但是对于使用者来说是透明的，最终都会得到相同的结果。
+JUC 패키지의 많은 동시성 유틸리티 클래스는 동시성 메커니즘을 구현할 때 네이티브 메서드를 호출하며, 이를 통해 Java 런타임의 경계를 넘어 운영체제 하위 계층의 일부 기능에 접근할 수 있습니다. 같은 네이티브 메서드라도 운영체제마다 구현 방식이 다를 수 있지만, 사용자에게는 투명하며 결국 같은 결과를 얻게 됩니다.
 
-## Unsafe 创建
+## Unsafe 생성
 
-`sun.misc.Unsafe` 部分源码如下：
+`sun.misc.Unsafe`의 소스 코드 일부는 다음과 같습니다.
 
 ```java
 public final class Unsafe {
-  // 单例对象
+  // 싱글톤 객체
   private static final Unsafe theUnsafe;
   ......
   private Unsafe() {
@@ -51,7 +51,7 @@ public final class Unsafe {
   @CallerSensitive
   public static Unsafe getUnsafe() {
     Class var0 = Reflection.getCallerClass();
-    // 仅在引导类加载器`BootstrapClassLoader`加载时才合法
+    // 부트스트랩 클래스 로더 `BootstrapClassLoader`가 로드한 경우에만 유효
     if(!VM.isSystemDomainLoader(var0.getClassLoader())) {
       throw new SecurityException("Unsafe");
     } else {
@@ -61,7 +61,7 @@ public final class Unsafe {
 }
 ```
 
-`Unsafe` 类为一单例实现，提供静态方法 `getUnsafe` 获取 `Unsafe` 实例。这个看上去貌似可以用来获取 `Unsafe` 实例。但是，当我们直接调用这个静态方法的时候，会抛出 `SecurityException` 异常：
+`Unsafe` 클래스는 싱글톤으로 구현되어 있으며, 정적 메서드 `getUnsafe`로 `Unsafe` 인스턴스를 얻을 수 있습니다. 얼핏 보기에는 이 메서드로 `Unsafe` 인스턴스를 얻을 수 있을 것 같습니다. 하지만 이 정적 메서드를 직접 호출하면 `SecurityException` 예외가 발생합니다.
 
 ```bash
 Exception in thread "main" java.lang.SecurityException: Unsafe
@@ -69,19 +69,19 @@ Exception in thread "main" java.lang.SecurityException: Unsafe
  at com.cn.test.GetUnsafeTest.main(GetUnsafeTest.java:12)
 ```
 
-**为什么 `public static` 方法无法被直接调用呢？**
+**`public static` 메서드인데 왜 직접 호출할 수 없을까요?**
 
-这是因为在 `getUnsafe` 方法中，会对调用者的 `classLoader` 进行检查，判断当前类是否由 `Bootstrap classLoader` 加载，如果不是的话那么就会抛出一个 `SecurityException` 异常。也就是说，只有启动类加载器加载的类才能够调用 Unsafe 类中的方法，来防止这些方法在不可信的代码中被调用。
+`getUnsafe` 메서드 안에서 호출자의 `classLoader`를 검사해, 현재 클래스가 `Bootstrap classLoader`에 의해 로드되었는지 판단하고, 아니라면 `SecurityException` 예외를 던지기 때문입니다. 즉 부트스트랩 클래스 로더가 로드한 클래스만 Unsafe 클래스의 메서드를 호출할 수 있으며, 이를 통해 신뢰할 수 없는 코드에서 이 메서드들이 호출되는 것을 막습니다.
 
-**为什么要对 Unsafe 类进行这么谨慎的使用限制呢?**
+**왜 Unsafe 클래스의 사용을 이렇게까지 신중하게 제한할까요?**
 
-`Unsafe` 提供的功能过于底层（如直接访问系统内存资源、自主管理内存资源等），安全隐患也比较大，使用不当的话，很容易出现很严重的问题。
+`Unsafe`가 제공하는 기능은 지나치게 저수준(시스템 메모리 리소스 직접 접근, 메모리 리소스 직접 관리 등)이라 안전상의 위험도 크고, 잘못 사용하면 매우 심각한 문제가 쉽게 발생하기 때문입니다.
 
-**如若想使用 `Unsafe` 这个类的话，应该如何获取其实例呢？**
+**`Unsafe` 클래스를 꼭 쓰고 싶다면 인스턴스는 어떻게 얻어야 할까요?**
 
-这里介绍两个可行的方案。
+여기서는 실현 가능한 두 가지 방법을 소개합니다.
 
-1、利用反射获得 Unsafe 类中已经实例化完成的单例对象 `theUnsafe`。
+1. 리플렉션으로 Unsafe 클래스 안에 이미 인스턴스화되어 있는 싱글톤 객체 `theUnsafe`를 얻습니다.
 
 ```java
 private static Unsafe reflectGetUnsafe() {
@@ -96,82 +96,82 @@ private static Unsafe reflectGetUnsafe() {
 }
 ```
 
-2、从 `getUnsafe` 方法的使用限制条件出发，通过 Java 命令行命令 `-Xbootclasspath/a` 把调用 Unsafe 相关方法的类 A 所在 jar 包路径追加到默认的 bootstrap 路径中，使得 A 被引导类加载器加载，从而通过 `Unsafe.getUnsafe` 方法安全的获取 Unsafe 实例。
+2. `getUnsafe` 메서드의 사용 제한 조건에서 출발해, Java 명령줄 옵션 `-Xbootclasspath/a`로 Unsafe 관련 메서드를 호출하는 클래스 A가 들어 있는 jar 경로를 기본 bootstrap 경로에 추가합니다. 이렇게 하면 A가 부트스트랩 클래스 로더에 의해 로드되므로 `Unsafe.getUnsafe` 메서드로 Unsafe 인스턴스를 안전하게 얻을 수 있습니다.
 
 ```bash
-java -Xbootclasspath/a: ${path}   // 其中path为调用Unsafe相关方法的类所在jar包路径
+java -Xbootclasspath/a: ${path}   // path는 Unsafe 관련 메서드를 호출하는 클래스가 들어 있는 jar 경로
 ```
 
-## Unsafe 功能
+## Unsafe 기능
 
-概括的来说，`Unsafe` 类实现功能可以被分为下面 8 类：
+개괄적으로 말하면, `Unsafe` 클래스가 구현하는 기능은 다음 8가지로 나눌 수 있습니다.
 
-1. 内存操作
-2. 内存屏障
-3. 对象操作
-4. 数据操作
-5. CAS 操作
-6. 线程调度
-7. Class 操作
-8. 系统信息
+1. 메모리 조작
+2. 메모리 배리어
+3. 객체 조작
+4. 데이터 조작
+5. CAS 연산
+6. 스레드 스케줄링
+7. Class 조작
+8. 시스템 정보
 
-### 内存操作
+### 메모리 조작
 
-#### 介绍
+#### 소개
 
-如果你是一个写过 C 或者 C++ 的程序员，一定对内存操作不会陌生，而在 Java 中是不允许直接对内存进行操作的，对象内存的分配和回收都是由 JVM 自己实现的。但是在 `Unsafe` 中，提供的下列接口可以直接进行内存操作：
+C나 C++을 써 본 프로그래머라면 메모리 조작이 낯설지 않겠지만, Java에서는 메모리를 직접 조작할 수 없으며 객체 메모리의 할당과 회수는 모두 JVM이 알아서 처리합니다. 하지만 `Unsafe`에서는 다음 인터페이스로 메모리를 직접 조작할 수 있습니다.
 
 ```java
-//分配新的本地空间
+//새로운 네이티브 공간 할당
 public native long allocateMemory(long bytes);
-//重新调整内存空间的大小
+//메모리 공간 크기 재조정
 public native long reallocateMemory(long address, long bytes);
-//将内存设置为指定值
+//메모리를 지정한 값으로 설정
 public native void setMemory(Object o, long offset, long bytes, byte value);
-//内存拷贝
+//메모리 복사
 public native void copyMemory(Object srcBase, long srcOffset,Object destBase, long destOffset,long bytes);
-//清除内存
+//메모리 해제
 public native void freeMemory(long address);
 ```
 
-使用下面的代码进行测试：
+다음 코드로 테스트해 보겠습니다.
 
 ```java
 private void memoryTest() {
     int size = 4;
-    // 1. 分配初始内存
+    // 1. 초기 메모리 할당
     long oldAddr = unsafe.allocateMemory(size);
     System.out.println("Initial address: " + oldAddr);
 
-    // 2. 向初始内存写入数据
-    unsafe.putInt(oldAddr, 16843009); // 写入 0x01010101
+    // 2. 초기 메모리에 데이터 쓰기
+    unsafe.putInt(oldAddr, 16843009); // 0x01010101 쓰기
     System.out.println("Value at oldAddr: " + unsafe.getInt(oldAddr));
 
-    // 3. 重新分配内存
+    // 3. 메모리 재할당
     long newAddr = unsafe.reallocateMemory(oldAddr, size * 2);
     System.out.println("New address: " + newAddr);
 
-    // 4. reallocateMemory 已经将数据从 oldAddr 拷贝到 newAddr
-    // 所以 newAddr 的前4个字节应该和 oldAddr 的内容一样
+    // 4. reallocateMemory가 이미 oldAddr의 데이터를 newAddr로 복사함
+    // 따라서 newAddr의 앞 4바이트는 oldAddr의 내용과 같아야 함
     System.out.println("Value at newAddr (first 4 bytes): " + unsafe.getInt(newAddr));
 
-    // 关键：之后所有操作都应该基于 newAddr，oldAddr 已失效！
+    // 핵심: 이후 모든 작업은 newAddr 기준으로 해야 하며, oldAddr은 이미 무효!
     try {
-        // 5. 在新内存块的后半部分写入新数据
-        unsafe.putInt(newAddr + size, 33686018); // 写入 0x02020202
+        // 5. 새 메모리 블록의 뒷부분에 새 데이터 쓰기
+        unsafe.putInt(newAddr + size, 33686018); // 0x02020202 쓰기
 
-        // 6. 读取整个8字节的long值
+        // 6. 전체 8바이트 long 값 읽기
         System.out.println("Value at newAddr (full 8 bytes): " + unsafe.getLong(newAddr));
 
     } finally {
-        // 7. 只释放最后有效的内存地址
+        // 7. 마지막으로 유효한 메모리 주소만 해제
         unsafe.freeMemory(newAddr);
-        // 如果尝试 freeMemory(oldAddr)，将会导致 double free 错误！
+        // freeMemory(oldAddr)를 시도하면 double free 오류가 발생함!
     }
 }
 ```
 
-先看结果输出：
+먼저 출력 결과를 보겠습니다.
 
 ```plain
 Initial address: 140467048086752
@@ -181,50 +181,50 @@ Value at newAddr (first 4 bytes): 16843009
 Value at newAddr (full 8 bytes): 144680345659310337
 ```
 
-`reallocateMemory` 的行为类似于 C 语言中的 realloc 函数，它会尝试在不移动数据的情况下扩展或收缩内存块。其行为主要有两种情况：
+`reallocateMemory`의 동작은 C 언어의 realloc 함수와 비슷하며, 데이터를 옮기지 않고 메모리 블록을 확장하거나 축소하려고 시도합니다. 동작은 크게 두 가지 경우입니다.
 
-1. **原地扩容**：如果当前内存块后面有足够的连续空闲空间，`reallocateMemory` 会直接在原地址上扩展内存，并返回原始地址。
-2. **异地扩容**：如果当前内存块后面空间不足，它会寻找一个新的、足够大的内存区域，将旧数据拷贝过去，然后释放旧的内存地址，并返回新地址。
+1. **제자리 확장**: 현재 메모리 블록 뒤에 연속된 여유 공간이 충분하면 `reallocateMemory`는 원래 주소에서 바로 메모리를 확장하고 원래 주소를 반환합니다.
+2. **다른 위치로의 확장**: 현재 메모리 블록 뒤의 공간이 부족하면 충분히 큰 새 메모리 영역을 찾아 기존 데이터를 복사한 뒤, 기존 메모리 주소를 해제하고 새 주소를 반환합니다.
 
-**结合本次的运行结果，我们可以进行如下分析：**
+**이번 실행 결과를 바탕으로 다음과 같이 분석할 수 있습니다.**
 
-**第一步：初始分配与写入**
+**1단계: 초기 할당과 쓰기**
 
-- `unsafe.allocateMemory(size)` 分配了 4 字节的堆外内存，地址为 `140467048086752`。
-- `unsafe.putInt(oldAddr, 16843009)` 向该地址写入了 int 值 `16843009`，其十六进制表示为 `0x01010101`。`getInt` 读取正确，证明写入成功。
+- `unsafe.allocateMemory(size)`는 4바이트의 오프힙 메모리를 할당했고, 주소는 `140467048086752`입니다.
+- `unsafe.putInt(oldAddr, 16843009)`는 해당 주소에 int 값 `16843009`를 썼으며, 16진수로는 `0x01010101`입니다. `getInt`가 올바르게 읽었으므로 쓰기가 성공했음을 알 수 있습니다.
 
-**第二步：原地内存扩容**
+**2단계: 제자리 메모리 확장**
 
-- `long newAddr = unsafe.reallocateMemory(oldAddr, size * 2)` 尝试将内存块扩容至 8 字节。
-- 观察输出 New address: `140467048086752`，我们发现 `newAddr` 与 `oldAddr` 的值**完全相同**。
-- 这表明本次操作触发了“原地扩容”。系统在原地址 `140467048086752` 后面找到了足够的空间，直接将内存块扩展到了 8 字节。在这个过程中，旧的地址 `oldAddr` 依然有效，并且就是 `newAddr`，数据也并未发生移动。
+- `long newAddr = unsafe.reallocateMemory(oldAddr, size * 2)`는 메모리 블록을 8바이트로 확장하려고 시도합니다.
+- 출력된 New address: `140467048086752`를 보면 `newAddr`와 `oldAddr`의 값이 **완전히 같습니다**.
+- 이는 이번 작업이 "제자리 확장"을 일으켰다는 뜻입니다. 시스템이 원래 주소 `140467048086752` 뒤에서 충분한 공간을 찾아 메모리 블록을 바로 8바이트로 확장한 것입니다. 이 과정에서 기존 주소 `oldAddr`는 여전히 유효하며 곧 `newAddr`이고, 데이터도 이동하지 않았습니다.
 
-**第三步：验证数据与写入新数据**
+**3단계: 데이터 검증과 새 데이터 쓰기**
 
-- `unsafe.getInt(newAddr)` 再次读取前 4 个字节，结果仍是 `16843009`，验证了原数据完好无损。
-- `unsafe.putInt(newAddr + size, 33686018)` 在扩容出的后 4 个字节（偏移量为 4）写入了新的 int 值 `33686018`（十六进制为 `0x02020202`）。
+- `unsafe.getInt(newAddr)`로 앞 4바이트를 다시 읽으면 결과는 여전히 `16843009`이므로 원래 데이터가 온전함이 확인됩니다.
+- `unsafe.putInt(newAddr + size, 33686018)`은 확장된 뒤쪽 4바이트(오프셋 4)에 새 int 값 `33686018`(16진수 `0x02020202`)을 썼습니다.
 
-**第四步：读取完整数据**
+**4단계: 전체 데이터 읽기**
 
-- `unsafe.getLong(newAddr)` 从起始地址读取一个 long 值（8 字节）。此时内存中的 8 字节内容为 `0x01010101`（低地址） 和 `0x02020202`（高地址） 的拼接。
-- 在小端字节序（Little-Endian）的机器上，这 8 字节在内存中会被解释为十六进制数 `0x0202020201010101`。
-- 这个十六进制数转换为十进制，结果正是 `144680345659310337`。这完美地解释了最终的输出结果。
+- `unsafe.getLong(newAddr)`는 시작 주소에서 long 값(8바이트)을 읽습니다. 이때 메모리의 8바이트 내용은 `0x01010101`(낮은 주소)과 `0x02020202`(높은 주소)를 이어 붙인 것입니다.
+- 리틀 엔디언(Little-Endian) 머신에서는 이 8바이트가 메모리에서 16진수 `0x0202020201010101`로 해석됩니다.
+- 이 16진수를 10진수로 변환하면 정확히 `144680345659310337`이 됩니다. 이것이 최종 출력 결과를 완벽하게 설명해 줍니다.
 
-**第五步：安全的内存释放**
+**5단계: 안전한 메모리 해제**
 
-- `finally` 块中，`unsafe.freeMemory(newAddr)` 安全地释放了整个 8 字节的内存块。
-- 由于本次是原地扩容（`oldAddr == newAddr`），所以即使错误地多写一句 `freeMemory(oldAddr)` 也会导致二次释放的严重错误。
+- `finally` 블록에서 `unsafe.freeMemory(newAddr)`가 8바이트 메모리 블록 전체를 안전하게 해제했습니다.
+- 이번에는 제자리 확장(`oldAddr == newAddr`)이었기 때문에, 실수로 `freeMemory(oldAddr)`를 한 줄 더 써도 이중 해제라는 심각한 오류가 발생합니다.
 
-#### 典型应用
+#### 대표적인 활용
 
-`DirectByteBuffer` 是 Java 用于实现堆外内存的一个重要类，通常用在通信过程中做缓冲池，如在 Netty、MINA 等 NIO 框架中应用广泛。`DirectByteBuffer` 对于堆外内存的创建、使用、销毁等逻辑均由 Unsafe 提供的堆外内存 API 来实现。
+`DirectByteBuffer`는 Java에서 오프힙 메모리를 구현하는 중요한 클래스로, 통신 과정에서 버퍼 풀로 흔히 쓰이며 Netty, MINA 같은 NIO 프레임워크에서 널리 활용됩니다. `DirectByteBuffer`의 오프힙 메모리 생성, 사용, 소멸 로직은 모두 Unsafe가 제공하는 오프힙 메모리 API로 구현됩니다.
 
-**为什么要使用堆外内存？**
+**왜 오프힙 메모리를 사용할까요?**
 
-- 对垃圾回收停顿的改善。由于堆外内存是直接受操作系统管理而不是 JVM，所以当我们使用堆外内存时，即可保持较小的堆内内存规模。从而在 GC 时减少回收停顿对于应用的影响。
-- 提升程序 I/O 操作的性能。通常在 I/O 通信过程中，会存在堆内内存到堆外内存的数据拷贝操作，对于需要频繁进行内存间数据拷贝且生命周期较短的暂存数据，都建议存储到堆外内存。
+- 가비지 컬렉션 중단 시간(pause)이 개선됩니다. 오프힙 메모리는 JVM이 아니라 운영체제가 직접 관리하므로, 오프힙 메모리를 사용하면 힙 내 메모리 규모를 작게 유지할 수 있습니다. 그 결과 GC 시 회수로 인한 중단이 애플리케이션에 미치는 영향이 줄어듭니다.
+- 프로그램의 I/O 작업 성능이 향상됩니다. 보통 I/O 통신 과정에서는 힙 내 메모리에서 오프힙 메모리로 데이터를 복사하는 작업이 발생하므로, 메모리 간 데이터 복사가 빈번하고 수명이 짧은 임시 데이터는 오프힙 메모리에 저장하는 것이 좋습니다.
 
-下图为 `DirectByteBuffer` 构造函数，创建 `DirectByteBuffer` 的时候，通过 `Unsafe.allocateMemory` 分配内存、`Unsafe.setMemory` 进行内存初始化，而后构建 `Cleaner` 对象用于跟踪 `DirectByteBuffer` 对象的垃圾回收，以实现当 `DirectByteBuffer` 被垃圾回收时，分配的堆外内存一起被释放。
+아래 코드는 `DirectByteBuffer` 생성자입니다. `DirectByteBuffer`를 만들 때 `Unsafe.allocateMemory`로 메모리를 할당하고 `Unsafe.setMemory`로 메모리를 초기화한 다음, `DirectByteBuffer` 객체의 가비지 컬렉션을 추적하는 `Cleaner` 객체를 생성합니다. 이를 통해 `DirectByteBuffer`가 가비지 컬렉션될 때 할당된 오프힙 메모리도 함께 해제됩니다.
 
 ```java
 DirectByteBuffer(int cap) {                   // package-private
@@ -237,13 +237,13 @@ DirectByteBuffer(int cap) {                   // package-private
 
     long base = 0;
     try {
-        // 分配内存并返回基地址
+        // 메모리를 할당하고 기준 주소를 반환
         base = unsafe.allocateMemory(size);
     } catch (OutOfMemoryError x) {
         Bits.unreserveMemory(size, cap);
         throw x;
     }
-    // 内存初始化
+    // 메모리 초기화
     unsafe.setMemory(base, size, (byte) 0);
     if (pa && (base % ps != 0)) {
         // Round up to page boundary
@@ -251,40 +251,40 @@ DirectByteBuffer(int cap) {                   // package-private
     } else {
         address = base;
     }
-    // 跟踪 DirectByteBuffer 对象的垃圾回收，以实现堆外内存释放
+    // DirectByteBuffer 객체의 가비지 컬렉션을 추적해 오프힙 메모리를 해제
     cleaner = Cleaner.create(this, new Deallocator(base, size, cap));
     att = null;
 }
 ```
 
-### 内存屏障
+### 메모리 배리어
 
-#### 介绍
+#### 소개
 
-在介绍内存屏障前，需要知道编译器和 CPU 会在保证程序输出结果一致的情况下，会对代码进行重排序，从指令优化角度提升性能。而指令重排序可能会带来一个不好的结果，导致 CPU 的高速缓存和内存中数据的不一致，而内存屏障（`Memory Barrier`）就是通过阻止屏障两边的指令重排序从而避免编译器和硬件的不正确优化情况。
+메모리 배리어를 소개하기에 앞서, 컴파일러와 CPU는 프로그램의 출력 결과가 같다는 것을 보장하는 범위에서 명령어 최적화 관점의 성능 향상을 위해 코드를 재정렬(reordering)한다는 점을 알아야 합니다. 그런데 명령어 재정렬은 CPU의 고속 캐시와 메모리의 데이터가 일치하지 않는 좋지 않은 결과를 낳을 수 있으며, 메모리 배리어(`Memory Barrier`)는 배리어 양쪽의 명령어 재정렬을 막아 컴파일러와 하드웨어의 잘못된 최적화를 피하게 해 줍니다.
 
-在硬件层面上，内存屏障是 CPU 为了防止代码进行重排序而提供的指令，不同的硬件平台上实现内存屏障的方法可能并不相同。在 Java8 中，引入了 3 个内存屏障的函数，它屏蔽了操作系统底层的差异，允许在代码中定义、并统一由 JVM 来生成内存屏障指令，来实现内存屏障的功能。
+하드웨어 수준에서 메모리 배리어는 CPU가 코드 재정렬을 막기 위해 제공하는 명령어이며, 하드웨어 플랫폼마다 메모리 배리어를 구현하는 방법은 다를 수 있습니다. Java 8에서는 메모리 배리어 함수 3개가 도입되었는데, 이 함수들은 운영체제 하위 계층의 차이를 감추고 코드에서 정의할 수 있게 하며, 메모리 배리어 명령어는 JVM이 일괄적으로 생성해 메모리 배리어 기능을 구현합니다.
 
-`Unsafe` 中提供了下面三个内存屏障相关方法：
+`Unsafe`는 메모리 배리어와 관련된 다음 세 가지 메서드를 제공합니다.
 
 ```java
-//内存屏障，禁止load操作重排序。屏障前的load操作不能被重排序到屏障后，屏障后的load操作不能被重排序到屏障前
+//메모리 배리어, load 연산의 재정렬 금지. 배리어 앞의 load 연산은 배리어 뒤로, 배리어 뒤의 load 연산은 배리어 앞으로 재정렬될 수 없음
 public native void loadFence();
-//内存屏障，禁止store操作重排序。屏障前的store操作不能被重排序到屏障后，屏障后的store操作不能被重排序到屏障前
+//메모리 배리어, store 연산의 재정렬 금지. 배리어 앞의 store 연산은 배리어 뒤로, 배리어 뒤의 store 연산은 배리어 앞으로 재정렬될 수 없음
 public native void storeFence();
-//内存屏障，禁止load、store操作重排序
+//메모리 배리어, load, store 연산의 재정렬 금지
 public native void fullFence();
 ```
 
-内存屏障约束的是指定内存访问之间的重排序和可见性语义，并不等同于“清空 CPU 缓存”或强制从主存重新读取所有数据。`loadFence()` 只提供读侧排序约束，不能单独为两个普通字段访问建立 Java 内存模型中的 `happens-before` 关系。
+메모리 배리어가 제약하는 것은 지정된 메모리 접근 사이의 재정렬과 가시성 의미(semantics)이며, "CPU 캐시를 비우는 것"이나 모든 데이터를 메인 메모리에서 다시 읽도록 강제하는 것과는 같지 않습니다. `loadFence()`는 읽기 측의 순서 제약만 제공하며, 그것만으로는 두 개의 일반 필드 접근 사이에 Java 메모리 모델의 `happens-before` 관계를 만들 수 없습니다.
 
-因此，不能用“普通 `boolean` 字段 + `loadFence()`”替代 `volatile` 来保证跨线程可见性。共享标志位应使用 `volatile`、锁，或具有匹配读写访问模式的 `VarHandle` 等同步机制；否则代码仍然存在数据竞争，读取线程不保证能观察到写入。
+따라서 "일반 `boolean` 필드 + `loadFence()`"로 `volatile`을 대체해 스레드 간 가시성을 보장해서는 안 됩니다. 공유 플래그에는 `volatile`, 락, 또는 읽기·쓰기 접근 모드가 서로 맞는 `VarHandle` 같은 동기화 메커니즘을 써야 합니다. 그렇지 않으면 코드에는 여전히 데이터 경쟁(data race)이 존재하며, 읽는 스레드가 쓰기를 관찰한다는 보장이 없습니다.
 
-#### 典型应用
+#### 대표적인 활용
 
-在 Java 8 中引入了一种锁的新机制——`StampedLock`，它可以看成是读写锁的一个改进版本。`StampedLock` 提供了一种乐观读锁的实现，这种乐观读锁类似于无锁的操作，完全不会阻塞写线程获取写锁，从而缓解读多写少时写线程“饥饿”现象。由于 `StampedLock` 提供的乐观读锁不阻塞写线程获取读锁，当线程共享变量从主内存 load 到线程工作内存时，会存在数据不一致问题。
+Java 8에는 락의 새로운 메커니즘인 `StampedLock`이 도입되었는데, 이는 읽기-쓰기 락의 개선 버전으로 볼 수 있습니다. `StampedLock`은 낙관적 읽기 락(optimistic read lock) 구현을 제공하며, 이 낙관적 읽기 락은 락 없는(lock-free) 연산과 비슷하게 쓰기 스레드의 쓰기 락 획득을 전혀 막지 않으므로, 읽기가 많고 쓰기가 적을 때 쓰기 스레드가 겪는 "기아(starvation)" 현상을 완화합니다. `StampedLock`이 제공하는 낙관적 읽기 락은 쓰기 스레드가 락을 얻는 것을 막지 않기 때문에, 스레드 공유 변수를 메인 메모리에서 스레드 작업 메모리로 load할 때 데이터 불일치 문제가 생길 수 있습니다.
 
-为了解决这个问题，`StampedLock` 的 `validate` 方法会通过 `Unsafe` 的 `loadFence` 方法加入一个 `load` 内存屏障。
+이 문제를 해결하기 위해 `StampedLock`의 `validate` 메서드는 `Unsafe`의 `loadFence` 메서드를 통해 `load` 메모리 배리어를 추가합니다.
 
 ```java
 public boolean validate(long stamp) {
@@ -293,11 +293,11 @@ public boolean validate(long stamp) {
 }
 ```
 
-### 对象操作
+### 객체 조작
 
-#### 介绍
+#### 소개
 
-**例子**
+**예제**
 
 ```java
 import sun.misc.Unsafe;
@@ -332,7 +332,7 @@ public class Main {
 }
 ```
 
-输出结果：
+출력 결과:
 
 ```plain
 value before putInt: 0
@@ -340,29 +340,29 @@ value after putInt: 42
 value after putInt: 42
 ```
 
-**对象属性**
+**객체 속성**
 
-对象成员属性的内存偏移量获取，以及字段属性值的修改，在上面的例子中我们已经测试过了。除了前面的 `putInt`、`getInt` 方法外，Unsafe 提供了全部 8 种基础数据类型以及 `Object` 的 `put` 和 `get` 方法，并且所有的 `put` 方法都可以越过访问权限，直接修改内存中的数据。阅读 openJDK 源码中的注释发现，基础数据类型和 `Object` 的读写稍有不同，基础数据类型是直接操作的属性值（`value`），而 `Object` 的操作则是基于引用值（`reference value`）。下面是 `Object` 的读写方法：
+객체 멤버 속성의 메모리 오프셋을 얻는 방법과 필드 속성 값을 수정하는 방법은 위 예제에서 이미 테스트해 보았습니다. 앞서 본 `putInt`, `getInt` 메서드 외에도 Unsafe는 8가지 기본 데이터 타입 전부와 `Object`에 대한 `put`, `get` 메서드를 제공하며, 모든 `put` 메서드는 접근 권한을 우회해 메모리의 데이터를 직접 수정할 수 있습니다. openJDK 소스 코드의 주석을 읽어 보면 기본 데이터 타입과 `Object`의 읽기/쓰기가 약간 다르다는 것을 알 수 있습니다. 기본 데이터 타입은 속성 값(`value`)을 직접 조작하지만, `Object`의 조작은 참조 값(`reference value`)을 기반으로 합니다. 다음은 `Object`의 읽기/쓰기 메서드입니다.
 
 ```java
-//在对象的指定偏移地址获取一个对象引用
+//객체의 지정된 오프셋 주소에서 객체 참조를 가져옴
 public native Object getObject(Object o, long offset);
-//在对象指定偏移地址写入一个对象引用
+//객체의 지정된 오프셋 주소에 객체 참조를 씀
 public native void putObject(Object o, long offset, Object x);
 ```
 
-除了对象属性的普通读写外，`Unsafe` 还提供了 **volatile 读写**和**有序写入**方法。`volatile` 读写方法的覆盖范围与普通读写相同，包含了全部基础数据类型和 `Object` 类型，以 `int` 类型为例：
+객체 속성의 일반 읽기/쓰기 외에도 `Unsafe`는 **volatile 읽기/쓰기**와 **순서 있는 쓰기(ordered write)** 메서드를 제공합니다. `volatile` 읽기/쓰기 메서드의 적용 범위는 일반 읽기/쓰기와 같아서 모든 기본 데이터 타입과 `Object` 타입을 포함하며, `int` 타입을 예로 들면 다음과 같습니다.
 
 ```java
-//在对象的指定偏移地址处读取一个int值，支持volatile load语义
+//객체의 지정된 오프셋 주소에서 int 값을 읽음, volatile load 의미(semantics) 지원
 public native int getIntVolatile(Object o, long offset);
-//在对象指定偏移地址处写入一个int，支持volatile store语义
+//객체의 지정된 오프셋 주소에 int를 씀, volatile store 의미(semantics) 지원
 public native void putIntVolatile(Object o, long offset, int x);
 ```
 
-相对于普通读写来说，`volatile` 读写具有更高的成本，因为它需要保证可见性和有序性。在执行 `get` 操作时，会强制从主存中获取属性值，在使用 `put` 方法设置属性值时，会强制将值更新到主存中，从而保证这些变更对其他线程是可见的。
+일반 읽기/쓰기에 비해 `volatile` 읽기/쓰기는 가시성과 순서를 보장해야 하므로 비용이 더 큽니다. `get` 연산을 수행할 때는 메인 메모리에서 속성 값을 강제로 가져오고, `put` 메서드로 속성 값을 설정할 때는 값을 메인 메모리에 강제로 갱신하여 이러한 변경이 다른 스레드에 보이도록 보장합니다.
 
-有序写入的方法有以下三个：
+순서 있는 쓰기 메서드는 다음 세 가지입니다.
 
 ```java
 public native void putOrderedObject(Object o, long offset, Object x);
@@ -370,22 +370,22 @@ public native void putOrderedInt(Object o, long offset, int x);
 public native void putOrderedLong(Object o, long offset, long x);
 ```
 
-有序写入的成本相对 `volatile` 较低，因为它只保证写入时的有序性，而不保证可见性，也就是一个线程写入的值不能保证其他线程立即可见。为了解决这里的差异性，需要对内存屏障的知识点再进一步进行补充，首先需要了解两个指令的概念：
+순서 있는 쓰기는 쓰기 시점의 순서만 보장하고 가시성은 보장하지 않기 때문에, 즉 한 스레드가 쓴 값이 다른 스레드에 즉시 보인다는 보장이 없기 때문에 `volatile`보다 비용이 낮습니다. 이 차이를 이해하려면 메모리 배리어에 대한 지식을 좀 더 보충해야 하며, 먼저 두 가지 명령어 개념을 알아야 합니다.
 
-- `Load`：将主内存中的数据拷贝到处理器的缓存中
-- `Store`：将处理器缓存的数据刷新到主内存中
+- `Load`: 메인 메모리의 데이터를 프로세서 캐시로 복사
+- `Store`: 프로세서 캐시의 데이터를 메인 메모리로 플러시
 
-顺序写入与 `volatile` 写入的差别在于，在顺序写时加入的内存屏障类型为 `StoreStore` 类型，而在 `volatile` 写入时加入的内存屏障是 `StoreLoad` 类型，如下图所示：
+순서 있는 쓰기와 `volatile` 쓰기의 차이는, 순서 있는 쓰기에서는 `StoreStore` 유형의 메모리 배리어가 추가되고 `volatile` 쓰기에서는 `StoreLoad` 유형의 메모리 배리어가 추가된다는 점입니다. 아래 그림과 같습니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/java/basis/unsafe/image-20220717144834132.png)
 
-在有序写入方法中，使用的是 `StoreStore` 屏障，该屏障确保 `Store1` 立刻刷新数据到内存，这一操作先于 `Store2` 以及后续的存储指令操作。而在 `volatile` 写入中，使用的是 `StoreLoad` 屏障，该屏障确保 `Store1` 立刻刷新数据到内存，这一操作先于 `Load2` 及后续的装载指令，并且，`StoreLoad` 屏障会使该屏障之前的所有内存访问指令，包括存储指令和访问指令全部完成之后，才执行该屏障之后的内存访问指令。
+순서 있는 쓰기 메서드에서는 `StoreStore` 배리어를 사용하며, 이 배리어는 `Store1`이 데이터를 즉시 메모리로 플러시하는 작업이 `Store2` 및 이후의 저장 명령어 작업보다 먼저 이루어지도록 보장합니다. 반면 `volatile` 쓰기에서는 `StoreLoad` 배리어를 사용하며, 이 배리어는 `Store1`이 데이터를 즉시 메모리로 플러시하는 작업이 `Load2` 및 이후의 로드 명령어보다 먼저 이루어지도록 보장합니다. 또한 `StoreLoad` 배리어는 그 배리어 이전의 저장 명령어와 접근 명령어를 포함한 모든 메모리 접근 명령어가 완료된 뒤에야 배리어 이후의 메모리 접근 명령어를 실행하게 합니다.
 
-综上所述，在上面的三类写入方法中，在写入效率方面，按照 `put`、`putOrder`、`putVolatile` 的顺序效率逐渐降低。
+정리하면, 위 세 가지 쓰기 메서드의 쓰기 효율은 `put`, `putOrder`, `putVolatile` 순서로 점점 낮아집니다.
 
-**对象实例化**
+**객체 인스턴스화**
 
-使用 `Unsafe` 的 `allocateInstance` 方法，允许我们使用非常规的方式进行对象的实例化，首先定义一个实体类，并且在构造函数中对其成员变量进行赋值操作：
+`Unsafe`의 `allocateInstance` 메서드를 사용하면 비정상적인 방식으로 객체를 인스턴스화할 수 있습니다. 먼저 엔티티 클래스를 정의하고, 생성자에서 멤버 변수에 값을 할당합니다.
 
 ```java
 @Data
@@ -397,7 +397,7 @@ public class A {
 }
 ```
 
-分别基于构造函数、反射以及 `Unsafe` 方法的不同方式创建对象进行比较：
+생성자, 리플렉션, `Unsafe` 메서드라는 서로 다른 방식으로 객체를 생성해 비교해 보겠습니다.
 
 ```java
 public void objTest() throws Exception{
@@ -410,45 +410,45 @@ public void objTest() throws Exception{
 }
 ```
 
-打印结果分别为 1、1、0，说明通过 `allocateInstance` 方法创建对象过程中，不会调用类的构造方法。使用这种方式创建对象时，只用到了 `Class` 对象，所以说如果想要跳过对象的初始化阶段或者跳过构造器的安全检查，就可以使用这种方法。在上面的例子中，如果将 A 类的构造函数改为 `private` 类型，将无法通过构造函数和反射创建对象（可以通过构造函数对象 setAccessible 后创建对象），但 `allocateInstance` 方法仍然有效。
+출력 결과는 각각 1, 1, 0으로, `allocateInstance` 메서드로 객체를 생성하는 과정에서는 클래스의 생성자가 호출되지 않음을 알 수 있습니다. 이 방식으로 객체를 만들 때는 `Class` 객체만 사용하므로, 객체 초기화 단계를 건너뛰거나 생성자의 보안 검사를 건너뛰고 싶다면 이 방법을 쓸 수 있습니다. 위 예제에서 A 클래스의 생성자를 `private`으로 바꾸면 생성자와 리플렉션으로는 객체를 만들 수 없지만(생성자 객체에 setAccessible을 호출하면 만들 수 있습니다), `allocateInstance` 메서드는 여전히 동작합니다.
 
-#### 典型应用
+#### 대표적인 활용
 
-- **常规对象实例化方式**：我们通常所用到的创建对象的方式，从本质上来讲，都是通过 new 机制来实现对象的创建。但是，new 机制有个特点就是当类只提供有参的构造函数且无显式声明无参构造函数时，则必须使用有参构造函数进行对象构造，而使用有参构造函数时，必须传递相应个数的参数才能完成对象实例化。
-- **非常规的实例化方式**：而 Unsafe 中提供 allocateInstance 方法，仅通过 Class 对象就可以创建此类的实例对象，而且不需要调用其构造函数、初始化代码、JVM 安全检查等。它抑制修饰符检测，也就是即使构造器是 private 修饰的也能通过此方法实例化，只需提类对象即可创建相应的对象。由于这种特性，allocateInstance 在 java.lang.invoke、Objenesis（提供绕过类构造器的对象生成方式）、Gson（反序列化时用到）中都有相应的应用。
+- **일반적인 객체 인스턴스화 방식**: 우리가 보통 쓰는 객체 생성 방식은 본질적으로 모두 new 메커니즘으로 객체를 만드는 것입니다. 그런데 new 메커니즘에는 클래스가 매개변수가 있는 생성자만 제공하고 매개변수 없는 생성자를 명시적으로 선언하지 않은 경우 반드시 매개변수가 있는 생성자로 객체를 만들어야 하고, 이때 해당 개수만큼 매개변수를 전달해야 인스턴스화할 수 있다는 특징이 있습니다.
+- **비정상적인 인스턴스화 방식**: 반면 Unsafe가 제공하는 allocateInstance 메서드는 Class 객체만으로 해당 클래스의 인스턴스를 만들 수 있으며, 생성자, 초기화 코드, JVM 보안 검사 등을 호출할 필요가 없습니다. 접근 제어자 검사를 억제하므로 생성자가 private으로 수식되어 있어도 이 메서드로 인스턴스화할 수 있으며, 클래스 객체만 주면 해당 객체를 만들 수 있습니다. 이런 특성 때문에 allocateInstance는 java.lang.invoke, Objenesis(클래스 생성자를 우회하는 객체 생성 방식 제공), Gson(역직렬화 시 사용)에서 각각 활용됩니다.
 
-### 数组操作
+### 배열 조작
 
-#### 介绍
+#### 소개
 
-`arrayBaseOffset` 与 `arrayIndexScale` 这两个方法配合起来使用，即可定位数组中每个元素在内存中的位置。
+`arrayBaseOffset`과 `arrayIndexScale` 두 메서드를 함께 사용하면 배열 안의 각 요소가 메모리에서 차지하는 위치를 찾아낼 수 있습니다.
 
 ```java
-//返回数组中第一个元素的偏移地址
+//배열의 첫 번째 요소의 오프셋 주소를 반환
 public native int arrayBaseOffset(Class<?> arrayClass);
-//返回数组中一个元素占用的大小
+//배열의 요소 하나가 차지하는 크기를 반환
 public native int arrayIndexScale(Class<?> arrayClass);
 ```
 
-#### 典型应用
+#### 대표적인 활용
 
-这两个与数据操作相关的方法，在 `java.util.concurrent.atomic` 包下的 `AtomicIntegerArray`（可以实现对 `Integer` 数组中每个元素的原子性操作）中有典型的应用，如下图 `AtomicIntegerArray` 源码所示，通过 `Unsafe` 的 `arrayBaseOffset`、`arrayIndexScale` 分别获取数组首元素的偏移地址 `base` 及单个元素大小因子 `scale`。后续相关原子性操作，均依赖于这两个值进行数组中元素的定位，如下图二所示的 `getAndAdd` 方法即通过 `checkedByteOffset` 方法获取某数组元素的偏移地址，而后通过 CAS 实现原子性操作。
+데이터 조작과 관련된 이 두 메서드는 `java.util.concurrent.atomic` 패키지의 `AtomicIntegerArray`(`Integer` 배열의 각 요소에 대해 원자적 연산을 구현할 수 있음)에서 대표적으로 활용됩니다. 아래 `AtomicIntegerArray` 소스 코드 그림과 같이, `Unsafe`의 `arrayBaseOffset`, `arrayIndexScale`로 배열 첫 요소의 오프셋 주소 `base`와 단일 요소 크기 계수 `scale`을 각각 얻습니다. 이후의 관련 원자적 연산은 모두 이 두 값에 의존해 배열 요소의 위치를 찾으며, 그림 두 번째에 나온 `getAndAdd` 메서드는 `checkedByteOffset` 메서드로 특정 배열 요소의 오프셋 주소를 얻은 뒤 CAS로 원자적 연산을 구현합니다.
 
-![](https://oss.javaguide.cn/github/javaguide/java/basis/unsafe/image-20220717144927257.png)
+![](../../images/oss/github/javaguide/java/basis/unsafe/image-20220717144927257.png)
 
-### CAS 操作
+### CAS 연산
 
-#### 介绍
+#### 소개
 
-这部分主要为 CAS 相关操作的方法。
+이 부분은 주로 CAS 관련 연산 메서드입니다.
 
 ```java
 /**
   *  CAS
-  * @param o         包含要修改field的对象
-  * @param offset    对象中某field的偏移量
-  * @param expected  期望值
-  * @param update    更新值
+  * @param o         수정할 field를 포함하는 객체
+  * @param offset    객체 내 특정 field의 오프셋
+  * @param expected  기대 값
+  * @param update    갱신 값
   * @return          true | false
   */
 public final native boolean compareAndSwapObject(Object o, long offset,  Object expected, Object update);
@@ -458,17 +458,17 @@ public final native boolean compareAndSwapInt(Object o, long offset, int expecte
 public final native boolean compareAndSwapLong(Object o, long offset, long expected, long update);
 ```
 
-**什么是 CAS?** CAS 即比较并交换（Compare And Swap），是实现并发算法时常用到的一种技术。CAS 操作包含三个操作数——内存位置、预期原值及新值。执行 CAS 操作时，如果内存位置的值与预期值相同，就以原子方式将其更新为新值，否则不更新。HotSpot 会把相关操作映射为目标平台提供的原子原语；在 x86 上通常使用 `cmpxchg`，其他处理器架构可能使用不同指令或指令序列。
+**CAS란 무엇일까요?** CAS는 비교 후 교환(Compare And Swap)의 약자로, 동시성 알고리즘을 구현할 때 자주 쓰이는 기법입니다. CAS 연산에는 메모리 위치, 기대하는 기존 값, 새 값이라는 세 개의 피연산자가 있습니다. CAS 연산을 수행할 때 메모리 위치의 값이 기대 값과 같으면 원자적 방식으로 새 값으로 갱신하고, 그렇지 않으면 갱신하지 않습니다. HotSpot은 관련 연산을 대상 플랫폼이 제공하는 원자 프리미티브로 매핑하며, x86에서는 보통 `cmpxchg`를 사용하고 다른 프로세서 아키텍처에서는 다른 명령어나 명령어 시퀀스를 사용할 수 있습니다.
 
-#### 典型应用
+#### 대표적인 활용
 
-在 JUC 包的并发工具类中大量地使用了 CAS 操作，像在前面介绍 `synchronized` 和 `AQS` 的文章中也多次提到了 CAS，其作为乐观锁在并发工具类中广泛发挥了作用。在 `Unsafe` 类中，提供了 `compareAndSwapObject`、`compareAndSwapInt`、`compareAndSwapLong` 方法来实现的对 `Object`、`int`、`long` 类型的 CAS 操作。以 `compareAndSwapInt` 方法为例：
+JUC 패키지의 동시성 유틸리티 클래스에서는 CAS 연산이 대량으로 사용되며, 앞서 `synchronized`와 `AQS`를 소개한 글에서도 CAS가 여러 번 언급되었습니다. CAS는 낙관적 락으로서 동시성 유틸리티 클래스에서 폭넓게 활약합니다. `Unsafe` 클래스는 `compareAndSwapObject`, `compareAndSwapInt`, `compareAndSwapLong` 메서드를 제공해 `Object`, `int`, `long` 타입에 대한 CAS 연산을 구현합니다. `compareAndSwapInt` 메서드를 예로 들어 보겠습니다.
 
 ```java
 public final native boolean compareAndSwapInt(Object o, long offset,int expected,int x);
 ```
 
-参数中 `o` 为需要更新的对象，`offset` 是对象 `o` 中整形字段的偏移量，如果这个字段的值与 `expected` 相同，则将字段的值设为 `x` 这个新值，并且此更新是不可被中断的，也就是一个原子操作。下面是一个使用 `compareAndSwapInt` 的例子：
+매개변수에서 `o`는 갱신할 객체, `offset`은 객체 `o` 안의 정수형 필드의 오프셋이며, 이 필드의 값이 `expected`와 같으면 필드 값을 새 값 `x`로 설정합니다. 이 갱신은 중단될 수 없는, 즉 원자적 연산입니다. 다음은 `compareAndSwapInt`를 사용하는 예제입니다.
 
 ```java
 private volatile int a;
@@ -501,75 +501,76 @@ private void increment(int x){
 }
 ```
 
-运行代码会依次输出：
+코드를 실행하면 다음과 같이 차례로 출력됩니다.
 
 ```plain
 1 2 3 4 5 6 7 8 9
 ```
 
-如果你把上面这段代码贴到 IDE 中运行，会发现并不能得到目标输出结果。有朋友已经在 Github 上指出了这个问题：[issue#2650](https://github.com/Snailclimb/JavaGuide/issues/2650)。下面是修正后的代码：
+위 코드를 IDE에 붙여넣어 실행해 보면 목표 출력 결과가 나오지 않는다는 것을 알게 될 것입니다. 이 문제는 이미 한 분이 Github에서 지적했습니다: [issue#2650](https://github.com/Snailclimb/JavaGuide/issues/2650). 다음은 수정된 코드입니다.
 
 ```java
-// 将递增和打印操作封装在一个原子性更强的方法内
+// 증가와 출력 작업을 더 원자성이 강한 메서드 안에 캡슐화
 private void incrementAndPrint(int targetValue) {
     while (true) {
-        int currentValue = a; // 读取当前 a 的值
-        // 如果当前值已经达到或超过目标值，说明已被其他线程处理，跳过
+        int currentValue = a; // 현재 a의 값을 읽음
+        // 현재 값이 이미 목표 값에 도달했거나 넘었다면 다른 스레드가 이미 처리한 것이므로 건너뜀
         if (currentValue >= targetValue) {
             return;
         }
-        // 尝试 CAS 操作：如果当前值等于 targetValue - 1，则原子地设置为 targetValue
+
+        // CAS 연산 시도: 현재 값이 targetValue - 1 과 같으면 원자적으로 targetValue 로 설정
         if (currentValue == targetValue - 1) {
           if (unsafe.compareAndSwapInt(this, fieldOffset, currentValue, targetValue)) {
-              // CAS 成功后立即打印，确保打印的就是本次设置的值
+              // CAS 성공 직후 출력하여, 출력되는 값이 이번에 설정한 값임을 보장
               System.out.print(targetValue + " ");
               return;
           }
         }
-        // CAS 失败，重新读取并重试
+        // CAS 실패, 다시 읽고 재시도
     }
 }
 ```
 
-在上述例子中，我们创建了两个线程，它们都尝试修改共享变量 a。每个线程在调用 `incrementAndPrint(targetValue)` 方法时：
+위 예제에서는 공유 변수 a를 수정하려는 스레드 두 개를 만들었습니다. 각 스레드가 `incrementAndPrint(targetValue)` 메서드를 호출할 때는 다음과 같이 동작합니다.
 
-1. 会先读取 a 的当前值 `currentValue`。
-2. 检查 `currentValue` 是否等于 `targetValue - 1`（即期望的前一个值）。
-3. 如果条件满足，则调用 `unsafe.compareAndSwapInt()` 尝试将 `a` 从 `currentValue` 更新到 `targetValue`。
-4. 如果 CAS 操作成功（返回 true），则打印 `targetValue` 并退出循环。
-5. 如果 CAS 操作失败，说明有其他线程同时竞争，此时会重新读取 `currentValue` 并重试，直到成功为止。
+1. 먼저 a의 현재 값 `currentValue`를 읽습니다.
+2. `currentValue`가 `targetValue - 1`(즉 기대하는 이전 값)과 같은지 검사합니다.
+3. 조건을 만족하면 `unsafe.compareAndSwapInt()`를 호출해 `a`를 `currentValue`에서 `targetValue`로 갱신하려고 시도합니다.
+4. CAS 연산이 성공(true 반환)하면 `targetValue`를 출력하고 루프를 빠져나옵니다.
+5. CAS 연산이 실패하면 다른 스레드와 동시에 경합했다는 뜻이므로 `currentValue`를 다시 읽고 성공할 때까지 재시도합니다.
 
-这种机制确保了每个数字（从 1 到 9）只会被成功设置并打印一次，并且是按顺序进行的。
+이 메커니즘은 각 숫자(1부터 9까지)가 정확히 한 번만 설정·출력되고, 그것도 순서대로 이루어지도록 보장합니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/java/basis/unsafe/image-20220717144939826.png)
 
-需要注意的是：
+주의할 점은 다음과 같습니다.
 
-1. **自旋逻辑：** `compareAndSwapInt` 方法本身只执行一次比较和交换操作，并立即返回结果。因此，为了确保操作最终成功（在值符合预期的情况下），我们需要在代码中显式地实现自旋逻辑（如 `while(true)` 循环），不断尝试直到 CAS 操作成功。
-2. **`AtomicInteger` 的实现：** JDK 中的 `java.util.concurrent.atomic.AtomicInteger` 类内部正是利用了类似的 CAS 操作和自旋逻辑来实现其原子性的 `getAndIncrement()`, `compareAndSet()` 等方法。直接使用 `AtomicInteger` 通常是更安全、更推荐的做法，因为它封装了底层的复杂性。
-3. **ABA 问题：** CAS 操作本身存在 ABA 问题（一个值从 A 变为 B，再变回 A，CAS 检查时会认为值没有变过）。在某些场景下，如果值的变化历史很重要，可能需要使用 `AtomicStampedReference` 来解决。但在本例的简单递增场景中，ABA 问题通常不构成影响。
-4. **CPU 消耗：** 长时间的自旋会消耗 CPU 资源。在竞争激烈或条件长时间不满足的情况下，可以考虑加入更复杂的退避策略（如 `Thread.sleep()` 或 `LockSupport.parkNanos()`）来优化。
+1. **스핀 로직:** `compareAndSwapInt` 메서드 자체는 비교와 교환을 한 번만 수행하고 결과를 즉시 반환합니다. 따라서 (값이 기대와 일치하는 경우) 연산이 결국 성공하도록 보장하려면 코드에서 스핀 로직(예: `while(true)` 루프)을 명시적으로 구현해 CAS 연산이 성공할 때까지 계속 시도해야 합니다.
+2. **`AtomicInteger`의 구현:** JDK의 `java.util.concurrent.atomic.AtomicInteger` 클래스는 내부적으로 바로 이와 비슷한 CAS 연산과 스핀 로직을 사용해 원자적인 `getAndIncrement()`, `compareAndSet()` 등의 메서드를 구현합니다. `AtomicInteger`를 직접 사용하는 것이 보통 더 안전하고 권장되는 방법인데, 하위 계층의 복잡성을 캡슐화해 주기 때문입니다.
+3. **ABA 문제:** CAS 연산 자체에는 ABA 문제(값이 A에서 B로 바뀌었다가 다시 A로 돌아오면 CAS 검사 시 값이 바뀌지 않았다고 판단하는 문제)가 있습니다. 일부 시나리오에서 값의 변경 이력이 중요하다면 `AtomicStampedReference`로 해결해야 할 수 있습니다. 하지만 이 예제와 같은 단순 증가 시나리오에서는 보통 ABA 문제가 영향을 주지 않습니다.
+4. **CPU 소모:** 오랜 스핀은 CPU 리소스를 소모합니다. 경합이 치열하거나 조건이 오랫동안 만족되지 않는 경우에는 더 정교한 백오프 전략(예: `Thread.sleep()` 또는 `LockSupport.parkNanos()`)을 도입해 최적화하는 것을 고려할 수 있습니다.
 
-### 线程调度
+### 스레드 스케줄링
 
-#### 介绍
+#### 소개
 
-当前 `Unsafe` 中与线程调度直接相关的主要方法是 `park` 和 `unpark`。历史上的 `monitorEnter`、`monitorExit`、`tryMonitorEnter` 已在 JDK 9 中移除。
+현재 `Unsafe`에서 스레드 스케줄링과 직접 관련된 주요 메서드는 `park`와 `unpark`입니다. 과거에 있던 `monitorEnter`, `monitorExit`, `tryMonitorEnter`는 JDK 9에서 제거되었습니다.
 
 ```java
-//取消阻塞线程
+//스레드 블로킹 해제
 public native void unpark(Object thread);
-//阻塞线程
+//스레드 블로킹
 public native void park(boolean isAbsolute, long time);
 ```
 
-方法 `park`、`unpark` 即可实现线程的挂起与恢复，将一个线程进行挂起是通过 `park` 方法实现的，调用 `park` 方法后，线程将一直阻塞直到超时或者中断等条件出现；`unpark` 可以终止一个挂起的线程，使其恢复正常。
+`park`, `unpark` 메서드로 스레드의 중단(suspend)과 재개를 구현할 수 있습니다. 스레드를 중단시키는 것은 `park` 메서드로 하며, `park` 메서드를 호출하면 타임아웃이나 인터럽트 같은 조건이 발생할 때까지 스레드가 계속 블로킹됩니다. `unpark`는 중단된 스레드를 종료시켜 정상 상태로 되돌릴 수 있습니다.
 
-`monitor` 相关的三个方法只适用于介绍旧版本实现，当前 JDK 代码不能再调用它们。需要对象监视器时应使用 Java 语言的 `synchronized` 语句或 `java.util.concurrent` 中的锁与同步器。
+`monitor` 관련 세 메서드는 구버전 구현을 소개하는 용도로만 해당하며, 현재 JDK 코드에서는 더 이상 호출할 수 없습니다. 객체 모니터가 필요하면 Java 언어의 `synchronized` 문이나 `java.util.concurrent`의 락과 동기화 도구를 사용해야 합니다.
 
-#### 典型应用
+#### 대표적인 활용
 
-Java 锁和同步器框架的核心类 `AbstractQueuedSynchronizer` (AQS)，就是通过调用 `LockSupport.park()` 和 `LockSupport.unpark()` 实现线程的阻塞和唤醒的，而 `LockSupport` 的 `park`、`unpark` 方法实际是调用 `Unsafe` 的 `park`、`unpark` 方式实现的。
+Java 락과 동기화 프레임워크의 핵심 클래스인 `AbstractQueuedSynchronizer`(AQS)는 `LockSupport.park()`와 `LockSupport.unpark()`를 호출해 스레드의 블로킹과 깨우기를 구현하며, `LockSupport`의 `park`, `unpark` 메서드는 실제로 `Unsafe`의 `park`, `unpark`를 호출해 구현됩니다.
 
 ```java
 public static void park(Object blocker) {
@@ -584,7 +585,7 @@ public static void unpark(Thread thread) {
 }
 ```
 
-`LockSupport` 的 `park` 方法底层会调用 `Unsafe` 的 `park` 方法。`park` 可能因为可用许可、其他线程调用 `unpark`、线程中断或无理由返回；带超时的变体也会在超时后返回。因此，依赖条件的阻塞逻辑应在循环中重新检查条件。下面的例子演示由其他线程调用 `unpark` 的情况：
+`LockSupport`의 `park` 메서드는 내부적으로 `Unsafe`의 `park` 메서드를 호출합니다. `park`는 사용 가능한 퍼밋(permit)이 있거나, 다른 스레드가 `unpark`를 호출하거나, 스레드가 인터럽트되거나, 아무 이유 없이 반환될 수 있으며, 타임아웃이 있는 변형은 시간 초과 후에도 반환됩니다. 따라서 조건에 의존하는 블로킹 로직은 루프 안에서 조건을 다시 확인해야 합니다. 다음 예제는 다른 스레드가 `unpark`를 호출하는 경우를 보여 줍니다.
 
 ```java
 public static void main(String[] args) {
@@ -605,7 +606,7 @@ public static void main(String[] args) {
 }
 ```
 
-程序输出为：
+프로그램 출력은 다음과 같습니다.
 
 ```plain
 park main mainThread
@@ -613,30 +614,30 @@ subThread try to unpark mainThread
 unpark mainThread success
 ```
 
-程序运行的流程也比较容易看懂，子线程开始运行后先进行睡眠，确保主线程能够调用 `park` 方法阻塞自己，子线程在睡眠 5 秒后，调用 `unpark` 方法唤醒主线程，使主线程能继续向下执行。整个流程如下图所示：
+프로그램의 실행 흐름도 비교적 이해하기 쉽습니다. 자식 스레드는 실행을 시작한 뒤 먼저 sleep하여 메인 스레드가 `park` 메서드를 호출해 스스로를 블로킹할 수 있도록 보장하고, 5초간 sleep한 뒤 `unpark` 메서드를 호출해 메인 스레드를 깨워 메인 스레드가 계속 실행되게 합니다. 전체 흐름은 아래 그림과 같습니다.
 
-![](https://oss.javaguide.cn/github/javaguide/java/basis/unsafe/image-20220717144950116.png)
+![](../../images/oss/github/javaguide/java/basis/unsafe/image-20220717144950116.png)
 
-### Class 操作
+### Class 조작
 
-#### 介绍
+#### 소개
 
-`Unsafe` 对 `Class` 的相关操作主要包括类加载和静态变量的操作方法。
+`Unsafe`의 `Class` 관련 조작에는 주로 클래스 로딩과 정적 변수를 다루는 메서드가 있습니다.
 
-**静态属性读取相关的方法**
+**정적 속성 읽기 관련 메서드**
 
-> 版本说明：`shouldBeInitialized` 和 `ensureClassInitialized` 已在 JDK 22 中从 `sun.misc.Unsafe` 移除，标准替代是 JDK 15 引入的 `MethodHandles.Lookup.ensureInitialized`。下面相关代码仅适用于较早版本的 JDK。
+> 버전 참고: `shouldBeInitialized`와 `ensureClassInitialized`는 JDK 22에서 `sun.misc.Unsafe`에서 제거되었으며, 표준 대체 수단은 JDK 15에서 도입된 `MethodHandles.Lookup.ensureInitialized`입니다. 아래 관련 코드는 더 이전 버전의 JDK에서만 사용할 수 있습니다.
 
 ```java
-//获取静态属性的偏移量
+//정적 속성의 오프셋을 가져옴
 public native long staticFieldOffset(Field f);
-//获取静态属性的对象指针
+//정적 속성의 객체 포인터를 가져옴
 public native Object staticFieldBase(Field f);
-//判断类是否需要初始化（用于获取类的静态属性前进行检测）
+//클래스를 초기화해야 하는지 판단(클래스의 정적 속성을 가져오기 전 검사용)
 public native boolean shouldBeInitialized(Class<?> c);
 ```
 
-创建一个包含静态属性的类，进行测试：
+정적 속성을 가진 클래스를 만들어 테스트해 보겠습니다.
 
 ```java
 @Data
@@ -646,7 +647,7 @@ public class User {
 }
 private void staticTest() throws Exception {
     User user=new User();
-    // 也可以用下面的语句触发类初始化
+    // 아래 문장으로도 클래스 초기화를 트리거할 수 있음
     // 1.
     // unsafe.ensureClassInitialized(User.class);
     // 2.
@@ -660,31 +661,31 @@ private void staticTest() throws Exception {
 }
 ```
 
-运行结果：
+실행 결과:
 
 ```plain
 false
 Hydra
 ```
 
-在 `Unsafe` 的对象操作中，我们学习了通过 `objectFieldOffset` 方法获取对象属性偏移量并基于它对变量的值进行存取，但是它不适用于类中的静态属性，这时候就需要使用 `staticFieldOffset` 方法。在上面的代码中，只有在获取 `Field` 对象的过程中依赖到了 `Class`，而获取静态变量的属性时不再依赖于 `Class`。
+`Unsafe`의 객체 조작에서 우리는 `objectFieldOffset` 메서드로 객체 속성의 오프셋을 얻고 이를 기반으로 변수 값을 읽고 쓰는 방법을 배웠습니다. 하지만 이 방법은 클래스의 정적 속성에는 적용되지 않으며, 이때는 `staticFieldOffset` 메서드를 사용해야 합니다. 위 코드에서 `Class`에 의존하는 부분은 `Field` 객체를 얻는 과정뿐이며, 정적 변수의 속성을 가져올 때는 더 이상 `Class`에 의존하지 않습니다.
 
-在上面的代码中首先创建一个 `User` 对象，这是因为如果一个类没有被初始化，那么它的静态属性也不会被初始化，最后获取的字段属性将是 `null`。所以在获取静态属性前，需要调用 `shouldBeInitialized` 方法，判断在获取前是否需要初始化这个类。如果删除创建 User 对象的语句，运行结果会变为：
+위 코드에서 먼저 `User` 객체를 만든 이유는, 클래스가 초기화되지 않으면 정적 속성도 초기화되지 않아 최종적으로 가져온 필드 속성이 `null`이 되기 때문입니다. 따라서 정적 속성을 가져오기 전에 `shouldBeInitialized` 메서드를 호출해 가져오기 전에 이 클래스를 초기화해야 하는지 판단해야 합니다. User 객체를 생성하는 문장을 삭제하면 실행 결과는 다음과 같이 바뀝니다.
 
 ```plain
 true
 null
 ```
 
-**使用 `defineClass` 方法允许程序在运行时动态地创建一个类**
+**`defineClass` 메서드를 사용하면 프로그램이 런타임에 클래스를 동적으로 생성할 수 있습니다**
 
-> 版本说明：`sun.misc.Unsafe.defineClass` 已在 JDK 11 中移除。JDK 9 及之后可根据访问控制需求使用 `MethodHandles.Lookup.defineClass`。
+> 버전 참고: `sun.misc.Unsafe.defineClass`는 JDK 11에서 제거되었습니다. JDK 9 이후에는 접근 제어 요구 사항에 따라 `MethodHandles.Lookup.defineClass`를 사용할 수 있습니다.
 
 ```java
 public native Class<?> defineClass(String name, byte[] b, int off, int len, ClassLoader loader,ProtectionDomain protectionDomain);
 ```
 
-在实际使用过程中，可以只传入字节数组、起始字节的下标以及读取的字节长度，默认情况下，类加载器（`ClassLoader`）和保护域（`ProtectionDomain`）来源于调用此方法的实例。下面的例子中实现了反编译生成后的 class 文件的功能：
+실제 사용 시에는 바이트 배열, 시작 바이트의 인덱스, 읽을 바이트 길이만 전달해도 되며, 기본적으로 클래스 로더(`ClassLoader`)와 보호 도메인(`ProtectionDomain`)은 이 메서드를 호출한 인스턴스에서 가져옵니다. 다음 예제는 컴파일되어 생성된 class 파일을 역으로 로드하는 기능을 구현합니다.
 
 ```java
 private static void defineTest() {
@@ -703,41 +704,39 @@ private static void defineTest() {
 }
 ```
 
-在上面的历史代码中，首先读取一个 `class` 文件并通过文件流将它转化为字节数组，之后使用 `defineClass` 动态创建类并实例化。以这种方式定义的类仍要经过 JVM 的 class 文件格式检查、字节码验证以及相应的加载约束，并不会跳过所有安全检查。
+위 과거 코드에서는 먼저 `class` 파일을 읽어 파일 스트림으로 바이트 배열로 변환한 뒤, `defineClass`로 클래스를 동적으로 생성하고 인스턴스화합니다. 이 방식으로 정의한 클래스도 여전히 JVM의 class 파일 형식 검사, 바이트코드 검증, 해당 로딩 제약을 거쳐야 하며, 모든 보안 검사를 건너뛰는 것은 아닙니다.
 
-![](https://oss.javaguide.cn/github/javaguide/java/basis/unsafe/image-20220717145000710.png)
+![](../../images/oss/github/javaguide/java/basis/unsafe/image-20220717145000710.png)
 
-旧版本 Unsafe 还曾提供 `defineAnonymousClass` 方法：
+구버전 Unsafe에는 `defineAnonymousClass` 메서드도 있었습니다.
 
 ```java
 public native Class<?> defineAnonymousClass(Class<?> hostClass, byte[] data, Object[] cpPatches);
 ```
 
-该方法可用于动态创建匿名类，但已在 JDK 17 中移除。JDK 15 引入的 `MethodHandles.Lookup.defineHiddenClass` 是受支持的替代方案。Lambda 的具体实现属于 JDK 实现细节，当前版本不能再描述为依赖已经移除的 `Unsafe.defineAnonymousClass`。
+이 메서드는 익명 클래스를 동적으로 생성하는 데 쓸 수 있었지만 JDK 17에서 제거되었습니다. JDK 15에서 도입된 `MethodHandles.Lookup.defineHiddenClass`가 지원되는 대체 수단입니다. Lambda의 구체적인 구현은 JDK 구현 세부 사항이므로, 현재 버전에서는 이미 제거된 `Unsafe.defineAnonymousClass`에 의존한다고 설명할 수 없습니다.
 
-#### 典型应用
+#### 대표적인 활용
 
-历史版本的 JDK 曾使用 `Unsafe.defineAnonymousClass` 支持部分动态语言实现；当前 JDK 使用隐藏类等机制，不再提供该 Unsafe 方法。
+과거 버전의 JDK는 일부 동적 언어 구현을 지원하기 위해 `Unsafe.defineAnonymousClass`를 사용했으며, 현재 JDK는 히든 클래스(hidden class) 등의 메커니즘을 사용하고 이 Unsafe 메서드는 더 이상 제공하지 않습니다.
 
-### 系统信息
+### 시스템 정보
 
-#### 介绍
+#### 소개
 
-这部分包含两个获取系统相关信息的方法。
+이 부분에는 시스템 관련 정보를 가져오는 메서드 두 개가 있습니다.
 
 ```java
-//返回系统指针的大小。返回值为4（32位系统）或 8（64位系统）。
+//시스템 포인터의 크기를 반환. 반환 값은 4(32비트 시스템) 또는 8(64비트 시스템).
 public native int addressSize();
-//内存页的大小，此值为2的幂次方。
+//메모리 페이지의 크기, 이 값은 2의 거듭제곱.
 public native int pageSize();
 ```
 
-#### 典型应用
+#### 대표적인 활용
 
-这两个方法的应用场景比较少，在 `java.nio.Bits` 类中，在使用 `pageCount` 计算所需的内存页的数量时，调用了 `pageSize` 方法获取内存页的大小。另外，在使用 `copySwapMemory` 方法拷贝内存时，调用了 `addressSize` 方法，检测 32 位系统的情况。
+이 두 메서드의 활용 시나리오는 비교적 적습니다. `java.nio.Bits` 클래스에서 `pageCount`로 필요한 메모리 페이지 수를 계산할 때 `pageSize` 메서드를 호출해 메모리 페이지의 크기를 가져옵니다. 또한 `copySwapMemory` 메서드로 메모리를 복사할 때 `addressSize` 메서드를 호출해 32비트 시스템인지 검사합니다.
 
-## 总结
+## 정리
 
-在本文中，我们介绍了 `Unsafe` 的基本概念、工作原理和部分历史 API。需要注意的是，`sun.misc.Unsafe` 属于不受支持的内部 API，多个方法已经在不同 JDK 版本中移除。JDK 23 已将其内存访问方法标记为待移除，JDK 24 起默认在首次调用时给出运行时警告。新代码应优先使用标准 API：堆内字段和数组访问使用 `VarHandle`，堆外内存访问使用 Foreign Function and Memory API（`MemorySegment` 等），线程同步使用 `java.util.concurrent`。
-
-<!-- @include: @article-footer.snippet.md -->
+이 글에서는 `Unsafe`의 기본 개념, 동작 원리, 그리고 일부 과거 API를 소개했습니다. 주의할 점은 `sun.misc.Unsafe`가 지원되지 않는 내부 API이며, 여러 메서드가 JDK 버전별로 이미 제거되었다는 것입니다. JDK 23에서는 메모리 접근 메서드가 제거 예정(deprecated for removal)으로 표시되었고, JDK 24부터는 기본적으로 처음 호출할 때 런타임 경고가 출력됩니다. 새 코드에서는 표준 API를 우선 사용해야 합니다. 힙 내 필드와 배열 접근에는 `VarHandle`, 오프힙 메모리 접근에는 Foreign Function and Memory API(`MemorySegment` 등), 스레드 동기화에는 `java.util.concurrent`를 사용하세요.

@@ -1,15 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="294" viewBox="0 0 720 294" role="img" lang="zh-CN" aria-labelledby="gomaxprocs-downloads-title gomaxprocs-downloads-desc">
-  <title id="gomaxprocs-downloads-title">只有一个 P，为什么能有 5 个任务同时未完成？</title>
-  <desc id="gomaxprocs-downloads-desc">GOMAXPROCS 设为 1。主 goroutine 从 started 依次收到编号 5、1、2、3、4。每一条横线表示对应任务已经开始但还不能结束的区间。收齐编号后才关闭 finish，此前 5 个任务都已开始，且没有一个结束。编号顺序只是一次示例。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="294" viewBox="0 0 720 294" role="img" lang="ko" aria-labelledby="gomaxprocs-downloads-title gomaxprocs-downloads-desc">
+  <title id="gomaxprocs-downloads-title">P가 하나뿐인데 어떻게 5개 작업이 동시에 끝나지 않은 상태일 수 있을까?</title>
+  <desc id="gomaxprocs-downloads-desc">GOMAXPROCS는 1로 설정되어 있다. 메인 goroutine은 started에서 5, 1, 2, 3, 4 순서로 번호를 받는다. 각 가로선은 해당 작업이 시작되었지만 아직 끝날 수 없는 구간을 나타낸다. 번호를 모두 받은 뒤에야 finish를 닫으며, 그 전에는 5개 작업이 모두 시작되었고 끝난 작업은 하나도 없다. 번호 순서는 하나의 예시일 뿐이다.</desc>
   <rect width="720" height="294" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="600" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="600" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="gomaxprocs-downloads-header">
       <text x="22" y="32" fill="#315570" font-size="18" font-family="Menlo, Consolas, monospace">GOMAXPROCS(1)</text>
-      <text x="698" y="32" text-anchor="end" fill="#535957" font-size="15">主 goroutine 从 started 收到编号的一种顺序</text>
+      <text x="698" y="32" text-anchor="end" fill="#535957" font-size="13.2">메인 goroutine이 started에서 번호를 받는 순서의 한 예</text>
       <path d="M22 48H698" fill="none" stroke="#D8D9D1" stroke-width="1.3"/>
     </g>
     <g id="gomaxprocs-downloads-overlap">
-      <text x="27" y="79" fill="#315570" font-size="16">任务已开始</text>
+      <text x="27" y="79" fill="#315570" font-size="16">작업 시작됨</text>
       <path d="M142 73H534m-6-5 6 5-6 5" fill="none" stroke="#535957" stroke-width="1.6"/>
       <text x="698" y="79" text-anchor="end" fill="#216A53" font-size="16" font-family="Menlo, Consolas, monospace" data-text-role="key">close(finish)</text>
       <path d="M638 92V240" fill="none" stroke="#216A53" stroke-width="2.4"/>
@@ -39,9 +39,9 @@
       <text x="527" y="230" text-anchor="middle" fill="#FFFEFA" font-size="17" font-family="Menlo, Consolas, monospace" data-text-role="key">4</text>
       <circle cx="638" cy="224" r="4" fill="#DDEFE5" stroke="#216A53" stroke-width="1.6"/>
       <path d="M30 208h42" fill="none" stroke="#7697AE" stroke-width="2.3" stroke-dasharray="5 6"/>
-      <text x="85" y="213" fill="#315570" font-size="15">尚不能结束</text>
+      <text x="85" y="213" fill="#315570" font-size="15">아직 못끝냄</text>
       <path d="M22 249H698" fill="none" stroke="#D8D9D1" stroke-width="1.3"/>
-      <text x="360" y="278" text-anchor="middle" font-size="17">关闭 finish 前，<tspan fill="#315570">5 个任务已开始</tspan>，<tspan fill="#216A53">0 个已结束</tspan></text>
+      <text x="360" y="278" text-anchor="middle" font-size="17">finish를 닫기 전, <tspan fill="#315570">5개 작업 시작됨</tspan>, <tspan fill="#216A53">종료는 0개</tspan></text>
     </g>
   </g>
 </svg>

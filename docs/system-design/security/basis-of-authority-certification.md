@@ -1,101 +1,101 @@
 ---
-title: 认证授权基础概念详解
-description: 认证与授权基础概念详解，讲解Authentication和Authorization的区别、Session、Token、OAuth2等核心知识。
-category: 系统设计
+title: 인증과 인가 기본 개념 상세 설명
+description: 인증과 인가의 기본 개념을 상세히 설명하며, Authentication과 Authorization의 차이, Session, Token, OAuth2 등 핵심 지식을 다룹니다.
+category: 시스템 설계
 tag:
-  - 安全
+  - 보안
 head:
   - - meta
     - name: keywords
-      content: 认证,授权,Authentication,Authorization,Session,Token,OAuth2,权限控制,安全基础
+      content: 인증,인가,Authentication,Authorization,Session,Token,OAuth2,권한 제어,보안 기초
 ---
 
-## 认证 (Authentication) 和授权 (Authorization)的区别是什么？
+## 인증(Authentication)과 인가(Authorization)의 차이는 무엇인가요?
 
-这是一个绝大多数人都会混淆的问题。首先先从读音上来认识这两个名词，很多人都会把它俩的读音搞混，所以我建议你先先去查一查这两个单词到底该怎么读，他们的具体含义是什么。
+대부분의 사람이 혼동하는 문제입니다. 먼저 발음부터 살펴보면, 많은 사람이 이 두 단어의 발음을 헷갈려 하므로 이 두 단어를 어떻게 읽는지, 구체적인 의미가 무엇인지 먼저 찾아보시기를 권합니다.
 
-说简单点就是：
+간단히 말하면 다음과 같습니다.
 
-- **认证 (Authentication)：** 你是谁。
-- **授权 (Authorization)：** 你有权限干什么。
+- **인증(Authentication):** 당신이 누구인지 확인하는 것입니다.
+- **인가(Authorization):** 당신이 무엇을 할 권한이 있는지 확인하는 것입니다.
 
-稍微正式点（啰嗦点）的说法就是：
+조금 더 공식적으로(장황하게) 설명하면 다음과 같습니다.
 
-- **Authentication（认证）** 是验证您的身份的凭据（例如用户名/用户 ID 和密码），通过这个凭据，系统得以知道你就是你，也就是说系统存在你这个用户。所以，Authentication 被称为身份/用户验证。
-- **Authorization（授权）** 发生在 **Authentication（认证）** 之后。授权嘛，光看意思大家应该就明白，它主要掌管我们访问系统的权限。比如有些特定资源只能具有特定权限的人才能访问比如 admin，有些对系统资源操作比如删除、添加、更新只能特定人才具有。
+- **Authentication(인증)** 은 신원을 증명하는 자격 증명(예: 사용자 이름/사용자 ID와 비밀번호)을 검증하는 것입니다. 이 자격 증명을 통해 시스템은 당신이 당신 본인임을, 즉 시스템에 당신이라는 사용자가 존재함을 알 수 있습니다. 그래서 Authentication을 신원/사용자 검증이라고도 부릅니다.
+- **Authorization(인가)** 은 **Authentication(인증)** 이후에 이루어집니다. 인가는 뜻만 봐도 알 수 있듯이 시스템에 접근할 수 있는 권한을 관리합니다. 예를 들어 특정 리소스는 admin처럼 특정 권한을 가진 사람만 접근할 수 있고, 삭제·추가·수정 같은 시스템 리소스 조작도 특정 사람만 할 수 있습니다.
 
-认证：
+인증:
 
-![认证登录](https://oss.javaguide.cn/github/javaguide/system-design/security/authentication-login.png)
+![인증 로그인](../../images/oss/github/javaguide/system-design/security/authentication-login.png)
 
-授权：
+인가:
 
-![没有权限](https://oss.javaguide.cn/github/javaguide/system-design/security/20210604161032412.png)
+![권한 없음](../../images/oss/github/javaguide/system-design/security/20210604161032412.png)
 
-这两个一般在我们的系统中被结合在一起使用，目的就是为了保护我们系统的安全性。
+이 둘은 보통 시스템에서 함께 결합되어 사용되며, 목적은 시스템의 보안을 지키는 것입니다.
 
-## RBAC 模型了解吗？
+## RBAC 모델을 알고 있나요?
 
-系统权限控制最常采用的访问控制模型就是 **RBAC 模型** 。
+시스템 권한 제어에서 가장 많이 사용하는 접근 제어 모델이 **RBAC 모델**입니다.
 
-**什么是 RBAC 呢？** RBAC 即基于角色的权限访问控制（Role-Based Access Control）。这是一种通过角色关联权限，角色同时又关联用户的授权的方式。
+**RBAC란 무엇일까요?** RBAC는 역할 기반 접근 제어(Role-Based Access Control)입니다. 역할에 권한을 연결하고, 역할을 다시 사용자에게 연결하는 방식의 인가 방법입니다.
 
-简单地说：一个用户可以拥有若干角色，每一个角色又可以被分配若干权限，这样就构造成“用户-角色-权限” 的授权模型。在这种模型中，用户与角色、角色与权限之间构成了多对多的关系。
+간단히 말해 한 사용자는 여러 역할을 가질 수 있고, 각 역할에는 여러 권한을 부여할 수 있어서 "사용자-역할-권한"이라는 인가 모델이 만들어집니다. 이 모델에서 사용자와 역할, 역할과 권한은 각각 다대다 관계를 이룹니다.
 
-![RBAC 权限模型示意图](https://oss.javaguide.cn/github/javaguide/system-design/security/design-of-authority-system/rbac.png)
+![RBAC 권한 모델 개념도](../../images/oss/github/javaguide/system-design/security/design-of-authority-system/rbac.png)
 
-在 RBAC 权限模型中，权限与角色相关联，用户通过成为包含特定角色的成员而得到这些角色的权限，这就极大地简化了权限的管理。
+RBAC 권한 모델에서는 권한이 역할과 연결되고, 사용자는 특정 역할을 가진 구성원이 됨으로써 그 역할의 권한을 얻게 되므로 권한 관리가 크게 단순해집니다.
 
-为了实现 RBAC 权限模型，数据库表的常见设计如下（一共 5 张表，2 张用户建立表之间的联系）：
+RBAC 권한 모델을 구현하기 위한 일반적인 데이터베이스 테이블 설계는 다음과 같습니다(총 5개 테이블이며, 그중 2개는 테이블 간 관계를 맺기 위한 테이블입니다).
 
-![](https://oss.javaguide.cn/2020-11/%E6%95%B0%E6%8D%AE%E5%BA%93%E8%AE%BE%E8%AE%A1-%E6%9D%83%E9%99%90.png)
+![](../../images/oss/_enc/428a13df7a3a.png)
 
-通过这个权限模型，我们可以创建不同的角色并为不同的角色分配不同的权限范围（菜单）。
+이 권한 모델을 사용하면 서로 다른 역할을 만들고, 역할마다 서로 다른 권한 범위(메뉴)를 할당할 수 있습니다.
 
-![](https://oss.javaguide.cn/github/javaguide/books%E6%9D%83%E9%99%90%E7%AE%A1%E7%90%86%E6%A8%A1%E5%9D%97.png)
+![](../../images/oss/_enc/af3d2a881f71.png)
 
-通常来说，如果系统对于权限控制要求比较严格的话，一般都会选择使用 RBAC 模型来做权限控制。
+일반적으로 시스템의 권한 제어 요구 사항이 엄격하다면 RBAC 모델로 권한 제어를 하는 경우가 많습니다.
 
-## 什么是 Cookie ? Cookie 的作用是什么?
+## Cookie란 무엇이고 어떤 역할을 하나요?
 
 ![](https://oss.javaguide.cn/github/javaguide/system-design/security/cookie-sessionId.png)
 
-`Cookie` 和 `Session` 都是用来跟踪浏览器用户身份的会话方式，但是两者的应用场景不太一样。
+`Cookie`와 `Session`은 모두 브라우저 사용자의 신원을 추적하기 위한 세션 방식이지만, 사용 시나리오는 서로 다릅니다.
 
-维基百科是这样定义 `Cookie` 的：
+위키백과는 `Cookie`를 다음과 같이 정의합니다.
 
-> `Cookies` 是某些网站为了辨别用户身份而储存在用户本地终端上的数据（通常经过加密）。
+> `Cookies`는 일부 웹사이트가 사용자의 신원을 식별하기 위해 사용자의 로컬 단말에 저장하는 데이터(보통 암호화됨)입니다.
 
-简单来说：**`Cookie` 存放在客户端，一般用来保存用户信息**。
+간단히 말해 **`Cookie`는 클라이언트에 저장되며, 보통 사용자 정보를 보관하는 데 쓰입니다**.
 
-下面是 `Cookie` 的一些应用案例：
+다음은 `Cookie`의 활용 사례입니다.
 
-1. 我们在 `Cookie` 中保存已经登录过的用户信息，下次访问网站的时候页面可以自动帮你登录的一些基本信息给填了。除此之外，`Cookie` 还能保存用户首选项，主题和其他设置信息。
-2. 使用 `Cookie` 保存 `SessionId` 或者 `Token` ，向后端发送请求的时候带上 `Cookie`，这样后端就能取到 `Session` 或者 `Token` 了。这样就能记录用户当前的状态了，因为 HTTP 协议是无状态的。
-3. `Cookie` 还可以用来记录和分析用户行为。举个简单的例子你在网上购物的时候，因为 HTTP 协议是没有状态的，如果服务器想要获取你在某个页面的停留状态或者看了哪些商品，一种常用的实现方式就是将这些信息存放在 `Cookie`
+1. `Cookie`에 이미 로그인한 사용자 정보를 저장해 두면, 다음에 웹사이트를 방문할 때 페이지가 로그인에 필요한 기본 정보를 자동으로 채워 줄 수 있습니다. 그 밖에도 `Cookie`는 사용자 환경설정, 테마 등 각종 설정 정보를 저장할 수 있습니다.
+2. `Cookie`에 `SessionId`나 `Token`을 저장하고, 백엔드로 요청을 보낼 때 `Cookie`를 함께 보내면 백엔드가 `Session`이나 `Token`을 얻을 수 있습니다. HTTP 프로토콜은 무상태이므로 이런 방식으로 사용자의 현재 상태를 기록할 수 있습니다.
+3. `Cookie`는 사용자 행동을 기록하고 분석하는 데도 쓸 수 있습니다. 간단한 예로 온라인 쇼핑을 할 때 HTTP 프로토콜은 상태가 없으므로, 서버가 사용자가 어떤 페이지에 머물렀는지, 어떤 상품을 봤는지 알고 싶다면 이 정보를 `Cookie`에 저장하는 방법을 흔히 사용합니다.
 4. ……
 
-## 如何在项目中使用 Cookie 呢？
+## 프로젝트에서 Cookie는 어떻게 사용하나요?
 
-我这里以 Spring Boot 项目为例。
+여기서는 Spring Boot 프로젝트를 예로 들겠습니다.
 
-**1)设置 `Cookie` 返回给客户端**
+**1) `Cookie`를 설정해 클라이언트에 반환**
 
 ```java
 @GetMapping("/change-username")
 public String setCookie(HttpServletResponse response) {
-    // 创建一个 cookie
+    // cookie 생성
     Cookie cookie = new Cookie("username", "Jovan");
-    //设置 cookie过期时间
+    // cookie 만료 시간 설정
     cookie.setMaxAge(7 * 24 * 60 * 60); // expires in 7 days
-    //添加到 response 中
+    // response에 추가
     response.addCookie(cookie);
 
     return "Username is changed!";
 }
 ```
 
-**2) 使用 Spring 框架提供的 `@CookieValue` 注解获取特定的 cookie 的值**
+**2) Spring 프레임워크가 제공하는 `@CookieValue` 애너테이션으로 특정 cookie 값 가져오기**
 
 ```java
 @GetMapping("/")
@@ -104,7 +104,7 @@ public String readCookie(@CookieValue(value = "username", defaultValue = "Atta")
 }
 ```
 
-**3) 读取所有的 `Cookie` 值**
+**3) 모든 `Cookie` 값 읽기**
 
 ```java
 @GetMapping("/all-cookies")
@@ -120,152 +120,150 @@ public String readAllCookies(HttpServletRequest request) {
 }
 ```
 
-更多关于如何在 Spring Boot 中使用 `Cookie` 的内容可以查看这篇文章：[How to use cookies in Spring Boot](https://attacomsian.com/blog/cookies-spring-boot) 。
+Spring Boot에서 `Cookie`를 사용하는 방법에 대한 더 자세한 내용은 다음 글을 참고하세요: [How to use cookies in Spring Boot](https://attacomsian.com/blog/cookies-spring-boot).
 
-## Cookie 和 Session 有什么区别？
+## Cookie와 Session은 어떻게 다른가요?
 
-**`Session` 的主要作用就是通过服务端记录用户的状态。** 典型的场景是购物车，当你要添加商品到购物车的时候，系统不知道是哪个用户操作的，因为 HTTP 协议是无状态的。服务端给特定的用户创建特定的 `Session` 之后就可以标识这个用户并且跟踪这个用户了。
+**`Session`의 주된 역할은 서버 측에서 사용자의 상태를 기록하는 것입니다.** 대표적인 시나리오가 장바구니입니다. 상품을 장바구니에 담을 때 HTTP 프로토콜은 무상태이므로 시스템은 어떤 사용자가 조작했는지 알 수 없습니다. 서버가 특정 사용자에게 전용 `Session`을 만들어 주면 그 사용자를 식별하고 추적할 수 있습니다.
 
-`Cookie` 数据保存在客户端(浏览器端)，`Session` 数据保存在服务器端。相对来说 `Session` 安全性更高。如果使用 `Cookie` 的一些敏感信息不要写入 `Cookie` 中，最好能将 `Cookie` 信息加密然后使用到的时候再去服务器端解密。
+`Cookie` 데이터는 클라이언트(브라우저)에 저장되고, `Session` 데이터는 서버에 저장됩니다. 상대적으로 `Session`의 보안성이 더 높습니다. `Cookie`를 사용한다면 민감한 정보는 `Cookie`에 쓰지 말고, 가능하다면 `Cookie` 정보를 암호화해 두었다가 사용할 때 서버에서 복호화하는 것이 좋습니다.
 
-**那么，如何使用 `Session` 进行身份验证？**
+**그렇다면 `Session`으로 신원 검증은 어떻게 할까요?**
 
-## 如何使用 Session-Cookie 方案进行身份验证？
+## Session-Cookie 방식으로 신원을 검증하려면 어떻게 하나요?
 
-很多时候我们都是通过 `SessionID` 来实现特定的用户，`SessionID` 一般会选择存放在 Redis 中。举个例子：
+많은 경우 `SessionID`로 특정 사용자를 식별하며, `SessionID`는 보통 Redis에 저장합니다. 예를 들면 다음과 같습니다.
 
-1. 用户成功登陆系统，然后返回给客户端具有 `SessionID` 的 `Cookie` 。
-2. 当用户向后端发起请求的时候会把 `SessionID` 带上，这样后端就知道你的身份状态了。
+1. 사용자가 시스템에 로그인하는 데 성공하면 `SessionID`가 담긴 `Cookie`를 클라이언트에 반환합니다.
+2. 사용자가 백엔드에 요청을 보낼 때 `SessionID`를 함께 보내므로, 백엔드는 당신의 신원 상태를 알 수 있습니다.
 
-关于这种认证方式更详细的过程如下：
+이 인증 방식의 더 자세한 과정은 다음과 같습니다.
 
-![](https://oss.javaguide.cn/github/javaguide/system-design/security/session-cookie-authentication-process.png)
+![](../../images/oss/github/javaguide/system-design/security/session-cookie-authentication-process.png)
 
-1. 用户向服务器发送用户名、密码、验证码用于登陆系统。
-2. 服务器验证通过后，会为这个用户创建一个专属的 Session 对象（可以理解为服务器上的一块内存，存放该用户的状态数据，如购物车、登录信息等）存储起来，并给这个 Session 分配一个唯一的 `SessionID`。
-3. 服务器通过 HTTP 响应头中的 `Set-Cookie` 指令，把这个 `SessionID` 发送给用户的浏览器。
-4. 浏览器接收到 `SessionID` 后，会将其以 Cookie 的形式保存在本地。当用户保持登录状态时，每次向该服务器发请求，浏览器都会自动带上这个存有 `SessionID` 的 Cookie。
-5. 服务器收到请求后，从 Cookie 中拿出 `SessionID`，就能找到之前保存的那个 Session 对象，从而知道这是哪个用户以及他之前的状态了。
+1. 사용자가 로그인을 위해 서버에 사용자 이름, 비밀번호, 인증 코드를 보냅니다.
+2. 서버는 검증을 통과하면 이 사용자 전용 Session 객체(서버의 메모리 공간으로, 장바구니나 로그인 정보 같은 사용자의 상태 데이터를 저장한다고 이해하면 됩니다)를 만들어 저장하고, 이 Session에 고유한 `SessionID`를 할당합니다.
+3. 서버는 HTTP 응답 헤더의 `Set-Cookie` 지시자로 이 `SessionID`를 사용자의 브라우저에 보냅니다.
+4. 브라우저는 `SessionID`를 받으면 Cookie 형태로 로컬에 저장합니다. 사용자가 로그인 상태를 유지하는 동안, 이 서버에 요청을 보낼 때마다 브라우저가 `SessionID`가 담긴 Cookie를 자동으로 함께 보냅니다.
+5. 서버는 요청을 받으면 Cookie에서 `SessionID`를 꺼내 이전에 저장해 둔 Session 객체를 찾고, 이를 통해 어떤 사용자인지, 그리고 그 사용자의 이전 상태가 어땠는지 알게 됩니다.
 
-使用 Session 的时候需要注意下面几个点：
+Session을 사용할 때는 다음 사항에 유의해야 합니다.
 
-- **客户端 Cookie 支持**：依赖 Session 的核心功能要确保用户浏览器开启了 Cookie。
-- **Session 过期管理**：合理设置 Session 的过期时间，平衡安全性和用户体验。
-- **Session ID 安全**：为包含 `SessionID` 的 Cookie 设置 `HttpOnly` 标志可以防止客户端脚本（如 JavaScript）窃取，设置 Secure 标志可以保证 `SessionID` 只在 HTTPS 连接下传输，增加安全性。
+- **클라이언트 Cookie 지원**: Session에 의존하는 핵심 기능은 사용자 브라우저에서 Cookie가 활성화되어 있는지 확인해야 합니다.
+- **Session 만료 관리**: Session 만료 시간을 합리적으로 설정해 보안성과 사용자 경험의 균형을 맞춥니다.
+- **Session ID 보안**: `SessionID`가 담긴 Cookie에 `HttpOnly` 플래그를 설정하면 클라이언트 스크립트(예: JavaScript)의 탈취를 막을 수 있고, Secure 플래그를 설정하면 `SessionID`가 HTTPS 연결에서만 전송되도록 보장해 보안성을 높일 수 있습니다.
 
-另外，Spring Session 提供了一种跨多个应用程序或实例管理用户会话信息的机制。如果想详细了解可以查看下面几篇很不错的文章：
+또한 Spring Session은 여러 애플리케이션이나 인스턴스에 걸쳐 사용자 세션 정보를 관리하는 메커니즘을 제공합니다. 자세히 알고 싶다면 다음의 좋은 글들을 참고하세요.
 
 - [Getting Started with Spring Session](https://codeboje.de/spring-Session-tutorial/)
 - [Guide to Spring Session](https://www.baeldung.com/spring-Session)
 - [Sticky Sessions with Spring Session & Redis](https://medium.com/@gvnix/sticky-Sessions-with-spring-Session-redis-bdc6f7438cc3)
 
-## 多服务器节点下 Session-Cookie 方案如何做？
+## 다중 서버 노드 환경에서 Session-Cookie 방식은 어떻게 하나요?
 
-Session-Cookie 方案在单体环境是一个非常好的身份认证方案。但是，当服务器水平拓展成多节点时，Session-Cookie 方案就要面临挑战了。
+Session-Cookie 방식은 단일 애플리케이션 환경에서는 매우 좋은 인증 방식입니다. 하지만 서버가 수평 확장되어 여러 노드가 되면 Session-Cookie 방식은 어려움에 부딪힙니다.
 
-举个例子：假如我们部署了两份相同的服务 A，B，用户第一次登陆的时候 ，Nginx 通过负载均衡机制将用户请求转发到 A 服务器，此时用户的 Session 信息保存在 A 服务器。结果，用户第二次访问的时候 Nginx 将请求路由到 B 服务器，由于 B 服务器没有保存 用户的 Session 信息，导致用户需要重新进行登陆。
+예를 들어 동일한 서비스 A, B를 두 대 배포했다고 가정합니다. 사용자가 처음 로그인할 때 Nginx가 로드 밸런싱 메커니즘으로 사용자 요청을 A 서버로 전달했다면 사용자의 Session 정보는 A 서버에 저장됩니다. 그런데 사용자가 두 번째로 접근할 때 Nginx가 요청을 B 서버로 라우팅하면, B 서버에는 사용자의 Session 정보가 없으므로 사용자는 다시 로그인해야 합니다.
 
-**我们应该如何避免上面这种情况的出现呢？**
+**이런 상황을 피하려면 어떻게 해야 할까요?**
 
-有几个方案可供大家参考：
+참고할 만한 방안이 몇 가지 있습니다.
 
-1. 某个用户的所有请求都通过特性的哈希策略分配给同一个服务器处理。这样的话，每个服务器都保存了一部分用户的 Session 信息。服务器宕机，其保存的所有 Session 信息就完全丢失了。
-2. 每一个服务器保存的 Session 信息都是互相同步的，也就是说每一个服务器都保存了全量的 Session 信息。每当一个服务器的 Session 信息发生变化，我们就将其同步到其他服务器。这种方案成本太大，并且，节点越多时，同步成本也越高。
-3. 单独使用一个所有服务器都能访问到的数据节点（比如缓存）来存放 Session 信息。为了保证高可用，数据节点尽量要避免是单点。
-4. Spring Session 是一个用于在多个服务器之间管理会话的项目。它可以与多种后端存储（如 Redis、MongoDB 等）集成，从而实现分布式会话管理。通过 Spring Session，可以将会话数据存储在共享的外部存储中，以实现跨服务器的会话同步和共享。
+1. 특정 사용자의 모든 요청을 특정 해시 전략으로 같은 서버에 할당해 처리합니다. 이 경우 각 서버는 일부 사용자의 Session 정보를 저장하게 됩니다. 서버가 다운되면 그 서버에 저장된 모든 Session 정보가 완전히 사라집니다.
+2. 각 서버가 저장하는 Session 정보를 서로 동기화합니다. 즉 모든 서버가 전체 Session 정보를 저장합니다. 한 서버의 Session 정보가 바뀔 때마다 다른 서버로 동기화합니다. 이 방안은 비용이 너무 크고, 노드가 많아질수록 동기화 비용도 더 커집니다.
+3. 모든 서버가 접근할 수 있는 별도의 데이터 노드(예: 캐시)를 두고 Session 정보를 저장합니다. 고가용성을 보장하려면 이 데이터 노드가 단일 장애 지점(SPOF)이 되지 않도록 해야 합니다.
+4. Spring Session은 여러 서버 간에 세션을 관리하는 프로젝트입니다. Redis, MongoDB 등 다양한 백엔드 저장소와 연동해 분산 세션 관리를 구현할 수 있습니다. Spring Session을 사용하면 세션 데이터를 공유되는 외부 저장소에 보관해 서버 간 세션 동기화와 공유를 구현할 수 있습니다.
 
-## 如果没有 Cookie 的话 Session 还能用吗？
+## Cookie가 없으면 Session을 사용할 수 없나요?
 
-这是一道经典的面试题！
+이것은 전형적인 면접 질문입니다!
 
-一般是通过 `Cookie` 来保存 `SessionID` ，假如你使用了 `Cookie` 保存 `SessionID` 的方案的话， 如果客户端禁用了 `Cookie`，那么 `Session` 就无法正常工作。
+보통은 `Cookie`로 `SessionID`를 저장합니다. `Cookie`로 `SessionID`를 저장하는 방식을 사용하는 경우, 클라이언트가 `Cookie`를 비활성화하면 `Session`이 정상적으로 동작하지 않습니다.
 
-但是，服务端 Session 并不等于必须使用 Cookie。非浏览器客户端可以通过明确约定的请求头携带会话凭据。不过，不要把 `SessionID` 放进 URL：即使对它进行加密，它仍然是可以直接使用的身份凭据，并可能泄露到浏览器历史、访问日志、监控系统和 Referer 中。URL 重写只适合不得不兼容的遗留场景，不应作为新系统的登录方案。
+하지만 서버 측 Session이 반드시 Cookie를 사용해야 한다는 뜻은 아닙니다. 브라우저가 아닌 클라이언트는 명확히 약속한 요청 헤더로 세션 자격 증명을 보낼 수 있습니다. 다만 `SessionID`를 URL에 넣어서는 안 됩니다. 암호화하더라도 그 값은 그대로 사용할 수 있는 신원 자격 증명이므로, 브라우저 기록, 접근 로그, 모니터링 시스템, Referer로 유출될 수 있습니다. URL 재작성은 어쩔 수 없이 호환해야 하는 레거시 환경에만 적합하며, 새 시스템의 로그인 방식으로 사용해서는 안 됩니다.
 
-## 为什么基于 Cookie 的认证更需要关注 CSRF？
+## Cookie 기반 인증에서 CSRF에 더 주의해야 하는 이유는 무엇인가요?
 
-**CSRF(Cross Site Request Forgery)** 一般被翻译为 **跨站请求伪造** 。那么什么是 **跨站请求伪造** 呢？说简单点，就是用你的身份去发送一些对你不友好的请求。举个简单的例子：
+**CSRF(Cross Site Request Forgery)** 는 보통 **크로스 사이트 요청 위조**로 번역합니다. 그렇다면 **크로스 사이트 요청 위조**란 무엇일까요? 간단히 말해 당신의 신원으로 당신에게 불리한 요청을 보내는 것입니다. 간단한 예를 들어 보겠습니다.
 
-小壮登录了某网上银行，他来到了网上银行的帖子区，看到一个帖子下面有一个链接写着“科学理财，年盈利率过万”，小壮好奇的点开了这个链接，结果发现自己的账户少了 10000 元。这是这么回事呢？原来黑客在链接中藏了一个请求，这个请求直接利用小壮的身份给银行发送了一个转账请求,也就是通过你的 Cookie 向银行发出请求。
+샤오좡은 어느 인터넷 뱅킹에 로그인한 상태에서 인터넷 뱅킹 게시판에 들어갔고, 한 게시글 아래에서 "과학적 재테크, 연 수익률 1만 위안 이상"이라고 적힌 링크를 봤습니다. 호기심에 링크를 클릭했는데 계좌에서 10000위안이 사라졌습니다. 어떻게 된 일일까요? 해커가 링크에 요청을 숨겨 두었고, 이 요청이 샤오좡의 신원을 그대로 이용해 은행에 송금 요청을 보낸 것입니다. 즉 당신의 Cookie를 통해 은행에 요청을 보낸 셈입니다.
 
 ```html
 <a href="http://www.mybank.com/Transfer?bankId=11&money=10000"
-  >科学理财，年盈利率过万</a
+  >과학적 재테크, 연 수익률 1만 위안 이상</a
 >
 ```
 
-上面也提到过，进行 `Session` 认证的时候，我们一般使用 `Cookie` 来存储 `SessionId`。浏览器登录以后会自动在符合 Cookie 作用域的请求中带上它，服务端通过 `SessionId` 识别用户。攻击者如果直接窃取了 `SessionId`，造成的是会话劫持；而 CSRF 通常不要求攻击者读取 Cookie，它利用的是浏览器会自动携带 Cookie 的特性。
+앞에서도 언급했듯이 `Session` 인증을 할 때 보통 `Cookie`에 `SessionId`를 저장합니다. 브라우저는 로그인한 뒤 Cookie 적용 범위에 해당하는 요청에 이를 자동으로 첨부하고, 서버는 `SessionId`로 사용자를 식별합니다. 공격자가 `SessionId`를 직접 탈취하면 세션 하이재킹이 발생합니다. 반면 CSRF는 보통 공격자가 Cookie를 읽을 필요가 없으며, 브라우저가 Cookie를 자동으로 보내는 특성을 이용합니다.
 
-`Session` 认证中 `Cookie` 中的 `SessionId` 是由浏览器发送到服务端的，借助这个特性，攻击者就可以通过让用户误点攻击链接，达到攻击效果。
+`Session` 인증에서 `Cookie` 안의 `SessionId`는 브라우저가 서버로 보내는데, 이 특성을 이용해 공격자는 사용자가 공격 링크를 실수로 클릭하게 만들어 공격 효과를 달성할 수 있습니다.
 
-如果客户端把 Token 作为 Bearer Token，显式放入 `Authorization` Header，浏览器不会像 Cookie 那样自动把它附带到跨站请求中，因此可以降低传统 CSRF 风险。这里起作用的是凭据的携带方式，而不是 Token 或 JWT 这种格式本身。
+클라이언트가 Token을 Bearer Token으로 사용해 `Authorization` Header에 명시적으로 넣어 보낸다면, 브라우저는 Cookie처럼 이를 크로스 사이트 요청에 자동으로 첨부하지 않으므로 전통적인 CSRF 위험을 낮출 수 있습니다. 여기서 효과를 내는 것은 자격 증명을 실어 보내는 방식이지 Token이나 JWT라는 형식 자체가 아닙니다.
 
-不要因此默认把 Token 存入 `localStorage` 或 `sessionStorage`。同源页面中的恶意脚本可以读取 Web Storage，一处 XSS 漏洞就可能直接泄露 Token。浏览器应用可以根据场景选择 Backend For Frontend（BFF），或者使用设置了 `HttpOnly`、`Secure` 和合适 `SameSite` 属性的 Cookie；使用 Cookie 时还应结合 CSRF Token、`Origin`/`Referer` 校验等机制。
+그렇다고 Token을 기본적으로 `localStorage`나 `sessionStorage`에 저장해서는 안 됩니다. 같은 출처 페이지의 악성 스크립트는 Web Storage를 읽을 수 있으므로, XSS 취약점 하나로 Token이 직접 유출될 수 있습니다. 브라우저 애플리케이션은 상황에 따라 Backend For Frontend(BFF)를 선택하거나, `HttpOnly`, `Secure`, 적절한 `SameSite` 속성을 설정한 Cookie를 사용할 수 있습니다. Cookie를 사용할 때는 CSRF Token, `Origin`/`Referer` 검증 같은 메커니즘도 함께 적용해야 합니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/system-design/security/20210615161108272.png)
 
-需要注意的是：不论是 `Cookie` 还是 `Token`，认证机制本身都无法避免 **跨站脚本攻击（Cross Site Scripting）XSS**。`HttpOnly` 可以降低脚本直接读取 Cookie 的风险，但 XSS 仍可能以用户身份发起请求，因此还需要正确的输出编码、必要时的 HTML 净化以及 CSP 等纵深防御。
+주의할 점은 `Cookie`든 `Token`이든 인증 메커니즘 자체로는 **크로스 사이트 스크립팅(Cross Site Scripting) 공격, 즉 XSS**를 막을 수 없다는 것입니다. `HttpOnly`는 스크립트가 Cookie를 직접 읽을 위험을 줄여 주지만, XSS는 여전히 사용자 신원으로 요청을 보낼 수 있습니다. 따라서 올바른 출력 인코딩, 필요한 경우의 HTML 정제, CSP 같은 심층 방어가 필요합니다.
 
-> 跨站脚本攻击（Cross Site Scripting）缩写为 CSS 但这会与层叠样式表（Cascading Style Sheets，CSS）的缩写混淆。因此，有人将跨站脚本攻击缩写为 XSS。
+> 크로스 사이트 스크립팅(Cross Site Scripting)의 약어는 CSS이지만, 이는 Cascading Style Sheets(CSS)의 약어와 혼동됩니다. 그래서 크로스 사이트 스크립팅 공격을 XSS로 줄여 쓰는 사람들이 있습니다.
 
-XSS 中攻击者会用各种方式将恶意代码注入到其他用户的页面中。就可以通过脚本盗用信息比如 `Cookie` 。
+XSS에서 공격자는 다양한 방법으로 다른 사용자의 페이지에 악성 코드를 주입합니다. 그러면 스크립트를 통해 `Cookie` 같은 정보를 훔칠 수 있습니다.
 
-推荐阅读：[如何防止 CSRF 攻击？—美团技术团队](https://tech.meituan.com/2018/10/11/fe-security-csrf.html)
+추천 글: [CSRF 공격을 어떻게 막을까요? - 메이퇀 기술팀](https://tech.meituan.com/2018/10/11/fe-security-csrf.html) (중국어 글)
 
-安全实践还可以参考：
+보안 실무는 다음도 참고할 수 있습니다.
 
 - [OWASP Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
 - [OWASP Cross-Site Request Forgery Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
 
-## 什么是 JWT?JWT 由哪些部分组成？
+## JWT란 무엇인가요? JWT는 어떤 부분으로 구성되나요?
 
-[JWT 基础概念详解](./jwt-intro.md)
+[JWT 기본 개념 상세 설명](./jwt-intro.md)
 
-## 如何基于 JWT 进行身份验证？ 如何防止 JWT 被篡改？
+## JWT로 신원 검증은 어떻게 하나요? JWT가 변조되는 것을 어떻게 막나요?
 
-[JWT 基础概念详解](./jwt-intro.md)
+[JWT 기본 개념 상세 설명](./jwt-intro.md)
 
-## 什么是 SSO?
+## SSO란 무엇인가요?
 
-SSO(Single Sign On)即单点登录说的是用户登陆多个子系统的其中一个就有权访问与其相关的其他系统。举个例子我们在登陆了京东金融之后，我们同时也成功登陆京东的京东超市、京东国际、京东生鲜等子系统。
+SSO(Single Sign On), 즉 싱글 사인온은 사용자가 여러 하위 시스템 중 하나에 로그인하면 그와 관련된 다른 시스템에도 접근할 권한을 얻는 것을 말합니다. 예를 들어 징둥(중국 대형 전자상거래 기업) 금융에 로그인하면 징둥의 징둥 슈퍼마켓, 징둥 인터내셔널, 징둥 신선식품 같은 하위 시스템에도 동시에 로그인됩니다.
 
-![SSO 示意图](https://oss.javaguide.cn/github/javaguide/system-design/security/sso.png)
+![SSO 개념도](../../images/oss/github/javaguide/system-design/security/sso.png)
 
-## SSO 有什么好处？
+## SSO의 장점은 무엇인가요?
 
-- **用户角度** :用户能够做到一次登录多次使用，无需记录多套用户名和密码，省心。
-- **系统管理员角度** : 管理员只需维护好一个统一的账号中心就可以了，方便。
-- **新系统开发角度:** 新系统开发时只需直接对接统一的账号中心即可，简化开发流程，省时。
+- **사용자 관점**: 한 번 로그인하면 여러 번 사용할 수 있고, 여러 세트의 사용자 이름과 비밀번호를 기억할 필요가 없어 편리합니다.
+- **시스템 관리자 관점**: 관리자는 통합 계정 센터 하나만 잘 관리하면 되므로 편리합니다.
+- **신규 시스템 개발 관점**: 신규 시스템을 개발할 때 통합 계정 센터에 바로 연동하면 되므로 개발 과정이 단순해지고 시간이 절약됩니다.
 
-## 如何设计实现一个 SSO 系统?
+## SSO 시스템은 어떻게 설계하고 구현하나요?
 
-[SSO 单点登录详解](./sso-intro.md)
+[SSO 싱글 사인온 상세 설명](./sso-intro.md)
 
-## 什么是 OAuth 2.0？
+## OAuth 2.0이란 무엇인가요?
 
-OAuth 是一个行业的标准授权协议，主要用来授权第三方应用获取有限的权限。而 OAuth 2.0 是对 OAuth 1.0 的完全重新设计，OAuth 2.0 更快，更容易实现，OAuth 1.0 已经被废弃。详情请见：[rfc6749](https://tools.ietf.org/html/rfc6749)。
+OAuth는 업계 표준 인가 프로토콜로, 주로 서드파티 애플리케이션에 제한된 권한을 부여하는 데 사용합니다. OAuth 2.0은 OAuth 1.0을 완전히 새로 설계한 것으로, 더 빠르고 구현하기 쉬우며 OAuth 1.0은 이미 폐기되었습니다. 자세한 내용은 [rfc6749](https://tools.ietf.org/html/rfc6749)를 참고하세요.
 
-实际上它就是一种授权机制，它的最终目的是为第三方应用颁发一个有时效性的令牌 Token，使得第三方应用能够通过该令牌获取相关的资源。
+사실 OAuth는 하나의 인가 메커니즘이며, 최종 목적은 서드파티 애플리케이션에 유효 기간이 있는 토큰(Token)을 발급해 서드파티 애플리케이션이 이 토큰으로 관련 리소스를 얻을 수 있게 하는 것입니다.
 
-OAuth 2.0 比较常用的场景就是第三方登录，当你的网站接入了第三方登录的时候一般就是使用的 OAuth 2.0 协议。
+OAuth 2.0이 비교적 자주 쓰이는 시나리오는 서드파티 로그인입니다. 웹사이트에 서드파티 로그인을 연동했다면 보통 OAuth 2.0 프로토콜을 사용한 것입니다.
 
-另外，现在 OAuth 2.0 也常见于支付场景（微信支付、支付宝支付）和开发平台（微信开放平台、阿里开放平台等等）。
+또한 요즘 OAuth 2.0은 결제 시나리오(중국의 위챗페이, 알리페이)와 오픈 플랫폼(위챗 오픈 플랫폼, 알리바바 오픈 플랫폼 등)에서도 흔히 볼 수 있습니다.
 
-下图是 [Slack OAuth 2.0 第三方登录](https://api.slack.com/legacy/oauth)的示意图：
+아래 그림은 [Slack OAuth 2.0 서드파티 로그인](https://api.slack.com/legacy/oauth)의 개념도입니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/system-design/security/20210615151716340.png)
 
-**推荐阅读：**
+**추천 글:**
 
-- [OAuth 2.0 的一个简单解释](http://www.ruanyifeng.com/blog/2019/04/oauth_design.html)
-- [10 分钟理解什么是 OAuth 2.0 协议](https://deepzz.com/post/what-is-oauth2-protocol.html)
-- [OAuth 2.0 的四种方式](http://www.ruanyifeng.com/blog/2019/04/oauth-grant-types.html)
-- [GitHub OAuth 第三方登录示例教程](http://www.ruanyifeng.com/blog/2019/04/github-oauth.html)
+- [OAuth 2.0에 대한 간단한 설명](http://www.ruanyifeng.com/blog/2019/04/oauth_design.html) (중국어 글)
+- [10분 만에 이해하는 OAuth 2.0 프로토콜](https://deepzz.com/post/what-is-oauth2-protocol.html) (중국어 글)
+- [OAuth 2.0의 네 가지 방식](http://www.ruanyifeng.com/blog/2019/04/oauth-grant-types.html) (중국어 글)
+- [GitHub OAuth 서드파티 로그인 예제 튜토리얼](http://www.ruanyifeng.com/blog/2019/04/github-oauth.html) (중국어 글)
 
-## 参考
+## 참고
 
-- 不要用 JWT 替代 session 管理（上）：全面了解 Token,JWT,OAuth,SAML,SSO：<https://zhuanlan.zhihu.com/p/38942172>
+- JWT로 session 관리를 대체하지 마세요(상): Token, JWT, OAuth, SAML, SSO 전체 이해하기 (중국어 글)：<https://zhuanlan.zhihu.com/p/38942172>
 - Introduction to JSON Web Tokens：<https://jwt.io/introduction>
 - JSON Web Token Claims：<https://auth0.com/docs/secure/tokens/json-web-tokens/json-web-token-claims>
-
-<!-- @include: @article-footer.snippet.md -->

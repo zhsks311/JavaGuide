@@ -1,24 +1,24 @@
 ---
-title: Java AI 框架专题
-description: 从 Spring AI 的一次业务请求出发，理解模型交互、检索、会话记忆、工具调用与应用职责，连接 Java 后端与 AI 应用设计。
+title: Java AI 프레임워크 특집
+description: Spring AI의 비즈니스 요청 하나에서 출발해 모델 상호작용, 검색, 세션 메모리, 도구 호출과 애플리케이션의 책임을 이해하고, Java 백엔드와 AI 애플리케이션 설계를 연결합니다.
 category: AI
 ---
 
-假设你已经有一个 `OrderService`，现在要让用户用自然语言查询自己的订单。是直接在 Controller 里调用 `orderService`，还是给查询方法加上 `@Tool`，让模型决定什么时候查？
+이미 `OrderService`가 있고, 이제 사용자가 자연어로 자기 주문을 조회할 수 있게 하려고 한다고 가정해 보겠습니다. Controller에서 `orderService`를 바로 호출해야 할까요, 아니면 조회 메서드에 `@Tool`을 붙여 모델이 언제 조회할지 결정하게 해야 할까요?
 
-如果页面上已经选好了订单，每次都要查，直接调用就可以了。如果是一个通用客服窗口，用户有时问退货政策，有时查订单进度，就可以考虑把查订单的方法作为工具提供给模型。两种写法都要检查当前用户能否查看这笔订单。
+화면에서 이미 주문을 선택했고 매번 조회해야 한다면 직접 호출하면 됩니다. 사용자가 어떤 때는 반품 정책을 묻고 어떤 때는 주문 진행 상황을 조회하는 범용 고객 상담 창이라면, 주문 조회 메서드를 모델에 도구로 제공하는 방식을 고려할 수 있습니다. 두 방식 모두 현재 사용자가 해당 주문을 조회할 권한이 있는지 확인해야 합니다.
 
-## 阅读顺序
+## 읽는 순서
 
-1. [大模型 API 调用工程实践](../llm-basis/llm-api-engineering.md)：理解请求、流式返回和错误处理。
-2. [Spring AI 应用实践：从知识库问答到工具调用](./spring-ai.md)：以售后助手为例，理解 ChatClient、Advisor、Memory、RAG 与工具调用。
-3. [AI 应用系统设计](../system-design/ai-application-architecture.md)：把业务权限、任务状态和跨服务协作接入整体链路。
+1. [대규모 언어 모델 API 호출 엔지니어링 실무](../llm-basis/llm-api-engineering.md): 요청, 스트리밍 응답, 오류 처리를 이해합니다.
+2. [Spring AI 애플리케이션 실무: 지식 베이스 Q&A에서 도구 호출까지](./spring-ai.md): 애프터서비스 어시스턴트를 예로 ChatClient, Advisor, Memory, RAG, 도구 호출을 이해합니다.
+3. [AI 애플리케이션 시스템 설계](../system-design/ai-application-architecture.md): 비즈니스 권한, 작업 상태, 서비스 간 협업을 전체 흐름에 연결합니다.
 
-## 常见问题
+## 자주 나오는 질문
 
-- [调用 `ChatClient.call()` 就会发出请求吗？](./spring-ai.md#spring-ai-在这次请求里负责什么)
-- [Advisor 的执行顺序为什么会影响检索结果？](./spring-ai.md#advisor-顺序为什么会影响结果)
-- [ChatMemory 能当完整聊天记录吗？](./spring-ai.md#chatmemory-能当完整聊天记录吗)
-- [流式输出时，工具调用会不会阻塞？](./spring-ai.md#流式回答和任务完成有什么区别)
+- [`ChatClient.call()`을 호출하면 바로 요청이 나갑니까?](./spring-ai.md#이번-요청에서-spring-ai는-무엇을-담당합니까)
+- [Advisor의 실행 순서가 왜 검색 결과에 영향을 줍니까?](./spring-ai.md#advisor-순서는-왜-결과에-영향을-줍니까)
+- [ChatMemory를 전체 채팅 기록으로 써도 됩니까?](./spring-ai.md#chatmemory를-완전한-채팅-기록으로-써도-됩니까)
+- [스트리밍 출력일 때 도구 호출은 블로킹됩니까?](./spring-ai.md#스트리밍-응답과-작업-완료는-어떻게-다릅니까)
 
-工作流选型与 Spring AI Alibaba Graph 的示例见 [Workflow、Graph 与 Loop](../agent/workflow-graph-loop.md)。该项目与 Spring AI 的 API、版本应分别核对。
+워크플로 선택과 Spring AI Alibaba Graph 예제는 [Workflow, Graph, Loop](../agent/workflow-graph-loop.md)를 참고하세요. 이 프로젝트와 Spring AI는 API와 버전을 각각 따로 확인해야 합니다.

@@ -1,9 +1,9 @@
 ---
-title: 数据库知识体系：SQL、MySQL、Redis、MongoDB 与 Elasticsearch
-description: 数据库面试与知识体系学习路线，涵盖 SQL、MySQL 索引、事务、日志、MVCC、执行计划、Redis 缓存、MongoDB 和 Elasticsearch。
-category: 数据库
+title: "데이터베이스 지식 체계: SQL, MySQL, Redis, MongoDB, Elasticsearch"
+description: 데이터베이스 면접과 지식 체계 학습 로드맵으로, SQL, MySQL 인덱스, 트랜잭션, 로그, MVCC, 실행 계획, Redis 캐시, MongoDB, Elasticsearch를 다룹니다.
+category: 데이터베이스
 tag:
-  - 数据库
+  - 데이터베이스
   - MySQL
   - Redis
 sitemap:
@@ -12,100 +12,94 @@ sitemap:
 head:
   - - meta
     - name: keywords
-      content: 数据库,数据库面试题,SQL,MySQL,Redis,MongoDB,Elasticsearch,MySQL索引,MySQL事务,MySQL日志,MVCC,Redis缓存,Redis持久化,Redis集群,后端面试
+      content: 데이터베이스,데이터베이스 면접 질문,SQL,MySQL,Redis,MongoDB,Elasticsearch,MySQL 인덱스,MySQL 트랜잭션,MySQL 로그,MVCC,Redis 캐시,Redis 영속성,Redis 클러스터,백엔드 면접
 ---
 
-<!-- @include: @small-advertisement.snippet.md -->
+이 **데이터베이스 지식 체계**는 백엔드 학습, 실무, 면접 준비를 위한 문서로, "데이터베이스 기초 -> SQL -> MySQL -> Redis -> NoSQL과 검색" 순서로 이 사이트의 데이터베이스 관련 글을 정리했습니다.
 
-这份 **数据库知识体系** 面向后端学习、工程实践和面试复习，按“数据库基础 -> SQL -> MySQL -> Redis -> NoSQL 与搜索”的顺序整理本站数据库相关文章。
+시간이 부족하다면 [데이터베이스 기초 면접 질문 정리](./basis.md), [SQL 문법 기초 지식 정리](./sql/sql-syntax-summary.md), [MySQL 면접 질문 정리](./mysql/mysql-questions-01.md), [Redis 면접 질문 정리(상)](./redis/redis-questions-01.md)를 먼저 보고 자주 나오는 질문 목록을 빠르게 잡아 두는 것을 권장합니다.
 
-如果你时间有限，建议先看 [数据库基础常见面试题总结](./basis.md)、[SQL 语法基础知识总结](./sql/sql-syntax-summary.md)、[MySQL 常见面试题总结](./mysql/mysql-questions-01.md) 和 [Redis 常见面试题总结（上）](./redis/redis-questions-01.md)，快速建立高频问题清单。
+## 이런 분에게 적합합니다
 
-## 适合谁看
+- 데이터베이스 기초, SQL, MySQL, Redis를 체계적으로 공부하는 백엔드 개발자.
+- 신입·경력 공채나 중견·대기업 백엔드 면접을 준비하는 분.
+- 인덱스, 트랜잭션, 로그, 실행 계획, 캐시 일관성, Redis 영속성과 클러스터 역량을 보완하고 싶은 엔지니어.
+- 업무용 CRUD는 작성해 봤지만 데이터베이스 내부 원리, 성능 최적화, NoSQL 선택 기준에는 익숙하지 않은 독자.
 
-- 正在系统学习数据库基础、SQL、MySQL 和 Redis 的后端开发者。
-- 准备校招、社招、中大厂后端面试的同学。
-- 想补齐索引、事务、日志、执行计划、缓存一致性、Redis 持久化和集群能力的工程师。
-- 已经写过业务 CRUD，但对数据库底层原理、性能优化和 NoSQL 选型不够熟的读者。
+## 학습 포인트
 
-## 学习重点
+- 관계형 데이터베이스와 NoSQL은 각각 어떤 문제를 해결하는 데 적합하며, 일반적인 선택 기준은 어디에 있는가?
+- SQL의 조회, 집계, 조인, 서브쿼리, 트랜잭션 시맨틱을 어떻게 익혀야 하는가?
+- MySQL 인덱스, 트랜잭션 격리, MVCC, 3대 로그, 실행 계획을 어떻게 하나의 흐름으로 엮을 것인가?
+- Redis는 왜 빠른가? 주요 데이터 구조, 캐시 전략, 영속성, 블로킹 문제, 클러스터 메커니즘은 어떻게 이해해야 하는가?
+- MongoDB, Elasticsearch 같은 NoSQL/검색 시스템은 백엔드 면접과 실무 선택에서 어떤 내용이 자주 나오는가?
 
-- 关系型数据库和 NoSQL 分别适合解决什么问题，常见选型边界在哪里？
-- SQL 的查询、聚合、连接、子查询和事务语义应该如何掌握？
-- MySQL 索引、事务隔离、MVCC、三大日志和执行计划如何串成一条主线？
-- Redis 为什么快，常用数据结构、缓存策略、持久化、阻塞问题和集群机制如何理解？
-- MongoDB、Elasticsearch 这类 NoSQL/搜索系统在后端面试和工程选型中常考哪些点？
+## 권장 읽기 순서
 
-## 建议阅读顺序
+1. [데이터베이스 기초 면접 질문 정리](./basis.md)와 [NoSQL 기초 면접 질문 정리](./nosql.md): 먼저 데이터베이스 분류, 트랜잭션, 정규형, NoSQL 유형과 대표적인 활용 시나리오를 이해합니다.
+2. [SQL 문법 기초 지식 정리](./sql/sql-syntax-summary.md): 조회, 필터링, 정렬, 집계, 조인, 서브쿼리, 삽입, 수정, 삭제 등 SQL 기본기를 보완합니다.
+3. [MySQL 주제](./mysql/README.md): 인덱스, 트랜잭션 격리, MVCC, 3대 로그, 실행 과정, 실행 계획을 중점적으로 학습합니다.
+4. [Redis 주제](./redis/README.md): 캐시 기초, 데이터 구조, 캐시 읽기/쓰기 전략, 영속성, 블로킹 문제, 메모리 단편화, 클러스터를 중점적으로 학습합니다.
+5. [MongoDB 주제](./mongodb/README.md): 직무 요구 사항에 따라 문서 데이터베이스 지식을 보충합니다.
 
-1. [数据库基础常见面试题总结](./basis.md) 和 [NoSQL 基础常见面试题总结](./nosql.md)：先理解数据库分类、事务、范式、NoSQL 类型和典型应用场景。
-2. [SQL 语法基础知识总结](./sql/sql-syntax-summary.md)：补齐查询、过滤、排序、聚合、连接、子查询、插入、更新和删除等 SQL 基本功。
-3. [MySQL 专题](./mysql/)：重点学习索引、事务隔离、MVCC、三大日志、执行过程和执行计划。
-4. [Redis 专题](./redis/)：重点学习缓存基础、数据结构、缓存读写策略、持久化、阻塞问题、内存碎片和集群。
-5. [MongoDB 专题](./mongodb/) 和 [Elasticsearch 常见面试题总结](./elasticsearch/elasticsearch-questions-01.md)：根据岗位要求补充文档数据库和搜索引擎相关知识。
+## 핵심 글
 
-## 核心文章
+### 데이터베이스 기초와 SQL
 
-### 数据库基础与 SQL
+이 파트는 먼저 데이터베이스에 대한 일반적인 인식을 쌓기에 적합하며, 데이터베이스 유형, 트랜잭션 시맨틱, 문자 집합, SQL 기초와 자주 나오는 쿼리 문제를 중점적으로 이해합니다.
 
-这部分适合先建立数据库通用认知，重点理解数据库类型、事务语义、字符集、SQL 基础和常见查询题。
-
-- [数据库基础常见面试题总结](./basis.md)：梳理数据库基础概念、事务特性、并发控制、范式和常见面试问题。
-- [NoSQL 基础常见面试题总结](./nosql.md)：理解键值、文档、列族、图数据库等 NoSQL 类型及适用场景。
-- [字符集详解：字符集是什么？怎么用？](./character-set.md)：理解字符集、编码、乱码原因以及 MySQL 字符集设置。
-- [SQL 专题](./sql/)：从 SQL 语法基础讲到常见 SQL 面试题。
-- [SQL 语法基础知识总结](./sql/sql-syntax-summary.md)：覆盖查询、过滤、排序、聚合、分组、连接、子查询和数据修改。
+- [데이터베이스 기초 면접 질문 정리](./basis.md): 데이터베이스 기본 개념, 트랜잭션 특성, 동시성 제어, 정규형과 자주 나오는 면접 질문을 정리했습니다.
+- [NoSQL 기초 면접 질문 정리](./nosql.md): 키-값, 문서, 컬럼 패밀리, 그래프 데이터베이스 등 NoSQL 유형과 적합한 시나리오를 이해합니다.
+- [문자 집합 상세 설명: 문자 집합이란? 어떻게 사용하는가?](./character-set.md): 문자 집합, 인코딩, 문자가 깨지는 원인, MySQL 문자 집합 설정을 이해합니다.
+- [SQL 주제](./sql/README.md): SQL 문법 기초부터 자주 나오는 SQL 면접 문제까지 다룹니다.
+- [SQL 문법 기초 지식 정리](./sql/sql-syntax-summary.md): 조회, 필터링, 정렬, 집계, 그룹화, 조인, 서브쿼리, 데이터 수정을 다룹니다.
 
 ### MySQL
 
-MySQL 是后端开发最核心的关系型数据库考点之一，学习时建议把“索引 -> 执行计划 -> 事务 -> MVCC -> 日志 -> 性能优化”连起来。
+MySQL은 백엔드 개발에서 가장 핵심적인 관계형 데이터베이스 면접 주제 중 하나이므로, 학습할 때 "인덱스 -> 실행 계획 -> 트랜잭션 -> MVCC -> 로그 -> 성능 최적화"를 하나로 연결해서 보는 것을 권장합니다.
 
-- [MySQL 专题](./mysql/)：串联 MySQL 索引、事务、MVCC、日志、执行计划和性能优化。
-- [MySQL 常见面试题总结](./mysql/mysql-questions-01.md)：快速建立 MySQL 高频问题清单。
-- [MySQL 索引详解](./mysql/mysql-index.md)：理解索引数据结构、最左前缀、覆盖索引、回表和索引设计原则。
-- [MySQL 事务隔离级别详解](./mysql/transaction-isolation-level.md)：理解脏读、不可重复读、幻读和不同隔离级别的权衡。
-- [InnoDB 存储引擎对 MVCC 的实现](./mysql/innodb-implementation-of-mvcc.md)：理解 Read View、隐藏字段、undo log 和快照读。
-- [MySQL 三大日志详解](./mysql/mysql-logs.md)：理解 binlog、redo log、undo log 的作用和关系。
-- [MySQL 数据同步到 Elasticsearch 详解](./mysql/mysql-to-elasticsearch-sync.md)：对比应用层双写、定时同步、Canal、Debezium 和 Flink CDC，理解全量、增量和数据一致性问题。
-- [MySQL 执行计划分析](./mysql/mysql-query-execution-plan.md)：掌握 EXPLAIN 常见字段和慢 SQL 分析入口。
+- [MySQL 주제](./mysql/README.md): MySQL 인덱스, 트랜잭션, MVCC, 로그, 실행 계획, 성능 최적화를 한데 엮어 설명합니다.
+- [MySQL 면접 질문 정리](./mysql/mysql-questions-01.md): MySQL의 자주 나오는 질문 목록을 빠르게 잡을 수 있습니다.
+- [MySQL 인덱스 상세 설명](./mysql/mysql-index.md): 인덱스 데이터 구조, 최좌측 접두사, 커버링 인덱스, 테이블 재조회(Lookup), 인덱스 설계 원칙을 이해합니다.
+- [MySQL 트랜잭션 격리 수준 상세 설명](./mysql/transaction-isolation-level.md): Dirty Read, Non-Repeatable Read, Phantom Read와 격리 수준별 트레이드오프를 이해합니다.
+- [InnoDB 스토리지 엔진의 MVCC 구현](./mysql/innodb-implementation-of-mvcc.md): Read View, 숨겨진 필드, undo log, 스냅샷 읽기를 이해합니다.
+- [MySQL 3대 로그 상세 설명](./mysql/mysql-logs.md): binlog, redo log, undo log의 역할과 관계를 이해합니다.
+- [MySQL 데이터를 Elasticsearch로 동기화하는 방법 상세 설명](./mysql/mysql-to-elasticsearch-sync.md): 애플리케이션 계층 이중 쓰기, 정기 동기화, Canal, Debezium, Flink CDC를 비교하고 전체·증분 동기화와 데이터 일관성 문제를 이해합니다.
+- [MySQL 실행 계획 분석](./mysql/mysql-query-execution-plan.md): EXPLAIN의 주요 필드와 슬로우 SQL 분석의 출발점을 익힙니다.
 
 ### Redis
 
-Redis 既是缓存，也是高频中间件考点。学习时不要只背命令，更要理解缓存策略、数据结构、持久化、阻塞原因和集群机制。
+Redis는 캐시이면서 미들웨어 면접에서도 자주 나오는 주제입니다. 학습할 때 명령어만 외우지 말고 캐시 전략, 데이터 구조, 영속성, 블로킹 원인, 클러스터 메커니즘을 이해해야 합니다.
 
-- [Redis 专题](./redis/)：围绕缓存、数据结构、持久化、集群、阻塞问题和工程实践展开。
-- [缓存基础常见面试题总结](./redis/cache-basics.md)：理解缓存使用场景、缓存穿透、击穿、雪崩和一致性问题。
-- [Redis 常见面试题总结（上）](./redis/redis-questions-01.md) 和 [Redis 常见面试题总结（下）](./redis/redis-questions-02.md)：快速建立 Redis 高频问题清单。
-- [Redis 5 种基本数据类型详解](./redis/redis-data-structures-01.md)：理解 String、List、Hash、Set、Sorted Set 的应用场景。
-- [Redis 持久化机制详解](./redis/redis-persistence.md)：理解 RDB、AOF、AOF 重写和混合持久化。
-- [Redis 集群详解](./redis/redis-cluster.md)：理解主从复制、哨兵、Cluster、槽位和故障转移。
+- [Redis 주제](./redis/README.md): 캐시, 데이터 구조, 영속성, 클러스터, 블로킹 문제와 실무 활용을 중심으로 다룹니다.
+- [캐시 기초 면접 질문 정리](./redis/cache-basics.md): 캐시 사용 시나리오, 캐시 관통, 캐시 브레이크다운(핫 키 만료), 캐시 눈사태, 일관성 문제를 이해합니다.
+- [Redis 면접 질문 정리(상)](./redis/redis-questions-01.md)와 [Redis 면접 질문 정리(하)](./redis/redis-questions-02.md): Redis의 자주 나오는 질문 목록을 빠르게 잡을 수 있습니다.
+- [Redis 5가지 기본 데이터 타입 상세 설명](./redis/redis-data-structures-01.md): String, List, Hash, Set, Sorted Set의 활용 시나리오를 이해합니다.
+- [Redis 영속성 메커니즘 상세 설명](./redis/redis-persistence.md): RDB, AOF, AOF 재작성, 하이브리드 영속성을 이해합니다.
 
-### NoSQL 与搜索
+### NoSQL과 검색
 
-这部分适合在掌握关系型数据库和缓存之后补充，用来理解文档数据库、搜索引擎和非关系型存储的选型边界。
+이 파트는 관계형 데이터베이스와 캐시를 익힌 뒤 보충하기에 적합하며, 문서 데이터베이스, 검색 엔진, 비관계형 저장소의 선택 기준을 이해하는 데 도움이 됩니다.
 
-- [MongoDB 专题](./mongodb/)：整理 MongoDB 文档模型、索引、副本集、分片、事务和常见面试问题。
-- [MongoDB 常见面试题总结（上）](./mongodb/mongodb-questions-01.md) 和 [MongoDB 常见面试题总结（下）](./mongodb/mongodb-questions-02.md)：理解 MongoDB 核心概念和工程实践。
-- [Elasticsearch 常见面试题总结](./elasticsearch/elasticsearch-questions-01.md)：理解倒排索引、分片、副本、写入查询流程和搜索场景。
+- [MongoDB 주제](./mongodb/README.md): MongoDB 문서 모델, 인덱스, 레플리카 셋, 샤딩, 트랜잭션과 자주 나오는 면접 질문을 정리했습니다.
+- [MongoDB 면접 질문 정리(상)](./mongodb/mongodb-questions-01.md)와 [MongoDB 면접 질문 정리(하)](./mongodb/mongodb-questions-02.md): MongoDB의 핵심 개념과 실무 활용을 이해합니다.
 
-## 高频问题
+## 자주 나오는 질문
 
-- 关系型数据库和 NoSQL 有什么区别？分别适合哪些场景？
-- 数据库事务 ACID 是什么？隔离级别分别解决什么问题？
-- SQL 中 WHERE、GROUP BY、HAVING、ORDER BY 的执行顺序如何理解？
-- MySQL 索引为什么能加速查询？什么情况下会索引失效？
-- InnoDB 如何通过 MVCC 实现非锁定一致性读？
-- binlog、redo log、undo log 分别解决什么问题？
-- 如何通过 EXPLAIN 分析 SQL 执行计划？
-- Redis 为什么快？缓存穿透、击穿、雪崩如何处理？
-- Redis 持久化、主从复制、哨兵和 Cluster 分别解决什么问题？
-- MongoDB 和 Elasticsearch 分别适合什么业务场景？
+- 관계형 데이터베이스와 NoSQL은 어떻게 다른가? 각각 어떤 시나리오에 적합한가?
+- 데이터베이스 트랜잭션의 ACID란 무엇인가? 격리 수준은 각각 어떤 문제를 해결하는가?
+- SQL의 WHERE, GROUP BY, HAVING, ORDER BY 실행 순서는 어떻게 이해해야 하는가?
+- MySQL 인덱스는 왜 쿼리를 빠르게 만드는가? 어떤 경우에 인덱스가 무효화되는가?
+- InnoDB는 MVCC를 통해 논블로킹 일관된 읽기를 어떻게 구현하는가?
+- binlog, redo log, undo log는 각각 어떤 문제를 해결하는가?
+- EXPLAIN으로 SQL 실행 계획을 어떻게 분석하는가?
+- Redis는 왜 빠른가? 캐시 관통, 브레이크다운, 눈사태는 어떻게 처리하는가?
+- Redis 영속성, 마스터-슬레이브 복제, Sentinel, Cluster는 각각 어떤 문제를 해결하는가?
+- MongoDB와 Elasticsearch는 각각 어떤 비즈니스 시나리오에 적합한가?
 
-## 相关专题
+## 관련 주제
 
-- [高性能系统知识体系](../high-performance/)
-- [高可用系统知识体系](../high-availability/)
-- [分布式系统知识体系](../distributed-system/)
-- [系统设计](../system-design/)
-
-<!-- @include: @article-footer.snippet.md -->
+- [고성능 시스템 지식 체계](../high-performance/README.md)
+- [고가용성 시스템 지식 체계](../high-availability/README.md)
+- [분산 시스템 지식 체계](../distributed-system/README.md)
+- [시스템 설계](../system-design/README.md)

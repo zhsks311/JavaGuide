@@ -1,101 +1,101 @@
 ---
-title: Java集合常见面试题总结(上)
-description: Java集合框架面试题总结：深入解析Collection/List/Set/Queue接口，对比ArrayList/LinkedList/HashMap等常用集合类，掌握集合底层数据结构与使用场景。
+title: Java 컬렉션 면접 질문 정리(상)
+description: "Java 컬렉션 프레임워크 면접 질문 정리: Collection/List/Set/Queue 인터페이스를 깊이 있게 분석하고 ArrayList/LinkedList/HashMap 등 주요 컬렉션 클래스를 비교하여 컬렉션의 내부 데이터 구조와 사용 시나리오를 익힙니다."
 category: Java
 tag:
-  - Java集合
+  - Java 컬렉션
 head:
   - - meta
     - name: keywords
-      content: Java集合,Collection,List,Set,Queue,ArrayList,LinkedList,HashMap,集合框架,Java面试题
+      content: Java 컬렉션,Collection,List,Set,Queue,ArrayList,LinkedList,HashMap,컬렉션 프레임워크,Java 면접 질문
 ---
 
 <!-- markdownlint-disable MD024 -->
 
-## 集合概述
+## 컬렉션 개요
 
-### Java 集合概览
+### Java 컬렉션 개요
 
-Java 集合，也叫作容器，主要是由两大接口派生而来：一个是 `Collection` 接口，主要用于存放单一元素；另一个是 `Map` 接口，主要用于存放键值对。对于 `Collection` 接口，下面又有三个主要的子接口：`List`、`Set`、 `Queue`。
+Java 컬렉션은 컨테이너라고도 하며, 크게 두 개의 인터페이스에서 파생됩니다. 하나는 단일 요소를 저장하는 데 주로 쓰이는 `Collection` 인터페이스이고, 다른 하나는 키-값 쌍을 저장하는 데 주로 쓰이는 `Map` 인터페이스입니다. `Collection` 인터페이스 아래에는 다시 세 개의 주요 하위 인터페이스 `List`, `Set`, `Queue`가 있습니다.
 
-Java 集合框架如下图所示：
+Java 컬렉션 프레임워크는 다음 그림과 같습니다.
 
-![Java 集合框架概览](https://oss.javaguide.cn/github/javaguide/java/collection/java-collection-hierarchy.png)
+![Java 컬렉션 프레임워크 개요](https://oss.javaguide.cn/github/javaguide/java/collection/java-collection-hierarchy.png)
 
-注：图中只列举了主要的继承派生关系，并没有列举所有关系。比方省略了 `AbstractList`, `NavigableSet` 等抽象类以及其他的一些辅助类，如想深入了解，可自行查看源码。
+참고: 그림에는 주요 상속·파생 관계만 나타냈으며 모든 관계를 나열하지는 않았습니다. 예를 들어 `AbstractList`, `NavigableSet` 같은 추상 클래스와 기타 보조 클래스는 생략했습니다. 더 깊이 알고 싶다면 소스 코드를 직접 확인해 보세요.
 
-### ⭐️ 说说 List, Set, Queue, Map 四者的区别？
+### ⭐️ List, Set, Queue, Map의 차이점을 설명해 주세요.
 
-- `List`（对付顺序的好帮手）: 存储的元素是有序的、可重复的。
-- `Set`（注重独一无二的性质）: 存储的元素不可重复的。
-- `Queue`（实现排队功能的叫号机）: 按特定的排队规则来确定先后顺序，存储的元素是有序的、可重复的。
-- `Map`（用 key 来搜索的专家）: 使用键值对（key-value）存储，类似于数学上的函数 y=f(x)，"x" 代表 key，"y" 代表 value，key 无序、不可重复，value 无序、可重复，每个键最多映射到一个值。注意，这里的“无序”指的是 `HashMap` 这类实现——键值对之间没有显式的关联顺序。`LinkedHashMap` 和 `TreeMap` 等实现则是有序的，它们通过额外的数据结构（双向链表或红黑树）来维护键值对的顺序。
+- `List`(순서를 다루는 좋은 도우미): 저장된 요소가 순서가 있고 중복될 수 있습니다.
+- `Set`(유일성을 중시): 저장된 요소가 중복될 수 없습니다.
+- `Queue`(줄 서기 기능을 구현하는 번호표 기계): 특정한 대기 규칙에 따라 순서를 정하며, 저장된 요소가 순서가 있고 중복될 수 있습니다.
+- `Map`(key로 검색하는 전문가): 키-값 쌍(key-value)으로 저장하며 수학의 함수 y=f(x)와 비슷합니다. "x"는 key, "y"는 value를 나타내고, key는 순서가 없고 중복될 수 없으며, value는 순서가 없고 중복될 수 있습니다. 각 키는 최대 하나의 값에 매핑됩니다. 여기서 “순서가 없다”는 것은 `HashMap` 같은 구현을 가리키며, 키-값 쌍 사이에 명시적인 순서 관계가 없다는 뜻입니다. `LinkedHashMap`이나 `TreeMap` 같은 구현은 순서가 있으며, 추가 데이터 구조(이중 연결 리스트 또는 레드-블랙 트리)를 통해 키-값 쌍의 순서를 유지합니다.
 
-### 集合框架底层数据结构总结
+### 컬렉션 프레임워크의 내부 데이터 구조 정리
 
-先来看一下 `Collection` 接口下面的集合。
+먼저 `Collection` 인터페이스 아래의 컬렉션을 살펴보겠습니다.
 
 #### List
 
-- `ArrayList`：`Object[]` 数组。详细可以查看：[ArrayList 源码分析](./arraylist-source-code.md)。
-- `Vector`：`Object[]` 数组。
-- `LinkedList`：双向链表（JDK1.6 之前为循环链表，JDK1.7 取消了循环）。详细可以查看：[LinkedList 源码分析](./linkedlist-source-code.md)。
+- `ArrayList`: `Object[]` 배열. 자세한 내용은 [ArrayList 소스 코드 분석](./arraylist-source-code.md)을 참고하세요.
+- `Vector`: `Object[]` 배열.
+- `LinkedList`: 이중 연결 리스트(JDK1.6 이전에는 원형 연결 리스트였고, JDK1.7에서 원형 구조가 제거되었습니다). 자세한 내용은 [LinkedList 소스 코드 분석](./linkedlist-source-code.md)을 참고하세요.
 
 #### Set
 
-- `HashSet`（无序，唯一）: 基于 `HashMap` 实现的，底层采用 `HashMap` 来保存元素。
-- `LinkedHashSet`: `LinkedHashSet` 是 `HashSet` 的子类，并且其内部是通过 `LinkedHashMap` 来实现的。
-- `TreeSet`（有序，唯一）: 红黑树（自平衡的排序二叉树）。
+- `HashSet`(순서 없음, 유일): `HashMap`을 기반으로 구현되었으며, 내부적으로 `HashMap`을 사용해 요소를 저장합니다.
+- `LinkedHashSet`: `LinkedHashSet`은 `HashSet`의 하위 클래스이며, 내부적으로 `LinkedHashMap`으로 구현되어 있습니다.
+- `TreeSet`(순서 있음, 유일): 레드-블랙 트리(자가 균형 정렬 이진 트리).
 
 #### Queue
 
-- `PriorityQueue`: `Object[]` 数组来实现小顶堆。详细可以查看：[PriorityQueue 源码分析](./priorityqueue-source-code.md)。
-- `DelayQueue`:`PriorityQueue`。详细可以查看：[DelayQueue 源码分析](./delayqueue-source-code.md)。
-- `ArrayDeque`: 可扩容动态双向数组。
+- `PriorityQueue`: `Object[]` 배열로 최소 힙을 구현합니다.
+- `DelayQueue`: `PriorityQueue`. 자세한 내용은 [DelayQueue 소스 코드 분석](./delayqueue-source-code.md)을 참고하세요.
+- `ArrayDeque`: 확장 가능한 동적 양방향 배열.
 
-再来看看 `Map` 接口下面的集合。
+이번에는 `Map` 인터페이스 아래의 컬렉션을 살펴보겠습니다.
 
 #### Map
 
-- `HashMap`：JDK1.8 之前 `HashMap` 由数组+链表组成的，数组是 `HashMap` 的主体，链表则是主要为了解决哈希冲突而存在的（“拉链法”解决冲突）。JDK1.8 以后在解决哈希冲突时有了较大的变化，当链表长度大于阈值（默认为 8）（将链表转换成红黑树前会判断，如果当前数组的长度小于 64，那么会选择先进行数组扩容，而不是转换为红黑树）时，将链表转化为红黑树，以减少搜索时间。详细可以查看：[HashMap 源码分析](./hashmap-source-code.md)，基础概念可以先看 [哈希表面试题总结](../../cs-basics/data-structure/hash-table.md)。
-- `LinkedHashMap`：`LinkedHashMap` 继承自 `HashMap`，所以它的底层仍然是基于拉链式散列结构即由数组和链表或红黑树组成。另外，`LinkedHashMap` 在上面结构的基础上，增加了一条双向链表，使得上面的结构可以保持键值对的插入顺序。同时通过对链表进行相应的操作，实现了访问顺序相关逻辑。详细可以查看：[LinkedHashMap 源码分析](./linkedhashmap-source-code.md)，LRU 手写题可以看 [LRU 缓存面试题总结](../../cs-basics/data-structure/lru-cache.md)。
-- `Hashtable`：数组+链表组成的，数组是 `Hashtable` 的主体，链表则是主要为了解决哈希冲突而存在的。
-- `TreeMap`：红黑树（自平衡的排序二叉树）。
+- `HashMap`: JDK1.8 이전의 `HashMap`은 배열+연결 리스트로 구성되었습니다. 배열이 `HashMap`의 본체이고, 연결 리스트는 주로 해시 충돌을 해결하기 위해 존재합니다(“체이닝”으로 충돌 해결). JDK1.8 이후에는 해시 충돌을 해결하는 방식이 크게 달라져, 연결 리스트의 길이가 임계값(기본값 8)보다 크면(연결 리스트를 레드-블랙 트리로 바꾸기 전에 현재 배열의 길이가 64보다 작은지 확인하고, 작다면 레드-블랙 트리로 변환하는 대신 먼저 배열을 확장합니다) 연결 리스트를 레드-블랙 트리로 변환하여 검색 시간을 줄입니다. 자세한 내용은 [HashMap 소스 코드 분석](./hashmap-source-code.md)을 참고하고, 기본 개념은 먼저 [해시 테이블 면접 질문 정리](../../cs-basics/data-structure/hash-table.md)를 보세요.
+- `LinkedHashMap`: `LinkedHashMap`은 `HashMap`을 상속하므로 내부적으로는 여전히 체이닝 방식의 해시 구조, 즉 배열과 연결 리스트 또는 레드-블랙 트리로 구성됩니다. 또한 `LinkedHashMap`은 위 구조에 이중 연결 리스트를 추가하여 키-값 쌍의 삽입 순서를 유지할 수 있게 했습니다. 아울러 연결 리스트에 대한 연산을 통해 접근 순서와 관련된 로직도 구현했습니다. 자세한 내용은 [LinkedHashMap 소스 코드 분석](./linkedhashmap-source-code.md)을 참고하고, LRU 직접 구현 문제는 [LRU 캐시 면접 질문 정리](../../cs-basics/data-structure/lru-cache.md)를 보세요.
+- `Hashtable`: 배열+연결 리스트로 구성됩니다. 배열이 `Hashtable`의 본체이고, 연결 리스트는 주로 해시 충돌을 해결하기 위해 존재합니다.
+- `TreeMap`: 레드-블랙 트리(자가 균형 정렬 이진 트리).
 
-### 如何选用集合？
+### 컬렉션은 어떻게 선택하나요?
 
-我们主要根据集合的特点来选择合适的集合。比如：
+주로 컬렉션의 특징에 따라 적합한 컬렉션을 선택합니다. 예를 들면 다음과 같습니다.
 
-- 我们需要根据键值获取到元素值时就选用 `Map` 接口下的集合，需要排序时选择 `TreeMap`,不需要排序时就选择 `HashMap`,需要保证线程安全就选用 `ConcurrentHashMap`。
-- 我们只需要存放元素值时，就选择实现 `Collection` 接口的集合，需要保证元素唯一时选择实现 `Set` 接口的集合比如 `TreeSet` 或 `HashSet`，不需要就选择实现 `List` 接口的比如 `ArrayList` 或 `LinkedList`，然后再根据实现这些接口的集合的特点来选用。
+- 키 값으로 요소 값을 가져와야 한다면 `Map` 인터페이스 아래의 컬렉션을 선택합니다. 정렬이 필요하면 `TreeMap`, 정렬이 필요 없으면 `HashMap`, 스레드 안전성이 필요하면 `ConcurrentHashMap`을 선택합니다.
+- 요소 값만 저장하면 된다면 `Collection` 인터페이스를 구현한 컬렉션을 선택합니다. 요소의 유일성을 보장해야 하면 `TreeSet`이나 `HashSet`처럼 `Set` 인터페이스를 구현한 컬렉션을, 그렇지 않으면 `ArrayList`나 `LinkedList`처럼 `List` 인터페이스를 구현한 컬렉션을 선택한 뒤, 해당 컬렉션들의 특징에 따라 다시 고릅니다.
 
-### 为什么要使用集合？
+### 왜 컬렉션을 사용해야 하나요?
 
-当我们需要存储一组类型相同的数据时，数组是最常用且最基本的容器之一。但是，使用数组存储对象存在一些不足之处，因为在实际开发中，存储的数据类型多种多样且数量不确定。这时，Java 集合就派上用场了。与数组相比，Java 集合提供了更灵活、更有效的方法来存储多个数据对象。Java 集合框架中的各种集合类和接口可以存储不同类型和数量的对象，同时还具有多样化的操作方式。相较于数组，Java 集合的优势在于它们的大小可变、支持泛型、具有内建算法等。总的来说，Java 集合提高了数据的存储和处理灵活性，可以更好地适应现代软件开发中多样化的数据需求，并支持高质量的代码编写。
+같은 타입의 데이터를 한 묶음으로 저장해야 할 때 배열은 가장 흔하고 기본적인 컨테이너 중 하나입니다. 하지만 실제 개발에서는 저장할 데이터의 타입이 다양하고 개수도 정해져 있지 않기 때문에, 배열로 객체를 저장하는 데는 부족한 점이 있습니다. 이때 Java 컬렉션이 유용합니다. 배열과 비교하면 Java 컬렉션은 여러 데이터 객체를 저장하는 더 유연하고 효율적인 방법을 제공합니다. Java 컬렉션 프레임워크의 다양한 컬렉션 클래스와 인터페이스는 여러 타입과 개수의 객체를 저장할 수 있고, 다양한 연산 방식도 갖추고 있습니다. 배열에 비해 Java 컬렉션은 크기를 변경할 수 있고, 제네릭을 지원하며, 내장 알고리즘을 갖추고 있다는 장점이 있습니다. 종합하면 Java 컬렉션은 데이터 저장과 처리의 유연성을 높여 현대 소프트웨어 개발의 다양한 데이터 요구에 더 잘 대응하고, 고품질 코드 작성을 뒷받침합니다.
 
 ## List
 
-### ⭐️ ArrayList 和 Array（数组）的区别？
+### ⭐️ ArrayList와 Array(배열)의 차이점은 무엇인가요?
 
-`ArrayList` 内部基于动态数组实现，比 `Array`（静态数组） 使用起来更加灵活：
+`ArrayList`는 내부적으로 동적 배열로 구현되어 있어 `Array`(정적 배열)보다 사용하기 더 유연합니다.
 
-- `ArrayList` 会根据实际存储的元素动态扩容，也可以通过 `trimToSize()` 主动缩小底层数组，而 `Array` 被创建之后就不能改变它的长度了。
-- `ArrayList` 允许你使用泛型来确保类型安全，`Array` 则不可以。
-- `ArrayList` 中只能存储对象。对于基本类型数据，需要使用其对应的包装类（如 Integer、Double 等）。`Array` 可以直接存储基本类型数据，也可以存储对象。
-- `ArrayList` 支持插入、删除、遍历等常见操作，并且提供了丰富的 API 操作方法，比如 `add()`、`remove()` 等。`Array` 只是一个固定长度的数组，只能按照下标访问其中的元素，不具备动态添加、删除元素的能力。
-- `ArrayList` 创建时不需要指定大小，而 `Array` 创建时必须指定大小。
+- `ArrayList`는 실제로 저장된 요소에 따라 동적으로 확장되며, `trimToSize()`로 내부 배열을 직접 줄일 수도 있습니다. 반면 `Array`는 생성된 이후에는 길이를 바꿀 수 없습니다.
+- `ArrayList`는 제네릭을 사용해 타입 안전성을 보장할 수 있지만, `Array`는 그렇지 않습니다.
+- `ArrayList`에는 객체만 저장할 수 있습니다. 기본 타입 데이터는 해당하는 래퍼 클래스(Integer, Double 등)를 사용해야 합니다. `Array`는 기본 타입 데이터를 직접 저장할 수도 있고 객체를 저장할 수도 있습니다.
+- `ArrayList`는 삽입, 삭제, 순회 같은 일반적인 연산을 지원하며 `add()`, `remove()` 등 풍부한 API 메서드를 제공합니다. `Array`는 고정 길이 배열일 뿐이어서 인덱스로만 요소에 접근할 수 있고, 요소를 동적으로 추가하거나 삭제하는 기능이 없습니다.
+- `ArrayList`는 생성할 때 크기를 지정할 필요가 없지만, `Array`는 생성할 때 반드시 크기를 지정해야 합니다.
 
-下面是二者使用的简单对比：
+다음은 둘의 사용법을 간단히 비교한 것입니다.
 
-`Array`：
+`Array`:
 
 ```java
- // 初始化一个 String 类型的数组
+ // String 타입 배열 초기화
  String[] stringArr = new String[]{"hello", "world", "!"};
- // 修改数组元素的值
+ // 배열 요소의 값 수정
  stringArr[0] = "goodbye";
  System.out.println(Arrays.toString(stringArr));// [goodbye, world, !]
- // 删除数组中的元素，需要手动移动后面的元素
+ // 배열의 요소를 삭제하려면 뒤의 요소를 직접 이동해야 함
  for (int i = 0; i < stringArr.length - 1; i++) {
      stringArr[i] = stringArr[i + 1];
  }
@@ -103,39 +103,39 @@ Java 集合框架如下图所示：
  System.out.println(Arrays.toString(stringArr));// [world, !, null]
 ```
 
-`ArrayList`：
+`ArrayList`:
 
 ```java
-// 初始化一个 String 类型的 ArrayList
+// String 타입 ArrayList 초기화
  ArrayList<String> stringList = new ArrayList<>(Arrays.asList("hello", "world", "!"));
-// 添加元素到 ArrayList 中
+// ArrayList에 요소 추가
  stringList.add("goodbye");
  System.out.println(stringList);// [hello, world, !, goodbye]
- // 修改 ArrayList 中的元素
+ // ArrayList의 요소 수정
  stringList.set(0, "hi");
  System.out.println(stringList);// [hi, world, !, goodbye]
- // 删除 ArrayList 中的元素
+ // ArrayList의 요소 삭제
  stringList.remove(0);
  System.out.println(stringList); // [world, !, goodbye]
 ```
 
-### ArrayList 和 Vector 的区别?（了解即可）
+### ArrayList와 Vector의 차이점은?(알아만 두면 됩니다)
 
-- `ArrayList` 是 `List` 的主要实现类，底层使用 `Object[]` 存储，适用于频繁的查找工作，线程不安全。
-- `Vector` 是 `List` 的古老实现类，底层使用 `Object[]` 存储，线程安全。
+- `ArrayList`는 `List`의 주요 구현 클래스로, 내부적으로 `Object[]`를 사용해 저장하며 조회가 빈번한 작업에 적합하고 스레드에 안전하지 않습니다.
+- `Vector`는 `List`의 오래된 구현 클래스로, 내부적으로 `Object[]`를 사용해 저장하며 스레드에 안전합니다.
 
-### Vector 和 Stack 的区别?（了解即可）
+### Vector와 Stack의 차이점은?(알아만 두면 됩니다)
 
-- `Vector` 和 `Stack` 两者都是线程安全的，都是使用 `synchronized` 关键字进行同步处理。
-- `Stack` 继承自 `Vector`，是一个后进先出的栈，而 `Vector` 是一个列表。
+- `Vector`와 `Stack`은 모두 스레드에 안전하며, 둘 다 `synchronized` 키워드로 동기화 처리를 합니다.
+- `Stack`은 `Vector`를 상속한 후입선출 스택이고, `Vector`는 리스트입니다.
 
-随着 Java 并发编程的发展，`Vector` 和 `Stack` 已经被淘汰，推荐使用并发集合类（例如 `ConcurrentHashMap`、`CopyOnWriteArrayList` 等）或者手动实现线程安全的方法来提供安全的多线程操作支持。
+Java 동시성 프로그래밍이 발전하면서 `Vector`와 `Stack`은 더 이상 쓰이지 않게 되었습니다. 안전한 멀티스레드 연산을 지원하려면 동시성 컬렉션 클래스(예: `ConcurrentHashMap`, `CopyOnWriteArrayList` 등)를 사용하거나 스레드 안전한 방법을 직접 구현하는 것을 권장합니다.
 
-### ArrayList 可以添加 null 值吗？
+### ArrayList에 null 값을 추가할 수 있나요?
 
-`ArrayList` 中可以存储任何类型的对象，包括 `null` 值。不过，不建议向 `ArrayList` 中添加 `null` 值， `null` 值无意义，会让代码难以维护比如忘记做判空处理就会导致空指针异常。
+`ArrayList`에는 `null` 값을 포함해 어떤 타입의 객체든 저장할 수 있습니다. 다만 `ArrayList`에 `null` 값을 추가하는 것은 권장하지 않습니다. `null` 값은 의미가 없고, null 검사를 깜빡하면 널 포인터 예외가 발생하는 등 코드를 유지보수하기 어렵게 만듭니다.
 
-示例代码：
+예제 코드:
 
 ```java
 ArrayList<String> listOfStrings = new ArrayList<>();
@@ -144,96 +144,96 @@ listOfStrings.add("java");
 System.out.println(listOfStrings);
 ```
 
-输出：
+출력:
 
 ```plain
 [null, java]
 ```
 
-### ⭐️ ArrayList 插入和删除元素的时间复杂度？
+### ⭐️ ArrayList의 요소 삽입과 삭제의 시간 복잡도는?
 
-对于插入：
+삽입의 경우:
 
-- 头部插入：由于需要将所有元素都依次向后移动一个位置，因此时间复杂度是 O(n)。
-- 尾部插入：当 `ArrayList` 的容量未达到极限时，往列表末尾插入元素的时间复杂度是 O(1)，因为它只需要在数组末尾添加一个元素即可；当容量已达到极限并且需要扩容时，则需要执行一次 O(n) 的操作将原数组复制到新的更大的数组中，然后再执行 O(1) 的操作添加元素。
-- 指定位置插入：需要将目标位置之后的所有元素都向后移动一个位置，然后再把新元素放入指定位置。这个过程需要移动平均 n/2 个元素，因此时间复杂度为 O(n)。
+- 앞쪽 삽입: 모든 요소를 차례로 한 칸씩 뒤로 옮겨야 하므로 시간 복잡도는 O(n)입니다.
+- 뒤쪽 삽입: `ArrayList`의 용량이 한계에 도달하지 않았다면 리스트 끝에 요소를 삽입하는 시간 복잡도는 O(1)입니다. 배열 끝에 요소 하나만 추가하면 되기 때문입니다. 용량이 한계에 도달해 확장이 필요하면 원래 배열을 더 큰 새 배열로 복사하는 O(n) 연산을 한 번 수행한 뒤, 요소를 추가하는 O(1) 연산을 수행합니다.
+- 지정한 위치에 삽입: 대상 위치 이후의 모든 요소를 한 칸씩 뒤로 옮긴 다음 새 요소를 지정한 위치에 넣어야 합니다. 이 과정에서 평균 n/2개의 요소를 옮겨야 하므로 시간 복잡도는 O(n)입니다.
 
-对于删除：
+삭제의 경우:
 
-- 头部删除：由于需要将所有元素依次向前移动一个位置，因此时间复杂度是 O(n)。
-- 尾部删除：当删除的元素位于列表末尾时，时间复杂度为 O(1)。
-- 指定位置删除：需要将目标元素之后的所有元素向前移动一个位置以填补被删除的空白位置，因此需要移动平均 n/2 个元素，时间复杂度为 O(n)。
+- 앞쪽 삭제: 모든 요소를 차례로 한 칸씩 앞으로 옮겨야 하므로 시간 복잡도는 O(n)입니다.
+- 뒤쪽 삭제: 삭제하는 요소가 리스트 끝에 있으면 시간 복잡도는 O(1)입니다.
+- 지정한 위치 삭제: 삭제로 비게 된 자리를 채우기 위해 대상 요소 이후의 모든 요소를 한 칸씩 앞으로 옮겨야 하므로 평균 n/2개의 요소를 옮기게 되며 시간 복잡도는 O(n)입니다.
 
-这里简单列举一个例子：
+간단한 예를 들어 보겠습니다.
 
 ```java
-// ArrayList的底层数组大小为10，此时存储了7个元素
+// ArrayList의 내부 배열 크기는 10이고, 현재 7개의 요소가 저장되어 있음
 +---+---+---+---+---+---+---+---+---+---+
 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |   |   |   |
 +---+---+---+---+---+---+---+---+---+---+
   0   1   2   3   4   5   6   7   8   9
-// 在索引为1的位置插入一个元素8，该元素后面的所有元素都要向右移动一位
+// 인덱스 1 위치에 요소 8을 삽입하면, 그 뒤의 모든 요소가 오른쪽으로 한 칸씩 이동해야 함
 +---+---+---+---+---+---+---+---+---+---+
 | 1 | 8 | 2 | 3 | 4 | 5 | 6 | 7 |   |   |
 +---+---+---+---+---+---+---+---+---+---+
   0   1   2   3   4   5   6   7   8   9
-// 删除索引为1的位置的元素，该元素后面的所有元素都要向左移动一位
+// 인덱스 1 위치의 요소를 삭제하면, 그 뒤의 모든 요소가 왼쪽으로 한 칸씩 이동해야 함
 +---+---+---+---+---+---+---+---+---+---+
 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |   |   |   |
 +---+---+---+---+---+---+---+---+---+---+
   0   1   2   3   4   5   6   7   8   9
 ```
 
-### ⭐️ LinkedList 插入和删除元素的时间复杂度？
+### ⭐️ LinkedList의 요소 삽입과 삭제의 시간 복잡도는?
 
-- 头部插入/删除：只需要修改头结点的指针即可完成插入/删除操作，因此时间复杂度为 O(1)。
-- 尾部插入/删除：只需要修改尾结点的指针即可完成插入/删除操作，因此时间复杂度为 O(1)。
-- 指定位置插入/删除：需要先移动到指定位置，再修改指定节点的指针完成插入/删除，不过由于有头尾指针，可以从较近的指针出发，因此需要遍历平均 n/4 个元素，时间复杂度为 O(n)。
+- 앞쪽 삽입/삭제: 헤드 노드의 포인터만 수정하면 삽입/삭제가 완료되므로 시간 복잡도는 O(1)입니다.
+- 뒤쪽 삽입/삭제: 테일 노드의 포인터만 수정하면 삽입/삭제가 완료되므로 시간 복잡도는 O(1)입니다.
+- 지정한 위치 삽입/삭제: 먼저 지정한 위치까지 이동한 다음 해당 노드의 포인터를 수정하여 삽입/삭제를 완료합니다. 다만 헤드와 테일 포인터가 모두 있으므로 더 가까운 쪽 포인터에서 출발할 수 있어 평균 n/4개의 요소를 순회하게 되며, 시간 복잡도는 O(n)입니다.
 
-这里简单列举一个例子：假如我们要删除节点 9 的话，需要先遍历链表找到该节点。然后，再执行相应节点指针指向的更改，具体的源码可以参考：[LinkedList 源码分析](https://javaguide.cn/java/collection/linkedlist-source-code.html)。
+간단한 예를 들면, 노드 9를 삭제하려면 먼저 연결 리스트를 순회하여 해당 노드를 찾습니다. 그런 다음 관련 노드의 포인터 방향을 변경합니다. 구체적인 소스 코드는 [LinkedList 소스 코드 분석](./linkedlist-source-code.md)을 참고하세요.
 
-![unlink 方法逻辑](https://oss.javaguide.cn/github/javaguide/java/collection/linkedlist-unlink.jpg)
+![unlink 메서드 로직](../../images/oss/github/javaguide/java/collection/linkedlist-unlink.jpg)
 
-### LinkedList 为什么不能实现 RandomAccess 接口？
+### LinkedList는 왜 RandomAccess 인터페이스를 구현할 수 없나요?
 
-`RandomAccess` 是一个标记接口，用来表明实现该接口的类支持随机访问（即可以通过索引快速访问元素）。由于 `LinkedList` 底层数据结构是链表，内存地址不连续，只能通过指针来定位，不支持随机快速访问，所以不能实现 `RandomAccess` 接口。
+`RandomAccess`는 이를 구현한 클래스가 랜덤 액세스(즉 인덱스로 요소에 빠르게 접근)를 지원함을 나타내는 마커 인터페이스입니다. `LinkedList`의 내부 데이터 구조는 연결 리스트로 메모리 주소가 연속적이지 않고 포인터로만 위치를 찾을 수 있어 빠른 랜덤 액세스를 지원하지 않으므로 `RandomAccess` 인터페이스를 구현할 수 없습니다.
 
-### ⭐️ ArrayList 与 LinkedList 区别？
+### ⭐️ ArrayList와 LinkedList의 차이점은?
 
-- **是否保证线程安全：** `ArrayList` 和 `LinkedList` 都是不同步的，也就是不保证线程安全；
-- **底层数据结构：** `ArrayList` 底层使用的是 **`Object` 数组**；`LinkedList` 底层使用的是 **双向链表** 数据结构（JDK1.6 之前为循环链表，JDK1.7 取消了循环。注意双向链表和双向循环链表的区别，下面有介绍到！）
-- **插入和删除是否受元素位置的影响：**
-  - `ArrayList` 采用数组存储，所以插入和删除元素的时间复杂度受元素位置的影响。 比如：执行 `add(E e)` 方法的时候， `ArrayList` 会默认在将指定的元素追加到此列表的末尾，这种情况时间复杂度就是 O(1)。但是如果要在指定位置 i 插入和删除元素的话（`add(int index, E element)`），时间复杂度就为 O(n)。因为在进行上述操作的时候集合中第 i 和第 i 个元素之后的(n-i)个元素都要执行向后位/向前移一位的操作。
-  - `LinkedList` 采用链表存储，所以在头尾插入或者删除元素不受元素位置的影响（`add(E e)`、`addFirst(E e)`、`addLast(E e)`、`removeFirst()`、 `removeLast()`），时间复杂度为 O(1)，如果是要在指定位置 `i` 插入和删除元素的话（`add(int index, E element)`，`remove(Object o)`,`remove(int index)`）， 时间复杂度为 O(n)，因为需要先移动到指定位置再插入和删除。
-- **是否支持快速随机访问：** `LinkedList` 不支持高效的随机元素访问，而 `ArrayList`（实现了 `RandomAccess` 接口） 支持。快速随机访问就是通过元素的序号快速获取元素对象(对应于 `get(int index)` 方法)。
-- **内存空间占用：** `ArrayList` 的空间浪费主要体现在在 list 列表的结尾会预留一定的容量空间，而 LinkedList 的空间花费则体现在它的每一个元素都需要消耗比 ArrayList 更多的空间（因为要存放直接后继和直接前驱以及数据）。
+- **스레드 안전성 보장 여부:** `ArrayList`와 `LinkedList`는 모두 동기화되지 않습니다. 즉 스레드 안전성을 보장하지 않습니다.
+- **내부 데이터 구조:** `ArrayList`는 내부적으로 **`Object` 배열** 을 사용하고, `LinkedList`는 내부적으로 **이중 연결 리스트** 데이터 구조를 사용합니다(JDK1.6 이전에는 원형 연결 리스트였고 JDK1.7에서 원형 구조가 제거되었습니다. 이중 연결 리스트와 이중 원형 연결 리스트의 차이에 주의하세요. 아래에서 설명합니다!).
+- **삽입과 삭제가 요소 위치의 영향을 받는지 여부:**
+  - `ArrayList`는 배열로 저장하므로 삽입과 삭제의 시간 복잡도가 요소 위치의 영향을 받습니다. 예를 들어 `add(E e)` 메서드를 실행하면 `ArrayList`는 기본적으로 지정한 요소를 리스트 끝에 추가하며, 이 경우 시간 복잡도는 O(1)입니다. 하지만 지정한 위치 i에 요소를 삽입하거나 삭제하려면(`add(int index, E element)`) 시간 복잡도가 O(n)이 됩니다. 이런 연산을 수행할 때 컬렉션의 i번째 요소와 그 뒤의 (n-i)개 요소를 모두 한 칸씩 뒤로/앞으로 옮겨야 하기 때문입니다.
+  - `LinkedList`는 연결 리스트로 저장하므로 앞과 뒤에 요소를 삽입하거나 삭제하는 것(`add(E e)`, `addFirst(E e)`, `addLast(E e)`, `removeFirst()`, `removeLast()`)은 요소 위치의 영향을 받지 않아 시간 복잡도가 O(1)입니다. 지정한 위치 `i`에 요소를 삽입하거나 삭제하려면(`add(int index, E element)`, `remove(Object o)`, `remove(int index)`) 먼저 지정한 위치로 이동한 뒤 삽입 및 삭제를 해야 하므로 시간 복잡도가 O(n)입니다.
+- **빠른 랜덤 액세스 지원 여부:** `LinkedList`는 효율적인 랜덤 요소 접근을 지원하지 않지만 `ArrayList`(`RandomAccess` 인터페이스 구현)는 지원합니다. 빠른 랜덤 액세스란 요소의 순번으로 요소 객체를 빠르게 가져오는 것입니다(`get(int index)` 메서드에 해당).
+- **메모리 공간 사용:** `ArrayList`의 공간 낭비는 주로 리스트 끝에 일정한 용량 공간을 미리 확보해 두는 데서 나타나고, LinkedList의 공간 비용은 각 요소가 ArrayList보다 더 많은 공간을 소비한다는 데서 나타납니다(직접 후속 노드와 직접 선행 노드, 그리고 데이터를 저장해야 하기 때문입니다).
 
-我们在项目中一般是不会使用到 `LinkedList` 的，需要用到 `LinkedList` 的场景几乎都可以使用 `ArrayList` 来代替，并且，性能通常会更好！就连 `LinkedList` 的作者约书亚 · 布洛克（Josh Bloch）自己都说从来不会使用 `LinkedList`。
+프로젝트에서 `LinkedList`를 쓰는 일은 보통 없습니다. `LinkedList`가 필요한 상황은 거의 모두 `ArrayList`로 대체할 수 있고, 성능도 대체로 더 좋습니다! `LinkedList`의 저자인 조슈아 블로크(Josh Bloch) 본인도 `LinkedList`를 한 번도 쓰지 않는다고 말했을 정도입니다.
 
-![](https://oss.javaguide.cn/github/javaguide/redisimage-20220412110853807.png)
+![](../../images/oss/github/javaguide/redisimage-20220412110853807.png)
 
-另外，不要下意识地认为 `LinkedList` 作为链表就最适合元素增删的场景。我在上面也说了，`LinkedList` 仅仅在头尾插入或者删除元素的时候时间复杂度近似 O(1)，其他情况增删元素的平均时间复杂度都是 O(n)。
+또한 `LinkedList`가 연결 리스트이니 요소 추가/삭제 상황에 가장 적합하다고 무의식적으로 생각해서는 안 됩니다. 위에서도 말했듯이 `LinkedList`는 앞과 뒤에 요소를 삽입하거나 삭제할 때만 시간 복잡도가 O(1)에 가깝고, 그 외의 경우 요소를 추가/삭제하는 평균 시간 복잡도는 모두 O(n)입니다.
 
-#### 补充内容: 双向链表和双向循环链表
+#### 보충 내용: 이중 연결 리스트와 이중 원형 연결 리스트
 
-**双向链表：** 包含两个指针，一个 prev 指向前一个节点，一个 next 指向后一个节点。
+**이중 연결 리스트:** 두 개의 포인터를 가지며, prev는 이전 노드를, next는 다음 노드를 가리킵니다.
 
-![双向链表](https://oss.javaguide.cn/github/javaguide/cs-basics/data-structure/bidirectional-linkedlist.png)
+![이중 연결 리스트](../../images/oss/github/javaguide/cs-basics/data-structure/bidirectional-linkedlist.png)
 
-**双向循环链表：** 最后一个节点的 next 指向 head，而 head 的 prev 指向最后一个节点，构成一个环。
+**이중 원형 연결 리스트:** 마지막 노드의 next가 head를 가리키고 head의 prev가 마지막 노드를 가리켜 고리를 이룹니다.
 
-![双向循环链表](https://oss.javaguide.cn/github/javaguide/cs-basics/data-structure/bidirectional-circular-linkedlist.png)
+![이중 원형 연결 리스트](../../images/oss/github/javaguide/cs-basics/data-structure/bidirectional-circular-linkedlist.png)
 
-#### 补充内容:RandomAccess 接口
+#### 보충 내용: RandomAccess 인터페이스
 
 ```java
 public interface RandomAccess {
 }
 ```
 
-查看源码我们发现实际上 `RandomAccess` 接口中什么都没有定义。所以，在我看来 `RandomAccess` 接口不过是一个标识罢了。标识什么？ 标识实现这个接口的类具有随机访问功能。
+소스 코드를 보면 `RandomAccess` 인터페이스에는 실제로 아무것도 정의되어 있지 않습니다. 그래서 제 생각에 `RandomAccess` 인터페이스는 표식에 불과합니다. 무엇을 표시할까요? 이 인터페이스를 구현한 클래스가 랜덤 액세스 기능을 가지고 있음을 표시합니다.
 
-在 `binarySearch()` 方法中，它要判断传入的 list 是否 `RandomAccess` 的实例，如果是，调用 `indexedBinarySearch()` 方法，如果不是，那么调用 `iteratorBinarySearch()` 方法
+`binarySearch()` 메서드에서는 전달된 list가 `RandomAccess`의 인스턴스인지 판단하여, 맞으면 `indexedBinarySearch()` 메서드를 호출하고, 아니면 `iteratorBinarySearch()` 메서드를 호출합니다.
 
 ```java
     public static <T>
@@ -245,28 +245,28 @@ public interface RandomAccess {
     }
 ```
 
-`ArrayList` 实现了 `RandomAccess` 接口， 而 `LinkedList` 没有实现。为什么呢？我觉得还是和底层数据结构有关！`ArrayList` 底层是数组，而 `LinkedList` 底层是链表。数组天然支持随机访问，时间复杂度为 O(1)，所以称为快速随机访问。链表需要遍历到特定位置才能访问特定位置的元素，时间复杂度为 O(n)，所以不支持快速随机访问。`ArrayList` 实现了 `RandomAccess` 接口，就表明了他具有快速随机访问功能。 `RandomAccess` 接口只是标识，并不是说 `ArrayList` 实现 `RandomAccess` 接口才具有快速随机访问功能的！
+`ArrayList`는 `RandomAccess` 인터페이스를 구현했고 `LinkedList`는 구현하지 않았습니다. 왜일까요? 저는 역시 내부 데이터 구조와 관련이 있다고 생각합니다! `ArrayList`의 내부는 배열이고 `LinkedList`의 내부는 연결 리스트입니다. 배열은 본래 랜덤 액세스를 지원하며 시간 복잡도가 O(1)이므로 빠른 랜덤 액세스라고 부릅니다. 연결 리스트는 특정 위치까지 순회해야 그 위치의 요소에 접근할 수 있고 시간 복잡도가 O(n)이므로 빠른 랜덤 액세스를 지원하지 않습니다. `ArrayList`가 `RandomAccess` 인터페이스를 구현했다는 것은 빠른 랜덤 액세스 기능이 있음을 나타냅니다. `RandomAccess` 인터페이스는 표식일 뿐이며, `ArrayList`가 `RandomAccess` 인터페이스를 구현해야만 빠른 랜덤 액세스 기능을 갖는다는 뜻은 아닙니다!
 
-### ⭐️ 说一说 ArrayList 的扩容机制吧
+### ⭐️ ArrayList의 확장 메커니즘을 설명해 주세요
 
-详见笔主的这篇文章: [ArrayList 扩容机制分析](https://javaguide.cn/java/collection/arraylist-source-code.html#arraylist-扩容机制分析)。
+필자의 이 글을 참고하세요: [ArrayList 확장 메커니즘 분석](./arraylist-source-code.md#arraylist-확장-메커니즘-분석).
 
-### ⭐️ 集合中的 fail-fast 和 fail-safe 是什么？
+### ⭐️ 컬렉션의 fail-fast와 fail-safe는 무엇인가요?
 
-`fail-fast`（快速失败）和 `fail-safe`（安全失败）是 Java 集合框架在处理并发修改问题时，两种截然不同的设计哲学和容错策略。
+`fail-fast`(빠른 실패)와 `fail-safe`(안전한 실패)는 Java 컬렉션 프레임워크가 동시 수정 문제를 처리할 때 취하는 서로 전혀 다른 두 가지 설계 철학이자 오류 허용 전략입니다.
 
-关于 `fail-fast` 引用 `medium` 中一篇文章关于 `fail-fast` 和 `fail-safe` 的说法：
+`fail-fast`에 대해서는 `medium`의 `fail-fast`와 `fail-safe`를 다룬 글의 설명을 인용합니다.
 
 > Fail-fast systems are designed to immediately stop functioning upon encountering an unexpected condition. This immediate failure helps to catch errors early, making debugging more straightforward.
 
-快速失败的思想即针对可能发生的异常进行提前表明故障并停止运行，通过尽早的发现和停止错误，降低故障系统级联的风险。
+빠른 실패의 개념은 발생할 수 있는 예외에 대해 미리 장애를 알리고 실행을 멈추는 것입니다. 오류를 최대한 일찍 발견하고 중단함으로써 장애가 시스템 전반으로 연쇄 확산될 위험을 낮춥니다.
 
-在 `java.util` 包下的大部分集合（如 `ArrayList`, `HashMap`）是不支持线程安全的，为了能够提前发现并发操作导致线程安全风险，提出通过维护一个 `modCount` 记录修改的次数，迭代期间通过比对预期修改次数 `expectedModCount` 和 `modCount` 是否一致来判断是否存在并发操作，从而实现快速失败，由此保证在避免在异常时执行非必要的复杂代码。
+`java.util` 패키지의 대부분 컬렉션(`ArrayList`, `HashMap` 등)은 스레드 안전을 지원하지 않습니다. 동시 작업으로 인한 스레드 안전 위험을 미리 발견하기 위해, `modCount`를 유지하여 수정 횟수를 기록하고 반복 중에 예상 수정 횟수 `expectedModCount`와 `modCount`가 일치하는지 비교함으로써 동시 작업이 있었는지 판단하는 방식이 제안되었습니다. 이렇게 빠른 실패를 구현하여, 예외 상황에서 불필요하고 복잡한 코드가 실행되는 것을 피할 수 있습니다.
 
-**ArrayList (fail-fast) 示例：**
+**ArrayList (fail-fast) 예시:**
 
 ```java
-     // 使用线程不安全的 ArrayList，它是一种 fail-fast 集合
+     // 스레드에 안전하지 않은 ArrayList 사용. fail-fast 컬렉션임
       List<Integer> list = new ArrayList<>();
       CountDownLatch latch = new CountDownLatch(2);
 
@@ -310,7 +310,7 @@ public interface RandomAccess {
       System.out.println("Final list state: " + list);
 ```
 
-输出：
+출력:
 
 ```
 Initial list: [0, 1, 2, 3, 4]
@@ -321,50 +321,50 @@ Iterator Thread (t1) sees: 0
 Final list state: [0, 2, 3, 4]
 ```
 
-程序在线程 t2 修改列表后，线程 t1 的下一次迭代操作立刻就抛出了 `ConcurrentModificationException`。这是因为 ArrayList 的迭代器在每次 `next()` 调用时，都会检查 `modCount` 是否被改变。一旦发现集合在迭代器不知情的情况下被修改，它会立即“快速失败”，以防止在不一致的数据上继续操作导致不可预期的后果。
+스레드 t2가 리스트를 수정한 후, 스레드 t1의 다음 반복 연산에서 즉시 `ConcurrentModificationException`이 발생했습니다. ArrayList의 이터레이터는 `next()`를 호출할 때마다 `modCount`가 변경되었는지 확인하기 때문입니다. 이터레이터가 모르는 사이에 컬렉션이 수정된 것을 발견하면 즉시 “빠르게 실패”하여, 일관성 없는 데이터에서 계속 작업하다가 예측할 수 없는 결과가 생기는 것을 막습니다.
 
-对此我们也给出 `for` 循环底层迭代器获取下一个元素时的 `next` 方法，可以看到其内部的 `checkForComodification` 具有针对修改次数比对的逻辑：
+이에 대응하여 `for` 루프 내부의 이터레이터가 다음 요소를 가져올 때의 `next` 메서드도 소개합니다. 내부의 `checkForComodification`에 수정 횟수를 비교하는 로직이 있음을 확인할 수 있습니다.
 
 ```java
  public E next() {
- 			//检查是否存在并发修改
+ 			//동시 수정이 있었는지 검사
             checkForComodification();
             //......
-            //返回下一个元素
+            //다음 요소 반환
             return (E) elementData[lastRet = i];
         }
 
 final void checkForComodification() {
-		//当前循环遍历次数和预期修改次数不一致时，就会抛出ConcurrentModificationException
+		//현재 루프 순회 횟수와 예상 수정 횟수가 일치하지 않으면 ConcurrentModificationException을 던짐
             if (modCount != expectedModCount)
                 throw new ConcurrentModificationException();
         }
 
 ```
 
-而 `fail-safe` 也就是安全失败的含义，它旨在即使面对意外情况也能恢复并继续运行，这使得它特别适用于不确定或者不稳定的环境：
+반면 `fail-safe`, 즉 안전한 실패는 예상치 못한 상황에서도 복구하여 계속 동작하는 것을 목표로 하며, 불확실하거나 불안정한 환경에 특히 적합합니다.
 
 > Fail-safe systems take a different approach, aiming to recover and continue even in the face of unexpected conditions. This makes them particularly suited for uncertain or volatile environments.
 
-该思想常运用于并发容器，最经典的实现就是 `CopyOnWriteArrayList` 的实现，通过写时复制（Copy-On-Write）的思想保证在进行修改操作时复制出一份快照，基于这份快照完成添加或者删除操作后，将 `CopyOnWriteArrayList` 底层的数组引用指向这个新的数组空间，由此避免迭代时被并发修改所干扰所导致并发操作安全问题，当然这种做法也存在缺点，即进行遍历操作时无法获得实时结果：
+이 개념은 동시성 컨테이너에 자주 쓰이며, 가장 대표적인 구현이 `CopyOnWriteArrayList`입니다. 쓰기 시 복사(Copy-On-Write) 방식으로, 수정 연산을 할 때 스냅샷을 복사해 만들고 이 스냅샷을 기반으로 추가나 삭제 연산을 마친 뒤 `CopyOnWriteArrayList` 내부 배열 참조를 새 배열 공간으로 향하게 합니다. 이렇게 하면 반복 중 동시 수정에 방해받아 생기는 동시성 안전 문제를 피할 수 있습니다. 물론 이 방식에도 단점이 있는데, 순회 연산을 할 때 실시간 결과를 얻을 수 없다는 것입니다.
 
-![](https://oss.javaguide.cn/github/javaguide/java/collection/fail-fast-and-fail-safe-copyonwritearraylist.png)
+![](../../images/oss/github/javaguide/java/collection/fail-fast-and-fail-safe-copyonwritearraylist.png)
 
-对应我们也给出 `CopyOnWriteArrayList` 实现 `fail-safe` 的核心代码，可以看到它的实现就是通过 `getArray` 获取数组引用然后通过 `Arrays.copyOf` 得到一个数组的快照，基于这个快照完成添加操作后，修改底层 `array` 变量指向的引用地址由此完成写时复制：
+이에 대응하여 `CopyOnWriteArrayList`가 `fail-safe`를 구현하는 핵심 코드도 소개합니다. `getArray`로 배열 참조를 가져온 뒤 `Arrays.copyOf`로 배열의 스냅샷을 만들고, 이 스냅샷을 기반으로 추가 연산을 완료한 다음 내부 `array` 변수가 가리키는 참조 주소를 바꿈으로써 쓰기 시 복사를 완성하는 것을 볼 수 있습니다.
 
 ```java
 public boolean add(E e) {
         final ReentrantLock lock = this.lock;
         lock.lock();
         try {
-        	//获取原有数组
+        	//기존 배열 가져오기
             Object[] elements = getArray();
             int len = elements.length;
-            //基于原有数组复制出一份内存快照
+            //기존 배열을 바탕으로 메모리 스냅샷 복사
             Object[] newElements = Arrays.copyOf(elements, len + 1);
-            //进行添加操作
+            //추가 연산 수행
             newElements[len] = e;
-            //array指向新的数组
+            //array가 새 배열을 가리키도록 설정
             setArray(newElements);
             return true;
         } finally {
@@ -375,16 +375,16 @@ public boolean add(E e) {
 
 ## Set
 
-### Comparable 和 Comparator 的区别
+### Comparable과 Comparator의 차이점
 
-`Comparable` 接口和 `Comparator` 接口都是 Java 中用于排序的接口，它们在实现类对象之间比较大小、排序等方面发挥了重要作用：
+`Comparable` 인터페이스와 `Comparator` 인터페이스는 모두 Java에서 정렬에 사용되는 인터페이스로, 구현 클래스 객체 간의 크기 비교와 정렬 등에서 중요한 역할을 합니다.
 
-- `Comparable` 接口实际上是出自 `java.lang` 包 它有一个 `compareTo(Object obj)` 方法用来排序
-- `Comparator` 接口实际上是出自 `java.util` 包它有一个 `compare(Object obj1, Object obj2)` 方法用来排序
+- `Comparable` 인터페이스는 실제로 `java.lang` 패키지에 속하며, 정렬에 사용하는 `compareTo(Object obj)` 메서드를 가지고 있습니다.
+- `Comparator` 인터페이스는 실제로 `java.util` 패키지에 속하며, 정렬에 사용하는 `compare(Object obj1, Object obj2)` 메서드를 가지고 있습니다.
 
-一般我们需要对一个集合使用自定义排序时，我们就要重写 `compareTo()` 方法或 `compare()` 方法，当我们需要对某一个集合实现两种排序方式，比如一个 `song` 对象中的歌名和歌手名分别采用一种排序方法的话，我们可以重写 `compareTo()` 方法和使用自制的 `Comparator` 方法或者以两个 `Comparator` 来实现歌名排序和歌星名排序，第二种代表我们只能使用两个参数版的 `Collections.sort()`.
+컬렉션에 사용자 정의 정렬을 적용해야 할 때는 보통 `compareTo()` 메서드나 `compare()` 메서드를 재정의합니다. 하나의 컬렉션에 두 가지 정렬 방식을 구현해야 할 때, 예를 들어 `song` 객체의 곡명과 가수명에 각각 다른 정렬 방법을 적용하려면 `compareTo()` 메서드를 재정의하고 직접 만든 `Comparator`를 사용하거나, 두 개의 `Comparator`로 곡명 정렬과 가수명 정렬을 구현할 수 있습니다. 두 번째 방법은 인자가 두 개인 `Collections.sort()`만 사용할 수 있다는 뜻입니다.
 
-#### Comparator 定制排序
+#### Comparator 사용자 정의 정렬
 
 ```java
 ArrayList<Integer> arrayList = new ArrayList<Integer>();
@@ -396,47 +396,47 @@ arrayList.add(7);
 arrayList.add(4);
 arrayList.add(-9);
 arrayList.add(-7);
-System.out.println("原始数组:");
+System.out.println("원본 배열:");
 System.out.println(arrayList);
-// void reverse(List list)：反转
+// void reverse(List list)：뒤집기
 Collections.reverse(arrayList);
 System.out.println("Collections.reverse(arrayList):");
 System.out.println(arrayList);
 
-// void sort(List list),按自然排序的升序排序
+// void sort(List list), 자연 순서의 오름차순으로 정렬
 Collections.sort(arrayList);
 System.out.println("Collections.sort(arrayList):");
 System.out.println(arrayList);
-// 定制排序的用法
+// 사용자 정의 정렬 사용법
 Collections.sort(arrayList, new Comparator<Integer>() {
     @Override
     public int compare(Integer o1, Integer o2) {
         return o2.compareTo(o1);
     }
 });
-System.out.println("定制排序后：");
+System.out.println("사용자 정의 정렬 후：");
 System.out.println(arrayList);
 ```
 
 Output:
 
 ```plain
-原始数组:
+원본 배열:
 [-1, 3, 3, -5, 7, 4, -9, -7]
 Collections.reverse(arrayList):
 [-7, -9, 4, 7, -5, 3, 3, -1]
 Collections.sort(arrayList):
 [-9, -7, -5, -1, 3, 3, 4, 7]
-定制排序后：
+사용자 정의 정렬 후：
 [7, 4, 3, 3, -1, -5, -7, -9]
 ```
 
-#### 重写 compareTo 方法实现按年龄来排序
+#### compareTo 메서드를 재정의하여 나이순으로 정렬
 
 ```java
-// person对象没有实现Comparable接口，所以必须实现，这样才不会出错，才可以使treemap中的数据按顺序排列
-// 前面一个例子的String类已经默认实现了Comparable接口，详细可以查看String类的API文档，另外其他
-// 像Integer类等都已经实现了Comparable接口，所以不需要另外实现了
+// person 객체는 Comparable 인터페이스를 구현하지 않았으므로 반드시 구현해야 오류가 나지 않고 treemap의 데이터가 순서대로 정렬됩니다
+// 앞의 예제의 String 클래스는 이미 Comparable 인터페이스를 기본 구현하고 있습니다. 자세한 내용은 String 클래스의 API 문서를 참고하세요. 그 밖에
+// Integer 클래스 등도 이미 Comparable 인터페이스를 구현했으므로 따로 구현할 필요가 없습니다
 public  class Person implements Comparable<Person> {
     private String name;
     private int age;
@@ -464,7 +464,7 @@ public  class Person implements Comparable<Person> {
     }
 
     /**
-     * T重写compareTo方法实现按年龄来排序
+     * T compareTo 메서드를 재정의하여 나이순으로 정렬
      */
     @Override
     public int compareTo(Person o) {
@@ -483,11 +483,11 @@ public  class Person implements Comparable<Person> {
 ```java
     public static void main(String[] args) {
         TreeMap<Person, String> pdata = new TreeMap<Person, String>();
-        pdata.put(new Person("张三", 30), "zhangsan");
-        pdata.put(new Person("李四", 20), "lisi");
-        pdata.put(new Person("王五", 10), "wangwu");
-        pdata.put(new Person("小红", 5), "xiaohong");
-        // 遍历所有 key，打印每个 key 的年龄和姓名
+        pdata.put(new Person("장삼", 30), "zhangsan");
+        pdata.put(new Person("이사", 20), "lisi");
+        pdata.put(new Person("왕오", 10), "wangwu");
+        pdata.put(new Person("소홍", 5), "xiaohong");
+        // 모든 key를 순회하며 각 key의 나이와 이름 출력
         Set<Person> keys = pdata.keySet();
         for (Person key : keys) {
             System.out.println(key.getAge() + "-" + key.getName());
@@ -499,84 +499,84 @@ public  class Person implements Comparable<Person> {
 Output：
 
 ```plain
-5-小红
-10-王五
-20-李四
-30-张三
+5-소홍
+10-왕오
+20-이사
+30-장삼
 ```
 
-### 无序性和不可重复性的含义是什么
+### 무순서성과 중복 불가성의 의미는 무엇인가요
 
-- 无序性不等于随机性，无序性是指存储的数据在底层数组中并非按照数组索引的顺序添加，而是根据数据的哈希值决定的。
-- 不可重复性是指添加的元素按照 `equals()` 判断时，返回 false，需要同时重写 `equals()` 方法和 `hashCode()` 方法。
+- 무순서성은 무작위성과 같지 않습니다. 무순서성이란 저장된 데이터가 내부 배열에 배열 인덱스 순서대로 추가되는 것이 아니라 데이터의 해시값에 의해 위치가 결정된다는 뜻입니다.
+- 중복 불가성이란 추가하는 요소를 `equals()`로 판단했을 때 false를 반환한다는 뜻이며, 이를 위해서는 `equals()` 메서드와 `hashCode()` 메서드를 함께 재정의해야 합니다.
 
-### 比较 HashSet、LinkedHashSet 和 TreeSet 三者的异同
+### HashSet, LinkedHashSet, TreeSet 세 가지의 공통점과 차이점 비교
 
-- `HashSet`、`LinkedHashSet` 和 `TreeSet` 都是 `Set` 接口的实现类，都能保证元素唯一，并且都不是线程安全的。
-- `HashSet`、`LinkedHashSet` 和 `TreeSet` 的主要区别在于底层数据结构不同。`HashSet` 的底层数据结构是哈希表（基于 `HashMap` 实现）。`LinkedHashSet` 的底层数据结构是链表和哈希表，元素的插入和取出顺序满足 FIFO。`TreeSet` 底层数据结构是红黑树，元素是有序的，排序的方式有自然排序和定制排序。
-- 底层数据结构不同又导致这三者的应用场景不同。`HashSet` 用于不需要保证元素插入和取出顺序的场景，`LinkedHashSet` 用于保证元素的插入和取出顺序满足 FIFO 的场景，`TreeSet` 用于支持对元素自定义排序规则的场景。
+- `HashSet`, `LinkedHashSet`, `TreeSet`은 모두 `Set` 인터페이스의 구현 클래스이고, 모두 요소의 유일성을 보장하며, 모두 스레드에 안전하지 않습니다.
+- `HashSet`, `LinkedHashSet`, `TreeSet`의 주요 차이점은 내부 데이터 구조가 다르다는 것입니다. `HashSet`의 내부 데이터 구조는 해시 테이블(`HashMap` 기반 구현)입니다. `LinkedHashSet`의 내부 데이터 구조는 연결 리스트와 해시 테이블이며, 요소의 삽입 순서와 꺼내는 순서가 FIFO를 만족합니다. `TreeSet`의 내부 데이터 구조는 레드-블랙 트리이며, 요소가 정렬되어 있고 정렬 방식에는 자연 정렬과 사용자 정의 정렬이 있습니다.
+- 내부 데이터 구조가 다르므로 세 클래스의 활용 시나리오도 다릅니다. `HashSet`은 요소의 삽입 및 꺼내는 순서를 보장할 필요가 없는 경우에, `LinkedHashSet`은 요소의 삽입 및 꺼내는 순서가 FIFO를 만족해야 하는 경우에, `TreeSet`은 요소에 대한 사용자 정의 정렬 규칙을 지원해야 하는 경우에 사용합니다.
 
 ## Queue
 
-### Queue 与 Deque 的区别
+### Queue와 Deque의 차이점
 
-`Queue` 是单端队列，只能从一端插入元素，另一端删除元素，实现上一般遵循 **先进先出（FIFO）** 规则。
+`Queue`는 단방향 큐로, 한쪽 끝에서만 요소를 삽입하고 다른 쪽 끝에서 삭제할 수 있으며, 구현은 보통 **선입선출(FIFO)** 규칙을 따릅니다.
 
-`Queue` 扩展了 `Collection` 的接口，根据 **因为容量问题而导致操作失败后处理方式的不同** 可以分为两类方法: 一种在操作失败后会抛出异常，另一种则会返回特殊值。
+`Queue`는 `Collection`의 인터페이스를 확장한 것으로, **용량 문제로 연산이 실패했을 때의 처리 방식** 에 따라 두 종류의 메서드로 나뉩니다. 하나는 연산이 실패하면 예외를 던지고, 다른 하나는 특수한 값을 반환합니다.
 
-| `Queue` 接口 | 抛出异常  | 返回特殊值 |
-| ------------ | --------- | ---------- |
-| 插入队尾     | add(E e)  | offer(E e) |
-| 删除队首     | remove()  | poll()     |
-| 查询队首元素 | element() | peek()     |
+| `Queue` 인터페이스 | 예외 던짐 | 특수 값 반환 |
+| ------------------ | --------- | ------------ |
+| 큐 끝에 삽입       | add(E e)  | offer(E e)   |
+| 큐 앞에서 삭제     | remove()  | poll()       |
+| 큐 앞 요소 조회    | element() | peek()       |
 
-`Deque` 是双端队列，在队列的两端均可以插入或删除元素。
+`Deque`는 양방향 큐로, 큐의 양쪽 끝에서 요소를 삽입하거나 삭제할 수 있습니다.
 
-`Deque` 扩展了 `Queue` 的接口, 增加了在队首和队尾进行插入和删除的方法，同样根据失败后处理方式的不同分为两类：
+`Deque`는 `Queue`의 인터페이스를 확장하여 큐의 앞과 뒤에서 삽입 및 삭제하는 메서드를 추가했으며, 마찬가지로 실패 시 처리 방식에 따라 두 종류로 나뉩니다.
 
-| `Deque` 接口 | 抛出异常      | 返回特殊值      |
-| ------------ | ------------- | --------------- |
-| 插入队首     | addFirst(E e) | offerFirst(E e) |
-| 插入队尾     | addLast(E e)  | offerLast(E e)  |
-| 删除队首     | removeFirst() | pollFirst()     |
-| 删除队尾     | removeLast()  | pollLast()      |
-| 查询队首元素 | getFirst()    | peekFirst()     |
-| 查询队尾元素 | getLast()     | peekLast()      |
+| `Deque` 인터페이스 | 예외 던짐     | 특수 값 반환    |
+| ------------------ | ------------- | --------------- |
+| 큐 앞에 삽입       | addFirst(E e) | offerFirst(E e) |
+| 큐 끝에 삽입       | addLast(E e)  | offerLast(E e)  |
+| 큐 앞에서 삭제     | removeFirst() | pollFirst()     |
+| 큐 끝에서 삭제     | removeLast()  | pollLast()      |
+| 큐 앞 요소 조회    | getFirst()    | peekFirst()     |
+| 큐 끝 요소 조회    | getLast()     | peekLast()      |
 
-事实上，`Deque` 还提供有 `push()` 和 `pop()` 等其他方法，可用于模拟栈。
+사실 `Deque`는 `push()`와 `pop()` 같은 다른 메서드도 제공하며, 이를 이용해 스택을 흉내 낼 수 있습니다.
 
-### ArrayDeque 与 LinkedList 的区别
+### ArrayDeque와 LinkedList의 차이점
 
-`ArrayDeque` 和 `LinkedList` 都实现了 `Deque` 接口，两者都具有队列的功能，但两者有什么区别呢？
+`ArrayDeque`와 `LinkedList`는 모두 `Deque` 인터페이스를 구현했으며 둘 다 큐의 기능을 갖고 있습니다. 그렇다면 둘은 무엇이 다를까요?
 
-- `ArrayDeque` 是基于可变长的数组和双指针来实现，而 `LinkedList` 则通过链表来实现。
+- `ArrayDeque`는 가변 길이 배열과 두 개의 포인터로 구현되고, `LinkedList`는 연결 리스트로 구현됩니다.
 
-- `ArrayDeque` 不支持存储 `NULL` 数据，但 `LinkedList` 支持。
+- `ArrayDeque`는 `NULL` 데이터 저장을 지원하지 않지만 `LinkedList`는 지원합니다.
 
-- `ArrayDeque` 是在 JDK1.6 才被引入的，而 `LinkedList` 早在 JDK1.2 时就已经存在。
+- `ArrayDeque`는 JDK1.6에서 도입되었고, `LinkedList`는 JDK1.2 때부터 이미 존재했습니다.
 
-- `ArrayDeque` 插入时可能存在扩容过程, 不过均摊后的插入操作依然为 O(1)。虽然 `LinkedList` 不需要扩容，但是每次插入数据时均需要申请新的堆空间，均摊性能相比更慢。
+- `ArrayDeque`는 삽입할 때 확장 과정이 있을 수 있지만, 분할 상환(amortized)하면 삽입 연산은 여전히 O(1)입니다. `LinkedList`는 확장이 필요 없지만 데이터를 삽입할 때마다 새 힙 공간을 할당해야 하므로 분할 상환 성능이 상대적으로 더 느립니다.
 
-从性能的角度上，选用 `ArrayDeque` 来实现队列要比 `LinkedList` 更好。此外，`ArrayDeque` 也可以用于实现栈。
+성능 면에서 큐를 구현할 때는 `ArrayDeque`를 선택하는 것이 `LinkedList`보다 낫습니다. 또한 `ArrayDeque`는 스택을 구현하는 데에도 사용할 수 있습니다.
 
-### 说一说 PriorityQueue
+### PriorityQueue에 대해 설명해 주세요
 
-`PriorityQueue` 是在 JDK1.5 中被引入的, 其与 `Queue` 的区别在于元素出队顺序是与优先级相关的，即总是优先级最高的元素先出队。
+`PriorityQueue`는 JDK1.5에서 도입되었으며, `Queue`와의 차이점은 요소가 큐에서 나오는 순서가 우선순위와 관련되어 있다는 것입니다. 즉 항상 우선순위가 가장 높은 요소가 먼저 나옵니다.
 
-这里列举其相关的一些要点：
+관련된 핵심 사항은 다음과 같습니다.
 
-- `PriorityQueue` 利用了二叉堆的数据结构来实现的，底层使用可变长的数组来存储数据
-- `PriorityQueue` 通过堆元素的上浮和下沉，实现了在 O(logn) 的时间复杂度内插入元素和删除堆顶元素。
-- `PriorityQueue` 是非线程安全的，且不支持存储 `NULL`。未提供 `Comparator` 时，元素需要实现 `Comparable`；提供 `Comparator` 时，元素需要能够被该比较器相互比较。
-- `PriorityQueue` 默认是小顶堆，但可以接收一个 `Comparator` 作为构造参数，从而来自定义元素优先级的先后。
+- `PriorityQueue`는 이진 힙 데이터 구조로 구현되었으며, 내부적으로 가변 길이 배열로 데이터를 저장합니다.
+- `PriorityQueue`는 힙 요소의 상향 이동(sift-up)과 하향 이동(sift-down)을 통해 O(logn)의 시간 복잡도로 요소를 삽입하고 힙의 루트 요소를 삭제합니다.
+- `PriorityQueue`는 스레드에 안전하지 않으며 `NULL` 저장을 지원하지 않습니다. `Comparator`가 제공되지 않으면 요소가 `Comparable`을 구현해야 하고, `Comparator`가 제공되면 요소들이 해당 비교기로 서로 비교될 수 있어야 합니다.
+- `PriorityQueue`는 기본적으로 최소 힙이지만, 생성자 인자로 `Comparator`를 받아 요소 우선순위의 선후를 사용자 정의할 수 있습니다.
 
-`PriorityQueue` 在面试中可能更多的会出现在手撕算法的时候，典型例题包括堆排序、求第 K 大的数、带权图的遍历等，所以需要会熟练使用才行。
+`PriorityQueue`는 면접에서 알고리즘을 직접 구현하는 문제에 자주 등장하며, 대표적인 예제로 힙 정렬, K번째로 큰 수 구하기, 가중치 그래프 순회 등이 있으므로 능숙하게 사용할 줄 알아야 합니다.
 
-如果想先补堆和 Top K 的算法模板，可以看 [堆详解](../../cs-basics/data-structure/heap.md) 和 [Top K 问题面试题总结](../../cs-basics/algorithms/top-k.md)。
+힙과 Top K 알고리즘 템플릿을 먼저 보완하고 싶다면 [힙 상세 설명](../../cs-basics/data-structure/heap.md)과 [Top K 문제 면접 질문 정리](../../cs-basics/algorithms/top-k.md)를 참고하세요.
 
-### 什么是 BlockingQueue？
+### BlockingQueue란 무엇인가요?
 
-`BlockingQueue`（阻塞队列）是一个接口，继承自 `Queue`。它为插入和移除操作分别提供了抛出异常、返回特殊值、持续阻塞和超时等待四种处理方式。其中，`take()` 可以在队列为空时阻塞，`put()` 可以在容量受限的队列已满时阻塞。
+`BlockingQueue`(블로킹 큐)는 `Queue`를 상속한 인터페이스입니다. 삽입과 제거 연산에 대해 예외 던지기, 특수 값 반환, 계속 블로킹, 시간 제한 대기의 네 가지 처리 방식을 각각 제공합니다. 그중 `take()`는 큐가 비어 있을 때 블로킹할 수 있고, `put()`은 용량이 제한된 큐가 가득 찼을 때 블로킹할 수 있습니다.
 
 ```java
 public interface BlockingQueue<E> extends Queue<E> {
@@ -584,41 +584,39 @@ public interface BlockingQueue<E> extends Queue<E> {
 }
 ```
 
-`BlockingQueue` 常用于生产者-消费者模型中，生产者线程会向队列中添加数据，而消费者线程会从队列中取出数据进行处理。
+`BlockingQueue`는 생산자-소비자 모델에 자주 사용됩니다. 생산자 스레드는 큐에 데이터를 추가하고, 소비자 스레드는 큐에서 데이터를 꺼내 처리합니다.
 
 ![BlockingQueue](https://oss.javaguide.cn/github/javaguide/java/collection/blocking-queue.png)
 
-### BlockingQueue 的实现类有哪些？
+### BlockingQueue의 구현 클래스에는 무엇이 있나요?
 
-![BlockingQueue 的实现类](https://oss.javaguide.cn/github/javaguide/java/collection/blocking-queue-hierarchy.png)
+![BlockingQueue의 구현 클래스](https://oss.javaguide.cn/github/javaguide/java/collection/blocking-queue-hierarchy.png)
 
-Java 中常用的阻塞队列实现类有以下几种：
+Java에서 자주 쓰는 블로킹 큐 구현 클래스는 다음과 같습니다.
 
-1. `ArrayBlockingQueue`：使用数组实现的有界阻塞队列。在创建时需要指定容量大小，并支持公平和非公平两种方式的锁访问机制。
-2. `LinkedBlockingQueue`：使用单向链表实现的可选有界阻塞队列。在创建时可以指定容量大小，如果不指定则默认为 `Integer.MAX_VALUE`。和 `ArrayBlockingQueue` 不同的是， 它仅支持非公平的锁访问机制。
-3. `PriorityBlockingQueue`：支持优先级排序的无界阻塞队列。元素必须实现 `Comparable` 接口或者在构造函数中传入 `Comparator` 对象，并且不能插入 null 元素。
-4. `SynchronousQueue`：同步队列，是一种不存储元素的阻塞队列。每个插入操作都必须等待对应的删除操作，反之删除操作也必须等待插入操作。因此，`SynchronousQueue` 通常用于线程之间的直接传递数据。
-5. `DelayQueue`：延迟队列，其中的元素只有到了其指定的延迟时间，才能够从队列中出队。
+1. `ArrayBlockingQueue`: 배열로 구현한 유계(bounded) 블로킹 큐입니다. 생성할 때 용량을 지정해야 하며, 공정/비공정 두 가지 락 접근 방식을 지원합니다.
+2. `LinkedBlockingQueue`: 단방향 연결 리스트로 구현한 선택적 유계 블로킹 큐입니다. 생성할 때 용량을 지정할 수 있으며 지정하지 않으면 기본값은 `Integer.MAX_VALUE`입니다. `ArrayBlockingQueue`와 달리 비공정 락 접근 방식만 지원합니다.
+3. `PriorityBlockingQueue`: 우선순위 정렬을 지원하는 무계(unbounded) 블로킹 큐입니다. 요소는 `Comparable` 인터페이스를 구현하거나 생성자에 `Comparator` 객체를 전달해야 하며, null 요소는 삽입할 수 없습니다.
+4. `SynchronousQueue`: 동기 큐로, 요소를 저장하지 않는 블로킹 큐입니다. 각 삽입 연산은 대응하는 삭제 연산을 기다려야 하고, 반대로 삭제 연산도 삽입 연산을 기다려야 합니다. 따라서 `SynchronousQueue`는 보통 스레드 간에 데이터를 직접 전달하는 데 사용됩니다.
+5. `DelayQueue`: 지연 큐로, 큐 안의 요소는 지정된 지연 시간이 지나야만 큐에서 나올 수 있습니다.
 6. ……
 
-日常开发中，这些队列使用的其实都不多，了解即可。
+일상적인 개발에서 이 큐들은 사실 많이 쓰이지 않으므로 알아만 두면 됩니다.
 
-### ⭐️ ArrayBlockingQueue 和 LinkedBlockingQueue 有什么区别？
+### ⭐️ ArrayBlockingQueue와 LinkedBlockingQueue는 어떻게 다른가요?
 
-`ArrayBlockingQueue` 和 `LinkedBlockingQueue` 是 Java 并发包中常用的两种阻塞队列实现，它们都是线程安全的。不过，不过它们之间也存在下面这些区别：
+`ArrayBlockingQueue`와 `LinkedBlockingQueue`는 Java 동시성 패키지에서 자주 쓰이는 두 가지 블로킹 큐 구현이며, 둘 다 스레드에 안전합니다. 하지만 다음과 같은 차이점이 있습니다.
 
-- 底层实现：`ArrayBlockingQueue` 基于数组实现，而 `LinkedBlockingQueue` 基于链表实现。
-- 是否有界：`ArrayBlockingQueue` 是有界队列，必须在创建时指定容量大小。`LinkedBlockingQueue` 创建时可以不指定容量大小，默认是 `Integer.MAX_VALUE`，也就是无界的。但也可以指定队列大小，从而成为有界的。
-- 锁是否分离： `ArrayBlockingQueue` 中的锁是没有分离的，即生产和消费用的是同一个锁；`LinkedBlockingQueue` 中的锁是分离的，即生产用的是 `putLock`，消费是 `takeLock`，这样可以防止生产者和消费者线程之间的锁争夺。
-- 内存占用：`ArrayBlockingQueue` 需要提前分配数组内存，而 `LinkedBlockingQueue` 则是动态分配链表节点内存。这意味着，`ArrayBlockingQueue` 在创建时就会占用一定的内存空间，且往往申请的内存比实际所用的内存更大，而 `LinkedBlockingQueue` 则是根据元素的增加而逐渐占用内存空间。
+- 내부 구현: `ArrayBlockingQueue`는 배열 기반이고 `LinkedBlockingQueue`는 연결 리스트 기반입니다.
+- 유계 여부: `ArrayBlockingQueue`는 유계 큐이며 생성할 때 용량을 지정해야 합니다. `LinkedBlockingQueue`는 생성할 때 용량을 지정하지 않을 수 있으며 기본값은 `Integer.MAX_VALUE`, 즉 무계입니다. 하지만 큐 크기를 지정하여 유계로 만들 수도 있습니다.
+- 락 분리 여부: `ArrayBlockingQueue`의 락은 분리되어 있지 않아 생산과 소비가 같은 락을 사용합니다. `LinkedBlockingQueue`의 락은 분리되어 있어 생산에는 `putLock`, 소비에는 `takeLock`을 사용하므로 생산자와 소비자 스레드 사이의 락 경합을 방지할 수 있습니다.
+- 메모리 사용: `ArrayBlockingQueue`는 배열 메모리를 미리 할당해야 하지만 `LinkedBlockingQueue`는 연결 리스트 노드 메모리를 동적으로 할당합니다. 즉 `ArrayBlockingQueue`는 생성 시점에 일정한 메모리 공간을 차지하며, 신청한 메모리가 실제 사용량보다 큰 경우가 많습니다. 반면 `LinkedBlockingQueue`는 요소가 늘어남에 따라 점차 메모리 공간을 차지합니다.
 
-## 数据结构延伸阅读
+## 데이터 구조 추가 읽을거리
 
-Java 集合面试经常会追到底层数据结构。建议结合下面几篇一起复习：
+Java 컬렉션 면접에서는 내부 데이터 구조까지 파고드는 질문이 자주 나옵니다. 아래 글들을 함께 복습하길 권합니다.
 
-- [线性数据结构详解](../../cs-basics/data-structure/linear-data-structure.md)：理解数组、链表、栈、队列和 `ArrayList`、`LinkedList`、`ArrayDeque` 的关系。
-- [哈希表面试题总结](../../cs-basics/data-structure/hash-table.md)：理解哈希冲突、扩容和 `HashMap` 的底层思想。
-- [红黑树详解](../../cs-basics/data-structure/red-black-tree.md)：理解 `TreeMap`、`TreeSet` 以及 `HashMap` 树化链表时涉及的红黑树。
-- [堆详解](../../cs-basics/data-structure/heap.md)：理解 `PriorityQueue` 的底层结构和 Top K 题型。
-
-<!-- @include: @article-footer.snippet.md -->
+- [선형 데이터 구조 상세 설명](../../cs-basics/data-structure/linear-data-structure.md): 배열, 연결 리스트, 스택, 큐와 `ArrayList`, `LinkedList`, `ArrayDeque`의 관계를 이해합니다.
+- [해시 테이블 면접 질문 정리](../../cs-basics/data-structure/hash-table.md): 해시 충돌, 확장, `HashMap`의 근본 아이디어를 이해합니다.
+- [레드-블랙 트리 상세 설명](../../cs-basics/data-structure/red-black-tree.md): `TreeMap`, `TreeSet` 및 `HashMap`이 연결 리스트를 트리화할 때 사용하는 레드-블랙 트리를 이해합니다.
+- [힙 상세 설명](../../cs-basics/data-structure/heap.md): `PriorityQueue`의 내부 구조와 Top K 문제 유형을 이해합니다.

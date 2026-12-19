@@ -1,138 +1,138 @@
 ---
-title: 一致性哈希算法详解：哈希环、虚拟节点、数据倾斜与分布式缓存应用
-category: 分布式
-description: 一致性哈希算法详解，讲解哈希环、节点扩缩容、虚拟节点、数据倾斜和负载均衡原理，以及在 Redis、Memcached、分布式缓存和分库分表中的典型应用。
+title: "컨시스턴트 해싱 알고리즘 상세 해설: 해시 링, 가상 노드, 데이터 쏠림, 분산 캐시 활용"
+category: 분산
+description: 컨시스턴트 해싱(Consistent Hashing) 알고리즘을 상세히 설명합니다. 해시 링, 노드 확장/축소, 가상 노드, 데이터 쏠림, 로드 밸런싱 원리와 함께 Redis, Memcached, 분산 캐시, 샤딩(DB/테이블 분할)에서의 대표적인 활용을 다룹니다.
 tag:
-  - 分布式协议与算法
-  - 哈希算法
+  - 분산 프로토콜과 알고리즘
+  - 해시 알고리즘
 head:
   - - meta
     - name: keywords
-      content: 一致性哈希,Consistent Hashing,哈希环,虚拟节点,数据倾斜,分布式缓存,Redis,Memcached,负载均衡,分布式算法
+      content: 컨시스턴트 해싱,Consistent Hashing,해시 링,가상 노드,데이터 쏠림,분산 캐시,Redis,Memcached,로드 밸런싱,분산 알고리즘
 ---
 
-开始之前，先说两个常见的场景：
+시작하기 전에 흔한 시나리오 두 가지를 먼저 살펴보겠습니다.
 
-1. **负载均衡**：由于访问人数太多，我们的网站部署了多台服务器个共同提供相同的服务，但每台服务器上存储的数据不同。为了保证请求的正确响应，相同参数（key）的请求（比如同个 IP 的请求、同一个用户的请求）需要发到同一台服务器处理。
-2. **分布式缓存**：由于缓存数据量太大，我们部署了多台缓存服务器共同提供缓存服务。缓存数据需要尽可能均匀地分布式在这些缓存服务器上，通过 key 可以找到对应的缓存服务器。
+1. **로드 밸런싱**: 접속자가 너무 많아서 웹사이트에 서버를 여러 대 배포해 같은 서비스를 함께 제공하지만, 각 서버에 저장된 데이터는 서로 다릅니다. 요청이 올바르게 응답되려면 같은 파라미터(key)를 가진 요청(예: 같은 IP의 요청, 같은 사용자의 요청)은 같은 서버로 보내 처리해야 합니다.
+2. **분산 캐시**: 캐시 데이터 양이 너무 커서 캐시 서버를 여러 대 배포해 캐시 서비스를 함께 제공합니다. 캐시 데이터는 이 캐시 서버들에 최대한 균등하게 분산되어야 하고, key로 해당하는 캐시 서버를 찾을 수 있어야 합니다.
 
-这两种场景的本质，都是需要建立一个**从 key 到服务器/节点的稳定映射关系**。
+이 두 시나리오의 본질은 모두 **key에서 서버/노드로 가는 안정적인 매핑 관계**를 만들어야 한다는 것입니다.
 
-在协议专题里，一致性哈希解决的是**数据或请求怎么分布到节点上**，不是多副本之间如何达成一致。状态传播可以看 [Gossip 协议详解](./gossip-protocol.md)，写入顺序和多数派提交可以看 [Raft 算法详解](./raft-algorithm.md)。
+프로토콜 주제에서 컨시스턴트 해싱이 해결하는 것은 **데이터나 요청을 노드에 어떻게 분배하는가**이며, 여러 복제본이 어떻게 합의에 도달하는가의 문제가 아닙니다. 상태 전파는 [Gossip 프로토콜 상세 해설](./gossip-protocol.md)을, 쓰기 순서와 과반수 커밋은 [Raft 알고리즘 상세 해설](./raft-algorithm.md)을 참고하세요.
 
-为了实现这个目标，你首先会想到什么方案呢？
+이 목표를 달성하려면 가장 먼저 어떤 방안이 떠오르나요?
 
-## 普通哈希算法
+## 일반 해시 알고리즘
 
-相信大家很快就能想到 **“哈希+取模”** 这个经典组合。通过哈希函数计算出 key 的哈希值，再对服务器数量取模，从而将 key 映射到固定的服务器上。
+**"해시 + 모듈러"**라는 고전적인 조합이 금방 떠오를 것입니다. 해시 함수로 key의 해시 값을 계산하고, 이를 서버 수로 나눈 나머지를 구해 key를 고정된 서버에 매핑합니다.
 
-公式也很简单：
+공식도 간단합니다.
 
 ```java
 node_number = hash(key) % N
 ```
 
-- `hash(key)`: 使用哈希函数（建议使用性能较好的非加密哈希函数，例如 SipHash、MurMurHash3、CRC32、DJB）对唯一键进行哈希。
-- `% N`: 对哈希值取模，将哈希值映射到一个介于 0 到 N-1 之间的值，N 为节点数/服务器数。
+- `hash(key)`: 해시 함수(성능이 좋은 비암호화 해시 함수, 예를 들어 SipHash, MurMurHash3, CRC32, DJB 사용을 권장)로 고유 키를 해시합니다.
+- `% N`: 해시 값에 모듈러 연산을 적용해 해시 값을 0에서 N-1 사이의 값으로 매핑합니다. N은 노드 수/서버 수입니다.
 
-![哈希取模](https://oss.javaguide.cn/github/javaguide/distributed-system/protocol/consistent-hashing/hashqumo.png)
+![해시 모듈러](../../images/oss/github/javaguide/distributed-system/protocol/consistent-hashing/hashqumo.png)
 
-然而，传统的哈希取模算法有一个比较大的缺陷就是：**无法很好的解决机器/节点动态减少（比如某台机器宕机）或者增加的场景（比如又增加了一台机器）。**
+하지만 전통적인 해시 모듈러 알고리즘에는 비교적 큰 결함이 있습니다. **머신/노드가 동적으로 줄어드는 경우(예: 어떤 머신이 다운)나 늘어나는 경우(예: 머신이 한 대 더 추가)를 잘 해결하지 못한다는 점입니다.**
 
-想象一下，服务器的初始数量为 4 台 (N = 4)，如果其中一台服务器宕机，N 就变成了 3。此时，对于同一个 key，`hash(key) % 3` 的结果很可能与 `hash(key) % 4` 完全不同。
+서버의 초기 수가 4대(N = 4)인데 그중 한 대가 다운되면 N은 3이 됩니다. 이때 같은 key에 대해 `hash(key) % 3`의 결과는 `hash(key) % 4`와 완전히 달라질 가능성이 높습니다.
 
-![哈希取模-移除节点Node2](https://oss.javaguide.cn/github/javaguide/distributed-system/protocol/consistent-hashing/hashqumo-remove-node2.png)
+![해시 모듈러 - Node2 제거](../../images/oss/github/javaguide/distributed-system/protocol/consistent-hashing/hashqumo-remove-node2.png)
 
-这意味着几乎所有的数据映射关系都会错乱。在分布式缓存场景下，这会导致**大规模的缓存失效和缓存穿透**，瞬间将压力全部打到后端的数据库上，引发系统雪崩。
+이는 거의 모든 데이터 매핑 관계가 어긋난다는 뜻입니다. 분산 캐시 시나리오에서는 **대규모 캐시 무효화와 캐시 관통(Cache Penetration)**이 발생하고, 순식간에 모든 부하가 백엔드 데이터베이스로 쏠려 시스템 눈사태로 이어집니다.
 
-据估算，当节点数量从 N 变为 N-1 时，平均有 (N-1)/N 比例的数据需要迁移，这个比例 **趋近于 100%** 。这种“牵一发而动全身”的效应，在生产环境中是完全不可接受的。
+추정에 따르면 노드 수가 N에서 N-1로 바뀔 때 평균적으로 (N-1)/N 비율의 데이터를 이동해야 하며, 이 비율은 **100%에 수렴합니다**. 이런 "하나를 건드리면 전체가 흔들리는" 효과는 프로덕션 환경에서 전혀 받아들일 수 없습니다.
 
-为了更好地解决这个问题，一致性哈希算法诞生了。
+이 문제를 더 잘 해결하기 위해 컨시스턴트 해싱 알고리즘이 탄생했습니다.
 
-## 一致性哈希算法
+## 컨시스턴트 해싱 알고리즘
 
-一致性哈希算法在 1997 年由麻省理工学院提出（这篇论文的 PDF 在线阅读地址：<https://www.cs.princeton.edu/courses/archive/fall09/cos518/papers/chash.pdf>），是一种特殊的哈希算法，在移除或者添加一个服务器时，能够尽可能小地改变已存在的服务请求与处理请求服务器之间的映射关系。一致性哈希解决了传统哈希算法在分布式[哈希表](https://baike.baidu.com/item/哈希表/5981869)（Distributed Hash Table，DHT）中存在的动态伸缩等问题 。
+컨시스턴트 해싱 알고리즘은 1997년 매사추세츠 공과대학에서 제안되었으며(논문 PDF 온라인 열람 주소: <https://www.cs.princeton.edu/courses/archive/fall09/cos518/papers/chash.pdf>), 서버를 제거하거나 추가할 때 이미 존재하는 서비스 요청과 요청 처리 서버 사이의 매핑 관계를 최대한 적게 바꿀 수 있는 특수한 해시 알고리즘입니다. 컨시스턴트 해싱은 전통적인 해시 알고리즘이 분산 [해시 테이블](https://baike.baidu.com/item/哈希表/5981869) (중국어)(Distributed Hash Table, DHT)에서 겪던 동적 확장/축소 등의 문제를 해결했습니다.
 
-一致性哈希算法的底层原理也很简单，关键在于**哈希环**的引入。
+컨시스턴트 해싱 알고리즘의 기본 원리도 간단하며, 핵심은 **해시 링**의 도입에 있습니다.
 
-### 哈希环
+### 해시 링
 
-一致性哈希算法将哈希空间组织成一个环形结构，将数据和节点都映射到这个环上，然后根据顺时针的规则确定数据或请求应该分配到哪个节点上。通常情况下，哈希环的起点是 0，终点是 2^32 - 1，并且起点与终点连接，故这个环的整数分布范围是 **[0, 2^32-1]** 。
+컨시스턴트 해싱 알고리즘은 해시 공간을 원형 구조로 구성하고, 데이터와 노드를 모두 이 링에 매핑한 다음 시계 방향 규칙으로 데이터나 요청이 어느 노드에 할당될지 결정합니다. 보통 해시 링의 시작점은 0, 끝점은 2^32 - 1이며 시작점과 끝점이 이어져 있으므로, 이 링의 정수 분포 범위는 **[0, 2^32-1]**입니다.
 
-传统哈希算法是对服务器数量取模，一致性哈希算法是对哈希环的范围取模，固定值，通常为 2^32：
+전통적인 해시 알고리즘은 서버 수로 모듈러를 하지만, 컨시스턴트 해싱 알고리즘은 해시 링의 범위로 모듈러를 합니다. 고정값이며 보통 2^32입니다.
 
 ```java
 node_number = hash(key) % 2^32
 ```
 
-服务器/节点如何映射到哈希环上呢？也是哈希取模。例如，一般我们会根据服务器的 IP 或者主机名进行哈希，然后再取模。
+서버/노드는 어떻게 해시 링에 매핑할까요? 마찬가지로 해시 모듈러입니다. 예를 들어 일반적으로 서버의 IP나 호스트 이름을 해시한 다음 모듈러를 합니다.
 
 ```java
-hash（服务器ip）% 2^32
+hash(서버ip) % 2^32
 ```
 
-如下图所示：
+아래 그림과 같습니다.
 
-![哈希环](https://oss.javaguide.cn/github/javaguide/distributed-system/protocol/consistent-hashing/consistent-hashing-circle.png)
+![해시 링](../../images/oss/github/javaguide/distributed-system/protocol/consistent-hashing/consistent-hashing-circle.png)
 
-我们将数据和节点都映射到哈希环上，环上的每个节点都负责一个区间。对于上图来说，每个节点负责的数据情况如下：
+데이터와 노드를 모두 해시 링에 매핑하면, 링 위의 각 노드는 하나의 구간을 담당합니다. 위 그림에서 각 노드가 담당하는 데이터는 다음과 같습니다.
 
-- **Node1:** 负责 Node4 到 Node1 之间的区域（包含 value6）。
-- **Node2:** 负责 Node1 到 Node2 之间的区域（包含 value1, value2）。
-- **Node3:** 负责 Node2 到 Node3 之间的区域（包含 value3）。
-- **Node4:** 负责 Node3 到 Node4 之间的区域（包含 value4, value5）。
+- **Node1:** Node4에서 Node1 사이의 영역을 담당합니다(value6 포함).
+- **Node2:** Node1에서 Node2 사이의 영역을 담당합니다(value1, value2 포함).
+- **Node3:** Node2에서 Node3 사이의 영역을 담당합니다(value3 포함).
+- **Node4:** Node3에서 Node4 사이의 영역을 담당합니다(value4, value5 포함).
 
-### 节点移除/增加
+### 노드 제거/추가
 
-新增节点和移除节点的情况下，哈希环的引入可以避免影响范围太大，减少需要迁移的数据。
+노드를 추가하거나 제거할 때 해시 링을 도입하면 영향 범위가 너무 커지는 것을 피하고 이동해야 하는 데이터를 줄일 수 있습니다.
 
-还是用上面分享的哈希环示意图为例，假设 Node2 节点被移除的话，那 Node3 就要负责 Node2 的数据，直接迁移 Node2 的数据到 Node3 即可，其他节点不受影响。
+앞에서 본 해시 링 그림을 다시 예로 들어, Node2가 제거된다면 Node3이 Node2의 데이터를 담당해야 하므로 Node2의 데이터를 Node3으로 바로 이동하면 되고, 다른 노드는 영향을 받지 않습니다.
 
-![节点移除](https://oss.javaguide.cn/github/javaguide/distributed-system/protocol/consistent-hashing/consistent-hashing-circle-remove-node2.png)
+![노드 제거](../../images/oss/github/javaguide/distributed-system/protocol/consistent-hashing/consistent-hashing-circle-remove-node2.png)
 
-同样地，如果我们在 Node1 和 Node2 之间新增一个节点 Node5，那么原本应该由 Node2 负责的一部分数据（即哈希值落在 Node1 和 Node5 之间的数据，如图中的 value1）现在会由 Node5 负责。我们只需要将这部分数据从 Node2 迁移到 Node5 即可，同样只影响了相邻的节点，影响范围非常小。
+마찬가지로 Node1과 Node2 사이에 새 노드 Node5를 추가하면, 원래 Node2가 담당하던 데이터의 일부(즉 해시 값이 Node1과 Node5 사이에 떨어지는 데이터, 그림의 value1 등)는 이제 Node5가 담당합니다. 이 부분의 데이터만 Node2에서 Node5로 이동하면 되며, 역시 인접한 노드에만 영향을 주므로 영향 범위가 매우 작습니다.
 
-![节点增加](https://oss.javaguide.cn/github/javaguide/distributed-system/protocol/consistent-hashing/consistent-hashing-circle-add-node5.png)
+![노드 추가](https://oss.javaguide.cn/github/javaguide/distributed-system/protocol/consistent-hashing/consistent-hashing-circle-add-node5.png)
 
-### 数据倾斜问题
+### 데이터 쏠림 문제
 
-理想情况下，节点在环上是均匀分布的。然而，现实可能并不是这样的，尤其是节点数量比较少的时候。节点可能被映射到附近的区域，这样的话，就会导致绝大部分数据都由其中一个节点负责。
+이상적으로는 노드가 링 위에 균등하게 분포합니다. 하지만 현실은 그렇지 않을 수 있으며, 특히 노드 수가 적을 때 그렇습니다. 노드가 서로 가까운 영역에 매핑될 수 있고, 그러면 대부분의 데이터를 그중 한 노드가 담당하게 됩니다.
 
-![数据倾斜](https://oss.javaguide.cn/github/javaguide/distributed-system/protocol/consistent-hashing/consistent-hashing-circle-unbalance.png)
+![데이터 쏠림](https://oss.javaguide.cn/github/javaguide/distributed-system/protocol/consistent-hashing/consistent-hashing-circle-unbalance.png)
 
-对于上图来说，每个节点负责的数据情况如下：
+위 그림에서 각 노드가 담당하는 데이터는 다음과 같습니다.
 
-- **Node1:** 负责 Node4 到 Node1 之间的区域（包含 value6）。
-- **Node2:** 负责 Node1 到 Node2 之间的区域（包含 value1）。
-- **Node3:** 负责 Node2 到 Node3 之间的区域（包含 value2，value3， value4, value5）。
-- **Node4:** 负责 Node3 到 Node4 之间的区域。
+- **Node1:** Node4에서 Node1 사이의 영역을 담당합니다(value6 포함).
+- **Node2:** Node1에서 Node2 사이의 영역을 담당합니다(value1 포함).
+- **Node3:** Node2에서 Node3 사이의 영역을 담당합니다(value2, value3, value4, value5 포함).
+- **Node4:** Node3에서 Node4 사이의 영역을 담당합니다.
 
-除了数据倾斜问题，还有一个隐患。当新增或者删除节点的时候，数据分配不均衡。例如，Node3 被移除的话，Node3 负责的所有数据都要交给 Node4，随后所有的请求都要达到 Node4 上。假设 Node4 的服务器处理能力比较差的话，那可能直接就被干崩了。理想情况下，应该有更多节点来分担压力。
+데이터 쏠림 문제 외에도 한 가지 잠재적인 위험이 있습니다. 노드를 추가하거나 삭제할 때 데이터 분배가 불균형해진다는 점입니다. 예를 들어 Node3이 제거되면 Node3이 담당하던 모든 데이터를 Node4가 넘겨받고, 이후 모든 요청이 Node4로 몰립니다. Node4 서버의 처리 능력이 낮다면 그대로 뻗어 버릴 수도 있습니다. 이상적으로는 더 많은 노드가 부하를 나눠 가져야 합니다.
 
-如何解决这些问题呢？答案是引入**虚拟节点**。
+이 문제들을 어떻게 해결할까요? 답은 **가상 노드**를 도입하는 것입니다.
 
-### 虚拟节点
+### 가상 노드
 
-虚拟节点就是对真实的物理节点在哈希环上虚拟出几个它的分身节点。数据落到分身节点上实际上就是落到真实的物理节点上，通过将虚拟节点均匀分散在哈希环的各个部分。
+가상 노드란 실제 물리 노드의 분신 노드 몇 개를 해시 링 위에 가상으로 만드는 것입니다. 데이터가 분신 노드에 떨어지면 실제로는 실제 물리 노드에 떨어진 것이며, 가상 노드를 해시 링의 여러 부분에 고르게 흩어 놓습니다.
 
-如下图所示，Node1、Node2、Node3、Node4 这 4 个节点都对应 3 个虚拟节点（下图只是为了演示，实际情况节点分布不会这么有规律）。
+아래 그림과 같이 Node1, Node2, Node3, Node4 이 4개 노드는 각각 3개의 가상 노드에 대응합니다(아래 그림은 설명을 위한 것일 뿐이며, 실제로는 노드 분포가 이렇게 규칙적이지 않습니다).
 
-![虚拟节点](https://oss.javaguide.cn/github/javaguide/distributed-system/protocol/consistent-hashing/consistent-hashing-circle-virtual-node.png)
+![가상 노드](https://oss.javaguide.cn/github/javaguide/distributed-system/protocol/consistent-hashing/consistent-hashing-circle-virtual-node.png)
 
-对于上图来说，每个节点最终负责的数据情况如下：
+위 그림에서 각 노드가 최종적으로 담당하는 데이터는 다음과 같습니다.
 
-- **Node1**:value4
-- **Node2**:value1,value3
-- **Node3**:value5
-- **Node4**:value2,value6
+- **Node1**: value4
+- **Node2**: value1, value3
+- **Node3**: value5
+- **Node4**: value2, value6
 
-**引入虚拟节点的好处是巨大的：**
+**가상 노드를 도입했을 때의 이점은 매우 큽니다.**
 
-1. **数据均衡：** 虚拟节点越多，环上的“服务器点”就越密集，数据分布自然就越均匀，从根本上解决了数据倾斜问题。通常，每个真实节点对应的虚拟节点数在 100 到 200 之间，例如 Nginx 选择为每个权重分配 160 个虚拟节点。这里的权重的是为了区分服务器，例如处理能力更强的服务器权重越高，进而导致对应的虚拟节点越多，被命中的概率越大。
-2. **容错性增强：** 这才是虚拟节点最精妙的地方。当一个物理节点宕机，它相当于在环上的多个虚拟节点同时下线。这些虚拟节点原本负责的数据和流量，会**自然地、均匀地分散**给环上其他**多个不同**的物理节点去接管，而不会将压力集中于某一个邻居节点。这极大地提升了系统的稳定性和容错能力。
+1. **데이터 균형:** 가상 노드가 많을수록 링 위의 "서버 점"이 더 촘촘해지고 데이터 분포도 자연스럽게 더 균등해져, 데이터 쏠림 문제를 근본적으로 해결합니다. 보통 실제 노드 하나당 가상 노드 수는 100~200개이며, 예를 들어 Nginx는 가중치 하나당 160개의 가상 노드를 할당합니다. 여기서 가중치는 서버를 구분하기 위한 것으로, 처리 능력이 더 강한 서버일수록 가중치가 높고, 그에 따라 대응하는 가상 노드가 많아져 선택될 확률이 커집니다.
+2. **장애 허용성 강화:** 이것이 가상 노드의 가장 절묘한 점입니다. 물리 노드 하나가 다운되면 링 위의 여러 가상 노드가 동시에 내려가는 것과 같습니다. 이 가상 노드들이 원래 담당하던 데이터와 트래픽은 링 위의 **서로 다른 여러** 물리 노드에 **자연스럽고 고르게 분산**되어 인계되며, 특정 이웃 노드 하나에 부하가 집중되지 않습니다. 이는 시스템의 안정성과 장애 허용 능력을 크게 높여 줍니다.
 
-## 参考
+## 참고
 
-- 深入剖析 Nginx 负载均衡算法：<https://www.taohui.tech/2021/02/08/nginx/%E6%B7%B1%E5%85%A5%E5%89%96%E6%9E%90Nginx%E8%B4%9F%E8%BD%BD%E5%9D%87%E8%A1%A1%E7%AE%97%E6%B3%95/>
-- 读源码学架构系列：一致性哈希：<https://zhaoyang.me/posts/consistent-hash-algorithm/>
-- 一致性 Hash 算法原理总结：<https://mp.weixin.qq.com/s/WTz1KA9kOGrqFVTtALJzjQ>
+- Nginx 로드 밸런싱 알고리즘 심층 분석(중국어 글): <https://www.taohui.tech/2021/02/08/nginx/%E6%B7%B1%E5%85%A5%E5%89%96%E6%9E%90Nginx%E8%B4%9F%E8%BD%BD%E5%9D%87%E8%A1%A1%E7%AE%97%E6%B3%95/>
+- 소스 코드를 읽으며 배우는 아키텍처 시리즈: 컨시스턴트 해싱(중국어 글): <https://zhaoyang.me/posts/consistent-hash-algorithm/>
+- 컨시스턴트 Hash 알고리즘 원리 정리(중국어 글): <https://mp.weixin.qq.com/s/WTz1KA9kOGrqFVTtALJzjQ>

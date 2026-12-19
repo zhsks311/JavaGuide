@@ -1,82 +1,82 @@
 ---
-title: Java 常见并发容器总结
-description: Java并发容器全面总结：详解ConcurrentHashMap/CopyOnWriteArrayList/BlockingQueue等JUC线程安全容器特性、适用场景与性能对比。
+title: Java 주요 동시성 컬렉션 정리
+description: "Java 동시성 컬렉션 종합 정리: ConcurrentHashMap/CopyOnWriteArrayList/BlockingQueue 등 JUC 스레드 안전 컬렉션의 특성, 적합한 시나리오, 성능 비교를 자세히 설명합니다."
 category: Java
 tag:
-  - Java并发
+  - Java 동시성
 head:
   - - meta
     - name: keywords
-      content: Java并发容器,ConcurrentHashMap,CopyOnWriteArrayList,BlockingQueue,ConcurrentLinkedQueue,线程安全容器
+      content: Java 동시성 컬렉션,ConcurrentHashMap,CopyOnWriteArrayList,BlockingQueue,ConcurrentLinkedQueue,스레드 안전 컬렉션
 ---
 
-JDK 提供的这些容器大部分在 `java.util.concurrent` 包中。
+JDK가 제공하는 이러한 컬렉션은 대부분 `java.util.concurrent` 패키지에 있습니다.
 
-- **`ConcurrentHashMap`** : 线程安全的 `HashMap`
-- **`CopyOnWriteArrayList`** : 线程安全的 `List`，在读多写少的场合性能非常好，远远好于 `Vector`。
-- **`ConcurrentLinkedQueue`** : 高效的并发队列，使用链表实现。可以看做一个线程安全的 `LinkedList`，这是一个非阻塞队列。
-- **`BlockingQueue`** : 这是一个接口，JDK 内部通过链表、数组等方式实现了这个接口。表示阻塞队列，非常适合用于作为数据共享的通道。
-- **`ConcurrentSkipListMap`** : 跳表的实现。这是一个 Map，使用跳表的数据结构进行快速查找。
+- **`ConcurrentHashMap`** : 스레드 안전한 `HashMap`
+- **`CopyOnWriteArrayList`** : 스레드 안전한 `List`로, 읽기가 많고 쓰기가 적은 상황에서 성능이 매우 좋으며 `Vector`보다 훨씬 뛰어납니다.
+- **`ConcurrentLinkedQueue`** : 효율적인 동시성 큐로, 연결 리스트로 구현되어 있습니다. 스레드 안전한 `LinkedList`로 볼 수 있으며, 논블로킹 큐입니다.
+- **`BlockingQueue`** : 인터페이스이며, JDK 내부에서 연결 리스트, 배열 등의 방식으로 이 인터페이스를 구현했습니다. 블로킹 큐를 나타내며, 데이터 공유 채널로 사용하기에 매우 적합합니다.
+- **`ConcurrentSkipListMap`** : 스킵 리스트(Skip List) 구현체입니다. 스킵 리스트 자료 구조로 빠르게 조회하는 Map입니다.
 
 ## ConcurrentHashMap
 
-我们知道，`HashMap` 是线程不安全的，如果在并发场景下使用，一种常见的解决方式是通过 `Collections.synchronizedMap()` 方法对 `HashMap` 进行包装，使其变为线程安全。不过，这种方式是通过一个全局锁来同步不同线程间的并发访问，会导致严重的性能瓶颈，尤其是在高并发场景下。
+`HashMap`은 스레드 안전하지 않다는 것을 알고 있습니다. 동시성 환경에서 사용해야 할 때 흔히 쓰는 해결 방법은 `Collections.synchronizedMap()` 메서드로 `HashMap`을 감싸 스레드 안전하게 만드는 것입니다. 하지만 이 방식은 전역 락 하나로 스레드 간 동시 접근을 동기화하기 때문에, 특히 고동시성 환경에서 심각한 성능 병목이 생깁니다.
 
-为了解决这一问题，`ConcurrentHashMap` 应运而生，作为 `HashMap` 的线程安全版本，它提供了更高效的并发处理能力。
+이 문제를 해결하기 위해 `ConcurrentHashMap`이 등장했습니다. `HashMap`의 스레드 안전 버전으로서 더 효율적인 동시성 처리 능력을 제공합니다.
 
-在 JDK1.7 的时候，`ConcurrentHashMap` 对整个桶数组进行了分割分段(`Segment`，分段锁)，每一把锁只锁容器其中一部分数据（下面有示意图），多线程访问容器里不同数据段的数据，就不会存在锁竞争，提高并发访问率。
+JDK 1.7에서 `ConcurrentHashMap`은 전체 버킷 배열을 여러 세그먼트(`Segment`, 세그먼트 락)로 분할했고, 각 락은 컬렉션 데이터의 일부만 잠급니다(아래에 그림이 있습니다). 여러 스레드가 컬렉션 안의 서로 다른 데이터 세그먼트에 접근하면 락 경쟁이 생기지 않으므로 동시 접근 효율이 높아집니다.
 
-![Java7 ConcurrentHashMap 存储结构](https://oss.javaguide.cn/github/javaguide/java/collection/java7_concurrenthashmap.png)
+![Java 7 ConcurrentHashMap 저장 구조](../../images/oss/github/javaguide/java/collection/java7_concurrenthashmap.png)
 
-到了 JDK1.8 的时候，`ConcurrentHashMap` 取消了 `Segment` 分段锁，采用 `Node + CAS + synchronized` 来保证并发安全。数据结构跟 `HashMap` 1.8 的结构类似，数组+链表/红黑二叉树。Java 8 在链表长度超过一定阈值（8）时将链表（寻址时间复杂度为 O(N)）转换为红黑树（寻址时间复杂度为 O(log(N))）。
+JDK 1.8에서는 `ConcurrentHashMap`이 `Segment` 세그먼트 락을 없애고 `Node + CAS + synchronized`로 동시성 안전을 보장합니다. 자료 구조는 `HashMap` 1.8과 비슷하게 배열 + 연결 리스트/레드-블랙 트리입니다. Java 8은 연결 리스트의 길이가 일정 임계값(8)을 넘으면 연결 리스트(탐색 시간 복잡도 O(N))를 레드-블랙 트리(탐색 시간 복잡도 O(log(N)))로 변환합니다.
 
-Java 8 中，更新操作的锁粒度更细：需要加锁时，`synchronized` 锁定的是对应桶的首节点，不同桶上的更新通常可以并发进行。读取操作一般不需要加锁，也可以与更新操作并发进行。
+Java 8에서는 갱신 연산의 락 단위가 더 세밀해졌습니다. 락이 필요할 때 `synchronized`는 해당 버킷의 첫 번째 노드를 잠그므로, 서로 다른 버킷에 대한 갱신은 보통 동시에 진행할 수 있습니다. 읽기 연산은 일반적으로 락이 필요 없으며 갱신 연산과 동시에 진행될 수 있습니다.
 
-![Java8 ConcurrentHashMap 存储结构](https://oss.javaguide.cn/github/javaguide/java/collection/java8_concurrenthashmap.png)
+![Java 8 ConcurrentHashMap 저장 구조](../../images/oss/github/javaguide/java/collection/java8_concurrenthashmap.png)
 
-关于 `ConcurrentHashMap` 的详细介绍，请看我写的这篇文章：[`ConcurrentHashMap` 源码分析](./../collection/concurrent-hash-map-source-code.md)。
+`ConcurrentHashMap`에 대한 자세한 소개는 제가 쓴 [`ConcurrentHashMap` 소스 코드 분석](../collection/concurrent-hash-map-source-code.md)을 참고하세요.
 
 ## CopyOnWriteArrayList
 
-在 JDK 1.5 引入 `CopyOnWriteArrayList` 之前，除了较早的 `Vector`，也可以通过 `Collections.synchronizedList()` 包装普通 `List` 来获得同步访问能力。`Vector` 的增删改查等方法基本都加了 `synchronized`，单个方法调用具备线程安全性，但复合操作仍需额外同步。
+JDK 1.5에서 `CopyOnWriteArrayList`가 도입되기 전에는 오래된 `Vector` 외에도 `Collections.synchronizedList()`로 일반 `List`를 감싸 동기화된 접근 기능을 얻을 수 있었습니다. `Vector`의 추가·삭제·수정·조회 메서드는 기본적으로 모두 `synchronized`가 붙어 있어 개별 메서드 호출은 스레드 안전하지만, 복합 연산에는 별도의 동기화가 필요합니다.
 
-JDK1.5 引入了 `Java.util.concurrent`（JUC）包，其中提供了很多线程安全且并发性能良好的容器，其中唯一的线程安全 `List` 实现就是 `CopyOnWriteArrayList`。
+JDK 1.5는 `java.util.concurrent`(JUC) 패키지를 도입했고, 여기에는 스레드 안전하면서 동시성 성능도 좋은 컬렉션이 많이 포함되어 있습니다. 그중 스레드 안전한 `List` 구현체는 `CopyOnWriteArrayList`가 유일합니다.
 
-对于大部分业务场景来说，读取操作往往是远大于写入操作的。由于读取操作不会对原有数据进行修改，因此，对于每次读取都进行加锁其实是一种资源浪费。相比之下，我们应该允许多个线程同时访问 `List` 的内部数据，毕竟对于读取操作来说是安全的。
+대부분의 비즈니스 시나리오에서는 읽기 연산이 쓰기 연산보다 훨씬 많습니다. 읽기 연산은 기존 데이터를 수정하지 않으므로 매번 읽을 때마다 락을 거는 것은 사실상 자원 낭비입니다. 오히려 여러 스레드가 `List`의 내부 데이터에 동시에 접근하도록 허용해야 합니다. 읽기 연산에는 안전하기 때문입니다.
 
-这种思路与 `ReentrantReadWriteLock` 读写锁的设计思想非常类似，即读读不互斥、读写互斥、写写互斥（只有读读不互斥）。`CopyOnWriteArrayList` 更进一步地实现了这一思想。为了将读操作性能发挥到极致，`CopyOnWriteArrayList` 中的读取操作是完全无需加锁的。更加厉害的是，写入操作也不会阻塞读取操作，只有写写才会互斥。这样一来，读操作的性能就可以大幅度提升。
+이런 접근은 `ReentrantReadWriteLock` 읽기-쓰기 락의 설계 사상, 즉 읽기-읽기는 상호 배제하지 않고 읽기-쓰기와 쓰기-쓰기는 상호 배제한다(읽기-읽기만 상호 배제하지 않음)는 것과 매우 비슷합니다. `CopyOnWriteArrayList`는 이 사상을 한 단계 더 발전시켜 구현했습니다. 읽기 성능을 극대화하기 위해 `CopyOnWriteArrayList`의 읽기 연산은 락이 전혀 필요 없습니다. 더 대단한 점은 쓰기 연산도 읽기 연산을 막지 않으며, 쓰기-쓰기만 상호 배제된다는 것입니다. 이렇게 해서 읽기 성능을 크게 높일 수 있습니다.
 
-`CopyOnWriteArrayList` 线程安全的核心在于其采用了 **写时复制（Copy-On-Write）** 的策略，从 `CopyOnWriteArrayList` 的名字就能看出了。
+`CopyOnWriteArrayList`가 스레드 안전한 핵심은 **쓰기 시 복사(Copy-On-Write)** 전략을 사용한다는 데 있으며, 이는 이름에서도 알 수 있습니다.
 
-当需要修改（`add`，`set`、`remove` 等操作） `CopyOnWriteArrayList` 的内容时，不会直接修改原数组，而是会先创建底层数组的副本，对副本数组进行修改，修改完之后再将修改后的数组赋值回去，这样就可以保证写操作不会影响读操作了。
+`CopyOnWriteArrayList`의 내용을 수정(`add`, `set`, `remove` 등의 연산)해야 할 때는 원래 배열을 직접 수정하지 않고, 먼저 내부 배열의 복사본을 만들어 복사본 배열을 수정한 다음, 수정이 끝난 배열을 다시 대입합니다. 이렇게 하면 쓰기 연산이 읽기 연산에 영향을 주지 않습니다.
 
-关于 `CopyOnWriteArrayList` 的详细介绍，请看我写的这篇文章：[`CopyOnWriteArrayList` 源码分析](./../collection/copyonwritearraylist-source-code.md)。
+`CopyOnWriteArrayList`에 대한 자세한 소개는 제가 쓴 [`CopyOnWriteArrayList` 소스 코드 분석](../collection/copyonwritearraylist-source-code.md)을 참고하세요.
 
 ## ConcurrentLinkedQueue
 
-Java 提供的线程安全的 `Queue` 可以分为**阻塞队列**和**非阻塞队列**，其中阻塞队列的典型例子是 `BlockingQueue`，非阻塞队列的典型例子是 `ConcurrentLinkedQueue`，在实际应用中要根据实际需要选用阻塞队列或者非阻塞队列。 **阻塞队列可以通过加锁来实现，非阻塞队列可以通过 CAS 操作实现。**
+Java가 제공하는 스레드 안전한 `Queue`는 **블로킹 큐**와 **논블로킹 큐**로 나눌 수 있습니다. 블로킹 큐의 대표적인 예는 `BlockingQueue`이고, 논블로킹 큐의 대표적인 예는 `ConcurrentLinkedQueue`입니다. 실제 애플리케이션에서는 필요에 따라 블로킹 큐나 논블로킹 큐를 선택해야 합니다. **블로킹 큐는 락으로 구현할 수 있고, 논블로킹 큐는 CAS 연산으로 구현할 수 있습니다.**
 
-从名字可以看出，`ConcurrentLinkedQueue` 这个队列使用链表作为其数据结构．`ConcurrentLinkedQueue` 应该算是在高并发环境中性能最好的队列了。它之所有能有很好的性能，是因为其内部复杂的实现。
+이름에서 알 수 있듯이 `ConcurrentLinkedQueue`는 연결 리스트를 자료 구조로 사용합니다. `ConcurrentLinkedQueue`는 고동시성 환경에서 성능이 가장 좋은 큐라고 할 수 있습니다. 성능이 좋은 이유는 내부 구현이 복잡하기 때문입니다.
 
-`ConcurrentLinkedQueue` 内部代码我们就不分析了，大家知道 `ConcurrentLinkedQueue` 主要使用 CAS 非阻塞算法来实现线程安全就好了。
+`ConcurrentLinkedQueue`의 내부 코드는 분석하지 않겠습니다. `ConcurrentLinkedQueue`가 주로 CAS 논블로킹 알고리즘으로 스레드 안전을 구현한다는 점만 알아 두면 됩니다.
 
-`ConcurrentLinkedQueue` 适合在对性能要求相对较高，同时对队列的读写存在多个线程同时进行的场景，即如果对队列加锁的成本较高则适合使用无锁的 `ConcurrentLinkedQueue` 来替代。
+`ConcurrentLinkedQueue`는 성능 요구가 상대적으로 높고, 큐에 대한 읽기와 쓰기를 여러 스레드가 동시에 수행하는 시나리오에 적합합니다. 즉 큐에 락을 거는 비용이 크다면 락 프리인 `ConcurrentLinkedQueue`로 대체하는 것이 적합합니다.
 
 ## BlockingQueue
 
-### BlockingQueue 简介
+### BlockingQueue 소개
 
-上面我们己经提到了 `ConcurrentLinkedQueue` 作为高性能的非阻塞队列。下面我们要讲到的是阻塞队列——`BlockingQueue`。阻塞队列（`BlockingQueue`）被广泛使用在“生产者-消费者”问题中，其原因是 `BlockingQueue` 提供了可阻塞的插入和移除的方法。当队列容器已满，生产者线程会被阻塞，直到队列未满；当队列容器为空时，消费者线程会被阻塞，直至队列非空时为止。
+앞에서 고성능 논블로킹 큐로 `ConcurrentLinkedQueue`를 이미 언급했습니다. 이제 블로킹 큐인 `BlockingQueue`를 살펴보겠습니다. 블로킹 큐(`BlockingQueue`)는 "생산자-소비자" 문제에 널리 쓰입니다. `BlockingQueue`가 블로킹 가능한 삽입과 제거 메서드를 제공하기 때문입니다. 큐가 가득 차면 생산자 스레드는 큐에 빈 공간이 생길 때까지 블로킹되고, 큐가 비어 있으면 소비자 스레드는 큐에 요소가 들어올 때까지 블로킹됩니다.
 
-`BlockingQueue` 是一个接口，继承自 `Queue`，所以其实现类也可以作为 `Queue` 的实现来使用，而 `Queue` 又继承自 `Collection` 接口。下面是 `BlockingQueue` 的相关实现类：
+`BlockingQueue`는 `Queue`를 상속한 인터페이스이므로 그 구현 클래스를 `Queue` 구현체로도 사용할 수 있고, `Queue`는 다시 `Collection` 인터페이스를 상속합니다. 다음은 `BlockingQueue`의 관련 구현 클래스입니다.
 
-![BlockingQueue 的实现类](https://oss.javaguide.cn/github/javaguide/java/51622268.jpg)
+![BlockingQueue의 구현 클래스](https://oss.javaguide.cn/github/javaguide/java/51622268.jpg)
 
-下面主要介绍一下 3 个常见的 `BlockingQueue` 的实现类：`ArrayBlockingQueue`、`LinkedBlockingQueue`、`PriorityBlockingQueue`。
+아래에서는 자주 쓰는 `BlockingQueue` 구현 클래스 3개, 즉 `ArrayBlockingQueue`, `LinkedBlockingQueue`, `PriorityBlockingQueue`를 주로 소개합니다.
 
 ### ArrayBlockingQueue
 
-`ArrayBlockingQueue` 是 `BlockingQueue` 接口的有界队列实现类，底层采用数组来实现。
+`ArrayBlockingQueue`는 `BlockingQueue` 인터페이스의 유한(bounded) 큐 구현 클래스로, 내부적으로 배열을 사용해 구현합니다.
 
 ```java
 public class ArrayBlockingQueue<E>
@@ -84,9 +84,9 @@ extends AbstractQueue<E>
 implements BlockingQueue<E>, Serializable{}
 ```
 
-`ArrayBlockingQueue` 一旦创建，容量不能改变。其并发控制采用可重入锁 `ReentrantLock`，不管是插入操作还是读取操作，都需要获取到锁才能进行操作。当队列容量满时，尝试将元素放入队列将导致操作阻塞；尝试从一个空队列中取一个元素也会同样阻塞。
+`ArrayBlockingQueue`는 한 번 생성하면 용량을 바꿀 수 없습니다. 동시성 제어는 재진입 가능 락 `ReentrantLock`을 사용하며, 삽입 연산이든 읽기 연산이든 모두 락을 획득해야 수행할 수 있습니다. 큐가 가득 찼을 때 요소를 큐에 넣으려 하면 연산이 블로킹되고, 빈 큐에서 요소를 꺼내려 해도 마찬가지로 블로킹됩니다.
 
-`ArrayBlockingQueue` 默认情况下不能保证等待线程访问队列的公平性。启用公平策略后，队列在存在竞争时会按 FIFO 顺序授予等待中的生产者或消费者访问机会；这描述的是队列中的等待顺序，并不等同于操作系统严格按墙上时间调度线程。非公平模式下，长时间阻塞的线程可能仍然无法及时访问队列。公平策略通常会降低吞吐量，如果需要可以采用如下代码：
+`ArrayBlockingQueue`는 기본적으로 대기 중인 스레드의 큐 접근 공정성을 보장하지 않습니다. 공정 정책을 활성화하면 경쟁이 있을 때 큐가 FIFO 순서로 대기 중인 생산자나 소비자에게 접근 기회를 부여합니다. 이는 큐 안의 대기 순서를 설명하는 것이며, 운영체제가 실제 시계 시간 기준으로 엄격하게 스레드를 스케줄링한다는 뜻은 아닙니다. 비공정 모드에서는 오래 블로킹된 스레드가 여전히 제때 큐에 접근하지 못할 수 있습니다. 공정 정책은 보통 처리량을 떨어뜨리며, 필요하다면 다음 코드처럼 사용할 수 있습니다.
 
 ```java
 private static ArrayBlockingQueue<Integer> blockingQueue = new ArrayBlockingQueue<Integer>(10,true);
@@ -94,13 +94,13 @@ private static ArrayBlockingQueue<Integer> blockingQueue = new ArrayBlockingQueu
 
 ### LinkedBlockingQueue
 
-`LinkedBlockingQueue` 底层基于**单向链表**实现的阻塞队列，可以当做无界队列也可以当做有界队列来使用，同样满足 FIFO 的特性，与 `ArrayBlockingQueue` 相比起来具有更高的吞吐量，为了防止 `LinkedBlockingQueue` 容量迅速增，损耗大量内存。通常在创建 `LinkedBlockingQueue` 对象时，会指定其大小，如果未指定，容量等于 `Integer.MAX_VALUE`。
+`LinkedBlockingQueue`는 **단방향 연결 리스트**를 기반으로 구현한 블로킹 큐로, 무한(unbounded) 큐로도 유한 큐로도 사용할 수 있으며 FIFO 특성을 만족합니다. `ArrayBlockingQueue`보다 처리량이 높습니다. `LinkedBlockingQueue`의 용량이 급격히 늘어 많은 메모리를 소모하는 것을 막기 위해, 보통 `LinkedBlockingQueue` 객체를 생성할 때 크기를 지정합니다. 지정하지 않으면 용량은 `Integer.MAX_VALUE`가 됩니다.
 
-**相关构造方法:**
+**관련 생성자:**
 
 ```java
     /**
-     *某种意义上的无界队列
+     *어떤 의미에서는 무한 큐
      * Creates a {@code LinkedBlockingQueue} with a capacity of
      * {@link Integer#MAX_VALUE}.
      */
@@ -109,7 +109,7 @@ private static ArrayBlockingQueue<Integer> blockingQueue = new ArrayBlockingQueu
     }
 
     /**
-     *有界队列
+     *유한 큐
      * Creates a {@code LinkedBlockingQueue} with the given (fixed) capacity.
      *
      * @param capacity the capacity of this queue
@@ -125,42 +125,40 @@ private static ArrayBlockingQueue<Integer> blockingQueue = new ArrayBlockingQueu
 
 ### PriorityBlockingQueue
 
-`PriorityBlockingQueue` 是一个支持优先级的无界阻塞队列。默认情况下元素采用自然顺序进行排序，也可以通过自定义类实现 `compareTo()` 方法来指定元素排序规则，或者初始化时通过构造器参数 `Comparator` 来指定排序规则。
+`PriorityBlockingQueue`는 우선순위를 지원하는 무한 블로킹 큐입니다. 기본적으로 요소를 자연 순서(natural ordering)로 정렬하며, 사용자 정의 클래스에서 `compareTo()` 메서드를 구현해 정렬 규칙을 지정하거나, 초기화할 때 생성자 파라미터 `Comparator`로 정렬 규칙을 지정할 수도 있습니다.
 
-`PriorityBlockingQueue` 并发控制采用的是可重入锁 `ReentrantLock`，队列为无界队列（`ArrayBlockingQueue` 是有界队列，`LinkedBlockingQueue` 也可以通过在构造函数中传入 `capacity` 指定队列最大的容量，但是 `PriorityBlockingQueue` 只能指定初始的队列大小，后面插入元素的时候，**如果空间不够的话会自动扩容**）。
+`PriorityBlockingQueue`의 동시성 제어는 재진입 가능 락 `ReentrantLock`을 사용하며, 큐는 무한 큐입니다(`ArrayBlockingQueue`는 유한 큐이고, `LinkedBlockingQueue`도 생성자에 `capacity`를 전달해 큐의 최대 용량을 지정할 수 있지만, `PriorityBlockingQueue`는 초기 큐 크기만 지정할 수 있고 이후 요소를 삽입할 때 **공간이 부족하면 자동으로 확장됩니다**).
 
-简单地说，它就是 `PriorityQueue` 的线程安全版本。不可以插入 null 值，同时，插入队列的对象必须是可比较大小的（comparable），否则报 `ClassCastException` 异常。它的插入操作 put 方法不会 block，因为它是无界队列（take 方法在队列为空的时候会阻塞）。
+간단히 말해 `PriorityQueue`의 스레드 안전 버전입니다. null 값은 삽입할 수 없으며, 큐에 삽입하는 객체는 크기를 비교할 수 있어야(comparable) 합니다. 그렇지 않으면 `ClassCastException` 예외가 발생합니다. 삽입 연산인 put 메서드는 무한 큐이므로 block되지 않습니다(take 메서드는 큐가 비어 있을 때 블로킹됩니다).
 
-**推荐文章：** [《解读 Java 并发队列 BlockingQueue》](https://javadoop.com/post/java-concurrent-queue)
+**추천 글:** [《Java 동시성 큐 BlockingQueue 읽어 보기》](https://javadoop.com/post/java-concurrent-queue)(중국어 글)
 
 ## ConcurrentSkipListMap
 
-> 下面这部分内容参考了极客时间专栏[《数据结构与算法之美》](https://time.geekbang.org/column/intro/126?code=zl3GYeAsRI4rEJIBNu5B/km7LSZsPDlGWQEpAYw5Vu0=&utm_term=SPoster “《数据结构与算法之美》”)以及《实战 Java 高并发程序设计》。
+> 아래 내용은 Geek Time 칼럼 《데이터 구조와 알고리즘의 아름다움》(중국어 유료 칼럼)과 《실전 Java 고동시성 프로그램 설계》(중국어 도서)를 참고했습니다.
 
-为了引出 `ConcurrentSkipListMap`，先带着大家简单理解一下跳表。
+`ConcurrentSkipListMap`을 소개하기에 앞서 스킵 리스트를 간단히 이해해 봅시다.
 
-对于一个单链表，即使链表是有序的，如果我们想要在其中查找某个数据，也只能从头到尾遍历链表，这样效率自然就会很低，跳表就不一样了。跳表是一种可以用来快速查找的数据结构，有点类似于平衡树。它们都可以对元素进行快速的查找。但一个重要的区别是：对平衡树的插入和删除往往很可能导致平衡树进行一次全局的调整。而对跳表的插入和删除只需要对整个数据结构的局部进行操作即可。这样带来的好处是：在高并发的情况下，你会需要一个全局锁来保证整个平衡树的线程安全。而对于跳表，你只需要部分锁即可。这样，在高并发环境下，你就可以拥有更好的性能。而就查询的性能而言，跳表的时间复杂度也是 **O(logn)** 所以在并发数据结构中，JDK 使用跳表来实现一个 Map。
+단일 연결 리스트는 정렬되어 있더라도 특정 데이터를 찾으려면 처음부터 끝까지 순회할 수밖에 없어 효율이 낮습니다. 스킵 리스트는 다릅니다. 스킵 리스트는 빠른 조회에 쓸 수 있는 자료 구조로, 균형 트리와 약간 비슷합니다. 둘 다 요소를 빠르게 조회할 수 있습니다. 하지만 중요한 차이가 있습니다. 균형 트리에 삽입하거나 삭제하면 트리 전체를 한 번 재조정해야 할 가능성이 높습니다. 반면 스킵 리스트의 삽입과 삭제는 전체 자료 구조의 일부분만 조작하면 됩니다. 그 결과 고동시성 환경에서 균형 트리의 스레드 안전을 보장하려면 전역 락이 필요하지만, 스킵 리스트는 부분 락만 있으면 됩니다. 따라서 고동시성 환경에서 더 좋은 성능을 얻을 수 있습니다. 조회 성능 면에서도 스킵 리스트의 시간 복잡도는 **O(logn)** 이므로, JDK는 동시성 자료 구조로 스킵 리스트를 사용해 Map을 구현했습니다.
 
-跳表的本质是同时维护了多个链表，并且链表是分层的，
+스킵 리스트의 본질은 여러 개의 연결 리스트를 동시에 유지하되, 이 리스트들이 계층으로 나뉘어 있다는 것입니다.
 
-![2级索引跳表](https://oss.javaguide.cn/github/javaguide/java/93666217.jpg)
+![2단계 인덱스 스킵 리스트](../../images/oss/github/javaguide/java/93666217.jpg)
 
-最低层的链表维护了跳表内所有的元素，每上面一层链表都是下面一层的子集。
+가장 아래 계층의 연결 리스트는 스킵 리스트의 모든 요소를 유지하며, 위의 각 계층 리스트는 바로 아래 계층의 부분집합입니다.
 
-跳表内的所有链表的元素都是排序的。查找时，可以从顶级链表开始找。一旦发现被查找的元素小于当前访问节点的后继节点（或后继节点为空），就会转入下一层链表继续找。这也就是说在查找过程中，搜索是跳跃式的。如上图所示，在跳表中查找元素 18。
+스킵 리스트 안의 모든 연결 리스트의 요소는 정렬되어 있습니다. 조회할 때는 최상위 리스트에서부터 찾기 시작할 수 있습니다. 찾는 요소가 현재 방문 중인 노드의 후속 노드보다 작다는 것(또는 후속 노드가 비어 있다는 것)을 발견하면 아래 계층의 리스트로 내려가 계속 찾습니다. 즉 조회 과정에서 탐색이 건너뛰듯 이루어집니다. 위 그림처럼 스킵 리스트에서 요소 18을 찾는 경우를 보겠습니다.
 
-![在跳表中查找元素18](https://oss.javaguide.cn/github/javaguide/java/32005738.jpg)
+![스킵 리스트에서 요소 18 찾기](../../images/oss/github/javaguide/java/32005738.jpg)
 
-查找 18 的时候原来需要遍历 18 次，现在只需要 7 次即可。针对链表长度比较大的时候，构建索引查找效率的提升就会非常明显。
+18을 찾을 때 원래는 18번 순회해야 했지만 이제는 7번이면 됩니다. 연결 리스트 길이가 클수록 인덱스를 구성해 조회할 때의 효율 향상이 매우 뚜렷해집니다.
 
-从上面很容易看出，**跳表是一种利用空间换时间的算法。**
+위 내용에서 쉽게 알 수 있듯이 **스킵 리스트는 공간을 시간과 맞바꾸는 알고리즘입니다.**
 
-使用跳表实现 `Map` 和使用哈希算法实现 `Map` 的另外一个不同之处是：哈希并不会保存元素的顺序，而跳表内所有的元素都是排序的。因此在对跳表进行遍历时，你会得到一个有序的结果。所以，如果你的应用需要有序性，那么跳表就是你不二的选择。JDK 中实现这一数据结构的类是 `ConcurrentSkipListMap`。
+스킵 리스트로 `Map`을 구현하는 것과 해시 알고리즘으로 `Map`을 구현하는 것의 또 다른 차이는, 해시는 요소의 순서를 보존하지 않지만 스킵 리스트의 모든 요소는 정렬되어 있다는 점입니다. 따라서 스킵 리스트를 순회하면 정렬된 결과를 얻습니다. 애플리케이션에 순서가 필요하다면 스킵 리스트가 최선의 선택입니다. JDK에서 이 자료 구조를 구현한 클래스가 `ConcurrentSkipListMap`입니다.
 
-## 参考
+## 참고
 
-- 《实战 Java 高并发程序设计》
+- 《실전 Java 고동시성 프로그램 설계》(중국어 도서)
 - <https://javadoop.com/post/java-concurrent-queue>
-- <https://juejin.im/post/5aeebd02518825672f19c546>
-
-<!-- @include: @article-footer.snippet.md -->
+- <https://juejin.im/post/5aeebd02518825672f19c546> (중국어)

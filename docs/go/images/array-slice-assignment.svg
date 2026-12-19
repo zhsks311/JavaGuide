@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="186" viewBox="0 0 1040 268" role="img" lang="zh-CN" aria-labelledby="array-slice-assignment-title array-slice-assignment-desc">
-  <title id="array-slice-assignment-title">为什么改 b[0] 不影响 a，改 c[0] 却会改变 a[0]？</title>
-  <desc id="array-slice-assignment-desc">数组 a 初始为 [1 2 3]。b := a 复制整个数组，给 b[0] 写入 10 后，a 仍是 [1 2 3]，b 是 [10 2 3]。随后 c := a[:] 得到共享 a 的切片，给 c[0] 写入 20 就是修改 a 的第一个元素。此时 a 和 c 都是 [20 2 3]，b 仍是 [10 2 3]。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="186" viewBox="0 0 1040 268" role="img" lang="ko" aria-labelledby="array-slice-assignment-title array-slice-assignment-desc">
+  <title id="array-slice-assignment-title">b[0]을 바꿔도 a는 그대로인데, c[0]을 바꾸면 왜 a[0]이 바뀔까?</title>
+  <desc id="array-slice-assignment-desc">배열 a의 초기값은 [1 2 3]이다. b := a는 배열 전체를 복사하므로 b[0]에 10을 써도 a는 여전히 [1 2 3]이고 b는 [10 2 3]이 된다. 이어서 c := a[:]는 a와 데이터를 공유하는 슬라이스를 만들며, c[0]에 20을 쓰면 a의 첫 번째 요소가 수정된다. 이때 a와 c는 모두 [20 2 3]이고 b는 여전히 [10 2 3]이다.</desc>
   <rect width="1040" height="268" rx="16" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" fill="#232A2B" font-size="21" font-weight="560" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" fill="#232A2B" font-size="21" font-weight="560" stroke-linecap="round" stroke-linejoin="round">
     <g id="array-slice-assignment-start" font-size="23">
-      <text x="28" y="44">初始数组</text>
+      <text x="28" y="44">초기 배열</text>
       <text x="1012" y="44" text-anchor="end" font-family="Menlo, Consolas, monospace" fill="#315570">a := [3]int{1, 2, 3}</text>
       <path d="M28 66H1012M520 91V242" stroke="#D5DBD6" stroke-width="2"/>
     </g>
@@ -12,7 +12,7 @@
       <circle cx="39" cy="87" r="15" fill="#315570"/>
       <text x="39" y="94" text-anchor="middle" fill="#FFFEFA" font-size="20" font-weight="680">1</text>
       <text x="67" y="94" font-family="Menlo, Consolas, monospace" font-size="22">b := a</text>
-      <text x="496" y="94" text-anchor="end" fill="#315570">数组 b 复制了全部元素</text>
+      <text x="496" y="94" text-anchor="end" fill="#315570">배열 b는 전체 복사본</text>
       <g font-family="Menlo, Consolas, monospace" font-size="25" font-weight="630" text-anchor="middle" fill="#315570" data-text-role="key">
         <text x="39" y="143">a</text>
         <rect x="60" y="110" width="180" height="49" rx="7" fill="#E3ECF2"/>
@@ -28,7 +28,7 @@
         <text x="406" y="143">2</text>
         <text x="466" y="143">3</text>
       </g>
-      <text x="150" y="195" text-anchor="middle" fill="#315570">a[0] 仍是 1</text>
+      <text x="150" y="195" text-anchor="middle" fill="#315570">a[0]은 1</text>
       <path d="M346 190V165m-6 7 6-7 6 7" fill="none" stroke="#945718" stroke-width="2.6"/>
       <text x="363" y="195" font-family="Menlo, Consolas, monospace" fill="#945718" font-weight="650">b[0] = 10</text>
     </g>
@@ -36,7 +36,7 @@
       <circle cx="39" cy="250" r="15" fill="#26765D"/>
       <text x="39" y="257" text-anchor="middle" fill="#FFFEFA" font-size="20" font-weight="680">2</text>
       <text x="67" y="257" font-family="Menlo, Consolas, monospace" font-size="22">c := a[:]</text>
-      <text x="496" y="257" text-anchor="end" fill="#216A53">切片 c 与 a 共享数据</text>
+      <text x="496" y="257" text-anchor="end" fill="#216A53">c와 a 데이터 공유</text>
       <g font-family="Menlo, Consolas, monospace" font-size="25" font-weight="630" text-anchor="middle" fill="#315570" data-text-role="key">
         <text x="39" y="306">a</text>
         <rect x="60" y="273" width="180" height="49" rx="7" fill="#E3ECF2"/>
@@ -55,7 +55,7 @@
       </g>
       <path d="M90 353V328m-6 7 6-7 6 7" fill="none" stroke="#26765D" stroke-width="2.6"/>
       <text x="107" y="358" font-family="Menlo, Consolas, monospace" fill="#216A53" font-weight="650">c[0] = 20</text>
-      <text x="406" y="358" text-anchor="middle" fill="#945718">b[0] 仍是 10</text>
+      <text x="406" y="358" text-anchor="middle" fill="#945718">b[0]은 10</text>
     </g>
   </g>
 </svg>

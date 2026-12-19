@@ -1,132 +1,134 @@
 ---
-title: 软件质量必读经典书籍
-description: 软件质量与代码整洁书籍推荐，重构、Clean Code、Effective Java、架构整洁之道等经典书籍，提升代码质量和架构设计能力。
-category: 计算机书籍
+title: 소프트웨어 품질 필독 고전 도서
+description: 소프트웨어 품질과 클린 코드 도서 추천입니다. 리팩터링, Clean Code, Effective Java, Clean Architecture 등 고전 도서로 코드 품질과 아키텍처 설계 역량을 높일 수 있습니다.
+category: 컴퓨터 도서
 icon: "mdi:check-network-outline"
 head:
   - - meta
     - name: keywords
-      content: 软件质量书籍精选
+      content: 소프트웨어 품질 도서 엄선
 ---
 
-下面推荐都是我看过并且我觉得值得推荐的书籍。
+> 이 목록은 원작자가 중국 독자를 기준으로 고른 책입니다. 한국어판이 확인된 책은 링크를 바꿔 두었지만, 한국에서 구하기 어려운 책도 있습니다. 한국에서 구할 수 있는 책은 [한국 독자를 위한 추천 도서](./korean-recommendations.md#software-quality)를 보세요.
 
-不过，这些书籍都比较偏理论，只能帮助你建立一个写优秀代码的意识标准。 如果你想要编写更高质量的代码、更高质量的软件，还是应该多去看优秀的源码，多去学习优秀的代码实践。
+아래에서 추천하는 책은 모두 제가 읽어 보았고 추천할 만하다고 생각하는 책입니다.
 
-## 代码整洁之道
+다만 이 책들은 모두 이론에 치우쳐 있어서, 좋은 코드를 작성하는 의식과 기준을 세우는 데만 도움이 됩니다. 더 높은 품질의 코드와 소프트웨어를 작성하고 싶다면, 여전히 훌륭한 소스 코드를 많이 보고 훌륭한 코드 실천 사례를 많이 배워야 합니다.
 
-**[《重构》](https://book.douban.com/subject/30468597/)**
+## 클린 코드
 
-![](https://oss.javaguide.cn/github/javaguide/books/20210328174841577.png)
+**[『리팩터링 2판』(한빛미디어)](https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=236186172)**(원서 *Refactoring: Improving the Design of Existing Code, 2nd Edition*)
 
-必看书籍！无需多言。编程书籍领域的瑰宝。
+![](../images/oss/github/javaguide/books/20210328174841577.png)
 
-世界顶级、国宝级别的 Martin Fowler 的书籍，可以说是软件开发领域最经典的几本书之一。目前已经出了第二版。
+반드시 봐야 하는 책입니다! 더 말할 필요가 없습니다. 프로그래밍 도서 분야의 보물입니다.
 
-这是一本值得你看很多遍的书籍。
+세계 최정상급, 국보급 인물인 Martin Fowler의 책으로, 소프트웨어 개발 분야에서 가장 고전적인 몇 권 중 하나라고 할 수 있습니다. 현재 2판까지 나왔습니다.
 
-**[《Clean Code》](https://book.douban.com/subject/4199741/)**
+여러 번 읽을 가치가 있는 책입니다.
 
-![](https://oss.javaguide.cn/github/javaguide/books/20210328174824891.png)
+**[『클린 코드 2판』(인사이트)](https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=401752131)**(원서 *Clean Code: A Handbook of Agile Software Craftsmanship*)
 
-《Clean Code》是 Bob 大叔的一本经典著作，强烈建议小伙伴们一定要看看。
+![](../images/oss/github/javaguide/books/20210328174824891.png)
 
-Bob 大叔将自己对整洁代码的理解浓缩在了这本书中，真可谓是对后生的一大馈赠。
+『Clean Code』는 Bob 아저씨(Uncle Bob)의 고전적인 저서로, 꼭 한번 읽어 보시길 강력히 권합니다.
 
-**[《Effective Java 》](https://book.douban.com/subject/30412517/)**
+Bob 아저씨가 깨끗한 코드에 대한 자신의 이해를 이 책에 응축해 담았으니, 후배들에게 정말 큰 선물이라 할 수 있습니다.
 
-![](https://oss.javaguide.cn/github/javaguide/books/82d510c951384383b325080428af6c0a.png)
+**[『이펙티브 자바 3판』(인사이트)](https://www.yes24.com/product/goods/65551284)**(원서 *Effective Java, 3rd Edition*)
 
-《Effective Java 》这本书是 Java 领域国宝级别的书，非常经典。Java 程序员必看！
+![](../images/oss/github/javaguide/books/82d510c951384383b325080428af6c0a.png)
 
-这本书主要介绍了在 Java 编程中很多极具实用价值的经验规则，这些经验规则涵盖了大多数开发人员每天所面临的问题的解决方案。这篇文章能够非常实际地帮助你写出更加清晰、健壮和高效的代码。本书中的每条规则都以简短、独立的小文章形式出现，并通过例子代码加以进一步说明。
+『Effective Java』는 Java 분야의 국보급 책으로 매우 고전적입니다. Java 프로그래머라면 반드시 봐야 합니다!
 
-**[《代码大全》](https://book.douban.com/subject/1477390/)**
+이 책은 Java 프로그래밍에서 매우 실용적인 경험 규칙을 많이 소개하며, 이러한 규칙은 대부분의 개발자가 매일 마주하는 문제의 해결 방안을 다룹니다. 이 책은 더 명확하고 견고하며 효율적인 코드를 작성하는 데 매우 실질적인 도움이 됩니다. 책의 각 규칙은 짧고 독립적인 소논문 형식으로 등장하며, 예제 코드로 추가 설명이 됩니다.
 
-![](https://oss.javaguide.cn/github/javaguide/books/20210314173253221.png)
+**[『Code Complete 코드 컴플리트 2』(위키북스)](https://wikibook.co.kr/code-complete-2/)**
 
-其实，《代码大全（第 2 版）》这本书我本身是不太想推荐给大家了。但是，看在它的豆瓣评分这么高的份上，还是拿出来说说吧！
+![](../images/oss/github/javaguide/books/20210314173253221.png)
 
-这也是一本非常经典的书籍，第二版对第一版进行了重写。
+사실 『코드 컴플리트(제2판)』는 저 스스로는 여러분께 그다지 추천하고 싶지 않았습니다. 하지만 평판이 좋으니 일단 언급은 해 보겠습니다!
 
-我简单地浏览过全书的内容，感觉内容总体比较虚，对于大部分程序员的作用其实不大。如果你想要切实地提高自己的代码质量，《Clean Code》和 《编写可读代码的艺术》我觉得都要比《代码大全》这本书更好。
+이것도 매우 고전적인 책이며, 2판은 1판을 다시 쓴 것입니다.
 
-不过，最重要的还是要多看优秀的源码，多学习优秀的代码实践。
+저는 책 전체를 간단히 훑어보았는데, 내용이 전체적으로 다소 추상적이어서 대부분의 프로그래머에게는 실제로 큰 도움이 되지 않는다고 느꼈습니다. 코드 품질을 실질적으로 높이고 싶다면 『Clean Code』와 『읽기 좋은 코드가 좋은 코드다』(The Art of Readable Code) 둘 다 『코드 컴플리트』보다 낫다고 생각합니다.
 
-**[《编写可读代码的艺术》](https://book.douban.com/subject/10797189/)**
+그래도 가장 중요한 것은 훌륭한 소스 코드를 많이 보고 훌륭한 코드 실천 사례를 많이 배우는 것입니다.
+
+**[『읽기 좋은 코드가 좋은 코드다』(한빛미디어)](https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=122232108)**(원서 *The Art of Readable Code*)
 
 ![](https://oss.javaguide.cn/github/javaguide/books/20210314175536443.png)
 
-《编写可读代码的艺术》这本书要表达的意思和《Clean Code》很像，你看它俩的目录就可以看出来了。
+『읽기 좋은 코드가 좋은 코드다』가 전하려는 메시지는 『Clean Code』와 매우 비슷합니다. 두 책의 목차를 보면 알 수 있습니다.
 
-![](https://oss.javaguide.cn/github/javaguide/books/watermark,type_ZmFuZ3poZW5naGVpdGk,shadow_10,text_aHR0cHM6Ly9ibG9nLmNzZG4ubmV0L3FxXzM0MzM3Mjcy,size_16,color_FFFFFF,t_70-20230309230739963.png)
+![](../images/oss/github/javaguide/books/watermark,type_ZmFuZ3poZW5naGVpdGk,shadow_10,text_aHR0cHM6Ly9ibG9nLmNzZG4ubmV0L3FxXzM0MzM3Mjcy,size_16,color_FFFFFF,t_70-20230309230739963.png)
 
-在我看来，如果你看过 《Clean Code》 的话，就不需要再看这本书了。当然，如果你有时间和精力，也可以快速过一遍。
+위 이미지는 중국어 목차 캡처입니다.
 
-另外，我这里还要推荐一个叫做 **[write-readable-code](https://github.com/biezhi/write-readable-code)** 的仓库。这个仓库的作者免费分享了一系列基于《编写可读代码的艺术》这本书的视频。这一系列视频会基于 Java 语言来教你如何优化咱们的代码。
+제 생각에는 『Clean Code』를 읽었다면 이 책은 더 볼 필요가 없습니다. 물론 시간과 여력이 있다면 빠르게 한 번 훑어봐도 좋습니다.
 
-在实践中学习的效果肯定会更好！推荐小伙伴们都抓紧学起来啊！
+또한 **[write-readable-code](https://github.com/biezhi/write-readable-code)** 라는 저장소도 추천합니다. 이 저장소의 저자는 『읽기 좋은 코드가 좋은 코드다』를 바탕으로 한 일련의 영상을 무료로 공유하고 있습니다. 이 영상들은 Java 언어를 바탕으로 우리 코드를 최적화하는 방법을 가르쳐 줍니다. (영상은 중국어입니다.)
 
-![](https://oss.javaguide.cn/github/javaguide/books/watermark,type_ZmFuZ3poZW5naGVpdGk,shadow_10,text_aHR0cHM6Ly9ibG9nLmNzZG4ubmV0L3FxXzM0MzM3Mjcy,size_16,color_FFFFFF,t_70-20230309230743258.png)
+실전을 통해 배우면 효과가 분명 더 좋습니다! 여러분 모두 서둘러 배워 보시길 추천합니다!
 
-## 程序员职业素养
+![](../images/oss/github/javaguide/books/watermark,type_ZmFuZ3poZW5naGVpdGk,shadow_10,text_aHR0cHM6Ly9ibG9nLmNzZG4ubmV0L3FxXzM0MzM3Mjcy,size_16,color_FFFFFF,t_70-20230309230743258.png)
 
-**[《The Clean Coder》](https://book.douban.com/subject/26919457/)**
+## 프로그래머의 직업 소양
 
-![](https://oss.javaguide.cn/github/javaguide/books/20210314191210273.png)
+**[『클린 코더』(에이콘출판)](https://www.yes24.com/product/goods/29241448)**(원서 *The Clean Coder*)
 
-《 The Clean Coder》是 Bob 大叔的又一经典著作。
+![](../images/oss/github/javaguide/books/20210314191210273.png)
 
-《Clean Code》和《 The Clean Coder》这两本书在国内都翻译为 《代码整洁之道》，我觉得这个翻译还是不够优雅的。
+『The Clean Coder』는 Bob 아저씨의 또 다른 고전적인 저서입니다.
 
-另外，两者的内容差异也很大。《Clean Code》这本书从代码层面来讲解如何提高自己的代码质量。而《The Clean Coder》这本书则是从如何成为一名更优秀的开发者的角度来写的，比如这书会教你如何在自己的领域更专业、如何说不、如何做时间管理、如何处理压力等等。
+또한 두 책의 내용은 크게 다릅니다. 『Clean Code』는 코드 차원에서 코드 품질을 높이는 방법을 설명하고, 『The Clean Coder』는 더 훌륭한 개발자가 되는 방법이라는 관점에서 쓰였습니다. 예를 들어 자신의 분야에서 더 전문적이 되는 방법, 거절하는 방법, 시간 관리 방법, 스트레스 대처 방법 등을 가르쳐 줍니다.
 
-## 架构整洁之道
+## 클린 아키텍처
 
-**[《架构整洁之道》](https://book.douban.com/subject/30333919/)**
+**[『클린 아키텍처』(인사이트)](https://www.yes24.com/product/goods/77283734)**(원서 *Clean Architecture*)
 
 ![](https://oss.javaguide.cn/github/javaguide/books/2021031412342771.png)
 
-你没看错，《架构整洁之道》这本书又是 Bob 大叔的经典之作。
+잘못 보신 것이 아닙니다. 『클린 아키텍처』도 Bob 아저씨의 고전적인 작품입니다.
 
-这本书我强烈安利！认真读完之后，我保证你对编程本质、编程语言的本质、软件设计、架构设计可以有进一步的认识。
+이 책은 제가 강력히 추천합니다! 꼼꼼히 읽고 나면 프로그래밍의 본질, 프로그래밍 언어의 본질, 소프트웨어 설계, 아키텍처 설계에 대해 한 단계 더 깊이 이해하게 될 것을 보장합니다.
 
-国内的很多书籍和专栏都借鉴了《架构整洁之道》 这本书。毫不夸张地说，《架构整洁之道》就是架构领域最经典的书籍之一。
+중국의 많은 책과 칼럼이 『클린 아키텍처』를 참고했습니다. 과장 없이 『클린 아키텍처』는 아키텍처 분야에서 가장 고전적인 책 중 하나입니다.
 
-正如作者说的那样：
+저자가 말한 것처럼:
 
-> 如果深入研究计算机编程的本质，我们就会发现这 50 年来，计算机编程基本没有什么大的变化。编程语言稍微进步了一点，工具的质量大大提升了，但是计算机程序的基本构造没有什么变化。
+> 컴퓨터 프로그래밍의 본질을 깊이 연구해 보면, 지난 50년 동안 컴퓨터 프로그래밍에는 기본적으로 큰 변화가 없었음을 알게 됩니다. 프로그래밍 언어는 조금 발전했고 도구의 품질은 크게 향상되었지만, 컴퓨터 프로그램의 기본 구조에는 변화가 없습니다.
 >
-> 虽然我们有了新的编程语言、新的编程框架、新的编程范式，但是软件架构的规则仍然和 1946 年阿兰·图灵写下第一行机器代码的时候一样。
+> 새로운 프로그래밍 언어, 새로운 프로그래밍 프레임워크, 새로운 프로그래밍 패러다임이 생겼지만, 소프트웨어 아키텍처의 규칙은 여전히 1946년 앨런 튜링이 첫 번째 기계어 코드를 쓸 때와 같습니다.
 >
-> 这本书就是为了把这些永恒不变的软件架构规则展现出来。
+> 이 책은 이처럼 영원히 변하지 않는 소프트웨어 아키텍처 규칙을 드러내 보이기 위한 것입니다.
 
-## 项目管理
+## 프로젝트 관리
 
-**[《人月神话》](https://book.douban.com/subject/1102259/)**
+**[『맨먼스 미신』(인사이트)](https://product.kyobobook.co.kr/detail/S000001033010)**(원서 *The Mythical Man-Month*)
 
-![](https://oss.javaguide.cn/2021/03/8ece325c-4491-4ffd-9d3d-77e95159ec40.png)
+![](../images/oss/2021/03/8ece325c-4491-4ffd-9d3d-77e95159ec40.png)
 
-这本书主要描述了软件开发的基本定律：**一个需要 10 天才能干完的活，不可能让 10 个人在 1 天干完！**
+이 책은 소프트웨어 개발의 기본 법칙을 설명합니다. **10일이 걸려야 끝나는 일을 10명이 1일 만에 끝낼 수는 없습니다!**
 
-看书名的第一眼，感觉不像是技术类的书籍。但是，就是这样一个看似和编程不沾边的书名，却成了编程领域长久相传的经典。
+책 제목만 처음 보면 기술 서적 같지 않습니다. 하지만 이처럼 프로그래밍과는 상관없어 보이는 제목의 책이 프로그래밍 분야에서 오래도록 전해 내려오는 고전이 되었습니다.
 
-**这本书对于现代软件尤其是复杂软件的开发的规范化有深刻的意义。**
+**이 책은 현대 소프트웨어, 특히 복잡한 소프트웨어 개발의 표준화에 깊은 의미가 있습니다.**
 
-**[《领域驱动设计:软件核心复杂性应对之道》](https://book.douban.com/subject/5344973/)**
+**[『도메인 주도 설계』(위키북스)](https://wikibook.co.kr/domain-driven-design/)**(원서 *Domain-Driven Design*)
 
 ![](https://oss.javaguide.cn/2021/03/7e80418d-20b1-4066-b9af-cfe434b1bf1a.png)
 
-这本领域驱动设计方面的经典之作一直被各种推荐，但是我还来及读。
+도메인 주도 설계 분야의 이 고전은 계속 여러 곳에서 추천되어 왔지만, 저는 아직 읽을 틈이 없었습니다.
 
-## 其他
+## 기타
 
-- [《代码的未来》](https://book.douban.com/subject/24536403/)：这本书的作者是 Ruby 之父松本行弘，算是一本年代比较久远的书籍（13 年出版），不过，还是非常值得一读。这本书的内容主要介绍是编程/编程语言的本质。我个人还是比较喜欢松本行弘的文字风格，并且，你看他的文章也确实能够有所收获。
-- [《深入浅出设计模式》](https://book.douban.com/subject/1488876/)：比较有趣的风格，适合设计模式入门。
-- [《软件架构设计:大型网站技术架构与业务架构融合之道》](https://book.douban.com/subject/30443578/)：内容非常全面。适合面试前突击一些比较重要的理论知识，也适合拿来扩充/完善自己的技术广度。
-- [《微服务架构设计模式》](https://book.douban.com/subject/33425123/)：这本书是世界十大软件架构师之一、微服务架构先驱 Chris Richardson 亲笔撰写，豆瓣评分 9.6。示例代码使用 Java 语言和 Spring 框架。帮助你设计、实现、测试和部署基于微服务的应用程序。
+- [『마츠모토 유키히로 코드의 미래』(니케이BP, 일본어 원서)](https://bookplus.nikkei.com/atcl/catalog/12/198370/): 이 책의 저자는 Ruby의 아버지 마츠모토 유키히로로, 비교적 오래된 책(2012년 출간)이지만 여전히 읽을 가치가 큽니다. 내용은 주로 프로그래밍/프로그래밍 언어의 본질을 소개합니다. 저는 개인적으로 마츠모토 유키히로의 글 스타일을 좋아하고, 그의 글을 읽으면 실제로 얻는 것이 있습니다.
+- [『헤드 퍼스트 디자인 패턴』(한빛미디어)](https://www.yes24.com/product/goods/108192370)(원서 *Head First Design Patterns*): 비교적 재미있는 스타일로, 디자인 패턴 입문에 적합합니다.
+- [『소프트웨어 아키텍처 설계: 대형 웹사이트 기술 아키텍처와 비즈니스 아키텍처 융합의 길』(중국어 도서)](https://book.douban.com/subject/30443578/): 내용이 매우 포괄적입니다. 면접 전에 비교적 중요한 이론 지식을 벼락치기로 훑어보기에 적합하며, 자신의 기술 폭을 넓히고 보완하는 데에도 적합합니다.
+- [『마이크로서비스 패턴』(길벗)](https://www.gilbut.co.kr/book/view?bookcode=BN002687)(원서 *Microservices Patterns*): 이 책은 세계 10대 소프트웨어 아키텍트 중 한 명이자 마이크로서비스 아키텍처의 선구자인 Chris Richardson이 직접 집필했습니다. 예제 코드는 Java 언어와 Spring 프레임워크를 사용합니다. 마이크로서비스 기반 애플리케이션을 설계, 구현, 테스트, 배포하는 데 도움이 됩니다.
 
-最后再推荐两个相关的文档：
+마지막으로 관련 문서 두 가지를 추천합니다.
 
-- **阿里巴巴 Java 开发手册**：<https://github.com/alibaba/p3c>
-- **Google Java 编程风格指南**：<http://www.hawstein.com/posts/google-java-style.html>
+- **알리바바 Java 개발 매뉴얼**: <https://github.com/alibaba/p3c> (중국어)
+- **Google Java 코딩 스타일 가이드**: <https://google.github.io/styleguide/javaguide.html>

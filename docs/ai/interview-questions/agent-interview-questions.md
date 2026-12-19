@@ -1,189 +1,189 @@
 ---
-title: AI Agent 面试题总结
-description: 系统整理 AI Agent 高频面试题，覆盖 Agent 核心概念、Agent Loop、Memory、Prompt Engineering、Context Engineering、MCP、Agent Skills、Harness Engineering、Workflow、Graph，以及外层 Loop 的触发、停止与人工接管等工程考点，并附对应参考文章。
+title: AI Agent 면접 질문 정리
+description: AI Agent 빈출 면접 질문을 체계적으로 정리했습니다. Agent 핵심 개념, Agent Loop, Memory, Prompt Engineering, Context Engineering, MCP, Agent Skills, Harness Engineering, Workflow, Graph는 물론 외부 Loop의 트리거, 중단, 사람 개입 같은 엔지니어링 포인트를 다루며 관련 참고 문서를 함께 제공합니다.
 category: AI
 tag:
-  - Agent面试
+  - Agent 면접
   - AI Agent
-  - AI面试
+  - AI 면접
 head:
   - - meta
     - name: keywords
-      content: AI Agent面试题,Agent面试题,AI Agent面试,Agent Loop面试,Agent Memory面试题,MCP面试题,Prompt工程面试题,Context Engineering面试,Harness Engineering面试,Agent Skills面试题,Workflow面试,Graph Loop面试,外层Loop,Loop Engineering,停止条件,人工接管
+      content: AI Agent 면접 질문,Agent 면접 질문,AI Agent 면접,Agent Loop 면접,Agent Memory 면접 질문,MCP 면접 질문,Prompt 엔지니어링 면접 질문,Context Engineering 면접,Harness Engineering 면접,Agent Skills 면접 질문,Workflow 면접,Graph Loop 면접,외부 Loop,Loop Engineering,중단 조건,사람 개입
 ---
 
-给大模型提供一个查订单的接口，它就成了 Agent 吗？我们先来看看，同样调用一次查订单接口，程序可以有哪几种写法。
+대규모 언어 모델에 주문 조회 인터페이스를 하나 제공하면 그것이 곧 Agent가 되는 걸까요? 먼저 같은 주문 조회 인터페이스를 한 번 호출하더라도 프로그램을 어떤 방식으로 작성할 수 있는지 살펴보겠습니다.
 
-## Agent 基础
+## Agent 기초
 
-### Agent 和 Workflow 有什么区别？
+### Agent와 Workflow는 무엇이 다른가요?
 
-假如你写了个接口，先查订单，再查物流，最后让大模型把物流信息整理成一段话返回给用户。这里调用了大模型，也调用了外部接口，不过，整个执行流程在写代码的时候就已经定好了。这就是一个简单的工作流（Workflow）。
+API를 하나 작성했다고 가정해 보겠습니다. 먼저 주문을 조회하고, 그다음 물류를 조회한 뒤, 마지막으로 대규모 언어 모델이 물류 정보를 한 문단으로 정리해 사용자에게 반환합니다. 여기서는 대규모 언어 모델도 호출하고 외부 API도 호출하지만, 전체 실행 흐름은 코드를 작성할 때 이미 정해져 있습니다. 이것이 간단한 워크플로(Workflow)입니다.
 
-用户问“我买的东西怎么还没到”，接下来该查什么呢？如果还没发货，可以查发货进度。如果已经签收，可以查签收记录。让模型根据每一步拿到的结果来决定下一步做什么，就用到了 Agent 的思路。
+사용자가 "내가 산 물건이 왜 아직도 안 와요?"라고 물으면 다음에는 무엇을 조회해야 할까요? 아직 발송 전이라면 발송 진행 상황을 조회하면 됩니다. 이미 수령이 완료되었다면 수령 기록을 조회하면 됩니다. 모델이 각 단계에서 얻은 결과를 보고 다음에 무엇을 할지 결정하게 하는 것이 바로 Agent의 접근 방식입니다.
 
-**区分两者，主要看下一步由谁决定。** 如果上面两种情况用几个 `if` 就能处理好，我更建议直接写代码。实际项目里也可以只把其中不好提前确定的步骤交给 Agent。
+**둘을 구분하는 기준은 다음 단계를 누가 결정하느냐입니다.** 위의 두 가지 경우가 `if` 몇 개로 충분히 처리된다면, 저는 코드로 직접 작성하는 쪽을 더 권합니다. 실제 프로젝트에서는 미리 확정하기 어려운 단계만 Agent에게 맡기는 방법도 있습니다.
 
-### 什么是 Agent Loop？
+### Agent Loop란 무엇인가요?
 
-模型根据问题提出一个动作，比如调用 `queryOrder`。程序校验参数和权限，查出“已发货”，把结果交给模型。模型再决定查物流还是直接回答。这样反复执行的过程就叫 Agent Loop。
+모델이 질문에 따라 `queryOrder` 호출 같은 동작을 제안합니다. 프로그램은 파라미터와 권한을 검증하고 "발송 완료"라는 결과를 조회해 모델에게 넘깁니다. 모델은 다시 물류를 조회할지, 아니면 바로 답변할지 결정합니다. 이렇게 반복해서 실행되는 과정을 Agent Loop라고 합니다.
 
-如果查了几次都没拿到新信息怎么办？可以限制调用次数和总耗时。缺订单号就让用户补充，工具不可用就说明情况，没必要把剩余次数都用完。
+여러 번 조회했는데도 새로운 정보를 얻지 못하면 어떻게 해야 할까요? 호출 횟수와 총 소요 시간에 제한을 둘 수 있습니다. 주문 번호가 없으면 사용자에게 보충을 요청하고, 도구를 사용할 수 없으면 상황을 설명하면 됩니다. 남은 횟수를 끝까지 다 써 버릴 필요는 없습니다.
 
-![AI Agent 核心架构](https://oss.javaguide.cn/github/javaguide/ai/agent/agent-core-arch.png)
+![AI Agent 핵심 아키텍처](../../images/oss/github/javaguide/ai/agent/agent-core-arch.png)
 
-![Agent Loop 工作流程](https://oss.javaguide.cn/github/javaguide/ai/agent/agent-loop-flow.png)
+![Agent Loop 작동 흐름](../../images/oss/github/javaguide/ai/agent/agent-loop-flow.png)
 
-**相关问题**
+**관련 질문**
 
-- AI Agent 是什么？和普通 Chatbot 有什么区别？
-- Agent = LLM + Planning + Memory + Tools 这条公式怎么理解？
-- ReAct、Plan-and-Execute、Reflection、Multi-Agent 分别适合什么场景？
-- Tools 注册时，工具 description 为什么很关键？
-- 什么时候用纯 Agent，什么时候用 Workflow 或 Agentic Workflow？
-- Multi-Agent 协作的主要问题是什么？为什么生产里不能盲目上多 Agent？
+- AI Agent란 무엇인가요? 일반 Chatbot과 어떻게 다른가요?
+- Agent = LLM + Planning + Memory + Tools라는 공식은 어떻게 이해해야 하나요?
+- ReAct, Plan-and-Execute, Reflection, Multi-Agent는 각각 어떤 시나리오에 적합한가요?
+- Tools를 등록할 때 도구의 description이 왜 중요한가요?
+- 언제 순수 Agent를 쓰고, 언제 Workflow나 Agentic Workflow를 쓰나요?
+- Multi-Agent 협업의 주요 문제는 무엇인가요? 실제 서비스에서 Multi-Agent를 무작정 도입하면 안 되는 이유는 무엇인가요?
 
-可以对照 [Agent 核心概念](../agent/agent-basis.md) 和 [多 Agent 协作系统设计](../agent/multi-agent.md) 里的例子，看看什么情况下值得拆分任务。
+[Agent 핵심 개념](../agent/agent-basis.md)과 [다중 Agent 협업 시스템 설계](../agent/multi-agent.md)의 예시를 함께 보면서, 어떤 경우에 작업을 나누는 것이 의미 있는지 살펴보세요.
 
 ## Agent Memory
 
-### 短期记忆和长期记忆有什么区别？
+### 단기 기억과 장기 기억은 어떻게 다릅니까?
 
-你让助手“查一下订单 A”，接着又问“什么时候发的货”。第二次提问没说订单号，助手需要从当前会话中找到 A，这里用到了**短期记忆**。
+어시스턴트에게 "주문 A를 조회해 줘"라고 한 뒤 이어서 "언제 발송됐어?"라고 물었다고 해 보겠습니다. 두 번째 질문에는 주문 번호가 없으므로, 어시스턴트는 현재 세션에서 A를 찾아내야 합니다. 여기서 쓰이는 것이 **단기 기억**입니다.
 
-如果你希望以后新开的会话也默认用中文回答，可以把这个偏好保留下来，在需要时读取，这就是**长期记忆**的一种用法。区分两者要看信息在哪些任务和会话里有效。即使把当前任务的进度写进 MySQL，它也可以只在这次任务中使用。
+이후 새로 여는 세션에서도 기본적으로 중국어로 답해 주기를 바란다면, 이 선호를 따로 보존해 두었다가 필요할 때 읽어 올 수 있습니다. 이것이 **장기 기억**을 쓰는 한 가지 방식입니다. 둘을 구분하는 기준은 정보가 어떤 작업과 세션에서 유효한가입니다. 현재 작업의 진행 상황을 MySQL에 기록하더라도, 그 정보는 이번 작업에서만 쓰이도록 둘 수 있습니다.
 
-### 把所有聊天记录都存下来，Agent 就有记忆了吗？
+### 채팅 기록을 전부 저장해 두면 Agent에게 기억이 생긴 것입니까?
 
-保存记录只解决了“以后能不能找到”。假如你刚问完订单 A，又选中了订单 B，这时问“什么时候发货”，应用还得知道该取哪个订单号。如果把历史记录一股脑儿地发给模型，过期信息反而可能干扰这次查询。
+기록을 저장하는 것은 "나중에 찾을 수 있는가"만 해결합니다. 주문 A를 조회한 직후에 주문 B를 선택하고 "언제 발송돼?"라고 물었다면, 애플리케이션은 어느 주문 번호를 가져와야 하는지 알아야 합니다. 이력을 통째로 모델에 보내면, 오래된 정보가 오히려 이번 조회를 방해할 수도 있습니다.
 
-![Agent 记忆分类全景图](https://oss.javaguide.cn/github/javaguide/ai/agent/agent-memory-memory-taxonomy.svg)
+![Agent 기억 분류 전체 그림](../../images/oss/github/javaguide/ai/agent/agent-memory-memory-taxonomy.svg)
 
-**相关问题**
+**관련 질문**
 
-- Agent 记忆系统要解决哪些核心问题？
-- 向量记忆和 Markdown 记忆分别适合什么场景？
-- Auto Memory 是什么？它为什么不能无限自动写入？
-- 哪些团队共享记忆适合走 Git 和 Code Review，哪些更适合数据库？
-- 记忆压缩、记忆过期、记忆冲突应该怎么处理？
-- 如何避免长期记忆污染上下文？
+- Agent 기억 시스템은 어떤 핵심 문제를 해결해야 합니까?
+- 벡터 기억과 Markdown 기억은 각각 어떤 상황에 적합합니까?
+- Auto Memory란 무엇입니까? 왜 무한정 자동으로 기록하게 둘 수 없습니까?
+- 어떤 팀 공유 기억은 Git과 Code Review로 관리하기 적합하고, 어떤 기억은 데이터베이스가 더 적합합니까?
+- 기억 압축, 기억 만료, 기억 충돌은 어떻게 처리해야 합니까?
+- 장기 기억이 컨텍스트를 오염시키는 일은 어떻게 막습니까?
 
-关于记忆的存储、检索和过期处理，可以看 [AI Agent 记忆系统](../agent/agent-memory.md)。
+기억의 저장, 검색, 만료 처리에 대해서는 [AI Agent 기억 시스템](../agent/agent-memory.md)을 참고하세요.
 
-## Prompt 与 Context Engineering
+## Prompt와 Context Engineering
 
-### Prompt Engineering 和 Context Engineering 有什么区别？
+### Prompt Engineering과 Context Engineering은 어떻게 다릅니까?
 
-让模型排查一条慢 SQL 时，你在提示词里写“请结合执行计划，说明这条 SQL 为什么慢”，这是在改进**提示词**。
+모델에게 느린 SQL의 원인을 찾게 할 때, 프롬프트에 "실행 계획을 참고해서 이 SQL이 왜 느린지 설명해 주세요"라고 쓰는 것은 **프롬프트**를 개선하는 일입니다.
 
-那模型到哪儿看执行计划呢？把原 SQL、表结构、索引和对应的执行计划找出来，去掉不相关的日志，在这次调用时一起发给模型，就涉及**上下文工程**。提示词也是上下文的一部分。
+그런데 모델은 실행 계획을 어디서 볼까요? 원본 SQL, 테이블 구조, 인덱스, 그에 맞는 실행 계획을 찾아내고 관련 없는 로그는 걸러낸 뒤, 이번 호출 때 함께 모델에 보내야 합니다. 여기서부터가 **컨텍스트 엔지니어링**(Context Engineering)입니다. 프롬프트도 컨텍스트의 일부입니다.
 
-### 模型看过一次执行计划，下一轮还需要再给吗？
+### 모델이 실행 계획을 한 번 봤다면 다음 턴에 다시 줄 필요가 없습니까?
 
-取决于下一轮实际能读到什么。比如压缩历史消息后，摘要里只剩“检查过索引”，却没留下用了哪个索引、预计扫描多少行，模型就很难继续分析。可以把关键字段写进摘要，保留原始执行计划的引用，需要时再读取。
+다음 턴에 모델이 실제로 읽을 수 있는 내용이 무엇이냐에 달려 있습니다. 예를 들어 히스토리 메시지를 압축한 뒤 요약에 "인덱스를 확인했음"만 남고 어떤 인덱스를 썼는지, 몇 행을 스캔할 것으로 예상되는지가 남아 있지 않다면 모델이 분석을 이어 가기 어렵습니다. 핵심 필드를 요약에 적어 두고, 원본 실행 계획에 대한 참조를 남겨 두었다가 필요할 때 다시 읽게 할 수 있습니다.
 
 ![Prompt engineering vs. context engineering](https://oss.javaguide.cn/github/javaguide/ai/context-engineering/context-engineering-vs-prompt-engineering.png)
 
-**相关问题**
+**관련 질문**
 
-- Prompt 四要素 Role、Task、Context、Format 分别解决什么问题？
-- Few-Shot、CoT、任务分解、结构化输出分别适合什么场景？
-- Prompt 注入攻击是什么？常见防护方式有哪些？
-- Context Engineering 要解决哪些问题？
-- 静态规则、动态信息、工具结果、记忆应该如何进入上下文？
-- 长任务上下文溢出时，Compaction、结构化笔记、Sub-agent 分别怎么用？
-- 压缩上下文时，哪些信息必须保留？如何检查摘要有没有遗漏任务约束、关键事实和未完成事项？参考：[压缩后的信息核验](../agent/context-engineering.md#上下文压缩后-怎么检查有没有丢信息)。
-- 工具返回大量日志或长文档时，如何控制 Token 开销？裁剪或摘要后，怎样保留排障需要的原始证据？参考：[压缩后的交接记录](../agent/context-engineering.md#压缩后的交接记录保留什么)。
+- Prompt의 네 가지 요소인 Role, Task, Context, Format은 각각 어떤 문제를 해결합니까?
+- Few-Shot, CoT, 작업 분해, 구조화된 출력은 각각 어떤 상황에 적합합니까?
+- Prompt 주입 공격이란 무엇이며, 일반적인 방어 방법에는 어떤 것이 있습니까?
+- Context Engineering이 해결해야 할 문제는 무엇입니까?
+- 정적 규칙, 동적 정보, 도구 결과, 메모리는 각각 어떻게 컨텍스트에 들어가야 합니까?
+- 긴 작업에서 컨텍스트가 넘칠 때 Compaction, 구조화된 노트, Sub-agent는 각각 어떻게 쓰입니까?
+- 컨텍스트를 압축할 때 반드시 남겨야 할 정보는 무엇입니까? 요약이 작업 제약 조건, 핵심 사실, 미완료 사항을 빠뜨리지 않았는지 어떻게 점검합니까? 참고: [압축 후 정보 검증](../agent/context-engineering.md#컨텍스트-압축-후-정보가-손실되지-않았는지-어떻게-확인할까)
+- 도구가 대량의 로그나 긴 문서를 반환하면 Token 비용을 어떻게 통제합니까? 잘라 내거나 요약한 뒤에도 장애 분석에 필요한 원본 증거를 어떻게 남깁니까? 참고: [압축 후 인수인계 기록](../agent/context-engineering.md#압축-후-인수인계-기록에는-무엇이-남는가)
 
-可以结合 [提示词工程](../agent/prompt-engineering.md) 和 [上下文工程](../agent/context-engineering.md) 阅读。
+[프롬프트 엔지니어링](../agent/prompt-engineering.md)과 [컨텍스트 엔지니어링](../agent/context-engineering.md)을 함께 읽어 보시기 바랍니다.
 
-## MCP 与 Agent Skills
+## MCP와 Agent Skills
 
-### MCP 和 Function Calling 有什么区别？
+### MCP와 Function Calling은 어떻게 다릅니까?
 
-以查日志为例。模型返回工具名 `searchLogs` 和查询参数，这一步用到了 **Function Calling**。应用可以直接调用本地 Java 方法，也可以通过 **MCP** 客户端调用另一台机器上的日志工具。
+로그 조회를 예로 들어 보겠습니다. 모델이 도구 이름 `searchLogs`와 조회 파라미터를 반환하는데, 이 단계에서 쓰이는 것이 **Function Calling**입니다. 애플리케이션은 로컬 Java 메서드를 직접 호출할 수도 있고, **MCP** 클라이언트를 통해 다른 머신에 있는 로그 도구를 호출할 수도 있습니다.
 
-如果多个应用都要接入这个日志工具，MCP 提供了一套发现和调用工具的协议。只用 Function Calling 也可以完成工具调用，并不强制依赖 MCP。
+여러 애플리케이션이 이 로그 도구를 연동해야 한다면, MCP가 도구를 발견하고 호출하는 프로토콜을 제공합니다. Function Calling만으로도 도구 호출은 가능하며, 반드시 MCP에 의존해야 하는 것은 아닙니다.
 
-### 有了查日志的工具，还需要 Skill 吗？
+### 로그 조회 도구가 있는데 Skill이 또 필요합니까?
 
-查一次日志，告诉模型要查哪个服务、哪个时间段就够了。如果团队经常按同一套步骤排查慢请求，可以把“先按 Trace ID 找到慢请求，再核对耗时最长的调用，最后附上相关日志”写进 `SKILL.md`。下次碰到类似任务，助手就可以按需加载这份说明。工具负责查日志，Skill 记录团队怎么用这些工具排查问题。
+로그를 한 번 조회할 때는 모델에게 어느 서비스의, 어느 시간대를 볼지만 알려 주면 충분합니다. 하지만 팀이 같은 절차로 느린 요청을 자주 분석한다면, "먼저 Trace ID로 느린 요청을 찾고, 소요 시간이 가장 긴 호출을 확인한 뒤, 관련 로그를 첨부한다"를 `SKILL.md`에 적어 둘 수 있습니다. 다음에 비슷한 작업이 생기면 어시스턴트가 필요할 때 이 설명서를 불러올 수 있습니다. 도구는 로그를 조회하고, Skill은 팀이 이 도구들로 문제를 분석하는 방식을 기록합니다.
 
-**相关问题**
+**관련 질문**
 
-- MCP 解决什么问题？为什么常被类比成 AI 领域的 USB-C？
-- MCP Client、MCP Server、Host 分别是什么？
-- MCP 的 Tools、Resources、Prompts 分别解决什么问题？
-- 生产级 MCP Server 要做哪些安全治理？
-- Skills 为什么要延迟加载？Skill 数量增加后，如何避免无关指令和参考资料占满上下文？参考：[延迟加载与渐进式披露](../agent/skills.md#⭐️延迟加载与渐进式披露)。
-- Skill 路由怎么做？为什么它和 RAG 相似但目标不同？
-- 如何为一个具体任务设计 Skill？哪些内容放进 `SKILL.md`，哪些拆到参考文件，哪些交给脚本执行？参考：[Skill 文件组织](../agent/skills.md#实际项目中怎么组织文件)。
-- Skill 如何做版本管理？更新后，不同服务实例和正在执行的任务如何选择版本？参考：[Skill 版本与任务绑定](../agent/skills.md#skill-更新后-正在执行的任务用哪个版本)。
-- Skill 指令、MCP 工具返回值和知识库资料发生冲突时，如何核对来源、有效版本和业务规则？参考：[来源冲突处理](../agent/skills.md#skill、工具结果和知识库冲突时听谁的)。
+- MCP는 어떤 문제를 해결합니까? 왜 흔히 AI 분야의 USB-C에 비유됩니까?
+- MCP Client, MCP Server, Host는 각각 무엇입니까?
+- MCP의 Tools, Resources, Prompts는 각각 어떤 문제를 해결합니까?
+- 프로덕션 수준의 MCP Server에는 어떤 보안 거버넌스가 필요합니까?
+- Skills는 왜 지연 로딩(lazy loading)을 해야 합니까? Skill 수가 늘어났을 때, 관련 없는 지시와 참고 자료가 컨텍스트를 가득 채우는 것을 어떻게 막습니까? 참고: [지연 로딩과 점진적 공개](../agent/skills.md#지연-로딩과-점진적-공개progressive-disclosure).
+- Skill 라우팅은 어떻게 합니까? 왜 RAG와 비슷하지만 목표가 다릅니까?
+- 구체적인 작업을 위한 Skill은 어떻게 설계합니까? 어떤 내용은 `SKILL.md`에 넣고, 어떤 내용은 참고 파일로 나누며, 어떤 내용은 스크립트 실행에 맡깁니까? 참고: [Skill 파일 구성](../agent/skills.md#실제-프로젝트에서는-파일을-어떻게-구성할까).
+- Skill 버전은 어떻게 관리합니까? 업데이트 후 서비스 인스턴스마다, 그리고 실행 중인 작업마다 어떤 버전을 선택합니까? 참고: [Skill 버전과 작업 바인딩](../agent/skills.md#skill이-업데이트되면-실행-중인-작업은-어느-버전을-쓰는가).
+- Skill 지시, MCP 도구 반환값, 지식 베이스 자료가 서로 충돌할 때 출처, 유효한 버전, 비즈니스 규칙을 어떻게 검증합니까? 참고: [출처 충돌 처리](../agent/skills.md#skill-도구-결과-지식-베이스가-충돌하면-누구-말을-따라야-하는가).
 
-具体的接入和执行过程见 [MCP](../agent/mcp.md)、[Agent Skills](../agent/skills.md) 和 [结构化输出与 Function Calling](../llm-basis/structured-output-function-calling.md)。
+구체적인 연동과 실행 과정은 [MCP](../agent/mcp.md), [Agent Skills](../agent/skills.md), [구조화된 출력과 Function Calling](../llm-basis/structured-output-function-calling.md)을 참고하십시오.
 
 ## Harness Engineering
 
-### Agent = Model + Harness 怎么理解？
+### Agent = Model + Harness는 어떻게 이해해야 하나요?
 
-以编程 Agent 为例，大模型可以生成一段补丁。谁把补丁应用到项目里？谁执行单元测试？编译出错了，谁把报错信息交给模型继续修改？负责这些工作的程序，以及它提供的工具、运行环境和限制，统称为 Harness。
+프로그래밍 Agent를 예로 들어 보겠습니다. 대규모 언어 모델은 패치 하나를 생성할 수 있습니다. 그런데 그 패치를 프로젝트에 적용하는 것은 누구일까요? 단위 테스트는 누가 실행할까요? 컴파일 오류가 났을 때 오류 메시지를 모델에게 넘겨 계속 수정하게 하는 것은 누구일까요? 이런 일을 맡는 프로그램과 그 프로그램이 제공하는 도구, 실행 환경, 제약을 통틀어 Harness라고 합니다.
 
-### 模型说“问题已经修复”，怎么验证？
+### 모델이 "문제를 수정했습니다"라고 하면 어떻게 검증하나요?
 
-比如修复一个空指针异常，先看补充的测试用例能否在修改前稳定复现异常，应用补丁后再运行同一条用例和相关回归测试。还要检查代码差异，防止测试通过只是因为断言被删掉了。
+예를 들어 널 포인터 예외(NullPointerException)를 수정한다고 해 보겠습니다. 먼저 추가한 테스트 케이스가 수정 전에 예외를 안정적으로 재현하는지 확인하고, 패치를 적용한 뒤에는 같은 케이스와 관련 회귀 테스트를 다시 실행합니다. 코드 diff도 확인해야 합니다. 단언(assertion)이 삭제되어서 테스트가 통과한 것은 아닌지 걸러내기 위해서입니다.
 
-![Harness 和 Prompt/Context Engineering 的关系](https://oss.javaguide.cn/github/javaguide/ai/harness/harness-engineering-layers-arch.png)
+![Harness와 Prompt/Context Engineering의 관계](../../images/oss/github/javaguide/ai/harness/harness-engineering-layers-arch.png)
 
-**相关问题**
+**관련 질문**
 
-- Harness Engineering 是什么？它和 Prompt Engineering、Context Engineering 有什么关系？
-- JavaGuide AI Agent 专题归纳的 Harness 六层检查框架分别解决什么问题？
-- 模型能力升级后，Harness 里的某些机制为什么需要重新验证？
-- 上下文污染、代码熵积累、工具调用可靠性分别怎么治理？
-- Agent 工程里为什么需要评测器、验证器和任务状态管理？
-- 如果测试依赖外部服务，怎么判断是代码改错了，还是测试环境出了问题？
+- Harness Engineering이란 무엇인가요? Prompt Engineering, Context Engineering과는 어떤 관계인가요?
+- JavaGuide AI Agent 주제에서 정리한 Harness 6계층 점검 프레임워크는 각각 어떤 문제를 해결하나요?
+- 모델 성능이 올라가면 Harness의 일부 메커니즘을 왜 다시 검증해야 하나요?
+- 컨텍스트 오염, 코드 엔트로피 누적, 도구 호출 신뢰성은 각각 어떻게 관리하나요?
+- Agent 엔지니어링에서 평가기, 검증기, 작업 상태 관리가 왜 필요한가요?
+- 테스트가 외부 서비스에 의존한다면, 코드를 잘못 고친 것인지 테스트 환경에 문제가 생긴 것인지 어떻게 판단하나요?
 
-关于执行环境和反馈机制，可以看 [Harness Engineering](../agent/harness-engineering.md)。
+실행 환경과 피드백 메커니즘에 관해서는 [Harness Engineering](../agent/harness-engineering.md)을 참고하세요.
 
-## Workflow、Graph 与 Loop
+## Workflow, Graph, Loop
 
-### Workflow、Graph、Loop 是什么关系？
+### Workflow, Graph, Loop는 어떤 관계인가요?
 
-拿售后审批来说，提交申请、检查材料、等待审核、通知用户，这一套处理流程就是 Workflow。把每个处理步骤画成节点（Node），用有方向的边（Edge）表示步骤之间的跳转，就得到了一张图（Graph）。
+애프터서비스 승인을 예로 들면, 신청 제출, 서류 확인, 심사 대기, 사용자 알림으로 이어지는 처리 과정이 바로 Workflow입니다. 각 처리 단계를 노드(Node)로 그리고, 단계 사이의 이동을 방향이 있는 엣지(Edge)로 나타내면 그래프(Graph)가 됩니다.
 
-材料不全时，流程会退回到“补充材料”，用户补交后再次检查。这就形成了循环（Loop）。这里的跳转条件完全可以用代码判断。
+서류가 갖춰지지 않았으면 흐름은 "서류 보완" 단계로 되돌아가고, 사용자가 서류를 다시 제출하면 한 번 더 확인합니다. 이렇게 해서 순환(Loop)이 만들어집니다. 여기서 이동 조건은 코드로 충분히 판단할 수 있습니다.
 
-### 工作流中断后，从哪儿继续执行？
+### 워크플로가 중단되면 어디서부터 이어서 실행하나요?
 
-假设工单已经创建，服务却在发送通知之前宕机了。如果保存了工单号和当前进度，恢复后就可以从通知这一步继续。
+작업 티켓은 이미 생성됐는데, 알림을 보내기 전에 서비스가 다운됐다고 가정해 보겠습니다. 티켓 번호와 현재 진행 상태를 저장해 두었다면, 복구 후 알림 단계부터 이어서 실행하면 됩니다.
 
-麻烦的是工单已经创建，进度还没来得及保存。此时要用原来的业务请求号查工单服务，确认是否已经创建成功。**保存检查点能帮助恢复进度，防止重复写入还得靠业务接口的幂等设计。**
+까다로운 경우는 티켓은 생성됐는데 진행 상태를 미처 저장하지 못했을 때입니다. 이때는 원래의 비즈니스 요청 번호로 티켓 서비스를 조회해서 생성에 성공했는지 확인해야 합니다. **체크포인트를 저장하면 진행 상태를 복구하는 데는 도움이 되지만, 중복 쓰기를 막으려면 결국 비즈니스 인터페이스의 멱등성 설계에 기대야 합니다.**
 
-**相关问题**
+**관련 질문**
 
-- 为什么 AI 系统需要工作流？
-- Graph Loop 和 Agent Loop 有什么区别？
-- 外层 Loop 由谁触发下一轮：CI 事件、定时任务、目标检查还是人工审批？
-- 外层 Loop 与一次任务内部的 Agent Loop 有什么区别，状态和验证结果怎样交接？
-- 哪些任务不适合无人值守？缺少可靠验收信号、涉及高风险写操作或需要业务判断时，怎样停止并转人工？
-- Loop 如何防止死循环？
-- State 的更新策略怎么选？Replace、Append、Reducer 分别适合什么字段？
-- 条件边和动态路由有什么区别？
-- 项目为什么选择 LangGraph 等编排框架？以一条实际业务流程为例，节点、条件边和 State 分别怎么设计？参考：[Graph 编排的选型案例](../agent/workflow-graph-loop.md#项目为什么选择-graph-编排)。
-- 工具调用失败时，哪些错误适合重试？认证失败和非幂等写操作怎么处理？
-- 工作流有哪些特有的安全风险？
+- AI 시스템에 워크플로가 필요한 이유는 무엇인가요?
+- Graph Loop와 Agent Loop는 어떻게 다른가요?
+- 바깥쪽 Loop에서 다음 라운드는 무엇이 트리거하나요? CI 이벤트, 스케줄 작업, 목표 점검, 사람의 승인 중 어느 것인가요?
+- 바깥쪽 Loop와 한 작업 내부의 Agent Loop는 어떻게 다르며, 상태와 검증 결과는 어떻게 넘겨받나요?
+- 어떤 작업은 무인 운영에 적합하지 않나요? 믿을 만한 검수 신호가 없거나, 위험도가 높은 쓰기 작업이 포함되거나, 비즈니스 판단이 필요할 때 어떻게 멈추고 사람에게 넘기나요?
+- Loop가 무한 반복에 빠지는 것을 어떻게 막나요?
+- State 업데이트 전략은 어떻게 고르나요? Replace, Append, Reducer는 각각 어떤 필드에 적합한가요?
+- 조건부 엣지와 동적 라우팅은 어떻게 다른가요?
+- 프로젝트에서 LangGraph 같은 오케스트레이션 프레임워크를 선택한 이유는 무엇인가요? 실제 비즈니스 흐름 하나를 예로 들어, 노드, 조건부 엣지, State를 각각 어떻게 설계하나요? 참고: [Graph 오케스트레이션 선택 사례](../agent/workflow-graph-loop.md#프로젝트에서는-왜-graph-오케스트레이션을-선택하는가).
+- 도구 호출이 실패했을 때 어떤 오류는 재시도하는 것이 적절한가요? 인증 실패와 멱등하지 않은 쓰기 작업은 어떻게 처리하나요?
+- 워크플로에는 어떤 고유한 보안 위험이 있나요?
 
-更多例子见 [Workflow、Graph 与 Loop](../agent/workflow-graph-loop.md) 和 [Loop Engineering](../agent/loop-engineering.md)。
+더 많은 예시는 [Workflow, Graph 와 Loop](../agent/workflow-graph-loop.md) 및 [Loop Engineering](../agent/loop-engineering.md)을 참고하세요.
 
-## 综合设计题
+## 종합 설계 질문
 
-可以用自己做过的一次任务回答下面的问题。涉及效果时，建议把[任务完成率和工具调用指标](../llm-basis/llm-evaluation.md#agent-应用怎么评测)分开讲。具体的售后工单案例见 [Agent 项目面试怎么讲？](./agent-project-interview-guide.md)。
+본인이 직접 해 본 작업 하나를 가지고 아래 질문에 답하면 좋습니다. 효과를 이야기할 때는 [작업 완료율과 도구 호출 지표](../llm-basis/llm-evaluation.md#agent-애플리케이션은-어떻게-평가할까)를 나누어 설명하는 것을 권합니다. 구체적인 애프터서비스 티켓 사례는 [Agent 프로젝트 면접에서는 어떻게 설명할까?](./agent-project-interview-guide.md)를 참고하세요.
 
-- 如果让 Agent 完成一次需要调用多个工具的长任务，你会如何拆分执行步骤？
-- 哪些节点适合交给模型判断，哪些节点应该由规则或代码控制？
-- Agent 的计划、工具结果和中间状态如何保存？中断后怎样恢复？
-- 工具包含写操作时，权限、参数校验、二次确认和审计怎么设计？
-- 什么情况下需要 Multi-Agent？如何控制通信成本和状态一致性？
-- 你会记录哪些 Trace，并用哪些指标评估任务完成率、工具调用和执行轨迹？
-- Coding Agent 反复修改代码却始终修不好问题，应该检查哪些代码差异和测试结果？什么时候继续尝试，什么时候回退或转人工？参考：[Coding Agent 的失败处理](../agent/loop-engineering.md#coding-agent-反复修不好-下一轮还要继续吗)。
+- Agent가 여러 도구를 호출해야 하는 장기 작업을 수행하게 한다면 실행 단계를 어떻게 나누겠습니까?
+- 어떤 노드는 모델의 판단에 맡기는 것이 맞고, 어떤 노드는 규칙이나 코드로 제어해야 합니까?
+- Agent의 계획, 도구 결과, 중간 상태는 어떻게 저장합니까? 중단되면 어떻게 복구합니까?
+- 도구에 쓰기 작업이 포함될 때 권한, 파라미터 검증, 2차 확인, 감사는 어떻게 설계합니까?
+- 어떤 경우에 Multi-Agent가 필요합니까? 통신 비용과 상태 일관성은 어떻게 통제합니까?
+- 어떤 Trace를 기록하고, 어떤 지표로 작업 완료율, 도구 호출, 실행 궤적을 평가하겠습니까?
+- Coding Agent가 코드를 반복해서 수정하는데도 문제가 끝내 해결되지 않는다면 어떤 코드 diff와 테스트 결과를 확인해야 합니까? 언제 계속 시도하고, 언제 되돌리거나 사람에게 넘깁니까? 참고: [Coding Agent의 실패 처리](../agent/loop-engineering.md#coding-agent가-계속-못-고친다면-다음-라운드를-이어-가야-할까).

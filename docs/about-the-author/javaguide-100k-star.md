@@ -1,147 +1,147 @@
 ---
-title: JavaGuide 开源项目 100K Star 了！
-description: 2021 年 3 月，JavaGuide 在 GitHub 上有了 10 万 Star。大三准备秋招时整理的几份面试资料，后来有了 207 位贡献者。聊聊我自己答错的面试题和小伙伴们帮忙改过的那些地方。
-category: 走近作者
+title: JavaGuide 오픈소스 프로젝트가 100K Star를 달성했습니다!
+description: 2021년 3월, JavaGuide가 GitHub에서 10만 Star를 달성했습니다. 대학교 3학년 때 가을 공채를 준비하며 정리한 몇 가지 면접 자료가 207명의 기여자가 함께하는 프로젝트가 되었습니다. 제가 직접 틀렸던 면접 문제와 독자분들이 고쳐 주신 부분들을 이야기합니다.
+category: 저자 이야기
 tag:
-  - 个人经历
+  - 개인 경험
 ---
 
-2021 年 3 月 21 号凌晨，我刚肝完手头一个项目的前端功能，随手打开了[自己的 GitHub 主页](https://github.com/Snailclimb)。
+2021년 3월 21일 새벽, 하던 프로젝트의 프런트엔드 기능을 밤새워 끝내고 [제 GitHub 홈](https://github.com/Snailclimb)을 무심코 열었습니다.
 
-好家伙！几天没注意，[JavaGuide](https://github.com/Snailclimb/JavaGuide) 这个项目竟然已经 **100K Star** 了！
+세상에! 며칠 신경을 못 썼더니 [JavaGuide](https://github.com/Snailclimb/JavaGuide) 프로젝트가 벌써 **100K Star**를 찍었습니다!
 
-![GitHub 主页上，JavaGuide 的 Star 数到了 100K](https://oss.javaguide.cn/github/javaguide/1&e=1643644799&token=kIxbL07-8jAj8w1n4s9zv64FuZZNEATmlU_Vm6zD:zANqh9HQEvvLPm6smyrjvjAt-Ik=.png)
+![GitHub 홈에서 JavaGuide의 Star 수가 100K에 도달한 모습](../images/oss/_enc/7c577ec3f4b3.png)
 
-你们看下截图右上角的时间，凌晨 0 点 10 分。0 点 12 分，我就跑去发了条朋友圈，“100k。继续加油！”
+스크린샷 오른쪽 위의 시간을 보세요. 새벽 0시 10분입니다. 0시 12분에 저는 바로 모멘트(위챗 SNS)에 "100k. 계속 힘내자!"라는 글을 올렸습니다.
 
-中午又给大家分享了一下这个消息。有个小伙伴在下面评论了一句。
+점심에는 이 소식을 여러분께도 공유했습니다. 한 독자분이 아래에 이런 댓글을 남겼습니다.
 
-> 看到推送我以为 guide 哥月薪 100k 了，赶紧进来学学经验。
+> 알림을 보고 Guide 님이 월급 100k를 받게 된 줄 알고 경험을 배우러 서둘러 들어왔습니다.
 
-真要是月薪 100K，我也想找这个 Guide 哥学学经验，哈哈！
+정말 월급 100K라면 저도 그 Guide 님께 경험을 배우고 싶네요, 하하!
 
-![分享 100K Star 消息后，小伙伴们的留言](https://oss.javaguide.cn/github/javaguide/about-the-author/20210323132635635.png)
+![100K Star 소식을 공유한 뒤 독자분들이 남긴 댓글](../images/oss/github/javaguide/about-the-author/20210323132635635.png)
 
-说起来，我连“Guide 哥”这个称呼都是托了 JavaGuide 的福。我最早写文章用的笔名叫 SnailClimb，后来叫我 Guide 哥的小伙伴越来越多，干脆就把笔名也改成了 Guide。
+사실 "Guide 형"이라는 호칭도 JavaGuide 덕분에 얻은 것입니다. 처음 글을 쓸 때 쓰던 필명은 SnailClimb였는데, 저를 Guide 형이라고 부르는 분들이 점점 늘어서 아예 필명도 Guide로 바꿨습니다.
 
-关注我公众号的很多小伙伴都是通过这个项目认识我的。今天（2021 年 3 月 23 号）趁着午休，跟大家聊聊最早我是怎么折腾起这么个项目的。
+제 위챗 공식 계정(원작자의 중국어 위챗 공식 계정)을 구독하는 분들 중 상당수는 이 프로젝트를 통해 저를 알게 되었습니다. 오늘(2021년 3월 23일) 점심시간을 틈타, 처음에 제가 어떻게 이런 프로젝트를 만들게 되었는지 이야기해 보겠습니다.
 
-## 最早的 JavaGuide 长啥样？
+## 가장 처음의 JavaGuide는 어떤 모습이었을까?
 
-2018 年 5 月 7 号，我还在读大三，准备找 Java 后端开发的工作。Java 学到啥程度就可以出去找工作了？面试官会问些啥？说实话，我自己也挺迷茫的。
+2018년 5월 7일, 저는 아직 대학교 3학년이었고 Java 백엔드 개발 일자리를 구할 준비를 하고 있었습니다. Java를 어디까지 공부하면 취업 시장에 나가도 될까? 면접관은 무엇을 물어볼까? 솔직히 저도 꽤 막막했습니다.
 
-那天晚上 9 点 26 分，我在 GitHub 上提交了[第一版 README](https://github.com/Snailclimb/JavaGuide/blob/dca88edf55ca4514599606b441cf85c547a65c97/README.md)。就这么一行。
+그날 밤 9시 26분, 저는 GitHub에 [첫 번째 README](https://github.com/Snailclimb/JavaGuide/blob/dca88edf55ca4514599606b441cf85c547a65c97/README.md)를 커밋했습니다. 딱 한 줄이었습니다.
 
 ```markdown
 # Java_Guide
 ```
 
-我数了下，[那天晚上一共提交了 19 次](https://github.com/Snailclimb/JavaGuide/commits/8e8c005011cd6d9ca3bdf6e4d9af29972225a107/)。第二次提交，我新建了个叫“数据结构”的空文件。过了 19 秒，第三次提交又给删了。隔了几分钟，重新建了个 `数据结构.md`。
+세어 보니 [그날 밤에만 19번 커밋](https://github.com/Snailclimb/JavaGuide/commits/8e8c005011cd6d9ca3bdf6e4d9af29972225a107/)했더군요. 두 번째 커밋에서는 "데이터 구조"라는 이름의 빈 파일을 만들었습니다. 19초 뒤 세 번째 커밋에서 그 파일을 지웠고, 몇 분 뒤에 `数据结构.md`(데이터 구조.md)라는 파일을 다시 만들었습니다.
 
-大家有兴趣的话，可以去看下[当天晚上 11 点多的 JavaGuide](https://github.com/Snailclimb/JavaGuide/tree/8e8c005011cd6d9ca3bdf6e4d9af29972225a107)。当时一共整理了 5 部分内容，Java 基础、数据结构、计算机网络、多线程和 JVM。
+관심 있는 분은 [그날 밤 11시 넘어서의 JavaGuide](https://github.com/Snailclimb/JavaGuide/tree/8e8c005011cd6d9ca3bdf6e4d9af29972225a107)를 한번 보셔도 좋습니다. 당시에는 Java 기초, 데이터 구조, 컴퓨터 네트워크, 멀티스레드, JVM까지 모두 5개 부분을 정리해 두었습니다.
 
-说是整理了 5 部分，你点开 `计算机网络.md` 看下，一共就 4 个链接。Java 基础那篇稍微好点，我还把每篇文章都讲了哪些面试题列在了链接下面。第一道题是“重载和重写的区别”，想看答案还得自己点进去找。
+5개 부분을 정리했다고는 하지만, `计算机网络.md`(컴퓨터 네트워크.md)를 열어 보면 링크가 고작 4개뿐입니다. Java 기초 쪽은 그나마 나았습니다. 링크 아래에 각 글이 다루는 면접 문제를 적어 두었으니까요. 첫 번째 문제가 "오버로딩과 오버라이딩의 차이"였는데, 답을 보려면 직접 링크를 눌러 찾아가야 했습니다.
 
-6 月 23 号，我在朋友圈里给这个项目打了个广告。当时已经有 270 多个 Star 了，我用的词居然是“目前只有”。大家注意看倒数第二句，找人要个 Star，我还用上了敬语，“最后请您给我个 star！”
+6월 23일에는 지인들이 볼 수 있는 모멘트(위챗 SNS)에 이 프로젝트를 홍보하는 글을 올렸습니다. 그때 이미 Star가 270개 넘게 있었는데, 저는 "현재 겨우"라는 표현을 썼습니다. 끝에서 두 번째 문장을 보세요. Star를 부탁하면서 존댓말까지 써서 "마지막으로 star 하나만 부탁드립니다!"라고 했습니다.
 
-![2018 年 6 月，JavaGuide 有了 270 多个 Star](https://oss.javaguide.cn/about-the-author/college-life/the-birth-of-javaguide.jpeg)
+![2018년 6월, JavaGuide는 Star 270여 개를 얻었다](../images/oss/about-the-author/college-life/the-birth-of-javaguide.jpeg)
 
-那年暑假，我留在学校跟着老师做项目，等项目做得差不多了才开始投简历。我翻了下自己当年写的[秋招总结](https://github.com/Snailclimb/JavaGuide/commit/ecce9b3963018387469ff1854e430855402a67b0)，9 月 6 号投出去第一份简历，10 月 18 号左右才拿到第一个 Offer。
+그해 여름방학에는 학교에 남아 교수님과 프로젝트를 했고, 프로젝트가 어느 정도 마무리된 뒤에야 이력서를 내기 시작했습니다. 당시 제가 쓴 [가을 채용 시즌(중국 대기업 공채 시즌) 후기](https://github.com/Snailclimb/JavaGuide/commit/ecce9b3963018387469ff1854e430855402a67b0)를 다시 보니, 9월 6일에 첫 이력서를 냈고 10월 18일쯤에야 첫 Offer를 받았습니다.
 
-也就是说，我在网上给大家整理了好几个月的 Java 面试题，自己连一份简历都还没投。
+그러니까 저는 몇 달 동안 온라인에서 여러분을 위해 Java 면접 문제를 정리하면서, 정작 제 이력서는 한 장도 내지 않았던 겁니다.
 
-## 标了“非常重要”的那道题，我自己答错了
+## "매우 중요"라고 표시한 그 문제를 정작 제가 틀리게 답했습니다
 
-2018 年 8 月 7 号，我往 JavaGuide 里加了一篇文章，叫[《最最最常见的几道 Java 基础知识面试题总结》](https://github.com/Snailclimb/JavaGuide/commit/c73d1edf75128d65a9a1eab70cff10e55909f983)。
+2018년 8월 7일, 저는 JavaGuide에 [《가장 자주 나오는 Java 기초 지식 면접 문제 몇 가지 정리》](https://github.com/Snailclimb/JavaGuide/commit/c73d1edf75128d65a9a1eab70cff10e55909f983)라는 글을 추가했습니다.
 
-第一道题讲的是 Java 中的值传递和引用传递。我特意在标题后面标了个“（非常重要）”，答案一上来就是“首先要明确的是”，然后加粗告诉大家，基本类型是值传递，对象是引用传递。
+첫 번째 문제는 Java의 값 전달(pass by value)과 참조 전달(pass by reference)에 관한 것이었습니다. 제목 뒤에 일부러 "(매우 중요)"라고 표시했고, 답은 "먼저 분명히 해야 할 것은"으로 시작해서 기본 타입은 값 전달이고 객체는 참조 전달이라고 굵은 글씨로 알려 주었습니다.
 
-结果，我自己就搞错了。**Java 中只有值传递。** 把对象作为参数传给方法时，方法拿到的是对象引用的副本。
+그런데 정작 제가 틀렸습니다. **Java에는 값 전달만 있습니다.** 객체를 인자로 메서드에 넘기면, 메서드가 받는 것은 객체 참조의 복사본입니다.
 
-更搞笑的是，我当时举的例子恰好就能说明这个问题。
+더 웃긴 점은, 제가 들었던 예제가 바로 이 사실을 보여 주고 있었다는 것입니다.
 
 ```java
 StringBuffer str = new StringBuffer("公众号：Java面试通关手册");
 ```
 
-不知道还有多少小伙伴记得，我的公众号以前就叫“Java 面试通关手册”。
+제 공식 계정(위챗 공식 계정)의 이름이 예전에는 "Java 면접 통관 매뉴얼"이었다는 걸 기억하는 분이 얼마나 계실지 모르겠네요.
 
-我把 `str` 传给一个方法，在方法里执行了 `str = new StringBuffer("abc")`。这么一改，方法里的 `str` 指向了新对象，外面的 `str` 还指着原来的对象。调用方法前后，我分别打印了一次外面的 `str`，两次输出的都是“公众号：Java面试通关手册”。
+저는 `str`을 어떤 메서드에 넘기고, 메서드 안에서 `str = new StringBuffer("abc")`를 실행했습니다. 이렇게 바꾸면 메서드 안의 `str`은 새 객체를 가리키고, 바깥의 `str`은 여전히 원래 객체를 가리킵니다. 메서드를 호출하기 전과 후에 바깥의 `str`을 한 번씩 출력했는데, 두 번 모두 "공식 계정: Java 면접 통관 매뉴얼"이 출력되었습니다.
 
-这道题没给大家讲明白，倒是给自己的公众号打了两遍广告。
+이 문제는 여러분께 제대로 설명하지도 못하고, 제 공식 계정 광고만 두 번 한 셈입니다.
 
-9 月 27 号，我把[这道题的答案重新写了一遍](https://github.com/Snailclimb/JavaGuide/commit/a15058a4258642ee91facae9d1a31af3eb8ab3b7)，补了 3 个例子。
+9월 27일에 [이 문제의 답을 다시 써서](https://github.com/Snailclimb/JavaGuide/commit/a15058a4258642ee91facae9d1a31af3eb8ab3b7) 예제를 3개 보충했습니다.
 
-我自己搞明白了，回来把文章改了就行了。这中间一个多月，万一有小伙伴刚好拿这篇文章准备面试，把我加粗的那句话记得牢牢的，面试官一问，照着我的答案一说，这不就坑人了么？
+저야 이해하고 나서 돌아와 글을 고치면 끝입니다. 하지만 그 한 달 남짓한 동안에, 마침 이 글로 면접을 준비하던 분이 제가 굵게 쓴 그 문장을 단단히 외우고 면접관이 물었을 때 제 답대로 말했다면, 그건 사람을 곤란하게 만든 셈 아닐까요?
 
-## 给 JavaGuide 提个 Issue 有用吗？
+## JavaGuide에 Issue를 올리면 쓸모가 있을까?
 
-维护 JavaGuide 的过程中，我也被人 diss 过，“md 项目，没啥含金量，给国人丢脸！”
+JavaGuide를 관리하면서 저도 비난을 받은 적이 있습니다. "md 프로젝트라니, 알맹이가 없네. 중국인 망신이다!"
 
-单看 Star 数量，确实没啥好嘚瑟的。教程类的项目受众比较广，大家觉得不错，点个 Star 就相当于收藏了。很多我自己觉得特别牛的框架，可能也就几千个 Star。
+Star 수만 놓고 보면 사실 우쭐할 만한 일은 아닙니다. 튜토리얼 성격의 프로젝트는 독자층이 넓어서, 괜찮다고 생각하면 Star 하나 눌러 즐겨찾기처럼 쓰거든요. 제가 보기에 정말 대단한 프레임워크 중에도 Star가 몇천 개뿐인 것이 많습니다.
 
-JavaGuide 也算是赶上了当时的风口。可能是那会儿国内这类开源项目比较少，有段时间在 GitHub 的 Trending 榜单上经常能看到 JavaGuide。
+JavaGuide는 당시의 흐름을 잘 탄 면도 있습니다. 그때는 중국 내에 이런 종류의 오픈소스 프로젝트가 많지 않아서인지, 한동안 GitHub Trending 순위에서 JavaGuide를 자주 볼 수 있었습니다.
 
-不过，你要问我把这一堆 Markdown 文件放到 GitHub 上有啥好处，就拿上面那道题来说吧。要是 8 月 7 号晚上就有个小伙伴给我提个 Issue，说“Guide，你这第一道题就写错了”，那该多好！
+그래도 이 Markdown 파일 더미를 GitHub에 올려 두면 뭐가 좋으냐고 물으신다면, 위의 그 문제를 예로 들겠습니다. 8월 7일 밤에 누군가 "Guide님, 첫 번째 문제부터 틀렸어요"라고 Issue를 하나 남겨 주었다면 얼마나 좋았을까요!
 
-这个月还真碰到了件类似的事情。JavaGuide 里收录了一篇 MyBatis 面试题，里面有道题问 Dao 接口里的方法能不能重载。原来的答案说得很绝对，“Dao 接口里的方法，是不能重载的”。
+이번 달에도 비슷한 일이 있었습니다. JavaGuide에 MyBatis 면접 문제를 정리한 글이 있는데, 그중 Dao 인터페이스의 메서드를 오버로딩할 수 있는지 묻는 문제가 있습니다. 원래 답은 "Dao 인터페이스의 메서드는 오버로딩할 수 없다"라며 매우 단정적이었습니다.
 
-3 月 10 号，有个小伙伴在 [Issue #1122](https://github.com/Snailclimb/JavaGuide/issues/1122) 里贴了自己写的代码。同一个接口里，两个方法都叫 `getAllStu`，一个不传参数，一个传学生 ID。两个方法共用 XML 里的一个 `<select>`，传了 ID 就根据 ID 查，没传就查全部。人家跑了一下，都能正常查出来。
+3월 10일, 한 분이 [Issue #1122](https://github.com/Snailclimb/JavaGuide/issues/1122)에 직접 작성한 코드를 올렸습니다. 같은 인터페이스 안에서 두 메서드 이름이 모두 `getAllStu`이고, 하나는 매개변수가 없고 하나는 학생 ID를 받습니다. 두 메서드가 XML의 `<select>` 하나를 같이 쓰는데, ID를 넘기면 ID로 조회하고 안 넘기면 전체를 조회합니다. 직접 실행해 보니 모두 정상적으로 조회되었다고 합니다.
 
-我给这个 Issue 打了个 `perfect` 的标签，当天晚上就[把原答案里那句话划掉了](https://github.com/Snailclimb/JavaGuide/commit/aa9cef3a2afdcda65e28db3d966cbee26562f985)，把这位小伙伴的例子补了进去。
+저는 이 Issue에 `perfect` 라벨을 달았고, 그날 밤 바로 [원래 답의 그 문장에 취소선을 긋고](https://github.com/Snailclimb/JavaGuide/commit/aa9cef3a2afdcda65e28db3d966cbee26562f985) 그분의 예제를 추가했습니다.
 
-过了几天，又有个小伙伴在下面留言，说这个答案只说了一半，还得考虑接口里的 `default` 方法。前一位小伙伴用的是 MyBatis 3.3.0，这位直接翻了 3.5.6 的源码。
+며칠 뒤에는 또 다른 분이 아래에 댓글을 남기면서, 이 답은 절반만 말한 것이고 인터페이스의 `default` 메서드도 고려해야 한다고 했습니다. 앞의 분은 MyBatis 3.3.0을 썼는데, 이분은 아예 3.5.6의 소스 코드를 뒤져 보았습니다.
 
-我建项目那天就在 README 里写了句“我自己一个人的力量毕竟有限，希望各位有想法的朋友可以提 issue”。差不多一个月之后，JavaGuide 有了[第一个 Issue](https://github.com/Snailclimb/JavaGuide/issues/1)。
+저는 프로젝트를 만든 날 README에 "저 혼자만의 힘에는 한계가 있으니, 의견이 있는 분은 issue를 올려 주세요"라고 써 두었습니다. 그로부터 한 달쯤 지나서야 JavaGuide에 [첫 번째 Issue](https://github.com/Snailclimb/JavaGuide/issues/1)가 생겼습니다.
 
-我自己提的，标题叫“欢迎大家提建议啊~~~”。
+제가 직접 올린 것이었고, 제목은 "여러분의 제안을 환영합니다~~~"였습니다.
 
-到今天为止，JavaGuide 已经有了 **2933 次提交，207 位贡献者**。
+오늘 기준으로 JavaGuide에는 **커밋 2933건, 기여자 207명**이 있습니다.
 
-![JavaGuide 的提交记录和 207 位贡献者](https://oss.javaguide.cn/github/javaguide/about-the-author/watermark,type_ZmFuZ3poZW5naGVpdGk,shadow_10,text_aHR0cHM6Ly9ibG9nLmNzZG4ubmV0L3FxXzM0MzM3Mjcy,size_16,color_FFFFFF,t_70.png)
+![JavaGuide의 커밋 기록과 207명의 기여자](../images/oss/github/javaguide/about-the-author/watermark,type_ZmFuZ3poZW5naGVpdGk,shadow_10,text_aHR0cHM6Ly9ibG9nLmNzZG4ubmV0L3FxXzM0MzM3Mjcy,size_16,color_FFFFFF,t_70.png)
 
-一共收到了 **551 个 Issue、575 个 PR**。所有的 PR 都已经处理了。还有 45 个 Issue 没关，其中 15 个左右我还没抽出时间处理。下面这张图里的第三个，就是刚才聊到的 MyBatis 那个问题。
+지금까지 **Issue 551개, PR 575개**를 받았습니다. PR은 모두 처리했습니다. 아직 닫지 않은 Issue는 45개이고, 그중 15개쯤은 제가 아직 시간을 내서 처리하지 못했습니다. 아래 그림의 세 번째가 방금 이야기한 MyBatis 관련 문제입니다.
 
-![GitHub 上还有 45 个 Issue 和 0 个 PR 处于打开状态](https://oss.javaguide.cn/github/javaguide/about-the-author/watermark,type_ZmFuZ3poZW5naGVpdGk,shadow_10,text_aHR0cHM6Ly9ibG9nLmNzZG4ubmV0L3FxXzM0MzM3Mjcy,size_16,color_FFFFFF,t_70-20230309224044850.png)
+![GitHub에 열려 있는 Issue 45개와 PR 0개](../images/oss/github/javaguide/about-the-author/watermark,type_ZmFuZ3poZW5naGVpdGk,shadow_10,text_aHR0cHM6Ly9ibG9nLmNzZG4ubmV0L3FxXzM0MzM3Mjcy,size_16,color_FFFFFF,t_70-20230309224044850.png)
 
-## 就加个分号也值得提个 PR 吗？
+## 세미콜론 하나 추가하는 것도 PR을 올릴 가치가 있을까?
 
-给大家看下我昨天晚上合并的两个 PR。
+어젯밤에 병합한 PR 두 개를 보여 드리겠습니다.
 
-晚上 11 点多，我合并了 [jaywhen 提的 PR](https://github.com/Snailclimb/JavaGuide/pull/1133)。我在 Java 基础那篇文章里写了段演示泛型擦除的代码，最后一行 `System.out.println(list)` 漏了个分号。整个 PR 就加了这么一个分号。
+밤 11시가 넘어서 [jaywhen님이 올린 PR](https://github.com/Snailclimb/JavaGuide/pull/1133)을 병합했습니다. 제가 Java 기초 글에 제네릭 소거(generic erasure)를 보여 주는 코드를 썼는데, 마지막 줄 `System.out.println(list)`에 세미콜론이 빠져 있었습니다. 이 PR의 변경 내용은 정말 세미콜론 하나를 추가한 것뿐입니다.
 
-这行代码是我去年 5 月 25 号提交的。这个分号一漏就漏了快 10 个月。
+이 코드는 제가 작년 5월 25일에 커밋한 것입니다. 이 세미콜론은 거의 10개월 동안 빠져 있었던 셈입니다.
 
-隔了不到一分钟，我又合并了 [zh-Spike 提的 PR](https://github.com/Snailclimb/JavaGuide/pull/1134)。他把 README 里介绍 Paxos 算法那段话里的 1900 年改成了 1990 年。
+1분도 지나지 않아 [zh-Spike님이 올린 PR](https://github.com/Snailclimb/JavaGuide/pull/1134)도 병합했습니다. README에서 Paxos 알고리즘을 소개하는 문단의 1900년을 1990년으로 고친 것이었습니다.
 
-我这一不小心，直接给人家提前了 90 年，哈哈！
+제가 무심코 90년이나 앞당겨 놓았네요, 하하!
 
-再往前翻，2018 年 7 月份我合并的[第一个 PR](https://github.com/Snailclimb/JavaGuide/pull/3)，改动也不大。Linux 那篇文章里有两张表格显示不正常，一个小伙伴在两张表格前面各加了个空行，顺带着把表头前面多余的空格删了。
+더 거슬러 올라가 2018년 7월에 병합한 [첫 번째 PR](https://github.com/Snailclimb/JavaGuide/pull/3)도 변경은 크지 않았습니다. Linux 글에 있는 표 두 개가 제대로 표시되지 않았는데, 한 분이 두 표 앞에 빈 줄을 하나씩 넣고 표 머리글 앞의 불필요한 공백도 지워 주었습니다.
 
-哪怕你就发现文章里有个错别字，也欢迎直接给我提个 PR！要是嫌麻烦，提个 Issue 告诉我哪篇文章的哪句话写错了也行。
+글에서 오타 하나만 발견하셨더라도 편하게 PR을 올려 주세요! 번거로우시면 어느 글의 어느 문장이 틀렸는지 Issue로 알려 주셔도 됩니다.
 
-当然了，人家花时间帮我找问题，我也得抽时间去处理。刚参加工作那会儿，有天打开 GitHub 一看，人家 14 天前给我提的 PR，我还没处理。这事我自己都在文章里吐槽过。
+물론 다른 분이 시간을 들여 문제를 찾아 주셨으니, 저도 시간을 내서 처리해야 합니다. 일을 시작한 지 얼마 안 됐을 무렵에는 어느 날 GitHub를 열어 보니 14일 전에 올라온 PR을 제가 아직 처리하지 못한 적도 있습니다. 이 일은 제가 글에서 스스로 자책하기도 했습니다.
 
-我个人觉得，想了解一个开源项目维护得怎么样，可以去翻翻它的 Issue 和 PR。大家在用的过程中碰到了哪些问题，有没有人管，最后是怎么解决的，基本上都能看到。
+제 생각에 오픈소스 프로젝트가 얼마나 잘 관리되고 있는지 알고 싶다면 그 프로젝트의 Issue와 PR을 훑어보면 됩니다. 사용하다가 어떤 문제를 만났는지, 누가 대응했는지, 결국 어떻게 해결되었는지 대체로 다 보이니까요.
 
-感谢这几年一直给我挑错的各位！**未来几年，我还是会持续完善 JavaGuide。**
+지난 몇 년간 계속 오류를 지적해 주신 모든 분께 감사드립니다! **앞으로 몇 년 동안도 저는 JavaGuide를 계속 보완해 나가겠습니다.**
 
-还有个事，前天凌晨发完朋友圈，过了一分钟，我又跑到自己朋友圈底下补了句“希望后面能造一个有价值的轮子”。
+한 가지 더 있습니다. 그저께 새벽에 모멘트에 글을 올리고 1분 뒤에, 저는 제 모멘트 글 아래에 "나중에 가치 있는 바퀴(처음부터 직접 만든 라이브러리나 프레임워크)를 하나 만들 수 있으면 좋겠다"라고 덧붙였습니다.
 
-大家看文章开头那张截图，JavaGuide 下面紧挨着的就是我去年写的 [RPC 框架](https://github.com/Snailclimb/guide-rpc-framework)，1.3K Star。这个轮子我也得接着捣鼓捣鼓了。
+글 앞부분의 스크린샷에서 JavaGuide 바로 아래에 있는 것이 제가 작년에 쓴 [RPC 프레임워크](https://github.com/Snailclimb/guide-rpc-framework)이고, Star는 1.3K입니다. 이 바퀴도 계속 다듬어 나가야 합니다.
 
-## 后记
+## 후기
 
-这篇文章是 2021 年 3 月 23 号午休的时候写的。这次重新整理，顺手点开了上面截图里的[第 2933 次提交](https://github.com/Snailclimb/JavaGuide/commit/ccdea6cf595a194386e609a73e71d0f26463ff58)。前一天晚上 11 点 25 分，我刚合并完那两个 PR 没多久，自己也提交了一次，备注是 `[fix]错别字修复`。
+이 글은 2021년 3월 23일 점심시간에 썼습니다. 이번에 다시 정리하면서 위 스크린샷에 나온 [2933번째 커밋](https://github.com/Snailclimb/JavaGuide/commit/ccdea6cf595a194386e609a73e71d0f26463ff58)을 열어 보았습니다. 전날 밤 11시 25분, 그 PR 두 개를 병합하고 얼마 지나지 않아 저도 커밋을 한 번 했고, 메모는 `[fix]错别字修复`(오탈자 수정)였습니다.
 
-当时 Kafka 那篇文章里有这么一句话，你们看下我多打了几个字。
+당시 Kafka 글에 이런 문장이 있었는데, 제가 글자를 몇 개나 더 쳤는지 보세요.
 
-> 我们手动关闭闭自动提交 offset，每次在真正消费完消息之后之后再自己手动提交 offset。
+> 我们手动关闭闭自动提交 offset，每次在真正消费完消息之后之后再自己手动提交 offset。 (저희는 offset 자동 커밋을 수동으로 꺼 두고, 메시지를 실제로 다 소비한 뒤에 직접 offset을 수동으로 커밋합니다. 원문에는 "关闭闭"와 "之后之后"처럼 글자가 겹쳐 쓰여 있었습니다.)
 
-我把“关闭闭”多出来的那个“闭”删了，就提交了。
+저는 "关闭闭"에서 중복된 "闭" 하나를 지우고 커밋했습니다.
 
-后面那个“之后之后”呢？
+그럼 뒤의 "之后之后"는요?
 
-2021 年 9 月 16 号，[anaer 提了个 PR](https://github.com/Snailclimb/JavaGuide/pull/1401)，帮我删掉了一个“之后”。
+2021년 9월 16일에 [anaer님이 PR을 올려서](https://github.com/Snailclimb/JavaGuide/pull/1401) "之后" 하나를 지워 주었습니다.
 
-就这么一句话，多打了 3 个字，我俩前后花了快半年才给删完，哈哈！
+이 문장 하나에 글자를 3개 더 쳤는데, 우리 둘이 그걸 다 지우는 데 반년 가까이 걸렸네요, 하하!

@@ -1,254 +1,254 @@
 ---
-title: 一千行 MySQL 学习笔记
-description: 一千行MySQL学习笔记精华总结，涵盖数据库操作、表管理、SQL语法、索引、视图、存储过程、触发器等核心知识点，适合快速查阅和复习。
-category: 数据库
+title: 천 줄 MySQL 학습 노트
+description: 천 줄로 정리한 MySQL 학습 노트의 핵심 요약입니다. 데이터베이스 작업, 테이블 관리, SQL 문법, 인덱스, 뷰, 저장 프로시저, 트리거 등 핵심 지식을 다루며 빠르게 찾아보고 복습하기에 적합합니다.
+category: 데이터베이스
 tag:
   - MySQL
 head:
   - - meta
     - name: keywords
-      content: MySQL学习笔记,MySQL命令大全,SQL语法,数据库操作,表操作,索引,视图,存储过程,触发器
+      content: MySQL 학습 노트,MySQL 명령어 모음,SQL 문법,데이터베이스 작업,테이블 작업,인덱스,뷰,저장 프로시저,트리거
 ---
 
-> 原文地址：<https://shockerli.net/post/1000-line-mysql-note/> ，JavaGuide 对本文进行了简答排版，新增了目录。
+> 원문 주소: <https://shockerli.net/post/1000-line-mysql-note/> . JavaGuide에서 이 글의 서식을 간단히 정리하고 목차를 추가했습니다.
 
-非常不错的总结，强烈建议保存下来，需要的时候看一看。
+아주 훌륭한 정리입니다. 저장해 두었다가 필요할 때 찾아보시길 강력히 권합니다.
 
-### 基本操作
+### 기본 작업
 
 ```sql
-/* Windows服务 */
--- 启动 MySQL
+/* Windows 서비스 */
+-- MySQL 시작
 			net start mysql
--- 创建Windows服务
-				sc create mysql binPath= mysqld_bin_path(注意：等号与值之间有空格)
-/* 连接与断开服务器 */
--- 连接 MySQL
-				mysql -h 地址 -P 端口 -u 用户名 -p 密码
--- 显示哪些线程正在运行
+-- Windows 서비스 생성
+				sc create mysql binPath= mysqld_bin_path(주의: 등호와 값 사이에 공백이 있음)
+/* 서버 연결 및 연결 해제 */
+-- MySQL 연결
+				mysql -h 주소 -P 포트 -u 사용자명 -p 비밀번호
+-- 실행 중인 스레드 표시
 				SHOW PROCESSLIST
--- 显示系统变量信息
+-- 시스템 변수 정보 표시
 				SHOW VARIABLES
 ```
 
-### 数据库操作
+### 데이터베이스 작업
 
 ```sql
-/* 数据库操作 */
--- 查看当前数据库
+/* 데이터베이스 작업 */
+-- 현재 데이터베이스 조회
     SELECT DATABASE();
--- 显示当前时间、用户名、数据库版本
+-- 현재 시간, 사용자명, 데이터베이스 버전 표시
     SELECT now(), user(), version();
--- 创建库
-    CREATE DATABASE[ IF NOT EXISTS] 数据库名 数据库选项
-    数据库选项：
+-- 데이터베이스 생성
+    CREATE DATABASE[ IF NOT EXISTS] 데이터베이스명 데이터베이스옵션
+    데이터베이스 옵션:
         CHARACTER SET charset_name
         COLLATE collation_name
--- 查看已有库
+-- 기존 데이터베이스 조회
     SHOW DATABASES[ LIKE 'PATTERN']
--- 查看当前库信息
-    SHOW CREATE DATABASE 数据库名
--- 修改库的选项信息
-    ALTER DATABASE 库名 选项信息
--- 删除库
-    DROP DATABASE[ IF EXISTS] 数据库名
-        同时删除该数据库相关的目录及其目录内容
+-- 현재 데이터베이스 정보 조회
+    SHOW CREATE DATABASE 데이터베이스명
+-- 데이터베이스 옵션 정보 수정
+    ALTER DATABASE 데이터베이스명 옵션정보
+-- 데이터베이스 삭제
+    DROP DATABASE[ IF EXISTS] 데이터베이스명
+        해당 데이터베이스와 관련된 디렉터리 및 그 안의 내용도 함께 삭제됨
 ```
 
-### 表的操作
+### 테이블 작업
 
 ```sql
-/* 表的操作  */
--- 创建表
-    CREATE [TEMPORARY] TABLE[ IF NOT EXISTS] [库名.]表名 ( 表的结构定义 )[ 表选项]
-        每个字段必须有数据类型
-        最后一个字段后不能有逗号
-        TEMPORARY 临时表，会话结束时表自动消失
-        对于字段的定义：
-            字段名 数据类型 [NOT NULL | NULL] [DEFAULT default_value] [AUTO_INCREMENT] [UNIQUE [KEY] | [PRIMARY] KEY] [COMMENT 'string']
--- 表选项
-    -- 字符集
+/* 테이블 작업  */
+-- 테이블 생성
+    CREATE [TEMPORARY] TABLE[ IF NOT EXISTS] [데이터베이스명.]테이블명 ( 테이블 구조 정의 )[ 테이블 옵션]
+        모든 필드에는 데이터 타입이 있어야 함
+        마지막 필드 뒤에는 쉼표가 없어야 함
+        TEMPORARY 임시 테이블, 세션이 끝나면 테이블이 자동으로 사라짐
+        필드 정의:
+            필드명 데이터타입 [NOT NULL | NULL] [DEFAULT default_value] [AUTO_INCREMENT] [UNIQUE [KEY] | [PRIMARY] KEY] [COMMENT 'string']
+-- 테이블 옵션
+    -- 문자 집합
         CHARSET = charset_name
-        如果表没有设定，则使用数据库字符集
-    -- 存储引擎
+        테이블에 지정하지 않으면 데이터베이스의 문자 집합을 사용
+    -- 스토리지 엔진
         ENGINE = engine_name
-        表在管理数据时采用的不同的数据结构，结构不同会导致处理方式、提供的特性操作等不同
-        常见的引擎：InnoDB MyISAM Memory/Heap BDB Merge Example CSV MaxDB Archive
-        不同的引擎在保存表的结构和数据时采用不同的方式
-        MyISAM表文件含义：.frm表定义，.MYD表数据，.MYI表索引
-        InnoDB表文件含义：.frm表定义，表空间数据和日志文件
-        SHOW ENGINES -- 显示存储引擎的状态信息
-        SHOW ENGINE 引擎名 {LOGS|STATUS} -- 显示存储引擎的日志或状态信息
-    -- 自增起始数
-    	AUTO_INCREMENT = 行数
-    -- 数据文件目录
-        DATA DIRECTORY = '目录'
-    -- 索引文件目录
-        INDEX DIRECTORY = '目录'
-    -- 表注释
+        테이블이 데이터를 관리할 때 사용하는 서로 다른 데이터 구조로, 구조가 다르면 처리 방식과 제공하는 특성 작업 등이 달라짐
+        주요 엔진: InnoDB MyISAM Memory/Heap BDB Merge Example CSV MaxDB Archive
+        엔진마다 테이블의 구조와 데이터를 저장하는 방식이 다름
+        MyISAM 테이블 파일의 의미: .frm 테이블 정의, .MYD 테이블 데이터, .MYI 테이블 인덱스
+        InnoDB 테이블 파일의 의미: .frm 테이블 정의, 테이블스페이스 데이터와 로그 파일
+        SHOW ENGINES -- 스토리지 엔진의 상태 정보 표시
+        SHOW ENGINE 엔진명 {LOGS|STATUS} -- 스토리지 엔진의 로그 또는 상태 정보 표시
+    -- 자동 증가 시작 값
+    	AUTO_INCREMENT = 행 수
+    -- 데이터 파일 디렉터리
+        DATA DIRECTORY = '디렉터리'
+    -- 인덱스 파일 디렉터리
+        INDEX DIRECTORY = '디렉터리'
+    -- 테이블 주석
         COMMENT = 'string'
-    -- 分区选项
-        PARTITION BY ... (详细见手册)
--- 查看所有表
+    -- 파티션 옵션
+        PARTITION BY ... (자세한 내용은 매뉴얼 참조)
+-- 모든 테이블 조회
     SHOW TABLES[ LIKE 'pattern']
-    SHOW TABLES FROM  库名
--- 查看表结构
-    SHOW CREATE TABLE 表名 （信息更详细）
-    DESC 表名 / DESCRIBE 表名 / EXPLAIN 表名 / SHOW COLUMNS FROM 表名 [LIKE 'PATTERN']
+    SHOW TABLES FROM  데이터베이스명
+-- 테이블 구조 조회
+    SHOW CREATE TABLE 테이블명 （정보가 더 상세함）
+    DESC 테이블명 / DESCRIBE 테이블명 / EXPLAIN 테이블명 / SHOW COLUMNS FROM 테이블명 [LIKE 'PATTERN']
     SHOW TABLE STATUS [FROM db_name] [LIKE 'pattern']
--- 修改表
-    -- 修改表本身的选项
-        ALTER TABLE 表名 表的选项
-        eg: ALTER TABLE 表名 ENGINE=MYISAM;
-    -- 对表进行重命名
-        RENAME TABLE 原表名 TO 新表名
-        RENAME TABLE 原表名 TO 库名.表名 （可将表移动到另一个数据库）
-        -- RENAME可以交换两个表名
-    -- 修改表的字段机构（13.1.2. ALTER TABLE语法）
-        ALTER TABLE 表名 操作名
-        -- 操作名
-            ADD[ COLUMN] 字段定义       -- 增加字段
-                AFTER 字段名          -- 表示增加在该字段名后面
-                FIRST               -- 表示增加在第一个
-            ADD PRIMARY KEY(字段名)   -- 创建主键
-            ADD UNIQUE [索引名] (字段名)-- 创建唯一索引
-            ADD INDEX [索引名] (字段名) -- 创建普通索引
-            DROP[ COLUMN] 字段名      -- 删除字段
-            MODIFY[ COLUMN] 字段名 字段属性     -- 支持对字段属性进行修改，不能修改字段名(所有原有属性也需写上)
-            CHANGE[ COLUMN] 原字段名 新字段名 字段属性      -- 支持对字段名修改
-            DROP PRIMARY KEY    -- 删除主键(删除主键前需删除其AUTO_INCREMENT属性)
-            DROP INDEX 索引名 -- 删除索引
-            DROP FOREIGN KEY 外键    -- 删除外键
--- 删除表
-    DROP TABLE[ IF EXISTS] 表名 ...
--- 清空表数据
-    TRUNCATE [TABLE] 表名
--- 复制表结构
-    CREATE TABLE 表名 LIKE 要复制的表名
--- 复制表结构和数据
-    CREATE TABLE 表名 [AS] SELECT * FROM 要复制的表名
--- 检查表是否有错误
+-- 테이블 수정
+    -- 테이블 자체의 옵션 수정
+        ALTER TABLE 테이블명 테이블옵션
+        eg: ALTER TABLE 테이블명 ENGINE=MYISAM;
+    -- 테이블 이름 변경
+        RENAME TABLE 기존테이블명 TO 새테이블명
+        RENAME TABLE 기존테이블명 TO 데이터베이스명.테이블명 （테이블을 다른 데이터베이스로 이동할 수 있음）
+        -- RENAME으로 두 테이블의 이름을 서로 교환할 수 있음
+    -- 테이블의 필드 구조 수정（13.1.2. ALTER TABLE 문법）
+        ALTER TABLE 테이블명 작업명
+        -- 작업명
+            ADD[ COLUMN] 필드정의       -- 필드 추가
+                AFTER 필드명          -- 해당 필드명 뒤에 추가함을 의미
+                FIRST               -- 맨 앞에 추가함을 의미
+            ADD PRIMARY KEY(필드명)   -- 기본 키 생성
+            ADD UNIQUE [인덱스명] (필드명)-- 유니크 인덱스 생성
+            ADD INDEX [인덱스명] (필드명) -- 일반 인덱스 생성
+            DROP[ COLUMN] 필드명      -- 필드 삭제
+            MODIFY[ COLUMN] 필드명 필드속성     -- 필드 속성 수정을 지원하며 필드명은 수정할 수 없음(기존의 모든 속성도 함께 적어야 함)
+            CHANGE[ COLUMN] 기존필드명 새필드명 필드속성      -- 필드명 수정을 지원
+            DROP PRIMARY KEY    -- 기본 키 삭제(기본 키를 삭제하기 전에 AUTO_INCREMENT 속성을 먼저 삭제해야 함)
+            DROP INDEX 인덱스명 -- 인덱스 삭제
+            DROP FOREIGN KEY 외래키    -- 외래 키 삭제
+-- 테이블 삭제
+    DROP TABLE[ IF EXISTS] 테이블명 ...
+-- 테이블 데이터 비우기
+    TRUNCATE [TABLE] 테이블명
+-- 테이블 구조 복사
+    CREATE TABLE 테이블명 LIKE 복사할테이블명
+-- 테이블 구조와 데이터 복사
+    CREATE TABLE 테이블명 [AS] SELECT * FROM 복사할테이블명
+-- 테이블에 오류가 있는지 검사
     CHECK TABLE tbl_name [, tbl_name] ... [option] ...
--- 优化表
+-- 테이블 최적화
     OPTIMIZE [LOCAL | NO_WRITE_TO_BINLOG] TABLE tbl_name [, tbl_name] ...
--- 修复表
+-- 테이블 복구
     REPAIR [LOCAL | NO_WRITE_TO_BINLOG] TABLE tbl_name [, tbl_name] ... [QUICK] [EXTENDED] [USE_FRM]
--- 分析表
+-- 테이블 분석
     ANALYZE [LOCAL | NO_WRITE_TO_BINLOG] TABLE tbl_name [, tbl_name] ...
 ```
 
-### 数据操作
+### 데이터 작업
 
 ```sql
-/* 数据操作 */ ------------------
--- 增
-    INSERT [INTO] 表名 [(字段列表)] VALUES (值列表)[, (值列表), ...]
-        -- 如果要插入的值列表包含所有字段并且顺序一致，则可以省略字段列表。
-        -- 可同时插入多条数据记录！
-        REPLACE与INSERT类似，唯一的区别是对于匹配的行，现有行（与主键/唯一键比较）的数据会被替换，如果没有现有行，则插入新行。
-    INSERT [INTO] 表名 SET 字段名=值[, 字段名=值, ...]
--- 查
-    SELECT 字段列表 FROM 表名[ 其他子句]
-        -- 可来自多个表的多个字段
-        -- 其他子句可以不使用
-        -- 字段列表可以用*代替，表示所有字段
--- 删
-    DELETE FROM 表名[ 删除条件子句]
-        没有条件子句，则会删除全部
--- 改
-    UPDATE 表名 SET 字段名=新值[, 字段名=新值] [更新条件]
+/* 데이터 작업 */ ------------------
+-- 추가
+    INSERT [INTO] 테이블명 [(필드목록)] VALUES (값목록)[, (값목록), ...]
+        -- 삽입할 값 목록이 모든 필드를 포함하고 순서도 같다면 필드 목록은 생략할 수 있다.
+        -- 여러 데이터 레코드를 동시에 삽입할 수 있다!
+        REPLACE는 INSERT와 비슷하며, 유일한 차이는 일치하는 행이 있을 때 기존 행(기본 키/유니크 키와 비교)의 데이터가 교체되고, 기존 행이 없으면 새 행이 삽입된다는 점이다.
+    INSERT [INTO] 테이블명 SET 필드명=값[, 필드명=값, ...]
+-- 조회
+    SELECT 필드목록 FROM 테이블명[ 기타 절]
+        -- 여러 테이블의 여러 필드를 가져올 수 있다
+        -- 기타 절은 사용하지 않아도 된다
+        -- 필드 목록은 *로 대체할 수 있으며, 모든 필드를 의미한다
+-- 삭제
+    DELETE FROM 테이블명[ 삭제 조건 절]
+        조건 절이 없으면 전체가 삭제된다
+-- 수정
+    UPDATE 테이블명 SET 필드명=새값[, 필드명=새값] [갱신 조건]
 ```
 
-### 字符集编码
+### 문자 집합 인코딩
 
 ```sql
-/* 字符集编码 */ ------------------
--- MySQL、数据库、表、字段均可设置编码
--- 数据编码与客户端编码不需一致
-SHOW VARIABLES LIKE 'character_set_%'   -- 查看所有字符集编码项
-    character_set_client        客户端向服务器发送数据时使用的编码
-    character_set_results       服务器端将结果返回给客户端所使用的编码
-    character_set_connection    连接层编码
-SET 变量名 = 变量值
+/* 문자 집합 인코딩 */ ------------------
+-- MySQL, 데이터베이스, 테이블, 필드 모두 인코딩을 설정할 수 있다
+-- 데이터 인코딩과 클라이언트 인코딩이 일치할 필요는 없다
+SHOW VARIABLES LIKE 'character_set_%'   -- 모든 문자 집합 인코딩 항목 조회
+    character_set_client        클라이언트가 서버로 데이터를 보낼 때 사용하는 인코딩
+    character_set_results       서버가 결과를 클라이언트에 반환할 때 사용하는 인코딩
+    character_set_connection    연결 계층 인코딩
+SET 변수명 = 변수값
     SET character_set_client = gbk;
     SET character_set_results = gbk;
     SET character_set_connection = gbk;
-SET NAMES GBK;  -- 相当于完成以上三个设置
--- 校对集
-    校对集用以排序
-    SHOW CHARACTER SET [LIKE 'pattern']/SHOW CHARSET [LIKE 'pattern']   查看所有字符集
-    SHOW COLLATION [LIKE 'pattern']     查看所有校对集
-    CHARSET 字符集编码     设置字符集编码
-    COLLATE 校对集编码     设置校对集编码
+SET NAMES GBK;  -- 위 세 가지 설정을 한 번에 한 것과 같다
+-- 정렬 규칙(Collation)
+    정렬 규칙은 정렬에 사용된다
+    SHOW CHARACTER SET [LIKE 'pattern']/SHOW CHARSET [LIKE 'pattern']   모든 문자 집합 조회
+    SHOW COLLATION [LIKE 'pattern']     모든 정렬 규칙 조회
+    CHARSET 문자집합인코딩     문자 집합 인코딩 설정
+    COLLATE 정렬규칙인코딩     정렬 규칙 인코딩 설정
 ```
 
-### 数据类型(列类型)
+### 데이터 타입(컬럼 타입)
 
 ```sql
-/* 数据类型（列类型） */ ------------------
-1. 数值类型
--- a. 整型 ----------
-    类型         字节     范围（有符号位）
-    tinyint     1字节    -128 ~ 127      无符号位：0 ~ 255
-    smallint    2字节    -32768 ~ 32767
-    mediumint   3字节    -8388608 ~ 8388607
-    int         4字节
-    bigint      8字节
-    int(M)  M表示总位数
-    - 默认存在符号位，unsigned 属性修改
-    - 显示宽度，如果某个数不够定义字段时设置的位数，则前面以0补填，zerofill 属性修改
-        例：int(5)   插入一个数'123'，补填后为'00123'
-    - 在满足要求的情况下，越小越好。
-    - 1表示bool值真，0表示bool值假。MySQL没有布尔类型，通过整型0和1表示。常用tinyint(1)表示布尔型。
--- b. 浮点型 ----------
-    类型             字节     范围
-    float(单精度)     4字节
-    double(双精度)    8字节
-    浮点型既支持符号位 unsigned 属性，也支持显示宽度 zerofill 属性。
-        不同于整型，前后均会补填0.
-    定义浮点型时，需指定总位数和小数位数。
+/* 데이터 타입（컬럼 타입） */ ------------------
+1. 숫자 타입
+-- a. 정수형 ----------
+    타입         바이트     범위（부호 있음）
+    tinyint     1바이트    -128 ~ 127      부호 없음: 0 ~ 255
+    smallint    2바이트    -32768 ~ 32767
+    mediumint   3바이트    -8388608 ~ 8388607
+    int         4바이트
+    bigint      8바이트
+    int(M)  M은 전체 자릿수를 의미
+    - 기본적으로 부호 비트가 있으며, unsigned 속성으로 변경
+    - 표시 너비: 어떤 수가 필드를 정의할 때 설정한 자릿수에 모자라면 앞을 0으로 채우며, zerofill 속성으로 변경
+        예: int(5)   '123'을 삽입하면 채운 뒤 '00123'
+    - 요구를 만족하는 한 작을수록 좋다.
+    - 1은 bool 값 참, 0은 bool 값 거짓을 나타낸다. MySQL에는 불리언 타입이 없으며 정수 0과 1로 표현한다. 보통 tinyint(1)을 불리언으로 사용한다.
+-- b. 부동소수점형 ----------
+    타입             바이트     범위
+    float(단정밀도)     4바이트
+    double(배정밀도)    8바이트
+    부동소수점형은 부호 unsigned 속성과 표시 너비 zerofill 속성을 모두 지원한다.
+        정수형과 달리 앞뒤 모두 0으로 채워진다.
+    부동소수점형을 정의할 때는 전체 자릿수와 소수 자릿수를 지정해야 한다.
         float(M, D)     double(M, D)
-        M表示总位数，D表示小数位数。
-        M和D的大小会决定浮点数的范围。不同于整型的固定范围。
-        M既表示总位数（不包括小数点和正负号），也表示显示宽度（所有显示符号均包括）。
-        支持科学计数法表示。
-        浮点数表示近似值。
--- c. 定点数 ----------
-    decimal -- 可变长度
-    decimal(M, D)   M也表示总位数，D表示小数位数。
-    保存一个精确的数值，不会发生数据的改变，不同于浮点数的四舍五入。
-    将浮点数转换为字符串来保存，每9位数字保存为4个字节。
-2. 字符串类型
+        M은 전체 자릿수, D는 소수 자릿수를 의미한다.
+        M과 D의 크기가 부동소수점 수의 범위를 결정한다. 정수형의 고정된 범위와 다르다.
+        M은 전체 자릿수(소수점과 부호는 제외)이자 표시 너비(표시되는 모든 기호 포함)이다.
+        과학적 표기법을 지원한다.
+        부동소수점 수는 근삿값을 나타낸다.
+-- c. 고정소수점 수 ----------
+    decimal -- 가변 길이
+    decimal(M, D)   M도 전체 자릿수, D는 소수 자릿수를 의미한다.
+    정확한 수치를 저장하며 데이터가 바뀌지 않는다. 부동소수점 수의 반올림과 다르다.
+    부동소수점 수를 문자열로 변환하여 저장하며, 숫자 9자리마다 4바이트로 저장한다.
+2. 문자열 타입
 -- a. char, varchar ----------
-    char    定长字符串，速度快，但浪费空间
-    varchar 变长字符串，速度慢，但节省空间
-    M表示能存储的最大长度，此长度是字符数，非字节数。
-    不同的编码，所占用的空间不同。
-    char,最多255个字符，与编码无关。
-    varchar,最多65535字符，与编码有关。
-    一条有效记录最大不能超过65535个字节。
-        utf8 最大为21844个字符，gbk 最大为32766个字符，latin1 最大为65532个字符
-    varchar 是变长的，需要利用存储空间保存 varchar 的长度，如果数据小于255个字节，则采用一个字节来保存长度，反之需要两个字节来保存。
-    varchar 的最大有效长度由最大行大小和使用的字符集确定。
-    最大有效长度是65532字节，因为在varchar存字符串时，第一个字节是空的，不存在任何数据，然后还需两个字节来存放字符串的长度，所以有效长度是65535-1-2=65532字节。
-    例：若一个表定义为 CREATE TABLE tb(c1 int, c2 char(30), c3 varchar(N)) charset=utf8; 问N的最大值是多少？ 答：(65535-1-2-4-30*3)/3
+    char    고정 길이 문자열, 속도는 빠르지만 공간 낭비
+    varchar 가변 길이 문자열, 속도는 느리지만 공간 절약
+    M은 저장할 수 있는 최대 길이를 의미하며, 이 길이는 바이트 수가 아니라 문자 수이다.
+    인코딩에 따라 차지하는 공간이 다르다.
+    char는 최대 255자이며 인코딩과 무관하다.
+    varchar는 최대 65535자이며 인코딩과 관련이 있다.
+    유효한 레코드 하나의 최대 크기는 65535바이트를 넘을 수 없다.
+        utf8은 최대 21844자, gbk는 최대 32766자, latin1은 최대 65532자
+    varchar는 가변 길이이므로 varchar의 길이를 저장하는 데 저장 공간이 필요하다. 데이터가 255바이트보다 작으면 길이를 저장하는 데 1바이트를 사용하고, 그렇지 않으면 2바이트가 필요하다.
+    varchar의 최대 유효 길이는 최대 행 크기와 사용하는 문자 집합에 의해 결정된다.
+    최대 유효 길이는 65532바이트이다. varchar에 문자열을 저장할 때 첫 번째 바이트는 비어 있어 어떤 데이터도 없고, 문자열의 길이를 저장하는 데 2바이트가 더 필요하므로 유효 길이는 65535-1-2=65532바이트이다.
+    예: 테이블이 CREATE TABLE tb(c1 int, c2 char(30), c3 varchar(N)) charset=utf8; 로 정의되었을 때 N의 최댓값은? 답: (65535-1-2-4-30*3)/3
 -- b. blob, text ----------
-    blob 二进制字符串（字节字符串）
+    blob 이진 문자열（바이트 문자열）
         tinyblob, blob, mediumblob, longblob
-    text 非二进制字符串（字符字符串）
+    text 비이진 문자열（문자 문자열）
         tinytext, text, mediumtext, longtext
-    text 在定义时，不需要定义长度，也不会计算总长度。
-    text 类型在定义时，不可给default值
+    text는 정의할 때 길이를 정의할 필요가 없고 전체 길이도 계산하지 않는다.
+    text 타입은 정의할 때 default 값을 줄 수 없다
 -- c. binary, varbinary ----------
-    类似于char和varchar，用于保存二进制字符串，也就是保存字节字符串而非字符字符串。
-    char, varchar, text 对应 binary, varbinary, blob.
-3. 日期时间类型
-    一般用整型保存时间戳，因为PHP可以很方便的将时间戳进行格式化。
-    datetime    8字节    日期及时间     1000-01-01 00:00:00 到 9999-12-31 23:59:59
-    date        3字节    日期         1000-01-01 到 9999-12-31
-    timestamp   4字节    时间戳        19700101000000 到 2038-01-19 03:14:07
-    time        3字节    时间         -838:59:59 到 838:59:59
-    year        1字节    年份         1901 - 2155
+    char, varchar와 비슷하며 이진 문자열, 즉 문자 문자열이 아니라 바이트 문자열을 저장하는 데 사용한다.
+    char, varchar, text는 각각 binary, varbinary, blob에 대응한다.
+3. 날짜/시간 타입
+    일반적으로 정수형으로 타임스탬프를 저장한다. PHP에서 타임스탬프를 포맷하기 쉽기 때문이다.
+    datetime    8바이트    날짜 및 시간     1000-01-01 00:00:00 ~ 9999-12-31 23:59:59
+    date        3바이트    날짜         1000-01-01 ~ 9999-12-31
+    timestamp   4바이트    타임스탬프        19700101000000 ~ 2038-01-19 03:14:07
+    time        3바이트    시간         -838:59:59 ~ 838:59:59
+    year        1바이트    연도         1901 - 2155
 datetime    YYYY-MM-DD hh:mm:ss
 timestamp   YY-MM-DD hh:mm:ss
             YYYYMMDDhhmmss
@@ -268,231 +268,231 @@ year        YYYY
             YY
             YYYY
             YY
-4. 枚举和集合
--- 枚举(enum) ----------
+4. 열거형과 집합
+-- 열거형(enum) ----------
 enum(val1, val2, val3...)
-    在已知的值中进行单选。最大数量为65535.
-    枚举值在保存时，以2个字节的整型(smallint)保存。每个枚举值，按保存的位置顺序，从1开始逐一递增。
-    表现为字符串类型，存储却是整型。
-    NULL值的索引是NULL。
-    空字符串错误值的索引值是0。
--- 集合（set） ----------
+    이미 알려진 값 중에서 하나를 선택한다. 최대 개수는 65535이다.
+    열거 값은 저장될 때 2바이트 정수(smallint)로 저장된다. 각 열거 값은 저장된 위치 순서에 따라 1부터 하나씩 증가한다.
+    표현은 문자열 타입이지만 저장은 정수로 된다.
+    NULL 값의 인덱스는 NULL이다.
+    빈 문자열 오류 값의 인덱스 값은 0이다.
+-- 집합（set） ----------
 set(val1, val2, val3...)
-    create table tab ( gender set('男', '女', '无') );
-    insert into tab values ('男, 女');
-    最多可以有64个不同的成员。以bigint存储，共8个字节。采取位运算的形式。
-    当创建表时，SET成员值的尾部空格将自动被删除。
+    create table tab ( gender set('남', '여', '없음') );
+    insert into tab values ('남, 여');
+    최대 64개의 서로 다른 멤버를 가질 수 있다. bigint로 저장되며 총 8바이트이다. 비트 연산 형태를 취한다.
+    테이블을 생성할 때 SET 멤버 값의 끝에 있는 공백은 자동으로 삭제된다.
 ```
 
-### 列属性(列约束)
+### 컬럼 속성(컬럼 제약)
 
 ```sql
-/* 列属性（列约束） */ ------------------
-1. PRIMARY 主键
-    - 能唯一标识记录的字段，可以作为主键。
-    - 一个表只能有一个主键。
-    - 主键具有唯一性。
-    - 声明字段时，用 primary key 标识。
-        也可以在字段列表之后声明
-            例：create table tab ( id int, stu varchar(10), primary key (id));
-    - 主键字段的值不能为null。
-    - 主键可以由多个字段共同组成。此时需要在字段列表后声明的方法。
-        例：create table tab ( id int, stu varchar(10), age int, primary key (stu, age));
-2. UNIQUE 唯一索引（唯一约束）
-    使得某字段的值也不能重复。
-3. NULL 约束
-    null不是数据类型，是列的一个属性。
-    表示当前列是否可以为null，表示什么都没有。
-    null, 允许为空。默认。
-    not null, 不允许为空。
+/* 컬럼 속성（컬럼 제약） */ ------------------
+1. PRIMARY 기본 키
+    - 레코드를 유일하게 식별할 수 있는 필드는 기본 키가 될 수 있다.
+    - 테이블에는 기본 키가 하나만 있을 수 있다.
+    - 기본 키는 유일성을 가진다.
+    - 필드를 선언할 때 primary key로 표시한다.
+        필드 목록 뒤에 선언할 수도 있다
+            예: create table tab ( id int, stu varchar(10), primary key (id));
+    - 기본 키 필드의 값은 null일 수 없다.
+    - 기본 키는 여러 필드가 함께 구성할 수 있다. 이때는 필드 목록 뒤에 선언하는 방법을 써야 한다.
+        예: create table tab ( id int, stu varchar(10), age int, primary key (stu, age));
+2. UNIQUE 유니크 인덱스（유니크 제약）
+    특정 필드의 값이 중복될 수 없게 한다.
+3. NULL 제약
+    null은 데이터 타입이 아니라 컬럼의 속성이다.
+    현재 컬럼이 null일 수 있는지를 나타내며, null은 아무것도 없음을 의미한다.
+    null, 빈 값을 허용한다. 기본값.
+    not null, 빈 값을 허용하지 않는다.
     insert into tab values (null, 'val');
-        -- 此时表示将第一个字段的值设为null, 取决于该字段是否允许为null
-4. DEFAULT 默认值属性
-    当前字段的默认值。
-    insert into tab values (default, 'val');    -- 此时表示强制使用默认值。
+        -- 이때는 첫 번째 필드의 값을 null로 설정한다는 뜻이며, 해당 필드가 null을 허용하는지에 따라 달라진다
+4. DEFAULT 기본값 속성
+    현재 필드의 기본값.
+    insert into tab values (default, 'val');    -- 이때는 기본값을 강제로 사용한다는 뜻이다.
     create table tab ( add_time timestamp default current_timestamp );
-        -- 表示将当前时间的时间戳设为默认值。
+        -- 현재 시간의 타임스탬프를 기본값으로 설정한다는 뜻이다.
         current_date, current_time
-5. AUTO_INCREMENT 自动增长约束
-    自动增长必须为索引（主键或unique）
-    只能存在一个字段为自动增长。
-    默认为1开始自动增长。可以通过表属性 auto_increment = x进行设置，或 alter table tbl auto_increment = x;
-6. COMMENT 注释
-    例：create table tab ( id int ) comment '注释内容';
-7. FOREIGN KEY 外键约束
-    用于限制主表与从表数据完整性。
+5. AUTO_INCREMENT 자동 증가 제약
+    자동 증가 필드는 인덱스(기본 키 또는 unique)여야 한다.
+    자동 증가 필드는 하나만 존재할 수 있다.
+    기본적으로 1부터 자동 증가한다. 테이블 속성 auto_increment = x로 설정하거나 alter table tbl auto_increment = x; 로 설정할 수 있다.
+6. COMMENT 주석
+    예: create table tab ( id int ) comment '주석 내용';
+7. FOREIGN KEY 외래 키 제약
+    주 테이블과 종속 테이블 간의 데이터 무결성을 제한하는 데 사용한다.
     alter table t1 add constraint `t1_t2_fk` foreign key (t1_id) references t2(id);
-        -- 将表t1的t1_id外键关联到表t2的id字段。
-        -- 每个外键都有一个名字，可以通过 constraint 指定
-    存在外键的表，称之为从表（子表），外键指向的表，称之为主表（父表）。
-    作用：保持数据一致性，完整性，主要目的是控制存储在外键表（从表）中的数据。
-    MySQL中，可以对InnoDB引擎使用外键约束：
-    语法：
-    foreign key (外键字段） references 主表名 (关联字段) [主表记录删除时的动作] [主表记录更新时的动作]
-    此时需要检测一个从表的外键需要约束为主表的已存在的值。外键在没有关联的情况下，可以设置为null.前提是该外键列，没有not null。
-    可以不指定主表记录更改或更新时的动作，那么此时主表的操作被拒绝。
-    如果指定了 on update 或 on delete：在删除或更新时，有如下几个操作可以选择：
-    1. cascade，级联操作。主表数据被更新（主键值更新），从表也被更新（外键值更新）。主表记录被删除，从表相关记录也被删除。
-    2. set null，设置为null。主表数据被更新（主键值更新），从表的外键被设置为null。主表记录被删除，从表相关记录外键被设置成null。但注意，要求该外键列，没有not null属性约束。
-    3. restrict，拒绝父表删除和更新。
-    注意，外键只被InnoDB存储引擎所支持。其他引擎是不支持的。
+        -- 테이블 t1의 t1_id 외래 키를 테이블 t2의 id 필드에 연결한다.
+        -- 모든 외래 키에는 이름이 있으며 constraint로 지정할 수 있다
+    외래 키가 있는 테이블을 종속 테이블(자식 테이블)이라 하고, 외래 키가 가리키는 테이블을 주 테이블(부모 테이블)이라 한다.
+    역할: 데이터의 일관성과 무결성을 유지하는 것으로, 주된 목적은 외래 키 테이블(종속 테이블)에 저장되는 데이터를 제어하는 것이다.
+    MySQL에서는 InnoDB 엔진에 외래 키 제약을 사용할 수 있다:
+    문법:
+    foreign key (외래키 필드） references 주테이블명 (연결 필드) [주 테이블 레코드 삭제 시 동작] [주 테이블 레코드 갱신 시 동작]
+    이때 종속 테이블의 외래 키가 주 테이블에 이미 존재하는 값으로 제약되는지 검사해야 한다. 외래 키는 연결되지 않은 경우 null로 설정할 수 있다. 단, 해당 외래 키 컬럼에 not null이 없어야 한다.
+    주 테이블 레코드가 변경되거나 갱신될 때의 동작을 지정하지 않을 수도 있으며, 그러면 주 테이블에 대한 작업이 거부된다.
+    on update 또는 on delete를 지정한 경우, 삭제나 갱신 시 선택할 수 있는 동작은 다음과 같다:
+    1. cascade, 연쇄 작업. 주 테이블 데이터가 갱신되면(기본 키 값 갱신) 종속 테이블도 갱신된다(외래 키 값 갱신). 주 테이블 레코드가 삭제되면 종속 테이블의 관련 레코드도 삭제된다.
+    2. set null, null로 설정. 주 테이블 데이터가 갱신되면(기본 키 값 갱신) 종속 테이블의 외래 키가 null로 설정된다. 주 테이블 레코드가 삭제되면 종속 테이블의 관련 레코드의 외래 키가 null로 설정된다. 단, 해당 외래 키 컬럼에 not null 속성 제약이 없어야 한다는 점에 유의해야 한다.
+    3. restrict, 부모 테이블의 삭제와 갱신을 거부한다.
+    주의: 외래 키는 InnoDB 스토리지 엔진에서만 지원된다. 다른 엔진은 지원하지 않는다.
 
 ```
 
-### 建表规范
+### 테이블 생성 규칙
 
 ```sql
-/* 建表规范 */ ------------------
+/* 테이블 생성 규칙 */ ------------------
     -- Normal Format, NF
-        - 每个表保存一个实体信息
-        - 每个具有一个ID字段作为主键
-        - ID主键 + 原子表
-    -- 1NF, 第一范式
-        字段不能再分，就满足第一范式。
-    -- 2NF, 第二范式
-        满足第一范式的前提下，不能出现部分依赖。
-        消除复合主键就可以避免部分依赖。增加单列关键字。
-    -- 3NF, 第三范式
-        满足第二范式的前提下，不能出现传递依赖。
-        某个字段依赖于主键，而有其他字段依赖于该字段。这就是传递依赖。
-        将一个实体信息的数据放在一个表内实现。
+        - 테이블마다 하나의 엔티티 정보를 저장한다
+        - 모든 테이블은 ID 필드를 기본 키로 가진다
+        - ID 기본 키 + 원자 테이블
+    -- 1NF, 제1정규형
+        필드를 더 이상 나눌 수 없으면 제1정규형을 만족한다.
+    -- 2NF, 제2정규형
+        제1정규형을 만족하는 것을 전제로, 부분 종속이 나타나면 안 된다.
+        복합 기본 키를 없애면 부분 종속을 피할 수 있다. 단일 컬럼 키를 추가한다.
+    -- 3NF, 제3정규형
+        제2정규형을 만족하는 것을 전제로, 이행 종속이 나타나면 안 된다.
+        어떤 필드가 기본 키에 종속되고, 다른 필드가 그 필드에 종속되는 것이 이행 종속이다.
+        하나의 엔티티 정보에 해당하는 데이터를 하나의 테이블 안에 구현한다.
 ```
 
 ### SELECT
 
 ```sql
 /* SELECT */ ------------------
-SELECT [ALL|DISTINCT] select_expr FROM -> WHERE -> GROUP BY [合计函数] -> HAVING -> ORDER BY -> LIMIT
+SELECT [ALL|DISTINCT] select_expr FROM -> WHERE -> GROUP BY [집계 함수] -> HAVING -> ORDER BY -> LIMIT
 a. select_expr
-    -- 可以用 * 表示所有字段。
+    -- *로 모든 필드를 나타낼 수 있다.
         select * from tb;
-    -- 可以使用表达式（计算公式、函数调用、字段也是个表达式）
+    -- 표현식을 사용할 수 있다(계산식, 함수 호출, 필드도 하나의 표현식이다)
         select stu, 29+25, now() from tb;
-    -- 可以为每个列使用别名。适用于简化列标识，避免多个列标识符重复。
-        - 使用 as 关键字，也可省略 as.
+    -- 각 컬럼에 별칭을 사용할 수 있다. 컬럼 식별을 단순화하고 여러 컬럼 식별자의 중복을 피하는 데 적합하다.
+        - as 키워드를 사용하며, as를 생략할 수도 있다.
         select stu+10 as add10 from tb;
-b. FROM 子句
-    用于标识查询来源。
-    -- 可以为表起别名。使用as关键字。
+b. FROM 절
+    조회 대상을 식별하는 데 사용한다.
+    -- 테이블에 별칭을 붙일 수 있다. as 키워드를 사용한다.
         SELECT * FROM tb1 AS tt, tb2 AS bb;
-    -- from子句后，可以同时出现多个表。
-        -- 多个表会横向叠加到一起，而数据会形成一个笛卡尔积。
+    -- from 절 뒤에 여러 테이블이 동시에 나올 수 있다.
+        -- 여러 테이블은 가로로 합쳐지며, 데이터는 카르테시안 곱을 형성한다.
         SELECT * FROM tb1, tb2;
-    -- 向优化符提示如何选择索引
+    -- 옵티마이저에게 인덱스를 어떻게 선택할지 힌트를 준다
         USE INDEX、IGNORE INDEX、FORCE INDEX
         SELECT * FROM table1 USE INDEX (key1,key2) WHERE key1=1 AND key2=2 AND key3=3;
         SELECT * FROM table1 IGNORE INDEX (key3) WHERE key1=1 AND key2=2 AND key3=3;
-c. WHERE 子句
-    -- 从from获得的数据源中进行筛选。
-    -- 整型1表示真，0表示假。
-    -- 表达式由运算符和运算数组成。
-        -- 运算数：变量（字段）、值、函数返回值
-        -- 运算符：
+c. WHERE 절
+    -- from에서 얻은 데이터 소스에서 필터링한다.
+    -- 정수 1은 참, 0은 거짓을 나타낸다.
+    -- 표현식은 연산자와 피연산자로 구성된다.
+        -- 피연산자: 변수(필드), 값, 함수 반환 값
+        -- 연산자:
             =, <=>, <>, !=, <=, <, >=, >, !, &&, ||,
             in (not) null, (not) like, (not) in, (not) between and, is (not), and, or, not, xor
-            is/is not 加上true/false/unknown，检验某个值的真假
-            <=>与<>功能相同，<=>可用于null比较
-d. GROUP BY 子句, 分组子句
-    GROUP BY 字段/别名 [排序方式]
-    分组后会进行排序。升序：ASC，降序：DESC
-    以下[合计函数]需配合 GROUP BY 使用：
-    count 返回不同的非NULL值数目  count(*)、count(字段)
-    sum 求和
-    max 求最大值
-    min 求最小值
-    avg 求平均值
-    group_concat 返回带有来自一个组的连接的非NULL值的字符串结果。组内字符串连接。
-e. HAVING 子句，条件子句
-    与 where 功能、用法相同，执行时机不同。
-    where 在开始时执行检测数据，对原数据进行过滤。
-    having 对筛选出的结果再次进行过滤。
-    having 字段必须是查询出来的，where 字段必须是数据表存在的。
-    where 不可以使用字段的别名，having 可以。因为执行WHERE代码时，可能尚未确定列值。
-    where 不可以使用合计函数。一般需用合计函数才会用 having
-    SQL标准要求HAVING必须引用GROUP BY子句中的列或用于合计函数中的列。
-f. ORDER BY 子句，排序子句
-    order by 排序字段/别名 排序方式 [,排序字段/别名 排序方式]...
-    升序：ASC，降序：DESC
-    支持多个字段的排序。
-g. LIMIT 子句，限制结果数量子句
-    仅对处理好的结果进行数量限制。将处理好的结果的看作是一个集合，按照记录出现的顺序，索引从0开始。
-    limit 起始位置, 获取条数
-    省略第一个参数，表示从索引0开始。limit 获取条数
-h. DISTINCT, ALL 选项
-    distinct 去除重复记录
-    默认为 all, 全部记录
+            is/is not 뒤에 true/false/unknown을 붙여 어떤 값의 참/거짓을 검사한다
+            <=>와 <>는 기능이 같으며, <=>는 null 비교에 사용할 수 있다
+d. GROUP BY 절, 그룹화 절
+    GROUP BY 필드/별칭 [정렬 방식]
+    그룹화 후에는 정렬이 수행된다. 오름차순: ASC, 내림차순: DESC
+    다음 [집계 함수]는 GROUP BY와 함께 사용해야 한다:
+    count 서로 다른 NULL이 아닌 값의 개수를 반환  count(*)、count(필드)
+    sum 합계
+    max 최댓값
+    min 최솟값
+    avg 평균값
+    group_concat 한 그룹에서 연결된 NULL이 아닌 값의 문자열 결과를 반환한다. 그룹 내 문자열 연결.
+e. HAVING 절, 조건 절
+    where와 기능과 사용법이 같지만 실행 시점이 다르다.
+    where는 시작 시점에 실행되어 데이터를 검사하고 원본 데이터를 필터링한다.
+    having은 걸러진 결과를 다시 한 번 필터링한다.
+    having의 필드는 조회된 것이어야 하고, where의 필드는 데이터 테이블에 존재하는 것이어야 한다.
+    where는 필드의 별칭을 사용할 수 없고 having은 사용할 수 있다. WHERE 코드를 실행할 때는 컬럼 값이 아직 확정되지 않았을 수 있기 때문이다.
+    where에서는 집계 함수를 사용할 수 없다. 보통 집계 함수를 써야 할 때 having을 사용한다.
+    SQL 표준은 HAVING이 GROUP BY 절에 있는 컬럼이나 집계 함수에 사용되는 컬럼을 참조해야 한다고 요구한다.
+f. ORDER BY 절, 정렬 절
+    order by 정렬필드/별칭 정렬방식 [,정렬필드/별칭 정렬방식]...
+    오름차순: ASC, 내림차순: DESC
+    여러 필드를 이용한 정렬을 지원한다.
+g. LIMIT 절, 결과 개수 제한 절
+    처리가 끝난 결과에 대해서만 개수를 제한한다. 처리가 끝난 결과를 하나의 집합으로 보고, 레코드가 나타나는 순서대로 인덱스는 0부터 시작한다.
+    limit 시작위치, 가져올개수
+    첫 번째 인자를 생략하면 인덱스 0부터 시작한다는 뜻이다. limit 가져올개수
+h. DISTINCT, ALL 옵션
+    distinct 중복 레코드 제거
+    기본값은 all, 모든 레코드
 ```
 
 ### UNION
 
 ```sql
 /* UNION */ ------------------
-      将多个select查询的结果组合成一个结果集合。
+      여러 select 조회 결과를 하나의 결과 집합으로 합친다.
       SELECT ... UNION [ALL|DISTINCT] SELECT ...
-      默认 DISTINCT 方式，即所有返回的行都是唯一的
-      建议，对每个SELECT查询加上小括号包裹。
-      ORDER BY 排序时，需加上 LIMIT 进行结合。
-      需要各select查询的字段数量一样。
-      每个select查询的字段列表(数量、类型)应一致，因为结果中的字段名以第一条select语句为准。
+      기본은 DISTINCT 방식이며, 반환되는 모든 행이 유일하다
+      각 SELECT 조회를 괄호로 감싸는 것을 권장한다.
+      ORDER BY로 정렬할 때는 LIMIT과 함께 써야 한다.
+      각 select 조회의 필드 개수가 같아야 한다.
+      각 select 조회의 필드 목록(개수, 타입)이 일치해야 한다. 결과의 필드명은 첫 번째 select 문을 따르기 때문이다.
 ```
 
-### 子查询
+### 서브쿼리
 
 ```sql
-/* 子查询 */ ------------------
-    - 子查询需用括号包裹。
--- from型
-    from后要求是一个表，必须给子查询结果取个别名。
-    - 简化每个查询内的条件。
-    - from型需将结果生成一个临时表格，可用以原表的锁定的释放。
-    - 子查询返回一个表，表型子查询。
+/* 서브쿼리 */ ------------------
+    - 서브쿼리는 괄호로 감싸야 한다.
+-- from형
+    from 뒤에는 테이블이 와야 하므로 서브쿼리 결과에 반드시 별칭을 붙여야 한다.
+    - 각 쿼리 안의 조건을 단순화한다.
+    - from형은 결과를 임시 테이블로 만들어야 하며, 원본 테이블의 잠금을 해제하는 데 사용할 수 있다.
+    - 서브쿼리가 테이블을 반환하므로 테이블형 서브쿼리이다.
     select * from (select * from tb where id>0) as subfrom where id>1;
--- where型
-    - 子查询返回一个值，标量子查询。
-    - 不需要给子查询取别名。
-    - where子查询内的表，不能直接用以更新。
+-- where형
+    - 서브쿼리가 값 하나를 반환하므로 스칼라 서브쿼리이다.
+    - 서브쿼리에 별칭을 붙일 필요가 없다.
+    - where 서브쿼리 안의 테이블은 직접 갱신에 사용할 수 없다.
     select * from tb where money = (select max(money) from tb);
-    -- 列子查询
-        如果子查询结果返回的是一列。
-        使用 in 或 not in 完成查询
-        exists 和 not exists 条件
-            如果子查询返回数据，则返回1或0。常用于判断条件。
+    -- 컬럼 서브쿼리
+        서브쿼리 결과가 한 컬럼을 반환하는 경우.
+        in 또는 not in으로 조회를 수행한다
+        exists와 not exists 조건
+            서브쿼리가 데이터를 반환하면 1 또는 0을 반환한다. 주로 조건 판단에 사용된다.
             select column1 from t1 where exists (select * from t2);
-    -- 行子查询
-        查询条件是一个行。
+    -- 행 서브쿼리
+        조회 조건이 하나의 행이다.
         select * from t1 where (id, gender) in (select id, gender from t2);
-        行构造符：(col1, col2, ...) 或 ROW(col1, col2, ...)
-        行构造符通常用于与对能返回两个或两个以上列的子查询进行比较。
-    -- 特殊运算符
-    != all()    相当于 not in
-    = some()    相当于 in。any 是 some 的别名
-    != some()   不等同于 not in，不等于其中某一个。
-    all, some 可以配合其他运算符一起使用。
+        행 생성자: (col1, col2, ...) 또는 ROW(col1, col2, ...)
+        행 생성자는 보통 두 개 이상의 컬럼을 반환할 수 있는 서브쿼리와 비교할 때 사용한다.
+    -- 특수 연산자
+    != all()    not in과 같다
+    = some()    in과 같다. any는 some의 별칭이다
+    != some()   not in과 같지 않으며, 그중 하나와 같지 않다는 뜻이다.
+    all, some은 다른 연산자와 함께 사용할 수 있다.
 ```
 
-### 连接查询(join)
+### 조인 쿼리(join)
 
 ```sql
-/* 连接查询(join) */ ------------------
-    将多个表的字段进行连接，可以指定连接条件。
--- 内连接(inner join)
-    - 默认就是内连接，可省略inner。
-    - 只有数据存在时才能发送连接。即连接结果不能出现空行。
-    on 表示连接条件。其条件表达式与where类似。也可以省略条件（表示条件永远为真）
-    也可用where表示连接条件。
-    还有 using, 但需字段名相同。 using(字段名)
-    -- 交叉连接 cross join
-        即，没有条件的内连接。
+/* 조인 쿼리(join) */ ------------------
+    여러 테이블의 필드를 연결하며, 조인 조건을 지정할 수 있다.
+-- 내부 조인(inner join)
+    - 기본이 내부 조인이며 inner는 생략할 수 있다.
+    - 데이터가 존재할 때만 조인이 이루어진다. 즉 조인 결과에 빈 행이 나타날 수 없다.
+    on은 조인 조건을 나타낸다. 조건 표현식은 where와 비슷하다. 조건을 생략할 수도 있다(조건이 항상 참이라는 뜻)
+    where로 조인 조건을 나타낼 수도 있다.
+    using도 있지만 필드명이 같아야 한다. using(필드명)
+    -- 크로스 조인 cross join
+        즉 조건이 없는 내부 조인이다.
         select * from tb1 cross join tb2;
--- 外连接(outer join)
-    - 如果数据不存在，也会出现在连接结果中。
-    -- 左外连接 left join
-        如果数据不存在，左表记录会出现，而右表为null填充
-    -- 右外连接 right join
-        如果数据不存在，右表记录会出现，而左表为null填充
--- 自然连接(natural join)
-    自动判断连接条件完成连接。
-    相当于省略了using，会自动查找相同字段名。
+-- 외부 조인(outer join)
+    - 데이터가 존재하지 않아도 조인 결과에 나타난다.
+    -- 왼쪽 외부 조인 left join
+        데이터가 존재하지 않으면 왼쪽 테이블 레코드는 나타나고, 오른쪽 테이블은 null로 채워진다
+    -- 오른쪽 외부 조인 right join
+        데이터가 존재하지 않으면 오른쪽 테이블 레코드는 나타나고, 왼쪽 테이블은 null로 채워진다
+-- 자연 조인(natural join)
+    조인 조건을 자동으로 판단하여 조인을 완료한다.
+    using을 생략한 것과 같으며, 같은 필드명을 자동으로 찾는다.
     natural join
     natural left join
     natural right join
@@ -504,219 +504,219 @@ select info.id, info.name, info.stu_num, extra_info.hobby, extra_info.sex from i
 ```sql
 /* TRUNCATE */ ------------------
 TRUNCATE [TABLE] tbl_name
-清空数据
-删除重建表
-区别：
-1，truncate 是删除表再创建，delete 是逐条删除
-2，truncate 重置auto_increment的值。而delete不会
-3，truncate 不知道删除了几条，而delete知道。
-4，当被用于带分区的表时，truncate 会保留分区
+데이터를 비운다
+테이블을 삭제하고 다시 만든다
+차이점:
+1, truncate는 테이블을 삭제한 뒤 다시 생성하고, delete는 한 행씩 삭제한다
+2, truncate는 auto_increment 값을 초기화한다. delete는 그렇지 않다
+3, truncate는 몇 건이 삭제되었는지 알 수 없고, delete는 안다.
+4, 파티션이 있는 테이블에 사용하면 truncate는 파티션을 유지한다
 ```
 
-### 备份与还原
+### 백업과 복원
 
 ```sql
-/* 备份与还原 */ ------------------
-备份，将数据的结构与表内数据保存起来。
-利用 mysqldump 指令完成。
--- 导出
+/* 백업과 복원 */ ------------------
+백업은 데이터의 구조와 테이블 안의 데이터를 저장해 두는 것이다.
+mysqldump 명령으로 수행한다.
+-- 내보내기
 mysqldump [options] db_name [tables]
 mysqldump [options] ---database DB1 [DB2 DB3...]
 mysqldump [options] --all--database
-1. 导出一张表
-　　mysqldump -u用户名 -p密码 库名 表名 > 文件名(D:/a.sql)
-2. 导出多张表
-　　mysqldump -u用户名 -p密码 库名 表1 表2 表3 > 文件名(D:/a.sql)
-3. 导出所有表
-　　mysqldump -u用户名 -p密码 库名 > 文件名(D:/a.sql)
-4. 导出一个库
-　　mysqldump -u用户名 -p密码 --lock-all-tables --database 库名 > 文件名(D:/a.sql)
-可以-w携带WHERE条件
--- 导入
-1. 在登录mysql的情况下：
-　　source  备份文件
-2. 在不登录的情况下
-　　mysql -u用户名 -p密码 库名 < 备份文件
+1. 테이블 하나 내보내기
+　　mysqldump -u사용자명 -p비밀번호 데이터베이스명 테이블명 > 파일명(D:/a.sql)
+2. 여러 테이블 내보내기
+　　mysqldump -u사용자명 -p비밀번호 데이터베이스명 테이블1 테이블2 테이블3 > 파일명(D:/a.sql)
+3. 모든 테이블 내보내기
+　　mysqldump -u사용자명 -p비밀번호 데이터베이스명 > 파일명(D:/a.sql)
+4. 데이터베이스 하나 내보내기
+　　mysqldump -u사용자명 -p비밀번호 --lock-all-tables --database 데이터베이스명 > 파일명(D:/a.sql)
+-w로 WHERE 조건을 지정할 수 있다
+-- 가져오기
+1. mysql에 로그인한 상태에서:
+　　source  백업파일
+2. 로그인하지 않은 상태에서
+　　mysql -u사용자명 -p비밀번호 데이터베이스명 < 백업파일
 ```
 
-### 视图
+### 뷰
 
 ```sql
-什么是视图：
-    视图是一个虚拟表，其内容由查询定义。同真实的表一样，视图包含一系列带有名称的列和行数据。但是，视图并不在数据库中以存储的数据值集形式存在。行和列数据来自由定义视图的查询所引用的表，并且在引用视图时动态生成。
-    视图具有表结构文件，但不存在数据文件。
-    对其中所引用的基础表来说，视图的作用类似于筛选。定义视图的筛选可以来自当前或其它数据库的一个或多个表，或者其它视图。通过视图进行查询没有任何限制，通过它们进行数据修改时的限制也很少。
-    视图是存储在数据库中的查询的sql语句，它主要出于两种原因：安全原因，视图可以隐藏一些数据，如：社会保险基金表，可以用视图只显示姓名，地址，而不显示社会保险号和工资数等，另一原因是可使复杂的查询易于理解和使用。
--- 创建视图
+뷰란 무엇인가:
+    뷰는 가상 테이블이며 그 내용은 쿼리로 정의된다. 실제 테이블과 마찬가지로 뷰도 이름이 있는 컬럼과 행 데이터를 포함한다. 그러나 뷰는 데이터베이스에 저장된 데이터 값의 집합 형태로 존재하지 않는다. 행과 컬럼 데이터는 뷰를 정의하는 쿼리가 참조하는 테이블에서 오며, 뷰를 참조할 때 동적으로 생성된다.
+    뷰에는 테이블 구조 파일이 있지만 데이터 파일은 없다.
+    뷰가 참조하는 기반 테이블에 대해 뷰는 필터와 비슷한 역할을 한다. 뷰를 정의하는 필터는 현재 또는 다른 데이터베이스의 하나 이상의 테이블이나 다른 뷰에서 올 수 있다. 뷰를 통한 조회에는 어떤 제한도 없고, 뷰를 통한 데이터 수정에도 제한이 거의 없다.
+    뷰는 데이터베이스에 저장된 쿼리 SQL 문이며, 주로 두 가지 이유로 사용한다. 하나는 보안상의 이유로, 뷰는 일부 데이터를 숨길 수 있다. 예를 들어 사회보험기금 테이블에서 뷰로 이름과 주소만 보여 주고 사회보험번호와 급여 같은 정보는 보여 주지 않을 수 있다. 다른 하나는 복잡한 쿼리를 이해하고 사용하기 쉽게 만들 수 있기 때문이다.
+-- 뷰 생성
 CREATE [OR REPLACE] [ALGORITHM = {UNDEFINED | MERGE | TEMPTABLE}] VIEW view_name [(column_list)] AS select_statement
-    - 视图名必须唯一，同时不能与表重名。
-    - 视图可以使用select语句查询到的列名，也可以自己指定相应的列名。
-    - 可以指定视图执行的算法，通过ALGORITHM指定。
-    - column_list如果存在，则数目必须等于SELECT语句检索的列数
--- 查看结构
+    - 뷰 이름은 유일해야 하며 테이블과 이름이 같으면 안 된다.
+    - 뷰는 select 문으로 조회한 컬럼명을 사용할 수도 있고, 직접 컬럼명을 지정할 수도 있다.
+    - 뷰가 실행되는 알고리즘을 ALGORITHM으로 지정할 수 있다.
+    - column_list가 있으면 그 개수는 SELECT 문이 가져오는 컬럼 수와 같아야 한다
+-- 구조 조회
     SHOW CREATE VIEW view_name
--- 删除视图
-    - 删除视图后，数据依然存在。
-    - 可同时删除多个视图。
+-- 뷰 삭제
+    - 뷰를 삭제해도 데이터는 그대로 남아 있다.
+    - 여러 뷰를 동시에 삭제할 수 있다.
     DROP VIEW [IF EXISTS] view_name ...
--- 修改视图结构
-    - 一般不修改视图，因为不是所有的更新视图都会映射到表上。
+-- 뷰 구조 수정
+    - 일반적으로 뷰는 수정하지 않는다. 모든 뷰 갱신이 테이블에 반영되는 것은 아니기 때문이다.
     ALTER VIEW view_name [(column_list)] AS select_statement
--- 视图作用
-    1. 简化业务逻辑
-    2. 对客户端隐藏真实的表结构
--- 视图算法(ALGORITHM)
-    MERGE       合并
-        将视图的查询语句，与外部查询需要先合并再执行！
-    TEMPTABLE   临时表
-        将视图执行完毕后，形成临时表，再做外层查询！
-    UNDEFINED   未定义(默认)，指的是MySQL自主去选择相应的算法。
+-- 뷰의 역할
+    1. 업무 로직 단순화
+    2. 클라이언트에게 실제 테이블 구조 숨기기
+-- 뷰 알고리즘(ALGORITHM)
+    MERGE       병합
+        뷰의 쿼리 문과 외부 쿼리를 먼저 병합한 뒤 실행한다!
+    TEMPTABLE   임시 테이블
+        뷰를 실행한 뒤 임시 테이블을 만들고, 그 위에서 바깥 쿼리를 수행한다!
+    UNDEFINED   미정의(기본값). MySQL이 알아서 알고리즘을 선택한다는 뜻이다.
 ```
 
-### 事务(transaction)
+### 트랜잭션(transaction)
 
 ```sql
-事务是指逻辑上的一组操作，组成这组操作的各个单元，要不全成功要不全失败。
-    - 支持连续SQL的集体成功或集体撤销。
-    - 事务是数据库在数据完整性方面的一个功能。
-    - 需要利用 InnoDB 或 BDB 存储引擎，对自动提交的特性支持完成。
-    - InnoDB被称为事务安全型引擎。
--- 事务开启
-    START TRANSACTION; 或者 BEGIN;
-    开启事务后，所有被执行的SQL语句均被认作当前事务内的SQL语句。
--- 事务提交
+트랜잭션이란 논리적으로 하나의 작업 묶음을 말하며, 이 묶음을 이루는 각 단위는 모두 성공하거나 모두 실패해야 한다.
+    - 연속된 SQL의 집단 성공 또는 집단 취소를 지원한다.
+    - 트랜잭션은 데이터베이스가 데이터 무결성 측면에서 제공하는 기능이다.
+    - InnoDB 또는 BDB 스토리지 엔진과 자동 커밋 특성에 대한 지원을 이용해야 한다.
+    - InnoDB는 트랜잭션 안전형 엔진이라고 불린다.
+-- 트랜잭션 시작
+    START TRANSACTION; 또는 BEGIN;
+    트랜잭션을 시작한 뒤 실행되는 모든 SQL 문은 현재 트랜잭션 안의 SQL 문으로 간주된다.
+-- 트랜잭션 커밋
     COMMIT;
--- 事务回滚
+-- 트랜잭션 롤백
     ROLLBACK;
-    如果部分操作发生问题，映射到事务开启前。
--- 事务的特性
-    1. 原子性（Atomicity）
-        事务是一个不可分割的工作单位，事务中的操作要么都发生，要么都不发生。
-    2. 一致性（Consistency）
-        事务前后数据的完整性必须保持一致。
-        - 事务开始和结束时，外部数据一致
-        - 在整个事务过程中，操作是连续的
-    3. 隔离性（Isolation）
-        多个用户并发访问数据库时，一个用户的事务不能被其它用户的事务所干扰，多个并发事务之间的数据要相互隔离。
-    4. 持久性（Durability）
-        一个事务一旦被提交，它对数据库中的数据改变就是永久性的。
--- 事务的实现
-    1. 要求是事务支持的表类型
-    2. 执行一组相关的操作前开启事务
-    3. 整组操作完成后，都成功，则提交；如果存在失败，选择回滚，则会回到事务开始的备份点。
--- 事务的原理
-    利用InnoDB的自动提交(autocommit)特性完成。
-    普通的MySQL执行语句后，当前的数据提交操作均可被其他客户端可见。
-    而事务是暂时关闭“自动提交”机制，需要commit提交持久化数据操作。
--- 注意
-    1. 数据定义语言（DDL）语句不能被回滚，比如创建或取消数据库的语句，和创建、取消或更改表或存储的子程序的语句。
-    2. 事务不能被嵌套
--- 保存点
-    SAVEPOINT 保存点名称 -- 设置一个事务保存点
-    ROLLBACK TO SAVEPOINT 保存点名称 -- 回滚到保存点
-    RELEASE SAVEPOINT 保存点名称 -- 删除保存点
--- InnoDB自动提交特性设置
-    SET autocommit = 0|1;   0表示关闭自动提交，1表示开启自动提交。
-    - 如果关闭了，那普通操作的结果对其他客户端也不可见，需要commit提交后才能持久化数据操作。
-    - 也可以关闭自动提交来开启事务。但与START TRANSACTION不同的是，
-        SET autocommit是永久改变服务器的设置，直到下次再次修改该设置。(针对当前连接)
-        而START TRANSACTION记录开启前的状态，而一旦事务提交或回滚后就需要再次开启事务。(针对当前事务)
+    일부 작업에 문제가 생기면 트랜잭션 시작 전의 상태로 되돌린다.
+-- 트랜잭션의 특성
+    1. 원자성（Atomicity）
+        트랜잭션은 더 이상 나눌 수 없는 작업 단위이며, 트랜잭션 안의 작업은 모두 일어나거나 모두 일어나지 않아야 한다.
+    2. 일관성（Consistency）
+        트랜잭션 전후로 데이터의 무결성이 일관되게 유지되어야 한다.
+        - 트랜잭션이 시작될 때와 끝날 때 외부 데이터가 일관된다
+        - 트랜잭션 전체 과정에서 작업이 연속적이다
+    3. 격리성（Isolation）
+        여러 사용자가 데이터베이스에 동시에 접근할 때 한 사용자의 트랜잭션이 다른 사용자의 트랜잭션에 방해받으면 안 되며, 동시에 실행되는 여러 트랜잭션의 데이터는 서로 격리되어야 한다.
+    4. 지속성（Durability）
+        트랜잭션이 일단 커밋되면 데이터베이스의 데이터에 대한 변경은 영구적이다.
+-- 트랜잭션의 구현
+    1. 트랜잭션을 지원하는 테이블 타입이어야 한다
+    2. 관련된 일련의 작업을 실행하기 전에 트랜잭션을 시작한다
+    3. 작업 묶음이 모두 완료되어 전부 성공하면 커밋하고, 실패가 있으면 롤백을 선택하여 트랜잭션 시작 시점의 백업 지점으로 돌아간다.
+-- 트랜잭션의 원리
+    InnoDB의 자동 커밋(autocommit) 특성을 이용해 구현한다.
+    일반적인 MySQL은 문을 실행한 뒤 현재 데이터 커밋 작업이 다른 클라이언트에게 모두 보인다.
+    반면 트랜잭션은 "자동 커밋" 메커니즘을 일시적으로 끄고, commit으로 데이터 작업을 영속화해야 한다.
+-- 주의
+    1. 데이터 정의 언어(DDL) 문은 롤백할 수 없다. 예를 들어 데이터베이스를 생성하거나 삭제하는 문, 테이블이나 저장 서브루틴을 생성, 삭제, 변경하는 문이 그렇다.
+    2. 트랜잭션은 중첩할 수 없다
+-- 세이브포인트
+    SAVEPOINT 세이브포인트이름 -- 트랜잭션 세이브포인트 설정
+    ROLLBACK TO SAVEPOINT 세이브포인트이름 -- 세이브포인트로 롤백
+    RELEASE SAVEPOINT 세이브포인트이름 -- 세이브포인트 삭제
+-- InnoDB 자동 커밋 특성 설정
+    SET autocommit = 0|1;   0은 자동 커밋을 끄는 것, 1은 자동 커밋을 켜는 것을 의미한다.
+    - 끄면 일반 작업의 결과도 다른 클라이언트에게 보이지 않으며, commit으로 커밋해야 데이터 작업이 영속화된다.
+    - 자동 커밋을 꺼서 트랜잭션을 시작할 수도 있다. 하지만 START TRANSACTION과 다른 점은,
+        SET autocommit은 서버의 설정을 영구적으로 바꾸며, 다음에 다시 이 설정을 수정할 때까지 유지된다는 것이다.(현재 연결 기준)
+        반면 START TRANSACTION은 시작하기 전의 상태를 기록하며, 트랜잭션이 커밋되거나 롤백된 뒤에는 다시 트랜잭션을 시작해야 한다.(현재 트랜잭션 기준)
 
 ```
 
-### 锁表
+### 테이블 락
 
 ```sql
-/* 锁表 */
-表锁定只用于防止其它客户端进行不正当地读取和写入
-MyISAM 支持表锁，InnoDB 支持行锁
--- 锁定
+/* 테이블 락 */
+테이블 잠금은 다른 클라이언트가 부적절하게 읽고 쓰는 것을 막는 용도로만 사용한다
+MyISAM은 테이블 락을 지원하고, InnoDB는 행 락을 지원한다
+-- 잠금
     LOCK TABLES tbl_name [AS alias]
--- 解锁
+-- 잠금 해제
     UNLOCK TABLES
 ```
 
-### 触发器
+### 트리거
 
 ```sql
-/* 触发器 */ ------------------
-    触发程序是与表有关的命名数据库对象，当该表出现特定事件时，将激活该对象
-    监听：记录的增加、修改、删除。
--- 创建触发器
+/* 트리거 */ ------------------
+    트리거 프로그램은 테이블과 관련된 이름 있는 데이터베이스 객체이며, 해당 테이블에서 특정 이벤트가 발생하면 활성화된다
+    감시 대상: 레코드의 추가, 수정, 삭제.
+-- 트리거 생성
 CREATE TRIGGER trigger_name trigger_time trigger_event ON tbl_name FOR EACH ROW trigger_stmt
-    参数：
-    trigger_time是触发程序的动作时间。它可以是 before 或 after，以指明触发程序是在激活它的语句之前或之后触发。
-    trigger_event指明了激活触发程序的语句的类型
-        INSERT：将新行插入表时激活触发程序
-        UPDATE：更改某一行时激活触发程序
-        DELETE：从表中删除某一行时激活触发程序
-    tbl_name：监听的表，必须是永久性的表，不能将触发程序与TEMPORARY表或视图关联起来。
-    trigger_stmt：当触发程序激活时执行的语句。执行多个语句，可使用BEGIN...END复合语句结构
--- 删除
+    매개변수:
+    trigger_time은 트리거 프로그램의 동작 시간이다. before 또는 after가 될 수 있으며, 트리거 프로그램을 활성화하는 문의 이전 또는 이후에 트리거가 발동함을 나타낸다.
+    trigger_event는 트리거 프로그램을 활성화하는 문의 종류를 나타낸다
+        INSERT: 테이블에 새 행을 삽입할 때 트리거 프로그램을 활성화
+        UPDATE: 특정 행을 변경할 때 트리거 프로그램을 활성화
+        DELETE: 테이블에서 특정 행을 삭제할 때 트리거 프로그램을 활성화
+    tbl_name: 감시할 테이블로, 영구 테이블이어야 하며 트리거 프로그램을 TEMPORARY 테이블이나 뷰에 연결할 수 없다.
+    trigger_stmt: 트리거 프로그램이 활성화될 때 실행되는 문. 여러 문을 실행하려면 BEGIN...END 복합문 구조를 사용할 수 있다
+-- 삭제
 DROP TRIGGER [schema_name.]trigger_name
-可以使用old和new代替旧的和新的数据
-    更新操作，更新前是old，更新后是new.
-    删除操作，只有old.
-    增加操作，只有new.
--- 注意
-    1. 对于具有相同触发程序动作时间和事件的给定表，不能有两个触发程序。
--- 字符连接函数
+old와 new를 사용해 이전 데이터와 새 데이터를 대신할 수 있다
+    갱신 작업에서는 갱신 전이 old, 갱신 후가 new.
+    삭제 작업에서는 old만 있다.
+    추가 작업에서는 new만 있다.
+-- 주의
+    1. 같은 트리거 동작 시간과 이벤트를 가진 주어진 테이블에는 트리거 프로그램을 두 개 둘 수 없다.
+-- 문자 연결 함수
 concat(str1,str2,...])
 concat_ws(separator,str1,str2,...)
--- 分支语句
-if 条件 then
-    执行语句
-elseif 条件 then
-    执行语句
+-- 분기문
+if 조건 then
+    실행문
+elseif 조건 then
+    실행문
 else
-    执行语句
+    실행문
 end if;
--- 修改最外层语句结束符
-delimiter 自定义结束符号
-    SQL语句
-自定义结束符号
-delimiter ;     -- 修改回原来的分号
--- 语句块包裹
+-- 최외곽 문장 종결자 변경
+delimiter 사용자정의종결기호
+    SQL문
+사용자정의종결기호
+delimiter ;     -- 원래의 세미콜론으로 되돌림
+-- 문 블록 감싸기
 begin
-    语句块
+    문 블록
 end
--- 特殊的执行
-1. 只要添加记录，就会触发程序。
-2. Insert into on duplicate key update 语法会触发：
-    如果没有重复记录，会触发 before insert, after insert;
-    如果有重复记录并更新，会触发 before insert, before update, after update;
-    如果有重复记录但是没有发生更新，则触发 before insert, before update
-3. Replace 语法 如果有记录，则执行 before insert, before delete, after delete, after insert
+-- 특수한 실행
+1. 레코드를 추가하기만 하면 프로그램이 트리거된다.
+2. Insert into on duplicate key update 문법은 다음과 같이 트리거된다:
+    중복 레코드가 없으면 before insert, after insert가 트리거된다;
+    중복 레코드가 있어서 갱신하면 before insert, before update, after update가 트리거된다;
+    중복 레코드가 있지만 갱신이 일어나지 않으면 before insert, before update가 트리거된다
+3. Replace 문법은 레코드가 있으면 before insert, before delete, after delete, after insert가 실행된다
 ```
 
-### SQL 编程
+### SQL 프로그래밍
 
 ```sql
-/* SQL编程 */ ------------------
---// 局部变量 ----------
--- 变量声明
+/* SQL 프로그래밍 */ ------------------
+--// 지역 변수 ----------
+-- 변수 선언
     declare var_name[,...] type [default value]
-    这个语句被用来声明局部变量。要给变量提供一个默认值，请包含一个default子句。值可以被指定为一个表达式，不需要为一个常数。如果没有default子句，初始值为null。
--- 赋值
-    使用 set 和 select into 语句为变量赋值。
-    - 注意：在函数内是可以使用全局变量（用户自定义的变量）
---// 全局变量 ----------
--- 定义、赋值
-set 语句可以定义并为变量赋值。
+    이 문은 지역 변수를 선언하는 데 사용한다. 변수에 기본값을 주려면 default 절을 포함한다. 값은 표현식으로 지정할 수 있으며 상수일 필요는 없다. default 절이 없으면 초기값은 null이다.
+-- 값 할당
+    set과 select into 문으로 변수에 값을 할당한다.
+    - 주의: 함수 안에서는 전역 변수(사용자 정의 변수)를 사용할 수 있다
+--// 전역 변수 ----------
+-- 정의, 값 할당
+set 문으로 변수를 정의하고 값을 할당할 수 있다.
 set @var = value;
-也可以使用select into语句为变量初始化并赋值。这样要求select语句只能返回一行，但是可以是多个字段，就意味着同时为多个变量进行赋值，变量的数量需要与查询的列数一致。
-还可以把赋值语句看作一个表达式，通过select执行完成。此时为了避免=被当作关系运算符看待，使用:=代替。（set语句可以使用= 和 :=）。
+select into 문으로 변수를 초기화하고 값을 할당할 수도 있다. 이 경우 select 문은 한 행만 반환해야 하지만 여러 필드일 수 있으며, 이는 여러 변수에 동시에 값을 할당한다는 뜻이다. 변수의 개수는 조회하는 컬럼 수와 같아야 한다.
+할당문을 하나의 표현식으로 보고 select로 실행할 수도 있다. 이때 =가 관계 연산자로 취급되는 것을 피하기 위해 :=를 대신 사용한다.（set 문은 = 와 := 를 모두 사용할 수 있다）.
 select @var:=20;
 select @v1:=id, @v2=name from t1 limit 1;
 select * from tbl_name where @var:=30;
-select into 可以将表中查询获得的数据赋给变量。
+select into는 테이블에서 조회한 데이터를 변수에 할당할 수 있다.
     -| select max(height) into @max_height from tb;
--- 自定义变量名
-为了避免select语句中，用户自定义的变量与系统标识符（通常是字段名）冲突，用户自定义变量在变量名前使用@作为开始符号。
+-- 사용자 정의 변수명
+select 문에서 사용자 정의 변수가 시스템 식별자(보통 필드명)와 충돌하는 것을 피하기 위해, 사용자 정의 변수는 변수명 앞에 @를 시작 기호로 붙인다.
 @var=10;
-    - 变量被定义后，在整个会话周期都有效（登录到退出）
---// 控制结构 ----------
--- if语句
+    - 변수는 정의된 후 전체 세션 기간(로그인부터 종료까지) 동안 유효하다
+--// 제어 구조 ----------
+-- if 문
 if search_condition then
     statement_list
 [elseif search_condition then
@@ -725,238 +725,236 @@ if search_condition then
 [else
     statement_list]
 end if;
--- case语句
+-- case 문
 CASE value WHEN [compare-value] THEN result
 [WHEN [compare-value] THEN result ...]
 [ELSE result]
 END
--- while循环
+-- while 루프
 [begin_label:] while search_condition do
     statement_list
 end while [end_label];
-- 如果需要在循环内提前终止 while循环，则需要使用标签；标签需要成对出现。
-    -- 退出循环
-        退出整个循环 leave
-        退出当前循环 iterate
-        通过退出的标签决定退出哪个循环
---// 内置函数 ----------
--- 数值函数
-abs(x)          -- 绝对值 abs(-10.9) = 10
-format(x, d)    -- 格式化千分位数值 format(1234567.456, 2) = 1,234,567.46
-ceil(x)         -- 向上取整 ceil(10.1) = 11
-floor(x)        -- 向下取整 floor (10.1) = 10
-round(x)        -- 四舍五入去整
-mod(m, n)       -- m%n m mod n 求余 10%3=1
-pi()            -- 获得圆周率
+- 루프 안에서 while 루프를 중간에 종료해야 하면 레이블을 사용해야 하며, 레이블은 쌍으로 나타나야 한다.
+    -- 루프 종료
+        전체 루프 종료 leave
+        현재 루프 종료 iterate
+        종료할 레이블로 어느 루프를 종료할지 결정한다
+--// 내장 함수 ----------
+-- 숫자 함수
+abs(x)          -- 절댓값 abs(-10.9) = 10
+format(x, d)    -- 천 단위 구분 숫자 포맷 format(1234567.456, 2) = 1,234,567.46
+ceil(x)         -- 올림 ceil(10.1) = 11
+floor(x)        -- 내림 floor (10.1) = 10
+round(x)        -- 반올림하여 정수로
+mod(m, n)       -- m%n m mod n 나머지 10%3=1
+pi()            -- 원주율 구하기
 pow(m, n)       -- m^n
-sqrt(x)         -- 算术平方根
-rand()          -- 随机数
-truncate(x, d)  -- 截取d位小数
--- 时间日期函数
-now(), current_timestamp();     -- 当前日期时间
-current_date();                 -- 当前日期
-current_time();                 -- 当前时间
-date('yyyy-mm-dd hh:ii:ss');    -- 获取日期部分
-time('yyyy-mm-dd hh:ii:ss');    -- 获取时间部分
-date_format('yyyy-mm-dd hh:ii:ss', '%d %y %a %d %m %b %j'); -- 格式化时间
-unix_timestamp();               -- 获得unix时间戳
-from_unixtime();                -- 从时间戳获得时间
--- 字符串函数
-length(string)          -- string长度，字节
-char_length(string)     -- string的字符个数
-substring(str, position [,length])      -- 从str的position开始,取length个字符
-replace(str ,search_str ,replace_str)   -- 在str中用replace_str替换search_str
-instr(string ,substring)    -- 返回substring首次在string中出现的位置
-concat(string [,...])   -- 连接字串
-charset(str)            -- 返回字串字符集
-lcase(string)           -- 转换成小写
-left(string, length)    -- 从string2中的左边起取length个字符
-load_file(file_name)    -- 从文件读取内容
-locate(substring, string [,start_position]) -- 同instr,但可指定开始位置
-lpad(string, length, pad)   -- 重复用pad加在string开头,直到字串长度为length
-ltrim(string)           -- 去除前端空格
-repeat(string, count)   -- 重复count次
-rpad(string, length, pad)   --在str后用pad补充,直到长度为length
-rtrim(string)           -- 去除后端空格
-strcmp(string1 ,string2)    -- 逐字符比较两字串大小
--- 流程函数
-case when [condition] then result [when [condition] then result ...] [else result] end   多分支
-if(expr1,expr2,expr3)  双分支。
--- 聚合函数
+sqrt(x)         -- 제곱근
+rand()          -- 난수
+truncate(x, d)  -- 소수 d자리로 자르기
+-- 날짜/시간 함수
+now(), current_timestamp();     -- 현재 날짜 시간
+current_date();                 -- 현재 날짜
+current_time();                 -- 현재 시간
+date('yyyy-mm-dd hh:ii:ss');    -- 날짜 부분 가져오기
+time('yyyy-mm-dd hh:ii:ss');    -- 시간 부분 가져오기
+date_format('yyyy-mm-dd hh:ii:ss', '%d %y %a %d %m %b %j'); -- 시간 포맷
+unix_timestamp();               -- unix 타임스탬프 가져오기
+from_unixtime();                -- 타임스탬프에서 시간 가져오기
+-- 문자열 함수
+length(string)          -- string의 길이, 바이트 단위
+char_length(string)     -- string의 문자 개수
+substring(str, position [,length])      -- str의 position부터 length개의 문자를 가져옴
+replace(str ,search_str ,replace_str)   -- str에서 search_str을 replace_str로 교체
+instr(string ,substring)    -- substring이 string에서 처음 나타나는 위치를 반환
+concat(string [,...])   -- 문자열 연결
+charset(str)            -- 문자열의 문자 집합을 반환
+lcase(string)           -- 소문자로 변환
+left(string, length)    -- string2의 왼쪽부터 length개의 문자를 가져옴
+load_file(file_name)    -- 파일에서 내용 읽기
+locate(substring, string [,start_position]) -- instr과 같지만 시작 위치를 지정할 수 있음
+lpad(string, length, pad)   -- 문자열 길이가 length가 될 때까지 string 앞에 pad를 반복해서 붙임
+ltrim(string)           -- 앞쪽 공백 제거
+repeat(string, count)   -- count번 반복
+rpad(string, length, pad)   --str 뒤에 pad를 채워 길이가 length가 될 때까지
+rtrim(string)           -- 뒤쪽 공백 제거
+strcmp(string1 ,string2)    -- 두 문자열의 크기를 문자 단위로 비교
+-- 흐름 함수
+case when [condition] then result [when [condition] then result ...] [else result] end   다중 분기
+if(expr1,expr2,expr3)  이중 분기.
+-- 집계 함수
 count()
 sum();
 max();
 min();
 avg();
 group_concat()
--- 其他常用函数
+-- 기타 자주 쓰는 함수
 md5();
 default();
---// 存储函数，自定义函数 ----------
--- 新建
-    CREATE FUNCTION function_name (参数列表) RETURNS 返回值类型
-        函数体
-    - 函数名，应该合法的标识符，并且不应该与已有的关键字冲突。
-    - 一个函数应该属于某个数据库，可以使用db_name.function_name的形式执行当前函数所属数据库，否则为当前数据库。
-    - 参数部分，由"参数名"和"参数类型"组成。多个参数用逗号隔开。
-    - 函数体由多条可用的mysql语句，流程控制，变量声明等语句构成。
-    - 多条语句应该使用 begin...end 语句块包含。
-    - 一定要有 return 返回值语句。
--- 删除
+--// 저장 함수, 사용자 정의 함수 ----------
+-- 생성
+    CREATE FUNCTION function_name (매개변수 목록) RETURNS 반환값타입
+        함수 본문
+    - 함수 이름은 유효한 식별자여야 하며 기존 키워드와 충돌하면 안 된다.
+    - 함수는 어떤 데이터베이스에 속해야 하며, db_name.function_name 형태로 현재 함수가 속한 데이터베이스를 지정할 수 있고, 그렇지 않으면 현재 데이터베이스에 속한다.
+    - 매개변수 부분은 "매개변수명"과 "매개변수 타입"으로 구성된다. 여러 매개변수는 쉼표로 구분한다.
+    - 함수 본문은 사용 가능한 여러 mysql 문, 흐름 제어, 변수 선언 등의 문으로 구성된다.
+    - 여러 문은 begin...end 문 블록으로 감싸야 한다.
+    - 반드시 return 반환값 문이 있어야 한다.
+-- 삭제
     DROP FUNCTION [IF EXISTS] function_name;
--- 查看
+-- 조회
     SHOW FUNCTION STATUS LIKE 'partten'
     SHOW CREATE FUNCTION function_name;
--- 修改
-    ALTER FUNCTION function_name 函数选项
---// 存储过程，自定义功能 ----------
--- 定义
-存储存储过程 是一段代码（过程），存储在数据库中的sql组成。
-一个存储过程通常用于完成一段业务逻辑，例如报名，交班费，订单入库等。
-而一个函数通常专注与某个功能，视为其他程序服务的，需要在其他语句中调用函数才可以，而存储过程不能被其他调用，是自己执行 通过call执行。
--- 创建
-CREATE PROCEDURE sp_name (参数列表)
-    过程体
-参数列表：不同于函数的参数列表，需要指明参数类型
-IN，表示输入型
-OUT，表示输出型
-INOUT，表示混合型
-注意，没有返回值。
+-- 수정
+    ALTER FUNCTION function_name 함수옵션
+--// 저장 프로시저, 사용자 정의 기능 ----------
+-- 정의
+저장 프로시저는 코드 조각(프로시저)이며, 데이터베이스에 저장된 sql로 이루어진다.
+저장 프로시저는 보통 하나의 업무 로직, 예를 들어 등록, 교대 수당, 주문 입고 등을 처리하는 데 사용된다.
+반면 함수는 보통 특정 기능에 집중하며 다른 프로그램을 위해 제공되는 것으로 간주되어, 다른 문에서 함수를 호출해야만 사용할 수 있다. 저장 프로시저는 다른 곳에서 호출할 수 없고 스스로 실행하며 call로 실행한다.
+-- 생성
+CREATE PROCEDURE sp_name (매개변수 목록)
+    프로시저 본문
+매개변수 목록: 함수의 매개변수 목록과 달리 매개변수 타입을 명시해야 한다
+IN, 입력형을 나타냄
+OUT, 출력형을 나타냄
+INOUT, 혼합형을 나타냄
+주의: 반환값이 없다.
 ```
 
-### 存储过程
+### 저장 프로시저
 
 ```sql
-/* 存储过程 */ ------------------
-存储过程是一段可执行性代码的集合。相比函数，更偏向于业务逻辑。
-调用：CALL 过程名
--- 注意
-- 没有返回值。
-- 只能单独调用，不可夹杂在其他语句中
--- 参数
-IN|OUT|INOUT 参数名 数据类型
-IN      输入：在调用过程中，将数据输入到过程体内部的参数
-OUT     输出：在调用过程中，将过程体处理完的结果返回到客户端
-INOUT   输入输出：既可输入，也可输出
--- 语法
-CREATE PROCEDURE 过程名 (参数列表)
+/* 저장 프로시저 */ ------------------
+저장 프로시저는 실행 가능한 코드의 집합이다. 함수에 비해 업무 로직에 더 치우쳐 있다.
+호출: CALL 프로시저명
+-- 주의
+- 반환값이 없다.
+- 단독으로만 호출할 수 있으며 다른 문 사이에 끼워 넣을 수 없다
+-- 매개변수
+IN|OUT|INOUT 매개변수명 데이터타입
+IN      입력: 호출 과정에서 프로시저 본문 내부로 데이터를 입력하는 매개변수
+OUT     출력: 호출 과정에서 프로시저 본문이 처리를 마친 결과를 클라이언트에 반환
+INOUT   입출력: 입력도 출력도 가능
+-- 문법
+CREATE PROCEDURE 프로시저명 (매개변수 목록)
 BEGIN
-    过程体
+    프로시저 본문
 END
 ```
 
-### 用户和权限管理
+### 사용자 및 권한 관리
 
 ```sql
-/* 用户和权限管理 */ ------------------
--- root密码重置
-1. 停止MySQL服务
+/* 사용자 및 권한 관리 */ ------------------
+-- root 비밀번호 재설정
+1. MySQL 서비스 중지
 2.  [Linux] /usr/local/mysql/bin/safe_mysqld --skip-grant-tables &
     [Windows] mysqld --skip-grant-tables
 3. use mysql;
-4. UPDATE `user` SET PASSWORD=PASSWORD("密码") WHERE `user` = "root";
+4. UPDATE `user` SET PASSWORD=PASSWORD("비밀번호") WHERE `user` = "root";
 5. FLUSH PRIVILEGES;
-用户信息表：mysql.user
--- 刷新权限
+사용자 정보 테이블: mysql.user
+-- 권한 새로 고침
 FLUSH PRIVILEGES;
--- 增加用户
-CREATE USER 用户名 IDENTIFIED BY [PASSWORD] 密码(字符串)
-    - 必须拥有mysql数据库的全局CREATE USER权限，或拥有INSERT权限。
-    - 只能创建用户，不能赋予权限。
-    - 用户名，注意引号：如 'user_name'@'192.168.1.1'
-    - 密码也需引号，纯数字密码也要加引号
-    - 要在纯文本中指定密码，需忽略PASSWORD关键词。要把密码指定为由PASSWORD()函数返回的混编值，需包含关键字PASSWORD
--- 重命名用户
+-- 사용자 추가
+CREATE USER 사용자명 IDENTIFIED BY [PASSWORD] 비밀번호(문자열)
+    - mysql 데이터베이스에 대한 전역 CREATE USER 권한 또는 INSERT 권한이 있어야 한다.
+    - 사용자만 생성할 수 있고 권한은 부여할 수 없다.
+    - 사용자명은 따옴표에 주의: 예: 'user_name'@'192.168.1.1'
+    - 비밀번호도 따옴표가 필요하며, 숫자로만 된 비밀번호도 따옴표를 붙여야 한다
+    - 평문으로 비밀번호를 지정하려면 PASSWORD 키워드를 생략해야 한다. 비밀번호를 PASSWORD() 함수가 반환한 해시 값으로 지정하려면 PASSWORD 키워드를 포함해야 한다
+-- 사용자 이름 변경
 RENAME USER old_user TO new_user
--- 设置密码
-SET PASSWORD = PASSWORD('密码')  -- 为当前用户设置密码
-SET PASSWORD FOR 用户名 = PASSWORD('密码') -- 为指定用户设置密码
--- 删除用户
-DROP USER 用户名
--- 分配权限/添加用户
-GRANT 权限列表 ON 表名 TO 用户名 [IDENTIFIED BY [PASSWORD] 'password']
-    - all privileges 表示所有权限
-    - *.* 表示所有库的所有表
-    - 库名.表名 表示某库下面的某表
+-- 비밀번호 설정
+SET PASSWORD = PASSWORD('비밀번호')  -- 현재 사용자의 비밀번호 설정
+SET PASSWORD FOR 사용자명 = PASSWORD('비밀번호') -- 지정한 사용자의 비밀번호 설정
+-- 사용자 삭제
+DROP USER 사용자명
+-- 권한 부여/사용자 추가
+GRANT 권한목록 ON 테이블명 TO 사용자명 [IDENTIFIED BY [PASSWORD] 'password']
+    - all privileges는 모든 권한을 의미
+    - *.* 는 모든 데이터베이스의 모든 테이블을 의미
+    - 데이터베이스명.테이블명은 특정 데이터베이스 아래의 특정 테이블을 의미
     GRANT ALL PRIVILEGES ON `pms`.* TO 'pms'@'%' IDENTIFIED BY 'pms0817';
--- 查看权限
-SHOW GRANTS FOR 用户名
-    -- 查看当前用户权限
-    SHOW GRANTS; 或 SHOW GRANTS FOR CURRENT_USER; 或 SHOW GRANTS FOR CURRENT_USER();
--- 撤消权限
-REVOKE 权限列表 ON 表名 FROM 用户名
-REVOKE ALL PRIVILEGES, GRANT OPTION FROM 用户名   -- 撤销所有权限
--- 权限层级
--- 要使用GRANT或REVOKE，您必须拥有GRANT OPTION权限，并且您必须用于您正在授予或撤销的权限。
-全局层级：全局权限适用于一个给定服务器中的所有数据库，mysql.user
-    GRANT ALL ON *.*和 REVOKE ALL ON *.*只授予和撤销全局权限。
-数据库层级：数据库权限适用于一个给定数据库中的所有目标，mysql.db, mysql.host
-    GRANT ALL ON db_name.*和REVOKE ALL ON db_name.*只授予和撤销数据库权限。
-表层级：表权限适用于一个给定表中的所有列，mysql.talbes_priv
-    GRANT ALL ON db_name.tbl_name和REVOKE ALL ON db_name.tbl_name只授予和撤销表权限。
-列层级：列权限适用于一个给定表中的单一列，mysql.columns_priv
-    当使用REVOKE时，您必须指定与被授权列相同的列。
--- 权限列表
-ALL [PRIVILEGES]    -- 设置除GRANT OPTION之外的所有简单权限
-ALTER   -- 允许使用ALTER TABLE
-ALTER ROUTINE   -- 更改或取消已存储的子程序
-CREATE  -- 允许使用CREATE TABLE
-CREATE ROUTINE  -- 创建已存储的子程序
-CREATE TEMPORARY TABLES     -- 允许使用CREATE TEMPORARY TABLE
-CREATE USER     -- 允许使用CREATE USER, DROP USER, RENAME USER和REVOKE ALL PRIVILEGES。
-CREATE VIEW     -- 允许使用CREATE VIEW
-DELETE  -- 允许使用DELETE
-DROP    -- 允许使用DROP TABLE
-EXECUTE     -- 允许用户运行已存储的子程序
-FILE    -- 允许使用SELECT...INTO OUTFILE和LOAD DATA INFILE
-INDEX   -- 允许使用CREATE INDEX和DROP INDEX
-INSERT  -- 允许使用INSERT
-LOCK TABLES     -- 允许对您拥有SELECT权限的表使用LOCK TABLES
-PROCESS     -- 允许使用SHOW FULL PROCESSLIST
-REFERENCES  -- 未被实施
-RELOAD  -- 允许使用FLUSH
-REPLICATION CLIENT  -- 允许用户询问从属服务器或主服务器的地址
-REPLICATION SLAVE   -- 用于复制型从属服务器（从主服务器中读取二进制日志事件）
-SELECT  -- 允许使用SELECT
-SHOW DATABASES  -- 显示所有数据库
-SHOW VIEW   -- 允许使用SHOW CREATE VIEW
-SHUTDOWN    -- 允许使用mysqladmin shutdown
-SUPER   -- 允许使用CHANGE MASTER, KILL, PURGE MASTER LOGS和SET GLOBAL语句，mysqladmin debug命令；允许您连接（一次），即使已达到max_connections。
-UPDATE  -- 允许使用UPDATE
-USAGE   -- “无权限”的同义词
-GRANT OPTION    -- 允许授予权限
+-- 권한 조회
+SHOW GRANTS FOR 사용자명
+    -- 현재 사용자의 권한 조회
+    SHOW GRANTS; 또는 SHOW GRANTS FOR CURRENT_USER; 또는 SHOW GRANTS FOR CURRENT_USER();
+-- 권한 회수
+REVOKE 권한목록 ON 테이블명 FROM 사용자명
+REVOKE ALL PRIVILEGES, GRANT OPTION FROM 사용자명   -- 모든 권한 회수
+-- 권한 수준
+-- GRANT 또는 REVOKE를 사용하려면 GRANT OPTION 권한이 있어야 하며, 부여하거나 회수하려는 권한에 대해서도 권한을 가지고 있어야 한다.
+전역 수준: 전역 권한은 주어진 서버의 모든 데이터베이스에 적용된다, mysql.user
+    GRANT ALL ON *.* 와 REVOKE ALL ON *.* 는 전역 권한만 부여하고 회수한다.
+데이터베이스 수준: 데이터베이스 권한은 주어진 데이터베이스의 모든 대상에 적용된다, mysql.db, mysql.host
+    GRANT ALL ON db_name.* 와 REVOKE ALL ON db_name.* 는 데이터베이스 권한만 부여하고 회수한다.
+테이블 수준: 테이블 권한은 주어진 테이블의 모든 컬럼에 적용된다, mysql.talbes_priv
+    GRANT ALL ON db_name.tbl_name 과 REVOKE ALL ON db_name.tbl_name 은 테이블 권한만 부여하고 회수한다.
+컬럼 수준: 컬럼 권한은 주어진 테이블의 단일 컬럼에 적용된다, mysql.columns_priv
+    REVOKE를 사용할 때는 권한이 부여된 컬럼과 동일한 컬럼을 지정해야 한다.
+-- 권한 목록
+ALL [PRIVILEGES]    -- GRANT OPTION을 제외한 모든 단순 권한을 설정
+ALTER   -- ALTER TABLE 사용 허용
+ALTER ROUTINE   -- 저장된 서브루틴을 변경하거나 삭제
+CREATE  -- CREATE TABLE 사용 허용
+CREATE ROUTINE  -- 저장된 서브루틴 생성
+CREATE TEMPORARY TABLES     -- CREATE TEMPORARY TABLE 사용 허용
+CREATE USER     -- CREATE USER, DROP USER, RENAME USER 및 REVOKE ALL PRIVILEGES 사용 허용.
+CREATE VIEW     -- CREATE VIEW 사용 허용
+DELETE  -- DELETE 사용 허용
+DROP    -- DROP TABLE 사용 허용
+EXECUTE     -- 사용자가 저장된 서브루틴을 실행하도록 허용
+FILE    -- SELECT...INTO OUTFILE 및 LOAD DATA INFILE 사용 허용
+INDEX   -- CREATE INDEX 및 DROP INDEX 사용 허용
+INSERT  -- INSERT 사용 허용
+LOCK TABLES     -- SELECT 권한이 있는 테이블에 대해 LOCK TABLES 사용 허용
+PROCESS     -- SHOW FULL PROCESSLIST 사용 허용
+REFERENCES  -- 구현되지 않음
+RELOAD  -- FLUSH 사용 허용
+REPLICATION CLIENT  -- 사용자가 슬레이브 서버나 마스터 서버의 주소를 조회하도록 허용
+REPLICATION SLAVE   -- 복제형 슬레이브 서버용(마스터 서버에서 바이너리 로그 이벤트를 읽음)
+SELECT  -- SELECT 사용 허용
+SHOW DATABASES  -- 모든 데이터베이스 표시
+SHOW VIEW   -- SHOW CREATE VIEW 사용 허용
+SHUTDOWN    -- mysqladmin shutdown 사용 허용
+SUPER   -- CHANGE MASTER, KILL, PURGE MASTER LOGS 및 SET GLOBAL 문, mysqladmin debug 명령 사용 허용; max_connections에 도달했더라도 (한 번) 연결하도록 허용.
+UPDATE  -- UPDATE 사용 허용
+USAGE   -- "권한 없음"의 동의어
+GRANT OPTION    -- 권한 부여 허용
 ```
 
-### 表维护
+### 테이블 유지 관리
 
 ```sql
-/* 表维护 */
--- 分析和存储表的关键字分布
-ANALYZE [LOCAL | NO_WRITE_TO_BINLOG] TABLE 表名 ...
--- 检查一个或多个表是否有错误
+/* 테이블 유지 관리 */
+-- 테이블의 키 분포를 분석하고 저장
+ANALYZE [LOCAL | NO_WRITE_TO_BINLOG] TABLE 테이블명 ...
+-- 하나 이상의 테이블에 오류가 있는지 검사
 CHECK TABLE tbl_name [, tbl_name] ... [option] ...
 option = {QUICK | FAST | MEDIUM | EXTENDED | CHANGED}
--- 整理数据文件的碎片
+-- 데이터 파일의 단편화 정리
 OPTIMIZE [LOCAL | NO_WRITE_TO_BINLOG] TABLE tbl_name [, tbl_name] ...
 ```
 
-### 杂项
+### 기타
 
 ```sql
-/* 杂项 */ ------------------
-1. 可用反引号（`）为标识符（库名、表名、字段名、索引、别名）包裹，以避免与关键字重名！中文也可以作为标识符！
-2. 每个库目录存在一个保存当前数据库的选项文件db.opt。
-3. 注释：
-    单行注释 # 注释内容
-    多行注释 /* 注释内容 */
-    单行注释 -- 注释内容     (标准SQL注释风格，要求双破折号后加一空格符（空格、TAB、换行等）)
-4. 模式通配符：
-    _   任意单个字符
-    %   任意多个字符，甚至包括零字符
-    单引号需要进行转义 \'
-5. CMD命令行内的语句结束符可以为 ";", "\G", "\g"，仅影响显示结果。其他地方还是用分号结束。delimiter 可修改当前对话的语句结束符。
-6. SQL对大小写不敏感
-7. 清除已有语句：\c
+/* 기타 */ ------------------
+1. 백틱(`)으로 식별자(데이터베이스명, 테이블명, 필드명, 인덱스, 별칭)를 감싸서 키워드와 이름이 겹치는 것을 피할 수 있다! 한자도 식별자로 쓸 수 있다!
+2. 각 데이터베이스 디렉터리에는 현재 데이터베이스의 옵션을 저장하는 옵션 파일 db.opt가 존재한다.
+3. 주석:
+    한 줄 주석 # 주석 내용
+    여러 줄 주석 /* 주석 내용 */
+    한 줄 주석 -- 주석 내용     (표준 SQL 주석 스타일로, 이중 대시 뒤에 공백 문자(공백, TAB, 줄바꿈 등) 하나가 필요하다)
+4. 패턴 와일드카드:
+    _   임의의 한 문자
+    %   임의의 여러 문자, 0개의 문자도 포함
+    작은따옴표는 이스케이프해야 한다 \'
+5. CMD 명령줄 안에서 문의 종결자는 ";", "\G", "\g"일 수 있으며 결과 표시에만 영향을 준다. 다른 곳에서는 여전히 세미콜론으로 끝낸다. delimiter로 현재 세션의 문 종결자를 바꿀 수 있다.
+6. SQL은 대소문자를 구분하지 않는다
+7. 기존 문 지우기: \c
 ```
-
-<!-- @include: @article-footer.snippet.md -->

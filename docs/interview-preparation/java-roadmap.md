@@ -1,40 +1,26 @@
 ---
-title: 2026最新版Java学习路线(4w+字)
-description: Java学习路线最新版：结合当下 Java 后端招聘要求，提供从基础到进阶的系统学习路径与资料建议，覆盖Java核心、数据库、缓存、中间件、框架与面试重点，帮助高效规划与提速上岸。
-category: 面试准备
+title: 2026 최신판 Java 학습 로드맵 (4만 자 이상)
+description: Java 학습 로드맵 최신판입니다. 현재 Java 백엔드 채용 요구 사항을 반영해 기초부터 심화까지의 체계적인 학습 경로와 자료 추천을 제공하며, Java 핵심, 데이터베이스, 캐시, 미들웨어, 프레임워크, 면접 핵심 포인트를 다뤄 효율적인 계획 수립과 빠른 합격을 돕습니다.
+category: 면접 준비
 icon: mdi:map-marker-path
 head:
   - - meta
     - name: keywords
-      content: Java学习路线,Java后端路线,Java学习计划,校招准备,面试路线,Spring Boot,MySQL,Redis,JVM
+      content: Java 학습 로드맵,Java 백엔드 로드맵,Java 학습 계획,신입 공채 준비,면접 로드맵,Spring Boot,MySQL,Redis,JVM
 ---
 
-::: tip 重要说明
+::: tip 중요 안내
 
-本学习路线保持**年度系统性修订**，严格同步 Java 技术生态与招聘市场的最新动态，**确保内容时效性与前瞻性**。
+이 학습 로드맵은 **매년 체계적으로 개정**하며, Java 기술 생태계와 채용 시장의 최신 동향을 엄격하게 반영해 **내용의 시의성과 선견성을 보장**합니다.
 
 :::
 
-历时一个月精心打磨，笔者基于当下 Java 后端开发岗位招聘的最新要求，对既有学习路线进行了全面升级。本次升级涵盖技术栈增删、学习路径优化、配套学习资源更新等维度，力争构建出更符合 Java 开发者成长曲线的知识体系。
+한 달에 걸쳐 공들여 다듬었으며, 필자는 현재 Java 백엔드 개발 직무 채용의 최신 요구 사항을 바탕으로 기존 학습 로드맵을 전면 업그레이드했습니다. 이번 업그레이드는 기술 스택의 추가와 삭제, 학습 경로 최적화, 학습 자료 갱신 등을 포함하며, Java 개발자의 성장 곡선에 더 잘 맞는 지식 체계를 만들고자 했습니다.
 
-亮色板概览：
+이 글은 아마 여러분이 본 것 중 가장 정성을 들이고 가장 포괄적인 Java 백엔드 학습 로드맵일 것입니다. 이 로드맵은 **4만 자 이상**이지만 내용이 너무 많아 다 공부하지 못할까 걱정할 필요는 전혀 없습니다. 학습 난이도에 따라 중소기업 취업을 위해 꼭 배워야 하는 내용과, Java 백엔드 개발 능력을 단계적으로 높이기 위한 학습 경로를 나누어 두었습니다.
 
-![Java 学习路线 PDF 概览 - 亮色板](https://oss.javaguide.cn/github/javaguide/interview-preparation/java-road-map-pdf.png)
+![Java 학습 로드맵](../images/oss/github/javaguide/interview-preparation/java-road-map.png)
 
-暗色板概览：
+초보자라면 이 글이 추천하는 학습 로드맵과 자료에 따라 체계적으로 학습할 수 있고, 경험 있는 개발자라면 이 글을 바탕으로 Java 백엔드 개발을 한 단계 더 깊이 공부해 개인 경쟁력을 높일 수 있습니다.
 
-![Java 学习路线 PDF 概览 - 暗色版](https://oss.javaguide.cn/github/javaguide/interview-preparation/java-road-map-pdf-dark.png)
-
-这可能是你见过的最用心、最全面的 Java 后端学习路线。这份学习路线共包含 **4w+** 字，但你完全不用担心内容过多而学不完。我会根据学习难度，划分出适合找小厂工作必学的内容，以及适合逐步提升 Java 后端开发能力的学习路径。
-
-![Java 学习路线图](https://oss.javaguide.cn/github/javaguide/interview-preparation/java-road-map.png)
-
-对于初学者，你可以按照这篇文章推荐的学习路线和资料进行系统性的学习；对于有经验的开发者，你可以根据这篇文章更一步地深入学习 Java 后端开发，提升个人竞争力。
-
-在看这份学习路线的过程中，建议搭配 [Java 面试重点总结(重要)](https://javaguide.cn/interview-preparation/key-points-of-interview.html)，可以让你在学习过程中更有目的性。
-
-由于这份学习路线内容太多，因此我将其整理成了 PDF 版本（共 **55** 页），方便大家阅读。这份 PDF 有黑夜和白天两种阅读版本，满足大家的不同需求。
-
-这份学习路线的获取方法很简单：直接在公众号「**JavaGuide**」后台回复“**路线**”即可获取。
-
-![JavaGuide 官方公众号](https://oss.javaguide.cn/github/javaguide/gongzhonghaoxuanchuan.png)
+이 학습 로드맵을 볼 때 [Java 면접 핵심 요약(중요)](./key-points-of-interview.md)과 함께 보면 학습 과정에서 더 뚜렷한 목적을 가질 수 있습니다.

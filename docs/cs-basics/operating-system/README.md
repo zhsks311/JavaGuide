@@ -1,9 +1,9 @@
 ---
-title: 操作系统专题：进程线程、内存管理、文件系统、I/O 多路复用、Linux 与 Shell
-description: 操作系统面试与学习路线，涵盖进程线程、进程间通信、锁与同步机制、死锁、虚拟内存、零拷贝、I/O 多路复用、文件系统、Linux 基础、Shell 编程和常见操作系统面试题。
-category: 计算机基础
+title: "운영체제 특집: 프로세스와 스레드, 메모리 관리, 파일 시스템, I/O 멀티플렉싱, Linux와 Shell"
+description: 운영체제 면접과 학습 로드맵으로, 프로세스와 스레드, 프로세스 간 통신, 락과 동기화 메커니즘, 데드락, 가상 메모리, 제로카피, I/O 멀티플렉싱, 파일 시스템, Linux 기초, Shell 프로그래밍, 운영체제 단골 면접 질문을 다룹니다.
+category: 컴퓨터 기초
 tag:
-  - 操作系统
+  - 운영체제
   - Linux
   - Shell
 sidebar: false
@@ -13,85 +13,83 @@ sitemap:
 head:
   - - meta
     - name: keywords
-      content: 操作系统,操作系统面试题,进程,线程,进程间通信,IPC,锁与同步,互斥锁,信号量,条件变量,futex,死锁,内存管理,虚拟内存,零拷贝,I/O多路复用,select,poll,epoll,文件系统,Linux,Shell,后端面试
+      content: 운영체제,운영체제 면접 질문,프로세스,스레드,프로세스 간 통신,IPC,락과 동기화,뮤텍스,세마포어,조건 변수,futex,데드락,메모리 관리,가상 메모리,제로카피,I/O 멀티플렉싱,select,poll,epoll,파일 시스템,Linux,Shell,백엔드 면접
 ---
 
-这份 **操作系统专题** 面向后端学习和面试复习，整理操作系统基础、进程线程、进程间通信、锁与同步、内存管理、虚拟内存、零拷贝、I/O 多路复用、文件系统、Linux 和 Shell 相关内容。
+이 **운영체제 특집**은 백엔드 학습과 면접 준비를 위해 운영체제 기초, 프로세스와 스레드, 프로세스 간 통신, 락과 동기화, 메모리 관리, 가상 메모리, 제로카피, I/O 멀티플렉싱, 파일 시스템, Linux와 Shell 관련 내용을 정리한 것입니다.
 
-## 适合谁看
+## 이런 분께 적합합니다
 
-- 正在系统学习操作系统基础的后端开发者。
-- 准备校招、社招、中大厂操作系统面试题的同学。
-- 对进程线程、死锁、内存管理、Linux 命令只会零散背诵的读者。
-- 想为 Java 并发、JVM、数据库、网络编程打底的工程师。
+- 운영체제 기초를 체계적으로 공부하는 백엔드 개발자.
+- 신입 공채, 경력 채용, 중대형 기업의 운영체제 면접 질문을 준비하는 분.
+- 프로세스와 스레드, 데드락, 메모리 관리, Linux 명령어를 단편적으로만 외우고 있는 독자.
+- Java 동시성, JVM, 데이터베이스, 네트워크 프로그래밍의 기반을 다지고 싶은 엔지니어.
 
-## 学习重点
+## 학습 포인트
 
-- 操作系统负责管理 CPU、内存、文件、I/O 和进程，是理解上层软件运行机制的基础。
-- 进程、线程和进程间通信是并发编程、服务端性能和问题排查的基础概念。
-- 锁与同步、死锁、上下文切换、调度是面试高频点。
-- 内存管理、虚拟内存、分页、页面置换能帮助理解 JVM、数据库和缓存。
-- 零拷贝、I/O 多路复用能帮助理解 Kafka、RocketMQ、Redis、Nginx、Netty 等高性能组件。
-- Linux 和 Shell 是后端开发、部署、排障、自动化脚本的常用能力。
+- 운영체제는 CPU, 메모리, 파일, I/O, 프로세스를 관리하며, 상위 소프트웨어가 동작하는 원리를 이해하는 토대입니다.
+- 프로세스, 스레드, 프로세스 간 통신은 동시성 프로그래밍, 서버 성능, 문제 추적의 기본 개념입니다.
+- 락과 동기화, 데드락, 컨텍스트 스위칭, 스케줄링은 면접에 자주 나오는 주제입니다.
+- 메모리 관리, 가상 메모리, 페이징, 페이지 교체를 알면 JVM, 데이터베이스, 캐시를 이해하는 데 도움이 됩니다.
+- 제로카피와 I/O 멀티플렉싱을 알면 Kafka, RocketMQ, Redis, Nginx, Netty 같은 고성능 컴포넌트를 이해하는 데 도움이 됩니다.
+- Linux와 Shell은 백엔드 개발, 배포, 장애 대응, 자동화 스크립트에서 자주 쓰는 역량입니다.
 
-## 建议阅读顺序
+## 추천 읽기 순서
 
-1. [操作系统常见面试题总结（上）](./operating-system-basic-questions-01.md)：先建立操作系统基础、进程线程、死锁、内存管理的高频问题清单。
-2. [操作系统常见面试题总结（下）](./operating-system-basic-questions-02.md)：继续补齐文件系统、I/O、Linux 等问题。
-3. [进程与线程详解：区别、状态、通信、上下文切换与虚拟线程](./process-and-thread.md)：系统理解进程、线程、PCB/TCB、fork/exec/wait、线程模型和上下文切换。
-4. [中断、异常与系统调用详解：从内核入口到缺页异常](./interrupt-exception-syscall.md)：以 `read()` 为线索串起硬件中断、同步异常、系统调用、信号、缺页异常和线程切换。
-5. [CPU 调度与系统负载详解](./cpu-scheduling-and-load.md)：理解调度算法、CFS/EEVDF、load average、CPU 使用率及线上排查思路。
-6. [进程间通信（IPC）详解：管道、消息队列、共享内存、Socket 与 Binder](./ipc.md)：对比管道、消息队列、共享内存、信号量、Socket、Binder 等 IPC 方案。
-7. [操作系统锁与同步机制详解：mutex、semaphore、condition variable、spinlock 与 futex](./os-lock-and-sync.md)：理解临界区、互斥锁、信号量、条件变量、自旋锁和 futex 的职责边界。
-8. [死锁详解：四个必要条件、Java 死锁排查与数据库死锁处理](./dead-lock.md)：讲清死锁等待环、四个必要条件、Java 线程死锁排查和数据库事务重试。
-9. [操作系统内存管理详解：分页、分段、页面置换、Swap 与 OOM](./memory-management.md)：理解内存分配、碎片、页表、页面回收和 OOM。
-10. [虚拟内存详解：地址转换、TLB、缺页异常与页面置换](./virtual-memory.md)：把分页、页表、TLB、缺页异常和页面置换串起来。
-11. [操作系统文件系统详解：inode、VFS、Page Cache 与日志机制](./file-system.md)：理解文件、目录、inode、VFS、Page Cache 和日志恢复。
-12. [I/O 多路复用详解：select、poll、epoll 原理与区别](./io-multiplexing.md)：理解一个线程处理海量连接背后的内核机制。
-13. [零拷贝详解：mmap、sendfile 与 splice](./zero-copy.md)：搞清传统 I/O、mmap、sendfile、splice 的拷贝路径和适用场景。
-14. [Linux 基础知识总结](./linux-intro.md)：掌握目录结构、文件权限、常用命令和基础排障能力。
-15. [Shell 编程基础知识总结](./shell-intro.md)：学习变量、条件、循环、函数和常用脚本写法。
+1. [운영체제 주요 면접 질문 정리(상)](./operating-system-basic-questions-01.md): 운영체제 기초, 프로세스와 스레드, 데드락, 메모리 관리에 관한 자주 나오는 질문 목록을 먼저 잡습니다.
+2. [운영체제 주요 면접 질문 정리(하)](./operating-system-basic-questions-02.md): 파일 시스템, I/O, Linux 등의 질문을 이어서 보충합니다.
+3. [프로세스와 스레드 상세 설명: 차이, 상태, 통신, 컨텍스트 스위칭, 가상 스레드](./process-and-thread.md): 프로세스, 스레드, PCB/TCB, fork/exec/wait, 스레드 모델, 컨텍스트 스위칭을 체계적으로 이해합니다.
+4. [인터럽트, 예외, 시스템 콜 상세 설명: 커널 진입점에서 페이지 폴트까지](./interrupt-exception-syscall.md): `read()`를 실마리 삼아 하드웨어 인터럽트, 동기 예외, 시스템 콜, 시그널, 페이지 폴트, 스레드 전환을 엮어 봅니다.
+5. [CPU 스케줄링과 시스템 부하 상세 설명](./cpu-scheduling-and-load.md): 스케줄링 알고리즘, CFS/EEVDF, load average, CPU 사용률, 운영 환경 장애 추적 방법을 이해합니다.
+6. [프로세스 간 통신(IPC) 상세 설명: 파이프, 메시지 큐, 공유 메모리, Socket, Binder](./ipc.md): 파이프, 메시지 큐, 공유 메모리, 세마포어, Socket, Binder 등 IPC 방식을 비교합니다.
+7. [운영체제 락과 동기화 메커니즘 상세 설명: mutex, semaphore, condition variable, spinlock, futex](./os-lock-and-sync.md): 임계 구역, 뮤텍스, 세마포어, 조건 변수, 스핀락, futex의 역할 경계를 이해합니다.
+8. [데드락 상세 설명: 네 가지 필요 조건, Java 데드락 추적, 데이터베이스 데드락 처리](./dead-lock.md): 데드락의 대기 사이클, 네 가지 필요 조건, Java 스레드 데드락 추적, 데이터베이스 트랜잭션 재시도를 설명합니다.
+9. [운영체제 메모리 관리 상세 설명: 페이징, 세그멘테이션, 페이지 교체, Swap, OOM](./memory-management.md): 메모리 할당, 단편화, 페이지 테이블, 페이지 회수, OOM을 이해합니다.
+10. [가상 메모리 상세 설명: 주소 변환, TLB, 페이지 폴트, 페이지 교체](./virtual-memory.md): 페이징, 페이지 테이블, TLB, 페이지 폴트, 페이지 교체를 하나로 엮습니다.
+11. [운영체제 파일 시스템 상세 설명: inode, VFS, Page Cache, 저널링](./file-system.md): 파일, 디렉터리, inode, VFS, Page Cache, 저널 복구를 이해합니다.
+12. [I/O 멀티플렉싱 상세 설명: select, poll, epoll의 원리와 차이](./io-multiplexing.md): 스레드 하나가 대량의 연결을 처리할 수 있게 해 주는 커널 메커니즘을 이해합니다.
+13. [제로카피 상세 설명: mmap, sendfile, splice](./zero-copy.md): 전통적인 I/O, mmap, sendfile, splice의 복사 경로와 적용 시나리오를 분명히 짚습니다.
+14. [Linux 기초 지식 정리](./linux-intro.md): 디렉터리 구조, 파일 권한, 주요 명령어, 기본적인 장애 대응 능력을 익힙니다.
+15. [Shell 프로그래밍 기초 지식 정리](./shell-intro.md): 변수, 조건문, 반복문, 함수와 자주 쓰는 스크립트 작성법을 배웁니다.
 
-## 核心文章
+## 핵심 글
 
-- [操作系统常见面试题总结（上）](./operating-system-basic-questions-01.md)：覆盖操作系统基础、进程线程、死锁、内存管理等高频问题。
-- [操作系统常见面试题总结（下）](./operating-system-basic-questions-02.md)：继续整理文件系统、I/O、多路复用、Linux 等知识点。
-- [进程与线程详解：区别、状态、通信、上下文切换与虚拟线程](./process-and-thread.md)：讲清进程和线程的资源边界、状态转换、Linux 创建机制和 Java 虚拟线程。
-- [中断、异常与系统调用详解：从内核入口到缺页异常](./interrupt-exception-syscall.md)：讲清硬件中断、同步异常、系统调用、信号和缺页异常之间的关系。
-- [CPU 调度与系统负载详解](./cpu-scheduling-and-load.md)：讲清任务调度、CFS/EEVDF、load average、CPU 使用率和常用排查命令。
-- [进程间通信（IPC）详解：管道、消息队列、共享内存、Socket 与 Binder](./ipc.md)：讲清常见 IPC 方式的原理、优缺点和选型思路。
-- [操作系统锁与同步机制详解：mutex、semaphore、condition variable、spinlock 与 futex](./os-lock-and-sync.md)：讲清临界区、互斥锁、信号量、条件变量、自旋锁、futex、内存顺序和内核锁上下文。
-- [死锁详解：四个必要条件、Java 死锁排查与数据库死锁处理](./dead-lock.md)：讲清死锁形成条件、资源分配图、Java 排查工具、数据库死锁检测和应用层重试策略。
-- [操作系统内存管理详解：分页、分段、页面置换、Swap 与 OOM](./memory-management.md)：讲清 VSZ/RSS/PSS、连续分配、内存碎片、伙伴系统、页表、TLB、缺页异常、页面回收和 OOM。
-- [虚拟内存详解：地址转换、TLB、缺页异常与页面置换](./virtual-memory.md)：讲清虚拟地址、物理地址、分页、多级页表、TLB、缺页异常和页面置换算法。
-- [操作系统文件系统详解：inode、VFS、Page Cache 与日志机制](./file-system.md)：讲清文件、目录、inode、dentry、文件描述符、VFS、Page Cache、fsync 和日志机制。
-- [I/O 多路复用详解：select、poll、epoll 原理与区别](./io-multiplexing.md)：讲清网络 I/O 的两个阶段、五种 I/O 模型，以及 select、poll、epoll 的区别。
-- [零拷贝详解：mmap、sendfile 与 splice](./zero-copy.md)：讲清零拷贝到底省掉了什么，以及 Java NIO、Kafka、RocketMQ 中的典型应用。
-- [Linux 基础知识总结](./linux-intro.md)：讲解 Linux 目录树、文件权限、常用命令、用户和进程管理。
-- [Shell 编程基础知识总结](./shell-intro.md)：讲解 Shell 变量、条件判断、循环、函数、文本处理和脚本实践。
+- [운영체제 주요 면접 질문 정리(상)](./operating-system-basic-questions-01.md): 운영체제 기초, 프로세스와 스레드, 데드락, 메모리 관리 등 자주 나오는 질문을 다룹니다.
+- [운영체제 주요 면접 질문 정리(하)](./operating-system-basic-questions-02.md): 파일 시스템, I/O, 멀티플렉싱, Linux 등의 지식을 이어서 정리합니다.
+- [프로세스와 스레드 상세 설명: 차이, 상태, 통신, 컨텍스트 스위칭, 가상 스레드](./process-and-thread.md): 프로세스와 스레드의 리소스 경계, 상태 전이, Linux의 생성 메커니즘, Java 가상 스레드를 설명합니다.
+- [인터럽트, 예외, 시스템 콜 상세 설명: 커널 진입점에서 페이지 폴트까지](./interrupt-exception-syscall.md): 하드웨어 인터럽트, 동기 예외, 시스템 콜, 시그널, 페이지 폴트 사이의 관계를 설명합니다.
+- [CPU 스케줄링과 시스템 부하 상세 설명](./cpu-scheduling-and-load.md): 작업 스케줄링, CFS/EEVDF, load average, CPU 사용률, 자주 쓰는 추적 명령어를 설명합니다.
+- [프로세스 간 통신(IPC) 상세 설명: 파이프, 메시지 큐, 공유 메모리, Socket, Binder](./ipc.md): 대표적인 IPC 방식의 원리, 장단점, 선택 기준을 설명합니다.
+- [운영체제 락과 동기화 메커니즘 상세 설명: mutex, semaphore, condition variable, spinlock, futex](./os-lock-and-sync.md): 임계 구역, 뮤텍스, 세마포어, 조건 변수, 스핀락, futex, 메모리 순서, 커널 락 컨텍스트를 설명합니다.
+- [데드락 상세 설명: 네 가지 필요 조건, Java 데드락 추적, 데이터베이스 데드락 처리](./dead-lock.md): 데드락의 형성 조건, 자원 할당 그래프, Java 추적 도구, 데이터베이스 데드락 감지, 애플리케이션 계층의 재시도 전략을 설명합니다.
+- [운영체제 메모리 관리 상세 설명: 페이징, 세그멘테이션, 페이지 교체, Swap, OOM](./memory-management.md): VSZ/RSS/PSS, 연속 할당, 메모리 단편화, 버디 시스템, 페이지 테이블, TLB, 페이지 폴트, 페이지 회수, OOM을 설명합니다.
+- [가상 메모리 상세 설명: 주소 변환, TLB, 페이지 폴트, 페이지 교체](./virtual-memory.md): 가상 주소, 물리 주소, 페이징, 다단계 페이지 테이블, TLB, 페이지 폴트, 페이지 교체 알고리즘을 설명합니다.
+- [운영체제 파일 시스템 상세 설명: inode, VFS, Page Cache, 저널링](./file-system.md): 파일, 디렉터리, inode, dentry, 파일 디스크립터, VFS, Page Cache, fsync, 저널링 메커니즘을 설명합니다.
+- [I/O 멀티플렉싱 상세 설명: select, poll, epoll의 원리와 차이](./io-multiplexing.md): 네트워크 I/O의 두 단계, 다섯 가지 I/O 모델, select, poll, epoll의 차이를 설명합니다.
+- [제로카피 상세 설명: mmap, sendfile, splice](./zero-copy.md): 제로카피가 실제로 무엇을 줄여 주는지, 그리고 Java NIO, Kafka, RocketMQ에서의 대표적인 활용을 설명합니다.
+- [Linux 기초 지식 정리](./linux-intro.md): Linux 디렉터리 트리, 파일 권한, 주요 명령어, 사용자와 프로세스 관리를 설명합니다.
+- [Shell 프로그래밍 기초 지식 정리](./shell-intro.md): Shell 변수, 조건 판단, 반복문, 함수, 텍스트 처리, 스크립트 실습을 설명합니다.
 
-## 高频问题
+## 자주 나오는 질문
 
-- 进程和线程有什么区别？线程之间共享哪些资源？
-- 进程间通信有哪些方式？各自适合什么场景？
-- 什么是上下文切换？频繁上下文切换有什么影响？
-- mutex、semaphore、condition variable、spinlock 和 futex 分别解决什么问题？
-- 死锁产生的必要条件是什么？Java 和数据库里如何排查死锁？
-- 虚拟内存是什么？分页和分段有什么区别？
-- TLB、缺页异常和页面置换分别解决什么问题？
-- 页面置换算法有哪些？缺页异常是怎么回事？
-- 零拷贝为什么快？mmap、sendfile、splice 有什么区别？
-- 文件系统 inode、硬链接、软链接分别是什么？
-- select、poll、epoll 有什么区别？
-- Linux 文件权限如何理解？常用排障命令有哪些？
-- Shell 脚本适合解决哪些自动化问题？
+- 프로세스와 스레드는 무엇이 다른가요? 스레드끼리는 어떤 리소스를 공유하나요?
+- 프로세스 간 통신에는 어떤 방식이 있나요? 각각 어떤 상황에 적합한가요?
+- 컨텍스트 스위칭이란 무엇인가요? 컨텍스트 스위칭이 잦으면 어떤 영향이 있나요?
+- mutex, semaphore, condition variable, spinlock, futex는 각각 어떤 문제를 해결하나요?
+- 데드락이 발생하는 필요 조건은 무엇인가요? Java와 데이터베이스에서는 데드락을 어떻게 추적하나요?
+- 가상 메모리란 무엇인가요? 페이징과 세그멘테이션은 어떻게 다른가요?
+- TLB, 페이지 폴트, 페이지 교체는 각각 어떤 문제를 해결하나요?
+- 페이지 교체 알고리즘에는 어떤 것이 있나요? 페이지 폴트는 어떻게 일어나나요?
+- 제로카피는 왜 빠른가요? mmap, sendfile, splice는 어떻게 다른가요?
+- 파일 시스템의 inode, 하드 링크, 소프트 링크는 각각 무엇인가요?
+- select, poll, epoll은 어떻게 다른가요?
+- Linux 파일 권한은 어떻게 이해해야 하나요? 자주 쓰는 장애 추적 명령어는 무엇인가요?
+- Shell 스크립트는 어떤 자동화 문제를 해결하는 데 적합한가요?
 
-## 相关专题
+## 관련 특집
 
-- [计算机基础知识体系](../)
-- [计算机网络专题](../network/)
-- [数据结构专题](../data-structure/)
-- [Java 并发编程](../../java/concurrent/java-concurrent-questions-01.md)
-- [JVM 内存区域详解](../../java/jvm/memory-area.md)
-
-<!-- @include: @article-footer.snippet.md -->
+- [컴퓨터 기초 지식 체계](../README.md)
+- [컴퓨터 네트워크 특집](../network/README.md)
+- [자료구조 특집](../data-structure/README.md)
+- [Java 동시성 프로그래밍](../../java/concurrent/java-concurrent-questions-01.md)
+- [JVM 메모리 영역 상세 설명](../../java/jvm/memory-area.md)

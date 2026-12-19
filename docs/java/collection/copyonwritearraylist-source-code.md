@@ -1,53 +1,53 @@
 ---
-title: CopyOnWriteArrayList 源码分析
-description: CopyOnWriteArrayList源码深度解析：详解写时复制COW机制、适用读多写少场景、线程安全List实现、快照一致性保证及内存开销权衡。
+title: CopyOnWriteArrayList 소스 코드 분석
+description: CopyOnWriteArrayList 소스 코드 심층 분석：쓰기 시 복사(COW) 메커니즘, 읽기가 많고 쓰기가 적은 시나리오에의 적합성, 스레드 안전 List 구현, 스냅샷 일관성 보장, 메모리 오버헤드 트레이드오프를 자세히 설명합니다.
 category: Java
 tag:
-  - Java集合
+  - Java 컬렉션
 head:
   - - meta
     - name: keywords
-      content: CopyOnWriteArrayList源码,写时复制COW,线程安全List,读多写少,并发容器,快照一致性
+      content: CopyOnWriteArrayList 소스 코드,쓰기 시 복사 COW,스레드 안전 List,읽기 많고 쓰기 적음,동시성 컨테이너,스냅샷 일관성
 ---
 
-## CopyOnWriteArrayList 简介
+## CopyOnWriteArrayList 소개
 
-在 JDK1.5 之前，如果想要使用并发安全的 `List`，可以选择 `Vector` 或 `Collections.synchronizedList()` 返回的同步包装器。而 `Vector` 是一种老旧的集合，已经被淘汰。`Vector` 对于增删改查等方法基本都加了 `synchronized`，这种方式虽然能够保证同步，但这相当于对整个 `Vector` 加上了一把大锁，使得每个方法执行的时候都要去获得锁，导致性能非常低下。
+JDK1.5 이전에 동시성 안전한 `List` 를 사용하려면 `Vector` 나 `Collections.synchronizedList()` 가 반환하는 동기화 래퍼를 선택할 수 있었습니다. 그런데 `Vector` 는 낡은 컬렉션이라 이미 도태되었습니다. `Vector` 는 추가·삭제·수정·조회 등 대부분의 메서드에 `synchronized` 가 붙어 있는데, 이 방식은 동기화를 보장할 수는 있지만 `Vector` 전체에 큰 락 하나를 건 것과 같아서 모든 메서드가 실행될 때마다 락을 획득해야 하므로 성능이 매우 떨어집니다.
 
-JDK1.5 引入了 `Java.util.concurrent`（JUC）包，其中提供了很多线程安全且并发性能良好的容器，其中唯一的线程安全 `List` 实现就是 `CopyOnWriteArrayList`。关于 `java.util.concurrent` 包下常见并发容器的总结，可以看我写的这篇文章：[Java 常见并发容器总结](https://javaguide.cn/java/concurrent/java-concurrent-collections.html)。
+JDK1.5 에서는 `Java.util.concurrent`（JUC） 패키지가 도입되어 스레드 안전하면서 동시성 성능도 좋은 컨테이너가 많이 제공되었으며, 그중 유일한 스레드 안전 `List` 구현이 `CopyOnWriteArrayList` 입니다. `java.util.concurrent` 패키지의 주요 동시성 컨테이너 정리는 제가 쓴 이 글을 참고하세요：[Java 주요 동시성 컨테이너 정리](../concurrent/java-concurrent-collections.md).
 
-### CopyOnWriteArrayList 到底有什么厉害之处？
+### CopyOnWriteArrayList 의 대단한 점은 무엇일까요?
 
-对于大部分业务场景来说，读取操作往往是远大于写入操作的。由于读取操作不会对原有数据进行修改，因此，对于每次读取都进行加锁其实是一种资源浪费。相比之下，我们应该允许多个线程同时访问 `List` 的内部数据，毕竟对于读取操作来说是安全的。
+대부분의 업무 시나리오에서 읽기 연산은 쓰기 연산보다 훨씬 많습니다. 읽기 연산은 기존 데이터를 수정하지 않으므로 매번 읽을 때마다 락을 거는 것은 사실 자원 낭비입니다. 오히려 여러 스레드가 `List` 의 내부 데이터에 동시에 접근하도록 허용해야 합니다. 읽기 연산에 대해서는 안전하기 때문입니다.
 
-这种思路与 `ReentrantReadWriteLock` 读写锁的设计思想非常类似，即读读不互斥、读写互斥、写写互斥（只有读读不互斥）。`CopyOnWriteArrayList` 更进一步地实现了这一思想。为了将读操作性能发挥到极致，`CopyOnWriteArrayList` 中的读取操作是完全无需加锁的。更加厉害的是，写入操作也不会阻塞读取操作，只有写写才会互斥。这样一来，读操作的性能就可以大幅度提升。
+이 발상은 `ReentrantReadWriteLock` 읽기-쓰기 락의 설계 사상과 매우 비슷합니다. 즉 읽기-읽기는 상호 배타적이지 않고, 읽기-쓰기와 쓰기-쓰기는 상호 배타적입니다（읽기-읽기만 상호 배타적이지 않음）. `CopyOnWriteArrayList` 는 이 사상을 한 걸음 더 나아가 구현했습니다. 읽기 연산 성능을 극한까지 끌어올리기 위해 `CopyOnWriteArrayList` 의 읽기 연산은 락이 전혀 필요 없습니다. 더 대단한 점은 쓰기 연산도 읽기 연산을 블로킹하지 않으며, 쓰기-쓰기만 상호 배타적이라는 것입니다. 이렇게 하면 읽기 연산의 성능을 크게 높일 수 있습니다.
 
-`CopyOnWriteArrayList` 线程安全的核心在于其采用了 **写时复制（Copy-On-Write）** 的策略，从 `CopyOnWriteArrayList` 的名字就能看出了。
+`CopyOnWriteArrayList` 스레드 안전의 핵심은 **쓰기 시 복사（Copy-On-Write）** 전략을 채택했다는 데 있으며, 이는 `CopyOnWriteArrayList` 의 이름에서도 알 수 있습니다.
 
-### Copy-On-Write 的思想是什么？
+### Copy-On-Write 의 사상은 무엇일까요?
 
-`CopyOnWriteArrayList` 名字中的“Copy-On-Write”即写时复制，简称 COW。
+`CopyOnWriteArrayList` 이름 속의 “Copy-On-Write” 는 쓰기 시 복사를 뜻하며, 줄여서 COW 라고 합니다.
 
-下面是维基百科对 Copy-On-Write 的介绍，介绍的挺不错：
+다음은 위키백과의 Copy-On-Write 소개이며 꽤 잘 설명되어 있습니다：
 
-> 写入时复制（英语：Copy-on-write，简称 COW）是一种计算机程序设计领域的优化策略。其核心思想是，如果有多个调用者（callers）同时请求相同资源（如内存或磁盘上的数据存储），他们会共同获取相同的指针指向相同的资源，直到某个调用者试图修改资源的内容时，系统才会真正复制一份专用副本（private copy）给该调用者，而其他调用者所见到的最初的资源仍然保持不变。这过程对其他的调用者都是透明的。此作法主要的优点是如果调用者没有修改该资源，就不会有副本（private copy）被创建，因此多个调用者只是读取操作时可以共享同一份资源。
+> 쓰기 시 복사（영어：Copy-on-write，줄여서 COW）는 컴퓨터 프로그램 설계 분야의 최적화 전략입니다. 핵심 사상은 여러 호출자（callers）가 동시에 같은 자원（메모리나 디스크상의 데이터 저장소 등）을 요청하면 이들은 같은 자원을 가리키는 같은 포인터를 함께 얻고, 어떤 호출자가 자원의 내용을 수정하려고 시도할 때에야 시스템이 비로소 그 호출자에게 전용 복사본（private copy）을 실제로 복사해 준다는 것입니다. 다른 호출자가 보는 최초의 자원은 그대로 유지됩니다. 이 과정은 다른 호출자에게 투명합니다. 이 방식의 주된 장점은 호출자가 해당 자원을 수정하지 않으면 복사본（private copy）이 만들어지지 않으므로, 여러 호출자가 읽기만 할 때는 같은 자원을 공유할 수 있다는 것입니다.
 
-这里再以 `CopyOnWriteArrayList` 为例介绍：当需要修改（`add`，`set`、`remove` 等操作） `CopyOnWriteArrayList` 的内容时，不会直接修改原数组，而是会先创建底层数组的副本，对副本数组进行修改，修改完之后再将修改后的数组赋值回去，这样就可以保证写操作不会影响读操作了。
+여기서 다시 `CopyOnWriteArrayList` 를 예로 설명합니다. `CopyOnWriteArrayList` 의 내용을 수정（`add`，`set`、`remove` 등의 연산）해야 할 때는 원래 배열을 직접 수정하지 않고, 먼저 내부 배열의 복사본을 만들어 복사본 배열을 수정한 뒤, 수정이 끝나면 수정된 배열을 다시 대입합니다. 이렇게 하면 쓰기 연산이 읽기 연산에 영향을 주지 않도록 보장할 수 있습니다.
 
-可以看出，写时复制机制非常适合读多写少的并发场景，能够极大地提高系统的并发性能。
+이처럼 쓰기 시 복사 메커니즘은 읽기가 많고 쓰기가 적은 동시성 시나리오에 매우 적합하며 시스템의 동시성 성능을 크게 높일 수 있습니다.
 
-不过，写时复制机制并不是银弹，其依然存在一些缺点，下面列举几点：
+다만 쓰기 시 복사 메커니즘이 만능은 아니며 여전히 몇 가지 단점이 있습니다. 아래에 몇 가지를 나열합니다：
 
-1. 内存占用：每次写操作都需要复制一份原始数据，会占用额外的内存空间，在数据量比较大的情况下，可能会导致内存资源不足。
-2. 写操作开销：每一次写操作都需要复制一份原始数据，然后再进行修改和替换，所以写操作的开销相对较大，在写入比较频繁的场景下，性能可能会受到影响。
-3. 快照一致性：迭代器会保留创建时底层数组的快照，后续修改不会反映到这个迭代器中。
+1. 메모리 사용：쓰기 연산마다 원본 데이터를 복사해야 하므로 추가 메모리 공간을 차지하며, 데이터량이 많은 경우 메모리 자원이 부족해질 수 있습니다.
+2. 쓰기 연산 오버헤드：쓰기 연산마다 원본 데이터를 복사한 뒤 수정하고 교체해야 하므로 쓰기 연산의 오버헤드가 상대적으로 크며, 쓰기가 빈번한 시나리오에서는 성능이 영향을 받을 수 있습니다.
+3. 스냅샷 일관성：이터레이터는 생성 시점의 내부 배열 스냅샷을 유지하므로 이후의 수정은 이 이터레이터에 반영되지 않습니다.
 4. ……
 
-## CopyOnWriteArrayList 源码分析
+## CopyOnWriteArrayList 소스 코드 분석
 
-这里以 JDK1.8 为例，分析一下 `CopyOnWriteArrayList` 的底层核心源码。
+여기서는 JDK1.8 을 예로 `CopyOnWriteArrayList` 의 내부 핵심 소스 코드를 분석합니다.
 
-`CopyOnWriteArrayList` 的类定义如下：
+`CopyOnWriteArrayList` 의 클래스 정의는 다음과 같습니다：
 
 ```java
 public class CopyOnWriteArrayList<E>
@@ -58,26 +58,26 @@ implements List<E>, RandomAccess, Cloneable, Serializable
 }
 ```
 
-`CopyOnWriteArrayList` 实现了以下接口：
+`CopyOnWriteArrayList` 는 다음 인터페이스를 구현합니다：
 
-- `List` : 表明它是一个列表，支持添加、删除、查找等操作，并且可以通过下标进行访问。
-- `RandomAccess`：这是一个标志接口，表明实现这个接口的 `List` 集合是支持 **快速随机访问** 的。
-- `Cloneable`：表明它支持通过 `clone()` 方法进行拷贝，`CopyOnWriteArrayList#clone()` 返回的是浅拷贝。
-- `Serializable` : 表明它可以进行序列化操作，也就是可以将对象转换为字节流进行持久化存储或网络传输，非常方便。
+- `List` : 리스트임을 나타내며, 추가·삭제·조회 등의 연산을 지원하고 인덱스로 접근할 수 있습니다.
+- `RandomAccess`：마커 인터페이스로, 이 인터페이스를 구현한 `List` 컬렉션이 **빠른 임의 접근**을 지원함을 나타냅니다.
+- `Cloneable`：`clone()` 메서드를 통한 복사를 지원함을 나타내며, `CopyOnWriteArrayList#clone()` 은 얕은 복사를 반환합니다.
+- `Serializable` : 직렬화를 지원함을 나타냅니다. 즉 객체를 바이트 스트림으로 변환하여 영속 저장하거나 네트워크로 전송할 수 있어 매우 편리합니다.
 
-![CopyOnWriteArrayList 类图](https://oss.javaguide.cn/github/javaguide/java/collection/copyonwritearraylist-class-diagram.png)
+![CopyOnWriteArrayList 클래스 다이어그램](https://oss.javaguide.cn/github/javaguide/java/collection/copyonwritearraylist-class-diagram.png)
 
-### 初始化
+### 초기화
 
-`CopyOnWriteArrayList` 中有一个无参构造函数和两个有参构造函数。
+`CopyOnWriteArrayList` 에는 인자 없는 생성자 하나와 인자 있는 생성자 두 개가 있습니다.
 
 ```java
-// 创建一个空的 CopyOnWriteArrayList
+// 빈 CopyOnWriteArrayList 를 생성
 public CopyOnWriteArrayList() {
     setArray(new Object[0]);
 }
 
-// 按照集合的迭代器返回的顺序创建一个包含指定集合元素的 CopyOnWriteArrayList
+// 컬렉션의 이터레이터가 반환하는 순서대로 지정한 컬렉션의 요소를 포함하는 CopyOnWriteArrayList 를 생성
 public CopyOnWriteArrayList(Collection<? extends E> c) {
     Object[] elements;
     if (c.getClass() == CopyOnWriteArrayList.class)
@@ -91,62 +91,62 @@ public CopyOnWriteArrayList(Collection<? extends E> c) {
     setArray(elements);
 }
 
-// 创建一个包含指定数组的副本的列表
+// 지정한 배열의 복사본을 포함하는 리스트를 생성
 public CopyOnWriteArrayList(E[] toCopyIn) {
     setArray(Arrays.copyOf(toCopyIn, toCopyIn.length, Object[].class));
 }
 ```
 
-### 插入元素
+### 요소 삽입
 
-`CopyOnWriteArrayList` 的 `add()` 方法有三个版本：
+`CopyOnWriteArrayList` 의 `add()` 메서드에는 세 가지 버전이 있습니다：
 
-- `add(E e)`：在 `CopyOnWriteArrayList` 的尾部插入元素。
-- `add(int index, E element)`：在 `CopyOnWriteArrayList` 的指定位置插入元素。
-- `addIfAbsent(E e)`：如果指定元素不存在，那么添加该元素。如果成功添加元素则返回 true。
+- `add(E e)`：`CopyOnWriteArrayList` 의 끝에 요소를 삽입합니다.
+- `add(int index, E element)`：`CopyOnWriteArrayList` 의 지정한 위치에 요소를 삽입합니다.
+- `addIfAbsent(E e)`：지정한 요소가 존재하지 않으면 그 요소를 추가합니다. 요소가 성공적으로 추가되면 true 를 반환합니다.
 
-这里以 `add(E e)` 为例进行介绍：
+여기서는 `add(E e)` 를 예로 설명합니다：
 
 ```java
-// 插入元素到 CopyOnWriteArrayList 的尾部
+// CopyOnWriteArrayList 의 끝에 요소를 삽입
 public boolean add(E e) {
     final ReentrantLock lock = this.lock;
-    // 加锁
+    // 락 획득
     lock.lock();
     try {
-        // 获取原来的数组
+        // 기존 배열을 가져옴
         Object[] elements = getArray();
-        // 原来数组的长度
+        // 기존 배열의 길이
         int len = elements.length;
-        // 创建一个长度+1的新数组，并将原来数组的元素复制给新数组
+        // 길이가 +1 인 새 배열을 만들고 기존 배열의 요소를 새 배열에 복사
         Object[] newElements = Arrays.copyOf(elements, len + 1);
-        // 元素放在新数组末尾
+        // 요소를 새 배열의 끝에 넣음
         newElements[len] = e;
-        // array指向新数组
+        // array 가 새 배열을 가리키도록 함
         setArray(newElements);
         return true;
     } finally {
-        // 解锁
+        // 락 해제
         lock.unlock();
     }
 }
 ```
 
-从上面的源码可以看出：
+위 소스 코드에서 알 수 있는 점은 다음과 같습니다：
 
-- `add` 方法内部用到了 `ReentrantLock` 加锁，保证了同步，避免了多个线程同时执行写操作。锁字段被 `final` 修饰，引用初始化后不能再指向其他对象，并且，释放锁的逻辑放在 `finally` 中，可以保证锁能被释放。
-- `CopyOnWriteArrayList` 通过复制底层数组的方式实现写操作，即先创建一个新的数组来容纳新添加的元素，然后在新数组中进行写操作，最后将新数组赋值给底层数组的引用，替换掉旧的数组。这也就证明了我们前面说的：`CopyOnWriteArrayList` 线程安全的核心在于其采用了 **写时复制（Copy-On-Write）** 的策略。
-- 每次写操作都需要通过 `Arrays.copyOf` 复制底层数组，时间复杂度是 O(n) 的，且会占用额外的内存空间。因此，`CopyOnWriteArrayList` 适用于读多写少的场景，在写操作不频繁且内存资源充足的情况下，可以提升系统的性能表现。
-- `CopyOnWriteArrayList` 中并没有类似于 `ArrayList` 的 `grow()` 方法扩容的操作。
+- `add` 메서드 내부에서는 `ReentrantLock` 으로 락을 걸어 동기화를 보장하고 여러 스레드가 동시에 쓰기 연산을 수행하는 것을 막습니다. 락 필드는 `final` 로 수식되어 있어 참조가 초기화된 뒤에는 다른 객체를 가리킬 수 없으며, 락을 해제하는 로직이 `finally` 에 있으므로 락이 반드시 해제됨을 보장할 수 있습니다.
+- `CopyOnWriteArrayList` 는 내부 배열을 복사하는 방식으로 쓰기 연산을 구현합니다. 즉 먼저 새로 추가할 요소를 담을 새 배열을 만들고, 새 배열에서 쓰기 연산을 수행한 뒤, 마지막으로 새 배열을 내부 배열의 참조에 대입하여 이전 배열을 교체합니다. 이는 앞에서 말한 `CopyOnWriteArrayList` 스레드 안전의 핵심이 **쓰기 시 복사（Copy-On-Write）** 전략을 채택했다는 점에 있다는 것을 증명합니다.
+- 쓰기 연산마다 `Arrays.copyOf` 로 내부 배열을 복사해야 하므로 시간 복잡도는 O(n) 이고 추가 메모리 공간도 차지합니다. 따라서 `CopyOnWriteArrayList` 는 읽기가 많고 쓰기가 적은 시나리오에 적합하며, 쓰기 연산이 빈번하지 않고 메모리 자원이 충분한 경우 시스템 성능을 높일 수 있습니다.
+- `CopyOnWriteArrayList` 에는 `ArrayList` 의 `grow()` 메서드 같은 확장 연산이 없습니다.
 
-> `Arrays.copyOf` 方法的时间复杂度是 O(n)，其中 n 表示需要复制的数组长度。因为这个方法的实现原理是先创建一个新的数组，然后将源数组中的数据复制到新数组中，最后返回新数组。这个方法会复制整个数组，因此其时间复杂度与数组长度成正比，即 O(n)。值得注意的是，由于底层调用了系统级别的拷贝指令，因此在实际应用中这个方法的性能表现比较优秀，但是也需要注意控制复制的数据量，避免出现内存占用过高的情况。
+> `Arrays.copyOf` 메서드의 시간 복잡도는 O(n) 이며, 여기서 n 은 복사해야 하는 배열의 길이입니다. 이 메서드의 구현 원리는 먼저 새 배열을 만들고, 원본 배열의 데이터를 새 배열에 복사한 뒤, 새 배열을 반환하는 것이기 때문입니다. 이 메서드는 배열 전체를 복사하므로 시간 복잡도가 배열 길이에 비례하여 O(n) 입니다. 참고로 내부적으로 시스템 수준의 복사 명령을 호출하기 때문에 실제 응용에서 이 메서드의 성능은 비교적 우수하지만, 복사하는 데이터량을 제어하여 메모리 사용량이 지나치게 높아지는 일이 없도록 주의해야 합니다.
 
-### 读取元素
+### 요소 읽기
 
-`CopyOnWriteArrayList` 的读取操作是基于内部数组 `array` 并没有发生实际的修改，因此在读取操作时不需要进行同步控制和锁操作，可以保证数据的安全性。这种机制下，多个线程可以同时读取列表中的元素。
+`CopyOnWriteArrayList` 의 읽기 연산은 내부 배열 `array` 에 실제 수정이 일어나지 않는다는 것에 기반하므로, 읽기 연산 시 동기화 제어와 락 연산이 필요 없어도 데이터의 안전성을 보장할 수 있습니다. 이 메커니즘에서는 여러 스레드가 리스트의 요소를 동시에 읽을 수 있습니다.
 
 ```java
-// 底层数组，只能通过getArray和setArray方法访问
+// 내부 배열로, getArray 와 setArray 메서드로만 접근할 수 있음
 private transient volatile Object[] array;
 
 public E get(int index) {
@@ -162,20 +162,20 @@ private E get(Object[] a, int index) {
 }
 ```
 
-不过，`get` 方法是弱一致性的，在某些情况下可能读到旧的元素值。
+다만 `get` 메서드는 약한 일관성(weak consistency)을 가지므로 경우에 따라 오래된 요소 값을 읽을 수 있습니다.
 
-`get(int index)` 方法是分两步进行的：
+`get(int index)` 메서드는 두 단계로 진행됩니다：
 
-1. 通过 `getArray()` 获取当前数组的引用；
-2. 直接从数组中获取下标为 index 的元素。
+1. `getArray()` 로 현재 배열의 참조를 가져옵니다；
+2. 배열에서 인덱스가 index 인 요소를 바로 가져옵니다.
 
-这个过程并没有加锁，所以在并发环境下可能出现如下情况：
+이 과정에는 락이 없으므로 동시성 환경에서는 다음과 같은 상황이 발생할 수 있습니다：
 
-1. 线程 1 调用 `get(int index)` 方法获取值，内部通过 `getArray()` 方法获取到了 array 属性值；
-2. 线程 2 调用 `CopyOnWriteArrayList` 的 `add`、`set`、`remove` 等修改方法时，内部通过 `setArray` 方法修改了 `array` 属性的值；
-3. 线程 1 还是从旧的 `array` 数组中取值。
+1. 스레드 1 이 `get(int index)` 메서드를 호출해 값을 가져오는데, 내부적으로 `getArray()` 메서드로 array 속성 값을 얻었습니다；
+2. 스레드 2 가 `CopyOnWriteArrayList` 의 `add`、`set`、`remove` 등 수정 메서드를 호출하면서 내부적으로 `setArray` 메서드로 `array` 속성의 값을 수정했습니다；
+3. 스레드 1 은 여전히 이전 `array` 배열에서 값을 가져옵니다.
 
-### 获取列表中元素的个数
+### 리스트의 요소 개수 가져오기
 
 ```java
 public int size() {
@@ -183,144 +183,142 @@ public int size() {
 }
 ```
 
-`CopyOnWriteArrayList` 中的 `array` 数组每次复制都刚好能够容纳下所有元素，并不像 `ArrayList` 那样会预留一定的空间。因此，`CopyOnWriteArrayList` 中并没有 `size` 属性 `CopyOnWriteArrayList` 的底层数组的长度就是元素个数，因此 `size()` 方法只要返回数组长度就可以了。
+`CopyOnWriteArrayList` 의 `array` 배열은 복사할 때마다 모든 요소를 딱 담을 수 있는 크기이며, `ArrayList` 처럼 일정한 공간을 미리 확보해 두지 않습니다. 따라서 `CopyOnWriteArrayList` 에는 `size` 속성이 없습니다. `CopyOnWriteArrayList` 의 내부 배열 길이가 곧 요소 개수이므로 `size()` 메서드는 배열 길이만 반환하면 됩니다.
 
-### 删除元素
+### 요소 삭제
 
-`CopyOnWriteArrayList` 删除元素相关的方法一共有 4 个：
+`CopyOnWriteArrayList` 에서 요소 삭제와 관련된 메서드는 모두 4 개입니다：
 
-1. `remove(int index)`：移除此列表中指定位置上的元素。将任何后续元素向左移动（从它们的索引中减去 1）。
-2. `boolean remove(Object o)`：删除此列表中首次出现的指定元素，如果不存在该元素则返回 false。
-3. `boolean removeAll(Collection<?> c)`：从此列表中删除指定集合中包含的所有元素。
-4. `void clear()`：移除此列表中的所有元素。
+1. `remove(int index)`：이 리스트의 지정한 위치에 있는 요소를 제거합니다. 이후의 모든 요소를 왼쪽으로 이동합니다（인덱스에서 1 을 뺍니다）.
+2. `boolean remove(Object o)`：이 리스트에서 지정한 요소가 처음 나타나는 것을 삭제하며, 해당 요소가 없으면 false 를 반환합니다.
+3. `boolean removeAll(Collection<?> c)`：이 리스트에서 지정한 컬렉션에 포함된 모든 요소를 삭제합니다.
+4. `void clear()`：이 리스트의 모든 요소를 제거합니다.
 
-这里以 `remove(int index)` 为例进行介绍：
+여기서는 `remove(int index)` 를 예로 설명합니다：
 
 ```java
 public E remove(int index) {
-    // 获取可重入锁
+    // 재진입 가능 락을 가져옴
     final ReentrantLock lock = this.lock;
-    // 加锁
+    // 락 획득
     lock.lock();
     try {
-         //获取当前array数组
+         //현재 array 배열을 가져옴
         Object[] elements = getArray();
-        // 获取当前array长度
+        // 현재 array 길이를 가져옴
         int len = elements.length;
-        //获取指定索引的元素(旧值)
+        //지정한 인덱스의 요소(이전 값)를 가져옴
         E oldValue = get(elements, index);
         int numMoved = len - index - 1;
-        // 判断删除的是否是最后一个元素
+        // 삭제하는 것이 마지막 요소인지 판단
         if (numMoved == 0)
-             // 如果删除的是最后一个元素，直接复制该元素前的所有元素到新的数组
+             // 마지막 요소를 삭제하는 경우, 그 요소 앞의 모든 요소를 새 배열로 바로 복사
             setArray(Arrays.copyOf(elements, len - 1));
         else {
-            // 分段复制，将index前的元素和index+1后的元素复制到新数组
-            // 新数组长度为旧数组长度-1
+            // 나누어 복사: index 앞의 요소와 index+1 뒤의 요소를 새 배열에 복사
+            // 새 배열의 길이는 이전 배열 길이-1
             Object[] newElements = new Object[len - 1];
             System.arraycopy(elements, 0, newElements, 0, index);
             System.arraycopy(elements, index + 1, newElements, index,
                              numMoved);
-            //将新数组赋值给array引用
+            //새 배열을 array 참조에 대입
             setArray(newElements);
         }
         return oldValue;
     } finally {
-         // 解锁
+         // 락 해제
         lock.unlock();
     }
 }
 ```
 
-### 判断元素是否存在
+### 요소 존재 여부 판단
 
-`CopyOnWriteArrayList` 提供了两个用于判断指定元素是否在列表中的方法：
+`CopyOnWriteArrayList` 는 지정한 요소가 리스트에 있는지 판단하는 메서드를 두 개 제공합니다：
 
-- `contains(Object o)`：判断是否包含指定元素。
-- `containsAll(Collection<?> c)`：判断是否保证指定集合的全部元素。
+- `contains(Object o)`：지정한 요소를 포함하는지 판단합니다.
+- `containsAll(Collection<?> c)`：지정한 컬렉션의 모든 요소를 포함하는지 판단합니다.
 
 ```java
-// 判断是否包含指定元素
+// 지정한 요소를 포함하는지 판단
 public boolean contains(Object o) {
-    //获取当前array数组
+    //현재 array 배열을 가져옴
     Object[] elements = getArray();
-    //调用index尝试查找指定元素，如果返回值大于等于0，则返回true，否则返回false
+    //index 를 호출해 지정한 요소를 찾아보고, 반환값이 0 이상이면 true, 그렇지 않으면 false 를 반환
     return indexOf(o, elements, 0, elements.length) >= 0;
 }
 
-// 判断是否保证指定集合的全部元素
+// 지정한 컬렉션의 모든 요소를 포함하는지 판단
 public boolean containsAll(Collection<?> c) {
-    //获取当前array数组
+    //현재 array 배열을 가져옴
     Object[] elements = getArray();
-    //获取数组长度
+    //배열 길이를 가져옴
     int len = elements.length;
-    //遍历指定集合
+    //지정한 컬렉션을 순회
     for (Object e : c) {
-        //循环调用indexOf方法判断，只要有一个没有包含就直接返回false
+        //루프에서 indexOf 메서드를 호출해 판단하며, 하나라도 포함하지 않으면 바로 false 를 반환
         if (indexOf(e, elements, 0, len) < 0)
             return false;
     }
-    //最后表示全部包含或者制定集合为空集合，那么返回true
+    //마지막까지 왔다면 전부 포함하거나 지정한 컬렉션이 빈 컬렉션이라는 뜻이므로 true 를 반환
     return true;
 }
 ```
 
-## CopyOnWriteArrayList 常用方法测试
+## CopyOnWriteArrayList 주요 메서드 테스트
 
-代码：
+코드：
 
 ```java
-// 创建一个 CopyOnWriteArrayList 对象
+// CopyOnWriteArrayList 객체를 생성
 CopyOnWriteArrayList<String> list = new CopyOnWriteArrayList<>();
 
-// 向列表中添加元素
+// 리스트에 요소를 추가
 list.add("Java");
 list.add("Python");
 list.add("C++");
-System.out.println("初始列表：" + list);
+System.out.println("초기 리스트：" + list);
 
-// 使用 get 方法获取指定位置的元素
-System.out.println("列表第二个元素为：" + list.get(1));
+// get 메서드로 지정한 위치의 요소를 가져옴
+System.out.println("리스트의 두 번째 요소：" + list.get(1));
 
-// 使用 remove 方法删除指定元素
+// remove 메서드로 지정한 요소를 삭제
 boolean result = list.remove("C++");
-System.out.println("删除结果：" + result);
-System.out.println("列表删除元素后为：" + list);
+System.out.println("삭제 결과：" + result);
+System.out.println("요소 삭제 후 리스트：" + list);
 
-// 使用 set 方法更新指定位置的元素
+// set 메서드로 지정한 위치의 요소를 갱신
 list.set(1, "Golang");
-System.out.println("列表更新后为：" + list);
+System.out.println("갱신 후 리스트：" + list);
 
-// 使用 add 方法在指定位置插入元素
+// add 메서드로 지정한 위치에 요소를 삽입
 list.add(0, "PHP");
-System.out.println("列表插入元素后为：" + list);
+System.out.println("요소 삽입 후 리스트：" + list);
 
-// 使用 size 方法获取列表大小
-System.out.println("列表大小为：" + list.size());
+// size 메서드로 리스트 크기를 가져옴
+System.out.println("리스트 크기：" + list.size());
 
-// 使用 removeAll 方法删除指定集合中所有出现的元素
+// removeAll 메서드로 지정한 컬렉션에 나타나는 모든 요소를 삭제
 result = list.removeAll(List.of("Java", "Golang"));
-System.out.println("批量删除结果：" + result);
-System.out.println("列表批量删除元素后为：" + list);
+System.out.println("일괄 삭제 결과：" + result);
+System.out.println("일괄 삭제 후 리스트：" + list);
 
-// 使用 clear 方法清空列表中所有元素
+// clear 메서드로 리스트의 모든 요소를 비움
 list.clear();
-System.out.println("列表清空后为：" + list);
+System.out.println("비운 후 리스트：" + list);
 ```
 
-输出：
+출력：
 
 ```plain
-初始列表：[Java, Python, C++]
-列表第二个元素为：Python
-删除结果：true
-列表删除元素后为：[Java, Python]
-列表更新后为：[Java, Golang]
-列表插入元素后为：[PHP, Java, Golang]
-列表大小为：3
-批量删除结果：true
-列表批量删除元素后为：[PHP]
-列表清空后为：[]
+초기 리스트：[Java, Python, C++]
+리스트의 두 번째 요소：Python
+삭제 결과：true
+요소 삭제 후 리스트：[Java, Python]
+갱신 후 리스트：[Java, Golang]
+요소 삽입 후 리스트：[PHP, Java, Golang]
+리스트 크기：3
+일괄 삭제 결과：true
+일괄 삭제 후 리스트：[PHP]
+비운 후 리스트：[]
 ```
-
-<!-- @include: @article-footer.snippet.md -->

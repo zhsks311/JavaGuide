@@ -1,74 +1,74 @@
 ---
-title: Java 优质开源实战项目
-description: Java优质开源实战项目推荐，涵盖快速开发平台、电商系统、权限管理等可用于学习和简历的实战项目精选。
-category: 开源项目
+title: Java 우수 오픈소스 실전 프로젝트
+description: Java 우수 오픈소스 실전 프로젝트 추천으로, 신속 개발 플랫폼, 전자상거래 시스템, 권한 관리 등 학습과 이력서에 활용할 수 있는 실전 프로젝트를 엄선했습니다.
+category: 오픈소스 프로젝트
 icon: "mdi:projector-screen-outline"
 ---
 
-实战项目适合用来观察业务建模、权限控制、数据访问、测试和部署方式。准备写进简历前，至少要完成本地运行、读懂一条核心业务链路，并做过可以解释的改造。
+실전 프로젝트는 비즈니스 모델링, 권한 제어, 데이터 접근, 테스트, 배포 방식을 관찰하기에 좋습니다. 이력서에 쓰기 전에 최소한 로컬에서 실행해 보고, 핵심 비즈니스 흐름 하나를 이해하며, 설명할 수 있는 개조를 해 봐야 합니다.
 
-## 官方示例项目
+## 공식 예제 프로젝트
 
-- [Spring Petclinic](https://github.com/spring-projects/spring-petclinic)：Spring 官方维护的示例应用，业务规模不大，但 Web、数据访问、校验和测试的边界比较清楚，适合第一次完整阅读 Spring 应用。
+- [Spring Petclinic](https://github.com/spring-projects/spring-petclinic): Spring 공식 유지보수 예제 애플리케이션으로, 규모는 크지 않지만 Web, 데이터 접근, 검증, 테스트의 경계가 비교적 분명해서 Spring 애플리케이션을 처음 완독해 보기에 적합합니다.
 
 ## AI
 
-- [interview-guide](https://github.com/Snailclimb/interview-guide)：基于 Spring Boot 4.0、Java 21、Spring AI、PostgreSQL、pgvector、RustFS 和 Redis，实现简历分析、AI 模拟面试、知识库 RAG 检索等功能。
-- [PaiAgent](https://github.com/itwanger/PaiAgent)：AI 工作流可视化编排平台，可通过拖拽组合模型和处理节点，适合学习工作流定义、任务调度和多模型接入。
+- [interview-guide](https://github.com/Snailclimb/interview-guide): Spring Boot 4.0, Java 21, Spring AI, PostgreSQL, pgvector, RustFS, Redis를 기반으로 이력서 분석, AI 모의 면접, 지식 베이스 RAG 검색 등의 기능을 구현했습니다.
+- [PaiAgent](https://github.com/itwanger/PaiAgent): AI 워크플로 시각적 오케스트레이션 플랫폼으로, 드래그 앤 드롭으로 모델과 처리 노드를 조합할 수 있어 워크플로 정의, 작업 스케줄링, 다중 모델 연동을 학습하기에 적합합니다.
 
-## 快速开发平台
+## 신속 개발 플랫폼
 
-- [Snowy](https://gitee.com/xiaonuobase/snowy)：支持国密算法、前后端分离和插件化扩展的快速开发平台。
-- [RuoYi](https://gitee.com/y_project/RuoYi)：基于 Spring Boot 的权限管理系统，包含用户、角色、菜单、部门和字典等常见后台功能，可直接运行。
-- [EuBackend](https://gitee.com/zhaoeryu/eu-backend)：基于 Spring Boot 开发的轻量级快速开发平台。
-- [RuoYi-Vue-Pro](https://github.com/YunaiV/ruoyi-vue-pro)：RuoYi-Vue 全新 Pro 版本，优化重构所有功能，支持数据权限、SaaS 多租户、Flowable 工作流、三方登录、支付等功能。
-- [RuoYi-Vue-Plus](https://gitee.com/dromara/RuoYi-Vue-Plus)：RuoYi-Vue 全新 Plus 版本，重写了 RuoYi-Vue 所有功能，集成了 Sa-Token、Mybatis-Plus、Jackson、SpringDoc、Hutool、OSS 定期同步等。
-- [pig](https://gitee.com/log4j/pig "pig")：基于 Spring Boot + Spring Cloud + OAuth2 的 RBAC 权限管理系统。
-- [Guns](https://gitee.com/stylefeng/guns)：现代化的 Java 应用开发基础框架。
-- [JeecgBoot](https://github.com/zhangdaiscott/jeecg-boot)：一款基于代码生成器的 J2EE 低代码快速开发平台，支持生成前后端分离架构的项目。
-- [Erupt](https://gitee.com/erupt/erupt)：低代码全栈框架，通过 Java 注解动态生成页面以及增删改查、权限控制等后台功能。
-- [BallCat](https://github.com/ballcat-projects/ballcat)：快速开发脚手架，除权限管理和定时任务外，还支持 XSS 过滤、SQL 防注入和数据脱敏等功能。
-- [JHipster](https://github.com/jhipster/generator-jhipster)：应用生成平台，可创建 Spring Boot 与 Angular、React 等前端框架组合的项目。
+- [Snowy](https://gitee.com/xiaonuobase/snowy): 중국 국가 암호 알고리즘, 프런트엔드·백엔드 분리, 플러그인 방식 확장을 지원하는 신속 개발 플랫폼입니다.
+- [RuoYi](https://gitee.com/y_project/RuoYi): Spring Boot 기반의 권한 관리 시스템으로, 사용자, 역할, 메뉴, 부서, 사전 등 흔한 관리자 기능을 포함하며 바로 실행할 수 있습니다.
+- [EuBackend](https://gitee.com/zhaoeryu/eu-backend): Spring Boot로 개발한 경량 신속 개발 플랫폼입니다.
+- [RuoYi-Vue-Pro](https://github.com/YunaiV/ruoyi-vue-pro): RuoYi-Vue의 새로운 Pro 버전으로, 모든 기능을 최적화하고 재구성했으며 데이터 권한, SaaS 멀티 테넌시, Flowable 워크플로, 서드파티 로그인, 결제 등의 기능을 지원합니다.
+- [RuoYi-Vue-Plus](https://gitee.com/dromara/RuoYi-Vue-Plus): RuoYi-Vue의 새로운 Plus 버전으로, RuoYi-Vue의 모든 기능을 다시 작성했고 Sa-Token, Mybatis-Plus, Jackson, SpringDoc, Hutool, OSS 정기 동기화 등을 통합했습니다.
+- [pig](https://gitee.com/log4j/pig "pig"): Spring Boot + Spring Cloud + OAuth2 기반의 RBAC 권한 관리 시스템입니다.
+- [Guns](https://gitee.com/stylefeng/guns): 현대적인 Java 애플리케이션 개발 기반 프레임워크입니다.
+- [JeecgBoot](https://github.com/zhangdaiscott/jeecg-boot): 코드 생성기 기반의 J2EE 로우코드 신속 개발 플랫폼으로, 프런트엔드·백엔드 분리 아키텍처의 프로젝트를 생성할 수 있습니다.
+- [Erupt](https://gitee.com/erupt/erupt): 로우코드 풀스택 프레임워크로, Java 애너테이션을 통해 페이지와 CRUD, 권한 제어 등의 관리자 기능을 동적으로 생성합니다.
+- [BallCat](https://github.com/ballcat-projects/ballcat): 신속 개발 스캐폴딩으로, 권한 관리와 스케줄링 작업 외에도 XSS 필터링, SQL 인젝션 방어, 데이터 마스킹 등의 기능을 지원합니다.
+- [JHipster](https://github.com/jhipster/generator-jhipster): 애플리케이션 생성 플랫폼으로, Spring Boot와 Angular, React 등 프런트엔드 프레임워크를 조합한 프로젝트를 만들 수 있습니다.
 
-## 博客/论坛系统
+## 블로그/커뮤니티 시스템
 
-- [paicoding](https://github.com/itwanger/paicoding)：一款好用又强大的开源社区，基于 Spring Boot 系列主流技术栈，附详细的教程。
-- [Halo](https://github.com/halo-dev/halo)：一款开源建站工具，可用于搭建博客、知识库和企业网站。适合关注插件机制、内容管理和主题扩展的读者。
+- [paicoding](https://github.com/itwanger/paicoding): 쓰기 편하고 강력한 오픈소스 커뮤니티로, Spring Boot 계열의 주류 기술 스택을 기반으로 하며 상세한 튜토리얼이 딸려 있습니다.
+- [Halo](https://github.com/halo-dev/halo): 오픈소스 사이트 구축 도구로, 블로그, 지식 베이스, 기업 웹사이트를 만드는 데 사용할 수 있습니다. 플러그인 메커니즘, 콘텐츠 관리, 테마 확장에 관심 있는 독자에게 적합합니다.
 
-## Wiki/文档系统
+## Wiki/문서 시스템
 
-- [kkFileView](https://gitee.com/kekingcn/file-online-preview)：文档在线预览解决方案，支持几乎所有主流文档格式预览，例如 doc、docx、ppt、pptx、wps、xls、xlsx、zip、rar、ofd、xmind、bpmn 、eml 、epub、3ds、dwg、psd 、mp4、mp3 等等。
+- [kkFileView](https://gitee.com/kekingcn/file-online-preview): 문서 온라인 미리보기 솔루션으로, 거의 모든 주요 문서 형식의 미리보기를 지원합니다. 예: doc, docx, ppt, pptx, wps, xls, xlsx, zip, rar, ofd, xmind, bpmn, eml, epub, 3ds, dwg, psd, mp4, mp3 등.
 
-## 文件管理系统/网盘
+## 파일 관리 시스템/클라우드 드라이브
 
-- [free-fs](https://gitee.com/dh_free/free-fs)：基于 Spring Boot、MyBatis-Plus、MySQL、Sa-Token 和 Layui 的云存储管理系统，可对接七牛云和阿里云 OSS，支持上传、下载、预览、移动、重命名和权限控制等功能。
-- [zfile](https://github.com/zfile-dev/zfile)：基于 Spring Boot + Vue 实现的在线网盘，支持对接 S3、OneDrive、SharePoint、Google Drive、多吉云、又拍云、本地存储、FTP、SFTP 等存储源，支持在线浏览图片、播放音视频，文本文件、Office、obj（3d）等文件类型。
+- [free-fs](https://gitee.com/dh_free/free-fs): Spring Boot, MyBatis-Plus, MySQL, Sa-Token, Layui 기반의 클라우드 스토리지 관리 시스템으로, Qiniu Cloud와 Alibaba Cloud OSS를 연동할 수 있고 업로드, 다운로드, 미리보기, 이동, 이름 변경, 권한 제어 등의 기능을 지원합니다.
+- [zfile](https://github.com/zfile-dev/zfile): Spring Boot + Vue로 구현한 온라인 클라우드 드라이브로, S3, OneDrive, SharePoint, Google Drive, Duoji Cloud, Upyun, 로컬 스토리지, FTP, SFTP 등의 스토리지 소스 연동을 지원하며, 이미지 온라인 열람, 오디오/비디오 재생, 텍스트 파일, Office, obj(3d) 등의 파일 형식을 지원합니다.
 
-## 考试/刷题系统
+## 시험/문제 풀이 시스템
 
-- [PlayEdu](https://github.com/PlayEdu/PlayEdu)：一款适用于搭建内部培训平台的开源系统，旨在为企业/机构打造自己品牌的内部培训平台。
-- [uexam](https://gitee.com/mindskip/uexam)：在线考试系统，包含题库、试卷、考试、批改和用户管理等功能。
+- [PlayEdu](https://github.com/PlayEdu/PlayEdu): 사내 교육 플랫폼 구축에 적합한 오픈소스 시스템으로, 기업/기관이 자체 브랜드의 사내 교육 플랫폼을 만들 수 있도록 하는 것이 목표입니다.
+- [uexam](https://gitee.com/mindskip/uexam): 온라인 시험 시스템으로, 문제 은행, 시험지, 시험, 채점, 사용자 관리 등의 기능을 포함합니다.
 
-## 商城系统
+## 쇼핑몰 시스템
 
-商城项目的业务链路和依赖较多。如果还没有独立完成过 Spring Boot 项目，建议先从规模更小的示例开始，不要直接把下面的项目当作毕业设计模板。
+쇼핑몰 프로젝트는 비즈니스 흐름과 의존성이 많습니다. 아직 Spring Boot 프로젝트를 혼자 완성해 본 적이 없다면 규모가 더 작은 예제부터 시작하길 권장하며, 아래 프로젝트를 곧바로 졸업 과제 템플릿으로 삼지 마세요.
 
-- [mall](https://github.com/macrozheng/mall "mall")：包含前台商城和后台管理系统的电商项目，后端以 Spring Boot 和 MyBatis 为主。
-- [mall-swarm](https://github.com/macrozheng/mall-swarm "mall-swarm")：微服务商城系统，技术栈以 Spring Cloud Greenwich、Spring Boot 2、MyBatis、Docker 和 Elasticsearch 为主。阅读既有系统有参考价值，新项目选型前要评估框架版本和安全更新。
+- [mall](https://github.com/macrozheng/mall "mall"): 프런트 쇼핑몰과 관리자 시스템을 포함한 전자상거래 프로젝트로, 백엔드는 Spring Boot와 MyBatis 중심입니다.
+- [mall-swarm](https://github.com/macrozheng/mall-swarm "mall-swarm"): 마이크로서비스 쇼핑몰 시스템으로, 기술 스택은 Spring Cloud Greenwich, Spring Boot 2, MyBatis, Docker, Elasticsearch 중심입니다. 기존 시스템을 읽는 데는 참고 가치가 있지만, 새 프로젝트의 기술을 선택하기 전에 프레임워크 버전과 보안 업데이트를 평가해야 합니다.
 
-## 售票系统
+## 티켓 판매 시스템
 
-- [大麦](https://gitee.com/java-up-up/damai)：演唱会购票实战项目，重点展示高并发抢票场景下的库存、限流和订单处理方案。
+- [다마이(Damai)](https://gitee.com/java-up-up/damai): 콘서트 티켓 구매 실전 프로젝트로, 고동시성 티케팅 시나리오에서의 재고, Rate Limiting(요청 제한), 주문 처리 방안을 중점적으로 보여 줍니다.
 
-## 行业应用
+## 업종별 애플리케이션
 
-- [DataEase](https://github.com/dataease/dataease)：开源 BI 与数据可视化平台，适合学习数据源接入、权限管理、图表配置和仪表板等功能的工程实现。
-- [ThingsBoard](https://github.com/thingsboard/thingsboard)：开源物联网平台，覆盖设备管理、数据采集、规则处理和可视化。项目体量较大，更适合有 Spring 和消息系统基础后阅读。
-- [Apache Fineract](https://github.com/apache/fineract)：可扩展的开源核心银行平台，包含账户、贷款、交易等金融领域模型。业务规则复杂，适合学习领域建模，不适合作为 Java 入门项目。
-- [Jeepay](https://gitee.com/jeequan/jeepay)：开源支付系统，覆盖交易、退款、转账和分账等接口，并对接微信、支付宝、云闪付等渠道。支付项目涉及资金与合规要求，更适合学习业务建模和接口设计，不应未经安全审计直接用于生产。
+- [DataEase](https://github.com/dataease/dataease): 오픈소스 BI 및 데이터 시각화 플랫폼으로, 데이터 소스 연동, 권한 관리, 차트 설정, 대시보드 등 기능의 엔지니어링 구현을 학습하기에 적합합니다.
+- [ThingsBoard](https://github.com/thingsboard/thingsboard): 오픈소스 IoT 플랫폼으로, 디바이스 관리, 데이터 수집, 규칙 처리, 시각화를 다룹니다. 프로젝트 규모가 커서 Spring과 메시징 시스템 기초가 있는 뒤에 읽는 것이 더 적합합니다.
+- [Apache Fineract](https://github.com/apache/fineract): 확장 가능한 오픈소스 코어 뱅킹 플랫폼으로, 계좌, 대출, 거래 등 금융 도메인 모델을 포함합니다. 비즈니스 규칙이 복잡해 도메인 모델링을 학습하기에는 적합하지만 Java 입문 프로젝트로는 적합하지 않습니다.
+- [Jeepay](https://gitee.com/jeequan/jeepay): 오픈소스 결제 시스템으로, 거래, 환불, 이체, 분배 인터페이스를 다루며 WeChat, Alipay, UnionPay QuickPass 등의 채널과 연동됩니다. 결제 프로젝트는 자금과 규제 준수 요건이 얽혀 있으므로 비즈니스 모델링과 인터페이스 설계를 학습하는 데 더 적합하며, 보안 감사 없이 곧바로 운영 환경에 사용해서는 안 됩니다.
 
-## 造轮子
+## 바퀴 다시 만들기
 
-- [guide-rpc-framework](https://github.com/Snailclimb/guide-rpc-framework)：基于 Netty、Kryo 和 ZooKeeper 实现的 RPC 框架，附有实现过程和配套教程。
-- [mini-spring](https://github.com/DerekYRC/mini-spring)：简化版的 Spring 框架，能帮助你快速熟悉 Spring 源码和掌握 Spring 的核心原理。代码极度简化，保留了 Spring 的核心功能，如 IoC 和 AOP、资源加载器等核心功能。
-- [mini-spring-cloud](https://github.com/DerekYRC/mini-spring-cloud)：手写的简化版 Spring Cloud，用于理解服务注册、配置和调用等核心原理。相关阅读：[手写一个简化版的 Spring Cloud！](https://mp.weixin.qq.com/s/v3FUp-keswE2EhcTaLpSMQ)。
+- [guide-rpc-framework](https://github.com/Snailclimb/guide-rpc-framework): Netty, Kryo, ZooKeeper 기반으로 구현한 RPC 프레임워크로, 구현 과정과 함께 제공되는 튜토리얼이 있습니다.
+- [mini-spring](https://github.com/DerekYRC/mini-spring): 간소화된 Spring 프레임워크로, Spring 소스 코드에 빠르게 익숙해지고 Spring의 핵심 원리를 익히는 데 도움이 됩니다. 코드를 극도로 단순화하면서 IoC, AOP, 리소스 로더 등 Spring의 핵심 기능을 남겨 두었습니다.
+- [mini-spring-cloud](https://github.com/DerekYRC/mini-spring-cloud): 직접 구현한 간소화 버전 Spring Cloud로, 서비스 등록, 설정, 호출 등의 핵심 원리를 이해하는 데 사용합니다. 관련 글: [간소화된 Spring Cloud를 직접 구현해 보자!](https://mp.weixin.qq.com/s/v3FUp-keswE2EhcTaLpSMQ)(중국어 글)

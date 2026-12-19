@@ -1,89 +1,75 @@
 ---
 home: true
 icon: "mdi:home-outline"
-title: JavaGuide（Java 面试 & 后端通用知识体系）
-description: JavaGuide 是一份在 GitHub 上获得 159.9K Star 的 Java 面试与后端知识体系指南，免费开源，系统覆盖 Java、计算机基础、数据库、分布式、高并发、高可用、系统设计与 AI 应用开发，适合校招、社招、跳槽和后端能力体系化复习。
+title: JavaGuide（Java 면접 & 백엔드 범용 지식 체계）
+description: JavaGuide는 GitHub에서 159.9K Star를 받은 Java 면접 및 백엔드 지식 체계 가이드로, 무료 오픈소스이며 Java, 컴퓨터 기초, 데이터베이스, 분산, 고동시성, 고가용성, 시스템 설계, AI 애플리케이션 개발을 체계적으로 다룹니다. 신입 공채, 경력 채용, 이직, 백엔드 역량 체계화 복습에 적합합니다.
 heroImage: /logo.svg
 heroText: JavaGuide
-tagline: 在 GitHub 上获得 159.9K Star 的 Java 面试与后端知识体系，覆盖计算机基础、数据库、分布式、高并发、系统设计与 AI 应用开发
+tagline: GitHub에서 159.9K Star를 받은 Java 면접 및 백엔드 지식 체계. 컴퓨터 기초, 데이터베이스, 분산, 고동시성, 시스템 설계, AI 애플리케이션 개발을 다룹니다
 sitemap:
   changefreq: weekly
   priority: 0.9
 head:
   - - meta
     - name: keywords
-      content: JavaGuide,Java面试,Java面试指南,Java八股文,后端面试,后端开发,数据库面试,MySQL面试,Redis面试,分布式,高并发,高性能,高可用,系统设计,消息队列,缓存,计算机网络,Linux,AI面试,AI应用开发,Agent,RAG,MCP,LLM,AI编程
+      content: JavaGuide,Java 면접,Java 면접 가이드,Java 면접 단골 지식,백엔드 면접,백엔드 개발,데이터베이스 면접,MySQL 면접,Redis 면접,분산,고동시성,고성능,고가용성,시스템 설계,메시지 큐,캐시,컴퓨터 네트워크,Linux,AI 면접,AI 애플리케이션 개발,Agent,RAG,MCP,LLM,AI 코딩
   - - meta
     - property: og:image
       content: https://javaguide.cn/logo.png
 actions:
-  - text: 开始阅读
+  - text: 읽기 시작
     link: /home.md
     type: primary
-  - text: 知识星球
-    link: /about-the-author/zhishixingqiu-two-years.md
-    type: default
 footer: |-
-  <a href="https://beian.miit.gov.cn/" target="_blank">鄂ICP备2020015769号-1</a> | 主题: <a href="https://theme-hope.vuejs.press/" target="_blank">VuePress Theme Hope</a>
+  <a href="https://beian.miit.gov.cn/" target="_blank">후베이 ICP 등록 2020015769호-1</a> | 테마: <a href="https://theme-hope.vuejs.press/" target="_blank">VuePress Theme Hope</a>
 ---
 
 <!-- markdownlint-disable MD033 -->
 
-## 核心入口
+## 핵심 진입점
 
-- **后端面试主线**：[后端面试指南](./home.md)（⭐网站核心）：系统整理 Java 面试八股文和后端高频面试题，覆盖 Java 基础、集合、并发、JVM、Spring、MySQL、Redis、分布式、高并发、高可用和系统设计。
-- **Go 后端**：[Go 面试指南](./go/)从切片和 map 讲到并发编程与运行时，再结合 Gin 下单接口，练习排查请求超时、事务和连接池问题。
-- **计算机基础**：[计算机基础面试指南](./cs-basics/)：系统梳理计算机网络、操作系统、数据结构与算法等后端面试底层基础，适合补齐基础短板。
-- **全栈开发**：想给自己的后端项目做个管理页面？[全栈开发实战](./full-stack/)整理了从写页面、联调接口到测试、部署和性能排查的学习顺序。
-- **AI 应用开发**：[AI 应用开发面试指南](./ai/)（⭐新增）：面向后端开发者梳理大模型基础、Prompt、Agent、RAG、MCP、LLM API 工程和 AI 系统设计等高频知识；如果想系统学习，可以配合 [AI 应用开发与 Agent 学习路线（2026 最新版）](./roadmap/java-to-ai-roadmap.md) 和 [后端转 AI Agent 学习建议（2026 最新版）](./roadmap/backend-to-ai-agent-roadmap.md)。
-- **AI 编程实战**：[AI 编程实践指南](./ai-coding/)（⭐新增）：聚焦 Claude Code、Codex、AI IDE、CLI Agent、上下文管理和 AI 辅助开发工作流，帮助你把 AI 真正用进日常编码。
-- **学习路线**：[学习路线合集（2026 最新版）](./roadmap/)：整理 Java 后端、AI 应用开发、AI Agent 和全栈开发等方向的系统学习建议。
-- **延伸资料**：
-  - [《Java 面试指北》](https://javaguide.cn/zhuanlan/java-mian-shi-zhi-bei.html)：四年打磨，和 JavaGuide 开源版的内容互补，带你从零开始系统准备后端面试！
-  - [《后端面试高频系统设计&场景题》](https://javaguide.cn/zhuanlan/back-end-interview-high-frequency-system-design-and-scenario-questions.html)：30+ 道高频系统设计和场景面试，助你应对当下中大厂面试趋势。
+- **백엔드 면접 주요 경로**: [백엔드 면접 가이드](./home.md)(⭐사이트 핵심): Java 면접 단골 지식과 백엔드 빈출 면접 질문을 체계적으로 정리했으며, Java 기초, 컬렉션, 동시성, JVM, Spring, MySQL, Redis, 분산, 고동시성, 고가용성, 시스템 설계를 다룹니다.
+- **Go 백엔드**: [Go 면접 가이드](./go/README.md)는 슬라이스와 map부터 동시성 프로그래밍과 런타임까지 다루고, Gin 주문 API와 연결해 요청 타임아웃, 트랜잭션, 커넥션 풀 문제를 추적하는 연습을 합니다.
+- **컴퓨터 기초**: [컴퓨터 기초 면접 가이드](./cs-basics/README.md): 컴퓨터 네트워크, 운영체제, 자료구조와 알고리즘 등 백엔드 면접의 밑바탕이 되는 기초를 체계적으로 정리했으며, 부족한 기초를 보충하기에 적합합니다.
+- **풀스택 개발**: 내 백엔드 프로젝트에 관리 페이지를 만들어 보고 싶다면? [풀스택 개발 실전](./full-stack/README.md)에 페이지 작성, API 연동부터 테스트, 배포, 성능 문제 추적까지의 학습 순서를 정리했습니다.
+- **AI 애플리케이션 개발**: [AI 애플리케이션 개발 면접 가이드](./ai/README.md)(⭐신규): 백엔드 개발자를 위해 거대 언어 모델 기초, Prompt, Agent, RAG, MCP, LLM API 엔지니어링, AI 시스템 설계 등 빈출 지식을 정리했습니다. 체계적으로 학습하고 싶다면 [AI 애플리케이션 개발과 Agent 학습 로드맵(2026 최신판)](./roadmap/java-to-ai-roadmap.md), [백엔드에서 AI Agent로 전환하기 위한 학습 조언(2026 최신판)](./roadmap/backend-to-ai-agent-roadmap.md)과 함께 보세요.
+- **AI 코딩 실전**: [AI 코딩 실천 가이드](./ai-coding/README.md)(⭐신규): Claude Code, Codex, AI IDE, CLI Agent, 컨텍스트 관리, AI 보조 개발 워크플로에 초점을 맞춰, AI를 일상 코딩에 제대로 활용하도록 돕습니다.
+- **학습 로드맵**: [학습 로드맵 모음(2026 최신판)](./roadmap/README.md): Java 백엔드, AI 애플리케이션 개발, AI Agent, 풀스택 개발 등 방향별 체계적인 학습 조언을 정리했습니다.
 
-## 我的其他项目和产品
+## 원작자의 다른 프로젝트와 제품
 
 <div class="home-projects">
 
-### 开源项目
+### 오픈소스 프로젝트
 
-- [<img src="./images/projects/interview-guide.svg" width="42" height="42" alt="" /> InterviewGuide](https://github.com/Snailclimb/interview-guide) AI 智能面试辅助平台实战项目。[配套教程](https://javaguide.cn/zhuanlan/interview-guide.html)
-- [<img src="./images/projects/aiguide.svg" width="42" height="42" alt="" /> AIGuide](https://github.com/Snailclimb/AIGuide) AI 应用开发、AI 编程实战与面试指南。
-- [<img src="./images/projects/xg-tech-diagrams.svg" width="42" height="42" alt="" /> xg-tech-diagrams](https://github.com/Snailclimb/xg-tech-diagrams) 为技术文章生成插画、draw.io 流程图和 SVG。[配图风格库](https://draw.javaguide.cn/)
-- [<img src="./images/projects/xg-dev-skills.svg" width="42" height="42" alt="" /> xg-dev-skills](https://github.com/Snailclimb/xg-dev-skills) AI 编程开发 Skills，帮你查 Bug、评审代码、设计方案。
+- [<img src="./images/projects/interview-guide.svg" width="42" height="42" alt="" /> InterviewGuide](https://github.com/Snailclimb/interview-guide) AI 지능형 면접 보조 플랫폼 실전 프로젝트입니다.
+- [<img src="./images/projects/aiguide.svg" width="42" height="42" alt="" /> AIGuide](https://github.com/Snailclimb/AIGuide) AI 애플리케이션 개발, AI 코딩 실전과 면접 가이드입니다.
+- [<img src="./images/projects/xg-tech-diagrams.svg" width="42" height="42" alt="" /> xg-tech-diagrams](https://github.com/Snailclimb/xg-tech-diagrams) 기술 글에 들어갈 일러스트, draw.io 흐름도, SVG를 생성합니다. [삽화 스타일 라이브러리](https://draw.javaguide.cn/) (원본, 중국어)
+- [<img src="./images/projects/xg-dev-skills.svg" width="42" height="42" alt="" /> xg-dev-skills](https://github.com/Snailclimb/xg-dev-skills) AI 코딩 개발 Skills로, 버그 찾기, 코드 리뷰, 방안 설계를 도와줍니다.
 
-### 实用工具
+### 실용 도구
 
-- [<img src="./images/projects/dshnav.png" width="42" height="42" alt="" /> DeepSeek Harness 插件导航](https://dshnav.com/) 按用途查找插件，对比运行环境和安装条件。
-- [<img class="focus-logo" src="./images/projects/xg-focus.svg" width="42" height="42" alt="" /> XG Focus](https://github.com/Snailclimb/xg-focus) Mac 番茄钟，定时提醒你休息、放松眼睛。
+- [<img src="./images/projects/dshnav.png" width="42" height="42" alt="" /> DeepSeek Harness 플러그인 내비게이션](https://dshnav.com/) 용도별로 플러그인을 찾고, 실행 환경과 설치 조건을 비교할 수 있습니다.
+- [<img class="focus-logo" src="./images/projects/xg-focus.svg" width="42" height="42" alt="" /> XG Focus](https://github.com/Snailclimb/xg-focus) Mac용 뽀모도로 타이머로, 정해진 시간마다 쉬어 가며 눈을 쉬게 하도록 알려 줍니다.
 
 </div>
 
-想了解我的故事，欢迎来逛逛[小 G 的宇宙](https://me.javaguide.cn/)。
+원작자 Guide의 이야기가 궁금하시다면 [샤오 G의 우주](https://me.javaguide.cn/) (원본, 중국어)에 놀러 오세요.
 
-## 关于 JavaGuide
+## JavaGuide 소개
 
-JavaGuide 是一份面向 Java 和后端开发者的开源知识库，已在 GitHub 获得 **159.9K Star**。项目从 Java 面试复习出发，逐步扩展为覆盖后端核心技术、工程实践和 AI 应用开发的系统化学习指南。
+JavaGuide는 Java 및 백엔드 개발자를 위한 오픈소스 지식 저장소로, GitHub에서 **159.9K Star**를 받았습니다. Java 면접 복습에서 출발해 백엔드 핵심 기술, 엔지니어링 실무, AI 애플리케이션 개발까지 아우르는 체계적인 학습 가이드로 점차 확장되었습니다.
 
-截至 2026 年 12 月 17 日，JavaGuide 自 2018 年开源以来已有 **666 位贡献者** 参与维护，累计提交 **6,417 次**。[GitHub 仓库](https://github.com/Snailclimb/JavaGuide)已有 **46,058 个 Fork**，仍有 [19 个 Issue](https://github.com/Snailclimb/JavaGuide/issues) 和 [4 个 PR](https://github.com/Snailclimb/JavaGuide/pulls) 处于开放状态。
+원본 저장소 기준으로 2026년 12월 17일 현재, JavaGuide는 2018년 오픈소스로 공개된 이후 **666명의 기여자**가 유지·관리에 참여했으며 누적 커밋은 **6,417회**입니다. [GitHub 저장소](https://github.com/Snailclimb/JavaGuide)의 Fork는 **46,058개**이고, [19개의 Issue](https://github.com/Snailclimb/JavaGuide/issues)와 [4개의 PR](https://github.com/Snailclimb/JavaGuide/pulls)이 아직 열려 있습니다.
 
-网站内容覆盖：
+사이트가 다루는 내용:
 
-- **后端面试**：Java 基础、集合、并发、JVM、MySQL、Redis、分布式、系统设计等核心知识。
-- **AI 应用开发**：大模型（LLM）基础、Agent 智能体、RAG 检索增强生成、MCP 协议等前沿技术。
+- **백엔드 면접**: Java 기초, 컬렉션, 동시성, JVM, MySQL, Redis, 분산, 시스템 설계 등 핵심 지식.
+- **AI 애플리케이션 개발**: 거대 언어 모델(LLM) 기초, Agent(에이전트), RAG(검색 증강 생성), MCP 프로토콜 등 최신 기술.
 
-真心希望能够把这个项目做好，真正能够帮助到有需要的朋友！
+이 프로젝트를 잘 만들어서 필요한 분들께 정말로 도움이 되기를 진심으로 바랍니다!
 
-如果觉得 JavaGuide 的内容对你有帮助的话，还请点个免费的 Star（绝不强制点 Star，觉得内容不错有收获再点赞就好），这是对我最大的鼓励，感谢各位一路同行，共勉！传送门：[GitHub](https://github.com/Snailclimb/JavaGuide) | [Gitee](https://gitee.com/SnailClimb/JavaGuide)。
 
-- [项目介绍](./javaguide/intro.md)（JavaGuide 的诞生）
-- [贡献指南](./javaguide/contribution-guideline.md)（期待你的贡献，奖励丰富）
-- [常见问题](./javaguide/faq.md)（统一回复大家的一些疑问）
-
-## PDF 版本 & 微信联系
-
-- 如果你更喜欢 **PDF**（比如通勤/离线阅读/打印学习），扫描下方二维码，后台回复“**PDF**”即可获取最新版（持续更新，详细介绍见：**[2026 最新后端面试 PDF 资料](./interview-preparation/pdf-interview-javaguide.md)**）。
-- 如果你想加我的微信，可以扫描下方二维码，后台回复“**微信**”。我会在朋友圈分享一些优质技术内容、学习资料和项目更新。
-
-<img src="https://oss.javaguide.cn/github/javaguide/gongzhonghao-javaguide.png" alt="JavaGuide 公众号" style="zoom: 43%; display: block; margin: 0 auto;" />
+- [프로젝트 소개](./javaguide/intro.md)(JavaGuide의 탄생)
+- [기여 가이드](./javaguide/contribution-guideline.md)(원본과 한국어판에 기여하는 방법)
+- [자주 묻는 질문](./javaguide/faq.md)(여러분의 궁금증에 일괄 답변합니다)

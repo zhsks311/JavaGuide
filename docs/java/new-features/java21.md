@@ -1,44 +1,44 @@
 ---
-title: Java 21（JDK 21）新特性：虚拟线程、分代 ZGC 与有序集合
-description: Java 21（JDK 21）新特性详解，涵盖虚拟线程、分代 ZGC、Sequenced Collections、记录模式、switch 模式匹配及 LTS 支持周期，并说明已撤回的字符串模板预览功能。
+title: "Java 21(JDK 21) 새로운 기능: 가상 스레드, 세대별 ZGC, 순서 있는 컬렉션"
+description: Java 21(JDK 21)의 새로운 기능을 자세히 설명합니다. 가상 스레드, 세대별 ZGC, Sequenced Collections, 레코드 패턴, switch 패턴 매칭, LTS 지원 주기를 다루고, 철회된 문자열 템플릿 프리뷰 기능도 설명합니다.
 category: Java
 tag:
-  - Java新特性
+  - Java 새로운 기능
 head:
   - - meta
     - name: keywords
-      content: Java 21,JDK 21,JDK21新特性,Java21新特性,LTS,虚拟线程,Sequenced Collections,分代 ZGC,记录模式,switch 模式匹配,字符串模板,外部函数与内存 API
+      content: Java 21,JDK 21,JDK21 새로운 기능,Java21 새로운 기능,LTS,가상 스레드,Sequenced Collections,세대별 ZGC,레코드 패턴,switch 패턴 매칭,문자열 템플릿,외부 함수 및 메모리 API
 ---
 
-Java 21（JDK 21）于 2023 年 9 月 19 日正式发布，是 Oracle 认定的长期支持（LTS）版本。
+Java 21(JDK 21)은 2023년 9월 19일에 정식 출시되었으며, Oracle이 지정한 장기 지원(LTS) 버전입니다.
 
-按照 Oracle 2026 年 4 月更新的 Java SE 支持路线图，Oracle JDK 21 的 Premier Support 持续到 2028 年 9 月，Extended Support 持续到 2031 年 9 月。不同 JDK 发行版的免费更新和商业支持周期可能不同。
+Oracle이 2026년 4월에 업데이트한 Java SE 지원 로드맵에 따르면 Oracle JDK 21의 Premier Support는 2028년 9월까지, Extended Support는 2031년 9월까지 이어집니다. JDK 배포판마다 무료 업데이트와 상용 지원 주기가 다를 수 있습니다.
 
-JDK 21 共有 15 个新特性，这篇文章会挑选其中较为重要的一些新特性进行详细介绍：
+JDK 21에는 총 15개의 새로운 기능이 있으며, 이 글에서는 그중 비교적 중요한 기능을 골라 자세히 소개합니다.
 
-- [JEP 430: String Templates（字符串模板）](https://openjdk.org/jeps/430)（预览）
-- [JEP 431: Sequenced Collections（有序集合）](https://openjdk.org/jeps/431)
-- [JEP 439: Generational ZGC（分代 ZGC）](https://openjdk.org/jeps/439)
-- [JEP 440: Record Patterns（记录模式）](https://openjdk.org/jeps/440)
-- [JEP 441: Pattern Matching for switch（switch 的模式匹配）](https://openjdk.org/jeps/441)
-- [JEP 442: Foreign Function & Memory API（外部函数和内存 API）](https://openjdk.org/jeps/442)（第三次预览）
-- [JEP 443: Unnamed Patterns and Variables（未命名模式和变量）](https://openjdk.org/jeps/443)（预览）
-- [JEP 444: Virtual Threads（虚拟线程）](https://openjdk.org/jeps/444)
-- [JEP 445: Unnamed Classes and Instance Main Methods（未命名类和实例 main 方法）](https://openjdk.org/jeps/445)（预览）
+- [JEP 430: String Templates (문자열 템플릿)](https://openjdk.org/jeps/430) (프리뷰)
+- [JEP 431: Sequenced Collections (순서 있는 컬렉션)](https://openjdk.org/jeps/431)
+- [JEP 439: Generational ZGC (세대별 ZGC)](https://openjdk.org/jeps/439)
+- [JEP 440: Record Patterns (레코드 패턴)](https://openjdk.org/jeps/440)
+- [JEP 441: Pattern Matching for switch (switch 패턴 매칭)](https://openjdk.org/jeps/441)
+- [JEP 442: Foreign Function & Memory API (외부 함수 및 메모리 API)](https://openjdk.org/jeps/442) (세 번째 프리뷰)
+- [JEP 443: Unnamed Patterns and Variables (이름 없는 패턴과 변수)](https://openjdk.org/jeps/443) (프리뷰)
+- [JEP 444: Virtual Threads (가상 스레드)](https://openjdk.org/jeps/444)
+- [JEP 445: Unnamed Classes and Instance Main Methods (이름 없는 클래스와 인스턴스 main 메서드)](https://openjdk.org/jeps/445) (프리뷰)
 
-如果主要关注生产升级，可以先看 Sequenced Collections、分代 ZGC 和虚拟线程。String Templates 只在 JDK 21、22 中提供过预览实现，后续提案已经撤回，当前 JDK 不再提供这套 API 和语法。
+주로 운영 환경 업그레이드에 관심이 있다면 Sequenced Collections, 세대별 ZGC, 가상 스레드부터 살펴보면 좋습니다. String Templates는 JDK 21, 22에서만 프리뷰 구현이 제공되었고 이후 제안이 철회되어, 현재 JDK에서는 이 API와 문법을 더 이상 제공하지 않습니다.
 
-下图是从 JDK 8 到 JDK 24 每个版本的更新带来的新特性数量和更新时间：
+아래 그림은 JDK 8부터 JDK 24까지 각 버전의 업데이트에서 추가된 새로운 기능의 수와 출시 시점입니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/java/new-features/jdk8~jdk24.png)
 
-## JEP 430: String Templates（字符串模板，预览）
+## JEP 430: String Templates (문자열 템플릿, 프리뷰)
 
-String Templates（字符串模板）是 JDK 21 中的预览功能。该功能在 JDK 22 中进行了第二次预览，随后被撤回，因此当前 JDK 中不再提供这套 API 和语法。
+String Templates(문자열 템플릿)는 JDK 21의 프리뷰 기능입니다. 이 기능은 JDK 22에서 두 번째 프리뷰를 거친 뒤 철회되었으므로, 현재 JDK에서는 이 API와 문법을 더 이상 제공하지 않습니다.
 
-String Templates 提供了一种更简洁、更直观的方式来动态构建字符串。JDK 21 的预览语法使用 `\{表达式}` 作为嵌入式表达式，并由模板处理器处理模板。表达式支持局部变量、静态或非静态字段、方法调用和计算结果等。
+String Templates는 문자열을 동적으로 구성하는 더 간결하고 직관적인 방법을 제공합니다. JDK 21의 프리뷰 문법은 `\{표현식}`을 임베디드 표현식으로 사용하며, 템플릿 프로세서가 템플릿을 처리합니다. 표현식에는 지역 변수, static 또는 비static 필드, 메서드 호출, 계산 결과 등을 쓸 수 있습니다.
 
-实际上，String Templates（字符串模板）在大多数编程语言中都存在:
+사실 String Templates(문자열 템플릿)는 대부분의 프로그래밍 언어에 존재합니다.
 
 ```typescript
 "Greetings {{ name }}!";  //Angular
@@ -47,7 +47,7 @@ $"Greetings { name }!"    //Visual basic
 f"Greetings { name }!"    //Python
 ```
 
-Java 在没有 String Templates 之前，我们通常使用字符串拼接或格式化方法来构建字符串：
+Java에 String Templates가 없던 시절에는 보통 문자열 연결이나 포맷 메서드로 문자열을 구성했습니다.
 
 ```java
 //concatenation
@@ -63,24 +63,24 @@ message = new MessageFormat("Greetings {0}!").format(name);
 message = new StringBuilder().append("Greetings ").append(name).append("!").toString();
 ```
 
-这些方法或多或少都存在一些缺点，比如难以阅读、冗长、复杂。
+이 방법들은 읽기 어렵고, 장황하고, 복잡하다는 등 다소간의 단점이 있습니다.
 
-Java 使用 String Templates 进行字符串拼接，可以直接在字符串中嵌入表达式，而无需进行额外的处理：
+Java에서 String Templates로 문자열을 합치면 별도의 처리 없이 문자열 안에 표현식을 바로 넣을 수 있습니다.
 
 ```java
 String message = STR."Greetings \{name}!";
 ```
 
-在上面的模板表达式中：
+위 템플릿 표현식에서:
 
-- STR 是模板处理器。
-- `\{name}` 为表达式，运行时，这些表达式将被相应的变量值替换。
+- STR은 템플릿 프로세서입니다.
+- `\{name}`은 표현식이며, 런타임에 이 표현식들이 해당 변수 값으로 대체됩니다.
 
-Java 目前支持三种模板处理器：
+Java는 현재 세 가지 템플릿 프로세서를 지원합니다.
 
-- STR：自动执行字符串插值，即将模板中的每个嵌入式表达式替换为其值（转换为字符串）。
-- FMT：和 STR 类似，但是它还可以接受格式说明符，这些格式说明符出现在嵌入式表达式的左边，用来控制输出的样式。
-- RAW：不会像 STR 和 FMT 模板处理器那样自动处理字符串模板，而是返回一个 `StringTemplate` 对象，这个对象包含了模板中的文本和表达式的信息。
+- STR: 문자열 보간을 자동으로 수행합니다. 즉 템플릿의 각 임베디드 표현식을 그 값(문자열로 변환)으로 대체합니다.
+- FMT: STR과 비슷하지만, 임베디드 표현식 왼쪽에 오는 포맷 지정자를 받아 출력 스타일을 제어할 수도 있습니다.
+- RAW: STR, FMT 템플릿 프로세서처럼 문자열 템플릿을 자동으로 처리하지 않고, 템플릿의 텍스트와 표현식 정보를 담은 `StringTemplate` 객체를 반환합니다.
 
 ```java
 String name = "Lokesh";
@@ -96,9 +96,9 @@ StringTemplate st = RAW."Greetings \{name}.";
 String message = STR.process(st);
 ```
 
-除了 JDK 自带的三种模板处理器外，你还可以实现 `StringTemplate.Processor` 接口来创建自己的模板处理器，只需要继承 `StringTemplate.Processor` 接口，然后实现 `process` 方法即可。
+JDK에 내장된 세 가지 템플릿 프로세서 외에도 `StringTemplate.Processor` 인터페이스를 구현해 자신만의 템플릿 프로세서를 만들 수 있습니다. `StringTemplate.Processor` 인터페이스를 상속하고 `process` 메서드를 구현하면 됩니다.
 
-我们可以使用局部变量、静态/非静态字段甚至方法作为嵌入表达式：
+지역 변수, static/비static 필드, 심지어 메서드까지 임베디드 표현식으로 사용할 수 있습니다.
 
 ```java
 //variable
@@ -111,14 +111,14 @@ message = STR."Greetings \{getName()}!";
 message = STR."Greetings \{this.name}!";
 ```
 
-还可以在表达式中执行计算并打印结果：
+표현식 안에서 계산을 수행하고 결과를 출력할 수도 있습니다.
 
 ```java
 int x = 10, y = 20;
 String s = STR."\{x} + \{y} = \{x + y}";  //"10 + 20 = 30"
 ```
 
-为了提高可读性，我们可以将嵌入的表达式分成多行:
+가독성을 높이기 위해 임베디드 표현식을 여러 줄로 나눌 수 있습니다.
 
 ```java
 String time = STR."The current time is \{
@@ -129,17 +129,17 @@ String time = STR."The current time is \{
   }.";
 ```
 
-## JEP 431: Sequenced Collections（有序集合）
+## JEP 431: Sequenced Collections (순서 있는 컬렉션)
 
-JDK 21 引入了一组新的集合接口：**Sequenced Collections（有序集合）**。这类集合具有确定的遍历顺序（encounter order），并提供访问集合首尾元素以及获取反向视图的方法。
+JDK 21은 새로운 컬렉션 인터페이스 모음인 **Sequenced Collections(순서 있는 컬렉션)** 를 도입했습니다. 이 컬렉션들은 순회 순서(encounter order)가 확정되어 있으며, 컬렉션의 처음과 끝 요소에 접근하는 메서드와 역방향 뷰를 얻는 메서드를 제공합니다.
 
-Sequenced Collections 包括以下三个接口：
+Sequenced Collections에는 다음 세 가지 인터페이스가 포함됩니다.
 
 - [`SequencedCollection`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/SequencedCollection.html)
 - [`SequencedSet`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/SequencedSet.html)
 - [`SequencedMap`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/SequencedMap.html)
 
-`SequencedCollection` 接口继承了 `Collection` 接口， 提供了在集合两端访问、添加或删除元素以及获取集合的反向视图的方法。
+`SequencedCollection` 인터페이스는 `Collection` 인터페이스를 상속하며, 컬렉션 양쪽 끝의 요소에 접근하거나 추가·삭제하는 메서드와 컬렉션의 역방향 뷰를 얻는 메서드를 제공합니다.
 
 ```java
 interface SequencedCollection<E> extends Collection<E> {
@@ -161,9 +161,9 @@ interface SequencedCollection<E> extends Collection<E> {
 }
 ```
 
-`List` 和 `Deque` 接口继承了 `SequencedCollection` 接口。
+`List`와 `Deque` 인터페이스가 `SequencedCollection` 인터페이스를 상속합니다.
 
-这里以 `ArrayList` 为例，演示一下实际使用效果：
+여기서는 `ArrayList`를 예로 들어 실제 사용 모습을 보여 드리겠습니다.
 
 ```java
 ArrayList<Integer> arrayList = new ArrayList<>();
@@ -180,7 +180,7 @@ List<Integer> reversed = arrayList.reversed();
 System.out.println(reversed); // Prints [2, 1, 0]
 ```
 
-`SequencedSet` 接口直接继承了 `SequencedCollection` 接口并重写了 `reversed()` 方法。
+`SequencedSet` 인터페이스는 `SequencedCollection` 인터페이스를 직접 상속하고 `reversed()` 메서드를 오버라이드합니다.
 
 ```java
 interface SequencedSet<E> extends SequencedCollection<E>, Set<E> {
@@ -189,9 +189,9 @@ interface SequencedSet<E> extends SequencedCollection<E>, Set<E> {
 }
 ```
 
-`SortedSet` 接口继承了 `SequencedSet` 接口，`LinkedHashSet` 实现了 `SequencedSet` 接口。
+`SortedSet` 인터페이스가 `SequencedSet` 인터페이스를 상속하고, `LinkedHashSet`이 `SequencedSet` 인터페이스를 구현합니다.
 
-这里以 `LinkedHashSet` 为例，演示一下实际使用效果：
+여기서는 `LinkedHashSet`을 예로 들어 실제 사용 모습을 보여 드리겠습니다.
 
 ```java
 LinkedHashSet<Integer> linkedHashSet = new LinkedHashSet<>(List.of(1, 2, 3));
@@ -205,7 +205,7 @@ linkedHashSet.addLast(4);   //List contains: [0, 1, 2, 3, 4]
 System.out.println(linkedHashSet.reversed());   //Prints [4, 3, 2, 1, 0]
 ```
 
-`SequencedMap` 接口继承了 `Map` 接口， 提供了在集合两端访问、添加或删除键值对、获取包含 key 的 `SequencedSet`、包含 value 的 `SequencedCollection`、包含 entry（键值对） 的 `SequencedSet` 以及获取集合的反向视图的方法。
+`SequencedMap` 인터페이스는 `Map` 인터페이스를 상속하며, 컬렉션 양쪽 끝의 키-값 쌍에 접근하거나 추가·삭제하는 메서드, key를 담은 `SequencedSet`, value를 담은 `SequencedCollection`, entry(키-값 쌍)를 담은 `SequencedSet`을 얻는 메서드, 그리고 컬렉션의 역방향 뷰를 얻는 메서드를 제공합니다.
 
 ```java
 interface SequencedMap<K,V> extends Map<K,V> {
@@ -232,9 +232,9 @@ interface SequencedMap<K,V> extends Map<K,V> {
 }
 ```
 
-`SortedMap` 接口继承了 `SequencedMap` 接口，`LinkedHashMap` 实现了 `SequencedMap` 接口。
+`SortedMap` 인터페이스가 `SequencedMap` 인터페이스를 상속하고, `LinkedHashMap`이 `SequencedMap` 인터페이스를 구현합니다.
 
-这里以 `LinkedHashMap` 为例，演示一下实际使用效果：
+여기서는 `LinkedHashMap`을 예로 들어 실제 사용 모습을 보여 드리겠습니다.
 
 ```java
 LinkedHashMap<Integer, String> map = new LinkedHashMap<>();
@@ -260,30 +260,30 @@ System.out.println(map);  //{1=One, 2=Two, 3=Three}
 System.out.println(map.reversed());   //{3=Three, 2=Two, 1=One}
 ```
 
-## JEP 439: Generational ZGC（分代 ZGC）
+## JEP 439: Generational ZGC (세대별 ZGC)
 
-JDK21 中对 ZGC 进行了功能扩展，增加了分代 GC 功能。不过，默认是关闭的，需要通过配置打开：
+JDK 21에서는 ZGC의 기능을 확장하여 세대별 GC 기능을 추가했습니다. 다만 기본값은 꺼져 있으며 설정으로 켜야 합니다.
 
 ```bash
-# 在 JDK 21 中启用分代 ZGC
+# JDK 21에서 세대별 ZGC 활성화
 java -XX:+UseZGC -XX:+ZGenerational ...
 ```
 
-后续版本已经完成了这两步演进：JDK 23 通过 [JEP 474](https://openjdk.org/jeps/474) 将分代模式设为 ZGC 的默认模式，JDK 24 通过 [JEP 490](https://openjdk.org/jeps/490) 移除了非分代模式。因此，在 JDK 23 及之后的版本中，使用 `-XX:+UseZGC` 即可启用分代 ZGC，无需再添加 `-XX:+ZGenerational`。这不代表 JVM 默认选择 ZGC；JDK 21、22 仍需按上面的命令显式开启分代模式。
+이후 버전에서 이 두 단계의 진화가 완료되었습니다. JDK 23은 [JEP 474](https://openjdk.org/jeps/474)를 통해 세대별 모드를 ZGC의 기본 모드로 만들었고, JDK 24는 [JEP 490](https://openjdk.org/jeps/490)을 통해 비세대별 모드를 제거했습니다. 따라서 JDK 23 및 이후 버전에서는 `-XX:+UseZGC`만 사용하면 세대별 ZGC가 활성화되며 `-XX:+ZGenerational`을 더 추가할 필요가 없습니다. 이것이 JVM이 기본으로 ZGC를 선택한다는 뜻은 아닙니다. JDK 21, 22에서는 여전히 위 명령어로 세대별 모드를 명시적으로 켜야 합니다.
 
-分代 ZGC 在保持 ZGC 低暂停目标的同时，主要通过更频繁地回收年轻对象来降低分配停顿风险、减少所需堆内存并提高吞吐量。
+세대별 ZGC는 ZGC의 낮은 정지 시간 목표를 유지하면서, 주로 젊은 객체를 더 자주 회수하여 할당 정지 위험을 낮추고, 필요한 힙 메모리를 줄이고, 처리량을 높입니다.
 
-## JEP 440: Record Patterns（记录模式）
+## JEP 440: Record Patterns (레코드 패턴)
 
-记录模式在 Java 19 进行了第一次预览， 由 [JEP 405](https://openjdk.org/jeps/405) 提出。JDK 20 中是第二次预览，由 [JEP 432](https://openjdk.org/jeps/432) 提出。最终，记录模式在 JDK21 顺利转正。
+레코드 패턴은 Java 19에서 [JEP 405](https://openjdk.org/jeps/405)로 제안되어 첫 번째 프리뷰를 했습니다. JDK 20에서는 [JEP 432](https://openjdk.org/jeps/432)로 제안된 두 번째 프리뷰였습니다. 마침내 레코드 패턴은 JDK 21에서 정식 기능이 되었습니다.
 
-[Java 20 新特性概览](./java20.md)已经详细介绍过记录模式，这里就不重复了。
+[Java 20 새로운 기능 개요](./java20.md)에서 레코드 패턴을 이미 자세히 소개했으므로 여기서는 반복하지 않습니다.
 
-## JEP 441: Pattern Matching for switch（switch 的模式匹配）
+## JEP 441: Pattern Matching for switch (switch 패턴 매칭)
 
-增强 Java 中的 switch 表达式和语句，允许在 case 标签中使用模式。当模式匹配时，执行 case 标签对应的代码。
+Java의 switch 표현식과 문을 강화하여 case 레이블에서 패턴을 사용할 수 있게 합니다. 패턴이 일치하면 해당 case 레이블에 대응하는 코드를 실행합니다.
 
-在下面的代码中，switch 表达式使用了类型模式来进行匹配。
+아래 코드에서 switch 표현식은 타입 패턴으로 매칭합니다.
 
 ```java
 static String formatterPatternSwitch(Object obj) {
@@ -297,19 +297,19 @@ static String formatterPatternSwitch(Object obj) {
 }
 ```
 
-## JEP 442: Foreign Function & Memory API（外部函数和内存 API，第三次预览）
+## JEP 442: Foreign Function & Memory API (외부 함수 및 메모리 API, 세 번째 프리뷰)
 
-Java 程序可以通过该 API 与 Java 运行时之外的代码和数据进行互操作。通过高效地调用外部函数（即 JVM 之外的代码）和安全地访问外部内存（即不受 JVM 管理的内存），该 API 使 Java 程序能够调用本机库并处理本机数据，而不会像 JNI 那样危险和脆弱。
+Java 프로그램은 이 API를 통해 Java 런타임 외부의 코드 및 데이터와 상호 운용할 수 있습니다. 외부 함수(즉 JVM 밖의 코드)를 효율적으로 호출하고 외부 메모리(즉 JVM이 관리하지 않는 메모리)에 안전하게 접근함으로써, 이 API는 JNI처럼 위험하고 취약하지 않으면서 Java 프로그램이 네이티브 라이브러리를 호출하고 네이티브 데이터를 처리할 수 있게 합니다.
 
-外部函数和内存 API 在 Java 17 中进行了第一轮孵化，由 [JEP 412](https://openjdk.java.net/jeps/412) 提出。Java 18 中进行了第二次孵化，由[JEP 419](https://openjdk.org/jeps/419) 提出。Java 19 中是第一次预览，由 [JEP 424](https://openjdk.org/jeps/424) 提出。JDK 20 中是第二次预览，由 [JEP 434](https://openjdk.org/jeps/434) 提出。JDK 21 中是第三次预览，由 [JEP 442](https://openjdk.org/jeps/442) 提出。
+외부 함수 및 메모리 API는 Java 17에서 [JEP 412](https://openjdk.java.net/jeps/412)로 제안되어 첫 번째 인큐베이션을 했습니다. Java 18에서는 [JEP 419](https://openjdk.org/jeps/419)로 제안된 두 번째 인큐베이션을 했고, Java 19에서는 [JEP 424](https://openjdk.org/jeps/424)로 제안된 첫 번째 프리뷰를 했습니다. JDK 20에서는 [JEP 434](https://openjdk.org/jeps/434)로 제안된 두 번째 프리뷰를, JDK 21에서는 [JEP 442](https://openjdk.org/jeps/442)로 제안된 세 번째 프리뷰를 했습니다.
 
-在 [Java 19 新特性概览](./java19.md) 中，我有详细介绍到外部函数和内存 API，这里就不再做额外的介绍了。
+[Java 19 새로운 기능 개요](./java19.md)에서 외부 함수 및 메모리 API를 자세히 소개했으므로 여기서는 추가로 다루지 않습니다.
 
-## JEP 443: Unnamed Patterns and Variables（未命名模式和变量，预览）
+## JEP 443: Unnamed Patterns and Variables (이름 없는 패턴과 변수, 프리뷰)
 
-未命名模式和变量使得我们可以使用下划线 `_` 表示未命名的变量以及模式匹配时不使用的组件，旨在提高代码的可读性和可维护性。
+이름 없는 패턴과 변수를 사용하면 밑줄 `_`로 이름 없는 변수와 패턴 매칭 시 사용하지 않는 컴포넌트를 나타낼 수 있으며, 코드의 가독성과 유지보수성을 높이는 것이 목적입니다.
 
-未命名变量的典型场景是 `try-with-resources` 语句、 `catch` 子句中的异常变量和 `for` 循环。当变量不需要使用的时候就可以使用下划线 `_` 代替，这样清晰标识未被使用的变量。
+이름 없는 변수의 대표적인 사용 상황은 `try-with-resources` 문, `catch` 절의 예외 변수, `for` 루프입니다. 변수를 사용할 필요가 없을 때 밑줄 `_`로 대체하면 사용하지 않는 변수임을 분명히 표시할 수 있습니다.
 
 ```java
 try (var _ = ScopedContext.acquire()) {
@@ -324,7 +324,7 @@ for (int i = 0, _ = runOnce(); i < arr.length; i++) {
 }
 ```
 
-未命名模式是一个无条件的模式，并不绑定任何值。未命名模式变量出现在类型模式中。
+이름 없는 패턴은 무조건 일치하는 패턴이며 어떤 값도 바인딩하지 않습니다. 이름 없는 패턴 변수는 타입 패턴에 나타납니다.
 
 ```java
 if (r instanceof ColoredPoint(_, Color c)) { ... c ... }
@@ -336,19 +336,19 @@ switch (b) {
 }
 ```
 
-## JEP 444: Virtual Threads（虚拟线程）
+## JEP 444: Virtual Threads (가상 스레드)
 
-虚拟线程是一项重量级的更新，一定一定要重视！
+가상 스레드는 중량급 업데이트이므로 반드시 주목해야 합니다!
 
-虚拟线程在 Java 19 中进行了第一次预览，由[JEP 425](https://openjdk.org/jeps/425)提出。JDK 20 中是第二次预览。最终，虚拟线程在 JDK21 顺利转正。
+가상 스레드는 Java 19에서 [JEP 425](https://openjdk.org/jeps/425)로 제안되어 첫 번째 프리뷰를 했습니다. JDK 20에서는 두 번째 프리뷰였습니다. 마침내 가상 스레드는 JDK 21에서 정식 기능이 되었습니다.
 
-[Java 20 新特性概览](./java20.md)已经详细介绍过虚拟线程，这里就不重复了。
+[Java 20 새로운 기능 개요](./java20.md)에서 가상 스레드를 이미 자세히 소개했으므로 여기서는 반복하지 않습니다.
 
-## JEP 445: Unnamed Classes and Instance Main Methods（未命名类和实例 main 方法，预览）
+## JEP 445: Unnamed Classes and Instance Main Methods (이름 없는 클래스와 인스턴스 main 메서드, 프리뷰)
 
-这个特性主要简化了 `main` 方法的声明。对于 Java 初学者来说，这个 `main` 方法的声明引入了太多的 Java 语法概念，不利于初学者快速上手。
+이 기능은 주로 `main` 메서드의 선언을 단순화합니다. Java 초보자에게 이 `main` 메서드 선언은 너무 많은 Java 문법 개념을 한꺼번에 도입하여 빠르게 익히는 데 불리합니다.
 
-没有使用该特性之前定义一个 `main` 方法：
+이 기능을 사용하기 전의 `main` 메서드 정의:
 
 ```java
 public class HelloWorld {
@@ -358,7 +358,7 @@ public class HelloWorld {
 }
 ```
 
-使用该新特性之后定义一个 `main` 方法：
+이 새 기능을 사용한 후의 `main` 메서드 정의:
 
 ```java
 class HelloWorld {
@@ -368,7 +368,7 @@ class HelloWorld {
 }
 ```
 
-进一步精简（未命名的类允许我们不定义类名）：
+더 간소화한 형태(이름 없는 클래스는 클래스 이름을 정의하지 않아도 됩니다):
 
 ```java
 void main() {
@@ -376,7 +376,7 @@ void main() {
 }
 ```
 
-## 参考
+## 참고
 
-- Java 21 String Templates：<https://howtodoinjava.com/java/java-string-templates/>
-- Java 21 Sequenced Collections：<https://howtodoinjava.com/java/sequenced-collections/>
+- Java 21 String Templates: <https://howtodoinjava.com/java/java-string-templates/>
+- Java 21 Sequenced Collections: <https://howtodoinjava.com/java/sequenced-collections/>

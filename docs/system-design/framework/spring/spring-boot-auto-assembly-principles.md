@@ -1,32 +1,32 @@
 ---
-title: SpringBoot 自动装配原理详解
-description: SpringBoot自动装配原理深度解析，详解@EnableAutoConfiguration、SpringFactories加载机制及条件注解工作原理。
-category: 框架
+title: SpringBoot 자동 구성 원리 상세 해설
+description: SpringBoot 자동 구성(Auto Configuration) 원리를 깊이 있게 분석합니다. @EnableAutoConfiguration, SpringFactories 로딩 메커니즘, 조건부 애너테이션의 동작 원리를 상세히 설명합니다.
+category: 프레임워크
 tag:
   - SpringBoot
 head:
   - - meta
     - name: keywords
-      content: Spring Boot自动装配,AutoConfiguration,EnableAutoConfiguration,SpringFactories,条件注解,Starter,Spring Boot原理
+      content: Spring Boot 자동 구성,AutoConfiguration,EnableAutoConfiguration,SpringFactories,조건부 애너테이션,Starter,Spring Boot 원리
 ---
 
-> 作者：[Miki-byte-1024](https://github.com/Miki-byte-1024) & [Snailclimb](https://github.com/Snailclimb)
+> 작성자: [Miki-byte-1024](https://github.com/Miki-byte-1024) & [Snailclimb](https://github.com/Snailclimb)
 
-每次问到 Spring Boot， 面试官非常喜欢问这个问题：“讲述一下 SpringBoot 自动装配原理？”。
+Spring Boot 이야기가 나오면 면접관이 무척 좋아하는 질문이 있습니다. "SpringBoot 자동 구성 원리를 설명해 보세요."
 
-我觉得我们可以从以下几个方面回答：
+저는 다음 몇 가지 측면에서 답할 수 있다고 생각합니다.
 
-1. 什么是 SpringBoot 自动装配？
-2. SpringBoot 是如何实现自动装配的？如何实现按需加载？
-3. 如何实现一个 Starter？
+1. SpringBoot 자동 구성이란 무엇인가?
+2. SpringBoot는 자동 구성을 어떻게 구현하는가? 필요한 것만 로드하는 기능은 어떻게 구현하는가?
+3. Starter는 어떻게 구현하는가?
 
-篇幅问题，这篇文章并没有深入，小伙伴们也可以直接使用 debug 的方式去看看 SpringBoot 自动装配部分的源代码。
+분량 문제로 이 글은 깊이 들어가지 않았으니, 독자 여러분이 직접 debug로 SpringBoot 자동 구성 부분의 소스 코드를 살펴보셔도 좋습니다.
 
-## 前言
+## 들어가며
 
-使用过 Spring 的小伙伴，一定有被 XML 配置统治的恐惧。即使 Spring 后面引入了基于注解的配置，我们在开启某些 Spring 特性或者引入第三方依赖的时候，还是需要用 XML 或 Java 进行显式配置。
+Spring을 써 본 분이라면 XML 설정에 지배당하던 공포를 겪어 보셨을 것입니다. Spring이 이후 애너테이션 기반 설정을 도입했지만, 일부 Spring 기능을 켜거나 서드파티 의존성을 도입할 때는 여전히 XML 또는 Java로 명시적인 설정을 해야 했습니다.
 
-举个例子。没有 Spring Boot 的时候，我们写一个 RestFul Web 服务，还首先需要进行如下配置。
+예를 들어 보겠습니다. Spring Boot가 없던 시절에 RESTful Web 서비스를 작성하려면 먼저 다음과 같은 설정을 해야 했습니다.
 
 ```java
 @Configuration
@@ -66,7 +66,7 @@ public class RESTConfiguration
 </beans>
 ```
 
-但是，Spring Boot 项目，我们只需要添加相关依赖，无需配置，通过启动下面的 `main` 方法即可。
+하지만 Spring Boot 프로젝트에서는 관련 의존성만 추가하면 설정 없이 아래의 `main` 메서드를 실행하는 것만으로 충분합니다.
 
 ```java
 @SpringBootApplication
@@ -77,17 +77,17 @@ public class DemoApplication {
 }
 ```
 
-并且，我们通过 Spring Boot 的全局配置文件 `application.properties`或`application.yml`即可对项目进行设置比如更换端口号，配置 JPA 属性等等。
+또한 Spring Boot의 전역 설정 파일 `application.properties` 또는 `application.yml`로 포트 번호 변경, JPA 속성 설정 등 프로젝트 설정을 할 수 있습니다.
 
-**为什么 Spring Boot 使用起来这么酸爽呢？** 这得益于其自动装配。**自动装配可以说是 Spring Boot 的核心，那究竟什么是自动装配呢？**
+**Spring Boot는 왜 이렇게 쓰기 편할까요?** 이는 자동 구성 덕분입니다. **자동 구성은 Spring Boot의 핵심이라고 할 수 있는데, 그렇다면 자동 구성이란 정확히 무엇일까요?**
 
-## 什么是 SpringBoot 自动装配？
+## SpringBoot 자동 구성이란 무엇인가?
 
-我们现在提到自动装配的时候，一般会和 Spring Boot 联系在一起。但是，实际上 Spring Framework 早就实现了这个功能。Spring Boot 只是在其基础上，通过 SPI 的方式，做了进一步优化。
+요즘 자동 구성이라고 하면 보통 Spring Boot와 연결 지어 생각합니다. 하지만 사실 Spring Framework가 이미 오래전에 이 기능을 구현해 두었습니다. Spring Boot는 그 위에서 SPI 방식으로 한 단계 더 최적화했을 뿐입니다.
 
-> 在 Spring Boot 2.6 及更早版本中，自动配置类主要通过外部 jar 包中的 `META-INF/spring.factories` 注册。Spring Boot 2.7 引入了 `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`，同时兼容旧的注册方式；Spring Boot 3.0 移除了通过 `spring.factories` 中 `EnableAutoConfiguration` key 注册自动配置类的支持，但 `spring.factories` 的其他用途不受影响。
+> Spring Boot 2.6 및 그 이전 버전에서는 자동 구성 클래스를 주로 외부 jar 패키지의 `META-INF/spring.factories`를 통해 등록했습니다. Spring Boot 2.7에서는 `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`가 도입되었고 기존 등록 방식도 함께 지원했습니다. Spring Boot 3.0에서는 `spring.factories`의 `EnableAutoConfiguration` 키로 자동 구성 클래스를 등록하는 방식에 대한 지원이 제거되었지만, `spring.factories`의 다른 용도에는 영향이 없습니다.
 
-没有 Spring Boot 的情况下，如果我们需要引入第三方依赖，需要手动配置，非常麻烦。但是，Spring Boot 中，我们直接引入一个 starter 即可。比如你想要在项目中使用 redis 的话，直接在项目中引入对应的 starter 即可。
+Spring Boot가 없으면 서드파티 의존성을 도입할 때 수동으로 설정해야 해서 매우 번거롭습니다. 하지만 Spring Boot에서는 starter 하나만 도입하면 됩니다. 예를 들어 프로젝트에서 redis를 사용하려면 해당 starter를 프로젝트에 추가하기만 하면 됩니다.
 
 ```xml
 <dependency>
@@ -96,13 +96,13 @@ public class DemoApplication {
 </dependency>
 ```
 
-引入 starter 之后，我们通过少量注解和一些简单的配置就能使用第三方组件提供的功能了。
+starter를 도입한 뒤에는 약간의 애너테이션과 간단한 설정만으로 서드파티 컴포넌트가 제공하는 기능을 사용할 수 있습니다.
 
-在我看来，自动装配可以简单理解为：**通过注解或者一些简单的配置就能在 Spring Boot 的帮助下实现某块功能。**
+제 생각에 자동 구성은 간단히 이렇게 이해할 수 있습니다. **애너테이션이나 간단한 설정만으로, Spring Boot의 도움을 받아 어떤 기능을 구현하는 것입니다.**
 
-## SpringBoot 是如何实现自动装配的？
+## SpringBoot는 자동 구성을 어떻게 구현하는가?
 
-我们先看一下 SpringBoot 的核心注解 `SpringBootApplication` 。
+먼저 SpringBoot의 핵심 애너테이션 `SpringBootApplication`을 살펴보겠습니다.
 
 ```java
 @Target({ElementType.TYPE})
@@ -119,32 +119,32 @@ public @interface SpringBootApplication {
 @Target({ElementType.TYPE})
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
-@Configuration //实际上它也是一个配置类
+@Configuration //실제로는 이것도 설정 클래스입니다
 public @interface SpringBootConfiguration {
 }
 ```
 
-大概可以把 `@SpringBootApplication`看作是 `@Configuration`、`@EnableAutoConfiguration`、`@ComponentScan` 注解的集合。根据 SpringBoot 官网，这三个注解的作用分别是：
+대략 `@SpringBootApplication`을 `@Configuration`, `@EnableAutoConfiguration`, `@ComponentScan` 애너테이션의 집합으로 볼 수 있습니다. SpringBoot 공식 사이트에 따르면 이 세 애너테이션의 역할은 다음과 같습니다.
 
-- `@EnableAutoConfiguration`：启用 SpringBoot 的自动配置机制
-- `@Configuration`：允许在上下文中注册额外的 bean 或导入其他配置类
-- `@ComponentScan`：扫描被`@Component` (`@Service`,`@Controller`)注解的 bean，注解默认会扫描启动类所在的包下所有的类 ，可以自定义不扫描某些 bean。如下图所示，容器中将排除`TypeExcludeFilter`和`AutoConfigurationExcludeFilter`。
+- `@EnableAutoConfiguration`: SpringBoot의 자동 구성 메커니즘을 활성화합니다.
+- `@Configuration`: 컨텍스트에 추가 bean을 등록하거나 다른 설정 클래스를 import할 수 있게 합니다.
+- `@ComponentScan`: `@Component`(`@Service`, `@Controller`) 애너테이션이 붙은 bean을 스캔합니다. 기본적으로 시작 클래스가 위치한 패키지 아래의 모든 클래스를 스캔하며, 일부 bean을 스캔하지 않도록 커스터마이징할 수 있습니다. 아래 그림과 같이 컨테이너에서 `TypeExcludeFilter`와 `AutoConfigurationExcludeFilter`는 제외됩니다.
 
-![](https://oss.javaguide.cn/p3-juejin/bcc73490afbe4c6ba62acde6a94ffdfd~tplv-k3u1fbpfcp-watermark.png)
+![](../../../images/oss/p3-juejin/bcc73490afbe4c6ba62acde6a94ffdfd~tplv-k3u1fbpfcp-watermark.png)
 
-`@EnableAutoConfiguration` 是实现自动装配的重要注解，我们以这个注解入手。
+`@EnableAutoConfiguration`은 자동 구성을 구현하는 중요한 애너테이션이므로, 이 애너테이션부터 살펴보겠습니다.
 
-### @EnableAutoConfiguration:实现自动装配的核心注解
+### @EnableAutoConfiguration: 자동 구성을 구현하는 핵심 애너테이션
 
-`EnableAutoConfiguration` 只是一个简单地注解，自动装配核心功能的实现实际是通过 `AutoConfigurationImportSelector`类。
+`EnableAutoConfiguration`은 단순한 애너테이션일 뿐이고, 자동 구성의 핵심 기능은 실제로 `AutoConfigurationImportSelector` 클래스를 통해 구현됩니다.
 
 ```java
 @Target({ElementType.TYPE})
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
 @Inherited
-@AutoConfigurationPackage //作用：将main包下的所有组件注册到容器中
-@Import({AutoConfigurationImportSelector.class}) //加载自动装配类 xxxAutoconfiguration
+@AutoConfigurationPackage //역할: main 패키지 아래의 모든 컴포넌트를 컨테이너에 등록
+@Import({AutoConfigurationImportSelector.class}) //자동 구성 클래스 xxxAutoconfiguration 로드
 public @interface EnableAutoConfiguration {
     String ENABLED_OVERRIDE_PROPERTY = "spring.boot.enableautoconfiguration";
 
@@ -154,13 +154,13 @@ public @interface EnableAutoConfiguration {
 }
 ```
 
-我们现在重点分析下`AutoConfigurationImportSelector` 类到底做了什么？
+이제 `AutoConfigurationImportSelector` 클래스가 정확히 무엇을 하는지 중점적으로 분석해 보겠습니다.
 
-### AutoConfigurationImportSelector:加载自动装配类
+### AutoConfigurationImportSelector: 자동 구성 클래스 로드
 
-下面以 Spring Boot 2.1.x 的源码节选为例分析 `AutoConfigurationImportSelector`。这些代码省略了部分不影响流程的实现，不能作为独立类直接编译。Spring Boot 2.7 及以上版本的候选自动配置类主要从 `AutoConfiguration.imports` 文件读取，具体源码结构与下面的旧版本代码有所不同。
+아래에서는 Spring Boot 2.1.x 소스 코드 발췌를 예로 들어 `AutoConfigurationImportSelector`를 분석합니다. 이 코드는 흐름에 영향을 주지 않는 일부 구현을 생략했으므로 독립적인 클래스로 바로 컴파일할 수 없습니다. Spring Boot 2.7 이상 버전에서는 후보 자동 구성 클래스를 주로 `AutoConfiguration.imports` 파일에서 읽으며, 구체적인 소스 코드 구조가 아래의 이전 버전 코드와 다릅니다.
 
-`AutoConfigurationImportSelector`类的继承体系如下：
+`AutoConfigurationImportSelector` 클래스의 상속 체계는 다음과 같습니다.
 
 ```java
 public class AutoConfigurationImportSelector implements DeferredImportSelector, BeanClassLoaderAware, ResourceLoaderAware, BeanFactoryAware, EnvironmentAware, Ordered {
@@ -176,17 +176,17 @@ public interface ImportSelector {
 }
 ```
 
-可以看出，`AutoConfigurationImportSelector` 类实现了 `ImportSelector`接口，也就实现了这个接口中的 `selectImports`方法，该方法主要用于**获取所有符合条件的类的全限定类名，这些类需要被加载到 IoC 容器中**。
+보다시피 `AutoConfigurationImportSelector` 클래스는 `ImportSelector` 인터페이스를 구현하므로 이 인터페이스의 `selectImports` 메서드도 구현합니다. 이 메서드는 주로 **조건에 맞는 모든 클래스의 완전한 클래스 이름(FQCN)을 가져오는 데 사용되며, 이 클래스들은 IoC 컨테이너에 로드되어야 합니다.**
 
 ```java
 private static final String[] NO_IMPORTS = new String[0];
 
 public String[] selectImports(AnnotationMetadata annotationMetadata) {
-        // <1>.判断自动装配开关是否打开
+        // <1>.자동 구성 스위치가 켜져 있는지 판단
         if (!this.isEnabled(annotationMetadata)) {
             return NO_IMPORTS;
         } else {
-          //<2>.获取所有需要装配的bean
+          //<2>.구성이 필요한 모든 bean 가져오기
             AutoConfigurationMetadata autoConfigurationMetadata = AutoConfigurationMetadataLoader.loadMetadata(this.beanClassLoader);
             AutoConfigurationImportSelector.AutoConfigurationEntry autoConfigurationEntry = this.getAutoConfigurationEntry(autoConfigurationMetadata, annotationMetadata);
             return StringUtils.toStringArray(autoConfigurationEntry.getConfigurations());
@@ -194,13 +194,13 @@ public String[] selectImports(AnnotationMetadata annotationMetadata) {
     }
 ```
 
-这里我们需要重点关注一下`getAutoConfigurationEntry()`方法，这个方法主要负责加载自动配置类的。
+여기서는 `getAutoConfigurationEntry()` 메서드에 주목해야 하며, 이 메서드는 주로 자동 구성 클래스를 로드하는 역할을 합니다.
 
-该方法调用链如下：
+이 메서드의 호출 체인은 다음과 같습니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/system-design/framework/spring/3c1200712655443ca4b38500d615bb70~tplv-k3u1fbpfcp-watermark.png)
 
-现在我们结合`getAutoConfigurationEntry()`的源码来详细分析一下：
+이제 `getAutoConfigurationEntry()`의 소스 코드와 함께 자세히 분석해 보겠습니다.
 
 ```java
 private static final AutoConfigurationEntry EMPTY_ENTRY = new AutoConfigurationEntry();
@@ -226,54 +226,54 @@ AutoConfigurationEntry getAutoConfigurationEntry(AutoConfigurationMetadata autoC
     }
 ```
 
-**第 1 步**:
+**1단계**:
 
-判断自动装配开关是否打开。默认`spring.boot.enableautoconfiguration=true`，可在 `application.properties` 或 `application.yml` 中设置
+자동 구성 스위치가 켜져 있는지 판단합니다. 기본값은 `spring.boot.enableautoconfiguration=true`이며, `application.properties` 또는 `application.yml`에서 설정할 수 있습니다.
 
-![](https://oss.javaguide.cn/p3-juejin/77aa6a3727ea4392870f5cccd09844ab~tplv-k3u1fbpfcp-watermark.png)
+![](../../../images/oss/p3-juejin/77aa6a3727ea4392870f5cccd09844ab~tplv-k3u1fbpfcp-watermark.png)
 
-**第 2 步**：
+**2단계**:
 
-用于获取`EnableAutoConfiguration`注解中的 `exclude` 和 `excludeName`。
+`EnableAutoConfiguration` 애너테이션의 `exclude`와 `excludeName`을 가져옵니다.
 
 ![](https://oss.javaguide.cn/p3-juejin/3d6ec93bbda1453aa08c52b49516c05a~tplv-k3u1fbpfcp-zoom-1.png)
 
-**第 3 步**
+**3단계**
 
-在本文采用的 Spring Boot 2.1.x 源码中，获取需要自动装配的所有配置类时会读取 `META-INF/spring.factories`：
+이 글에서 사용한 Spring Boot 2.1.x 소스 코드에서는 자동 구성이 필요한 모든 설정 클래스를 가져올 때 `META-INF/spring.factories`를 읽습니다.
 
 ```plain
 spring-boot/spring-boot-project/spring-boot-autoconfigure/src/main/resources/META-INF/spring.factories
 ```
 
-![](https://oss.javaguide.cn/github/javaguide/system-design/framework/spring/58c51920efea4757aa1ec29c6d5f9e36~tplv-k3u1fbpfcp-watermark.png)
+![](../../../images/oss/github/javaguide/system-design/framework/spring/58c51920efea4757aa1ec29c6d5f9e36~tplv-k3u1fbpfcp-watermark.png)
 
-从下图可以看到这个文件的配置内容都被我们读取到了。`XXXAutoConfiguration`的作用就是按需加载组件。
+아래 그림에서 이 파일의 설정 내용이 모두 읽힌 것을 볼 수 있습니다. `XXXAutoConfiguration`의 역할은 필요에 따라 컴포넌트를 로드하는 것입니다.
 
-![](https://oss.javaguide.cn/github/javaguide/system-design/framework/spring/94d6e1a060ac41db97043e1758789026~tplv-k3u1fbpfcp-watermark.png)
+![](../../../images/oss/github/javaguide/system-design/framework/spring/94d6e1a060ac41db97043e1758789026~tplv-k3u1fbpfcp-watermark.png)
 
-不光是这个依赖下的 `META-INF/spring.factories` 会被读取，类路径中其他 jar 包的同名资源也会被 `SpringFactoriesLoader` 合并读取。需要注意，Starter 通常只是用于聚合依赖的 jar，自动配置代码和注册文件可以放在独立的 autoconfigure 模块中，也可以和 Starter 合并，并不是每个 Starter 都必须包含 `spring.factories`。
+이 의존성 아래의 `META-INF/spring.factories`만 읽히는 것이 아니라, 클래스패스에 있는 다른 jar 패키지의 같은 이름 리소스도 `SpringFactoriesLoader`가 병합해서 읽습니다. 주의할 점은, Starter는 보통 의존성을 묶는 용도의 jar일 뿐이며 자동 구성 코드와 등록 파일은 독립적인 autoconfigure 모듈에 둘 수도 있고 Starter와 합칠 수도 있으므로, 모든 Starter가 반드시 `spring.factories`를 포함해야 하는 것은 아니라는 점입니다.
 
-所以，你可以清楚滴看到， druid 数据库连接池的 Spring Boot Starter 就创建了`META-INF/spring.factories`文件。
+그래서 druid 데이터베이스 커넥션 풀의 Spring Boot Starter가 `META-INF/spring.factories` 파일을 만들어 둔 것을 분명하게 볼 수 있습니다.
 
-如果要为 Spring Boot 2.6 及更早版本编写自动配置，需要使用这种注册方式；面向 Spring Boot 3.x 的自动配置应改用 `AutoConfiguration.imports`。
+Spring Boot 2.6 및 그 이전 버전용 자동 구성을 작성하려면 이 등록 방식을 사용해야 하며, Spring Boot 3.x를 대상으로 하는 자동 구성은 `AutoConfiguration.imports`를 사용해야 합니다.
 
-![](https://oss.javaguide.cn/github/javaguide/system-design/framework/spring/68fa66aeee474b0385f94d23bcfe1745~tplv-k3u1fbpfcp-watermark.png)
+![](../../../images/oss/github/javaguide/system-design/framework/spring/68fa66aeee474b0385f94d23bcfe1745~tplv-k3u1fbpfcp-watermark.png)
 
-**第 4 步**：
+**4단계**:
 
-到这里可能面试官会问你:“`spring.factories`中这么多配置，每次启动都要全部加载么？”。
+여기서 면접관이 이렇게 물을 수 있습니다. "`spring.factories`에 설정이 이렇게 많은데, 시작할 때마다 전부 로드하나요?"
 
-很明显，这是不现实的。我们 debug 到后面你会发现，`configurations` 的值变小了。
+분명히 그럴 수는 없습니다. debug를 계속 따라가 보면 `configurations`의 값이 줄어든 것을 확인할 수 있습니다.
 
-![](https://oss.javaguide.cn/github/javaguide/system-design/framework/spring/267f8231ae2e48d982154140af6437b0~tplv-k3u1fbpfcp-watermark.png)
+![](../../../images/oss/github/javaguide/system-design/framework/spring/267f8231ae2e48d982154140af6437b0~tplv-k3u1fbpfcp-watermark.png)
 
-因为，这一步有经历了一遍筛选，`@ConditionalOnXXX` 中的所有条件都满足，该类才会生效。
+이 단계에서 한 차례 필터링을 거치기 때문입니다. `@ConditionalOnXXX`의 모든 조건을 만족해야 해당 클래스가 유효해집니다.
 
 ```java
 @Configuration
-// 检查相关的类：RabbitTemplate 和 Channel是否存在
-// 存在才会加载
+// 관련 클래스인 RabbitTemplate과 Channel이 존재하는지 확인
+// 존재해야만 로드됨
 @ConditionalOnClass({ RabbitTemplate.class, Channel.class })
 @EnableConfigurationProperties(RabbitProperties.class)
 @Import(RabbitAnnotationDrivenConfiguration.class)
@@ -281,51 +281,49 @@ public class RabbitAutoConfiguration {
 }
 ```
 
-有兴趣的童鞋可以详细了解下 Spring Boot 提供的条件注解
+관심 있는 분은 Spring Boot가 제공하는 조건부 애너테이션을 자세히 알아보세요.
 
-- `@ConditionalOnBean`：当容器里有指定 Bean 的条件下
-- `@ConditionalOnMissingBean`：当容器里没有指定 Bean 的情况下
-- `@ConditionalOnSingleCandidate`：当指定 Bean 在容器中只有一个，或者虽然有多个但是指定首选 Bean
-- `@ConditionalOnClass`：当类路径下有指定类的条件下
-- `@ConditionalOnMissingClass`：当类路径下没有指定类的条件下
-- `@ConditionalOnProperty`：指定的属性是否有指定的值
-- `@ConditionalOnResource`：类路径是否有指定的值
-- `@ConditionalOnExpression`：基于 SpEL 表达式作为判断条件
-- `@ConditionalOnJava`：基于 Java 版本作为判断条件
-- `@ConditionalOnJndi`：在 JNDI 存在的条件下差在指定的位置
-- `@ConditionalOnNotWebApplication`：当前项目不是 Web 项目的条件下
-- `@ConditionalOnWebApplication`：当前项目是 Web 项 目的条件下
+- `@ConditionalOnBean`: 컨테이너에 지정한 Bean이 있는 조건에서
+- `@ConditionalOnMissingBean`: 컨테이너에 지정한 Bean이 없는 경우에
+- `@ConditionalOnSingleCandidate`: 지정한 Bean이 컨테이너에 하나만 있거나, 여러 개 있더라도 우선 Bean이 지정된 경우
+- `@ConditionalOnClass`: 클래스패스에 지정한 클래스가 있는 조건에서
+- `@ConditionalOnMissingClass`: 클래스패스에 지정한 클래스가 없는 조건에서
+- `@ConditionalOnProperty`: 지정한 속성이 지정한 값을 가지고 있는지
+- `@ConditionalOnResource`: 클래스패스에 지정한 리소스가 있는지
+- `@ConditionalOnExpression`: SpEL 표현식을 판단 조건으로 사용
+- `@ConditionalOnJava`: Java 버전을 판단 조건으로 사용
+- `@ConditionalOnJndi`: JNDI가 존재하는 조건에서 지정한 위치를 확인
+- `@ConditionalOnNotWebApplication`: 현재 프로젝트가 Web 프로젝트가 아닌 조건에서
+- `@ConditionalOnWebApplication`: 현재 프로젝트가 Web 프로젝트인 조건에서
 
-## 如何实现一个 Starter
+## Starter는 어떻게 구현하는가
 
-光说不练假把式，现在就来撸一个 starter，实现自定义线程池
+말로만 하는 것은 헛된 일이니, 이제 직접 starter를 하나 만들어 커스텀 스레드 풀을 구현해 보겠습니다.
 
-第一步，创建`threadpool-spring-boot-starter`工程
+첫 번째 단계, `threadpool-spring-boot-starter` 프로젝트를 생성합니다.
 
-![](https://oss.javaguide.cn/github/javaguide/system-design/framework/spring/1ff0ebe7844f40289eb60213af72c5a6~tplv-k3u1fbpfcp-watermark.png)
+![](../../../images/oss/github/javaguide/system-design/framework/spring/1ff0ebe7844f40289eb60213af72c5a6~tplv-k3u1fbpfcp-watermark.png)
 
-第二步，引入 Spring Boot 相关依赖
+두 번째 단계, Spring Boot 관련 의존성을 추가합니다.
 
-![](https://oss.javaguide.cn/github/javaguide/system-design/framework/spring/5e14254276604f87b261e5a80a354cc0~tplv-k3u1fbpfcp-watermark.png)
+![](../../../images/oss/github/javaguide/system-design/framework/spring/5e14254276604f87b261e5a80a354cc0~tplv-k3u1fbpfcp-watermark.png)
 
-第三步，创建`ThreadPoolAutoConfiguration`
+세 번째 단계, `ThreadPoolAutoConfiguration`을 생성합니다.
 
-![](https://oss.javaguide.cn/github/javaguide/system-design/framework/spring/1843f1d12c5649fba85fd7b4e4a59e39~tplv-k3u1fbpfcp-watermark.png)
+![](../../../images/oss/github/javaguide/system-design/framework/spring/1843f1d12c5649fba85fd7b4e4a59e39~tplv-k3u1fbpfcp-watermark.png)
 
-第四步，注册自动配置类。对于 Spring Boot 2.6 及更早版本，在`threadpool-spring-boot-starter`工程的 resources 包下创建`META-INF/spring.factories`文件；Spring Boot 2.7 及以上版本应使用 `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`，面向 Spring Boot 3.x 时自动配置类通常使用 `@AutoConfiguration` 标注。
+네 번째 단계, 자동 구성 클래스를 등록합니다. Spring Boot 2.6 및 그 이전 버전에서는 `threadpool-spring-boot-starter` 프로젝트의 resources 패키지 아래에 `META-INF/spring.factories` 파일을 만듭니다. Spring Boot 2.7 이상에서는 `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`를 사용해야 하며, Spring Boot 3.x를 대상으로 할 때 자동 구성 클래스에는 보통 `@AutoConfiguration`을 붙입니다.
 
-![](https://oss.javaguide.cn/github/javaguide/system-design/framework/spring/97b738321f1542ea8140484d6aaf0728~tplv-k3u1fbpfcp-watermark.png)
+![](../../../images/oss/github/javaguide/system-design/framework/spring/97b738321f1542ea8140484d6aaf0728~tplv-k3u1fbpfcp-watermark.png)
 
-最后新建工程引入`threadpool-spring-boot-starter`
+마지막으로 새 프로젝트를 만들어 `threadpool-spring-boot-starter`를 추가합니다.
 
-![](https://oss.javaguide.cn/github/javaguide/system-design/framework/spring/edcdd8595a024aba85b6bb20d0e3fed4~tplv-k3u1fbpfcp-watermark.png)
+![](../../../images/oss/github/javaguide/system-design/framework/spring/edcdd8595a024aba85b6bb20d0e3fed4~tplv-k3u1fbpfcp-watermark.png)
 
-测试通过！！！
+테스트 통과!!!
 
-![](https://oss.javaguide.cn/github/javaguide/system-design/framework/spring/9a265eea4de742a6bbdbbaa75f437307~tplv-k3u1fbpfcp-watermark.png)
+![](../../../images/oss/github/javaguide/system-design/framework/spring/9a265eea4de742a6bbdbbaa75f437307~tplv-k3u1fbpfcp-watermark.png)
 
-## 总结
+## 정리
 
-Spring Boot 通过`@EnableAutoConfiguration`开启自动装配，并加载类路径中注册的候选自动配置类。Spring Boot 2.6 及更早版本主要通过 `spring.factories` 注册，Spring Boot 2.7 及以上版本使用 `AutoConfiguration.imports`。自动配置类会结合 `@Conditional` 系列注解按需生效；Starter 的主要作用是聚合常用依赖，并不是自动配置生效所要求的固定包名。
-
-<!-- @include: @article-footer.snippet.md -->
+Spring Boot는 `@EnableAutoConfiguration`으로 자동 구성을 활성화하고, 클래스패스에 등록된 후보 자동 구성 클래스를 로드합니다. Spring Boot 2.6 및 그 이전 버전에서는 주로 `spring.factories`로 등록하고, Spring Boot 2.7 이상에서는 `AutoConfiguration.imports`를 사용합니다. 자동 구성 클래스는 `@Conditional` 계열 애너테이션과 결합하여 필요할 때만 적용됩니다. Starter의 주된 역할은 자주 쓰는 의존성을 묶는 것이며, 자동 구성이 적용되기 위해 요구되는 고정된 패키지 이름이 아닙니다.

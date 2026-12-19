@@ -1,47 +1,47 @@
 ---
-title: 后端开发者必知的 JavaScript 和 TypeScript 核心知识
-description: 从 Java 开发者的角度介绍 JavaScript 和 TypeScript 核心知识，讲解对象解构和浅拷贝、箭头函数、闭包、数组常用方法、Promise、async/await、泛型和类型收窄，帮助大家读懂并检查 AI 生成的前端代码。
-category: 全栈开发实战
+title: 백엔드 개발자가 꼭 알아야 할 JavaScript와 TypeScript 핵심 지식
+description: Java 개발자의 관점에서 JavaScript와 TypeScript의 핵심 지식을 소개합니다. 객체 구조 분해와 얕은 복사, 화살표 함수, 클로저, 배열 주요 메서드, Promise, async/await, 제네릭, 타입 좁히기를 설명하여 AI가 생성한 프론트엔드 코드를 읽고 검토할 수 있도록 돕습니다.
+category: 풀스택 개발 실전
 tag:
   - JavaScript
   - TypeScript
-  - AI 编程
-  - 前后端交互
+  - AI 프로그래밍
+  - 프론트엔드·백엔드 연동
 head:
   - - meta
     - name: keywords
-      content: 后端学前端,JavaScript核心知识,TypeScript入门,箭头函数,闭包,Promise,async await,forEach异步,类型收窄,AI编程
+      content: 백엔드 개발자 프론트엔드 학습,JavaScript 핵심 지식,TypeScript 입문,화살표 함수,클로저,Promise,async await,forEach 비동기,타입 좁히기,AI 프로그래밍
 ---
 
-先来看两行代码，大家觉得输出结果分别是什么？
+먼저 코드 두 줄을 보겠습니다. 각각 어떤 결과가 출력될 것 같으신가요?
 
 ```js
 console.log([1, 2, 3].filter((n) => n > 1));
 console.log([1, 2, 3].filter(async (n) => n > 1));
 ```
 
-大家可以在浏览器的 Console（控制台）里试一下。为了方便对比，我把外面的 `console.log` 去掉了。
+브라우저의 Console(콘솔)에서 직접 실행해 보셔도 좋습니다. 비교하기 쉽도록 바깥의 `console.log`는 뺐습니다.
 
-![Console 中普通回调只留下 2 和 3，给回调加上 async 之后，1 也留下来了](https://oss.javaguide.cn/github/javaguide/full-stack/console-async-filter.webp)
+![Console에서 일반 콜백은 2와 3만 남기고, 콜백에 async를 붙이면 1도 남음](https://oss.javaguide.cn/github/javaguide/full-stack/console-async-filter.webp)
 
-第一行的结果是 `[2, 3]`，这个应该没什么疑问。第二行就多了一个 `async`，竟然连 1 也留下来了。
+첫 번째 줄의 결과는 `[2, 3]`이며, 여기에는 의문이 없을 겁니다. 두 번째 줄에는 `async`가 하나 더 붙었을 뿐인데, 1까지 남아 있습니다.
 
-**换成 TypeScript，能检查出这个问题吗？** 把这两行代码放到 `.ts` 文件中，开启严格模式，照样可以通过类型检查。至于为什么，后面介绍 Promise 的时候会讲到。
+**TypeScript로 바꾸면 이 문제를 잡아낼 수 있을까요?** 이 두 줄을 `.ts` 파일에 넣고 엄격 모드(strict mode)를 켜도 타입 검사를 그대로 통과합니다. 이유는 뒤에서 Promise를 소개할 때 설명하겠습니다.
 
-如果你平时主要写 Java，偶尔需要借助 AI 写个前端页面，我建议先花点时间了解一下 JavaScript 和 TypeScript 的基础知识。很多代码咱们看着挺眼熟，实际执行起来和想象中的还真不太一样。
+평소 Java를 주로 쓰고 가끔 AI의 도움으로 프론트엔드 페이지를 만들어야 한다면, 먼저 JavaScript와 TypeScript의 기초를 짚고 넘어가기를 권합니다. 눈에 익은 코드도 실제로 실행해 보면 예상과 꽤 다르게 동작하는 경우가 많습니다.
 
-建议大家边看边动手试一下。后面的 JavaScript 代码也可以在控制台分段运行，TypeScript 代码可以放到 [TypeScript Playground](https://www.typescriptlang.org/play) 中运行。
+읽으면서 직접 실행해 보시길 권합니다. 뒤에 나오는 JavaScript 코드는 콘솔에서 나눠서 실행할 수 있고, TypeScript 코드는 [TypeScript Playground](https://www.typescriptlang.org/play)에서 실행할 수 있습니다.
 
-## JavaScript 变量和数据类型
+## JavaScript 변수와 데이터 타입
 
-### var、let 和 const 有什么区别？
+### var, let, const는 어떻게 다른가요?
 
-JavaScript 中可以通过 `var`、`let` 和 `const` 声明变量。现在写 JavaScript 代码，用得比较多的是 ES6 引入的 `let` 和 `const`。
+JavaScript에서는 `var`, `let`, `const`로 변수를 선언할 수 있습니다. 요즘 JavaScript 코드를 작성할 때는 ES6에서 도입된 `let`과 `const`를 주로 사용합니다.
 
-- `var` 声明的变量没有块级作用域。比如在函数内部的 `if` 代码块中用 `var` 声明一个变量，在这个函数中出了 `if` 代码块依然可以访问。
-- `let` 和 `const` 声明的变量都有块级作用域。两者的区别在于，`let` 声明的变量可以重新赋值，`const` 声明的变量初始化之后就不能再重新赋值了。
+- `var`로 선언한 변수에는 블록 스코프가 없습니다. 예를 들어 함수 내부의 `if` 블록 안에서 `var`로 변수를 선언하면, 그 함수 안에서는 `if` 블록을 벗어나서도 이 변수에 접근할 수 있습니다.
+- `let`과 `const`로 선언한 변수는 모두 블록 스코프를 가집니다. 차이는 `let`으로 선언한 변수는 재할당할 수 있지만, `const`로 선언한 변수는 초기화한 뒤에는 재할당할 수 없다는 점입니다.
 
-**用 `const` 声明了一个对象，还能修改这个对象的属性吗？**
+**`const`로 객체를 선언했다면, 그 객체의 속성을 수정할 수 있을까요?**
 
 ```js
 const user = { name: "Guide" };
@@ -51,15 +51,15 @@ console.log(user.name); // JavaGuide
 // user = { name: "Java" }; // TypeError
 ```
 
-可以。这个和 Java 中用 [`final` 修饰引用类型的变量](../java/basis/java-keyword-summary.md)类似。`user` 不能再指向另外一个对象，但它所指向的对象的属性依然可以修改。
+수정할 수 있습니다. Java에서 [`final`로 참조 타입 변수를 수정(modify)하는 경우](../java/basis/java-keyword-summary.md)와 비슷합니다. `user`는 다른 객체를 가리키도록 바꿀 수 없지만, 가리키고 있는 객체의 속성은 여전히 수정할 수 있습니다.
 
-我一般建议优先使用 `const`，需要重新赋值的时候再用 `let`。
+저는 보통 `const`를 우선 쓰고, 재할당이 필요할 때만 `let`을 쓰기를 권합니다.
 
-### JavaScript 有哪些数据类型？
+### JavaScript에는 어떤 데이터 타입이 있나요?
 
-JavaScript 中有 7 种基本数据类型，分别是 `string`、`number`、`bigint`、`boolean`、`undefined`、`symbol` 和 `null`。除此之外就是对象（Object）了，数组和函数也属于对象。
+JavaScript에는 `string`, `number`, `bigint`, `boolean`, `undefined`, `symbol`, `null`의 7가지 기본 데이터 타입이 있습니다. 이를 제외하면 모두 객체(Object)이며, 배열과 함수도 객체에 속합니다.
 
-和 Java 不同，JavaScript 是一门动态类型语言。同一个变量，前面可以赋值为字符串，后面又可以赋值为数字。
+Java와 달리 JavaScript는 동적 타입 언어입니다. 같은 변수에 앞에서는 문자열을 할당하고, 뒤에서는 숫자를 할당할 수 있습니다.
 
 ```js
 let value = "123";
@@ -68,9 +68,9 @@ value = 123;
 console.log(typeof value); // "number"
 ```
 
-平时咱们用到的整数和小数，比如 `10` 和 `3.14`，在 JavaScript 中都是 `number` 类型。关于 Java 的 `Long` 传到前端可能丢失精度的问题，之前在[前后端交互常见面试题](./frontend-backend-interaction-interview-questions.md)中介绍过，这里就不重复了。
+평소 쓰는 정수와 소수, 예를 들어 `10`과 `3.14`는 JavaScript에서 모두 `number` 타입입니다. Java의 `Long`이 프론트엔드로 전달될 때 정밀도가 손실될 수 있는 문제는 앞서 [프론트엔드·백엔드 연동 자주 나오는 면접 질문](./frontend-backend-interaction-interview-questions.md)에서 소개했으므로 여기서는 반복하지 않겠습니다.
 
-通过 `typeof` 可以判断一个值的类型，不过有几个结果需要注意。
+`typeof`로 값의 타입을 판단할 수 있지만, 주의해야 할 결과가 몇 가지 있습니다.
 
 ```js
 console.log(typeof null); // "object"
@@ -79,11 +79,11 @@ console.log(typeof (() => {})); // "function"
 console.log(Array.isArray([])); // true
 ```
 
-`typeof null` 返回 `"object"` 是 JavaScript 的一个历史遗留问题。判断一个值是否为 `null`，直接用 `value === null` 即可。判断一个值是否为数组，推荐使用 `Array.isArray()`。
+`typeof null`이 `"object"`를 반환하는 것은 JavaScript의 역사적 유산입니다. 값이 `null`인지 판단하려면 `value === null`을 쓰면 됩니다. 값이 배열인지 판단하려면 `Array.isArray()`를 쓰는 것을 권장합니다.
 
-### `==` 和 `===` 有什么区别？
+### `==`와 `===`는 어떻게 다른가요?
 
-`==` 在比较两个不同类型的值时，可能会进行类型转换。`===` 称为严格相等运算符，类型不同直接返回 `false`。
+`==`는 서로 다른 타입의 값을 비교할 때 타입 변환을 수행할 수 있습니다. `===`는 엄격한 동등 연산자(strict equality operator)라고 하며, 타입이 다르면 곧바로 `false`를 반환합니다.
 
 ```js
 console.log("1" == 1); // true
@@ -92,9 +92,9 @@ console.log(null == undefined); // true
 console.log(null === undefined); // false
 ```
 
-实际开发中，建议优先使用 `===` 和 `!==`。明明是同一个 ID，一个接口返回数字，另一个接口返回字符串，最好先把类型统一一下。
+실제 개발에서는 `===`와 `!==`를 우선 사용하기를 권합니다. 같은 ID인데 한 API는 숫자를, 다른 API는 문자열을 반환한다면 먼저 타입을 통일하는 편이 좋습니다.
 
-**两个对象的属性和值都相同，使用 `===` 比较的结果是什么呢？**
+**두 객체의 속성과 값이 모두 같을 때, `===`로 비교한 결과는 무엇일까요?**
 
 ```js
 const a = { id: 1 };
@@ -105,11 +105,11 @@ console.log(a === b); // false
 console.log(a === c); // true
 ```
 
-和 Java 中用 `==` 比较两个对象的引用一样，这里比较的是两个变量是否指向同一个对象。
+Java에서 `==`로 두 객체의 참조를 비교하는 것과 같이, 여기서도 두 변수가 같은 객체를 가리키는지를 비교합니다.
 
-### 为什么 Boolean("false") 的结果是 true？
+### 왜 Boolean("false")의 결과는 true인가요?
 
-假设当前页面的 URL 中有个查询参数 `enabled=false`，咱们想把它转换成布尔值。
+현재 페이지 URL에 `enabled=false`라는 쿼리 파라미터가 있고, 이것을 불리언 값으로 바꾸고 싶다고 해 보겠습니다.
 
 ```js
 const params = new URLSearchParams("enabled=false");
@@ -120,15 +120,15 @@ console.log(Boolean(enabled)); // true
 console.log(enabled === "true"); // false
 ```
 
-`"false"` 是一个非空字符串，转换成布尔值自然就是 `true`。同理，`Boolean("0")` 的结果也是 `true`。
+`"false"`는 비어 있지 않은 문자열이므로 불리언 값으로 변환하면 당연히 `true`가 됩니다. 마찬가지로 `Boolean("0")`의 결과도 `true`입니다.
 
-如果约定参数值只有字符串 `"true"` 和 `"false"` 两种，直接和 `"true"` 比较即可。假如没传这个参数代表查询全部，别忘了单独处理 `params.get("enabled")` 返回 `null` 的情况。
+파라미터 값이 문자열 `"true"`와 `"false"` 두 가지뿐이라고 약속했다면, `"true"`와 바로 비교하면 됩니다. 이 파라미터를 보내지 않으면 전체 조회를 뜻하는 경우라면, `params.get("enabled")`가 `null`을 반환하는 경우를 따로 처리하는 것도 잊지 마세요.
 
-### null 和 undefined 有什么区别？
+### null과 undefined는 어떻게 다른가요?
 
-一个变量声明了还没有赋值，或者访问对象上不存在的属性，得到的都是 `undefined`。`null` 一般用来显式表示一个值为空。
+변수를 선언만 하고 값을 할당하지 않았거나, 객체에 존재하지 않는 속성에 접근하면 모두 `undefined`를 얻습니다. `null`은 보통 값이 비어 있음을 명시적으로 나타낼 때 씁니다.
 
-对于后端开发者来说，还有一个区别值得关注。**把这两个值放到对象中，转换成 JSON 字符串，结果一样吗？**
+백엔드 개발자에게는 눈여겨볼 차이가 하나 더 있습니다. **이 두 값을 객체에 넣고 JSON 문자열로 변환하면 결과가 같을까요?**
 
 ```js
 console.log(JSON.stringify({ nickname: undefined })); // '{}'
@@ -136,13 +136,13 @@ console.log(JSON.stringify({ nickname: null })); // '{"nickname":null}'
 console.log(JSON.stringify([undefined, null])); // '[null,null]'
 ```
 
-默认情况下，[`JSON.stringify()`](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify) 会忽略对象中值为 `undefined` 的属性，值为 `null` 的属性则会保留。换成数组，值为 `undefined` 的元素会被转换成 `null`。
+기본적으로 [`JSON.stringify()`](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify)는 객체에서 값이 `undefined`인 속성은 무시하고, 값이 `null`인 속성은 남겨 둡니다. 배열에서는 값이 `undefined`인 요소가 `null`로 변환됩니다.
 
-假如修改个人信息的接口约定，不传 `nickname` 表示不修改昵称，传 `null` 表示清空昵称。AI 顺手帮你给这个字段加了个默认值 `nickname: nickname ?? null`，原本不打算修改的昵称就有可能被清空了。
+개인 정보 수정 API가 `nickname`을 보내지 않으면 닉네임을 수정하지 않고, `null`을 보내면 닉네임을 비우기로 약속했다고 가정해 보겠습니다. AI가 이 필드에 기본값 `nickname: nickname ?? null`을 슬쩍 넣어 주면, 수정할 생각이 없던 닉네임이 비워질 수 있습니다.
 
-### 可选链（`?.`）、`??` 和 `||` 有什么用？
+### 옵셔널 체이닝(`?.`), `??`, `||`는 어디에 쓰나요?
 
-大家在看前端代码的时候，应该经常会碰到类似 `res.data?.total ?? 0` 这样的写法。
+프론트엔드 코드를 보다 보면 `res.data?.total ?? 0` 같은 표현을 자주 만나게 됩니다.
 
 ```js
 const res = { data: { total: 0 } };
@@ -151,23 +151,23 @@ console.log(res.data?.total || 10); // 10
 console.log(res.data?.total ?? 10); // 0
 ```
 
-- `?.` 是**可选链运算符**。假如 `res.data` 为 `null` 或 `undefined`，`res.data?.total` 的结果就是 `undefined`，直接访问 `res.data.total` 则会报错。
-- `||` 是**逻辑或运算符**。左边的值转换成布尔值为 `false` 时，返回右边的值，否则返回左边的值。
-- [`??`](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Operators/Nullish_coalescing) 是**空值合并运算符**。只有左边的值为 `null` 或 `undefined` 时，才会返回右边的值。
+- `?.`는 **옵셔널 체이닝 연산자**입니다. `res.data`가 `null` 또는 `undefined`이면 `res.data?.total`의 결과는 `undefined`가 되며, `res.data.total`에 직접 접근하면 오류가 발생합니다.
+- `||`는 **논리 OR 연산자**입니다. 왼쪽 값을 불리언으로 변환했을 때 `false`이면 오른쪽 값을 반환하고, 그렇지 않으면 왼쪽 값을 반환합니다.
+- [`??`](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Operators/Nullish_coalescing)는 **널 병합 연산자(nullish coalescing operator)**입니다. 왼쪽 값이 `null` 또는 `undefined`일 때만 오른쪽 값을 반환합니다.
 
-`0`、`false`、空字符串都有可能是有效值。把这几个值分别代入下面的 `x`，看看两种写法的结果有什么区别。
+`0`, `false`, 빈 문자열은 모두 유효한 값일 수 있습니다. 아래 `x`에 이 값들을 각각 넣어 보고, 두 표현의 결과가 어떻게 다른지 확인해 보세요.
 
-![逻辑或会把 0、false 和空字符串替换为 10，空值合并会保留这三个值。遇到 null 或 undefined，两种写法都返回 10](./images/javascript-typescript-for-backend/default-values.svg)
+![논리 OR은 0, false, 빈 문자열을 10으로 바꾸고, 널 병합은 이 세 값을 유지한다. null 또는 undefined일 때는 두 표현 모두 10을 반환한다](./images/javascript-typescript-for-backend/default-values.svg)
 
-**那我统一用 `??` 给字段设置一个默认值不就行了吗？**
+**그럼 모든 필드의 기본값을 `??`로 통일하면 되지 않을까요?**
 
-还得看这个字段能不能缺。假如双方约定分页接口一定会返回 `total`，后端把它改名为 `count`，前端写了个 `res.data?.total ?? 0`，页面就会悄悄显示“共 0 条”。这种情况我宁愿让页面提示数据加载异常，联调的时候就能发现。
+그 필드가 비어 있어도 되는지에 따라 달라집니다. 페이지 나누기 API가 반드시 `total`을 반환하기로 약속했는데 백엔드가 이름을 `count`로 바꿨다고 해 보겠습니다. 프론트엔드가 `res.data?.total ?? 0`으로 작성해 두었다면 화면에는 조용히 "총 0건"이 표시됩니다. 이런 경우에는 차라리 화면에 데이터 로딩 오류를 띄워서 연동 단계에서 발견하게 하는 편이 낫습니다.
 
-## 解构赋值和对象拷贝
+## 구조 분해 할당과 객체 복사
 
-### 什么是解构赋值？
+### 구조 분해 할당이란 무엇인가요?
 
-假如要取出对象中的两个属性，比较常规的写法如下。
+객체에서 속성 두 개를 꺼내려면 비교적 일반적인 방법은 다음과 같습니다.
 
 ```js
 const user = { id: "1", name: "Guide" };
@@ -175,9 +175,9 @@ const id = user.id;
 const name = user.name;
 ```
 
-利用 ES6 引入的**解构赋值（Destructuring Assignment）**，后面两行代码就可以简化为 `const { id, name } = user;`。
+ES6에서 도입된 **구조 분해 할당(Destructuring Assignment)**을 사용하면 뒤의 두 줄을 `const { id, name } = user;`로 줄일 수 있습니다.
 
-对象解构按照属性名取值，数组解构按照位置取值。
+객체 구조 분해는 속성 이름으로 값을 꺼내고, 배열 구조 분해는 위치로 값을 꺼냅니다.
 
 ```js
 const { name: username, age = 18 } = { name: "Guide" };
@@ -187,11 +187,11 @@ const [first, second] = ["Java", "Go", "Python"];
 console.log(first, second); // Java Go
 ```
 
-这里的 `name: username` 表示取出 `name` 属性的值，赋给变量 `username`。`age = 18` 表示给 `age` 设置默认值。
+여기서 `name: username`은 `name` 속성의 값을 꺼내 변수 `username`에 할당한다는 뜻입니다. `age = 18`은 `age`에 기본값을 설정한다는 뜻입니다.
 
-有一点要注意，[解构赋值中的默认值](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Operators/Destructuring)只有在取到的值为 `undefined` 时才会生效。假如后端返回了 `{"age":null}`，解构得到的 `age` 依然是 `null`。
+한 가지 주의할 점이 있습니다. [구조 분해 할당의 기본값](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Operators/Destructuring)은 꺼낸 값이 `undefined`일 때만 적용됩니다. 백엔드가 `{"age":null}`을 반환했다면, 구조 분해로 얻은 `age`는 여전히 `null`입니다.
 
-### 展开语法中的三个点（`...`）有什么用？
+### 전개 구문의 점 세 개(`...`)는 어디에 쓰나요?
 
 ```js
 const query = { keyword: "Java", page: 3, pageSize: 10 };
@@ -200,11 +200,11 @@ console.log({ ...query, page: 1 }); // { keyword: "Java", page: 1, pageSize: 10 
 console.log({ page: 1, ...query }); // { page: 3, keyword: "Java", pageSize: 10 }
 ```
 
-`...query` 用到的是 JavaScript 的[展开语法（Spread Syntax）](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Operators/Spread_syntax)。这里把 `query` 自身可枚举的属性复制到了新对象中。**碰到同名属性，后面的值会覆盖前面的值。**
+`...query`에 쓰인 것은 JavaScript의 [전개 구문(Spread Syntax)](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Operators/Spread_syntax)입니다. 여기서는 `query`가 자체적으로 가진 열거 가능한 속성을 새 객체로 복사했습니다. **이름이 같은 속성이 있으면 뒤의 값이 앞의 값을 덮어씁니다.**
 
-切换筛选条件时，明明写了 `page: 1`，传给后端的页码却还是 3，就可以看看 `...query` 放在了哪里。
+필터 조건을 바꿀 때 분명히 `page: 1`이라고 썼는데도 백엔드로 전달되는 페이지 번호가 여전히 3이라면, `...query`가 어디에 놓여 있는지 살펴보세요.
 
-同样是三个点，放到解构赋值的左边，含义就变了。
+같은 점 세 개라도 구조 분해 할당의 왼쪽에 놓이면 의미가 달라집니다.
 
 ```js
 const { page, pageSize, ...filters } = {
@@ -217,11 +217,11 @@ console.log(page, pageSize); // 3 10
 console.log(filters); // { keyword: "Java" }
 ```
 
-这里的 `...filters` 叫做**剩余属性**，会把剩下的属性收集到一个新对象中。假如一个查询接口需要分页，导出接口只需要筛选条件，就可以这样把分页参数去掉。
+여기서 `...filters`는 **나머지 속성(rest properties)**이라고 하며, 남은 속성을 새 객체에 모아 줍니다. 조회 API에는 페이지 나누기가 필요하지만 내보내기 API에는 필터 조건만 필요하다면, 이렇게 페이지 나누기 파라미터를 떼어 낼 수 있습니다.
 
-### 使用展开语法进行的是深拷贝还是浅拷贝？
+### 전개 구문은 깊은 복사인가요, 얕은 복사인가요?
 
-浅拷贝。大家看下面这个例子。
+얕은 복사입니다. 아래 예제를 보겠습니다.
 
 ```js
 const original = { name: "Guide", address: { city: "武汉" } };
@@ -236,11 +236,11 @@ console.log(copy === original); // false
 console.log(copy.address === original.address); // true
 ```
 
-同样是修改 `copy`，为什么 `original.name` 没变，`original.address.city` 却跟着变了呢？
+똑같이 `copy`를 수정했는데, 왜 `original.name`은 그대로이고 `original.address.city`는 따라서 바뀌었을까요?
 
-![浅拷贝后 original 和 copy 各有自己的 name，两个 address 却指向同一对象，城市都从武汉变成长沙](./images/javascript-typescript-for-backend/shallow-copy.svg)
+![얕은 복사 후 original과 copy는 각자 name을 가지지만 두 address는 같은 객체를 가리켜, 도시가 모두 武汉에서 长沙로 바뀜](./images/javascript-typescript-for-backend/shallow-copy.svg)
 
-顺着图中两条箭头看，`copy` 和 `original` 各有一个 `name`，两个 `address` 指向的却是同一个对象。要想单独修改 `copy` 里的城市，把 `address` 也复制一份就可以了。
+그림의 두 화살표를 따라가 보면, `copy`와 `original`은 각자 `name`을 가지고 있지만 두 `address`가 가리키는 것은 같은 객체입니다. `copy`의 도시만 따로 수정하고 싶다면 `address`도 한 벌 복사하면 됩니다.
 
 ```js
 const original = { name: "Guide", address: { city: "武汉" } };
@@ -250,13 +250,13 @@ copy.address.city = "长沙";
 console.log(original.address.city); // 武汉
 ```
 
-数组也一样。`const copy = [...users]` 得到的是一个新数组，如果数组中存放的是对象，两个数组中对应的元素依然指向同一个对象。
+배열도 마찬가지입니다. `const copy = [...users]`로 얻는 것은 새 배열이지만, 배열에 객체가 들어 있다면 두 배열에서 대응하는 요소는 여전히 같은 객체를 가리킵니다.
 
-## 函数和数组常用方法
+## 함수와 배열 주요 메서드
 
-### 什么是箭头函数？
+### 화살표 함수란 무엇인가요?
 
-写过 Java 8 [Lambda 表达式](../java/new-features/java8-common-new-features.md)的朋友，对箭头函数的写法应该不会陌生。Java 中使用的是 `->`，JavaScript 中使用的是 `=>`。
+Java 8의 [Lambda 표현식](../java/new-features/java8-common-new-features.md)을 써 보셨다면 화살표 함수의 표기법이 낯설지 않을 겁니다. Java에서는 `->`를, JavaScript에서는 `=>`를 씁니다.
 
 ```js
 function add(a, b) {
@@ -269,24 +269,24 @@ console.log(add(1, 2)); // 3
 console.log(sum(1, 2)); // 3
 ```
 
-箭头后面直接跟一个表达式，表达式的值就是函数的返回值。如果用大括号把函数体包起来，就需要通过 `return` 显式返回结果。
+화살표 뒤에 표현식을 바로 쓰면 그 표현식의 값이 함수의 반환값이 됩니다. 중괄호로 함수 본문을 감쌌다면 `return`으로 결과를 명시적으로 반환해야 합니다.
 
-**假如我想直接返回一个对象呢？**
+**객체를 바로 반환하고 싶다면 어떻게 할까요?**
 
 ```js
 const getUser = (id) => ({ id: id });
 console.log(getUser("1")); // { id: "1" }
 ```
 
-如果直接返回这个对象，外面这对小括号可以省略吗？不可以。写成 `(id) => { id: id }`，大括号会被当成函数体，`id:` 会被当成语句标签，函数最终返回的是 `undefined`。当属性名和变量名相同时，`({ id: id })` 还可以简写为 `({ id })`。
+이 객체를 그냥 반환할 때, 바깥의 소괄호는 생략해도 될까요? 안 됩니다. `(id) => { id: id }`라고 쓰면 중괄호는 함수 본문으로 해석되고 `id:`는 문장 레이블로 해석되어, 함수는 결국 `undefined`를 반환합니다. 속성 이름과 변수 이름이 같을 때는 `({ id: id })`를 `({ id })`로 줄여 쓸 수도 있습니다.
 
-另外，[箭头函数](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Functions/Arrow_functions)没有自己的 `this`，用到的 `this` 来自外层作用域。普通函数的 `this` 则和调用方式有关。
+또한 [화살표 함수](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Functions/Arrow_functions)에는 자신만의 `this`가 없으며, 사용된 `this`는 바깥 스코프에서 가져옵니다. 일반 함수의 `this`는 호출 방식에 따라 달라집니다.
 
-### map、filter 和 forEach 有什么区别？
+### map, filter, forEach는 어떻게 다릅니까?
 
-JavaScript 中的函数可以作为参数传递给另外一个函数。咱们经常说的**回调函数（Callback）**就是这样传进去，供对方调用的函数。
+JavaScript에서는 함수를 다른 함수의 인자로 전달할 수 있습니다. 흔히 말하는 **콜백 함수(Callback)**가 바로 이렇게 넘겨져서 상대 쪽에서 호출하는 함수입니다.
 
-比如，想获取所有已启用用户的 ID，可以这样写。
+예를 들어 활성화된 모든 사용자의 ID를 얻고 싶다면 다음과 같이 작성할 수 있습니다.
 
 ```js
 const users = [
@@ -299,22 +299,22 @@ const ids = users.filter((user) => user.enabled).map((user) => user.id);
 console.log(ids); // ["1", "3"]
 ```
 
-`(user) => user.enabled` 和 `(user) => user.id` 就是两个回调函数。前者告诉 `filter` 哪些元素需要保留，后者告诉 `map` 如何转换每一个元素。
+`(user) => user.enabled`와 `(user) => user.id`가 바로 두 개의 콜백 함수입니다. 앞의 것은 `filter`에게 어떤 요소를 남길지 알려 주고, 뒤의 것은 `map`에게 각 요소를 어떻게 변환할지 알려 줍니다.
 
-JavaScript 数组中有不少类似的方法，这里简单总结一下。
+JavaScript 배열에는 이와 비슷한 메서드가 많이 있습니다. 여기서 간단히 정리해 보겠습니다.
 
-| 方法      | 作用                       | 返回值                         |
-| --------- | -------------------------- | ------------------------------ |
-| `filter`  | 筛选满足条件的元素         | 新数组                         |
-| `map`     | 对元素进行转换             | 新数组                         |
-| `forEach` | 遍历元素并执行回调         | `undefined`                    |
-| `find`    | 查找第一个满足条件的元素   | 该元素，找不到返回 `undefined` |
-| `some`    | 是否至少有一个元素满足条件 | 布尔值                         |
-| `every`   | 是否所有元素都满足条件     | 布尔值                         |
+| 메서드    | 역할                           | 반환값                                   |
+| --------- | ------------------------------ | ---------------------------------------- |
+| `filter`  | 조건을 만족하는 요소를 걸러냄  | 새 배열                                  |
+| `map`     | 요소를 변환함                  | 새 배열                                  |
+| `forEach` | 요소를 순회하며 콜백을 실행함  | `undefined`                              |
+| `find`    | 조건을 만족하는 첫 번째 요소를 찾음 | 해당 요소, 찾지 못하면 `undefined`  |
+| `some`    | 조건을 만족하는 요소가 하나 이상 있는지 | 불리언 값                       |
+| `every`   | 모든 요소가 조건을 만족하는지  | 불리언 값                                |
 
-用过 Java Stream 的朋友注意一下，Java Stream 的 `filter` 和 `map` 属于中间操作，具有惰性。JavaScript 数组上的这两个方法调用时就会执行，各自返回一个新数组。
+Java Stream을 써 보신 분은 주의하세요. Java Stream의 `filter`와 `map`은 중간 연산이며 지연 평가(lazy)됩니다. JavaScript 배열의 이 두 메서드는 호출하는 즉시 실행되고, 각각 새 배열을 반환합니다.
 
-**`map` 返回了一个新数组，原数组中的对象就一定没变吗？**
+**`map`이 새 배열을 반환했다면, 원래 배열 안의 객체는 반드시 그대로일까요?**
 
 ```js
 const users = [{ name: "Guide" }];
@@ -327,13 +327,13 @@ console.log(result === users); // false
 console.log(users[0].name); // JavaGuide
 ```
 
-`map` 的回调函数里直接修改了原来的对象。如果想保留原来的数据，可以写成 `users.map((user) => ({ ...user, name: "JavaGuide" }))`。
+`map`의 콜백 함수 안에서 원래의 객체를 직접 수정했습니다. 원래 데이터를 보존하고 싶다면 `users.map((user) => ({ ...user, name: "JavaGuide" }))`처럼 작성하면 됩니다.
 
-### 什么是闭包？
+### 클로저란 무엇입니까?
 
-一个函数和它所能访问的外部词法环境组合在一起，就形成了[闭包（Closure）](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Guide/Closures)。
+함수와 그 함수가 접근할 수 있는 외부 렉시컬 환경(lexical environment)이 함께 묶인 것을 [클로저(Closure)](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Guide/Closures)라고 합니다.
 
-光看定义不太好理解，举个简单的例子。
+정의만 봐서는 이해하기 쉽지 않으니 간단한 예를 들어 보겠습니다.
 
 ```js
 function createCounter() {
@@ -349,9 +349,9 @@ console.log(counter1()); // 2
 console.log(counter2()); // 1
 ```
 
-`createCounter()` 执行完之后，返回的箭头函数依然可以访问并修改 `count`。每次调用 `createCounter()` 都会创建一个新的局部变量 `count`，所以两个计数器互不影响。
+`createCounter()`의 실행이 끝난 뒤에도, 반환된 화살표 함수는 여전히 `count`에 접근해 값을 바꿀 수 있습니다. `createCounter()`를 호출할 때마다 새로운 지역 변수 `count`가 만들어지므로 두 카운터는 서로 영향을 주지 않습니다.
 
-**函数创建的时候，会把用到的外部变量的值复制一份吗？**
+**함수가 만들어질 때, 사용하는 외부 변수의 값을 복사해 두는 걸까요?**
 
 ```js
 let selected = ["1", "2"];
@@ -361,25 +361,25 @@ selected = ["3"];
 console.log(getSelected()); // ["3"]
 ```
 
-举个例子，打开确认框时勾选的是 1 号和 2 号用户，点“确定”之前又改选了 3 号。咱们在打开确认框时执行一下 `const ids = [...selected]`，再对比提交时 `getSelected()` 和 `ids` 的值。
+예를 들어 확인 창을 열었을 때는 1번과 2번 사용자가 선택되어 있었는데, '확인'을 누르기 전에 3번 사용자로 바꿔 선택했다고 해 봅시다. 확인 창을 열 때 `const ids = [...selected]`를 실행해 두고, 제출 시점의 `getSelected()` 값과 `ids`의 값을 비교해 보겠습니다.
 
-![打开确认框时选中 1 和 2，后来改选 3。提交时读取 selected 得到 3，打开时复制的 ids 仍然是 1 和 2](https://oss.javaguide.cn/github/javaguide/full-stack/closure-vs-snapshot.webp)
+![확인 창을 열 때는 1과 2가 선택되어 있었고 이후 3으로 바꿔 선택했습니다. 제출 시 selected를 읽으면 3이 나오고, 열 때 복사해 둔 ids는 여전히 1과 2입니다](../images/oss/github/javaguide/full-stack/closure-vs-snapshot.webp)
 
-调用 `getSelected()` 时，读到的是 `selected` 当时的值，所以只会提交 3 号用户的 ID。如果要求提交的 ID 和确认框里展示的一致，展示和提交都用打开确认框时复制的那份 `ids` 就可以了。
+`getSelected()`를 호출하면 `selected`의 현재 값을 읽기 때문에 3번 사용자의 ID만 제출됩니다. 제출하는 ID가 확인 창에 표시된 것과 일치해야 한다면, 표시와 제출 모두 확인 창을 열 때 복사해 둔 `ids`를 사용하면 됩니다.
 
-## JavaScript 异步编程
+## JavaScript 비동기 프로그래밍
 
-### 什么是 Promise？
+### Promise란 무엇입니까?
 
-如果接触过 Java 中的 [`CompletableFuture`](../java/concurrent/completablefuture-intro.md)，理解 Promise 就容易多了。两者都可以用来表示一个异步操作的结果。拿到这个对象的时候，异步操作可能还没有执行完。
+Java의 [`CompletableFuture`](../java/concurrent/completablefuture-intro.md)를 접해 보셨다면 Promise를 이해하기가 훨씬 쉽습니다. 둘 다 비동기 작업의 결과를 나타내는 데 쓰입니다. 이 객체를 손에 넣은 시점에는 비동기 작업이 아직 끝나지 않았을 수 있습니다.
 
-JavaScript 中的 [Promise](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Promise) 有 3 种状态。
+JavaScript의 [Promise](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Promise)에는 3가지 상태가 있습니다.
 
-- `pending`（待定）表示正在等待结果。
-- `fulfilled`（已兑现）表示已经有了结果，可以拿到对应的值。
-- `rejected`（已拒绝）表示可以拿到拒绝的原因，比如抛出的异常。
+- `pending`(대기)은 결과를 기다리는 중이라는 뜻입니다.
+- `fulfilled`(이행)는 이미 결과가 나와서 해당 값을 얻을 수 있다는 뜻입니다.
+- `rejected`(거부)는 거부된 이유를 얻을 수 있다는 뜻입니다. 예를 들어 던져진 예외가 있습니다.
 
-Promise 从 `pending` 变成 `fulfilled` 或者 `rejected` 之后，状态就不会再发生变化了。
+Promise가 `pending`에서 `fulfilled` 또는 `rejected`로 바뀌고 나면 상태는 더 이상 변하지 않습니다.
 
 ```js
 const p = Promise.resolve(1);
@@ -391,22 +391,22 @@ p.then((n) => n + 1)
 console.log("JavaGuide");
 ```
 
-输出结果如下。
+출력 결과는 다음과 같습니다.
 
 ```text
 JavaGuide
 2
 ```
 
-`Promise.resolve(1)` 返回一个已经处于 `fulfilled` 状态的 Promise。调用 `then` 方法可以指定拿到结果之后要做的事情，`catch` 方法可以用来处理异常。
+`Promise.resolve(1)`은 이미 `fulfilled` 상태인 Promise를 반환합니다. `then` 메서드를 호출하면 결과를 받은 뒤에 할 일을 지정할 수 있고, `catch` 메서드로는 예외를 처리할 수 있습니다.
 
-**为什么可以连续调用两次 `then` 方法？** 因为 `then` 方法也会返回一个新的 Promise。第一个回调返回了 `n + 1`，第二个回调拿到的值就是 2。假如第一个回调中抛出了异常，第二个 `then` 中打印结果的回调就不会执行，异常会传递给后面的 `catch`。
+**왜 `then` 메서드를 연속으로 두 번 호출할 수 있을까요?** `then` 메서드도 새로운 Promise를 반환하기 때문입니다. 첫 번째 콜백이 `n + 1`을 반환했으므로 두 번째 콜백이 받는 값은 2입니다. 만약 첫 번째 콜백에서 예외가 던져졌다면, 두 번째 `then`에서 결과를 출력하는 콜백은 실행되지 않고 예외는 뒤따르는 `catch`로 전달됩니다.
 
-那为什么先打印了 `JavaGuide` 呢？即使 Promise 已经有了结果，`then` 的回调也会作为微任务（Microtask），等当前的同步代码执行完之后再执行。
+그런데 왜 `JavaGuide`가 먼저 출력되었을까요? Promise에 이미 결과가 있더라도 `then`의 콜백은 마이크로태스크(Microtask)로 등록되어, 현재 동기 코드의 실행이 끝난 뒤에 실행되기 때문입니다.
 
-### async 和 await 有什么用？
+### async와 await는 어디에 쓰입니까?
 
-利用 `async` 和 `await`，咱们可以用类似写同步代码的方式来写异步代码。
+`async`와 `await`를 이용하면 동기 코드를 쓰는 것과 비슷한 방식으로 비동기 코드를 작성할 수 있습니다.
 
 ```js
 async function getValue() {
@@ -418,11 +418,11 @@ console.log(result instanceof Promise); // true
 result.then((value) => console.log(value)); // 1
 ```
 
-明明返回的是 1，怎么调用 `getValue()` 拿到的却是一个 Promise？
+분명 1을 반환했는데, `getValue()`를 호출해서 얻은 것은 왜 Promise일까요?
 
-**调用 `async` 函数，返回的一定是一个 Promise。** 函数正常返回一个普通值，这个值就会成为 Promise 兑现的结果。函数内部抛出了异常且没有捕获，返回的 Promise 就会被拒绝。
+**`async` 함수를 호출하면 반환되는 것은 항상 Promise입니다.** 함수가 일반 값을 정상적으로 반환하면 그 값이 Promise가 이행되는 결과가 됩니다. 함수 내부에서 예외가 던져졌는데 잡히지 않으면 반환된 Promise는 거부됩니다.
 
-如果想拿到 Promise 兑现的结果，还可以使用 `await`。大家看看下面这段代码的输出顺序。
+Promise가 이행된 결과를 얻고 싶다면 `await`를 사용할 수도 있습니다. 아래 코드의 출력 순서를 한번 생각해 보세요.
 
 ```js
 async function test() {
@@ -435,34 +435,34 @@ test();
 console.log(3);
 ```
 
-结果是 `1、3、2`。
+결과는 `1, 3, 2`입니다.
 
-调用 `test()` 之后，先执行 `console.log(1)`。执行到 [`await`](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Operators/await) 时，`test` 函数会暂停执行，外面的 `console.log(3)` 照常执行。等轮到 `test` 继续执行时，再打印 2。
+`test()`를 호출하면 먼저 `console.log(1)`이 실행됩니다. [`await`](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Operators/await)에 도달하면 `test` 함수는 실행을 일시 중지하고, 바깥의 `console.log(3)`은 그대로 실행됩니다. 이후 `test`가 다시 실행될 차례가 되면 2를 출력합니다.
 
-**`await` 暂停的是当前异步函数的执行**，浏览器主线程还可以继续做其他事情。假如等待的 Promise 被拒绝了，`await` 会抛出异常，咱们可以通过 `try...catch` 捕获。
+**`await`가 일시 중지하는 것은 현재 비동기 함수의 실행**이며, 브라우저 메인 스레드는 계속해서 다른 일을 할 수 있습니다. 기다리던 Promise가 거부되면 `await`는 예외를 던지고, 우리는 `try...catch`로 이를 잡을 수 있습니다.
 
-### 为什么 filter 的回调加了 async，一个元素都没过滤掉？
+### filter의 콜백에 async를 붙였더니 왜 요소가 하나도 걸러지지 않습니까?
 
 ```js
 const nums = [1, 2, 3];
 console.log(nums.filter(async (n) => n > 1)); // [1, 2, 3]
 ```
 
-拿第一个元素 1 来说，`1 > 1` 的结果为 `false`。不过，加上 `async` 之后，回调函数返回给 [`filter`](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Array/filter) 的是一个 Promise 对象。
+첫 번째 요소 1을 보면 `1 > 1`의 결과는 `false`입니다. 하지만 `async`를 붙이면 콜백 함수가 [`filter`](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Array/filter)에 돌려주는 것은 Promise 객체입니다.
 
 ```js
 console.log(Boolean(false)); // false
 console.log(Boolean(Promise.resolve(false))); // true
 ```
 
-`filter` 根据回调函数返回值的真假决定是否保留当前元素。**Promise 对象转换成布尔值的结果为 `true`**，所以这 3 个元素都被保留了。
+`filter`는 콜백 함수 반환값의 참/거짓에 따라 현재 요소를 남길지 결정합니다. **Promise 객체를 불리언으로 변환한 결과는 `true`**이므로 3개의 요소가 모두 남았습니다.
 
-上面这个例子把 `async` 去掉即可。假如判断条件确实需要异步获取呢？可以先拿到每个元素对应的判断结果，再进行筛选。
+위 예제는 `async`를 빼면 해결됩니다. 그렇다면 판단 조건을 정말로 비동기로 얻어야 한다면 어떻게 할까요? 먼저 각 요소에 대한 판단 결과를 얻은 다음 걸러내면 됩니다.
 
 ```js
 async function test() {
   const nums = [1, 2, 3];
-  const check = async (n) => n > 1; // 模拟异步判断
+  const check = async (n) => n > 1; // 비동기 판단을 모사
   const flags = await Promise.all(nums.map(check));
 
   console.log(flags); // [false, true, true]
@@ -472,15 +472,15 @@ async function test() {
 test();
 ```
 
-两种写法放到一起看，区别就在 `filter` 的回调函数返回了什么。
+두 가지 방식을 나란히 놓고 보면, 차이는 `filter`의 콜백 함수가 무엇을 반환하느냐에 있습니다.
 
-![直接把异步回调传给 filter 会留下全部元素，先用 Promise.all 拿到布尔值再筛选，才会排除 1](./images/javascript-typescript-for-backend/async-filter.svg)
+![비동기 콜백을 filter에 그대로 넘기면 모든 요소가 남고, Promise.all로 불리언 값을 먼저 얻은 뒤 걸러내야 1이 제외됩니다](./images/javascript-typescript-for-backend/async-filter.svg)
 
-拿第一个元素 1 来说，上面的回调返回了一个 Promise 对象，下面的回调返回的则是 `flags[0]`，也就是 `false`。这里 `Promise.all` 得到的结果和传入的 Promise 顺序一致，即使最后一个最先执行完，`flags[0]` 依然对应 `nums[0]`。
+첫 번째 요소 1을 보면, 위쪽 콜백은 Promise 객체를 반환했고 아래쪽 콜백이 반환한 것은 `flags[0]`, 즉 `false`입니다. 여기서 `Promise.all`이 돌려주는 결과는 전달한 Promise의 순서와 일치합니다. 마지막 것이 가장 먼저 실행을 마치더라도 `flags[0]`은 여전히 `nums[0]`에 대응합니다.
 
-至于 TypeScript 为什么没报错，大家可以在编辑器里点进 `filter` 的类型定义看一下。以 TypeScript 6.0.3 中普通数组的 `filter` 为例，常用的这个重载允许回调返回 `unknown`，并没有要求一定返回 `boolean`。
+TypeScript가 왜 오류를 내지 않았는지는 편집기에서 `filter`의 타입 정의로 들어가 확인해 보시기 바랍니다. TypeScript 6.0.3의 일반 배열 `filter`를 예로 들면, 흔히 쓰이는 이 오버로드는 콜백이 `unknown`을 반환하는 것을 허용하며 반드시 `boolean`을 반환하도록 요구하지 않습니다.
 
-### forEach 中使用了 await，为什么没等异步操作执行完？
+### forEach 안에서 await를 썼는데 왜 비동기 작업이 끝나기를 기다리지 않습니까?
 
 ```js
 async function test() {
@@ -500,9 +500,9 @@ async function test() {
 test();
 ```
 
-这里用 [`Promise.withResolvers()`](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Promise/withResolvers) 创建了一个 Promise。调用 `resolve()` 之后，两个回调才能继续往下执行。
+여기서는 [`Promise.withResolvers()`](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Promise/withResolvers)로 Promise를 하나 만들었습니다. `resolve()`를 호출해야 두 콜백이 계속 진행될 수 있습니다.
 
-在支持这个方法的浏览器控制台运行上面的代码，结果如下。
+이 메서드를 지원하는 브라우저의 콘솔에서 위 코드를 실행하면 결과는 다음과 같습니다.
 
 ```text
 undefined
@@ -511,21 +511,21 @@ undefined
 2
 ```
 
-假如 `await result` 真的能等两个回调都执行完，最后一行 `resolve()` 还有机会执行吗？
+만약 `await result`가 정말로 두 콜백이 모두 끝나기를 기다려 준다면, 마지막 줄의 `resolve()`는 실행될 기회가 있을까요?
 
-[`forEach`](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Array/forEach) 调用了两次回调函数，每次调用都会返回一个 Promise。不过，`forEach` 会忽略回调函数的返回值，它自己返回的是 `undefined`。也就是说，外面的 `await result` 相当于 `await undefined`。
+[`forEach`](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Array/forEach)는 콜백 함수를 두 번 호출하고, 호출할 때마다 Promise가 하나씩 반환됩니다. 하지만 `forEach`는 콜백 함수의 반환값을 무시하며, 자기 자신이 반환하는 것은 `undefined`입니다. 즉 바깥의 `await result`는 `await undefined`와 같습니다.
 
-![test 打印“执行完毕”时，forEach 的两个回调都还在等同一个 Promise。调用 resolve() 之后，两个回调才依次打印 1 和 2](./images/javascript-typescript-for-backend/foreach-await.svg)
+![test가 "执行完毕"를 출력할 때 forEach의 두 콜백은 아직 같은 Promise를 기다리고 있습니다. resolve()를 호출한 뒤에야 두 콜백이 차례로 1과 2를 출력합니다](./images/javascript-typescript-for-backend/foreach-await.svg)
 
-大家可以把 `test` 里的 `resolve()` 注释掉再试试。“执行完毕”照样能打印出来，两个回调却都停在了 `await promise` 这一行，1 和 2 也就打印不出来了。
+`test` 안의 `resolve()`를 주석 처리하고 다시 실행해 보세요. "执行完毕"는 그대로 출력되지만, 두 콜백은 모두 `await promise` 줄에서 멈춰 있게 되어 1과 2는 출력되지 않습니다.
 
-同样的道理，在 `forEach` 外面包一层 `try...catch`，也捕获不到 `async` 回调中抛出并导致 Promise 被拒绝的异常。
+같은 이치로, `forEach` 바깥을 `try...catch`로 감싸도 `async` 콜백에서 던져져 Promise가 거부된 예외는 잡을 수 없습니다.
 
-### for...of、Promise.all 和 Promise.allSettled 如何选择？
+### for...of, Promise.all, Promise.allSettled는 어떻게 선택합니까?
 
-假设 `getUser(id)` 是一个异步函数，通过用户 ID 获取用户信息。
+`getUser(id)`가 사용자 ID로 사용자 정보를 가져오는 비동기 함수라고 가정하겠습니다.
 
-如果需要等上一次查询结束之后再进行下一次查询，可以使用 `for...of` 配合 `await`。
+이전 조회가 끝난 뒤에 다음 조회를 해야 한다면 `for...of`와 `await`를 함께 사용할 수 있습니다.
 
 ```js
 async function getUsers(ids, getUser) {
@@ -537,7 +537,7 @@ async function getUsers(ids, getUser) {
 }
 ```
 
-如果几个查询之间没有依赖关系，想并发执行，就可以用 `Promise.all`。
+여러 조회 사이에 의존 관계가 없어서 동시에 실행하고 싶다면 `Promise.all`을 쓰면 됩니다.
 
 ```js
 async function getUsers(ids, getUser) {
@@ -546,19 +546,19 @@ async function getUsers(ids, getUser) {
 }
 ```
 
-注意，执行 `map` 的时候就已经调用了 `getUser`。把 `Promise.all(tasks)` 改成 `await tasks` 可不行，`tasks` 是个普通数组，`await` 不会帮你逐个等待里面的 Promise。
+주의할 점은 `map`을 실행하는 시점에 이미 `getUser`가 호출된다는 것입니다. `Promise.all(tasks)`를 `await tasks`로 바꾸면 안 됩니다. `tasks`는 평범한 배열이어서 `await`가 안에 든 Promise를 하나씩 기다려 주지 않습니다.
 
-**其中一次查询失败了，其他查询会被取消吗？**
+**조회 중 하나가 실패하면 나머지 조회는 취소됩니까?**
 
-不会。只要其中一个 Promise 被拒绝，[`Promise.all`](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Promise/all) 返回的 Promise 就会被拒绝。其他已经发出去的请求依然可能继续执行。
+취소되지 않습니다. 그중 하나의 Promise라도 거부되면 [`Promise.all`](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Promise/all)이 반환한 Promise는 거부됩니다. 이미 전송된 다른 요청들은 계속 실행될 수 있습니다.
 
-假如咱们想知道每一次调用的结果，可以使用 [`Promise.allSettled`](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled)。等所有 Promise 都有了结果，再统一处理。每一项都有一个 `status` 属性，状态为 `fulfilled` 时通过 `value` 获取结果，为 `rejected` 时通过 `reason` 获取失败原因。
+각 호출의 결과를 모두 알고 싶다면 [`Promise.allSettled`](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled)를 사용할 수 있습니다. 모든 Promise에 결과가 나오기를 기다렸다가 한꺼번에 처리합니다. 각 항목에는 `status` 속성이 있는데, 상태가 `fulfilled`이면 `value`로 결과를 얻고, `rejected`이면 `reason`으로 실패 원인을 얻습니다.
 
-**用 `Promise.allSettled` 统计请求成功的次数，直接数一下有几个 `fulfilled` 就可以了吗？**
+**`Promise.allSettled`로 요청 성공 횟수를 세려면, `fulfilled`가 몇 개인지만 세면 될까요?**
 
-先看看项目中是怎么封装请求方法的。假如直接返回 `fetch` 的结果，收到 HTTP 403 响应，对应的 Promise 依然可以是 `fulfilled`。
+먼저 프로젝트에서 요청 메서드를 어떻게 감싸 두었는지 살펴봐야 합니다. `fetch`의 결과를 그대로 반환한다면, HTTP 403 응답을 받더라도 해당 Promise는 여전히 `fulfilled`일 수 있습니다.
 
-下面用 3 个 Promise 模拟两次拿到了 HTTP 响应、一次请求超时的情况，不会发送网络请求。
+아래에서는 3개의 Promise로 HTTP 응답을 두 번 받고 요청 시간 초과가 한 번 난 상황을 모사합니다. 네트워크 요청은 보내지 않습니다.
 
 ```js
 async function test() {
@@ -577,15 +577,15 @@ async function test() {
 test();
 ```
 
-这里有两个同名的 `status`。外面的 `r.status` 是 Promise 的状态，里面的 `r.value.status` 才是 HTTP 状态码。收到了两次响应，只有一次 HTTP 状态码在 200～299 之间。假如接口还定义了业务状态码，就得再判断一下业务是否执行成功。
+여기에는 이름이 같은 `status`가 두 개 있습니다. 바깥의 `r.status`는 Promise의 상태이고, 안쪽의 `r.value.status`가 HTTP 상태 코드입니다. 응답은 두 번 받았지만 HTTP 상태 코드가 200~299 사이인 것은 한 번뿐입니다. 만약 API에 비즈니스 상태 코드까지 정의되어 있다면, 비즈니스 로직이 성공적으로 실행되었는지도 따로 판단해야 합니다.
 
-另外，`Promise.all` 和 `Promise.allSettled` 都不会帮你限制请求的并发数。如果一次要查询几千个用户，我更建议先看看后端能不能提供一个批量查询接口。
+그리고 `Promise.all`과 `Promise.allSettled`는 둘 다 요청의 동시 실행 수를 제한해 주지 않습니다. 한 번에 수천 명의 사용자를 조회해야 한다면, 먼저 백엔드에서 일괄 조회 API를 제공할 수 있는지 확인해 보시길 권합니다.
 
-## TypeScript 核心知识
+## TypeScript 핵심 지식
 
-### TypeScript 和 JavaScript 有什么关系？
+### TypeScript와 JavaScript는 어떤 관계인가요?
 
-TypeScript（简称 TS）在 JavaScript 的基础上增加了静态类型检查。举个例子，下面这个函数用来计算两个数的和。
+TypeScript(줄여서 TS)는 JavaScript를 기반으로 정적 타입 검사를 추가한 언어입니다. 예를 들어 아래 함수는 두 수의 합을 계산합니다.
 
 ```ts
 function add(a: number, b: number): number {
@@ -593,16 +593,16 @@ function add(a: number, b: number): number {
 }
 
 console.log(add(1, 2)); // 3
-// console.log(add(1, "2")); // 类型检查不通过
+// console.log(add(1, "2")); // 타입 검사 통과 못 함
 ```
 
-参数后面的 `: number` 指定了参数的类型，右括号后面的 `: number` 指定了返回值的类型。如果去掉这几个类型注解，换成 JavaScript，调用 `add(1, "2")` 会得到字符串 `"12"`。
+매개변수 뒤의 `: number`는 매개변수의 타입을 지정하고, 오른쪽 괄호 뒤의 `: number`는 반환값의 타입을 지정합니다. 이 타입 어노테이션을 빼고 JavaScript로 바꾸면, `add(1, "2")`를 호출했을 때 문자열 `"12"`를 얻게 됩니다.
 
-**TypeScript 中的变量都需要显式指定类型吗？** 不需要，很多情况下 TypeScript 可以根据上下文推断出类型。比如 `let count = 0`，TypeScript 会推断出 `count` 是 `number` 类型。接下来写 `count = "1"`，类型检查就会报错。
+**TypeScript에서 변수는 모두 타입을 명시적으로 지정해야 하나요?** 그렇지 않습니다. 많은 경우 TypeScript가 문맥을 보고 타입을 추론할 수 있습니다. 예를 들어 `let count = 0`이라고 쓰면 TypeScript는 `count`가 `number` 타입이라고 추론합니다. 이어서 `count = "1"`이라고 쓰면 타입 검사에서 오류가 발생합니다.
 
-### interface 和 type 有什么区别？
+### interface와 type은 어떻게 다른가요?
 
-Java 中的接口用 `interface` 定义，TypeScript 中也有 `interface` 这个关键字。前端项目里经常用它来描述一个对象有哪些属性、每个属性是什么类型。
+Java에서는 `interface`로 인터페이스를 정의하는데, TypeScript에도 `interface`라는 키워드가 있습니다. 프런트엔드 프로젝트에서는 객체에 어떤 속성이 있고 각 속성이 어떤 타입인지 설명할 때 자주 사용합니다.
 
 ```ts
 interface User {
@@ -615,14 +615,14 @@ const user: User = { id: "1", name: "Guide" };
 console.log(user.nickname); // undefined
 ```
 
-这里有两个符号需要解释一下。
+여기에는 설명이 필요한 기호가 두 개 있습니다.
 
-- `?` 表示这个属性是可选的，创建 `User` 对象时可以不提供 `nickname`。
-- `|` 表示联合类型（Union Type），`string | null` 表示值可以是字符串，也可以是 `null`。
+- `?`는 이 속성이 선택 사항(optional)이라는 뜻입니다. `User` 객체를 만들 때 `nickname`을 제공하지 않아도 됩니다.
+- `|`는 유니온 타입(Union Type)을 나타냅니다. `string | null`은 값이 문자열일 수도 있고 `null`일 수도 있다는 뜻입니다.
 
-开启 `strictNullChecks`（严格空值检查）之后，TypeScript 推断出 `user.nickname` 的类型为 `string | null | undefined`。上面的例子没有传昵称，实际读到的是 `undefined`。
+`strictNullChecks`(엄격한 null 검사)를 켜면 TypeScript는 `user.nickname`의 타입을 `string | null | undefined`로 추론합니다. 위 예제에서는 닉네임을 넘기지 않았으므로 실제로 읽히는 값은 `undefined`입니다.
 
-上面的 `User` 也可以用 `type` 来定义。
+위의 `User`는 `type`으로도 정의할 수 있습니다.
 
 ```ts
 type User = {
@@ -632,13 +632,13 @@ type User = {
 };
 ```
 
-`type` 用来定义类型别名，除了对象类型，还可以给联合类型等起别名，例如 `type Status = "pending" | "success" | "error"`。`interface` 支持同名接口的声明合并，`type` 定义的类型别名不能重复声明。
+`type`은 타입 별칭(type alias)을 정의하는 데 쓰입니다. 객체 타입뿐 아니라 유니온 타입 등에도 별칭을 붙일 수 있습니다. 예: `type Status = "pending" | "success" | "error"`. `interface`는 같은 이름의 인터페이스를 선언하면 하나로 합쳐지는 선언 병합(declaration merging)을 지원하지만, `type`으로 정의한 타입 별칭은 같은 이름으로 중복 선언할 수 없습니다.
 
-单纯描述一个接口返回的对象，两种写法都可以，和项目里已有的写法保持一致就好。
+단순히 API가 반환하는 객체를 설명하는 용도라면 두 방식 모두 괜찮습니다. 프로젝트에 이미 있는 작성 방식과 맞추면 됩니다.
 
-### 如何看懂 `Promise<Page<User>>` 这种写法？
+### `Promise<Page<User>>` 같은 표기는 어떻게 읽나요?
 
-写过 Java [泛型](../java/basis/generics-and-wildcards.md)的朋友，应该很容易理解下面这段代码。
+Java [제네릭](../java/basis/generics-and-wildcards.md)을 써 보셨다면 아래 코드는 쉽게 이해하실 수 있을 겁니다.
 
 ```ts
 interface Page<T> {
@@ -660,28 +660,28 @@ async function test() {
 test();
 ```
 
-先看 `await` 前后拿到的分别是什么。
+먼저 `await` 앞뒤에서 각각 무엇을 얻는지 살펴보겠습니다.
 
-![listUsers() 返回 Promise，成功后用 await 拿到分页对象，records 中有一个名为 Guide 的用户，total 为 1](https://oss.javaguide.cn/github/javaguide/full-stack/promise-page-user.webp)
+![listUsers()는 Promise를 반환하고, 성공하면 await로 페이지 객체를 얻습니다. records에는 이름이 Guide인 사용자가 하나 있고 total은 1입니다](https://oss.javaguide.cn/github/javaguide/full-stack/promise-page-user.webp)
 
-调用 `listUsers()` 拿到的是一个 Promise，等它成功之后，`await` 拿到的才是右边的分页对象，类型为 `Page<User>`。
+`listUsers()`를 호출하면 Promise를 얻고, 이것이 성공한 뒤에 `await`가 돌려주는 것이 오른쪽의 페이지 객체이며 타입은 `Page<User>`입니다.
 
-把 `Page<T>` 里的 `T` 换成 `User`，`records` 的类型就是 `User[]`，也可以写成 `Array<User>`。所以上面这个例子中，`page.records[0].name` 取到的就是 `"Guide"`。
+`Page<T>`의 `T`를 `User`로 바꾸면 `records`의 타입은 `User[]`가 되고, `Array<User>`라고 써도 됩니다. 그래서 위 예제에서 `page.records[0].name`으로 얻는 값은 `"Guide"`입니다.
 
-**有了返回值类型，TypeScript 会帮我们检查后端返回的 JSON 数据吗？**
+**반환값 타입이 있으면 TypeScript가 백엔드가 반환한 JSON 데이터도 검사해 줄까요?**
 
-把上面代码中的 `total: 1` 改成 `total: "1"`，TypeScript 可以检查出类型错误。换成 `return JSON.parse('{"records":[],"total":"1"}')`，同样是字符串类型的 `total`，类型检查却能通过，打印的结果也从数字 2 变成了字符串 `"11"`。这又是为什么呢？
+위 코드의 `total: 1`을 `total: "1"`로 바꾸면 TypeScript가 타입 오류를 잡아냅니다. 그런데 `return JSON.parse('{"records":[],"total":"1"}')`로 바꾸면, 똑같이 문자열 타입의 `total`인데도 타입 검사를 통과하고, 출력 결과도 숫자 2에서 문자열 `"11"`로 바뀝니다. 이건 왜 그럴까요?
 
-### any 和 unknown 有什么区别？
+### any와 unknown은 어떻게 다른가요?
 
-TypeScript 中 `JSON.parse` 的返回值类型是 `any`。一个变量的类型为 `any` 时，访问一个根本不存在的属性，甚至调用一个不存在的方法，类型检查都可以通过。
+TypeScript에서 `JSON.parse`의 반환 타입은 `any`입니다. 변수의 타입이 `any`이면 아예 존재하지 않는 속성에 접근하거나 존재하지 않는 메서드를 호출해도 타입 검사를 통과합니다.
 
 ```ts
 const data: any = JSON.parse('{"total":"10"}');
 console.log(data.total + 1); // "101"
 ```
 
-`unknown` 和 `any` 一样，可以接收任意类型的值。不过，直接访问 `unknown` 类型变量的属性，TypeScript 会报错。需要先判断一下它的类型。
+`unknown`도 `any`처럼 어떤 타입의 값이든 받을 수 있습니다. 다만 `unknown` 타입 변수의 속성에 바로 접근하면 TypeScript가 오류를 냅니다. 먼저 타입을 판별해야 합니다.
 
 ```ts
 function getTotal(data: unknown): number {
@@ -693,16 +693,16 @@ function getTotal(data: unknown): number {
   ) {
     return data.total;
   }
-  throw new Error("total 字段缺失或类型错误");
+  throw new Error("total 필드가 없거나 타입이 잘못되었습니다");
 }
 
 console.log(getTotal({ total: 10 }) + 1); // 11
-// getTotal({ total: "10" }); // 抛出异常
+// getTotal({ total: "10" }); // 예외 발생
 ```
 
-为什么判断了 `typeof data === "object"`，后面还要加上 `data !== null` 呢？前面提到过，`typeof null` 的结果也是 `"object"`。
+`typeof data === "object"`를 판별했는데 왜 뒤에 `data !== null`을 또 붙일까요? 앞에서 언급했듯이 `typeof null`의 결과도 `"object"`이기 때문입니다.
 
-**直接让 AI 加个 `as` 类型断言不就行了吗？**
+**그냥 AI한테 `as` 타입 단언을 붙이라고 하면 되는 것 아닌가요?**
 
 ```ts
 const data: unknown = JSON.parse('{"total":"10"}');
@@ -712,15 +712,15 @@ console.log(typeof page.total); // "string"
 console.log(page.total + 1); // "101"
 ```
 
-[类型断言](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-assertions)在编译成 JavaScript 的时候就被移除了。`as` 可以改变 TypeScript 对这段代码的类型判断，既不会校验接口返回的数据，也不会把字符串 `"10"` 转换成数字 10。
+[타입 단언](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-assertions)은 JavaScript로 컴파일될 때 제거됩니다. `as`는 TypeScript가 이 코드의 타입을 판단하는 방식을 바꿀 뿐, API가 반환한 데이터를 검증하지도 않고 문자열 `"10"`을 숫자 10으로 변환해 주지도 않습니다.
 
-实际开发中，如果项目已经在公共请求方法里统一做了响应数据校验，直接复用就可以了。
+실제 개발에서 프로젝트의 공통 요청 메서드에서 이미 응답 데이터 검증을 일괄 처리하고 있다면, 그것을 그대로 재사용하면 됩니다.
 
-### 什么是类型收窄？
+### 타입 좁히기(Narrowing)란 무엇인가요?
 
-通过 `typeof`、`in` 等判断，TypeScript 可以把一个变量的类型范围缩小，这个过程就叫做[类型收窄（Narrowing）](https://www.typescriptlang.org/docs/handbook/2/narrowing.html)。
+`typeof`, `in` 등으로 판별하면 TypeScript가 변수의 타입 범위를 좁힐 수 있는데, 이 과정을 [타입 좁히기(Narrowing)](https://www.typescriptlang.org/docs/handbook/2/narrowing.html)라고 합니다.
 
-除了上面介绍的 `unknown`，咱们再看一个联合类型的例子。
+앞에서 본 `unknown` 외에, 유니온 타입 예제도 하나 살펴보겠습니다.
 
 ```ts
 type Result =
@@ -736,16 +736,16 @@ function printResult(result: Result) {
 }
 
 printResult({ success: true, data: "JavaGuide" }); // JavaGuide
-printResult({ success: false, message: "查询失败" }); // 查询失败
+printResult({ success: false, message: "조회 실패" }); // 조회 실패
 ```
 
-注意这里的 `true` 和 `false`，它们本身就可以作为类型。`success: true` 表示这个属性的值只能是 `true`。
+여기 쓰인 `true`와 `false`는 그 자체로 타입이 될 수 있다는 점에 주목하세요. `success: true`는 이 속성의 값이 `true`만 될 수 있다는 뜻입니다.
 
-假如把 `console.log(result.data)` 放到 `if` 前面，TypeScript 会报错。因为查询失败的情况下，`result` 中压根就没有 `data` 属性。进入 `if` 分支之后，TypeScript 根据 `success` 的值就可以确定 `result` 一定有 `data` 属性了。
+만약 `console.log(result.data)`를 `if` 앞으로 옮기면 TypeScript가 오류를 냅니다. 조회에 실패한 경우에는 `result`에 `data` 속성이 아예 없기 때문입니다. `if` 분기에 들어가면 TypeScript가 `success` 값을 근거로 `result`에 반드시 `data` 속성이 있다고 확정할 수 있습니다.
 
-### Pick 和 Omit 可以删除对象中的属性吗？
+### Pick과 Omit으로 객체의 속성을 삭제할 수 있나요?
 
-假设列表查询需要传 `keyword`、`page` 和 `pageSize`，导出只需要传 `keyword`。你让 AI 去掉导出时的分页参数，它给出了下面这段代码。
+목록 조회에는 `keyword`, `page`, `pageSize`를 넘겨야 하고, 내보내기(export)에는 `keyword`만 넘기면 된다고 가정해 봅시다. AI에게 내보내기 때의 페이징 매개변수를 제거해 달라고 했더니 아래 코드를 내놓았습니다.
 
 ```ts
 type Query = {
@@ -762,31 +762,31 @@ const params: ExportParams = query;
 console.log(JSON.stringify(params));
 ```
 
-`Pick` 和 `Omit` 都是 TypeScript 内置的[工具类型](https://www.typescriptlang.org/docs/handbook/utility-types.html)。
+`Pick`과 `Omit`은 모두 TypeScript에 내장된 [유틸리티 타입](https://www.typescriptlang.org/docs/handbook/utility-types.html)입니다.
 
-- `Pick<Query, "keyword">` 从 `Query` 类型中选取 `keyword` 属性。
-- `Omit<Query, "page" | "pageSize">` 从 `Query` 类型中排除 `page` 和 `pageSize` 属性。
+- `Pick<Query, "keyword">`는 `Query` 타입에서 `keyword` 속성을 골라냅니다.
+- `Omit<Query, "page" | "pageSize">`는 `Query` 타입에서 `page`와 `pageSize` 속성을 제외합니다.
 
-对于上面的 `Query`，两种写法得到的类型都是 `{ keyword: string }`。
+위의 `Query`에 대해 두 방식이 만들어 내는 타입은 모두 `{ keyword: string }`입니다.
 
-**大家猜一下，最后一行打印的结果是什么？**
+**마지막 줄에서 무엇이 출력될지 한번 맞혀 보세요.**
 
 ```text
 {"keyword":"Java","page":3,"pageSize":10}
 ```
 
-两个分页参数竟然都还在！把赋值的那一行改成 `const params: ExportParams = { keyword: query.keyword };`，再执行一次 `JSON.stringify(params)`，这次得到的就只有 `{"keyword":"Java"}` 了。
+페이징 매개변수 두 개가 그대로 남아 있습니다! 대입하는 줄을 `const params: ExportParams = { keyword: query.keyword };`로 바꾸고 `JSON.stringify(params)`를 다시 실행하면, 이번에는 `{"keyword":"Java"}`만 얻습니다.
 
-两次给 `params` 标注的类型都是 `ExportParams`，大家留意一下图中 `params` 这个标签分别贴在哪个对象上。
+두 경우 모두 `params`에 붙인 타입은 `ExportParams`입니다. 그림에서 `params`라는 라벨이 각각 어느 객체에 붙어 있는지 살펴보세요.
 
-![只改类型时，query 和 params 指向同一个对象，3 个属性都还在。新建的对象里只有 keyword](https://oss.javaguide.cn/github/javaguide/full-stack/pick-vs-new-object.webp)
+![타입만 바꾸면 query와 params가 같은 객체를 가리키고 속성 3개가 모두 남아 있습니다. 새로 만든 객체에는 keyword만 있습니다](../images/oss/github/javaguide/full-stack/pick-vs-new-object.webp)
 
-看左边的两个标签。`query` 指向的对象包含 `ExportParams` 要求的 `keyword` 属性，类型也符合要求，所以可以赋值给 `params`。赋值之后，两个变量指向的还是同一个对象。右边的写法则创建了一个只包含 `keyword` 的新对象。
+왼쪽의 두 라벨을 보세요. `query`가 가리키는 객체에는 `ExportParams`가 요구하는 `keyword` 속성이 있고 타입도 요구에 맞으므로 `params`에 대입할 수 있습니다. 대입한 뒤에도 두 변수가 가리키는 것은 여전히 같은 객체입니다. 오른쪽 방식은 `keyword`만 가진 새 객체를 만든 것입니다.
 
-**`Pick` 和 `Omit` 操作的都是类型，运行时并没有删除任何属性。**
+**`Pick`과 `Omit`이 다루는 것은 모두 타입이며, 런타임에는 어떤 속성도 삭제되지 않습니다.**
 
-有兴趣的朋友可以把 `query` 右边的对象字面量直接赋给 `const params: ExportParams` 试试。这时 TypeScript 反倒会提示多了 `page` 属性。这是因为直接赋值一个对象字面量会触发[额外属性检查](https://www.typescriptlang.org/docs/handbook/2/objects.html#excess-property-checks)。
+관심 있는 분은 `query` 오른쪽의 객체 리터럴을 `const params: ExportParams`에 바로 대입해 보세요. 이때는 오히려 TypeScript가 `page` 속성이 초과되었다고 알려 줍니다. 객체 리터럴을 직접 대입하면 [초과 속성 검사](https://www.typescriptlang.org/docs/handbook/2/objects.html#excess-property-checks)가 작동하기 때문입니다.
 
-所以，让 AI 修改接口参数之后，我建议大家打开浏览器开发者工具的 Network 面板，看一下实际发给后端的参数。就拿这个例子来说，`page` 和 `pageSize` 还在不在，一眼就能看出来。
+그래서 AI에게 API 매개변수를 수정하게 한 뒤에는, 브라우저 개발자 도구의 Network 패널을 열어 백엔드로 실제 전송되는 매개변수를 확인해 보시길 권합니다. 이 예제라면 `page`와 `pageSize`가 아직 남아 있는지 한눈에 알 수 있습니다.
 
 <!-- @include: @article-footer.snippet.md -->

@@ -1,34 +1,34 @@
 ---
-title: 什么是 Model Context Protocol (MCP)？和 Function Calling、Agent 什么关系？
-description: 结合读取 Git 提交记录的例子，区分 MCP 的 Host、Client 和 Server，介绍工具发现、JSON-RPC 消息、传输方式和 MCP Server 的调试方法。
-category: AI 应用开发
+title: Model Context Protocol(MCP)란 무엇인가? Function Calling, Agent와는 어떤 관계인가?
+description: Git 커밋 기록을 읽는 예시를 통해 MCP의 Host, Client, Server를 구분하고, 도구 발견, JSON-RPC 메시지, 전송 방식, MCP Server 디버깅 방법을 소개합니다.
+category: AI 애플리케이션 개발
 head:
   - - meta
     - name: keywords
-      content: MCP,Model Context Protocol,JSON-RPC,Function Calling,AI Agent,工具接入,Anthropic
+      content: MCP,Model Context Protocol,JSON-RPC,Function Calling,AI Agent,도구 연동,Anthropic
 ---
 
-假如你已经写好了一个查询 Git 提交记录的方法，想让 Claude Desktop、Cursor 和自己开发的 Agent 都能用，难道还要分别给它们写一套接口吗？
+Git 커밋 기록을 조회하는 메서드를 이미 작성해 두었고, 이를 Claude Desktop, Cursor, 그리고 직접 개발한 Agent에서 모두 쓰게 하고 싶다고 가정해 봅시다. 그 애플리케이션마다 따로 인터페이스를 작성해야 할까요?
 
-如果这几个应用都支持 MCP，就可以把查询功能封装成一个 MCP Server。各个应用按同一套规则查询有哪些工具、传入参数、获取结果。
+이 애플리케이션들이 모두 MCP를 지원한다면, 조회 기능을 하나의 MCP Server로 감쌀 수 있습니다. 각 애플리케이션은 같은 규칙에 따라 어떤 도구가 있는지 조회하고, 파라미터를 전달하고, 결과를 받아 옵니다.
 
-![MCP 图解](https://oss.javaguide.cn/github/javaguide/ai/skills/mcp-simple-diagram.png)
+![MCP 도해](../../images/oss/github/javaguide/ai/skills/mcp-simple-diagram.png)
 
-> 本文按 [MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) 讲解（2026-12-15 核对）。如果你看到的示例一上来就调用 `initialize`，可以先看看它用的协议版本。旧版 `2025-11-25` 有初始化握手，新版改为每次请求携带协议版本和客户端能力。
+> 이 글은 [MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28)을 기준으로 설명합니다(2026-12-15 확인). 예제가 처음부터 `initialize`를 호출한다면 그 예제가 사용하는 프로토콜 버전부터 확인해 보세요. 구버전 `2025-11-25`에는 초기화 핸드셰이크가 있었고, 새 버전은 요청마다 프로토콜 버전과 Client 기능을 함께 보냅니다.
 
-## MCP 到底是什么？
+## MCP는 정확히 무엇인가?
 
-MCP 全称是 Model Context Protocol，通常译为“模型上下文协议”。协议规定 Client 和 Server 怎样交换消息，包括发现工具、读取资源、调用工具和取得提示词模板。
+MCP의 정식 명칭은 Model Context Protocol이며, 보통 "모델 컨텍스트 프로토콜"로 옮깁니다. 이 프로토콜은 Client와 Server가 메시지를 어떻게 주고받는지 규정하며, 도구 발견, 리소스 읽기, 도구 호출, 프롬프트 템플릿 가져오기가 여기에 포함됩니다.
 
-不过，也不要把 MCP 理解成给模型加插件这么简单。之前在星球群里看大家讨论 MCP 的时候，有不少同学都是这样认为的。
+다만 MCP를 모델에 플러그인을 달아 주는 정도로만 이해해서는 안 됩니다. 이렇게 생각하는 분이 적지 않습니다.
 
-这里要分清三个角色：用户面对的是 **Host**，例如桌面应用或 IDE；Host 内的 **Client** 发送协议请求；**Server** 收到请求后执行查询等操作。模型通常由 Host 调用，并不直接和 Server 建立连接。
+여기서 세 가지 역할을 구분해야 합니다. 사용자가 마주하는 것은 데스크톱 앱이나 IDE 같은 **Host**이고, Host 안의 **Client**가 프로토콜 요청을 보내며, **Server**는 요청을 받아 조회 같은 작업을 수행합니다. 모델은 보통 Host가 호출하며, Server와 직접 연결을 맺지 않습니다.
 
-比如 G 友问：“帮我看看这个项目最近一次提交改了什么。”模型没有这份本地提交记录。应用可以直接调用本地函数，也可以通过 MCP Client 调用 Git Server 上的工具。用哪种方式，取决于应用怎么接入这个工具。
+예를 들어 독자가 "이 프로젝트의 가장 최근 커밋에서 무엇이 바뀌었는지 봐 줘"라고 묻는다고 해 봅시다. 모델에게는 로컬 커밋 기록이 없습니다. 애플리케이션은 로컬 함수를 직접 호출할 수도 있고, MCP Client를 통해 Git Server의 도구를 호출할 수도 있습니다. 어느 방식을 쓸지는 애플리케이션이 이 도구를 어떻게 연동하느냐에 달려 있습니다.
 
-## MCP、Function Calling、Agent 到底是什么关系？
+## MCP, Function Calling, Agent는 어떤 관계인가?
 
-模型分析提交记录时发现缺少项目背景，可能提出读取 README 的请求。Function Calling 返回的调用信息可以包含下面这些字段：
+모델이 커밋 기록을 분석하다가 프로젝트 배경이 부족하다고 판단하면 README를 읽어 달라고 요청할 수 있습니다. Function Calling이 반환하는 호출 정보에는 다음과 같은 필드가 들어갈 수 있습니다.
 
 ```json
 {
@@ -39,98 +39,100 @@ MCP 全称是 Model Context Protocol，通常译为“模型上下文协议”�
 }
 ```
 
-OpenAI 将这类机制称为 Function Calling，Anthropic 称为 Tool Use。模型输出的只是工具名和参数，文件此时还没有被读取。
+OpenAI는 이런 메커니즘을 Function Calling, Anthropic은 Tool Use라고 부릅니다. 모델이 출력하는 것은 도구 이름과 파라미터뿐이며, 이 시점에는 파일이 아직 읽히지 않았습니다.
 
-如果 `read_file` 来自 MCP Server，Host 会将调用交给对应的 Client，再按 MCP 协议请求 Server。Server 检查路径权限、读取文件并返回内容；工具来自本地函数时，则可以直接调用，不必经过 MCP。
+`read_file`이 MCP Server에서 온 것이라면 Host는 호출을 해당 Client에 넘기고, Client가 MCP 프로토콜로 Server에 요청합니다. Server는 경로 권한을 확인하고 파일을 읽어 내용을 반환합니다. 도구가 로컬 함수라면 MCP를 거치지 않고 바로 호출해도 됩니다.
 
-README 返回后，模型发现仍缺少某个配置文件，就再提出一次读取请求。应用继续执行、回传结果，这样接起来的是 Agent Loop。MCP 负责其中 Client 与 Server 之间的消息传递，不负责判断还缺什么材料。
+README가 반환된 뒤 모델이 설정 파일이 하나 더 필요하다고 판단하면 다시 읽기 요청을 보냅니다. 애플리케이션이 이를 계속 실행하고 결과를 돌려주는 과정이 이어지는 것이 Agent Loop입니다. MCP는 그중 Client와 Server 사이의 메시지 전달을 맡을 뿐, 어떤 자료가 더 필요한지 판단하지는 않습니다.
 
-![FC/MCP/Agent 三层关系图](https://oss.javaguide.cn/github/javaguide/ai/skills/mcp-fc-agent-layer.png)
+![FC/MCP/Agent 3계층 관계도](../../images/oss/github/javaguide/ai/skills/mcp-fc-agent-layer.png)
 
-不同场景的关注重点如下：
+시나리오별로 중요하게 봐야 할 점은 다음과 같습니다.
 
-| 场景                           | 更关键的东西     | 原因                                   |
-| ------------------------------ | ---------------- | -------------------------------------- |
-| 让模型判断要不要查天气         | Function Calling | 重点是模型把意图转成结构化参数         |
-| 让 Claude Desktop 读取本地文件 | MCP              | 重点是宿主和本地文件系统之间有标准接口 |
-| 让 AI 自动排查线上故障         | Agent            | 重点是多步决策、工具调用和结果反馈     |
+| 시나리오                       | 더 중요한 것     | 이유                                              |
+| ------------------------------ | ---------------- | ------------------------------------------------- |
+| 모델이 날씨를 조회할지 판단하게 함 | Function Calling | 핵심은 모델이 의도를 구조화된 파라미터로 바꾸는 것 |
+| Claude Desktop이 로컬 파일을 읽게 함 | MCP              | 핵심은 Host와 로컬 파일 시스템 사이의 표준 인터페이스 |
+| AI가 운영 장애를 자동으로 분석하게 함 | Agent            | 핵심은 다단계 의사 결정, 도구 호출, 결과 피드백    |
 
-Agent 可以直接调用本地工具，MCP 也可以为固定工作流提供数据，三者并不要求同时使用。
+Agent는 로컬 도구를 직접 호출할 수 있고, MCP는 고정된 워크플로에 데이터를 제공할 수도 있습니다. 세 가지를 반드시 함께 써야 하는 것은 아닙니다.
 
-## MCP 里到底有哪些东西？
+## MCP에는 어떤 구성 요소가 있는가?
 
-MCP 的通信链路由 Host、Client 和 Server 组成。
+MCP의 통신 경로는 Host, Client, Server로 이루어집니다.
 
-![MCP 四层架构](https://oss.javaguide.cn/github/javaguide/ai/skills/mcp-four-layer-architecture.png)
+![MCP 4계층 아키텍처](../../images/oss/github/javaguide/ai/skills/mcp-four-layer-architecture.png)
 
-Host 是用户使用的 AI 应用，例如 Claude Desktop、Cursor、VS Code 中的 AI 插件或自建 Agent 平台。
+Host는 사용자가 쓰는 AI 애플리케이션입니다. Claude Desktop, Cursor, VS Code의 AI 플러그인, 직접 만든 Agent 플랫폼 등이 해당합니다.
 
-一个 Host 可以同时连接 Git、文件和数据库 Server，通常为每个 Server 维护一个 Client。Client 按对应 revision 发送消息：旧版 `2025-11-25` 有初始化握手，新版 `2026-07-28` 改为无状态请求。这里的无状态指 MCP 传输，不代表应用不能保存用户任务或业务数据。
+하나의 Host가 Git, 파일, 데이터베이스 Server에 동시에 연결할 수 있으며, 보통 Server마다 Client를 하나씩 유지합니다. Client는 해당 revision에 맞춰 메시지를 보냅니다. 구버전 `2025-11-25`에는 초기화 핸드셰이크가 있고, 신버전 `2026-07-28`은 무상태 요청으로 바뀌었습니다. 여기서 무상태란 MCP 전송이 그렇다는 뜻이며, 애플리케이션이 사용자 작업이나 업무 데이터를 저장할 수 없다는 뜻이 아닙니다.
 
-开发者主要编写 Server。文件读取、SQL 查询、GitHub Issue 查询和内部工单查询等能力，都可以由它向 Host 暴露。
+개발자가 주로 작성하는 것은 Server입니다. 파일 읽기, SQL 조회, GitHub Issue 조회, 사내 티켓 조회 같은 기능을 Server가 Host에 노출할 수 있습니다.
 
-图里 Server 后面的数据库、文件和第三方 API 是能力的实际来源，不是新增的 MCP 角色。比如同一个订单查询工具，内部可以查数据库，也可以请求已有业务服务，Host 仍按相同的工具定义调用。
+그림에서 Server 뒤에 있는 데이터베이스, 파일, 서드파티 API는 기능의 실제 출처일 뿐 새로 추가된 MCP 역할이 아닙니다. 예를 들어 같은 주문 조회 도구가 내부적으로 데이터베이스를 조회할 수도 있고 기존 업무 서비스에 요청할 수도 있지만, Host는 동일한 도구 정의대로 호출합니다.
 
-## 一次 MCP 调用大概怎么走？
+## MCP 호출은 대략 어떻게 진행되는가?
 
-还是拿“分析这个仓库的最新提交”举例。
+다시 "이 저장소의 최신 커밋을 분석해 줘"를 예로 들어 보겠습니다.
 
-![MCP 调用时序图](https://oss.javaguide.cn/github/javaguide/ai/skills/mcp-call-seq.png)
+![MCP 호출 시퀀스 다이어그램](../../images/oss/github/javaguide/ai/skills/mcp-call-seq.png)
 
-1. **发现工具**。Host 通过 MCP Client 发送 [`tools/list`](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#listing-tools)，拿到工具名、用途和参数定义。假设其中有个查询最近提交的工具 `git_log`。
-2. **选择工具**。Host 将允许使用的工具介绍给模型。模型根据用户的问题选择 `git_log`，并给出参数，比如只查最近一次提交。
-3. **执行工具**。Host 检查这次调用，通过 Client 发送 `tools/call`。Server 校验仓库访问权限和参数，查询 Git，返回结果。
-4. **使用结果**。Host 把结果交给模型。如果拿到的只有提交说明，模型可能还需要查看这次提交的 diff，才能说清楚具体改了哪些代码。
+1. **도구 발견**. Host가 MCP Client를 통해 [`tools/list`](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#listing-tools)를 보내 도구 이름, 용도, 파라미터 정의를 받아 옵니다. 그중에 최근 커밋을 조회하는 도구 `git_log`가 있다고 가정하겠습니다.
+2. **도구 선택**. Host는 사용을 허용한 도구를 모델에 소개합니다. 모델은 사용자의 질문에 따라 `git_log`를 선택하고, 가장 최근 커밋 하나만 조회하는 식으로 파라미터를 지정합니다.
+3. **도구 실행**. Host가 이번 호출을 검사한 뒤 Client를 통해 `tools/call`을 보냅니다. Server는 저장소 접근 권한과 파라미터를 검증하고, Git을 조회해 결과를 반환합니다.
+4. **결과 활용**. Host가 결과를 모델에 넘깁니다. 받은 것이 커밋 메시지뿐이라면, 어떤 코드가 구체적으로 바뀌었는지 설명하기 위해 모델이 이번 커밋의 diff를 더 확인해야 할 수도 있습니다.
 
-大家可以注意一下，`tools/list` 能列出 `git_log`，只说明当前能发现这个工具。真正查提交记录发生在第 3 步。
+참고로 `tools/list`가 `git_log`를 보여 준다는 것은 현재 이 도구를 발견할 수 있다는 뜻일 뿐입니다. 실제로 커밋 기록을 조회하는 것은 3단계에서 일어납니다.
 
-工具的名称、`description`、参数说明和禁用场景会直接影响模型的选择。Server 接收到的参数也必须视为不可信输入：文件读取要限制目录，SQL 要参数化，高危操作要审批，返回数据要脱敏。
+도구의 이름, `description`, 파라미터 설명, 사용 금지 상황은 모델의 선택에 직접 영향을 줍니다. Server가 받는 파라미터도 신뢰할 수 없는 입력으로 취급해야 합니다. 파일 읽기는 디렉터리를 제한하고, SQL은 파라미터화하고, 위험한 작업은 승인을 받고, 반환 데이터는 마스킹해야 합니다.
 
-在 `2026-07-28` revision 中，MCP 不再要求 `initialize`/`initialized` 握手或 `Mcp-Session-Id`。每个请求都自包含协议版本和客户端能力；[规范要求](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning) Server 必须实现 `server/discover`，但 Client 可以不调用，直接发送其他请求。使用 `2025-11-25` 或更早 revision 的兼容客户端仍会执行初始化握手。排查工具未出现时，先确认 Client 和 Server 选用的 revision，再检查现代请求的能力元数据或旧版握手结果。
+`2026-07-28` revision에서 MCP는 더 이상 `initialize`/`initialized` 핸드셰이크나 `Mcp-Session-Id`를 요구하지 않습니다. 모든 요청이 프로토콜 버전과 Client 기능을 스스로 담고 있습니다. [규격](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)은 Server가 `server/discover`를 반드시 구현하도록 요구하지만, Client는 이를 호출하지 않고 바로 다른 요청을 보내도 됩니다. `2025-11-25` 이하 revision을 쓰는 호환 Client는 여전히 초기화 핸드셰이크를 수행합니다. 도구가 나타나지 않는 문제를 조사할 때는 먼저 Client와 Server가 선택한 revision을 확인하고, 그다음 최신 방식 요청의 기능 메타데이터나 구버전 핸드셰이크 결과를 확인하세요.
 
-## MCP 暴露的能力只有 Tools 吗？
+## MCP가 노출하는 기능은 Tools뿐인가?
 
-除了执行工具，Server 还可以提供可读取的资源和可复用的提示词模板。
+Server는 도구 실행 외에도 읽을 수 있는 리소스와 재사용할 수 있는 프롬프트 템플릿을 제공할 수 있습니다.
 
-### Resources、Tools 和 Prompts
+### Resources, Tools, Prompts
 
-Server 可以提供 Resources、Tools 和 Prompts 三类能力。
+Server는 Resources, Tools, Prompts 세 종류의 기능을 제공할 수 있습니다.
 
-Resources 用于提供只读上下文，例如本地文件、日志片段、数据库 Schema 或配置记录。
+Resources는 로컬 파일, 로그 조각, 데이터베이스 Schema, 설정 기록처럼 읽기 전용 컨텍스트를 제공하는 데 쓰입니다.
 
-Tools 暴露可调用的函数，例如查询数据库、发送消息、创建工单或调用业务接口。工具既可以只读，也可以产生副作用，Server 要分别校验权限。
+Tools는 호출할 수 있는 함수를 노출합니다. 데이터베이스 조회, 메시지 전송, 티켓 생성, 업무 인터페이스 호출 등이 예입니다. 도구는 읽기 전용일 수도 있고 부작용을 일으킬 수도 있으므로 Server가 각각 권한을 검증해야 합니다.
 
-Prompts 是可复用的提示词模板，例如“按团队规范做代码审查”或“把接口文档整理成测试用例”。
+Prompts는 "팀 규칙에 따라 코드 리뷰하기", "API 문서를 테스트 케이스로 정리하기" 같은 재사용 가능한 프롬프트 템플릿입니다.
 
-Tools 通常由模型选择，宿主程序发起调用。Resources 和 Prompts 的展示、选择方式则可以由宿主程序或用户决定。
+Tools는 보통 모델이 선택하고, 호출은 호스트 프로그램이 시작합니다. Resources와 Prompts의 표시 및 선택 방식은 호스트 프로그램이나 사용자가 정할 수 있습니다.
 
-继续看仓库分析场景：项目说明可以作为 Resource 供应用读取，查询某次提交可以暴露为 Tool，“按团队规范审查这次 Diff”则可以做成 Prompt 模板。三者分别提供材料、操作和任务入口。
+저장소 분석 시나리오로 돌아가 보면, 프로젝트 설명은 Resource로 두어 애플리케이션이 읽게 하고, 특정 커밋 조회는 Tool로 노출하며, "팀 규칙에 따라 이번 Diff를 리뷰하기"는 Prompt 템플릿으로 만들 수 있습니다. 세 가지는 각각 자료, 작업, 업무 진입점을 제공합니다.
 
-Resource 由 URI 标识，Host 决定何时将它加入上下文，具体见[规范说明](https://modelcontextprotocol.io/specification/2026-07-28/server/resources)。Prompt 模板也不等同于长期用户偏好，只有被选取并加入本次交互后才会参与模型调用。
+Resource는 URI로 식별되고, 언제 컨텍스트에 넣을지는 Host가 결정합니다. 자세한 내용은 [규격 설명](https://modelcontextprotocol.io/specification/2026-07-28/server/resources)을 참고하세요. Prompt 템플릿도 장기적인 사용자 선호와 같지 않으며, 선택되어 이번 상호작용에 추가된 뒤에야 모델 호출에 반영됩니다.
 
-### Roots、Sampling 和 Elicitation
+### Roots, Sampling, Elicitation
 
-除了 Server 侧能力，Client 侧也可以提供一些能力给 Server 使用，比如 Roots、Sampling、Elicitation。`2026-07-28` 将 Roots、Sampling 和 Logging 标记为 deprecated（仍会保留至少十二个月）；Tasks 则移至 `io.modelcontextprotocol/tasks` 扩展。新实现应先确认目标 Client/Host 对这些能力或扩展的支持情况。
+Server 쪽 기능 외에 Client 쪽에서도 Server가 사용할 수 있는 기능을 제공할 수 있으며, Roots, Sampling, Elicitation이 그 예입니다. `2026-07-28`은 Roots, Sampling, Logging을 deprecated로 표시했고(최소 12개월은 유지됩니다), Tasks는 `io.modelcontextprotocol/tasks` 확장으로 옮겼습니다. 새로 구현할 때는 대상 Client/Host가 이런 기능이나 확장을 지원하는지 먼저 확인해야 합니다.
 
-Roots 传递的是预期的文件工作范围。例如 Host 只公布项目目录，Server 就知道任务围绕哪个仓库展开。不过这份目录列表并没有修改操作系统权限。Server 读文件前仍要规范化路径、检查越界，需要强隔离时再使用沙箱。
+Roots는 예상되는 파일 작업 범위를 전달합니다. 예를 들어 Host가 프로젝트 디렉터리만 공개하면 Server는 작업이 어느 저장소를 중심으로 진행되는지 알 수 있습니다. 하지만 이 디렉터리 목록이 운영 체제 권한을 바꾸지는 않습니다. Server는 파일을 읽기 전에 경로를 정규화하고 범위를 벗어났는지 검사해야 하며, 강한 격리가 필요하면 샌드박스를 추가로 사용해야 합니다.
 
-**Server 想让用户补充信息，能主动发一个 JSON-RPC 请求给 Client 吗？**
+**Server가 사용자에게 정보를 보충해 달라고 요청하려 할 때, Client에 JSON-RPC 요청을 먼저 보낼 수 있을까요?**
 
-在本文使用的 `2026-07-28` 版本中，不能。[MCP 的消息方向](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports#messages)有明确规定。假设查询日志时，Server 发现还需要用户选择环境，Client 又声明了支持表单形式的 [Elicitation](https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation)，可以这样处理。
+이 글에서 사용하는 `2026-07-28` 버전에서는 보낼 수 없습니다. [MCP의 메시지 방향](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports#messages)에는 명확한 규정이 있습니다. 예를 들어 로그를 조회하다가 Server가 사용자에게 환경을 선택받아야 한다는 것을 알게 되었고, Client가 양식 형태의 [Elicitation](https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation) 지원을 선언했다면 다음과 같이 처리할 수 있습니다.
 
-1. Server 在本次响应的 `InputRequiredResult` 中带上 `elicitation/create`，请用户选择测试环境或生产环境。
-2. Host 展示选项，用户做出选择。
-3. Client 重新提交原请求，通过 `inputResponses` 带上选择结果。Server 仍然要校验用户是否有权查看这个环境的日志。
+1. Server가 이번 응답의 `InputRequiredResult`에 `elicitation/create`를 담아, 사용자에게 테스트 환경과 운영 환경 중 하나를 선택해 달라고 요청합니다.
+2. Host가 선택지를 보여 주고, 사용자가 선택합니다.
+3. Client가 원래 요청을 다시 제출하면서 `inputResponses`에 선택 결과를 담습니다. Server는 이 환경의 로그를 볼 권한이 사용자에게 있는지 여전히 검증해야 합니다.
 
-[Sampling](https://modelcontextprotocol.io/specification/2026-07-28/client/sampling) 也是类似的交互。例如，日志 Server 想借用 Host 的模型生成摘要，可以在响应里带上 `sampling/createMessage`。这项能力已经被标记为弃用，新项目接入前尤其要留意。
+[Sampling](https://modelcontextprotocol.io/specification/2026-07-28/client/sampling)도 비슷한 상호작용입니다. 예를 들어 로그 Server가 Host의 모델을 빌려 요약을 만들고 싶다면 응답에 `sampling/createMessage`를 담을 수 있습니다. 이 기능은 이미 deprecated로 표시되었으므로, 새 프로젝트에서 도입하기 전에 특히 유의해야 합니다.
 
-## 为什么 MCP 用 JSON-RPC？
+따라서 SDK에서 어떤 메서드를 호출할 수 있다고 해서 대상 Host가 그 기능을 지원한다는 뜻은 아닙니다. 먼저 도구 요구 사항에 맞춰 Tools를 구현하고, 읽기 전용 자료나 작업 템플릿을 제공해야 할 때 Resources와 Prompts를 추가하세요. Roots, Sampling, Elicitation, Tasks 확장은 양쪽의 지원 여부를 따로 확인해야 합니다.
 
-MCP 底层通信使用 JSON-RPC 2.0。
+## MCP는 왜 JSON-RPC를 쓰는가?
 
-JSON-RPC 用 `method` 表示方法，用 `params` 携带参数，用 `id` 关联请求和响应。MCP 的 `tools/call`、`resources/read` 就是这样的方法名。与 `/users/1` 这类 REST 资源路径相比，这种消息直接表达要调用哪个操作。
+MCP의 하위 통신은 JSON-RPC 2.0을 사용합니다.
 
-按 [2026-07-28 规范的请求元数据字段](https://modelcontextprotocol.io/specification/2026-07-28/basic/index)，工具调用请求可以写成下面这样。`_meta` 位于 `params` 内，与 `name`、`arguments` 同级；这里的 `my-app` 和 `1.0` 是示例客户端的名称与版本，空能力对象表示本次请求不声明可选客户端能力：
+JSON-RPC는 `method`로 메서드를 나타내고, `params`로 파라미터를 전달하며, `id`로 요청과 응답을 연결합니다. MCP의 `tools/call`, `resources/read`가 이런 메서드 이름입니다. `/users/1` 같은 REST 리소스 경로와 비교하면, 이 메시지는 어떤 작업을 호출할지를 직접 표현합니다.
+
+[2026-07-28 규격의 요청 메타데이터 필드](https://modelcontextprotocol.io/specification/2026-07-28/basic/index)에 따르면 도구 호출 요청은 다음과 같이 쓸 수 있습니다. `_meta`는 `params` 안에서 `name`, `arguments`와 같은 수준에 위치합니다. 여기서 `my-app`과 `1.0`은 예시 Client의 이름과 버전이며, 빈 기능 객체는 이번 요청에서 선택적 Client 기능을 선언하지 않는다는 뜻입니다.
 
 ```json
 {
@@ -154,7 +156,7 @@ JSON-RPC 用 `method` 表示方法，用 `params` 携带参数，用 `id` 关联
 }
 ```
 
-响应可能是这样：
+응답은 다음과 같을 수 있습니다.
 
 ```json
 {
@@ -165,14 +167,14 @@ JSON-RPC 用 `method` 表示方法，用 `params` 携带参数，用 `id` 关联
     "content": [
       {
         "type": "text",
-        "text": "文件内容..."
+        "text": "파일 내용..."
       }
     ]
   }
 }
 ```
 
-JSON-RPC 协议层错误通过 `error` 返回，例如请求参数不符合协议要求：
+JSON-RPC 프로토콜 계층의 오류는 `error`로 반환됩니다. 예를 들어 요청 파라미터가 프로토콜 요구 사항에 맞지 않는 경우입니다.
 
 ```json
 {
@@ -185,19 +187,19 @@ JSON-RPC 协议层错误通过 `error` 返回，例如请求参数不符合协�
 }
 ```
 
-JSON-RPC 响应中的 `result` 与 `error` 不能同时出现，也不要附上 `error: null`。但拿到 `result` 不代表业务操作成功：[MCP 工具执行错误](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#error-handling)通过 `result.isError: true` 和错误内容返回，例如业务校验不通过或下游 API 调用失败。Client 需要同时区分协议错误与工具执行错误。
+JSON-RPC 응답에서 `result`와 `error`는 동시에 나타날 수 없으며, `error: null`을 덧붙여서도 안 됩니다. 그렇지만 `result`를 받았다고 해서 업무 작업이 성공했다는 뜻은 아닙니다. [MCP 도구 실행 오류](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#error-handling)는 `result.isError: true`와 오류 내용으로 반환되며, 업무 검증 실패나 하위 API 호출 실패가 그 예입니다. Client는 프로토콜 오류와 도구 실행 오류를 모두 구분해서 처리해야 합니다.
 
-`id: 1` 让 Client 能把响应对应回请求，`result` 或 `error` 则说明这次协议调用的结果。JSON-RPC 自身不检查 `read_file` 的路径类型和访问权限，这些规则来自工具 Schema 和 Server 实现。日志可以记录消息摘要，但其中的密钥、业务数据需要脱敏。
+`id: 1`은 Client가 응답을 요청과 대응시킬 수 있게 해 주고, `result` 또는 `error`는 이번 프로토콜 호출의 결과를 알려 줍니다. JSON-RPC 자체는 `read_file`의 경로 타입이나 접근 권한을 검사하지 않으며, 이런 규칙은 도구 Schema와 Server 구현에서 나옵니다. 로그에는 메시지 요약을 기록할 수 있지만, 그 안의 키나 업무 데이터는 마스킹해야 합니다.
 
-## stdio 和 Streamable HTTP 怎么选？
+## stdio와 Streamable HTTP는 어떻게 고르는가?
 
-本地 Server 通常使用 stdio。Host 将它作为子进程启动，再通过 stdin/stdout 交换消息；Claude Desktop 中的很多本地 Server 都采用这种方式。它没有额外的网络部署成本，但 Server 运行在本机，文件、Shell 和数据库权限要单独收紧。
+로컬 Server는 보통 stdio를 사용합니다. Host가 Server를 자식 프로세스로 실행하고 stdin/stdout으로 메시지를 교환하며, Claude Desktop의 많은 로컬 Server가 이 방식을 씁니다. 별도의 네트워크 배포 비용이 없지만 Server가 로컬에서 실행되므로 파일, Shell, 데이터베이스 권한은 따로 좁혀야 합니다.
 
-尤其要看启动进程继承了什么权限。第三方 Server 以当前用户运行时，可能读到该用户可访问的文件。审核源码和依赖之外，还应限制挂载目录、环境变量和网络访问；Linux 中可结合 namespace、cgroups 或容器配置隔离，不能只启动一个容器就认为权限已经收紧。
+특히 실행된 프로세스가 어떤 권한을 상속하는지 봐야 합니다. 서드파티 Server가 현재 사용자 권한으로 실행되면 그 사용자가 접근할 수 있는 파일을 읽을 수도 있습니다. 소스 코드와 의존성을 검토하는 것 외에도 마운트 디렉터리, 환경 변수, 네트워크 접근을 제한해야 합니다. Linux에서는 namespace, cgroups, 컨테이너 설정을 조합해 격리할 수 있으며, 컨테이너 하나를 띄웠다고 해서 권한이 좁혀졌다고 생각해서는 안 됩니다.
 
-stdio 模式下，stdout 是 JSON-RPC 消息通道，不能用于打印调试日志。一行 `print()` 输出就可能破坏消息格式，导致 Host 解析失败或 Server 断连。调试日志应写入 stderr 或文件；排查“Server 启动失败”时，也要确认 stdout 中没有混入日志。
+stdio 모드에서 stdout은 JSON-RPC 메시지 채널이므로 디버그 로그를 출력하는 데 쓰면 안 됩니다. `print()` 한 줄만으로도 메시지 형식이 깨져 Host가 파싱에 실패하거나 Server 연결이 끊어질 수 있습니다. 디버그 로그는 stderr나 파일에 기록해야 하며, "Server 시작 실패"를 조사할 때도 stdout에 로그가 섞여 있지 않은지 확인해야 합니다.
 
-远程 Server 更适合使用 Streamable HTTP。MCP 早期远程传输常见 HTTP + SSE，后来转向 Streamable HTTP；旧版 HTTP+SSE 已被标记为 deprecated。按 [`2026-07-28` 的请求头规范](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#standard-request-headers)，所有请求都要带 `Mcp-Method`。`tools/call`、`resources/read` 和 `prompts/get` 还要带 `Mcp-Name`，值取自请求体里的 `params.name` 或 `params.uri`。比如，列出工具时用 `tools/list`，无需指定工具名，调用 `read_file` 时则要指明名称。
+원격 Server는 Streamable HTTP를 쓰는 편이 적합합니다. 초기 MCP의 원격 전송은 HTTP + SSE가 흔했지만 이후 Streamable HTTP로 옮겨 갔고, 구버전 HTTP+SSE는 deprecated로 표시되었습니다. [`2026-07-28`의 요청 헤더 규격](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#standard-request-headers)에 따르면 모든 요청에 `Mcp-Method`가 있어야 합니다. `tools/call`, `resources/read`, `prompts/get`에는 `Mcp-Name`도 있어야 하며, 그 값은 요청 본문의 `params.name` 또는 `params.uri`에서 가져옵니다. 예를 들어 도구를 나열할 때는 `tools/list`를 쓰고 도구 이름을 지정할 필요가 없지만, `read_file`을 호출할 때는 이름을 명시해야 합니다.
 
 ```http
 POST /mcp HTTP/1.1
@@ -210,66 +212,66 @@ Mcp-Method: tools/call
 Mcp-Name: read_file
 ```
 
-以上是前面 `read_file` 调用对应的 HTTP 请求头，请求体使用前面的 JSON；`Mcp-Method` 与方法名、`Mcp-Name` 与工具名保持一致，参见 [官方版本说明](https://blog.modelcontextprotocol.io/posts/2026-07-28/)。响应可能是普通 JSON，也可能是 SSE 流，取决于请求类型。
+위는 앞의 `read_file` 호출에 해당하는 HTTP 요청 헤더이며, 요청 본문은 앞의 JSON을 사용합니다. `Mcp-Method`는 메서드 이름과, `Mcp-Name`은 도구 이름과 일치시켜야 합니다. [공식 버전 설명](https://blog.modelcontextprotocol.io/posts/2026-07-28/)을 참고하세요. 응답은 요청 유형에 따라 일반 JSON일 수도 있고 SSE 스트림일 수도 있습니다.
 
-个人使用的本地文件工具通常从 stdio 开始，省去网络服务部署。多个用户共享一个远程业务接口时，再使用 Streamable HTTP。传输方式改变的是消息怎样送达，读写权限、限流和审计仍由两端实现。
+개인이 쓰는 로컬 파일 도구는 보통 stdio로 시작하면 네트워크 서비스 배포를 생략할 수 있습니다. 여러 사용자가 하나의 원격 업무 인터페이스를 공유한다면 그때 Streamable HTTP를 사용하세요. 전송 방식이 바꾸는 것은 메시지가 어떻게 전달되는지일 뿐이며, 읽기/쓰기 권한, Rate Limiting(요청 제한), 감사는 여전히 양쪽 구현이 책임집니다.
 
-![MCP 传输方式选择](https://oss.javaguide.cn/github/javaguide/ai/skills/mcp-transport-decision.png)
+![MCP 전송 방식 선택](../../images/oss/github/javaguide/ai/skills/mcp-transport-decision.png)
 
-## MCP 的意义只是让模型会调接口吗？
+## MCP의 의미는 모델이 인터페이스를 호출하게 하는 것뿐인가?
 
-假设团队把工单查询接成了 MCP Server。桌面应用可以使用它，自建的值班 Agent 也可以使用它，工单后端不必分别实现两套工具发现协议。这是 MCP 能减少的集成工作。
+팀이 티켓 조회를 MCP Server로 연결했다고 가정해 봅시다. 데스크톱 애플리케이션도 이를 쓸 수 있고, 직접 만든 당직 Agent도 쓸 수 있으며, 티켓 백엔드는 도구 발견 프로토콜을 두 벌 구현할 필요가 없습니다. 이것이 MCP가 줄여 주는 연동 작업입니다.
 
-但 Server 只能提供已经实现的能力。值班文档还在 Wiki 中、排查脚本没有封装接口时，接入 MCP 不会自动让 Agent 获得这些材料。开发者仍要选择暴露哪些资源或工具，并配置调用身份和数据范围。
+하지만 Server는 이미 구현된 기능만 제공할 수 있습니다. 당직 문서가 아직 Wiki에 있고 분석 스크립트가 인터페이스로 캡슐화되어 있지 않다면, MCP를 연결해도 Agent가 이런 자료를 자동으로 얻지는 못합니다. 어떤 리소스나 도구를 노출할지, 호출 신원과 데이터 범위를 어떻게 설정할지는 여전히 개발자가 정해야 합니다.
 
-## MCP 接进来之后，就能直接上生产吗？
+## MCP를 연결하면 바로 프로덕션에 올려도 되는가?
 
-假设订单查询工具通过了测试，输入自己的订单号能正确返回金额。再试一下下面几种情况。
+주문 조회 도구가 테스트를 통과했고, 자기 주문 번호를 넣으면 금액이 올바르게 반환된다고 가정해 보겠습니다. 이제 아래 몇 가지 경우를 시험해 보겠습니다.
 
-- 同一个订单号换个用户查，会不会读到别人的订单？
-- 接口返回 `1999`，模型会说是 1999 元，还是 19.99 元？工具说明里有没有写清楚单位？
-- 下游订单服务超时，模型会告诉用户“暂时查不到”，还是误以为“订单不存在”？
+- 같은 주문 번호를 다른 사용자가 조회하면 남의 주문을 읽게 되지 않는가?
+- 인터페이스가 `1999`를 반환했을 때 모델은 1999원이라고 답할까, 19.99원이라고 답할까? 도구 설명에 단위가 분명히 적혀 있는가?
+- 하위 주문 서비스가 타임아웃되면 모델은 사용자에게 "지금은 조회할 수 없습니다"라고 알릴까, 아니면 "주문이 존재하지 않는다"고 오해할까?
 
-一次正常调用覆盖不了这几种情况。下面这份清单可以用来逐项检查。
+정상 호출 한 번으로는 이런 경우를 모두 확인할 수 없습니다. 아래 체크리스트로 항목별로 점검할 수 있습니다.
 
-## 企业落地 MCP 前，应该先检查哪些问题？
+## 기업이 MCP를 도입하기 전에 먼저 점검해야 할 문제는?
 
-### Schema 和版本
+### Schema와 버전
 
-- 每个工具是否有明确输入输出 Schema？
-- 字段单位、时间格式、枚举值、默认值是否写清楚？
-- 工具接口是否有版本号？
-- 不兼容变更有没有灰度和回滚方案？
-- 是否能基于 Schema 做自动化校验？
+- 각 도구에 명확한 입력/출력 Schema가 있는가?
+- 필드 단위, 시간 형식, 열거값, 기본값이 명확히 적혀 있는가?
+- 도구 인터페이스에 버전 번호가 있는가?
+- 호환되지 않는 변경에 대한 점진적 배포와 롤백 방안이 있는가?
+- Schema를 기반으로 자동 검증할 수 있는가?
 
-### 权限和安全
+### 권한과 보안
 
-- Server 能访问哪些文件、目录、数据库和 API？
-- 是否区分只读工具和写操作工具？
-- 高危操作是否需要人工确认？
-- 返回结果是否做了脱敏？
-- 是否防路径遍历、SQL 注入、命令注入？
-- 第三方 MCP Server 是否经过源码、依赖和权限审核？
+- Server가 접근할 수 있는 파일, 디렉터리, 데이터베이스, API는 무엇인가?
+- 읽기 전용 도구와 쓰기 작업 도구를 구분하는가?
+- 위험한 작업에 사람의 확인이 필요한가?
+- 반환 결과를 마스킹했는가?
+- 경로 탐색(path traversal), SQL 인젝션, 명령어 인젝션을 방어하는가?
+- 서드파티 MCP Server의 소스, 의존성, 권한을 검토했는가?
 
-### 可观测性
+### 관측 가능성
 
-选一次经过多个工具的请求，沿 Trace ID 能否找到各次调用？记录中应有工具名、参数与结果摘要、耗时和错误码。再模拟一次超时，检查日志能否区分“请求没到 Server”和“下游处理慢”，并确认重试没有绕过总时限。
+여러 도구를 거치는 요청 하나를 골라, Trace ID를 따라 각 호출을 찾을 수 있는지 확인하세요. 기록에는 도구 이름, 파라미터와 결과 요약, 소요 시간, 오류 코드가 있어야 합니다. 그다음 타임아웃을 한 번 시뮬레이션해서, 로그에서 "요청이 Server에 도달하지 못함"과 "하위 처리가 느림"을 구분할 수 있는지, 재시도가 전체 시간 제한을 우회하지 않는지 확인하세요.
 
-### 成本归因
+### 비용 귀속
 
-账单上涨时，要能找到是哪次任务、哪个工具增加了调用。记录用户、业务线、会话和工具后，可以把模型 Token、外部 API 和云资源费用分开统计，再给相应任务设置配额与告警。否则只能看到总费用变高，找不到重复运行的那条 Loop。
+청구액이 오를 때는 어떤 작업, 어떤 도구에서 호출이 늘었는지 찾을 수 있어야 합니다. 사용자, 사업 라인, 세션, 도구를 기록하면 모델 Token, 외부 API, 클라우드 리소스 비용을 따로 집계하고, 해당 작업에 쿼터와 알람을 설정할 수 있습니다. 그렇지 않으면 총비용이 늘었다는 것만 보이고 반복 실행되는 Loop가 어디인지 찾지 못합니다.
 
-### 依赖治理
+### 의존성 관리
 
-Server 升级后，原来能用的参数可能不再接受，返回字段或错误码也可能变化。保留一批旧版调用用于回放，才能在切换前发现这些差异，再决定同步修改 Client 还是暂缓升级、回滚 Server。
+Server를 업그레이드하면 원래 동작하던 파라미터가 더 이상 받아들여지지 않거나 반환 필드나 오류 코드가 바뀔 수 있습니다. 이전 버전의 호출을 모아 두고 재생(replay)해 보면 전환 전에 이런 차이를 발견할 수 있으며, 그런 다음 Client를 함께 수정할지, 업그레이드를 미루거나 Server를 롤백할지 결정할 수 있습니다.
 
-SDK、第三方库和 Server 本身都应记录版本、维护者和更新来源。某个扩展已经无人维护，即使当前调用正常，也需要有人负责后续漏洞修复。
+SDK, 서드파티 라이브러리, Server 자체에 대해 버전, 유지 관리자, 업데이트 출처를 기록해야 합니다. 어떤 확장이 더 이상 유지되지 않는다면 지금은 호출이 정상이라도 이후 취약점을 누가 고칠지 담당자가 있어야 합니다.
 
-## 写 MCP Server 时，有什么需要注意的？
+## MCP Server를 작성할 때 주의할 점은?
 
-### 别先追求大而全
+### 처음부터 크고 완벽하게 만들려고 하지 말 것
 
-以查询订单为例，如果 Server 只提供 SQL 和通用 HTTP 接口，模型就得先选择数据表或 URL，再拼装请求。接口看起来很少，但每次调用要作出的判断更多：
+주문 조회를 예로 들어 보겠습니다. Server가 SQL과 범용 HTTP 인터페이스만 제공한다면 모델은 먼저 데이터 테이블이나 URL을 고른 다음 요청을 조립해야 합니다. 인터페이스 수는 적어 보이지만 호출할 때마다 내려야 할 판단은 더 많아집니다.
 
 ```text
 execute_sql(sql)
@@ -277,7 +279,7 @@ file_operation(op, path, data)
 call_api(url, method, body)
 ```
 
-业务只需要查用户、列订单和写报告时，可以把固定查询封装进 Server。模型提交用户 ID，Server 执行预先定义的查询，不必每次重新生成 SQL。通用文件接口仍可保留，但允许访问的目录要由 Server 检查：
+업무에서 사용자 조회, 주문 목록, 보고서 작성만 필요하다면 고정된 조회를 Server에 캡슐화할 수 있습니다. 모델은 사용자 ID만 제출하고 Server는 미리 정의된 쿼리를 실행하므로 매번 SQL을 새로 생성할 필요가 없습니다. 범용 파일 인터페이스도 남겨 둘 수 있지만, 접근을 허용할 디렉터리는 Server가 검사해야 합니다.
 
 ```text
 get_user_by_id(id)
@@ -286,31 +288,31 @@ read_file(path)
 write_report(path, content)
 ```
 
-[Anthropic 的工具设计实践](https://www.anthropic.com/research/writing-tools-for-agents)建议从实际任务选择接口，并允许一个工具组合相关操作。粒度不必一律越细越好：查订单时，可以一起返回后续判断需要的状态和时间，减少模型再发几次查询；返回字段仍应限制在当前任务所需范围。
+[Anthropic의 도구 설계 실무](https://www.anthropic.com/research/writing-tools-for-agents)는 실제 작업에서 인터페이스를 고르고, 하나의 도구가 관련 작업을 묶어 처리하도록 허용하라고 권합니다. 입자도(granularity)가 무조건 작을수록 좋은 것은 아닙니다. 주문을 조회할 때 이후 판단에 필요한 상태와 시간을 함께 반환하면 모델이 조회를 여러 번 보내는 일을 줄일 수 있습니다. 다만 반환 필드는 현재 작업에 필요한 범위로 제한해야 합니다.
 
-`description` 要帮助模型区分工具。例如 `list_active_orders` 需要说明“活跃”包含哪些状态、是否分页，以及未找到订单时返回空列表还是错误。名称相近的工具更需要把差别写清楚。
+`description`은 모델이 도구를 구분하도록 도와야 합니다. 예를 들어 `list_active_orders`에는 "활성"이 어떤 상태를 포함하는지, 페이지네이션이 되는지, 주문을 찾지 못했을 때 빈 목록을 반환하는지 오류를 반환하는지를 설명해야 합니다. 이름이 비슷한 도구일수록 차이점을 분명히 적어야 합니다.
 
-例如，查慢 SQL 的工具除了“查询慢 SQL 日志”，还应写明：服务响应慢、数据库超时、CPU 飙升且怀疑与数据库相关时使用；用户询问网络或内存问题时不要调用它。这样的约束能减少模型把相近问题送到错误工具的情况。
+예를 들어 슬로우 SQL을 조회하는 도구라면 "슬로우 SQL 로그 조회"뿐 아니라, 서비스 응답이 느리거나, 데이터베이스가 타임아웃되거나, CPU가 급등하면서 데이터베이스와 관련이 있다고 의심될 때 사용하고, 사용자가 네트워크나 메모리 문제를 물을 때는 호출하지 말라고 명시해야 합니다. 이런 제약은 모델이 비슷한 문제를 엉뚱한 도구로 보내는 경우를 줄여 줍니다.
 
-### 大文件和长文本要小心
+### 큰 파일과 긴 텍스트는 조심할 것
 
-读取 CSV 不一定要先把整份文件交给模型。接口可以先返回文件名、大小、更新时间、摘要和可读取范围，模型确定要看哪一部分后，再请求对应的 chunk。日志、Markdown 和网页 HTML 也可以这样处理。
+CSV를 읽는다고 해서 파일 전체를 먼저 모델에 넘길 필요는 없습니다. 인터페이스가 먼저 파일명, 크기, 수정 시간, 요약, 읽을 수 있는 범위를 반환하고, 모델이 볼 부분을 정하면 그 chunk를 요청하게 할 수 있습니다. 로그, Markdown, 웹 페이지 HTML도 같은 방식으로 처리할 수 있습니다.
 
-单块返回多少，要同时看 Host 剩余的上下文、响应大小限制和 Server 的内存及网络预算。Server 可以用字符数或字节数限制单次读取，避免绑定某个模型的 tokenizer；Host 再按实际模型计算 Token 并组织上下文。分块以后仍要限制每次返回量，否则只是把一次超大的响应换成了另一次。
+한 번에 얼마나 반환할지는 Host의 남은 컨텍스트, 응답 크기 제한, Server의 메모리와 네트워크 예산을 함께 봐야 합니다. Server는 특정 모델의 tokenizer에 묶이지 않도록 문자 수나 바이트 수로 단일 읽기를 제한할 수 있고, Host는 실제 모델에 맞춰 Token을 계산해 컨텍스트를 구성합니다. 분할한 뒤에도 매번 반환량을 제한해야 하며, 그렇지 않으면 초대형 응답 한 번을 다른 초대형 응답 한 번으로 바꾼 것에 불과합니다.
 
-### 安全问题不能靠相信模型解决
+### 보안 문제를 모델에 대한 신뢰로 해결할 수는 없다
 
-`read_file(path)` 收到的路径属于外部输入。Server 需要规范化路径，再检查它是否仍位于允许访问的目录，不能仅凭模型说“这是项目文件”就读取。数据库工具也应将参数作为值绑定到预先定义的 SQL 中，不直接执行模型拼出的语句；能发现一个工具，并不代表调用者有权访问工具背后的所有数据。
+`read_file(path)`가 받는 경로는 외부 입력입니다. Server는 경로를 정규화한 뒤 여전히 접근이 허용된 디렉터리 안에 있는지 검사해야 하며, 모델이 "이건 프로젝트 파일입니다"라고 말했다는 이유만으로 읽어서는 안 됩니다. 데이터베이스 도구 역시 파라미터를 값으로 바인딩해 미리 정의된 SQL에 넣어야 하고, 모델이 조립한 문장을 그대로 실행해서는 안 됩니다. 도구를 발견할 수 있다고 해서 호출자가 그 도구 뒤의 모든 데이터에 접근할 권한이 있는 것은 아닙니다.
 
-查询订单只需要状态和金额时，返回对象就可以省略手机号、邮箱和内部链接。确实需要敏感字段，再按调用者权限返回或脱敏；Token 和密钥不应进入模型上下文。
+주문 조회에 상태와 금액만 필요하다면 반환 객체에서 휴대폰 번호, 이메일, 내부 링크를 빼면 됩니다. 민감한 필드가 정말 필요하다면 호출자 권한에 따라 반환하거나 마스킹하세요. Token과 키는 모델 컨텍스트에 들어가서는 안 됩니다.
 
-写操作还要核对具体动作。允许读订单，不等于允许退款；允许生成邮件草稿，也不等于允许发送。Server 在执行前检查授权并记录审计，Host 再提供必要的确认交互。调用频率也由 Server 限制，避免一个合法工具被反复调用到耗尽资源。
+쓰기 작업은 구체적인 동작을 따로 확인해야 합니다. 주문 읽기를 허용한다고 환불을 허용하는 것은 아니며, 메일 초안 생성을 허용한다고 발송을 허용하는 것도 아닙니다. Server는 실행 전에 권한을 확인하고 감사를 기록하며, Host는 필요한 확인 상호작용을 제공합니다. 호출 빈도도 Server가 제한해야 정당한 도구 하나가 반복 호출되어 리소스를 소진하는 일을 막을 수 있습니다.
 
-Prompt Injection、Token Passthrough、资源级鉴权、本地 Server 隔离和第三方 Skill/MCP 供应链的完整链路，可以继续看 [LLM/Agent 安全实战](../system-design/llm-security.md)。
+Prompt Injection, Token Passthrough, 리소스 수준 인증, 로컬 Server 격리, 서드파티 Skill/MCP 공급망의 전체 경로는 [LLM/Agent 보안 실전](../system-design/llm-security.md)에서 이어서 볼 수 있습니다.
 
-### MCP Server 最小示例：先跑通一个工具
+### MCP Server 최소 예제: 도구 하나부터 동작시키기
 
-用 Python SDK 的 FastMCP 风格写一个天气 Server，大概是这样。下面的导入路径和启动方式需要按项目锁定的 SDK 版本核对，这里未验证它们与支持 `2026-07-28` 的 SDK 版本一致：
+Python SDK의 FastMCP 스타일로 날씨 Server를 작성하면 대략 다음과 같습니다. 아래의 import 경로와 실행 방식은 프로젝트에 고정된 SDK 버전에 맞춰 확인해야 하며, 여기서는 `2026-07-28`을 지원하는 SDK 버전과 일치하는지 검증하지 않았습니다.
 
 ```python
 from mcp.server.fastmcp import FastMCP
@@ -319,19 +321,19 @@ mcp = FastMCP("weather-server")
 
 @mcp.tool()
 def get_weather(city: str) -> str:
-    """获取指定城市的天气信息"""
-    return f"{city} 今天晴天，温度 25°C"
+    """지정한 도시의 날씨 정보를 가져옵니다"""
+    return f"{city} 오늘은 맑음, 기온 25°C"
 
 @mcp.resource("weather://forecast")
 def weather_forecast() -> str:
-    """返回未来一周天气预报"""
-    return "未来七天天气预报..."
+    """향후 일주일 날씨 예보를 반환합니다"""
+    return "향후 7일 날씨 예보..."
 
 if __name__ == "__main__":
     mcp.run()
 ```
 
-Claude Desktop 里可以这样配：
+Claude Desktop에서는 다음과 같이 설정할 수 있습니다.
 
 ```json
 {
@@ -344,7 +346,7 @@ Claude Desktop 里可以这样配：
 }
 ```
 
-可以先用 MCP Inspector 检查进程能否启动、工具是否可发现：
+먼저 MCP Inspector로 프로세스가 시작되는지, 도구가 발견되는지 확인할 수 있습니다.
 
 ```bash
 # Python Server
@@ -354,47 +356,47 @@ npx @modelcontextprotocol/inspector uv run --with mcp /path/to/weather_server.py
 npx @modelcontextprotocol/inspector node build/index.js
 ```
 
-先确认 Inspector 能列出 `get_weather`，再传入 `city` 调用它。这个函数目前返回的是固定天气字符串，只用来观察调用链；要查询真实天气，还需接入天气数据源。
+Inspector에서 `get_weather`가 목록에 나오는지 먼저 확인한 다음, `city`를 넘겨 호출해 보세요. 이 함수는 현재 고정된 날씨 문자열을 반환하므로 호출 체인을 관찰하는 용도일 뿐이며, 실제 날씨를 조회하려면 날씨 데이터 소스를 연동해야 합니다.
 
-如果 Inspector 能运行，而 Claude Desktop 启动失败，先检查 `mcp.log` 中的命令路径、工作目录和依赖错误。使用虚拟环境解释器，或通过 `uv run --with mcp ...` 声明依赖，可以减少对全局 Python 环境的依赖；生产部署还应锁定 SDK 版本，不能把未指定版本的命令当作可复现环境。
+Inspector는 실행되는데 Claude Desktop에서 시작에 실패한다면 먼저 `mcp.log`에서 명령 경로, 작업 디렉터리, 의존성 오류를 확인하세요. 가상 환경 인터프리터를 쓰거나 `uv run --with mcp ...`로 의존성을 선언하면 전역 Python 환경에 대한 의존을 줄일 수 있습니다. 프로덕션 배포에서는 SDK 버전도 고정해야 하며, 버전을 지정하지 않은 명령을 재현 가능한 환경으로 간주해서는 안 됩니다.
 
-## 用 Inspector 验证远程 Server
+## Inspector로 원격 Server 검증하기
 
-上面的例子通过 stdio 启动本地进程。要观察远程 Server 的连接协商、工具发现和调用，可以继续用 [MCP Inspector](https://github.com/modelcontextprotocol/inspector)，换成 Streamable HTTP 连接。
+위 예제는 stdio로 로컬 프로세스를 실행했습니다. 원격 Server의 연결 협상, 도구 발견, 호출을 관찰하려면 계속 [MCP Inspector](https://github.com/modelcontextprotocol/inspector)를 쓰되 Streamable HTTP 연결로 바꾸면 됩니다.
 
-这里以 [Parallel Search MCP](https://docs.parallel.ai/integrations/mcp/search-mcp) 为例。它提供网页搜索 `web_search` 和网页内容提取 `web_fetch`，匿名入口是 `https://search.parallel.ai/mcp`，不需要 Parallel 账号或 API Key，免费访问有速率限制。
+여기서는 [Parallel Search MCP](https://docs.parallel.ai/integrations/mcp/search-mcp)를 예로 듭니다. 웹 검색 `web_search`와 웹 페이지 내용 추출 `web_fetch`를 제공하며, 익명 진입점은 `https://search.parallel.ai/mcp`입니다. Parallel 계정이나 API Key가 필요 없고, 무료 접근에는 속도 제한이 있습니다.
 
-下面使用 Inspector 2.5.0，需要 Node.js 22.19.0 或更高版本。在终端先列出工具：
+아래에서는 Inspector 2.5.0을 사용하며 Node.js 22.19.0 이상이 필요합니다. 터미널에서 먼저 도구 목록을 조회합니다.
 
 ```bash
 npx --yes @modelcontextprotocol/inspector@2.5.0 --cli \
   https://search.parallel.ai/mcp --transport http --method tools/list
 ```
 
-`--transport http` 指定 Streamable HTTP。Inspector 会根据 Server 支持的协议 revision 选择现代无状态流程或兼容的旧版初始化流程，然后发送 `tools/list`；返回结果中应能看到 `web_search`、`web_fetch` 及其参数 Schema。这个匿名示例不传 `Authorization` 请求头。
+`--transport http`는 Streamable HTTP를 지정합니다. Inspector는 Server가 지원하는 프로토콜 revision에 따라 최신 무상태 흐름이나 호환되는 구버전 초기화 흐름을 선택한 뒤 `tools/list`를 보냅니다. 반환 결과에서 `web_search`, `web_fetch`와 각 파라미터 Schema를 볼 수 있어야 합니다. 이 익명 예제에서는 `Authorization` 요청 헤더를 보내지 않습니다.
 
-接着调用一次搜索工具，查找 Java 虚拟线程的官方资料：
+이어서 검색 도구를 한 번 호출해 Java 가상 스레드에 관한 공식 자료를 찾아 봅니다.
 
 ```bash
 npx --yes @modelcontextprotocol/inspector@2.5.0 --cli \
   https://search.parallel.ai/mcp --transport http \
   --method tools/call --tool-name web_search \
-  --tool-arg 'objective=查找 OpenJDK 关于 Java 虚拟线程的官方说明' \
+  --tool-arg 'objective=OpenJDK의 Java 가상 스레드 관련 공식 설명 찾기' \
   --tool-arg 'search_queries=["OpenJDK JEP 444 virtual threads"]'
 ```
 
-`objective` 和 `search_queries` 都是必填参数，后者是 JSON 数组。工具结果会包含来源 URL 和内容摘录，可以沿着链接核对答案。排查时要区分连接失败、JSON-RPC 错误和工具返回的 `isError: true`；仅收到 HTTP 200 不代表工具执行成功。
+`objective`와 `search_queries`는 모두 필수 파라미터이며, 후자는 JSON 배열입니다. 도구 결과에는 출처 URL과 내용 발췌가 포함되므로 링크를 따라가 답변을 검증할 수 있습니다. 문제를 조사할 때는 연결 실패, JSON-RPC 오류, 도구가 반환한 `isError: true`를 구분해야 합니다. HTTP 200을 받았다고 해서 도구 실행이 성공했다는 뜻은 아닙니다.
 
-执行搜索或提取时，查询词、目标 URL 和传入的目标描述等上下文会发送给 Parallel，请只使用适合交给第三方处理的内容。这里的 CLI 命令执行完会断开连接，不会给其他 Host 安装服务；如果之后在 Agent 中启用这些工具，Agent 也可能按任务需要自行调用，用完可在对应 Host 中禁用或移除连接。
+검색이나 추출을 실행하면 검색어, 대상 URL, 전달한 목표 설명 등의 컨텍스트가 Parallel로 전송되므로, 제3자에게 맡겨도 되는 내용만 사용하세요. 여기 CLI 명령은 실행이 끝나면 연결이 끊어지며 다른 Host에 서비스를 설치하지 않습니다. 이후 Agent에서 이 도구를 활성화하면 Agent가 작업에 필요하다고 판단할 때 스스로 호출할 수도 있으므로, 사용이 끝나면 해당 Host에서 비활성화하거나 연결을 제거할 수 있습니다.
 
-## 接入时记录协议 revision
+## 연동 시 프로토콜 revision 기록하기
 
-同一个 Server 在 Inspector 中能调用，换到 IDE 中却找不到工具，怎么排查？
+같은 Server가 Inspector에서는 호출되는데 IDE로 옮기면 도구를 찾지 못한다면, 어떻게 원인을 찾아야 할까요?
 
-先对照两次请求用的协议版本、SDK 版本和调用身份。比如旧客户端使用初始化握手，就看握手时声明的能力。新版客户端则检查本次请求的 `_meta` 和 `tools/list` 的结果。即使连的是同一个 Server，不同用户能看到的工具也可能不同。
+먼저 두 요청에 사용된 프로토콜 버전, SDK 버전, 호출 신원을 대조합니다. 예를 들어 이전 클라이언트가 초기화 핸드셰이크를 사용한다면 핸드셰이크 때 선언한 기능을 확인합니다. 새 버전 클라이언트라면 이번 요청의 `_meta`와 `tools/list` 결과를 확인합니다. 같은 Server에 연결하더라도 사용자에 따라 보이는 도구가 다를 수 있습니다.
 
-如果 `tools/list` 里已经有目标工具，再看 Host 有没有把它提供给模型。模型看到了却没有选中，才需要进一步检查工具名称、描述和用户问题是否匹配。
+`tools/list`에 목표 도구가 이미 있다면, Host가 그 도구를 모델에 제공했는지 확인합니다. 모델이 도구를 봤는데도 선택하지 않았을 때 비로소 도구 이름, 설명, 사용자 질문이 서로 맞는지 추가로 살펴봐야 합니다.
 
-## 总结
+## 정리
 
-回到开头的例子。查 Git 提交记录的方法只需要实现一次，MCP 让不同的应用可以按同一套协议发现并调用它。至于看完提交说明后要不要继续查 diff，可以由模型判断，也可以直接写在工作流里。具体能读哪个仓库，仍然要由服务端校验。
+처음에 든 예시로 돌아가 보겠습니다. Git 커밋 기록을 조회하는 메서드는 한 번만 구현하면 되고, MCP 덕분에 서로 다른 애플리케이션이 같은 프로토콜로 이를 발견하고 호출할 수 있습니다. 커밋 설명을 확인한 뒤 diff를 더 조회할지는 모델이 판단하게 할 수도 있고, 워크플로에 직접 정해 둘 수도 있습니다. 어느 저장소를 읽을 수 있는지는 여전히 서버 측에서 검증해야 합니다.

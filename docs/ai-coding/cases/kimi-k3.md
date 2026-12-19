@@ -1,375 +1,375 @@
 ---
-title: Kimi K3 实战：全栈项目、Java 项目改造与 3A 游戏 Demo
-description: 通过热点追踪系统、Java 项目改造和第三人称动作游戏 Demo 三个真实案例，实测 Kimi K3 在长程 Agent 编程、多模态理解和复杂工程任务中的表现。
-category: AI 编程实战
+title: "Kimi K3 실전: 풀스택 프로젝트, Java 프로젝트 개조, 3A 게임 Demo"
+description: 핫이슈 추적 시스템, Java 프로젝트 개조, 3인칭 액션 게임 Demo라는 세 가지 실제 사례로 Kimi K3가 장기 Agent 코딩, 멀티모달 이해, 복잡한 엔지니어링 작업에서 보여 주는 성능을 직접 테스트합니다.
+category: AI 코딩 실전
 head:
   - - meta
     - name: keywords
-      content: Kimi K3,Kimi Code,AI编程,Agent Coding,全栈开发,Java项目改造,多模态,长程任务,游戏开发
+      content: Kimi K3,Kimi Code,AI 코딩,Agent Coding,풀스택 개발,Java 프로젝트 개조,멀티모달,장기 작업,게임 개발
 ---
 
-你好，我是小 G。Kimi K3 上周五正式发布了！
+안녕하세요, 샤오 G입니다. Kimi K3가 지난 금요일에 정식 출시되었습니다!
 
-这两天被问得最多的，基本都是同一个问题：K3 能力到底怎么样？写代码体感如何？
+요 며칠 가장 많이 받은 질문은 거의 하나입니다. K3 성능이 실제로 어떤지, 코드를 짤 때 체감은 어떤지 하는 것입니다.
 
-国内外已经有很多大佬把 K3 拿去和一线 Coding 模型对比，反馈都很不错。数据也不会骗人，这几天 K3 的订阅和使用量暴增，算力都快顶不住了。
+중국 안팎의 많은 분이 K3를 최상위 Coding 모델과 비교했고, 반응이 꽤 좋았습니다. 숫자도 거짓말은 하지 않습니다. 최근 며칠 K3의 구독자와 사용량이 폭증해서 연산 자원이 한계에 가까울 정도입니다.
 
-我还是更想看它在真实项目里的表现，我觉得这才是最实际的。
+저는 역시 실제 프로젝트에서 보여 주는 성능을 보고 싶습니다. 그게 가장 현실적이라고 생각합니다.
 
-所以，这次我准备了三个非常典型的案例：一个全栈项目、一个现有 Java 项目改造，再加一个从零做游戏 Demo。
+그래서 이번에는 아주 전형적인 사례 세 가지를 준비했습니다. 풀스택 프로젝트 하나, 기존 Java 프로젝트 개조 하나, 그리고 처음부터 게임 Demo를 만드는 것 하나입니다.
 
-K3 这次带来了：**2.8T 参数、1M 上下文、原生多模态，以及面向长程 Agent 编程的架构优化。**
+K3가 이번에 가져온 것은 **2.8T 파라미터, 1M 컨텍스트, 네이티브 멀티모달, 그리고 장기 Agent 코딩을 겨냥한 아키텍처 최적화**입니다.
 
-可以看到，它要的核心就是让 Agent 在更长任务里持续读代码、看截图、跑工具、修问题。
+보시다시피 핵심 목표는 Agent가 더 긴 작업 안에서도 계속 코드를 읽고, 스크린샷을 보고, 도구를 실행하고, 문제를 고치게 하는 것입니다.
 
-![Kimi K3 官方发布信息](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-official-announcement.png)
+![Kimi K3 공식 발표 정보](../../images/oss/github/javaguide/ai/coding/k3/k3-official-announcement.png)
 
-这篇还是按我的老办法来：先看怎么接入，再看它在几个工程任务里的实际表现，最后回头聊 K3 这次更新的亮点。
+이번 글도 늘 하던 방식으로 진행합니다. 먼저 연동 방법을 보고, 몇 가지 엔지니어링 작업에서의 실제 성능을 본 다음, 마지막으로 K3 업데이트의 핵심을 이야기합니다.
 
-## 接入 Kimi K3
+## Kimi K3 연동하기
 
-K3 支持几乎所有主流的 Coding Agent 和通用 Agent 框架，例如 Claude Code、Roo Code、OpenCode、OMP、OpenClaw、Hermes。
+K3는 Claude Code, Roo Code, OpenCode, OMP, OpenClaw, Hermes 등 거의 모든 주요 Coding Agent와 범용 Agent 프레임워크를 지원합니다.
 
-这里先以 Kimi 官方的 Kimi Code CLI 为例介绍最短接入路径。已经在用 Claude Code、Roo Code、OpenCode 或 CC Switch 的话，也可以继续沿用原来的工具链。
+여기서는 먼저 Kimi 공식 Kimi Code CLI를 예로 들어 가장 짧은 연동 경로를 소개합니다. 이미 Claude Code, Roo Code, OpenCode, CC Switch를 쓰고 있다면 기존 도구 체인을 그대로 써도 됩니다.
 
-### Kimi Code CLI 接入
+### Kimi Code CLI 연동
 
-这是 Kimi 官方的终端 Coding Agent，和 Claude Code 类似。
+Kimi 공식 터미널 Coding Agent로, Claude Code와 비슷합니다.
 
-安装成功之后，你在项目目录里执行 `kimi` 命令，然后就可以让它读代码、改代码、跑命令、解释报错、生成提交说明。
+설치가 끝나면 프로젝트 디렉터리에서 `kimi` 명령을 실행하고, 코드를 읽게 하거나 수정하게 하고, 명령을 실행하고, 오류를 설명하고, 커밋 메시지를 생성하게 할 수 있습니다.
 
-macOS 和 Linux 的安装命令如下：
+macOS와 Linux의 설치 명령은 다음과 같습니다.
 
 ```bash
 curl -fsSL https://code.kimi.com/kimi-code/install.sh | bash
 ```
 
-Windows PowerShell 使用：
+Windows PowerShell에서는 다음을 사용합니다.
 
 ```powershell
 irm https://code.kimi.com/kimi-code/install.ps1 | iex
 ```
 
-安装完成后，可以用 `kimi --version` 看一下版本号：
+설치가 끝나면 `kimi --version`으로 버전 번호를 확인할 수 있습니다.
 
-![Kimi Code CLI 安装完成并查看版本号](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-kimi-cli-install.png)
+![Kimi Code CLI 설치 완료 및 버전 번호 확인](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-kimi-cli-install.png)
 
-装好后，切到准备测试的项目目录，运行：
+설치 후 테스트할 프로젝트 디렉터리로 이동해서 다음을 실행합니다.
 
 ```bash
 kimi
 ```
 
-第一次启动会要求登录 Kimi 账号。进入 Kimi Code CLI 后输入 `/model`，选择 `k3` 即可。
+처음 실행하면 Kimi 계정으로 로그인하라고 합니다. Kimi Code CLI에 들어간 뒤 `/model`을 입력하고 `k3`를 선택하면 됩니다.
 
-![使用 kimi -y 启动后在模型列表中选择 k3](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-kimi-y-model-list.png)
+![kimi -y로 실행한 뒤 모델 목록에서 k3 선택](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-kimi-y-model-list.png)
 
-对于我个人来说，我一般在正式用之前会做一个只读小测试：
+저는 개인적으로 정식으로 쓰기 전에 읽기 전용 소규모 테스트를 하는 편입니다.
 
 ```text
-阅读当前项目的目录结构和核心代码，说明各模块的职责。先不要修改文件，也不要执行有副作用的命令。
+현재 프로젝트의 디렉터리 구조와 핵심 코드를 읽고 각 모듈의 책임을 설명해 줘. 아직 파일을 수정하지 말고, 부작용이 있는 명령도 실행하지 마.
 ```
 
-![Kimi 先读取 Java 项目的目录结构和核心代码](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-case2-read-java-project.png)
+![Kimi가 먼저 Java 프로젝트의 디렉터리 구조와 핵심 코드를 읽는 모습](../../images/oss/github/javaguide/ai/coding/k3/k3-case2-read-java-project.png)
 
-### 已有 Coding Agent 也能继续用
+### 기존 Coding Agent도 계속 쓸 수 있습니다
 
-Claude Code、Roo Code 或 OpenCode 已经用顺手的话，不用为了 K3 重搭工作流。创建 Kimi Code API Key 后，可以通过兼容接口把 K3 接进去。
+Claude Code, Roo Code, OpenCode가 이미 손에 익었다면 K3 때문에 워크플로를 새로 구성할 필요가 없습니다. Kimi Code API Key를 만든 뒤 호환 인터페이스로 K3를 연결하면 됩니다.
 
-OpenClaw、Hermes 等通用 Agent 框架也能调用 Kimi Code。K3 负责模型推理，具体怎么读文件、调用工具和管理权限，仍然由外面的 Agent 框架处理。
+OpenClaw, Hermes 같은 범용 Agent 프레임워크도 Kimi Code를 호출할 수 있습니다. K3는 모델 추론을 맡고, 파일을 어떻게 읽고 도구를 어떻게 호출하며 권한을 어떻게 관리할지는 여전히 바깥의 Agent 프레임워크가 처리합니다.
 
-以 CC Switch 为例，新增供应商时可以直接选择 Kimi For Coding：
+CC Switch를 예로 들면, 공급자를 추가할 때 Kimi For Coding을 바로 선택할 수 있습니다.
 
-![新增供应商时选择 Kimi For Coding](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-provider-select.png)
+![공급자 추가 시 Kimi For Coding 선택](../../images/oss/github/javaguide/ai/coding/k3/k3-provider-select.png)
 
-然后填入 API Key 和请求地址，API 格式默认即可：
+그런 다음 API Key와 요청 주소를 입력합니다. API 형식은 기본값으로 두면 됩니다.
 
-![配置 Kimi For Coding API Key 和请求地址](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-provider-config.png)
+![Kimi For Coding API Key와 요청 주소 설정](../../images/oss/github/javaguide/ai/coding/k3/k3-provider-config.png)
 
-点击获取模型列表，把模型角色映射到 `k3`：
+모델 목록 가져오기를 클릭하고 모델 역할을 `k3`에 매핑합니다.
 
-![Kimi For Coding 模型映射中选择 k3](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-provider-model-mapping.png)
+![Kimi For Coding 모델 매핑에서 k3 선택](../../images/oss/github/javaguide/ai/coding/k3/k3-provider-model-mapping.png)
 
-这里不需要额外开路由：
+여기서는 별도의 라우팅을 열 필요가 없습니다.
 
-![CC Switch 中直接选择 Kimi For Coding](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-cc-switch-direct-provider.png)
+![CC Switch에서 Kimi For Coding을 바로 선택](../../images/oss/github/javaguide/ai/coding/k3/k3-cc-switch-direct-provider.png)
 
-实际测试一下：
+실제로 테스트해 봅니다.
 
-![Claude Code 接入 Kimi ](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-claude-code-read-project.png)
+![Claude Code에 Kimi 연동](../../images/oss/github/javaguide/ai/coding/k3/k3-claude-code-read-project.png)
 
-## 案例一：搭建热点追踪系统
+## 사례 1: 핫이슈 추적 시스템 구축
 
-第一个案例，我让 K3 搭一个**热点追踪系统**，项目名叫 **HotPulse**。
+첫 번째 사례로 K3에게 **핫이슈 추적 시스템**을 만들게 했습니다. 프로젝트 이름은 **HotPulse**입니다.
 
-这次我没有只让它做一个好看的前端页面。前端当然要看，但我更想看它能不能把后端链路、数据库、队列、测试、错误恢复这些东西串起来。
+이번에는 보기 좋은 프론트엔드 페이지만 만들게 하지 않았습니다. 프론트엔드도 물론 보지만, 백엔드 파이프라인, 데이터베이스, 큐, 테스트, 오류 복구 같은 것들을 하나로 엮어 낼 수 있는지가 더 궁금했습니다.
 
-这次的验收目标是一套能跑起来的 MVP：用户创建关键词 Monitor，系统定时或手动抓取 Hacker News / RSS，把原始内容落成 Observation，再经过 analyze 阶段生成 Entry，最后走 Notify 投递。前端要能看 Feed、Monitor Run、Delivery 状态，还要支持阅读、收藏和归档。
+이번 검수 목표는 실제로 돌아가는 MVP입니다. 사용자가 키워드 Monitor를 만들면, 시스템이 주기적으로 또는 수동으로 Hacker News / RSS를 수집하고, 원본 콘텐츠를 Observation으로 저장한 뒤, analyze 단계를 거쳐 Entry를 생성하고, 마지막에 Notify로 전달합니다. 프론트엔드에서는 Feed, Monitor Run, Delivery 상태를 볼 수 있어야 하고, 읽기, 즐겨찾기, 보관도 지원해야 합니다.
 
-我在给 K3 的系统设计方案中重点做了这些约束：后端用 Hono、SQLite、Drizzle，前端用 React 19、React Router、TanStack Query，再加 Socket.IO。测试不能依赖真实公网，通知用 fake webhook server，数据库用临时 SQLite。
+K3에게 준 시스템 설계안에서는 다음 제약을 중점적으로 걸었습니다. 백엔드는 Hono, SQLite, Drizzle, 프론트엔드는 React 19, React Router, TanStack Query, 여기에 Socket.IO를 더합니다. 테스트는 실제 공용 인터넷에 의존하면 안 되고, 알림은 fake webhook server를 쓰고, 데이터베이스는 임시 SQLite를 씁니다.
 
-为了跳过文件写入和命令执行的人工审批，我们可以使用 `kimi -y` 命令。
+파일 쓰기와 명령 실행에 대한 수동 승인을 건너뛰려면 `kimi -y` 명령을 쓰면 됩니다.
 
-任务推进用到了 `/goal` 命令。为了看模型本身在长任务里的能力，我没有启用任何 Skills，也没有给它额外的项目专用外挂。
+작업 진행에는 `/goal` 명령을 사용했습니다. 모델 자체가 장기 작업에서 보여 주는 능력을 보기 위해 Skills는 하나도 켜지 않았고, 프로젝트 전용 외부 보조 장치도 주지 않았습니다.
 
-![Kimi Code CLI 中使用 goal 推进 HotPulse 任务](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-hotpulse-goal-active.png)
+![Kimi Code CLI에서 goal로 HotPulse 작업을 진행하는 모습](../../images/oss/github/javaguide/ai/coding/k3/k3-hotpulse-goal-active.png)
 
-这里有个小细节：图里出现了 8 小时多，不代表模型实际连续工作了这么久。我是昨晚 12 点左右开始跑的，中途卡住后就放着了，早上继续推进。实际有效完成时间大概在 1 小时左右。
+여기서 작은 부연이 있습니다. 그림에 8시간이 넘게 찍혀 있지만, 모델이 실제로 그렇게 오래 연속으로 일했다는 뜻은 아닙니다. 어젯밤 12시쯤 시작했는데 중간에 막혀서 그대로 두었다가 아침에 이어서 진행했습니다. 실제로 유효하게 작업한 시간은 대략 1시간 정도입니다.
 
-### 它先把后端链路跑通
+### 먼저 백엔드 파이프라인을 완성했습니다
 
-K3 的推进顺序还挺稳：先做 shared 契约、Zod schema 和单测，再补服务端配置、数据库、队列、领域服务，最后把抓取、分析、通知、定时调度、后台 Worker 和维护任务串起来。
+K3의 진행 순서는 꽤 안정적이었습니다. 먼저 shared 계약, Zod schema, 단위 테스트를 만들고, 이어서 서버 설정, 데이터베이스, 큐, 도메인 서비스를 보완한 다음, 마지막으로 수집, 분석, 알림, 정기 스케줄링, 백그라운드 Worker, 유지보수 작업을 연결했습니다.
 
-中间也不是一路绿灯。K3 会自己跑 TypeScript 检查和测试，看到报错后再回去修 helper、handler 和测试。
+중간에 계속 순탄했던 것은 아닙니다. K3는 TypeScript 검사와 테스트를 스스로 실행하고, 오류가 보이면 돌아가서 helper, handler, 테스트를 고쳤습니다.
 
-![Kimi 修复服务端测试和 TypeScript 报错](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-hotpulse-server-tests.png)
+![Kimi가 서버 테스트와 TypeScript 오류를 수정하는 모습](../../images/oss/github/javaguide/ai/coding/k3/k3-hotpulse-server-tests.png)
 
-### 后端全绿后再做前端
+### 백엔드가 모두 통과한 뒤 프론트엔드 작업
 
-服务端这边中途先跑到了 `94/94` 全绿，然后 K3 才开始处理 client 侧。
+서버 쪽은 중간에 `94/94` 전부 통과까지 간 뒤에야 K3가 client 쪽을 처리하기 시작했습니다.
 
-![服务端测试通过后切到前端 SPA](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-hotpulse-client-stage.png)
+![서버 테스트 통과 후 프론트엔드 SPA로 전환](../../images/oss/github/javaguide/ai/coding/k3/k3-hotpulse-client-stage.png)
 
-前端部分补了 Monitor、Feed、Targets、Deliveries、System 这些页面。
+프론트엔드는 Monitor, Feed, Targets, Deliveries, System 같은 페이지를 보완했습니다.
 
-下面是 HotPulse MVP 最终交付报告：
+다음은 HotPulse MVP 최종 인도 보고서입니다.
 
-![HotPulse MVP 最终交付报告](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-hotpulse-goal-complete.png)
+![HotPulse MVP 최종 인도 보고서](../../images/oss/github/javaguide/ai/coding/k3/k3-hotpulse-goal-complete.png)
 
-最终交付的功能范围，基本覆盖了我给它的 MVP 验收条件。
+최종 인도 기능 범위는 제가 준 MVP 검수 조건을 거의 모두 충족했습니다.
 
-不过，第一版能跑，但确实比较粗，只能算 MVP 版本。
+다만 첫 버전은 돌아가기는 하지만 확실히 거칠어서 MVP 버전일 뿐입니다.
 
-Monitor 编辑页能配置名称、关键词、运行间隔、启用状态和来源：
+Monitor 편집 페이지에서는 이름, 키워드, 실행 간격, 활성화 상태, 소스를 설정할 수 있습니다.
 
-![HotPulse Monitor 编辑页](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-hotpulse-monitor-edit.png)
+![HotPulse Monitor 편집 페이지](../../images/oss/github/javaguide/ai/coding/k3/k3-hotpulse-monitor-edit.png)
 
-Feed 页能展示抓取和分析后的 Entry，也支持按状态、Monitor、排序和收藏过滤：
+Feed 페이지에서는 수집하고 분석한 Entry를 보여 주고, 상태, Monitor, 정렬, 즐겨찾기로 필터링할 수도 있습니다.
 
-![HotPulse Feed 页面](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-hotpulse-feed.png)
+![HotPulse Feed 페이지](../../images/oss/github/javaguide/ai/coding/k3/k3-hotpulse-feed.png)
 
-### 继续优化
+### 계속 최적화
 
-后面，我又让 Kimi 继续优化了几轮。
+이후 Kimi에게 몇 차례 더 최적화를 시켰습니다.
 
-![HotPulse MVP 进一步优化后的最终报告](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-hotpulse-optimization-report.png)
+![HotPulse MVP 추가 최적화 후 최종 보고서](../../images/oss/github/javaguide/ai/coding/k3/k3-hotpulse-optimization-report.png)
 
-这轮主要是把第一版「能用」的地方继续往产品形态上推了一步。比如默认首页、新手引导、手动运行反馈、按钮 pending、防重复提交、toast、删除确认弹窗，还有更统一的中文文案。
+이번 라운드는 첫 버전에서 "쓸 수 있는" 부분을 제품 형태에 한 걸음 더 가깝게 끌어올린 것입니다. 예를 들면 기본 홈 화면, 신규 사용자 안내, 수동 실행 피드백, 버튼 pending 상태, 중복 제출 방지, toast, 삭제 확인 팝업, 그리고 더 통일된 중국어 문구 등입니다.
 
-再进一步，我还让它做了 **多源扩展** 。
+더 나아가 **멀티 소스 확장**도 시켰습니다.
 
-这次就不是单纯修界面了。HotPulse 不再只看 Hacker News / RSS，而是把 RSS、Webpage、GitHub、Twitter 都接进同一条 scrape → analyze → notify 管线里。
+이번에는 단순히 화면을 고치는 작업이 아니었습니다. HotPulse가 더 이상 Hacker News / RSS만 보지 않고, RSS, Webpage, GitHub, Twitter를 모두 같은 scrape → analyze → notify 파이프라인에 연결했습니다.
 
-![HotPulse V1.1 多源扩展完成并通过验证](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-hotpulse-v11-multisource-complete.png)
+![HotPulse V1.1 멀티 소스 확장 완료 및 검증 통과](../../images/oss/github/javaguide/ai/coding/k3/k3-hotpulse-v11-multisource-complete.png)
 
-这块最有意思的不是多写了几个抓取器，而是 K3 把这些来源统一到了 `source_items` 中间层，用 `(monitorId, externalId)` 做唯一键，再用 `contentFingerprint` 做内容变化检测。
+여기서 가장 흥미로운 점은 크롤러를 몇 개 더 작성했다는 것이 아니라, K3가 이 소스들을 `source_items` 중간 계층으로 통합하고, `(monitorId, externalId)`를 유니크 키로 쓰고, `contentFingerprint`로 콘텐츠 변경을 감지했다는 것입니다.
 
-真正的监控系统，难点在于某个来源挂了、页面结构变了、接口变慢了之后，整条链路还能不能稳住，能不能自动降级，能不能继续跑，并且把问题位置暴露出来。
+진짜 모니터링 시스템의 어려움은 어떤 소스가 죽거나, 페이지 구조가 바뀌거나, 인터페이스가 느려진 뒤에도 전체 파이프라인이 버텨 주는지, 자동으로 서비스 저하(Fallback)가 되는지, 계속 돌아가는지, 그리고 문제 위치를 드러내 주는지에 있습니다.
 
-这是现在跑出来的效果，已经接近一个产品形态了。
+지금 돌아가는 모습은 이미 제품 형태에 가깝습니다.
 
-演示视频地址：<https://www.zhihu.com/pin/2062834508802569097>
+시연 영상 주소: <https://www.zhihu.com/pin/2062834508802569097> (중국어)
 
-这个案例最有价值的地方在于， **K3 在一个比较长的任务里能持续抓住目标：读需求、拆模块、改代码、跑测试、修报错，最后交出可验证的结果。**
+이 사례에서 가장 가치 있는 부분은 **K3가 비교적 긴 작업 안에서도 목표를 계속 붙잡고 있다는 점**입니다. 요구 사항을 읽고, 모듈을 나누고, 코드를 고치고, 테스트를 돌리고, 오류를 수정해서 마지막에 검증 가능한 결과를 내놓았습니다.
 
-## 案例二：现有项目改造
+## 사례 2: 기존 프로젝트 개조
 
-第二个案例，我准备放两个在现有项目上修问题或加功能的小任务。
+두 번째 사례로는 기존 프로젝트에서 문제를 고치거나 기능을 추가하는 작은 작업 두 가지를 준비했습니다.
 
-这类任务和第一个全栈 MVP 不太一样。重点是先读懂已有代码，再沿着现象去找调用链、数据源和实现细节。对 Coding Agent 来说，这种任务更贴近日常开发：线上或本地发现一个问题，把它定位清楚，改最小范围，然后跑验证。
+이런 작업은 첫 번째 풀스택 MVP와는 성격이 다릅니다. 핵심은 먼저 기존 코드를 이해한 다음, 증상을 따라 호출 체인, 데이터 소스, 구현 세부 사항을 찾아가는 것입니다. Coding Agent에게는 이런 작업이 일상 개발에 더 가깝습니다. 운영이나 로컬에서 문제를 발견하면 원인을 분명히 찾고, 최소 범위만 고치고, 검증을 돌립니다.
 
-这里我们以星球的下一个多智能体股票分析实战项目为例，这段时间依然在持续完善和补充教程中。
+여기서는 다중 에이전트 주식 분석 실전 프로젝트를 예로 듭니다. 이 프로젝트는 요즘도 계속 보완하고 튜토리얼을 추가하는 중입니다.
 
-先放第一个：修复股票搜索乱码。
+먼저 첫 번째 작업은 주식 검색 글자 깨짐 수정입니다.
 
-### 修复股票搜索乱码
+### 주식 검색 글자 깨짐 수정
 
-问题现象一眼就能看出来：股票搜索结果里的中文名称全变成了乱码，只剩股票代码还能看。
+증상은 한눈에 보입니다. 주식 검색 결과에서 중국어 이름이 전부 깨져서 주식 코드만 읽을 수 있습니다.
 
-![股票搜索结果出现乱码](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-case2-stock-garbled-before.png)
+![주식 검색 결과에 글자 깨짐 발생](../../images/oss/github/javaguide/ai/coding/k3/k3-case2-stock-garbled-before.png)
 
-我把截图和现象丢给 K3 后，它先顺着搜索入口找到 `marketDataService.searchStock`，再继续追到数据源回退逻辑。
+스크린샷과 증상을 K3에게 주자, 먼저 검색 진입점을 따라가 `marketDataService.searchStock`을 찾고, 이어서 데이터 소스 폴백 로직까지 추적했습니다.
 
-最后问题落在 `HttpBodyFetcher` / `HttpUtils` 这条链路上：新浪的 `suggest3.sinajs.cn` 搜索接口和 `hq.sinajs.cn` 行情接口返回 GBK 编码，而项目里的 `SinaDataSource` 默认走 `HttpUtils.get`，固定按 UTF-8 解码，中文名就在这里被解坏了。
+결국 문제는 `HttpBodyFetcher` / `HttpUtils` 체인에 있었습니다. 시나(Sina)의 `suggest3.sinajs.cn` 검색 인터페이스와 `hq.sinajs.cn` 시세 인터페이스는 GBK 인코딩으로 응답하는데, 프로젝트의 `SinaDataSource`는 기본적으로 `HttpUtils.get`을 사용하고 이 메서드는 UTF-8로 고정해서 디코딩하기 때문에 중국어 이름이 여기서 깨진 것입니다.
 
-修复核心就是让新浪数据源按 GBK 解码，并补上支持 `Referer` 请求头的请求方法。
+수정의 핵심은 시나 데이터 소스가 GBK로 디코딩하게 하고, `Referer` 요청 헤더를 지원하는 요청 메서드를 추가하는 것입니다.
 
-![Kimi 定位并修复股票搜索乱码](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-case2-stock-garbled-fixed.png)
+![Kimi가 주식 검색 글자 깨짐을 찾아 수정하는 모습](../../images/oss/github/javaguide/ai/coding/k3/k3-case2-stock-garbled-fixed.png)
 
-修完后，K3 跑了 `mvn -pl stock-crawler -am install`，重启后端，并实测 `GET /api/market/search?keyword=开`，确认返回“神开股份、开立医疗、经纬辉开、开开 B 股、开发科技”等正常中文名。
+수정이 끝나자 K3는 `mvn -pl stock-crawler -am install`을 실행하고 백엔드를 재시작한 뒤, `GET /api/market/search?keyword=카이`를 실제로 호출해서 "선카이구펀, 카이리의료, 징웨이후이카이, 카이카이 B주, 카이파과기"(모두 중국 증시 상장 종목) 등 정상적인 중국어 이름이 반환되는 것을 확인했습니다.
 
-这个小任务看起来不大，但比“给我写个工具类”更能看出模型的工程习惯：它从入口、数据源、HTTP 解码工具一路追到外部接口编码，最后也没有扩大到无关模块。
+이 작은 작업은 별것 아니어 보이지만, "유틸 클래스를 하나 짜 줘" 같은 요청보다 모델의 엔지니어링 습관을 훨씬 잘 보여 줍니다. 진입점, 데이터 소스, HTTP 디코딩 도구를 거쳐 외부 인터페이스의 인코딩까지 추적했고, 마지막에도 관련 없는 모듈로 범위를 넓히지 않았습니다.
 
-### 开发持仓收益看板
+### 보유 종목 수익 대시보드 개발
 
-第二个任务是在这个股票项目里加一个 **持仓收益看板** 。
+두 번째 작업은 이 주식 프로젝트에 **보유 종목 수익 대시보드**를 추가하는 것입니다.
 
-它要做的是基于已有自选股的成本价、持仓量和实时行情，算出总市值、浮动盈亏、今日盈亏、最大仓位等信息。并且，样式需要和现有的保持一致。
+이미 있는 관심 종목의 매입 단가, 보유 수량, 실시간 시세를 바탕으로 총 평가 금액, 평가 손익, 당일 손익, 최대 비중 종목 등의 정보를 계산해야 합니다. 또한 스타일은 기존 것과 일관되어야 합니다.
 
-![K3 接到持仓收益看板的开发任务](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-case2-portfolio-task.png)
+![K3가 보유 종목 수익 대시보드 개발 작업을 받은 모습](../../images/oss/github/javaguide/ai/coding/k3/k3-case2-portfolio-task.png)
 
-这个需求看着像一张页面，实际要同时把后端计算、接口分层、前端展示和测试补齐。
+이 요구 사항은 페이지 하나처럼 보이지만, 실제로는 백엔드 계산, 인터페이스 계층화, 프론트엔드 표시, 테스트를 한꺼번에 채워야 합니다.
 
-K3 先读了项目的自选股字段、行情接口和现有分层，再开始实现。金额计算统一用 `BigDecimal`，行情缺失时让单只股票降级，避免一条异常把整页带崩。
+K3는 먼저 프로젝트의 관심 종목 필드, 시세 인터페이스, 기존 계층 구조를 읽고 나서 구현을 시작했습니다. 금액 계산은 전부 `BigDecimal`로 통일하고, 시세가 없으면 해당 종목만 서비스 저하(Fallback) 처리해서 예외 하나가 페이지 전체를 무너뜨리지 않게 했습니다.
 
-![K3 完成持仓收益看板并给出验证结果](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-case2-portfolio-complete.png)
+![K3가 보유 종목 수익 대시보드를 완성하고 검증 결과를 제시한 모습](../../images/oss/github/javaguide/ai/coding/k3/k3-case2-portfolio-complete.png)
 
-最后交付的是一个能直接访问的看板：上面是总市值、总成本、浮动盈亏等汇总卡片，下面能看到每只股票的成本、现价、仓位和收益。后端接口、前端路由和测试也一起补上了。
+최종 결과물은 바로 접속할 수 있는 대시보드입니다. 위쪽에는 총 평가 금액, 총 원가, 평가 손익 같은 요약 카드가 있고, 아래쪽에서는 각 종목의 원가, 현재가, 비중, 수익을 볼 수 있습니다. 백엔드 인터페이스, 프론트엔드 라우트, 테스트도 함께 보완되었습니다.
 
-![持仓收益看板最终页面](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-case2-portfolio-dashboard.png)
+![보유 종목 수익 대시보드 최종 화면](../../images/oss/github/javaguide/ai/coding/k3/k3-case2-portfolio-dashboard.png)
 
-到这一步，其实已经能用了。
+여기까지만 해도 이미 쓸 수 있습니다.
 
-但我后来想了一下，真实项目里很多问题不是「页面有没有」这么简单，而是口径能不能对齐，异常能不能兜住，指标能不能继续往下钻。
+하지만 나중에 생각해 보니, 실제 프로젝트의 많은 문제는 "페이지가 있느냐"처럼 단순하지 않습니다. 산출 기준이 맞는지, 예외를 막아 낼 수 있는지, 지표를 계속 깊이 파고들 수 있는지가 문제입니다.
 
-所以我又让 K3 在这个看板基础上做了一版 V2。
+그래서 K3에게 이 대시보드를 기반으로 V2를 한 번 더 만들게 했습니다.
 
-这一版会继续补业务口径和风险指标。比如修复部分行情不可用时汇总口径不一致的问题，增加收益贡献排行、前三大持仓占比、HHI 集中度、年化波动率、最大回撤。
+이번 버전에서는 비즈니스 산출 기준과 리스크 지표를 계속 보완합니다. 예를 들어 일부 시세를 사용할 수 없을 때 합계 기준이 일치하지 않는 문제를 고치고, 수익 기여도 순위, 상위 3개 종목 비중, HHI 집중도, 연환산 변동성, 최대 낙폭을 추가합니다.
 
-![K3 继续优化持仓收益看板 V2](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-case2-portfolio-v2-task.png)
+![K3가 보유 종목 수익 대시보드 V2를 계속 최적화하는 모습](../../images/oss/github/javaguide/ai/coding/k3/k3-case2-portfolio-v2-task.png)
 
-这里我觉得比较有意思的是，它没有直接在前端堆字段，而是先回到后端确认 K 线服务字段、交易日期对齐、停牌和数据不足时怎么降级，再把计算逻辑放进独立的 `PortfolioRiskCalculator` 里。
+여기서 흥미로웠던 점은 프론트엔드에 필드를 바로 쌓지 않고, 먼저 백엔드로 돌아가 캔들(K선) 서비스 필드, 거래일 정렬, 거래 정지나 데이터 부족 시의 서비스 저하(Fallback) 방식을 확인한 다음, 계산 로직을 독립된 `PortfolioRiskCalculator`에 넣었다는 것입니다.
 
-这就很像一个正常工程师干活的节奏。
+정상적인 엔지니어가 일하는 리듬과 아주 비슷합니다.
 
-![K3 完成持仓收益看板 V2 并通过验证](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-case2-portfolio-v2-complete.png)
+![K3가 보유 종목 수익 대시보드 V2를 완성하고 검증을 통과한 모습](../../images/oss/github/javaguide/ai/coding/k3/k3-case2-portfolio-v2-complete.png)
 
-最后 V2 页面里，原来的持仓明细还在，下面多了收益贡献和风险概览。
+최종 V2 페이지에는 기존 보유 내역이 그대로 있고, 그 아래에 수익 기여도와 리스크 개요가 추가되었습니다.
 
-收益贡献能看到哪只股票真正贡献了组合盈亏，风险概览里也能看到年化波动率、最大回撤、VaR、HHI 集中度和前三大持仓占比。
+수익 기여도에서는 어떤 종목이 포트폴리오 손익에 실제로 기여했는지 볼 수 있고, 리스크 개요에서는 연환산 변동성, 최대 낙폭, VaR, HHI 집중도, 상위 3개 종목 비중을 볼 수 있습니다.
 
-![持仓收益看板 V2 页面](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-case2-portfolio-v2-dashboard.png)
+![보유 종목 수익 대시보드 V2 페이지](../../images/oss/github/javaguide/ai/coding/k3/k3-case2-portfolio-v2-dashboard.png)
 
-这个案例中，它能在已有项目的约束里把完整链路接起来：先复用数据，再补计算和接口，最后跑测试、验页面。更关键的是，第二轮继续优化时，它还能顺着业务口径往下追，把「能展示」推进到「数据口径更靠谱」。
+이 사례에서 K3는 기존 프로젝트의 제약 안에서 전체 체인을 이어 냈습니다. 먼저 데이터를 재사용하고, 계산과 인터페이스를 보완하고, 마지막으로 테스트를 돌리고 페이지를 검증했습니다. 더 중요한 것은 두 번째 라운드의 최적화에서도 비즈니스 기준을 따라 더 깊이 파고들어 "표시할 수 있는" 수준을 "데이터 기준이 더 믿을 만한" 수준으로 끌어올렸다는 점입니다.
 
-另外，完成之后，我还用 GPT 5.6 Sol 审核了一下代码，整体实现逻辑和代码质量都是没问题的，可以直接提交。
+참고로 완료 후에 GPT 5.6 Sol로 코드를 리뷰해 봤는데, 전체 구현 로직과 코드 품질에 문제가 없어서 바로 커밋해도 되는 수준이었습니다.
 
-## 案例三：从零做一个 3A 质感游戏 Demo
+## 사례 3: 처음부터 3A 퀄리티 게임 Demo 만들기
 
-第三个案例，我一开始其实纠结过。
+세 번째 사례는 사실 처음에 고민을 했습니다.
 
-前面已经有一个全栈项目，也有一个现有 Java 项目改造。如果再放一个普通 Bug 修复，信息量会有点重复。
+앞에서 이미 풀스택 프로젝트가 하나 있었고, 기존 Java 프로젝트 개조도 있었습니다. 여기에 평범한 버그 수정을 하나 더 넣으면 정보량이 조금 겹칩니다.
 
-后来我决定换一个更直观的。
+그래서 더 직관적인 것으로 바꾸기로 했습니다.
 
-做游戏。
+바로 게임 만들기입니다.
 
-这个方向有点不一样。业务系统看的是分层、接口、测试和数据口径，游戏看的是另一套能力：画面、物理、输入手感、镜头、战斗反馈、音效、UI、性能，还有最重要的，能不能真的玩起来。
+이 방향은 조금 다릅니다. 비즈니스 시스템에서는 계층 구조, 인터페이스, 테스트, 데이터 산출 기준을 보지만, 게임에서는 전혀 다른 능력을 봅니다. 화면, 물리, 입력 감각, 카메라, 전투 피드백, 사운드, UI, 성능, 그리고 무엇보다 정말로 플레이할 수 있느냐입니다.
 
-而且 K3 做游戏这块，真的挺离谱的。
+게다가 K3의 게임 제작 능력은 정말 터무니없습니다.
 
-我在海外社区也刷到不少类似反馈，有人直接说 K3 一句话 prompt 做小游戏很猛，甚至拿它去复刻《我的世界》风格的 3D Demo。
+해외 커뮤니티에서도 비슷한 반응을 많이 봤습니다. K3가 프롬프트 한 줄로 만드는 미니 게임이 대단하다고 말하는 사람도 있고, 심지어 마인크래프트 스타일의 3D Demo를 재현하는 데 쓴 사람도 있습니다.
 
-![海外社区对 K3 做游戏能力的反馈](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-game-community-feedback.png)
+![K3의 게임 제작 능력에 대한 해외 커뮤니티 반응](../../images/oss/github/javaguide/ai/coding/k3/k3-game-community-feedback.png)
 
-那我就想，行，别只看别人玩。
+그래서 생각했습니다. 좋아, 남이 하는 걸 구경만 하지 말자.
 
-我自己也来试一下。
+저도 직접 해 보기로 했습니다.
 
-我的提示词很简单，要求它在当前空目录里，从零开发一款有 3A 质感的第三人称科幻动作游戏 Demo。背景是一座废弃的未来工业基地，玩家要进入基地，击败沿途敌人，取得能源核心，最后打机械 Boss 并撤离。
+제 프롬프트는 아주 간단합니다. 현재 빈 디렉터리에서 처음부터 3A 퀄리티의 3인칭 SF 액션 게임 Demo를 개발하게 했습니다. 배경은 버려진 미래 산업 기지이고, 플레이어는 기지에 진입해 길에 있는 적을 물리치고, 에너지 코어를 얻은 뒤, 마지막으로 기계 Boss와 싸우고 탈출합니다.
 
-技术上，我要求它用 Vite、TypeScript、Three.js 和 Rapier。不要手写物理引擎，角色移动、碰撞、重力都交给 Rapier。游戏里必须有移动、奔跑、闪避、瞄准、射击、受击、死亡重开、普通敌人、精英敌人、多阶段 Boss、完整任务循环、PBR 材质、动态光影、阴影、雾效、粒子、Bloom、命中反馈和镜头震动。
+기술 면에서는 Vite, TypeScript, Three.js, Rapier를 쓰게 했습니다. 물리 엔진을 직접 만들지 말고, 캐릭터 이동, 충돌, 중력은 모두 Rapier에 맡기게 했습니다. 게임에는 이동, 달리기, 회피, 조준, 사격, 피격, 사망 후 재시작, 일반 적, 정예 적, 다단계 Boss, 완전한 임무 루프, PBR 머티리얼, 동적 조명과 그림자, 안개 효과, 파티클, Bloom, 타격 피드백, 카메라 흔들림이 반드시 있어야 합니다.
 
-![让 K3 从零开发 3A 质感第三人称动作游戏 Demo](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-game-steel-haven-prompt.jpg)
+![K3에게 처음부터 3A 퀄리티 3인칭 액션 게임 Demo를 개발시키는 프롬프트](../../images/oss/github/javaguide/ai/coding/k3/k3-game-steel-haven-prompt.jpg)
 
-说实话，我写这个 prompt 的时候，心里预期也没那么高。
+솔직히 이 프롬프트를 쓸 때 저도 기대가 그렇게 높지는 않았습니다.
 
-因为游戏不是普通网页。
+게임은 일반 웹페이지가 아니기 때문입니다.
 
-一个网页按钮歪一点还能看，一个游戏的镜头、碰撞、射击、敌人 AI、Boss 阶段、特效和音效只要有一个环节不对，玩家马上就能感觉到。
+웹페이지는 버튼이 조금 삐뚤어져도 봐줄 만하지만, 게임은 카메라, 충돌, 사격, 적 AI, Boss 단계, 이펙트, 사운드 중 한 부분만 틀려도 플레이어가 바로 느낍니다.
 
-K3 先给了游戏设计和技术方案。项目叫《STEEL HAVEN · 钢铁庇护所》，完整流程是降落平台、突破基地大门、中央庭院精英守卫、夺取能源核心、唤醒 WARDEN-9 Boss、三阶段 Boss 战、撤离点坚守，死亡后从检查点重开。
+K3는 먼저 게임 설계와 기술 방안을 제시했습니다. 프로젝트 이름은 《STEEL HAVEN · 강철 피난처》입니다. 전체 흐름은 착륙 플랫폼, 기지 정문 돌파, 중앙 마당의 정예 경비병, 에너지 코어 탈취, WARDEN-9 Boss 각성, 3단계 Boss전, 탈출 지점 사수이며, 사망하면 체크포인트에서 재시작합니다.
 
-![K3 给出的游戏设计和目录结构](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-game-steel-haven-design.jpg)
+![K3가 제시한 게임 설계와 디렉터리 구조](../../images/oss/github/javaguide/ai/coding/k3/k3-game-steel-haven-design.jpg)
 
-然后它开始直接写项目。
+그런 다음 프로젝트를 바로 작성하기 시작했습니다.
 
-第一步交付出来之后，已经不是那种「贴几块方块然后说这是游戏」的程度了。
+첫 번째 결과물이 나왔을 때는 이미 "네모 몇 개 붙여 놓고 게임이라고 하는" 수준이 아니었습니다.
 
-它真的把游戏循环做出来了：第三人称角色控制、WASD 移动、Shift 奔跑、空格闪避、右键瞄准、左键射击、R 换弹、E 交互、普通敌人、精英敌人、三阶段 Boss、任务目标、Boss 血条、死亡重开、胜利结算，甚至还有 PBR 材质、环境反射、阴影、雾效、Bloom、枪口火光、爆炸粒子、命中标记和屏幕震动。
+게임 루프를 실제로 만들어 냈습니다. 3인칭 캐릭터 조작, WASD 이동, Shift 달리기, 스페이스 회피, 우클릭 조준, 좌클릭 사격, R 재장전, E 상호작용, 일반 적, 정예 적, 3단계 Boss, 임무 목표, Boss 체력 바, 사망 후 재시작, 승리 정산이 있고, PBR 머티리얼, 환경 반사, 그림자, 안개 효과, Bloom, 총구 화염, 폭발 파티클, 타격 표시, 화면 흔들림까지 있습니다.
 
-![STEEL HAVEN 第一版交付报告](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-game-steel-haven-report-v1.jpg)
+![STEEL HAVEN 첫 버전 인도 보고서](../../images/oss/github/javaguide/ai/coding/k3/k3-game-steel-haven-report-v1.jpg)
 
-当然，第一版不是没有问题。
+물론 첫 버전에 문제가 없지는 않았습니다.
 
-它自己在交付报告里也写了几个已知问题，比如无跳跃、Boss 正对玩家时会被自身模型短暂遮挡、构建产物偏大。更关键的是，我实际玩下来能明显感觉到，射击手感还可以继续打磨。
+K3 스스로도 인도 보고서에 알려진 문제를 몇 가지 적었습니다. 점프가 없다는 점, Boss가 플레이어를 정면으로 볼 때 자기 모델에 잠깐 가려진다는 점, 빌드 결과물이 크다는 점 등입니다. 더 중요한 것은 제가 직접 플레이해 보니 사격 손맛을 더 다듬을 여지가 분명히 느껴졌다는 점입니다.
 
-这就进入第二步。
+그래서 두 번째 단계로 넘어갔습니다.
 
-我让它重点优化射击动作和战斗体验，不要重新做一套游戏，而是基于现有项目继续修。它先看截图和代码，列出了 7 个影响手感的问题：左手不参与持枪、枪口和准星对不齐、瞄准时角色挡画面、枪口火光被身体挡住、连射扩散和真实 spread 没有对应、命中反馈层次不够、换弹音效和动作脱节。
+사격 동작과 전투 경험을 중점적으로 최적화하게 했습니다. 게임을 새로 만들지 말고 기존 프로젝트를 바탕으로 계속 고치라고 했습니다. K3는 먼저 스크린샷과 코드를 보고 손맛에 영향을 주는 문제 7가지를 나열했습니다. 왼손이 총기 파지에 참여하지 않는 점, 총구와 조준점이 맞지 않는 점, 조준 시 캐릭터가 화면을 가리는 점, 총구 화염이 몸에 가려지는 점, 연사 시 탄 퍼짐과 실제 spread가 대응하지 않는 점, 타격 피드백의 층위가 부족한 점, 재장전 사운드와 동작이 어긋나는 점입니다.
 
-然后它开始改 Player、PlayerController、CameraRig、Weapon、Game、Physics、AudioManager、HUD 和敌人模块。
+그런 다음 Player, PlayerController, CameraRig, Weapon, Game, Physics, AudioManager, HUD, 적 모듈을 고치기 시작했습니다.
 
-![K3 第二轮优化射击动作和战斗手感](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-game-steel-haven-report-v2.jpg)
+![K3의 2차 사격 동작 및 전투 손맛 최적화](../../images/oss/github/javaguide/ai/coding/k3/k3-game-steel-haven-report-v2.jpg)
 
-这轮改完之后，变化就更像游戏了。
+이번 라운드를 거치자 변화가 훨씬 게임답게 느껴졌습니다.
 
-瞄准时角色从画面中心移到右下，准星前方更干净；开火有枪体后顿和镜头上抬；连射会积累扩散；换弹有下沉内倾、弹匣弹出、插入和拉机柄的分段动作；命中、暴击、击杀有不同标记和音效；墙面火花也沿着法线喷出来，不再像贴在墙上的硬编码贴花。
+조준할 때 캐릭터가 화면 중앙에서 오른쪽 아래로 이동해 조준점 앞이 더 깨끗해졌습니다. 발사하면 총신이 뒤로 밀리고 카메라가 위로 들립니다. 연사하면 탄 퍼짐이 누적됩니다. 재장전에는 아래로 내려가며 안쪽으로 기울이고, 탄창을 빼고, 끼우고, 장전 손잡이를 당기는 단계별 동작이 있습니다. 타격, 크리티컬, 처치는 서로 다른 표시와 사운드를 가집니다. 벽면 불꽃도 법선 방향으로 튀어서, 더 이상 벽에 붙인 하드코딩 데칼처럼 보이지 않습니다.
 
-演示视频地址：<https://www.zhihu.com/pin/2062833196090275836>
+시연 영상 주소: <https://www.zhihu.com/pin/2062833196090275836> (중국어)
 
-这个案例为什么我觉得必须放进来？
+이 사례를 꼭 넣어야 한다고 생각한 이유는 무엇일까요?
 
-因为它特别能体现 K3 的多模态和长程 Agent 能力。
+K3의 멀티모달과 장기 Agent 능력을 특히 잘 보여 주기 때문입니다.
 
-第一轮，它要从一句需求里拆出玩法、关卡、敌人、Boss、物理、视觉、音频、UI 和测试。第二轮，它又要根据截图和实际体验回头修手感，把「能玩」推进到「更像一个游戏」。
+첫 번째 라운드에서는 한 줄의 요구 사항에서 게임 플레이, 레벨, 적, Boss, 물리, 비주얼, 오디오, UI, 테스트를 나눠 내야 했습니다. 두 번째 라운드에서는 스크린샷과 실제 체험을 바탕으로 돌아가 손맛을 고쳐서 "플레이할 수 있는" 수준을 "더 게임다운" 수준으로 끌어올려야 했습니다.
 
-这不是简单生成一个前端页面。
+이것은 단순히 프론트엔드 페이지를 생성하는 일이 아닙니다.
 
-这是把很多主观体验翻译成代码细节。
+많은 주관적 체험을 코드 세부 사항으로 번역하는 일입니다.
 
-射击手感这种东西很难用一个单元测试定义。准星有没有被身体挡住，开火有没有顿挫，命中有没有反馈，换弹有没有节奏，Boss 战有没有压迫感，这些都要靠视觉和体验来判断。
+사격 손맛 같은 것은 단위 테스트 하나로 정의하기 어렵습니다. 조준점이 몸에 가려지는지, 발사할 때 끊김이 있는지, 타격 피드백이 있는지, 재장전에 리듬이 있는지, Boss전에 압박감이 있는지는 모두 시각과 체험으로 판단해야 합니다.
 
-它说明 K3 不只是能写业务代码，也能处理更综合的创意工程任务。只要目标足够清楚，验收条件写得足够具体，它可以从玩法设计一路跑到可玩的浏览器游戏 Demo，再继续根据体验反馈做第二轮优化。
+이는 K3가 비즈니스 코드만 쓰는 것이 아니라 더 종합적인 창의적 엔지니어링 작업도 처리할 수 있음을 보여 줍니다. 목표가 충분히 분명하고 검수 조건이 충분히 구체적이라면, 게임 플레이 설계부터 플레이 가능한 브라우저 게임 Demo까지 끝까지 달리고, 체험 피드백을 바탕으로 2차 최적화까지 이어 갈 수 있습니다.
 
-这块真的有点超出我的预期。
+이 부분은 정말 제 예상을 넘었습니다.
 
-## K3 这次更新有什么亮点
+## K3 이번 업데이트의 핵심
 
-几个 Coding 榜单里，K3 基本都站到了第一梯队，有些项目甚至直接排到第一。尤其是 Terminal Bench、Program Bench、SWE Marathon 这类更接近日常开发和长任务的测试，表现都挺亮眼。
+여러 Coding 리더보드에서 K3는 대체로 최상위권에 올랐고, 일부 항목에서는 아예 1위를 차지했습니다. 특히 Terminal Bench, Program Bench, SWE Marathon처럼 일상 개발과 장기 작업에 더 가까운 테스트에서 성적이 눈에 띕니다.
 
-![Kimi K3 Coding benchmark 对比](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-coding-benchmarks.png)
+![Kimi K3 Coding benchmark 비교](../../images/oss/github/javaguide/ai/coding/k3/k3-coding-benchmarks.png)
 
-当然了，benchmark 只能当参考。
+물론 benchmark는 참고용일 뿐입니다.
 
-实际项目中，Agent 接触到的场景会更复杂：任务越跑越长，需求、代码、日志、测试输出全挤在一起。
+실제 프로젝트에서 Agent가 접하는 상황은 더 복잡합니다. 작업이 갈수록 길어지고, 요구 사항, 코드, 로그, 테스트 출력이 전부 한데 뒤섞입니다.
 
-所以，1M 上下文就很关键。它至少能让更多需求、代码和终端输出留在现场，不至于跑几轮之后前面发生过什么都被压没了。
+그래서 1M 컨텍스트가 중요합니다. 최소한 더 많은 요구 사항, 코드, 터미널 출력을 현장에 남겨 둘 수 있어서, 몇 라운드 돌고 나면 앞에서 있었던 일이 전부 밀려나 사라지는 일은 막아 줍니다.
 
-不过，1M 只解决能放多少，不能自动解决会不会用。所以 K3 这次还提了 Kimi Delta Attention 和 Attention Residuals。百万级 token 上下文里最高 6.3 倍更快解码，小于 2% 的额外成本下带来大约 25% 的训练效率提升。
+다만 1M은 얼마나 담을 수 있느냐를 해결할 뿐, 잘 쓰느냐까지 자동으로 해결해 주지는 않습니다. 그래서 K3는 이번에 Kimi Delta Attention과 Attention Residuals도 내놓았습니다. 백만 토큰 규모의 컨텍스트에서 디코딩이 최대 6.3배 빨라지고, 2% 미만의 추가 비용으로 약 25%의 학습 효율 향상을 얻는다고 합니다.
 
-你不用记这些名词，简单来说就是：**K3 的长任务场景得到了质的提升，更稳了！**
+이 용어들을 외울 필요는 없고, 간단히 말하면 **K3의 장기 작업 시나리오가 질적으로 좋아졌고 더 안정적**이라는 뜻입니다!
 
-Agent 和多模态这块也挺有意思。通用 Agent、表格、浏览器任务里，K3 基本都在第一梯队，部分项目直接排第一。视觉任务也没有掉队，整体看下来很均衡。
+Agent와 멀티모달 쪽도 꽤 흥미롭습니다. 범용 Agent, 표 작업, 브라우저 작업에서 K3는 대체로 최상위권이고 일부 항목은 바로 1위입니다. 시각 작업도 뒤처지지 않아서, 전체적으로 보면 매우 균형이 잡혀 있습니다.
 
-![Kimi K3 General Agents 和 Visual Agents benchmark 对比](https://oss.javaguide.cn/github/javaguide/ai/coding/k3/k3-agent-visual-benchmarks.png)
+![Kimi K3 General Agents 및 Visual Agents benchmark 비교](../../images/oss/github/javaguide/ai/coding/k3/k3-agent-visual-benchmarks.png)
 
-不过普通开发者最后看的还是三件事：**效果够不够，成本扛不扛得住，速度快不快。**
+그래도 일반 개발자가 마지막에 보는 것은 세 가지입니다. **효과가 충분한가, 비용을 감당할 수 있는가, 속도가 빠른가.**
 
-K3 这块给我的感觉是，速度很快，价格放到同类模型里也比较低，可以说是接近 Sonnet 的价格，同时在复杂任务里达到 Opus 级的体验，性价比确实非常高。
+K3에서 느낀 점은(중국 Kimi 요금제 기준이며 한국에서의 가격·접근성은 다를 수 있습니다), 속도가 빠르고 가격도 비슷한 모델 가운데에서는 낮은 편이라는 것입니다. Sonnet에 가까운 가격으로 복잡한 작업에서 Opus급 경험을 달성했으니 가성비가 정말 높다고 할 수 있습니다.
 
-**⭐️推荐阅读：**
+**⭐️추천 글:**
 
-- [后端开发学习 + 面试指南](https://javaguide.cn/home.html)：覆盖 Java、计算机基础、数据库、框架、系统设计等后端开发核心知识与面试内容。
-- [AI 应用开发学习 + 面试指南](https://javaguide.cn/ai/)：覆盖 LLM、RAG、Agent、MCP、Prompt、评测、系统设计等 AI 应用开发知识与面试内容。
-- [AI 编程实战指南](https://javaguide.cn/ai-coding/)：覆盖 Claude Code、Cursor、Codex、Trae 等工具的使用技巧与面试内容。
+- [백엔드 개발 학습 + 면접 가이드](../../home.md): Java, 컴퓨터 기초, 데이터베이스, 프레임워크, 시스템 설계 등 백엔드 개발의 핵심 지식과 면접 내용을 다룹니다.
+- [AI 애플리케이션 개발 학습 + 면접 가이드](../../ai/README.md): LLM, RAG, Agent, MCP, Prompt, 평가, 시스템 설계 등 AI 애플리케이션 개발 지식과 면접 내용을 다룹니다.
+- [AI 코딩 실전 가이드](../README.md): Claude Code, Cursor, Codex, Trae 등 도구의 사용 팁과 면접 내용을 다룹니다.
 
-## 小结
+## 정리
 
-这几个案例跑完后，相信大家和我一样对 K3 的能力有了更直观的认识，而不仅仅是依赖参数和榜单。
+이 사례들을 모두 돌려 본 지금, 여러분도 저처럼 파라미터와 리더보드에만 의존하지 않고 K3의 능력을 더 직관적으로 알게 되셨기를 바랍니다.
 
-Kimi 在前端能力上一直是最顶的那一档。这次的 K3 发布，能力更加全面了。
+Kimi는 프론트엔드 능력에서 늘 최상위 등급이었습니다. 이번 K3 출시로 능력이 더욱 전방위로 갖춰졌습니다.
 
-全栈 MVP 里，`/goal` 能把长任务往前推；现有项目修问题时，它能沿着入口、服务层、数据源、工具类一路追下去；到了游戏案例里，它又能把玩法、物理、镜头、射击手感和反馈系统串起来。
+풀스택 MVP에서는 `/goal`이 장기 작업을 앞으로 밀어 주었고, 기존 프로젝트의 문제를 고칠 때는 진입점, 서비스 계층, 데이터 소스, 유틸 클래스까지 끝까지 따라갔으며, 게임 사례에서는 게임 플레이, 물리, 카메라, 사격 손맛, 피드백 시스템을 하나로 엮어 냈습니다.
 
-我会更愿意把它放在目标清楚、验收条件明确、允许它持续执行命令和修复的任务里。比如搭一个 MVP、修一个跨模块 Bug，或者做一个可玩的交互 Demo，这类任务比单纯生成页面更能看出 Coding Agent 的水平。
+저라면 목표가 분명하고, 검수 조건이 명확하며, 명령을 계속 실행하고 오류를 고치도록 허용할 수 있는 작업에 K3를 두고 싶습니다. MVP를 만들거나, 여러 모듈에 걸친 버그를 고치거나, 플레이할 수 있는 인터랙티브 Demo를 만드는 일처럼, 단순히 페이지를 생성하는 것보다 Coding Agent의 수준이 더 잘 드러나는 작업입니다.
 
-这次比较打动我的地方在于，K3 确实能在长任务里稳得住，而且完成任务的效果很赞，这几个案例完成之后几乎都没有 bug。
+이번에 가장 인상 깊었던 점은 K3가 정말로 장기 작업에서 흔들리지 않고 버텼고, 작업 완성도도 아주 좋았으며, 이 사례들을 마친 뒤 버그가 거의 없었다는 것입니다.
 
-如果后续价格、速度和可用性都能稳住，K3 会是性价比和能力都很能打的第一梯队模型。
+앞으로 가격, 속도, 가용성까지 안정적으로 유지된다면 K3는 가성비와 능력 모두 강력한 최상위권 모델이 될 것입니다.
 
-我这里就不写「超越谁」「吊打谁」了。
+저는 여기서 "누구를 넘어섰다", "누구를 압도했다" 같은 말은 쓰지 않겠습니다.
 
-开发者最后看的其实很简单：任务能不能跑完，报错能不能修掉，代码能不能过 review，价格能不能让自己日常用得起。
+개발자가 마지막에 보는 것은 사실 아주 단순합니다. 작업을 끝까지 돌릴 수 있는지, 오류를 고칠 수 있는지, 코드가 리뷰를 통과하는지, 가격이 일상적으로 쓸 만한지입니다.
 
-K3 最近在国内讨论得很热，也有不少人给了差评。我的建议还是，别急着跟风吹，也别急着跟风踩，最好自己拿真实项目跑一跑，用实践和体感去评价一个模型。
+K3는 최근 중국 국내에서 뜨겁게 논의되고 있고, 혹평을 남긴 사람도 적지 않습니다. 제 조언은 섣불리 유행을 따라 치켜세우지도, 섣불리 깎아내리지도 말고, 가능하면 직접 실제 프로젝트에 돌려 보면서 실전과 체감으로 모델을 평가하라는 것입니다.

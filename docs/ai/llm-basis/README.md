@@ -1,25 +1,25 @@
 ---
-title: 大模型基础专题：运行机制、API 调用、结构化输出与评测
-description: 大模型基础面试与学习路线，涵盖 LLM 运行机制、API 调用工程实践、结构化输出、Function Calling、Tool Calling 和 AI 应用评测。
+title: "LLM 기초 특집: 동작 원리, API 호출, 구조화 출력과 평가"
+description: LLM 기초 면접과 학습 로드맵. LLM 동작 원리, API 호출 엔지니어링 실무, 구조화 출력, Function Calling, Tool Calling, AI 애플리케이션 평가를 다룹니다.
 category: AI
 tag:
-  - 大模型
   - LLM
-  - AI 应用开发
+  - LLM
+  - AI 애플리케이션 개발
 sidebar: false
 ---
 
-<!-- @include: @small-advertisement.snippet.md -->
+티켓 시스템에 자동 분류 기능을 추가했다고 가정해 봅시다. 사용자가 "돈은 이미 빠져나갔는데 주문은 아직 결제 대기로 표시돼요"라고 신고했고, 모델은 `{"category":"payment"}`를 반환했습니다.
 
-假设你给一个工单系统加了自动分类的功能。用户反馈“钱已经扣了，订单还显示待支付”，模型返回了 `{"category":"payment"}`。
+이 JSON이 정상적으로 파싱된다면 Java 프로그램에서 반드시 사용할 수 있을까요?
 
-这段 JSON 能正常解析，Java 程序就一定能用吗？假设你的 `Category` 枚举里定义了 `PAYMENT`，直接调用 `Category.valueOf("payment")` 就会抛出 `IllegalArgumentException`。
+`Category` 열거형에 `PAYMENT`가 정의되어 있다면, `Category.valueOf("payment")`를 바로 호출하는 순간 `IllegalArgumentException`이 발생합니다.
 
-即使改成了 `PAYMENT`，还有个问题。**模型要是把物流问题也归到了支付类，程序能发现吗？** 字段校验查不出这种错误，需要拿一批已经分好类的工单来验证。
+`PAYMENT`로 고친다 해도 문제가 하나 더 있습니다. **모델이 배송 문제까지 결제 유형으로 분류해 버린다면, 프로그램이 이를 알아챌 수 있을까요?** 필드 검증으로는 이런 오류를 찾아낼 수 없으며, 이미 분류가 끝난 티켓 묶음을 가지고 검증해야 합니다.
 
-## 适合谁看
+## 이런 분께 추천합니다
 
-刚接触大模型的同学可以按下面的顺序阅读。如果你已经调通过 API，想把模型返回的结果用到业务代码中，可以直接看第三篇。
+이제 막 LLM을 접한 분은 아래 순서대로 읽으시면 됩니다. 이미 API 호출을 성공시켜 본 적이 있고 모델이 돌려준 결과를 업무 코드에 쓰고 싶다면 세 번째 글부터 바로 보셔도 됩니다.
 
 <!-- markdownlint-configure-file {"MD033":{"allowed_elements":["span"]}} -->
 <!-- 保留旧版小节的锚点，兼容已分享的链接。 -->
@@ -27,26 +27,24 @@ sidebar: false
 <span id="学习重点"></span>
 <span id="核心文章"></span>
 
-## 建议阅读顺序
+## 권장 읽기 순서
 
-1. [LLM 运行机制](./llm-operation-mechanism.md)讲的是模型怎么生成回答。看完可以自己算算，一次请求还能放下多少条历史消息。
-2. [大模型 API 调用工程实践](./llm-api-engineering.md)介绍如何接收流式响应、处理超时和限流，以及哪些请求可以重试。
-3. [大模型结构化输出详解](./structured-output-function-calling.md)以工单分类和订单查询为例，介绍 JSON Schema、结构化输出和工具调用。
-4. [AI 应用评测体系](./llm-evaluation.md)介绍如何构建评测集、比较两个版本的回答，并找出改动后反而答错的问题。
+1. [LLM 동작 원리](./llm-operation-mechanism.md)에서는 모델이 답변을 어떻게 생성하는지 다룹니다. 다 읽고 나면 요청 한 번에 이전 대화 메시지를 몇 개나 더 넣을 수 있는지 직접 계산해 볼 수 있습니다.
+2. [LLM API 호출 엔지니어링 실무](./llm-api-engineering.md)에서는 스트리밍 응답을 받는 방법, 타임아웃과 요청 제한(rate limit)을 처리하는 방법, 그리고 어떤 요청을 재시도해도 되는지 소개합니다.
+3. [LLM 구조화 출력 상세 해설](./structured-output-function-calling.md)에서는 티켓 분류와 주문 조회를 예로 들어 JSON Schema, 구조화 출력, 도구 호출을 소개합니다.
+4. [AI 애플리케이션 평가 체계](./llm-evaluation.md)에서는 평가 데이터셋을 구축하는 방법, 두 버전의 답변을 비교하는 방법, 그리고 변경 후 오히려 틀리게 된 문제를 찾아내는 방법을 소개합니다.
 
-## 高频问题
+## 자주 나오는 질문
 
-- [上下文窗口足够大，模型为什么还会漏掉关键信息？](./llm-operation-mechanism.md#上下文溢出的真实表现)
-- [流式输出能缩短整次请求的耗时吗？](./llm-api-engineering.md#同步返回和流式返回有什么区别)
-- [什么时候用结构化输出，什么时候用工具调用？](./structured-output-function-calling.md#什么时候该用-structured-outputs-什么时候该上工具)
-- [Function Calling、MCP 和普通 HTTP 接口有什么关系？](./structured-output-function-calling.md#function-calling、mcp-tool、http-api、agent-skill-是什么关系)
-- [怎么评测结构化输出的结果？](./llm-evaluation.md#结构化输出怎么评测)
+- [컨텍스트 윈도우가 충분히 큰데도 모델은 왜 핵심 정보를 놓칠까요?](./llm-operation-mechanism.md#컨텍스트-오버플로의-실제-양상)
+- [스트리밍 출력으로 요청 전체의 소요 시간을 줄일 수 있을까요?](./llm-api-engineering.md#동기-응답과-스트리밍-응답은-어떻게-다를까)
+- [구조화 출력은 언제 쓰고, 도구 호출은 언제 써야 할까요?](./structured-output-function-calling.md#언제-structured-outputs를-쓰고-언제-도구를-도입해야-할까)
+- [Function Calling, MCP, 일반 HTTP 인터페이스는 어떤 관계일까요?](./structured-output-function-calling.md#function-calling-mcp-tool-http-api-agent-skill은-어떤-관계일까)
+- [구조화 출력의 결과는 어떻게 평가할까요?](./llm-evaluation.md#구조화-출력은-어떻게-평가할까)
 
-## 相关专题
+## 관련 특집
 
-- [AI 应用开发知识体系](../)
-- [AI Agent 专题](../agent/)
-- [RAG 专题](../rag/)
-- [AI 应用开发面试题专题](../interview-questions/)
-
-<!-- @include: @article-footer.snippet.md -->
+- [AI 애플리케이션 개발 지식 체계](../README.md)
+- [AI Agent 특집](../agent/README.md)
+- [RAG 특집](../rag/README.md)
+- [AI 애플리케이션 개발 면접 질문 특집](../interview-questions/README.md)

@@ -1,40 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="227" viewBox="0 0 720 227" role="img" lang="zh-CN" aria-labelledby="defer-returns-title defer-returns-desc">
-  <title id="defer-returns-title">同样执行 defer 中的 n++，为什么 f 返回 1 而 g 返回 2？</title>
-  <desc id="defer-returns-desc">f 的局部变量 n 和返回值互相独立，return n 把 1 复制给返回值，随后 n 增至 2，返回值不变。g 的 n 就是返回值，return 1 给 n 赋值后，延迟调用把 n 加到 2。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="227" viewBox="0 0 720 227" role="img" lang="ko" aria-labelledby="defer-returns-title defer-returns-desc">
+  <title id="defer-returns-title">똑같이 defer 안에서 n++를 실행하는데, 왜 f는 1을 반환하고 g는 2를 반환할까?</title>
+  <desc id="defer-returns-desc">f의 지역 변수 n과 반환값은 서로 독립적이다. return n이 1을 반환값에 복사한 뒤 n이 2로 늘어나도 반환값은 그대로다. g의 n은 곧 반환값이므로, return 1이 n에 값을 대입한 뒤 지연 호출이 n을 2로 올린다.</desc>
   <rect width="720" height="227" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-weight="550" font-size="16" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-weight="550" font-size="16" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="defer-returns-stages">
-      <text x="93" y="33" text-anchor="middle" fill="#536360">函数</text>
+      <text x="93" y="33" text-anchor="middle" fill="#536360">함수</text>
       <text x="256" y="33" text-anchor="middle" font-size="17" font-family="Menlo, Consolas, monospace">return</text>
       <text x="465" y="33" text-anchor="middle" font-size="17" font-family="Menlo, Consolas, monospace">defer n++</text>
-      <text x="643" y="33" text-anchor="middle" fill="#536360">交给调用方</text>
+      <text x="643" y="33" text-anchor="middle" fill="#536360">호출자 전달</text>
       <path d="M22 48H698" fill="none" stroke="#D3DCD8" stroke-width="1.25"/>
     </g>
     <g id="defer-returns-local">
       <text x="93" y="83" text-anchor="middle" fill="#315570" font-size="18" font-family="Menlo, Consolas, monospace">f()</text>
-      <text x="93" y="110" text-anchor="middle" font-size="15">n 是局部变量</text>
+      <text x="93" y="110" text-anchor="middle" font-size="15">n은 지역 변수</text>
       <rect x="176" y="62" width="160" height="63" rx="7" fill="#E3ECF2"/>
       <text x="256" y="87" text-anchor="middle" fill="#315570" font-family="Menlo, Consolas, monospace">n = 1</text>
-      <text x="256" y="111" text-anchor="middle" fill="#315570" font-size="15">复制 1 给返回值</text>
+      <text x="256" y="111" text-anchor="middle" fill="#315570" font-size="15">반환값에 1 복사</text>
       <rect x="385" y="62" width="160" height="63" rx="7" fill="#E3ECF2"/>
       <text x="465" y="87" text-anchor="middle" fill="#315570" font-family="Menlo, Consolas, monospace">n = 2</text>
-      <text x="465" y="111" text-anchor="middle" fill="#315570" font-size="15">返回值仍为 1</text>
+      <text x="465" y="111" text-anchor="middle" fill="#315570" font-size="15">반환 그대로 1</text>
       <path d="M344 94L377 94m-6-5 6 5-6 5" fill="none" stroke="#536360" stroke-width="1.8"/>
       <path d="M553 94L585 94m-6-5 6 5-6 5" fill="none" stroke="#536360" stroke-width="1.8"/>
-      <text x="643" y="100" text-anchor="middle" fill="#315570" font-size="18" font-weight="650" data-text-role="key">返回 1</text>
+      <text x="643" y="100" text-anchor="middle" fill="#315570" font-size="18" font-weight="650" data-text-role="key">1 반환</text>
     </g>
     <g id="defer-returns-named">
       <text x="93" y="165" text-anchor="middle" fill="#216A53" font-size="18" font-family="Menlo, Consolas, monospace">g()</text>
-      <text x="93" y="192" text-anchor="middle" font-size="15">n 是返回值</text>
+      <text x="93" y="192" text-anchor="middle" font-size="15">n이 반환값</text>
       <rect x="176" y="144" width="160" height="63" rx="7" fill="#DDEFE5"/>
       <text x="256" y="169" text-anchor="middle" fill="#216A53" font-family="Menlo, Consolas, monospace">n = 1</text>
-      <text x="256" y="193" text-anchor="middle" fill="#216A53" font-size="15">返回值为 1</text>
+      <text x="256" y="193" text-anchor="middle" fill="#216A53" font-size="15">반환값은 1</text>
       <rect x="385" y="144" width="160" height="63" rx="7" fill="#DDEFE5"/>
       <text x="465" y="169" text-anchor="middle" fill="#216A53" font-family="Menlo, Consolas, monospace">n = 2</text>
-      <text x="465" y="193" text-anchor="middle" fill="#216A53" font-size="15">返回值变成 2</text>
+      <text x="465" y="193" text-anchor="middle" fill="#216A53" font-size="15">반환값 → 2</text>
       <path d="M344 176L377 176m-6-5 6 5-6 5" fill="none" stroke="#536360" stroke-width="1.8"/>
       <path d="M553 176L585 176m-6-5 6 5-6 5" fill="none" stroke="#536360" stroke-width="1.8"/>
-      <text x="643" y="182" text-anchor="middle" fill="#216A53" font-size="18" font-weight="650" data-text-role="key">返回 2</text>
+      <text x="643" y="182" text-anchor="middle" fill="#216A53" font-size="18" font-weight="650" data-text-role="key">2 반환</text>
     </g>
   </g>
 </svg>

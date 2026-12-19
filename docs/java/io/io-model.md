@@ -1,140 +1,138 @@
 ---
-title: Java IO 模型详解
-description: Java IO模型详解：深入剖析BIO阻塞IO、NIO非阻塞IO、AIO异步IO三种模型、多路复用机制、Reactor/Proactor模式、同步异步阻塞非阻塞概念辨析。
+title: Java IO 모델 상세 해설
+description: "Java IO 모델 상세 해설: BIO 블로킹 IO, NIO 논블로킹 IO, AIO 비동기 IO 세 가지 모델과 멀티플렉싱 메커니즘, Reactor/Proactor 패턴, 동기·비동기·블로킹·논블로킹 개념의 차이를 깊이 있게 분석합니다."
 category: Java
 tag:
   - Java IO
-  - Java基础
+  - Java 기초
 head:
   - - meta
     - name: keywords
-      content: Java IO模型,BIO,NIO,AIO,阻塞IO,非阻塞IO,多路复用,Reactor模式,Proactor模式
+      content: Java IO 모델,BIO,NIO,AIO,블로킹 IO,논블로킹 IO,멀티플렉싱,Reactor 패턴,Proactor 패턴
 ---
 
-IO 模型这块确实挺难理解的，需要太多计算机底层知识。写这篇文章用了挺久，就非常希望能把我所知道的讲出来吧！希望朋友们能有收获！为了写这篇文章，还翻看了一下《UNIX 网络编程》这本书，太难了，我滴乖乖！心痛~
+IO 모델은 정말 이해하기 어려운 부분입니다. 컴퓨터 저수준 지식이 너무 많이 필요하거든요. 이 글을 쓰는 데 꽤 오랜 시간이 걸렸고, 제가 아는 내용을 최대한 풀어 전달하고 싶었습니다. 독자 여러분께 도움이 되면 좋겠습니다! 이 글을 쓰려고 《UNIX 네트워크 프로그래밍》도 다시 들춰 봤는데, 너무 어렵더군요. 마음이 아픕니다~
 
-_个人能力有限。如果文章有任何需要补充/完善/修改的地方，欢迎在评论区指出，共同进步！_
+_개인 역량이 한정되어 있습니다. 글에 보충/보완/수정할 부분이 있다면 [GitHub 저장소](https://github.com/zhsks311/JavaGuide/issues) 이슈로 알려 주세요. 함께 성장해 나가요!_
 
-## 前言
+## 들어가며
 
-I/O 一直是很多小伙伴难以理解的一个知识点，这篇文章我会将我所理解的 I/O 讲给你听，希望可以对你有所帮助。
+I/O는 많은 분들이 이해하기 어려워하는 지식 포인트입니다. 이 글에서는 제가 이해한 I/O를 설명해 드리겠습니다. 도움이 되기를 바랍니다.
 
 ## I/O
 
-### 何为 I/O?
+### I/O란 무엇인가?
 
-I/O（**I**nput/**O**utput） 即**输入／输出**。
+I/O(**I**nput/**O**utput)는 **입력/출력** 을 뜻합니다.
 
-**我们先从计算机结构的角度来解读一下 I/O。**
+**먼저 컴퓨터 구조의 관점에서 I/O를 풀어 보겠습니다.**
 
-根据冯.诺依曼结构，计算机结构分为 5 大部分：运算器、控制器、存储器、输入设备、输出设备。
+폰 노이만 구조에 따르면 컴퓨터 구조는 연산 장치, 제어 장치, 기억 장치, 입력 장치, 출력 장치의 5대 부분으로 나뉩니다.
 
-![冯诺依曼体系结构](https://oss.javaguide.cn/github/javaguide/java/io/watermark,type_ZmFuZ3poZW5naGVpdGk,shadow_10,text_aHR0cHM6Ly9pcy1jbG91ZC5ibG9nLmNzZG4ubmV0,size_16,color_FFFFFF,t_70.jpeg)
+![폰 노이만 아키텍처](../../images/oss/github/javaguide/java/io/watermark,type_ZmFuZ3poZW5naGVpdGk,shadow_10,text_aHR0cHM6Ly9pcy1jbG91ZC5ibG9nLmNzZG4ubmV0,size_16,color_FFFFFF,t_70.jpeg)
 
-输入设备（比如键盘）和输出设备（比如显示器）都属于外部设备。网卡、硬盘这种既可以属于输入设备，也可以属于输出设备。
+입력 장치(예: 키보드)와 출력 장치(예: 모니터)는 모두 외부 장치입니다. 네트워크 카드나 하드 디스크처럼 입력 장치이면서 출력 장치이기도 한 것도 있습니다.
 
-输入设备向计算机输入数据，输出设备接收计算机输出的数据。
+입력 장치는 컴퓨터에 데이터를 입력하고, 출력 장치는 컴퓨터가 출력한 데이터를 받습니다.
 
-**从计算机结构的视角来看的话， I/O 描述了计算机系统与外部设备之间通信的过程。**
+**컴퓨터 구조의 관점에서 보면, I/O는 컴퓨터 시스템과 외부 장치 사이의 통신 과정을 설명합니다.**
 
-**我们再先从应用程序的角度来解读一下 I/O。**
+**이번에는 애플리케이션의 관점에서 I/O를 풀어 보겠습니다.**
 
-根据大学里学到的操作系统相关的知识：为了保证操作系统的稳定性和安全性，一个进程的地址空间划分为 **用户空间（User space）** 和 **内核空间（Kernel space）**。
+대학에서 배운 운영체제 지식에 따르면, 운영체제의 안정성과 보안을 보장하기 위해 프로세스의 주소 공간은 **사용자 공간(User space)** 과 **커널 공간(Kernel space)** 으로 나뉩니다.
 
-像我们平常运行的应用程序都是运行在用户空间，只有内核空间才能进行系统态级别的资源有关的操作，比如文件管理、进程通信、内存管理等等。也就是说，我们想要进行 IO 操作，一定是要依赖内核空间的能力。
+우리가 평소 실행하는 애플리케이션은 모두 사용자 공간에서 실행되며, 파일 관리, 프로세스 간 통신, 메모리 관리처럼 시스템 수준의 자원과 관련된 작업은 커널 공간에서만 수행할 수 있습니다. 즉, IO 작업을 하려면 반드시 커널 공간의 능력에 의존해야 합니다.
 
-并且，用户空间的程序不能直接访问内核空间。
+그리고 사용자 공간의 프로그램은 커널 공간에 직접 접근할 수 없습니다.
 
-当想要执行 IO 操作时，由于没有执行这些操作的权限，只能发起系统调用请求操作系统帮忙完成。
+IO 작업을 수행하려 할 때는 그 작업을 수행할 권한이 없으므로, 시스템 콜을 발행해 운영체제에 처리를 요청할 수밖에 없습니다.
 
-因此，用户进程想要执行 IO 操作的话，必须通过 **系统调用** 来间接访问内核空间
+따라서 사용자 프로세스가 IO 작업을 수행하려면 반드시 **시스템 콜** 을 통해 커널 공간에 간접적으로 접근해야 합니다.
 
-我们在平常开发过程中接触最多的就是 **磁盘 IO（读写文件）** 和 **网络 IO（网络请求和响应）**。
+평소 개발하면서 가장 많이 접하는 것은 **디스크 IO(파일 읽기/쓰기)** 와 **네트워크 IO(네트워크 요청과 응답)** 입니다.
 
-**从应用程序的视角来看的话，我们的应用程序对操作系统的内核发起 IO 调用（系统调用），操作系统负责的内核执行具体的 IO 操作。也就是说，我们的应用程序实际上只是发起了 IO 操作的调用而已，具体 IO 的执行是由操作系统的内核来完成的。**
+**애플리케이션의 관점에서 보면, 애플리케이션이 운영체제 커널에 IO 호출(시스템 콜)을 발행하고, 운영체제의 커널이 실제 IO 작업을 수행합니다. 즉, 애플리케이션은 사실 IO 작업을 호출하기만 할 뿐이고, 실제 IO의 실행은 운영체제의 커널이 담당합니다.**
 
-以传统的读取操作为例，应用程序发起 I/O 调用后通常会经历两个步骤：
+전통적인 읽기 작업을 예로 들면, 애플리케이션이 I/O 호출을 발행한 뒤 보통 두 단계를 거칩니다.
 
-1. 内核等待 I/O 设备准备好数据
-2. 内核将数据从内核空间拷贝到用户空间。
+1. 커널이 I/O 장치가 데이터를 준비할 때까지 기다린다.
+2. 커널이 데이터를 커널 공간에서 사용자 공간으로 복사한다.
 
-### 有哪些常见的 IO 模型？
+### 대표적인 IO 모델에는 무엇이 있나?
 
-UNIX 系统下， IO 模型一共有 5 种：**同步阻塞 I/O**、**同步非阻塞 I/O**、**I/O 多路复用**、**信号驱动 I/O** 和**异步 I/O**。
+UNIX 시스템에서 IO 모델은 모두 5가지입니다. **동기 블로킹 I/O**, **동기 논블로킹 I/O**, **I/O 멀티플렉싱**, **시그널 기반 I/O**, **비동기 I/O** 입니다.
 
-这也是我们经常提到的 5 种 IO 模型。
+이것이 흔히 이야기하는 5가지 IO 모델입니다.
 
-## Java 中 3 种常见 IO 模型
+## Java의 대표적인 3가지 IO 모델
 
 ### BIO (Blocking I/O)
 
-**BIO 属于同步阻塞 IO 模型**。
+**BIO는 동기 블로킹 IO 모델에 속합니다.**
 
-同步阻塞 IO 模型中，应用程序发起 read 调用后，会一直阻塞，直到内核把数据拷贝到用户空间。
+동기 블로킹 IO 모델에서는 애플리케이션이 read 호출을 발행하면, 커널이 데이터를 사용자 공간으로 복사할 때까지 계속 블로킹됩니다.
 
-![图源：《深入拆解Tomcat & Jetty》](https://oss.javaguide.cn/p3-juejin/6a9e704af49b4380bb686f0c96d33b81~tplv-k3u1fbpfcp-watermark.png)
+![출처: 《Tomcat & Jetty 심층 분해》(중국어 도서)](../../images/oss/p3-juejin/6a9e704af49b4380bb686f0c96d33b81~tplv-k3u1fbpfcp-watermark.png)
 
-在客户端连接数量不高的情况下，是没问题的。但是，当面对十万甚至百万级连接的时候，传统的 BIO 模型是无能为力的。因此，我们需要一种更高效的 I/O 处理模型来应对更高的并发量。
+클라이언트 연결 수가 많지 않다면 문제가 없습니다. 하지만 십만, 심지어 백만 단위의 연결을 상대할 때는 전통적인 BIO 모델로는 감당할 수 없습니다. 그래서 더 높은 동시성을 처리하려면 더 효율적인 I/O 처리 모델이 필요합니다.
 
 ### NIO (New I/O)
 
-Java 中的 NIO 于 Java 1.4 中引入，对应 `java.nio` 包，提供了 `Channel`、`Selector`、`Buffer` 等抽象。NIO 中的 N 指的是 New，NIO 同时提供阻塞和非阻塞的通道；其中，可选择通道（`SelectableChannel`）可以配置为非阻塞模式。它是支持面向缓冲的、基于通道的 I/O 操作方法。
+Java의 NIO는 Java 1.4에서 도입되었으며 `java.nio` 패키지에 해당하고, `Channel`, `Selector`, `Buffer` 등의 추상화를 제공합니다. NIO의 N은 New를 뜻하며, NIO는 블로킹 채널과 논블로킹 채널을 모두 제공합니다. 그중 선택 가능 채널(`SelectableChannel`)은 논블로킹 모드로 설정할 수 있습니다. NIO는 버퍼 지향, 채널 기반의 I/O 작업 방식을 지원합니다.
 
-Java NIO 中，基于非阻塞 `SelectableChannel` 和 `Selector` 的网络编程方式对应 **I/O 多路复用模型**。不过，不能把整个 `java.nio` 包都等同于 I/O 多路复用，它还包含文件 I/O、阻塞通道等 API。
+Java NIO에서 논블로킹 `SelectableChannel`과 `Selector`를 기반으로 하는 네트워크 프로그래밍 방식은 **I/O 멀티플렉싱 모델** 에 해당합니다. 다만 `java.nio` 패키지 전체를 I/O 멀티플렉싱과 동일시해서는 안 됩니다. 이 패키지에는 파일 I/O, 블로킹 채널 등의 API도 포함되어 있습니다.
 
-跟着我的思路往下看看，相信你会得到答案！
+제 설명을 따라 차근차근 읽어 보면 답을 얻을 수 있을 것입니다!
 
-我们先来看看 **同步非阻塞 IO 模型**。
+먼저 **동기 논블로킹 IO 모델** 을 살펴보겠습니다.
 
-![图源：《深入拆解Tomcat & Jetty》](https://oss.javaguide.cn/p3-juejin/bb174e22dbe04bb79fe3fc126aed0c61~tplv-k3u1fbpfcp-watermark.png)
+![출처: 《Tomcat & Jetty 심층 분해》(중국어 도서)](../../images/oss/p3-juejin/bb174e22dbe04bb79fe3fc126aed0c61~tplv-k3u1fbpfcp-watermark.png)
 
-同步非阻塞 IO 模型中，应用程序会一直发起 read 调用，等待数据从内核空间拷贝到用户空间的这段时间里，线程依然是阻塞的，直到在内核把数据拷贝到用户空间。
+동기 논블로킹 IO 모델에서는 애플리케이션이 read 호출을 계속 발행하며, 데이터가 커널 공간에서 사용자 공간으로 복사되는 동안에는 스레드가 여전히 블로킹되고, 커널이 데이터를 사용자 공간으로 복사하고 나서야 풀립니다.
 
-相比于同步阻塞 IO 模型，同步非阻塞 IO 模型确实有了很大改进。通过轮询操作，避免了一直阻塞。
+동기 블로킹 IO 모델에 비해 동기 논블로킹 IO 모델은 확실히 크게 개선되었습니다. 폴링 작업을 통해 계속 블로킹되는 것을 피할 수 있기 때문입니다.
 
-> 同步非阻塞 IO，发起一个 read 调用，如果数据没有准备好，这个时候应用程序可以不阻塞等待，而是切换去做一些小的计算任务，然后很快回来继续发起 read 调用，也就是轮询。这个
-> 轮询不是持续不断发起的，会有间隙, 这个间隙的利用就是同步非阻塞 IO 比同步阻塞 IO 高效的地方。
+> 동기 논블로킹 IO에서는 read 호출을 발행했을 때 데이터가 준비되어 있지 않으면, 애플리케이션이 블로킹된 채 기다리는 대신 다른 작은 연산 작업으로 전환했다가 곧 돌아와 다시 read 호출을 발행할 수 있습니다. 이것이 폴링입니다. 이
+> 폴링은 끊임없이 연속으로 발행되는 것이 아니라 중간에 간격이 있으며, 이 간격을 활용할 수 있다는 점이 동기 논블로킹 IO가 동기 블로킹 IO보다 효율적인 이유입니다.
 
-但是，这种 IO 模型同样存在问题：**应用程序不断进行 I/O 系统调用轮询数据是否已经准备好的过程是十分消耗 CPU 资源的。**
+하지만 이 IO 모델에도 문제가 있습니다. **애플리케이션이 데이터가 준비되었는지 확인하려고 I/O 시스템 콜을 계속 폴링하는 과정은 CPU 자원을 매우 많이 소모합니다.**
 
-这个时候，**I/O 多路复用模型** 就上场了。
+이때 **I/O 멀티플렉싱 모델** 이 등장합니다.
 
-![](https://oss.javaguide.cn/github/javaguide/java/io/88ff862764024c3b8567367df11df6ab~tplv-k3u1fbpfcp-watermark.png)
+![](../../images/oss/github/javaguide/java/io/88ff862764024c3b8567367df11df6ab~tplv-k3u1fbpfcp-watermark.png)
 
-IO 多路复用模型中，线程首先发起 select 调用，询问内核数据是否准备就绪，等内核把数据准备好了，用户线程再发起 read 调用。read 调用的过程（数据从内核空间 -> 用户空间）还是阻塞的。
+IO 멀티플렉싱 모델에서는 스레드가 먼저 select 호출을 발행해 커널에 데이터가 준비되었는지 묻고, 커널이 데이터를 준비하면 사용자 스레드가 다시 read 호출을 발행합니다. read 호출 과정(데이터가 커널 공간 -> 사용자 공간으로 이동)은 여전히 블로킹입니다.
 
-> 目前支持 IO 多路复用的系统调用，有 select，epoll 等等。select 系统调用，目前几乎在所有的操作系统上都有支持。
+> 현재 IO 멀티플렉싱을 지원하는 시스템 콜로는 select, epoll 등이 있습니다. select 시스템 콜은 현재 거의 모든 운영체제에서 지원됩니다.
 >
-> - **select 调用**：内核提供的系统调用，它支持一次查询多个系统调用的可用状态。几乎所有的操作系统都支持。
-> - **epoll 调用**：linux 2.6 内核，属于 select 调用的增强版本，优化了 IO 的执行效率。
+> - **select 호출**: 커널이 제공하는 시스템 콜로, 여러 시스템 콜의 사용 가능 상태를 한 번에 조회할 수 있습니다. 거의 모든 운영체제가 지원합니다.
+> - **epoll 호출**: Linux 2.6 커널에서 제공되며 select 호출의 향상된 버전으로, IO 실행 효율을 최적화했습니다.
 
-**IO 多路复用模型，通过减少无效的系统调用，减少了对 CPU 资源的消耗。**
+**IO 멀티플렉싱 모델은 불필요한 시스템 콜을 줄여 CPU 자원 소모를 줄입니다.**
 
-Java 中的 NIO，有一个非常重要的**选择器 ( Selector )** 的概念，也可以被称为 **多路复用器**。通过它，只需要一个线程便可以管理多个客户端连接。当客户端数据到了之后，才会为其服务。
+Java의 NIO에는 매우 중요한 **셀렉터(Selector)** 라는 개념이 있으며, **멀티플렉서** 라고도 부릅니다. 이를 통해 스레드 하나만으로 여러 클라이언트 연결을 관리할 수 있습니다. 클라이언트의 데이터가 도착했을 때에야 해당 클라이언트를 처리합니다.
 
-![Buffer、Channel和Selector三者之间的关系](https://oss.javaguide.cn/github/javaguide/java/nio/channel-buffer-selector.png)
+![Buffer, Channel, Selector 세 가지의 관계](../../images/oss/github/javaguide/java/nio/channel-buffer-selector.png)
 
 ### AIO (Asynchronous I/O)
 
-AIO 通常指 NIO.2 在 Java 7 中引入的异步通道 API。NIO.2 除了异步通道，还包括新的文件系统 API。
+AIO는 보통 Java 7에서 NIO.2와 함께 도입된 비동기 채널 API를 가리킵니다. NIO.2에는 비동기 채널 외에도 새로운 파일 시스템 API가 포함되어 있습니다.
 
-异步通道的操作会直接返回，调用者可以通过 `Future` 获取结果，也可以传入 `CompletionHandler` 在操作完成后执行回调。
+비동기 채널의 작업은 즉시 반환되며, 호출자는 `Future`로 결과를 얻거나 `CompletionHandler`를 전달해 작업이 완료된 뒤 콜백을 실행할 수 있습니다.
 
-![](https://oss.javaguide.cn/github/javaguide/java/io/3077e72a1af049559e81d18205b56fd7~tplv-k3u1fbpfcp-watermark.png)
+![](../../images/oss/github/javaguide/java/io/3077e72a1af049559e81d18205b56fd7~tplv-k3u1fbpfcp-watermark.png)
 
-目前来说 AIO 的应用还不是很广泛。Netty 之前也尝试使用过 AIO，不过又放弃了。这是因为，Netty 使用了 AIO 之后，在 Linux 系统上的性能并没有多少提升。
+현재로서는 AIO의 활용이 아직 그다지 넓지 않습니다. Netty도 예전에 AIO를 시도해 봤지만 다시 포기했습니다. AIO를 적용해도 Linux 시스템에서의 성능이 별로 향상되지 않았기 때문입니다.
 
-最后，来一张图，简单总结一下 Java 中的 BIO、NIO、AIO。
+마지막으로 Java의 BIO, NIO, AIO를 간단히 정리한 그림을 하나 보겠습니다.
 
-![BIO、NIO 和 AIO 对比](https://oss.javaguide.cn/github/javaguide/java/nio/bio-aio-nio.png)
+![BIO, NIO, AIO 비교](../../images/oss/github/javaguide/java/nio/bio-aio-nio.png)
 
-## 参考
+## 참고
 
-- 《深入拆解 Tomcat & Jetty》
-- 如何完成一次 IO：<https://llc687.top/126.html>
-- 程序员应该这样理解 IO：[https://www.jianshu.com/p/fa7bdc4f3de7](https://www.jianshu.com/p/fa7bdc4f3de7)
-- 10 分钟看懂， Java NIO 底层原理：<https://www.cnblogs.com/crazymakercircle/p/10225159.html>
-- IO 模型知多少 | 理论篇：<https://www.cnblogs.com/sheng-jie/p/how-much-you-know-about-io-models.html>
-- 《UNIX 网络编程 卷 1；套接字联网 API》6.2 节 IO 模型
-
-<!-- @include: @article-footer.snippet.md -->
+- 《Tomcat & Jetty 심층 분해》(중국어 도서)
+- IO를 한 번 완료하는 방법(중국어 글): <https://llc687.top/126.html>
+- 프로그래머는 IO를 이렇게 이해해야 합니다(중국어 글): [https://www.jianshu.com/p/fa7bdc4f3de7](https://www.jianshu.com/p/fa7bdc4f3de7)
+- 10분 만에 이해하는 Java NIO 내부 원리(중국어 글): <https://www.cnblogs.com/crazymakercircle/p/10225159.html>
+- IO 모델, 얼마나 알고 계신가요 | 이론편(중국어 글): <https://www.cnblogs.com/sheng-jie/p/how-much-you-know-about-io-models.html>
+- 《UNIX 네트워크 프로그래밍 1권: 소켓 네트워킹 API》 6.2절 IO 모델(중국어 도서)

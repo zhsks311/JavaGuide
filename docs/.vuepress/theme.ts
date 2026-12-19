@@ -14,7 +14,7 @@ const docsearchOptions =
     ? {
         appId: docsearchAppId,
         apiKey: docsearchApiKey,
-        indices: [docsearchIndexName],
+        indexName: docsearchIndexName,
         locales: {
           "/": {
             placeholder: "搜索 JavaGuide",
@@ -256,11 +256,6 @@ export default hopeTheme({
   print: false,
   breadcrumb: false,
   navbar,
-  navbarLayout: {
-    start: ["Brand", "AuthorLink"],
-    center: ["Links"],
-    end: ["Language", "Repo", "Outlook", "Search", "SiteAnnouncement"],
-  },
   sidebar,
   footer:
     '<a href="https://beian.miit.gov.cn/" target="_blank">鄂ICP备2020015769号-1</a>',

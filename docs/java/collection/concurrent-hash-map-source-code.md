@@ -1,30 +1,30 @@
 ---
-title: ConcurrentHashMap 源码分析
-description: ConcurrentHashMap源码深入解析：对比JDK1.7分段锁Segment与JDK1.8 CAS+Synchronized实现，理解高并发Map的线程安全机制与性能优化。
+title: ConcurrentHashMap 소스 코드 분석
+description: ConcurrentHashMap 소스 코드 심층 분석：JDK1.7의 분할 락 Segment 와 JDK1.8의 CAS+Synchronized 구현을 비교하며 고동시성 Map 의 스레드 안전 메커니즘과 성능 최적화를 이해합니다.
 category: Java
 tag:
-  - Java集合
+  - Java 컬렉션
 head:
   - - meta
     - name: keywords
-      content: ConcurrentHashMap源码,线程安全Map,分段锁Segment,CAS操作,并发容器,JDK7与JDK8区别
+      content: ConcurrentHashMap 소스 코드,스레드 안전 Map,분할 락 Segment,CAS 연산,동시성 컨테이너,JDK7 과 JDK8 차이
 ---
 
-> 本文来自末读代码投稿：<https://mp.weixin.qq.com/s/AHWzboztt53ZfFZmsSnMSw>，JavaGuide 对原文进行了大篇幅改进优化。
+> 이 글은 말독 코드의 기고를 바탕으로 합니다：<https://mp.weixin.qq.com/s/AHWzboztt53ZfFZmsSnMSw> (중국어)，JavaGuide 가 원문을 대폭 개선·다듬었습니다.
 
-上一篇文章介绍了 HashMap 源码，反响不错，也有很多同学发表了自己的观点，这次又来了，这次是 `ConcurrentHashMap` 了，作为线程安全的 HashMap，它的使用频率也是很高。那么它的存储结构和实现原理是怎么样的呢？
+지난 글에서 HashMap 소스 코드를 소개했는데 반응이 좋았고, 많은 분들이 자신의 의견도 남겨 주셨습니다. 이번에는 `ConcurrentHashMap` 입니다. 스레드 안전한 HashMap 으로서 사용 빈도가 매우 높습니다. 그렇다면 저장 구조와 구현 원리는 어떻게 될까요?
 
 ## 1. ConcurrentHashMap 1.7
 
-### 1. 存储结构
+### 1. 저장 구조
 
-![Java 7 ConcurrentHashMap 存储结构](https://oss.javaguide.cn/github/javaguide/java/collection/java7_concurrenthashmap.png)
+![Java 7 ConcurrentHashMap 저장 구조](../../images/oss/github/javaguide/java/collection/java7_concurrenthashmap.png)
 
-Java 7 中 `ConcurrentHashMap` 的存储结构如上图，`ConcurrentHashMap` 由很多个 `Segment` 组合，而每一个 `Segment` 是一个类似于 `HashMap` 的结构，所以每一个 `HashMap` 的内部可以进行扩容。但是 `Segment` 的个数一旦**初始化就不能改变**，默认 `Segment` 的个数是 16 个，因此默认最多可以有 16 个分段同时执行更新操作。
+Java 7 의 `ConcurrentHashMap` 저장 구조는 위 그림과 같습니다. `ConcurrentHashMap` 은 여러 개의 `Segment` 로 구성되며, 각 `Segment` 는 `HashMap` 과 비슷한 구조이므로 각 `HashMap` 의 내부에서 확장이 가능합니다. 하지만 `Segment` 의 개수는 한 번 **초기화되면 변경할 수 없고**, 기본 `Segment` 개수는 16 개이므로 기본적으로 최대 16 개의 세그먼트가 동시에 업데이트 연산을 수행할 수 있습니다.
 
-### 2. 初始化
+### 2. 초기화
 
-通过 `ConcurrentHashMap` 的无参构造探寻 `ConcurrentHashMap` 的初始化流程。
+`ConcurrentHashMap` 의 인자 없는 생성자를 통해 `ConcurrentHashMap` 의 초기화 흐름을 살펴봅니다.
 
 ```java
     /**
@@ -36,62 +36,62 @@ Java 7 中 `ConcurrentHashMap` 的存储结构如上图，`ConcurrentHashMap` �
     }
 ```
 
-无参构造中调用了有参构造，传入了三个参数的默认值，他们的值是。
+인자 없는 생성자에서는 인자가 있는 생성자를 호출하면서 세 인자의 기본값을 전달하며, 그 값은 다음과 같습니다.
 
 ```java
     /**
-     * 默认初始化容量
+     * 기본 초기 용량
      */
     static final int DEFAULT_INITIAL_CAPACITY = 16;
 
     /**
-     * 默认负载因子
+     * 기본 로드 팩터
      */
     static final float DEFAULT_LOAD_FACTOR = 0.75f;
 
     /**
-     * 默认并发级别
+     * 기본 동시성 수준
      */
     static final int DEFAULT_CONCURRENCY_LEVEL = 16;
 ```
 
-接着看下这个有参构造函数的内部实现逻辑。
+이어서 이 인자가 있는 생성자 함수의 내부 구현 로직을 살펴봅니다.
 
 ```java
 @SuppressWarnings("unchecked")
 public ConcurrentHashMap(int initialCapacity,float loadFactor, int concurrencyLevel) {
-    // 参数校验
+    // 인자 검증
     if (!(loadFactor > 0) || initialCapacity < 0 || concurrencyLevel <= 0)
         throw new IllegalArgumentException();
-    // 校验并发级别大小，大于 1<<16，重置为 65536
+    // 동시성 수준 크기를 검증하고, 1<<16 보다 크면 65536 으로 재설정
     if (concurrencyLevel > MAX_SEGMENTS)
         concurrencyLevel = MAX_SEGMENTS;
     // Find power-of-two sizes best matching arguments
-    // 2的多少次方
+    // 2 의 몇 제곱인지
     int sshift = 0;
     int ssize = 1;
-    // 这个循环可以找到 concurrencyLevel 之上最近的 2的次方值
+    // 이 루프는 concurrencyLevel 이상이면서 가장 가까운 2 의 거듭제곱 값을 찾습니다
     while (ssize < concurrencyLevel) {
         ++sshift;
         ssize <<= 1;
     }
-    // 记录段偏移量
+    // 세그먼트 오프셋 기록
     this.segmentShift = 32 - sshift;
-    // 记录段掩码
+    // 세그먼트 마스크 기록
     this.segmentMask = ssize - 1;
-    // 设置容量
+    // 용량 설정
     if (initialCapacity > MAXIMUM_CAPACITY)
         initialCapacity = MAXIMUM_CAPACITY;
-    // c = 容量 / ssize ，默认 16 / 16 = 1，这里是计算每个 Segment 中的类似于 HashMap 的容量
+    // c = 용량 / ssize ，기본 16 / 16 = 1，여기서는 각 Segment 안의 HashMap 과 유사한 구조의 용량을 계산합니다
     int c = initialCapacity / ssize;
     if (c * ssize < initialCapacity)
         ++c;
     int cap = MIN_SEGMENT_TABLE_CAPACITY;
-    //Segment 中的类似于 HashMap 的容量至少是2或者2的倍数
+    //Segment 안의 HashMap 과 유사한 구조의 용량은 최소 2 이거나 2 의 배수입니다
     while (cap < c)
         cap <<= 1;
     // create segments and segments[0]
-    // 创建 Segment 数组，设置 segments[0]
+    // Segment 배열을 생성하고 segments[0] 을 설정
     Segment<K,V> s0 = new Segment<K,V>(loadFactor, (int)(cap * loadFactor),
                          (HashEntry<K,V>[])new HashEntry[cap]);
     Segment<K,V>[] ss = (Segment<K,V>[])new Segment[ssize];
@@ -100,18 +100,18 @@ public ConcurrentHashMap(int initialCapacity,float loadFactor, int concurrencyLe
 }
 ```
 
-总结一下在 Java 7 中 ConcurrentHashMap 的初始化逻辑。
+Java 7 에서 ConcurrentHashMap 의 초기화 로직을 정리해 봅니다.
 
-1. 必要参数校验。
-2. 校验并发级别 `concurrencyLevel` 大小，如果大于最大值，重置为最大值。无参构造**默认值是 16.**
-3. 寻找并发级别 `concurrencyLevel` 之上最近的 **2 的幂次方**值，作为 `segments` 数组的长度，**默认是 16**。
-4. 记录 `segmentShift` 偏移量，这个值为 **32 - sshift**，在后面 Put 时计算位置时会用到，默认是 28。
-5. 记录 `segmentMask`，默认是 ssize - 1 = 16 -1 = 15.
-6. **初始化 `segments[0]`**，**默认大小为 2**，**负载因子 0.75**，**扩容阀值是 2\*0.75=1.5**，插入第二个值时才会进行扩容。
+1. 필수 인자를 검증합니다.
+2. 동시성 수준 `concurrencyLevel` 의 크기를 검증하고, 최댓값보다 크면 최댓값으로 재설정합니다. 인자 없는 생성자의 **기본값은 16 입니다.**
+3. 동시성 수준 `concurrencyLevel` 이상이면서 가장 가까운 **2 의 거듭제곱** 값을 찾아 `segments` 배열의 길이로 삼으며, **기본값은 16** 입니다.
+4. `segmentShift` 오프셋을 기록합니다. 이 값은 **32 - sshift** 이며 이후 Put 시 위치를 계산할 때 사용되고, 기본값은 28 입니다.
+5. `segmentMask` 를 기록하며, 기본값은 ssize - 1 = 16 -1 = 15 입니다.
+6. **`segments[0]` 을 초기화**합니다. **기본 크기는 2**, **로드 팩터는 0.75**, **확장 임계값은 2\*0.75=1.5** 이므로 두 번째 값을 삽입할 때 비로소 확장이 일어납니다.
 
 ### 3. put
 
-接着上面的初始化参数继续查看 put 方法源码。
+위의 초기화 인자에 이어서 put 메서드 소스 코드를 계속 살펴봅니다.
 
 ```java
 /**
@@ -132,12 +132,12 @@ public V put(K key, V value) {
     if (value == null)
         throw new NullPointerException();
     int hash = hash(key);
-    // hash 值无符号右移 28位（初始化时获得），然后与 segmentMask=15 做与运算
-    // 其实也就是把高4位与segmentMask（1111）做与运算
+    // hash 값을 부호 없이 오른쪽으로 28비트 이동（초기화 시 얻은 값）한 뒤 segmentMask=15 와 AND 연산
+    // 사실상 상위 4비트를 segmentMask（1111）와 AND 연산하는 것입니다
     int j = (hash >>> segmentShift) & segmentMask;
     if ((s = (Segment<K,V>)UNSAFE.getObject          // nonvolatile; recheck
          (segments, (j << SSHIFT) + SBASE)) == null) //  in ensureSegment
-        // 如果查找到的 Segment 为空，初始化
+        // 찾은 Segment 가 비어 있으면 초기화
         s = ensureSegment(j);
     return s.put(key, hash, value, false);
 }
@@ -154,24 +154,24 @@ private Segment<K,V> ensureSegment(int k) {
     final Segment<K,V>[] ss = this.segments;
     long u = (k << SSHIFT) + SBASE; // raw offset
     Segment<K,V> seg;
-    // 判断 u 位置的 Segment 是否为null
+    // u 위치의 Segment 가 null 인지 판단
     if ((seg = (Segment<K,V>)UNSAFE.getObjectVolatile(ss, u)) == null) {
         Segment<K,V> proto = ss[0]; // use segment 0 as prototype
-        // 获取0号 segment 里的 HashEntry<K,V> 初始化长度
+        // 0번 segment 의 HashEntry<K,V> 초기 길이를 가져옴
         int cap = proto.table.length;
-        // 获取0号 segment 里的 hash 表里的扩容负载因子，所有的 segment 的 loadFactor 是相同的
+        // 0번 segment 의 hash 테이블에서 확장용 로드 팩터를 가져옴. 모든 segment 의 loadFactor 는 같습니다
         float lf = proto.loadFactor;
-        // 计算扩容阀值
+        // 확장 임계값 계산
         int threshold = (int)(cap * lf);
-        // 创建一个 cap 容量的 HashEntry 数组
+        // cap 용량의 HashEntry 배열을 생성
         HashEntry<K,V>[] tab = (HashEntry<K,V>[])new HashEntry[cap];
         if ((seg = (Segment<K,V>)UNSAFE.getObjectVolatile(ss, u)) == null) { // recheck
-            // 再次检查 u 位置的 Segment 是否为null，因为这时可能有其他线程进行了操作
+            // u 위치의 Segment 가 null 인지 다시 검사합니다. 이 사이에 다른 스레드가 작업했을 수 있기 때문입니다
             Segment<K,V> s = new Segment<K,V>(lf, threshold, tab);
-            // 自旋检查 u 位置的 Segment 是否为null
+            // 스핀하며 u 위치의 Segment 가 null 인지 검사
             while ((seg = (Segment<K,V>)UNSAFE.getObjectVolatile(ss, u))
                    == null) {
-                // 使用CAS 赋值，只会成功一次
+                // CAS 로 대입하며, 단 한 번만 성공합니다
                 if (UNSAFE.compareAndSwapObject(ss, u, null, seg = s))
                     break;
             }
@@ -181,38 +181,38 @@ private Segment<K,V> ensureSegment(int k) {
 }
 ```
 
-上面的源码分析了 `ConcurrentHashMap` 在 put 一个数据时的处理流程，下面梳理下具体流程。
+위 소스 코드는 `ConcurrentHashMap` 이 데이터를 put 할 때의 처리 흐름을 분석한 것이며, 아래에서 구체적인 흐름을 정리합니다.
 
-1. 计算要 put 的 key 的位置，获取指定位置的 `Segment`。
+1. put 할 key 의 위치를 계산하고, 지정한 위치의 `Segment` 를 가져옵니다.
 
-2. 如果指定位置的 `Segment` 为空，则初始化这个 `Segment`.
+2. 지정한 위치의 `Segment` 가 비어 있으면 이 `Segment` 를 초기화합니다.
 
-   **初始化 Segment 流程：**
+   **Segment 초기화 흐름：**
 
-   1. 检查计算得到的位置的 `Segment` 是否为 null.
-   2. 为 null 继续初始化，使用 `Segment[0]` 的容量和负载因子创建一个 `HashEntry` 数组。
-   3. 再次检查计算得到的指定位置的 `Segment` 是否为 null.
-   4. 使用创建的 `HashEntry` 数组初始化这个 Segment.
-   5. 自旋判断计算得到的指定位置的 `Segment` 是否为 null，使用 CAS 在这个位置赋值为 `Segment`.
+   1. 계산된 위치의 `Segment` 가 null 인지 검사합니다.
+   2. null 이면 초기화를 계속하며, `Segment[0]` 의 용량과 로드 팩터로 `HashEntry` 배열을 생성합니다.
+   3. 계산된 지정 위치의 `Segment` 가 null 인지 다시 검사합니다.
+   4. 생성한 `HashEntry` 배열로 이 Segment 를 초기화합니다.
+   5. 스핀하며 계산된 지정 위치의 `Segment` 가 null 인지 판단하고, CAS 로 이 위치에 `Segment` 를 대입합니다.
 
-3. `Segment.put` 插入 key,value 值。
+3. `Segment.put` 으로 key,value 값을 삽입합니다.
 
-上面探究了获取 `Segment` 段和初始化 `Segment` 段的操作。最后一行的 `Segment` 的 put 方法还没有查看，继续分析。
+위에서 `Segment` 세그먼트를 가져오고 초기화하는 동작을 살펴보았습니다. 마지막 줄의 `Segment` put 메서드는 아직 보지 않았으므로 계속 분석합니다.
 
 ```java
 final V put(K key, int hash, V value, boolean onlyIfAbsent) {
-    // 获取 ReentrantLock 独占锁，获取不到，scanAndLockForPut 获取。
+    // ReentrantLock 독점 락을 획득하고, 획득하지 못하면 scanAndLockForPut 으로 획득합니다.
     HashEntry<K,V> node = tryLock() ? null : scanAndLockForPut(key, hash, value);
     V oldValue;
     try {
         HashEntry<K,V>[] tab = table;
-        // 计算要put的数据位置
+        // put 할 데이터의 위치를 계산
         int index = (tab.length - 1) & hash;
-        // CAS 获取 index 坐标的值
+        // CAS 로 index 좌표의 값을 가져옴
         HashEntry<K,V> first = entryAt(tab, index);
         for (HashEntry<K,V> e = first;;) {
             if (e != null) {
-                // 检查是否 key 已经存在，如果存在，则遍历链表寻找位置，找到后替换 value
+                // key 가 이미 존재하는지 검사하고, 존재하면 연결 리스트를 순회하며 위치를 찾아 찾은 뒤 value 를 교체
                 K k;
                 if ((k = e.key) == key ||
                     (e.hash == hash && key.equals(k))) {
@@ -226,17 +226,17 @@ final V put(K key, int hash, V value, boolean onlyIfAbsent) {
                 e = e.next;
             }
             else {
-                // first 有值没说明 index 位置已经有值了，有冲突，链表头插法。
+                // first 에 값이 있다는 것은 index 위치에 이미 값이 있어 충돌이 났다는 뜻이며, 연결 리스트 헤드 삽입(head insertion)을 합니다.
                 if (node != null)
                     node.setNext(first);
                 else
                     node = new HashEntry<K,V>(hash, key, value, first);
                 int c = count + 1;
-                // 容量大于扩容阀值，小于最大容量，进行扩容
+                // 용량이 확장 임계값보다 크고 최대 용량보다 작으면 확장
                 if (c > threshold && tab.length < MAXIMUM_CAPACITY)
                     rehash(node);
                 else
-                    // index 位置赋值 node，node 可能是一个元素，也可能是一个链表的表头
+                    // index 위치에 node 를 대입. node 는 하나의 요소일 수도 있고 연결 리스트의 헤드일 수도 있습니다
                     setEntryAt(tab, index, node);
                 ++modCount;
                 count = c;
@@ -251,29 +251,29 @@ final V put(K key, int hash, V value, boolean onlyIfAbsent) {
 }
 ```
 
-由于 `Segment` 继承了 `ReentrantLock`，所以 `Segment` 内部可以很方便的获取锁，put 流程就用到了这个功能。
+`Segment` 는 `ReentrantLock` 을 상속하므로 `Segment` 내부에서 락을 편리하게 획득할 수 있으며, put 흐름에서 바로 이 기능을 사용합니다.
 
-1. `tryLock()` 获取锁，获取不到使用 **`scanAndLockForPut`** 方法继续获取。
+1. `tryLock()` 으로 락을 획득하고, 획득하지 못하면 **`scanAndLockForPut`** 메서드로 계속 획득합니다.
 
-2. 计算 put 的数据要放入的 index 位置，然后获取这个位置上的 `HashEntry`。
+2. put 할 데이터가 들어갈 index 위치를 계산한 뒤, 그 위치의 `HashEntry` 를 가져옵니다.
 
-3. 遍历 put 新元素，为什么要遍历？因为这里获取的 `HashEntry` 可能是一个空元素，也可能是链表已存在，所以要区别对待。
+3. 새 요소를 put 하기 위해 순회합니다. 왜 순회할까요? 여기서 가져온 `HashEntry` 가 빈 요소일 수도 있고 이미 연결 리스트가 존재할 수도 있으므로 구분해서 처리해야 하기 때문입니다.
 
-   如果这个位置上的 **`HashEntry` 不存在**：
+   이 위치의 **`HashEntry` 가 존재하지 않는 경우**：
 
-   1. 如果当前容量大于扩容阀值，小于最大容量，**进行扩容**。
-   2. 直接头插法插入。
+   1. 현재 용량이 확장 임계값보다 크고 최대 용량보다 작으면 **확장합니다**.
+   2. 그대로 헤드 삽입으로 삽입합니다.
 
-   如果这个位置上的 **`HashEntry` 存在**：
+   이 위치의 **`HashEntry` 가 존재하는 경우**：
 
-   1. 判断链表当前元素 key 和 hash 值是否和要 put 的 key 和 hash 值一致。一致则替换值
-   2. 不一致，获取链表下一个节点，直到发现相同进行值替换，或者链表表里完毕没有相同的。
-      1. 如果当前容量大于扩容阀值，小于最大容量，**进行扩容**。
-      2. 直接链表头插法插入。
+   1. 연결 리스트의 현재 요소의 key 와 hash 값이 put 할 key 및 hash 값과 일치하는지 판단합니다. 일치하면 값을 교체합니다
+   2. 일치하지 않으면 연결 리스트의 다음 노드를 가져오며, 같은 것을 발견해 값을 교체하거나 연결 리스트 순회가 끝날 때까지 같은 것이 없을 때까지 반복합니다.
+      1. 현재 용량이 확장 임계값보다 크고 최대 용량보다 작으면 **확장합니다**.
+      2. 그대로 연결 리스트 헤드 삽입으로 삽입합니다.
 
-4. 如果要插入的位置之前已经存在，替换后返回旧值，否则返回 null.
+4. 삽입하려는 위치에 이미 존재했다면 교체한 뒤 이전 값을 반환하고, 그렇지 않으면 null 을 반환합니다.
 
-这里面的第一步中的 `scanAndLockForPut` 操作这里没有介绍，这个方法做的操作就是不断的自旋 `tryLock()` 获取锁。当自旋次数大于指定次数时，使用 `lock()` 阻塞获取锁。在自旋时顺表获取下 hash 位置的 `HashEntry`。
+첫 번째 단계의 `scanAndLockForPut` 연산은 여기서 소개하지 않았는데, 이 메서드가 하는 일은 `tryLock()` 으로 계속 스핀하며 락을 획득하는 것입니다. 스핀 횟수가 지정한 횟수보다 커지면 `lock()` 으로 블로킹하며 락을 획득합니다. 스핀하는 동안 hash 위치의 `HashEntry` 도 겸사겸사 가져옵니다.
 
 ```java
 private HashEntry<K,V> scanAndLockForPut(K key, int hash, V value) {
@@ -281,7 +281,7 @@ private HashEntry<K,V> scanAndLockForPut(K key, int hash, V value) {
     HashEntry<K,V> e = first;
     HashEntry<K,V> node = null;
     int retries = -1; // negative while locating node
-    // 自旋获取锁
+    // 스핀하며 락 획득
     while (!tryLock()) {
         HashEntry<K,V> f; // to recheck first below
         if (retries < 0) {
@@ -296,7 +296,7 @@ private HashEntry<K,V> scanAndLockForPut(K key, int hash, V value) {
                 e = e.next;
         }
         else if (++retries > MAX_SCAN_RETRIES) {
-            // 自旋达到指定次数后，阻塞等到只到获取到锁
+            // 스핀이 지정한 횟수에 도달하면 락을 획득할 때까지 블로킹하며 대기
             lock();
             break;
         }
@@ -311,39 +311,39 @@ private HashEntry<K,V> scanAndLockForPut(K key, int hash, V value) {
 
 ```
 
-### 4. 扩容 rehash
+### 4. 확장 rehash
 
-`ConcurrentHashMap` 的扩容只会扩容到原来的两倍。老数组里的数据移动到新的数组时，位置要么不变，要么变为 `index+ oldSize`，参数里的 node 会在扩容之后使用链表**头插法**插入到指定位置。
+`ConcurrentHashMap` 의 확장은 원래의 두 배로만 이루어집니다. 기존 배열의 데이터를 새 배열로 옮길 때 위치는 그대로이거나 `index+ oldSize` 가 되며, 인자로 받은 node 는 확장 이후에 연결 리스트 **헤드 삽입**으로 지정한 위치에 삽입됩니다.
 
 ```java
 private void rehash(HashEntry<K,V> node) {
     HashEntry<K,V>[] oldTable = table;
-    // 老容量
+    // 이전 용량
     int oldCapacity = oldTable.length;
-    // 新容量，扩大两倍
+    // 새 용량, 두 배로 확대
     int newCapacity = oldCapacity << 1;
-    // 新的扩容阀值
+    // 새 확장 임계값
     threshold = (int)(newCapacity * loadFactor);
-    // 创建新的数组
+    // 새 배열 생성
     HashEntry<K,V>[] newTable = (HashEntry<K,V>[]) new HashEntry[newCapacity];
-    // 新的掩码，默认2扩容后是4，-1是3，二进制就是11。
+    // 새 마스크. 기본값 2 는 확장 후 4 가 되고, -1 하면 3 이며 이진수로는 11 입니다.
     int sizeMask = newCapacity - 1;
     for (int i = 0; i < oldCapacity ; i++) {
-        // 遍历老数组
+        // 이전 배열을 순회
         HashEntry<K,V> e = oldTable[i];
         if (e != null) {
             HashEntry<K,V> next = e.next;
-            // 计算新的位置，新的位置只可能是不变或者是老的位置+老的容量。
+            // 새 위치를 계산합니다. 새 위치는 변하지 않거나 이전 위치+이전 용량 중 하나일 수밖에 없습니다.
             int idx = e.hash & sizeMask;
             if (next == null)   //  Single node on list
-                // 如果当前位置还不是链表，只是一个元素，直接赋值
+                // 현재 위치가 아직 연결 리스트가 아니라 요소 하나뿐이면 바로 대입
                 newTable[idx] = e;
             else { // Reuse consecutive sequence at same slot
-                // 如果是链表了
+                // 연결 리스트인 경우
                 HashEntry<K,V> lastRun = e;
                 int lastIdx = idx;
-                // 新的位置只可能是不变或者是老的位置+老的容量。
-                // 遍历结束后，lastRun 后面的元素位置都是相同的
+                // 새 위치는 변하지 않거나 이전 위치+이전 용량 중 하나일 수밖에 없습니다.
+                // 순회가 끝나면 lastRun 뒤에 있는 요소들의 위치는 모두 같습니다
                 for (HashEntry<K,V> last = next; last != null; last = last.next) {
                     int k = last.hash & sizeMask;
                     if (k != lastIdx) {
@@ -351,11 +351,11 @@ private void rehash(HashEntry<K,V> node) {
                         lastRun = last;
                     }
                 }
-                // ，lastRun 后面的元素位置都是相同的，直接作为链表赋值到新位置。
+                // lastRun 뒤에 있는 요소들의 위치는 모두 같으므로 그대로 연결 리스트로서 새 위치에 대입합니다.
                 newTable[lastIdx] = lastRun;
                 // Clone remaining nodes
                 for (HashEntry<K,V> p = e; p != lastRun; p = p.next) {
-                    // 遍历剩余元素，头插法到指定 k 位置。
+                    // 나머지 요소를 순회하며 지정한 k 위치에 헤드 삽입합니다.
                     V v = p.value;
                     int h = p.hash;
                     int k = h & sizeMask;
@@ -365,7 +365,7 @@ private void rehash(HashEntry<K,V> node) {
             }
         }
     }
-    // 头插法插入新的节点
+    // 헤드 삽입으로 새 노드를 삽입
     int nodeIndex = node.hash & sizeMask; // add the new node
     node.setNext(newTable[nodeIndex]);
     newTable[nodeIndex] = node;
@@ -373,26 +373,26 @@ private void rehash(HashEntry<K,V> node) {
 }
 ```
 
-有些同学可能会对最后的两个 for 循环有疑惑，这里第一个 for 是为了寻找这样一个节点，这个节点后面的所有 next 节点的新位置都是相同的。然后把这个作为一个链表赋值到新位置。第二个 for 循环是为了把剩余的元素通过头插法插入到指定位置链表。~~这样实现的原因可能是基于概率统计，有深入研究的同学可以发表下意见。~~
+마지막 두 개의 for 루프가 의아한 분도 있을 것입니다. 첫 번째 for 는 그 뒤에 이어지는 모든 next 노드의 새 위치가 동일한 노드를 찾기 위한 것이고, 이 노드부터를 하나의 연결 리스트로서 새 위치에 대입합니다. 두 번째 for 루프는 나머지 요소를 헤드 삽입으로 지정한 위치의 연결 리스트에 삽입하기 위한 것입니다. ~~이렇게 구현한 이유는 확률 통계에 기반했기 때문일 수 있으며, 깊이 연구한 분이 의견을 남겨 주셔도 좋습니다.~~
 
-内部第二个 `for` 循环中使用了 `new HashEntry<K,V>(h, p.key, v, n)` 创建了一个新的 `HashEntry`，而不是复用之前的，是因为如果复用之前的，那么会导致正在遍历（如正在执行 `get` 方法）的线程由于指针的修改无法遍历下去。正如注释中所说的：
+내부의 두 번째 `for` 루프에서는 이전 것을 재사용하지 않고 `new HashEntry<K,V>(h, p.key, v, n)` 으로 새로운 `HashEntry` 를 생성합니다. 이전 것을 재사용하면 순회 중인（예를 들어 `get` 메서드를 실행 중인） 스레드가 포인터 수정 때문에 더 이상 순회를 이어 갈 수 없게 되기 때문입니다. 주석에서 말하듯이：
 
-> 当它们不再被可能正在并发遍历表的任何读取线程引用时，被替换的节点将被垃圾回收。
+> 교체된 노드는 테이블을 동시에 순회하고 있을 수 있는 어떤 읽기 스레드도 더 이상 참조하지 않게 되는 즉시 가비지 컬렉션 대상이 됩니다.
 >
 > The nodes they replace will be garbage collectable as soon as they are no longer referenced by any reader thread that may be in the midst of concurrently traversing table
 
-为什么需要再使用一个 `for` 循环找到 `lastRun`，其实是为了减少对象创建的次数，正如注解中所说的：
+왜 `for` 루프를 하나 더 사용해 `lastRun` 을 찾아야 할까요? 사실은 객체 생성 횟수를 줄이기 위해서이며, 주석에서 말하듯이：
 
-> 从统计上看，在默认的阈值下，当表容量加倍时，只有大约六分之一的节点需要被克隆。
+> 통계적으로 기본 임계값에서는 테이블 용량이 두 배가 될 때 노드의 약 6분의 1 정도만 복제하면 됩니다.
 >
 > Statistically, at the default threshold, only about one-sixth of them need cloning when a table doubles.
 
 ### 5. get
 
-到这里就很简单了，get 方法只需要两步即可。
+여기까지 오면 아주 간단합니다. get 메서드는 두 단계면 충분합니다.
 
-1. 计算得到 key 的存放位置。
-2. 遍历指定位置查找相同 key 的 value 值。
+1. key 의 저장 위치를 계산합니다.
+2. 지정한 위치를 순회하며 같은 key 의 value 값을 찾습니다.
 
 ```java
 public V get(Object key) {
@@ -400,13 +400,13 @@ public V get(Object key) {
     HashEntry<K,V>[] tab;
     int h = hash(key);
     long u = (((h >>> segmentShift) & segmentMask) << SSHIFT) + SBASE;
-    // 计算得到 key 的存放位置
+    // key 의 저장 위치를 계산
     if ((s = (Segment<K,V>)UNSAFE.getObjectVolatile(segments, u)) != null &&
         (tab = s.table) != null) {
         for (HashEntry<K,V> e = (HashEntry<K,V>) UNSAFE.getObjectVolatile
                  (tab, ((long)(((tab.length - 1) & h)) << TSHIFT) + TBASE);
              e != null; e = e.next) {
-            // 如果是链表，遍历查找到相同 key 的 value。
+            // 연결 리스트이면 순회하며 같은 key 의 value 를 찾습니다.
             K k;
             if ((k = e.key) == key || (e.hash == h && key.equals(k)))
                 return e.value;
@@ -418,15 +418,15 @@ public V get(Object key) {
 
 ## 2. ConcurrentHashMap 1.8
 
-总的来说，`ConcurrentHashMap` 在 Java8 中相对于 Java7 来说变化还是挺大的，
+전반적으로 `ConcurrentHashMap` 은 Java8 에서 Java7 에 비해 변화가 꽤 큽니다，
 
-### 1. 存储结构
+### 1. 저장 구조
 
-![Java8 ConcurrentHashMap 存储结构（图片来自 javadoop）](https://oss.javaguide.cn/github/javaguide/java/collection/java8_concurrenthashmap.png)
+![Java8 ConcurrentHashMap 저장 구조（그림 출처: javadoop）](../../images/oss/github/javaguide/java/collection/java8_concurrenthashmap.png)
 
-可以发现 Java8 的 ConcurrentHashMap 相对于 Java7 来说变化比较大，不再是之前的 **Segment 数组 + HashEntry 数组 + 链表**，而是 **Node 数组 + 链表 / 红黑树**。当冲突链表达到一定长度时，链表会转换成红黑树。
+Java8 의 ConcurrentHashMap 은 Java7 에 비해 변화가 비교적 큽니다. 더 이상 기존의 **Segment 배열 + HashEntry 배열 + 연결 리스트** 가 아니라 **Node 배열 + 연결 리스트 / 레드-블랙 트리** 입니다. 충돌 연결 리스트가 일정 길이에 도달하면 연결 리스트가 레드-블랙 트리로 변환됩니다.
 
-### 2. 初始化 initTable
+### 2. 초기화 initTable
 
 ```java
 /**
@@ -435,9 +435,9 @@ public V get(Object key) {
 private final Node<K,V>[] initTable() {
     Node<K,V>[] tab; int sc;
     while ((tab = table) == null || tab.length == 0) {
-        //　如果 sizeCtl < 0 ,说明另外的线程执行CAS 成功，正在进行初始化。
+        //　sizeCtl < 0 이면 다른 스레드가 CAS 에 성공해 초기화를 진행 중이라는 뜻입니다.
         if ((sc = sizeCtl) < 0)
-            // 让出 CPU 使用权
+            // CPU 사용권을 양보
             Thread.yield(); // lost initialization race; just spin
         else if (U.compareAndSwapInt(this, SIZECTL, sc, -1)) {
             try {
@@ -458,16 +458,16 @@ private final Node<K,V>[] initTable() {
 }
 ```
 
-从源码中可以发现 `ConcurrentHashMap` 的初始化是通过**自旋和 CAS** 操作完成的。里面需要注意的是变量 `sizeCtl`（sizeControl 的缩写），它的值决定着当前的初始化状态。
+소스 코드를 보면 `ConcurrentHashMap` 의 초기화가 **스핀과 CAS** 연산으로 이루어짐을 알 수 있습니다. 여기서 주의할 것은 변수 `sizeCtl`（sizeControl 의 약자）로, 이 값이 현재의 초기화 상태를 결정합니다.
 
-1. -1 说明正在初始化，其他线程需要自旋等待
-2. -N 说明 table 正在进行扩容，高 16 位表示扩容的标识戳，低 16 位减 1 为正在进行扩容的线程数
-3. 0 表示 table 尚未初始化，初始化时使用默认容量
-4. \>0 表示 table 扩容的阈值，如果 table 已经初始化。
+1. -1 은 초기화 중임을 뜻하며, 다른 스레드는 스핀하며 기다려야 합니다
+2. -N 은 table 이 확장 중임을 뜻하며, 상위 16비트는 확장의 식별 스탬프를, 하위 16비트에서 1을 뺀 값은 확장을 진행 중인 스레드 수를 나타냅니다
+3. 0 은 table 이 아직 초기화되지 않았음을 뜻하며, 초기화 시 기본 용량을 사용합니다
+4. \>0 은 table 이 이미 초기화되었다면 table 확장의 임계값을 뜻합니다.
 
 ### 3. put
 
-直接过一遍 put 源码。
+put 소스 코드를 바로 훑어보겠습니다.
 
 ```java
 public V put(K key, V value) {
@@ -476,18 +476,18 @@ public V put(K key, V value) {
 
 /** Implementation for put and putIfAbsent */
 final V putVal(K key, V value, boolean onlyIfAbsent) {
-    // key 和 value 不能为空
+    // key 와 value 는 null 일 수 없음
     if (key == null || value == null) throw new NullPointerException();
     int hash = spread(key.hashCode());
     int binCount = 0;
     for (Node<K,V>[] tab = table;;) {
-        // f = 目标位置元素
-        Node<K,V> f; int n, i, fh;// fh 后面存放目标位置的元素 hash 值
+        // f = 목표 위치의 요소
+        Node<K,V> f; int n, i, fh;// fh 는 이후 목표 위치 요소의 hash 값을 저장
         if (tab == null || (n = tab.length) == 0)
-            // 数组桶为空，初始化数组桶（自旋+CAS)
+            // 배열 버킷이 비어 있으면 배열 버킷을 초기화（스핀+CAS)
             tab = initTable();
         else if ((f = tabAt(tab, i = (n - 1) & hash)) == null) {
-            // 桶内为空，CAS 放入，不加锁，成功了就直接 break 跳出
+            // 버킷이 비어 있으면 CAS 로 넣으며, 락을 걸지 않고 성공하면 바로 break 로 빠져나옴
             if (casTabAt(tab, i, null,new Node<K,V>(hash, key, value, null)))
                 break;  // no lock when adding to empty bin
         }
@@ -495,13 +495,13 @@ final V putVal(K key, V value, boolean onlyIfAbsent) {
             tab = helpTransfer(tab, f);
         else {
             V oldVal = null;
-            // 使用 synchronized 加锁加入节点
+            // synchronized 로 락을 걸고 노드를 추가
             synchronized (f) {
                 if (tabAt(tab, i) == f) {
-                    // 说明是链表
+                    // 연결 리스트인 경우
                     if (fh >= 0) {
                         binCount = 1;
-                        // 循环加入新的或者覆盖节点
+                        // 반복하며 새 노드를 추가하거나 기존 노드를 덮어씀
                         for (Node<K,V> e = f;; ++binCount) {
                             K ek;
                             if (e.hash == hash &&
@@ -521,7 +521,7 @@ final V putVal(K key, V value, boolean onlyIfAbsent) {
                         }
                     }
                     else if (f instanceof TreeBin) {
-                        // 红黑树
+                        // 레드-블랙 트리
                         Node<K,V> p;
                         binCount = 2;
                         if ((p = ((TreeBin<K,V>)f).putTreeVal(hash, key,
@@ -547,40 +547,40 @@ final V putVal(K key, V value, boolean onlyIfAbsent) {
 }
 ```
 
-1. 根据 key 计算出 hashcode。
+1. key 로 hashcode 를 계산합니다.
 
-2. 判断是否需要进行初始化。
+2. 초기화가 필요한지 판단합니다.
 
-3. 如果当前 key 定位出的 Node 为空，表示当前位置可以写入数据，利用 CAS 尝试写入；失败后重新进入循环并判断最新状态。
+3. 현재 key 로 찾은 Node 가 비어 있으면 현재 위치에 데이터를 쓸 수 있다는 뜻이므로 CAS 로 쓰기를 시도하고, 실패하면 루프로 다시 들어가 최신 상태를 판단합니다.
 
-4. 如果当前位置的 `hashcode == MOVED == -1`,则需要进行扩容。
+4. 현재 위치의 `hashcode == MOVED == -1` 이면 확장이 필요합니다.
 
-5. 如果都不满足，则利用 synchronized 锁写入数据。
+5. 위 조건에 모두 해당하지 않으면 synchronized 락으로 데이터를 씁니다.
 
-6. 如果数量大于 `TREEIFY_THRESHOLD` 则要执行树化方法，在 `treeifyBin` 中会首先判断当前数组长度 ≥64 时才会将链表转换为红黑树。
+6. 개수가 `TREEIFY_THRESHOLD` 보다 크면 트리화 메서드를 실행해야 하며, `treeifyBin` 에서는 먼저 현재 배열 길이가 ≥64 일 때만 연결 리스트를 레드-블랙 트리로 변환합니다.
 
 ### 4. get
 
-get 流程比较简单，直接过一遍源码。
+get 흐름은 비교적 간단하므로 소스 코드를 바로 훑어보겠습니다.
 
 ```java
 public V get(Object key) {
     Node<K,V>[] tab; Node<K,V> e, p; int n, eh; K ek;
-    // key 所在的 hash 位置
+    // key 가 위치한 hash 위치
     int h = spread(key.hashCode());
     if ((tab = table) != null && (n = tab.length) > 0 &&
         (e = tabAt(tab, (n - 1) & h)) != null) {
-        // 如果指定位置元素存在，头结点hash值相同
+        // 지정한 위치의 요소가 존재하고 헤드 노드의 hash 값이 같으면
         if ((eh = e.hash) == h) {
             if ((ek = e.key) == key || (ek != null && key.equals(ek)))
-                // key hash 值相等，key值相同，直接返回元素 value
+                // key hash 값이 같고 key 값도 같으면 요소의 value 를 바로 반환
                 return e.val;
         }
         else if (eh < 0)
-            // 头结点hash值小于0，说明正在扩容或者是红黑树，find查找
+            // 헤드 노드의 hash 값이 0보다 작으면 확장 중이거나 레드-블랙 트리라는 뜻이므로 find 로 조회
             return (p = e.find(h, key)) != null ? p.val : null;
         while ((e = e.next) != null) {
-            // 是链表，遍历查找
+            // 연결 리스트이면 순회하며 조회
             if (e.hash == h &&
                 ((ek = e.key) == key || (ek != null && key.equals(ek))))
                 return e.val;
@@ -590,78 +590,76 @@ public V get(Object key) {
 }
 ```
 
-总结一下 get 过程：
+get 과정을 정리해 봅니다：
 
-1. 根据 hash 值计算位置。
-2. 查找到指定位置，如果头节点就是要找的，直接返回它的 value.
-3. 如果头节点 hash 值小于 0，说明正在扩容或者是红黑树，查找之。
-4. 如果是链表，遍历查找之。
+1. hash 값으로 위치를 계산합니다.
+2. 지정한 위치를 찾았을 때 헤드 노드가 찾던 것이면 그 value 를 바로 반환합니다.
+3. 헤드 노드의 hash 값이 0보다 작으면 확장 중이거나 레드-블랙 트리라는 뜻이므로 해당 방식으로 조회합니다.
+4. 연결 리스트이면 순회하며 조회합니다.
 
-### 5. size 计数
+### 5. size 카운트
 
-`ConcurrentHashMap` 的 `size()` 方法用来获取当前 Map 中元素的总数，但在高并发场景下，如何准确且高效地统计元素数量是一个技术难点。Java8 采用了一套精巧的分段计数机制来解决这个问题。
+`ConcurrentHashMap` 의 `size()` 메서드는 현재 Map 에 있는 요소의 총 개수를 가져오는 데 쓰이지만, 고동시성 환경에서 요소 개수를 정확하고 효율적으로 집계하는 것은 기술적으로 어려운 문제입니다. Java8 은 정교한 분할 카운트 메커니즘으로 이 문제를 해결했습니다.
 
-#### 5.1 为什么需要分段计数
+#### 5.1 왜 분할 카운트가 필요한가
 
-在并发环境下，如果多个线程同时执行 `put` 操作，它们都需要更新元素总数。如果使用一个共享的计数器变量，就会导致激烈的竞争——所有线程都在争抢同一个变量的修改权，这会严重影响性能。
+동시성 환경에서 여러 스레드가 동시에 `put` 연산을 수행하면 모두 요소의 총 개수를 갱신해야 합니다. 공유 카운터 변수 하나를 사용하면 치열한 경쟁이 발생합니다. 모든 스레드가 같은 변수의 수정 권한을 다투게 되어 성능에 심각한 영향을 줍니다.
 
-为了解决这个问题，`ConcurrentHashMap` 采用了**分散热点**的设计思想：不使用单一计数器，而是将计数分散到多个变量中。就像银行不会只开一个窗口办业务，而是开多个窗口分流客户一样，这样可以大大减少冲突。
+이 문제를 해결하기 위해 `ConcurrentHashMap` 은 **핫스팟 분산**이라는 설계 사상을 채택했습니다. 단일 카운터를 쓰지 않고 카운트를 여러 변수에 분산시키는 것입니다. 은행이 창구를 하나만 열지 않고 여러 창구를 열어 고객을 분산시키는 것과 같으며, 이렇게 하면 충돌을 크게 줄일 수 있습니다.
 
-#### 5.2 baseCount 和 counterCells 的设计
+#### 5.2 baseCount 와 counterCells 의 설계
 
-`ConcurrentHashMap` 内部维护了两个关键的计数相关字段：
+`ConcurrentHashMap` 은 내부적으로 카운트와 관련된 핵심 필드 두 개를 유지합니다：
 
-- **baseCount**：基础计数器，在没有竞争的情况下，直接通过 CAS 更新这个变量。可以把它理解为“主计数器”。
-- **counterCells**：计数器数组。当多个线程竞争 `baseCount` 失败时，会尝试将计数增量分散到 `counterCells` 数组的不同位置。
-  - 每个线程根据自己的 **Probe 值**（可理解为线程 ID 生成的一种哈希码）映射到数组的某个槽位，优先在这个“偏向的格子”里进行累加。
-  - **注意**：这个格子并不是严格意义上的“线程私有”，当哈希冲突时，多个线程仍然可能映射到同一个槽位并发更新。
+- **baseCount**：기본 카운터로, 경쟁이 없을 때는 이 변수를 CAS 로 바로 갱신합니다. “메인 카운터”로 이해하면 됩니다.
+- **counterCells**：카운터 배열입니다. 여러 스레드가 `baseCount` 를 두고 경쟁하다 실패하면 카운트 증분을 `counterCells` 배열의 서로 다른 위치로 분산시키려 시도합니다.
+  - 각 스레드는 자신의 **Probe 값**（스레드 ID 로 생성한 일종의 해시 코드로 이해할 수 있습니다）에 따라 배열의 한 슬롯에 매핑되고, 이 “편향된 칸”에서 우선적으로 누적합니다.
+  - **참고**：이 칸은 엄밀한 의미의 “스레드 전용”이 아니며, 해시 충돌이 나면 여러 스레드가 여전히 같은 슬롯에 매핑되어 동시에 갱신할 수 있습니다.
 
-**举个例子**：假设有 10 个线程同时往 Map 中添加元素。第一个线程成功通过 CAS 更新了 `baseCount`，但后面 9 个线程在更新 `baseCount` 时发现有竞争，就会转而去 `counterCells` 数组中找一个位置进行累加。这 9 个线程可能分散到数组的不同位置（比如线程 2 在 `counterCells[1]`，线程 3 在 `counterCells[2]`），从而将竞争从一个点分散到了多个点。。
+**예를 들어**：10 개의 스레드가 동시에 Map 에 요소를 추가한다고 가정합니다. 첫 번째 스레드는 CAS 로 `baseCount` 를 성공적으로 갱신했지만, 나머지 9 개 스레드는 `baseCount` 를 갱신할 때 경쟁이 있음을 발견하고 `counterCells` 배열에서 위치를 하나 찾아 누적합니다. 이 9 개 스레드는 배열의 서로 다른 위치로 분산될 수 있으며（예를 들어 스레드 2 는 `counterCells[1]`, 스레드 3 은 `counterCells[2]`）, 그렇게 경쟁이 한 지점에서 여러 지점으로 분산됩니다.
 
-#### 5.3 put 元素时如何更新计数
+#### 5.3 put 시 카운트를 갱신하는 방법
 
-在 `putVal` 方法的最后，我们可以看到调用了 `addCount(1L, binCount)` 方法，这个方法就是用来更新元素计数的。
+`putVal` 메서드의 마지막에서 `addCount(1L, binCount)` 메서드를 호출하는 것을 볼 수 있는데, 이 메서드가 바로 요소 카운트를 갱신합니다.
 
-`addCount` 的执行逻辑大致可以概括为：
+`addCount` 의 실행 로직은 대략 다음과 같이 요약할 수 있습니다：
 
-1. **优先尝试更新 baseCount**
+1. **우선 baseCount 갱신을 시도**
 
-   - 如果当前还没有启用 `counterCells`（`counterCells == null`），线程会先尝试通过 CAS 直接更新 `baseCount`。
-   - 如果 CAS 成功，说明竞争不激烈，直接返回即可。
+   - 현재 아직 `counterCells` 를 사용하지 않고 있다면（`counterCells == null`）, 스레드는 먼저 CAS 로 `baseCount` 를 직접 갱신해 봅니다.
+   - CAS 가 성공하면 경쟁이 심하지 않다는 뜻이므로 바로 반환하면 됩니다.
 
-2. **竞争出现时，转向 counterCells**
+2. **경쟁이 발생하면 counterCells 로 전환**
 
-   - 如果 CAS 更新 `baseCount` 失败（说明有其他线程在竞争），或者 `counterCells` 已经存在（说明系统之前已经遇到过竞争），线程就会尝试在 `counterCells` 中更新：
-     - 根据自己的 probe 值映射到某个槽位；
-     - 对该槽位对应的 `CounterCell` 做一次 CAS 累加。
-   - 如果这个槽位为空或 CAS 仍然冲突，就会进入一个更“重”的路径 `fullAddCount`，在里面负责初始化槽位、重新选择槽位等。
+   - CAS 로 `baseCount` 를 갱신하는 데 실패했거나（다른 스레드가 경쟁 중이라는 뜻）, `counterCells` 가 이미 존재하면（시스템이 이전에 경쟁을 겪었다는 뜻）, 스레드는 `counterCells` 에서 갱신을 시도합니다：
+     - 자신의 probe 값에 따라 어떤 슬롯에 매핑하고；
+     - 그 슬롯에 해당하는 `CounterCell` 에 CAS 누적을 한 번 수행합니다.
+   - 이 슬롯이 비어 있거나 CAS 가 여전히 충돌하면 더 “무거운” 경로인 `fullAddCount` 로 들어가, 그 안에서 슬롯 초기화와 슬롯 재선택 등을 담당합니다.
 
-3. **动态初始化与扩容 counterCells**
-   - 当检测到竞争比较激烈（例如：某个 cell 的 CAS 也频繁失败）时，`fullAddCount` 会在一个轻量级的自旋锁 `cellsBusy` 保护下：
-     - 如果 `counterCells` 还没初始化，就初始化一个较小的数组（比如长度 2）；
-     - 如果已经存在并且长度还没达到上限（通常不超过 CPU 核数），就按 2 倍进行扩容，增加更多的计数槽位，把线程进一步打散。
+3. **counterCells 의 동적 초기화와 확장**
+   - 경쟁이 꽤 치열하다고 감지되면（예：어떤 cell 의 CAS 도 자주 실패） `fullAddCount` 는 경량 스핀 락 `cellsBusy` 의 보호 아래에서：
+     - `counterCells` 가 아직 초기화되지 않았다면 비교적 작은 배열（예를 들어 길이 2）을 초기화하고；
+     - 이미 존재하고 길이가 아직 상한에 도달하지 않았다면（보통 CPU 코어 수를 넘지 않음） 2 배로 확장하여 카운트 슬롯을 더 늘리고 스레드를 더욱 분산시킵니다.
 
-这种设计保证了：在低并发时只使用简单的 `baseCount`，路径非常短；在高并发时则自动切换到分段计数，通过 `counterCells` 和扩容机制摊薄竞争，兼顾了性能和准确性。
+이러한 설계는 낮은 동시성에서는 단순한 `baseCount` 만 사용해 경로가 매우 짧고, 높은 동시성에서는 자동으로 분할 카운트로 전환하여 `counterCells` 와 확장 메커니즘으로 경쟁을 분산시킴으로써 성능과 정확성을 함께 확보합니다.
 
-#### 5.4 sumCount 如何计算元素总数
+#### 5.4 sumCount 가 요소 총 개수를 계산하는 방법
 
-当我们调用 `size()` 方法时，最终会调用 `sumCount()` 方法来计算元素总数。`sumCount()` 的逻辑非常简单直接：
+`size()` 메서드를 호출하면 최종적으로 `sumCount()` 메서드가 호출되어 요소 총 개수를 계산합니다. `sumCount()` 의 로직은 매우 단순하고 직관적입니다：
 
-1. 读取 `baseCount` 的值作为基础值。
-2. 遍历 `counterCells` 数组，将所有非空位置的计数值累加到基础值上。
-3. 返回累加结果。
+1. `baseCount` 의 값을 기본값으로 읽습니다.
+2. `counterCells` 배열을 순회하며 비어 있지 않은 모든 위치의 카운트 값을 기본값에 누적합니다.
+3. 누적 결과를 반환합니다.
 
-**注意**：
+**참고**：
 
-- **弱一致性**：`sumCount()` 全程**不加锁**。在计算期间如果有其他线程插入数据，返回的结果只是一个**近似值**。但在高并发场景下，追求“刹那间的精确总数”代价过大且无意义，近似值通常已足够。
-- **整型溢出**：`size()` 方法返回 `int` 类型。如果元素数量超过 `Integer.MAX_VALUE`，它只会返回 `Integer.MAX_VALUE`。Java 8 新增的 **`mappingCount()`** 方法返回 `long` 类型，适合表示更大的计数，但并发更新期间返回的仍是估计值。
+- **약한 일관성**：`sumCount()` 는 전 과정에서 **락을 걸지 않습니다**. 계산하는 동안 다른 스레드가 데이터를 삽입하면 반환 결과는 **근사값**에 불과합니다. 하지만 고동시성 환경에서 “찰나의 정확한 총계”를 추구하는 것은 비용이 너무 크고 의미도 없으며, 근사값이면 보통 충분합니다.
+- **정수 오버플로**：`size()` 메서드는 `int` 타입을 반환합니다. 요소 수가 `Integer.MAX_VALUE` 를 초과하면 `Integer.MAX_VALUE` 만 반환합니다. Java 8 에서 추가된 **`mappingCount()`** 메서드는 `long` 타입을 반환하므로 더 큰 카운트를 나타내기에 적합하지만, 동시 갱신 중에는 여전히 추정값을 반환합니다.
 
-## 3. 总结
+## 3. 정리
 
-Java7 中 `ConcurrentHashMap` 使用的分段锁，也就是每一个 Segment 上同时只有一个线程可以操作，每一个 `Segment` 都是一个类似 `HashMap` 数组的结构，它可以扩容，它的冲突会转化为链表。但是 `Segment` 的个数一但初始化就不能改变。
+Java7 의 `ConcurrentHashMap` 은 분할 락을 사용합니다. 즉 각 Segment 에서 동시에 하나의 스레드만 작업할 수 있고, 각 `Segment` 는 `HashMap` 배열과 비슷한 구조여서 확장할 수 있으며 충돌은 연결 리스트로 변환됩니다. 하지만 `Segment` 의 개수는 한 번 초기화되면 변경할 수 없습니다.
 
-Java8 中的 `ConcurrentHashMap` 使用的 `Synchronized` 锁加 CAS 的机制。结构也由 Java7 中的 **`Segment` 数组 + `HashEntry` 数组 + 链表** 进化成了 **Node 数组 + 链表 / 红黑树**，Node 是类似于一个 HashEntry 的结构。它的冲突再达到一定大小时 `TREEIFY_THRESHOLD = 8` 会转化成红黑树，在冲突小于一定数量时 `UNTREEIFY_THRESHOLD = 6` 又退回链表。
+Java8 의 `ConcurrentHashMap` 은 `Synchronized` 락과 CAS 메커니즘을 사용합니다. 구조도 Java7 의 **`Segment` 배열 + `HashEntry` 배열 + 연결 리스트** 에서 **Node 배열 + 연결 리스트 / 레드-블랙 트리** 로 진화했으며, Node 는 HashEntry 와 비슷한 구조입니다. 충돌이 일정 크기에 도달하면 `TREEIFY_THRESHOLD = 8` 에서 레드-블랙 트리로 변환되고, 충돌이 일정 개수보다 적어지면 `UNTREEIFY_THRESHOLD = 6` 에서 다시 연결 리스트로 돌아갑니다.
 
-有些同学可能对 `Synchronized` 的性能存在疑问，其实 `Synchronized` 锁自从引入锁升级策略后，性能不再是问题，有兴趣的同学可以自己了解下 `Synchronized` 的**锁升级**。
-
-<!-- @include: @article-footer.snippet.md -->
+`Synchronized` 의 성능에 의문을 가진 분도 있을 텐데, 사실 `Synchronized` 락은 락 업그레이드(lock escalation) 전략이 도입된 이후 성능이 더 이상 문제가 되지 않습니다. 관심 있는 분은 `Synchronized` 의 **락 업그레이드**를 직접 찾아보시기 바랍니다.

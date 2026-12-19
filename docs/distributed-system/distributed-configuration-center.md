@@ -1,194 +1,194 @@
 ---
-title: 分布式配置中心详解：Apollo、Nacos、Spring Cloud Config 与 K8s ConfigMap 对比
-description: 分布式配置中心原理与选型详解，涵盖 Apollo、Nacos、Spring Cloud Config、Kubernetes ConfigMap 的架构差异、配置推送机制、灰度发布、高可用设计和面试高频考点。
-category: 分布式
+title: "분산 설정 센터 상세 해설: Apollo, Nacos, Spring Cloud Config와 K8s ConfigMap 비교"
+description: 분산 설정 센터의 원리와 선정을 상세히 해설합니다. Apollo, Nacos, Spring Cloud Config, Kubernetes ConfigMap의 아키텍처 차이, 설정 푸시 메커니즘, 카나리 릴리스, 고가용성 설계와 면접 빈출 포인트를 다룹니다.
+category: 분산
 keywords:
-  - 配置中心
+  - 설정 센터
 head:
   - - meta
     - name: keywords
-      content: 配置中心,分布式配置中心,Apollo,Nacos,Spring Cloud Config,Kubernetes ConfigMap,配置推送,长轮询,灰度发布,配置中心面试题
+      content: 설정 센터,분산 설정 센터,Apollo,Nacos,Spring Cloud Config,Kubernetes ConfigMap,설정 푸시,롱 폴링,카나리 릴리스,설정 센터 면접 질문
 ---
 
-## 为什么要用配置中心？
+## 왜 설정 센터를 사용해야 하나요?
 
-微服务架构下，应用被拆分为大量独立部署的服务，每个服务都有自己的配置（服务地址、数据库参数、功能开关等）。配置项数量会随着服务数量、环境数量和集群数量一起增长。传统配置文件方式存在以下问题：
+마이크로서비스 아키텍처에서는 애플리케이션이 독립적으로 배포되는 수많은 서비스로 나뉘고, 서비스마다 자신의 설정(서비스 주소, 데이터베이스 파라미터, 기능 스위치 등)을 갖습니다. 설정 항목 수는 서비스 수, 환경 수, 클러스터 수와 함께 늘어납니다. 전통적인 설정 파일 방식에는 다음과 같은 문제가 있습니다.
 
-- **修改需重启**：无论配置在代码库还是外部文件中，很多应用都需要重启进程才能让新配置生效。
-- **与发版耦合**：如果配置放在代码库中，配置变更往往要跟代码发版绑定，难以独立灰度和回滚。
-- **安全性不足**：敏感配置（数据库密码、API Key）直接写在代码库中容易泄露。
-- **缺乏权限控制**：无法对配置的查看、修改、发布等操作进行细粒度权限管控。
-- **配置分散难管理**：多环境（开发/测试/生产）、多集群的配置分散在各处，难以统一维护。
+- **수정 시 재시작 필요**: 설정이 코드 저장소에 있든 외부 파일에 있든, 많은 애플리케이션은 새 설정을 적용하려면 프로세스를 재시작해야 합니다.
+- **배포와의 결합**: 설정이 코드 저장소에 있으면 설정 변경이 코드 배포와 묶이는 경우가 많아, 독립적으로 카나리 릴리스하거나 롤백하기 어렵습니다.
+- **부족한 보안성**: 민감한 설정(데이터베이스 비밀번호, API Key)을 코드 저장소에 그대로 쓰면 유출되기 쉽습니다.
+- **권한 제어 부재**: 설정의 조회, 수정, 배포 같은 작업에 세밀한 권한 통제를 할 수 없습니다.
+- **분산된 설정으로 인한 관리 어려움**: 여러 환경(개발/테스트/운영)과 여러 클러스터의 설정이 곳곳에 흩어져 있어 통합 관리하기 어렵습니다.
 
-此外，配置中心通常提供以下增强能力：
+이에 더해 설정 센터는 보통 다음과 같은 부가 기능을 제공합니다.
 
-- **版本管理**：记录每次配置变更的修改人、修改时间、修改内容，支持一键回滚。
-- **灰度发布**：先将配置推送给部分实例验证，降低变更风险（Apollo、Nacos 1.1.0+ 支持）。
+- **버전 관리**: 설정을 변경할 때마다 수정자, 수정 시간, 수정 내용을 기록하고, 한 번의 조작으로 롤백할 수 있습니다.
+- **카나리 릴리스**: 먼저 일부 인스턴스에만 설정을 푸시해 검증하여 변경 위험을 낮춥니다(Apollo, Nacos 1.1.0+ 지원).
 
-![Apollo 配置中心](https://oss.javaguide.cn/github/javaguide/config-center/view-release-history.png)
+![Apollo 설정 센터](../images/oss/github/javaguide/config-center/view-release-history.png)
 
-当然，不是所有系统都需要上配置中心。单体应用、单环境、配置项很少且变更频率低的场景，`application-{profile}.yml`、环境变量或 Kubernetes ConfigMap + 滚动重启通常就够了。配置中心会带来额外的运维成本、故障域和排查链路，小团队或低频配置场景不必过度工程化。
+물론 모든 시스템에 설정 센터가 필요한 것은 아닙니다. 모놀리식 애플리케이션, 단일 환경, 설정 항목이 매우 적고 변경 빈도가 낮은 시나리오라면 `application-{profile}.yml`, 환경 변수 또는 Kubernetes ConfigMap + 롤링 재시작으로 보통 충분합니다. 설정 센터는 추가적인 운영 비용, 장애 도메인, 문제 추적 경로를 가져오므로 소규모 팀이나 설정 변경이 드문 시나리오에서는 과도하게 엔지니어링할 필요가 없습니다.
 
-从分布式系统视角看，配置中心属于典型控制面：它负责决定“当前应该使用哪一份配置”，客户端负责拉取、缓存、监听和刷新。配置发布、灰度、回滚、客户端本地快照，处理的都是集中决策和客户端容灾之间的取舍。这个取舍可以和 [分布式协调详解](./protocol/centralized-and-decentralized.md) 放在一起理解。
+분산 시스템 관점에서 보면 설정 센터는 전형적인 컨트롤 플레인(control plane)입니다. "지금 어떤 설정을 사용해야 하는가"를 결정하는 것이 설정 센터의 역할이고, 클라이언트는 설정을 가져오고, 캐시하고, 감시하고, 갱신하는 역할을 맡습니다. 설정 배포, 카나리, 롤백, 클라이언트 로컬 스냅숏은 모두 중앙 집중식 의사 결정과 클라이언트 장애 대응 사이의 트레이드오프를 다룹니다. 이 트레이드오프는 [분산 협조 상세 해설](./protocol/centralized-and-decentralized.md)과 함께 이해하면 좋습니다.
 
-配置中心还经常和 [RPC](./rpc/) 以及 [API 网关](./api-gateway.md) 一起出现：RPC 框架需要拿到服务地址、超时、重试、降级等治理配置，网关也可能依赖配置中心做动态路由和灰度规则。它们解决的问题不同，但在真实微服务体系里通常会连在同一条链路上。
+설정 센터는 [RPC](./rpc/README.md), [API 게이트웨이](./api-gateway.md)와 함께 등장하는 경우도 많습니다. RPC 프레임워크는 서비스 주소, 타임아웃, 재시도, 서비스 저하(Fallback) 같은 거버넌스 설정을 가져와야 하고, 게이트웨이도 동적 라우팅과 카나리 규칙을 위해 설정 센터에 의존할 수 있습니다. 이들이 해결하는 문제는 서로 다르지만, 실제 마이크로서비스 체계에서는 보통 같은 호출 경로로 연결됩니다.
 
-## 常见的配置中心有哪些？如何选择？
+## 대표적인 설정 센터에는 어떤 것이 있나요? 어떻게 선택하나요?
 
-| 方案                                                                | 状态       | 特点                                   |
-| ------------------------------------------------------------------- | ---------- | -------------------------------------- |
-| [Spring Cloud Config](https://cloud.spring.io/spring-cloud-config/) | 活跃       | Spring 生态原生支持，基于 Git 存储     |
-| [Nacos](https://github.com/alibaba/nacos)                           | 活跃       | 阿里开源，配置中心 + 服务发现二合一    |
-| [Apollo](https://github.com/apolloconfig/apollo)                    | 活跃       | 携程开源，配置管理、权限和审计能力较强 |
-| K8s ConfigMap                                                       | 活跃       | Kubernetes 原生方案                    |
-| Disconf / Qconf                                                     | 长期不活跃 | 不建议新项目使用                       |
+| 방안                                                                | 상태            | 특징                                                      |
+| ------------------------------------------------------------------- | --------------- | --------------------------------------------------------- |
+| [Spring Cloud Config](https://cloud.spring.io/spring-cloud-config/) | 활발            | Spring 생태계에서 네이티브 지원, Git 기반 저장            |
+| [Nacos](https://github.com/alibaba/nacos)                           | 활발            | 알리바바 오픈소스, 설정 센터 + 서비스 디스커버리 통합     |
+| [Apollo](https://github.com/apolloconfig/apollo)                    | 활발            | 씨트립(Ctrip, 중국 온라인 여행사) 오픈소스, 설정 관리, 권한, 감사 기능이 강함 |
+| K8s ConfigMap                                                       | 활발            | Kubernetes 네이티브 방안                                  |
+| Disconf / Qconf                                                     | 장기간 비활성   | 신규 프로젝트에는 사용을 권장하지 않음                    |
 
-**选型建议**：
+**선정 제안**:
 
-- 只需配置中心 → **Apollo**（管理能力更细）或 **Nacos**（单机启动更轻）
-- 需要配置中心 + 服务发现 → **Nacos**
-- Spring Cloud 体系且追求简单 → **Spring Cloud Config**
-- Kubernetes 环境 → **K8s ConfigMap 挂载 + 应用层文件监听**。ConfigMap 以 Volume 挂载时会被 kubelet 周期同步，最终可见时间取决于 kubelet 同步周期和本地缓存传播方式；环境变量方式和 `subPath` 挂载不会自动更新。热重载可以用 inotify 监听挂载文件，也可以用 Spring Cloud Kubernetes 通过 K8s Watch API 监听 ConfigMap 变更并触发刷新。
+- 설정 센터만 필요하다 → **Apollo**(관리 기능이 더 세밀함) 또는 **Nacos**(단일 노드 기동이 더 가벼움)
+- 설정 센터 + 서비스 디스커버리가 필요하다 → **Nacos**
+- Spring Cloud 체계이면서 단순함을 추구한다 → **Spring Cloud Config**
+- Kubernetes 환경 → **K8s ConfigMap 마운트 + 애플리케이션 계층의 파일 감시**. ConfigMap을 Volume으로 마운트하면 kubelet이 주기적으로 동기화하며, 최종적으로 보이는 시점은 kubelet 동기화 주기와 로컬 캐시 전파 방식에 따라 달라집니다. 환경 변수 방식과 `subPath` 마운트는 자동으로 갱신되지 않습니다. 핫 리로드는 inotify로 마운트된 파일을 감시하는 방법도 있고, Spring Cloud Kubernetes로 K8s Watch API를 통해 ConfigMap 변경을 감시하고 갱신을 트리거하는 방법도 있습니다.
 
 **Apollo vs Nacos vs Spring Cloud Config**
 
-> **版本说明**：以下对比基于 Apollo 2.x、Nacos 2.x、Spring Cloud Config 4.x/5.x。Spring Boot 3 体系通常对应 Spring Cloud Config 4.x，Spring Boot 4 体系对应更新的 Spring Cloud 2025.x 发行列车；如果仍在 Spring Boot 2 体系，对应的是 Spring Cloud Config 3.x。
+> **버전 안내**: 아래 비교는 Apollo 2.x, Nacos 2.x, Spring Cloud Config 4.x/5.x를 기준으로 합니다. Spring Boot 3 체계는 보통 Spring Cloud Config 4.x에 대응하고, Spring Boot 4 체계는 더 새로운 Spring Cloud 2025.x 릴리스 트레인에 대응합니다. 여전히 Spring Boot 2 체계라면 Spring Cloud Config 3.x에 대응합니다.
 
-| 功能点       | Apollo                                     | Nacos                                        | Spring Cloud Config                  |
-| ------------ | ------------------------------------------ | -------------------------------------------- | ------------------------------------ |
-| 配置界面     | 支持（权限、审计、发布流程较完整）         | 支持                                         | 无（通常通过 Git 平台操作）          |
-| 配置实时生效 | 支持（HTTP 长轮询，通常秒级感知）          | 支持（gRPC 变更通知 + 客户端拉取）           | 半实时（需触发 refresh 或 Bus 广播） |
-| 版本管理     | 原生支持                                   | 原生支持                                     | 依赖 Git                             |
-| 权限管理     | 支持（应用/命名空间/环境等多层粒度）       | 支持                                         | 依赖 Git 平台                        |
-| 灰度发布     | 支持（规则更细）                           | 支持（1.1.0+，能力相对基础）                 | 不支持                               |
-| 配置回滚     | 支持                                       | 支持                                         | 依赖 Git                             |
-| 告警通知     | 支持                                       | 支持                                         | 不支持                               |
-| 多语言       | 支持（Open API / 多语言客户端）            | 支持（Open API / 多语言客户端）              | 更偏 Spring 应用                     |
-| 多环境       | 支持（通常物理隔离）                       | 支持（多用 Namespace 逻辑隔离）              | 需配合多 Git 仓库                    |
-| 依赖组件     | MySQL（注册中心默认内嵌在 Config Service） | 外部 MySQL（生产推荐）/ 嵌入式 Derby + JRaft | Git + 可选消息队列                   |
+| 기능 항목        | Apollo                                                  | Nacos                                              | Spring Cloud Config                    |
+| ---------------- | ------------------------------------------------------- | -------------------------------------------------- | -------------------------------------- |
+| 설정 UI          | 지원(권한, 감사, 배포 프로세스가 비교적 완비됨)         | 지원                                               | 없음(보통 Git 플랫폼에서 조작)         |
+| 설정 실시간 반영 | 지원(HTTP 롱 폴링, 보통 초 단위로 감지)                 | 지원(gRPC 변경 알림 + 클라이언트 Pull)             | 준실시간(refresh 트리거 또는 Bus 브로드캐스트 필요) |
+| 버전 관리        | 네이티브 지원                                           | 네이티브 지원                                      | Git에 의존                             |
+| 권한 관리        | 지원(애플리케이션/네임스페이스/환경 등 다층 단위)       | 지원                                               | Git 플랫폼에 의존                      |
+| 카나리 릴리스    | 지원(규칙이 더 세밀함)                                  | 지원(1.1.0+, 기능은 상대적으로 기본적)             | 지원하지 않음                          |
+| 설정 롤백        | 지원                                                    | 지원                                               | Git에 의존                             |
+| 알림 통지        | 지원                                                    | 지원                                               | 지원하지 않음                          |
+| 다중 언어        | 지원(Open API / 다중 언어 클라이언트)                   | 지원(Open API / 다중 언어 클라이언트)              | Spring 애플리케이션 중심               |
+| 다중 환경        | 지원(보통 물리적 격리)                                  | 지원(주로 Namespace 논리적 격리)                   | 여러 Git 저장소와 함께 구성 필요       |
+| 의존 컴포넌트    | MySQL(레지스트리는 기본적으로 Config Service에 내장)    | 외부 MySQL(운영 환경 권장) / 내장 Derby + JRaft    | Git + 선택적 메시지 큐                 |
 
-**深度对比**：
+**심층 비교**:
 
-1. **Apollo**：在权限模型、发布审计、发布前 diff、灰度规则等管理特性上更细，适合对配置治理要求较高的团队。多环境（FAT/UAT/PROD）物理隔离场景下，需为每个环境部署 Config Service、Admin Service 和独立数据库，运维门槛中等偏高
-2. **Nacos**：配置 + 注册中心二合一，部署简单（单机模式仅一个 Jar 包）。生产集群推荐使用外部 MySQL；嵌入式 Derby + JRaft 更适合测试或小规模场景。Nacos 的 Namespace/Group/DataId 模型上手快，但环境隔离通常偏逻辑隔离
-3. **Spring Cloud Config**：架构最简单（基于 Git），但实时性差，需要额外组件实现自动刷新
+1. **Apollo**: 권한 모델, 배포 감사, 배포 전 diff, 카나리 규칙 같은 관리 특성이 더 세밀하여 설정 거버넌스 요구 사항이 높은 팀에 적합합니다. 여러 환경(FAT/UAT/PROD)을 물리적으로 격리하는 시나리오에서는 환경마다 Config Service, Admin Service, 독립된 데이터베이스를 배포해야 하므로 운영 진입 장벽이 중간 이상입니다
+2. **Nacos**: 설정 + 레지스트리를 하나로 통합했고 배포가 간단합니다(단일 노드 모드는 Jar 패키지 하나뿐). 운영 클러스터에서는 외부 MySQL 사용을 권장하며, 내장 Derby + JRaft는 테스트나 소규모 시나리오에 더 적합합니다. Nacos의 Namespace/Group/DataId 모델은 빠르게 익힐 수 있지만, 환경 격리는 보통 논리적 격리 쪽에 가깝습니다
+3. **Spring Cloud Config**: 아키텍처가 가장 단순하지만(Git 기반) 실시간성이 떨어지며, 자동 갱신을 구현하려면 추가 컴포넌트가 필요합니다
 
-## 配置中心、注册中心与 K8s ConfigMap 的边界
+## 설정 센터, 레지스트리, K8s ConfigMap의 경계
 
-- **应用配置中心（Apollo/Nacos/Spring Cloud Config）**：主要解决业务参数、开关、阈值、连接信息等应用配置的集中管理、审计、灰度和动态刷新。
-- **服务注册中心（Eureka/Nacos/Consul）**：主要解决服务实例注册、发现和健康状态同步。Nacos 同时提供配置中心和注册中心能力，但两类职责仍然不同。
-- **Kubernetes ConfigMap**：主要解决 Pod 启动参数、环境变量、挂载文件等容器运行时配置管理，不天然提供发布审批、灰度规则和应用内对象刷新。
-- **Service Mesh / Ingress 配置**：主要解决流量路由、熔断、重试、超时、灰度流量等治理策略，配置对象通常是 CRD 或控制平面资源。
+- **애플리케이션 설정 센터(Apollo/Nacos/Spring Cloud Config)**: 비즈니스 파라미터, 스위치, 임계값, 연결 정보 같은 애플리케이션 설정의 중앙 집중 관리, 감사, 카나리, 동적 갱신을 주로 해결합니다.
+- **서비스 레지스트리(Eureka/Nacos/Consul)**: 서비스 인스턴스 등록, 디스커버리, 상태 동기화를 주로 해결합니다. Nacos는 설정 센터와 레지스트리 기능을 함께 제공하지만 두 역할은 여전히 다릅니다.
+- **Kubernetes ConfigMap**: Pod 시작 파라미터, 환경 변수, 마운트 파일 등 컨테이너 런타임 설정 관리를 주로 해결하며, 배포 승인, 카나리 규칙, 애플리케이션 내부 객체 갱신을 기본적으로 제공하지는 않습니다.
+- **Service Mesh / Ingress 설정**: 트래픽 라우팅, Circuit Breaker, 재시도, 타임아웃, 카나리 트래픽 같은 거버넌스 정책을 주로 해결하며, 설정 대상은 보통 CRD나 컨트롤 플레인 리소스입니다.
 
-## 配置中心核心设计要点
+## 설정 센터의 핵심 설계 포인트
 
-设计或选型配置中心时，需关注以下能力：
+설정 센터를 설계하거나 선정할 때는 다음 기능에 주목해야 합니다.
 
-### 1. 配置推送机制
+### 1. 설정 푸시 메커니즘
 
-| 模式       | 实时性          | 服务端压力                   | 实现复杂度 | 适用场景     |
-| ---------- | --------------- | ---------------------------- | ---------- | ------------ |
-| **推模式** | 高（毫秒级）    | 高（需维护连接）             | 高         | 强实时性要求 |
-| **拉模式** | 低（秒~分钟级） | 高（无效轮询）               | 低         | 配置变更极少 |
-| **长轮询** | 中高（秒级）    | 中等（海量连接时内存压力大） | 中         | **主流方案** |
+| 모드         | 실시간성            | 서버 부하                      | 구현 복잡도 | 적합한 시나리오     |
+| ------------ | ------------------- | ------------------------------ | ----------- | ------------------- |
+| **Push 모드** | 높음(밀리초 단위)  | 높음(연결 유지 필요)           | 높음        | 강한 실시간성 요구  |
+| **Pull 모드** | 낮음(초~분 단위)   | 높음(불필요한 폴링)            | 낮음        | 설정 변경이 매우 드묾 |
+| **롱 폴링**  | 중상(초 단위)       | 중간(대량 연결 시 메모리 부담이 큼) | 중간   | **주류 방안**       |
 
-> **推送机制说明**：
+> **푸시 메커니즘 설명**:
 >
-> - **Apollo**：采用 HTTP 长轮询。客户端发起请求，服务端若有变更立即返回；无变更则挂起请求（服务端默认约 60s，客户端 read timeout 通常更长），期间一旦有变更立即响应。
-> - **Nacos 2.x**：服务发现链路升级为 gRPC 双向流，实时性更好；配置中心链路更准确地说是“变更通知 + 客户端拉取”的两阶段模型，服务端通知配置发生变化，客户端再按需拉取最新配置内容。
+> - **Apollo**: HTTP 롱 폴링을 사용합니다. 클라이언트가 요청을 보내고, 서버에 변경이 있으면 즉시 반환합니다. 변경이 없으면 요청을 보류(hang)합니다(서버 기본값은 약 60s이고 클라이언트 read timeout은 보통 더 깁니다). 그동안 변경이 생기면 즉시 응답합니다.
+> - **Nacos 2.x**: 서비스 디스커버리 경로는 gRPC 양방향 스트림으로 업그레이드되어 실시간성이 더 좋습니다. 설정 센터 경로는 더 정확히 말하면 "변경 알림 + 클라이언트 Pull"의 2단계 모델로, 서버가 설정이 바뀌었음을 알리면 클라이언트가 필요에 따라 최신 설정 내용을 가져옵니다.
 >
-> **注意**：严格说，长轮询仍是客户端发起的拉取请求，只是服务端通过挂起请求实现近实时；本表按行业惯例将其单列以突出运行特征。长轮询虽然比短轮询节省 CPU 和网络开销，但当客户端规模达到十万级时，服务端仍需维持海量挂起请求。以 Apollo 为例，服务端基于 Spring MVC `DeferredResult` 挂起请求，底层依托 Servlet 3.0 异步特性和 Tomcat NIO Connector 承载，对内存和连接数上限仍有要求。
+> **참고**: 엄밀히 말하면 롱 폴링도 여전히 클라이언트가 시작하는 Pull 요청이며, 서버가 요청을 보류하는 방식으로 근실시간을 구현할 뿐입니다. 이 표는 업계 관례에 따라 동작 특성을 부각하기 위해 따로 분리했습니다. 롱 폴링은 짧은 주기 폴링보다 CPU와 네트워크 오버헤드를 아낄 수 있지만, 클라이언트 규모가 수십만 단위에 이르면 서버는 여전히 대량의 보류 요청을 유지해야 합니다. Apollo를 예로 들면, 서버는 Spring MVC `DeferredResult`로 요청을 보류하고 내부적으로 Servlet 3.0 비동기 특성과 Tomcat NIO Connector를 기반으로 이를 처리하므로 메모리와 연결 수 상한에 대한 요구가 여전히 존재합니다.
 
-### 2. 必备功能清单
+### 2. 필수 기능 체크리스트
 
-- **权限控制**：配置的查看、修改、发布需分级授权
-- **审计日志**：完整记录配置变更的操作人、时间、内容
-- **版本管理**：每次发布生成版本号，支持回滚到任意历史版本
-- **灰度发布**：配置先推送到部分实例，验证通过后全量发布
-- **多环境隔离**：开发、测试、生产环境配置独立管理
-- **高可用部署**：配置中心自身需要集群化部署，避免单点故障
+- **권한 제어**: 설정의 조회, 수정, 배포에 대해 단계별 권한을 부여해야 합니다
+- **감사 로그**: 설정 변경의 작업자, 시간, 내용을 완전하게 기록합니다
+- **버전 관리**: 배포할 때마다 버전 번호를 생성하고, 임의의 과거 버전으로 롤백할 수 있습니다
+- **카나리 릴리스**: 설정을 먼저 일부 인스턴스에 푸시하고, 검증을 통과하면 전체에 배포합니다
+- **다중 환경 격리**: 개발, 테스트, 운영 환경의 설정을 독립적으로 관리합니다
+- **고가용성 배포**: 설정 센터 자체를 클러스터로 배포하여 단일 장애점을 피해야 합니다
 
-### 3. 客户端容灾与启动顺序
+### 3. 클라이언트 장애 대응과 시작 순서
 
-配置中心是基础设施，一旦不可用会影响大量业务应用。因此客户端必须具备容灾能力：
+설정 센터는 인프라이므로 한 번 사용 불가 상태가 되면 수많은 비즈니스 애플리케이션에 영향을 줍니다. 따라서 클라이언트는 장애 대응 능력을 갖추어야 합니다.
 
-- **多级缓存**：优先读内存配置；配置中心不可用时读取本地快照；本地快照也不存在时使用代码里的兜底默认值或拒绝启动。
-- **降级启动**：对于非关键配置，可以先用本地快照启动，再异步连接配置中心；对于数据库地址、加密密钥这类关键配置，可以选择“无配置不启动”。
-- **断线重连**：长轮询或长连接断开后，客户端应带退避策略重连，避免配置中心恢复时被瞬时流量打满。
-- **刷新边界**：动态刷新不等于所有对象都会自动改变。比如 Spring 中已注入到普通字段、`final` 字段或条件装配逻辑里的值，可能不会按预期刷新，需要配合 `@RefreshScope`、监听器或重新设计 Bean 生命周期。
+- **다단계 캐시**: 메모리의 설정을 우선 읽고, 설정 센터를 사용할 수 없으면 로컬 스냅숏을 읽으며, 로컬 스냅숏도 없으면 코드에 있는 대비용 기본값을 사용하거나 기동을 거부합니다.
+- **서비스 저하(Fallback) 기동**: 핵심이 아닌 설정은 먼저 로컬 스냅숏으로 기동한 뒤 비동기로 설정 센터에 연결할 수 있습니다. 데이터베이스 주소, 암호화 키 같은 핵심 설정은 "설정이 없으면 기동하지 않는" 방식을 선택할 수 있습니다.
+- **재연결**: 롱 폴링이나 장기 연결이 끊어진 뒤 클라이언트는 백오프(backoff) 전략으로 재연결하여, 설정 센터가 복구될 때 순간적인 트래픽에 압도되는 것을 피해야 합니다.
+- **갱신 경계**: 동적 갱신이 모든 객체가 자동으로 바뀐다는 뜻은 아닙니다. 예를 들어 Spring에서 일반 필드, `final` 필드 또는 조건부 어셈블리 로직에 이미 주입된 값은 기대한 대로 갱신되지 않을 수 있으므로, `@RefreshScope`, 리스너를 함께 쓰거나 Bean 라이프사이클을 다시 설계해야 합니다.
 
-## 以 Apollo 为例介绍配置中心的设计
+## Apollo를 예로 설정 센터의 설계 살펴보기
 
-### Apollo 介绍
+### Apollo 소개
 
-根据 Apollo 官方介绍：
+Apollo 공식 소개에 따르면 다음과 같습니다.
 
-> [Apollo](https://github.com/apolloconfig/apollo)（阿波罗）是携程框架部门研发的分布式配置中心，能够集中化管理应用不同环境、不同集群的配置，配置修改后能够实时推送到应用端，并且具备规范的权限、流程治理等特性，适用于微服务配置管理场景。
+> [Apollo](https://github.com/apolloconfig/apollo)(아폴로)는 씨트립 프레임워크 부서에서 개발한 분산 설정 센터로, 애플리케이션의 서로 다른 환경과 서로 다른 클러스터의 설정을 중앙 집중식으로 관리할 수 있고, 설정이 수정되면 애플리케이션 쪽으로 실시간 푸시할 수 있으며, 규범화된 권한과 프로세스 거버넌스 등의 특성을 갖추고 있어 마이크로서비스 설정 관리 시나리오에 적합합니다.
 >
-> 服务端基于 Spring Boot 和 Spring Cloud 开发，打包后可以直接运行，不需要额外安装 Tomcat 等应用容器。
+> 서버는 Spring Boot와 Spring Cloud 기반으로 개발되었고, 패키징 후 바로 실행할 수 있으며 Tomcat 같은 애플리케이션 컨테이너를 별도로 설치할 필요가 없습니다.
 >
-> Java 客户端不依赖任何框架，能够运行于所有 Java 运行时环境，同时对 Spring/Spring Boot 环境也有较好的支持。
+> Java 클라이언트는 어떤 프레임워크에도 의존하지 않아 모든 Java 런타임 환경에서 실행할 수 있고, Spring/Spring Boot 환경도 비교적 잘 지원합니다.
 
-Apollo 核心特性：
+Apollo의 핵심 특성:
 
-- **配置修改实时生效（热发布）**：基于长轮询，1s 内即可接收到最新配置
-- **灰度发布**：配置只推给部分应用，降低变更风险
-- **部署简单**：单环境仅依赖 MySQL；Apollo 自带的注册中心（默认为 Eureka）以内嵌方式运行于 Config Service 进程内，无需独立部署。多环境物理隔离时，需要为每个环境部署一套 Config Service、Admin Service 和独立数据库
-- **跨语言**：提供了 HTTP 接口，不限制编程语言
+- **설정 수정 실시간 반영(핫 배포)**: 롱 폴링 기반으로 1s 안에 최신 설정을 받을 수 있습니다
+- **카나리 릴리스**: 설정을 일부 애플리케이션에만 푸시하여 변경 위험을 낮춥니다
+- **간단한 배포**: 단일 환경에서는 MySQL에만 의존합니다. Apollo에 내장된 레지스트리(기본값은 Eureka)는 Config Service 프로세스 안에서 내장 방식으로 실행되므로 독립적으로 배포할 필요가 없습니다. 여러 환경을 물리적으로 격리할 때는 환경마다 Config Service, Admin Service, 독립 데이터베이스를 한 세트씩 배포해야 합니다
+- **언어 독립**: HTTP 인터페이스를 제공하므로 프로그래밍 언어를 제한하지 않습니다
 
-关于如何使用 Apollo 可以查看 [Apollo 官方使用指南](https://www.apolloconfig.com/#/zh/)。
+Apollo 사용 방법은 [Apollo 공식 사용 가이드](https://www.apolloconfig.com/#/zh/)를 참고하세요.
 
-### Apollo 架构解析
+### Apollo 아키텍처 해설
 
-官方给出的 Apollo 基础模型（图片来源：Apollo 官方文档 - Apollo Design）：
+공식에서 제시한 Apollo 기본 모델입니다(이미지 출처: Apollo 공식 문서 - Apollo Design).
 
 ![](https://img-blog.csdnimg.cn/a75ccb863e4a401d947c87bb14af7dc3.png)
 
-1. 用户在 Apollo 配置中心修改/发布配置
-2. Apollo 配置中心通知应用配置已更改
-3. 应用访问 Apollo 配置中心获取最新配置
+1. 사용자가 Apollo 설정 센터에서 설정을 수정/배포합니다
+2. Apollo 설정 센터가 애플리케이션에 설정이 변경되었음을 알립니다
+3. 애플리케이션이 Apollo 설정 센터에 접근하여 최신 설정을 가져옵니다
 
-官方架构图（图片来源：Apollo 官方文档 - Apollo Design）：
+공식 아키텍처 다이어그램입니다(이미지 출처: Apollo 공식 문서 - Apollo Design).
 
 ![](https://img-blog.csdnimg.cn/79c7445f9dbc45adb45699d40ef50f44.png)
 
-### 组件说明
+### 컴포넌트 설명
 
-| 组件               | 作用                                                                                    | 默认端口               |
-| ------------------ | --------------------------------------------------------------------------------------- | ---------------------- |
-| **Portal**         | Web 管理界面，提供配置的可视化管理                                                      | 8070                   |
-| **Client**         | 客户端 SDK，提供配置获取和变更监听能力                                                  | -                      |
-| **Meta Server**    | 服务发现入口，与 Config Service 同进程，供 Client/Portal 获取服务地址                   | 8080                   |
-| **Config Service** | 提供配置读取和长轮询通知接口，供 Client 调用；同时内嵌注册中心                          | 8080                   |
-| **Admin Service**  | 提供配置管理接口，供 Portal 调用                                                        | 8090                   |
-| **Eureka（内嵌）** | Config Service 同进程内嵌的注册中心实例，供 Config/Admin Service 注册发现；无需独立部署 | 与 Config Service 相同 |
-| **MySQL**          | 存储配置数据和元数据                                                                    | 3306                   |
+| 컴포넌트             | 역할                                                                                              | 기본 포트              |
+| -------------------- | ------------------------------------------------------------------------------------------------- | ---------------------- |
+| **Portal**           | Web 관리 UI로, 설정의 시각적 관리를 제공                                                          | 8070                   |
+| **Client**           | 클라이언트 SDK로, 설정 조회와 변경 감시 기능을 제공                                               | -                      |
+| **Meta Server**      | 서비스 디스커버리 진입점으로, Config Service와 같은 프로세스이며 Client/Portal이 서비스 주소를 얻도록 함 | 8080                   |
+| **Config Service**   | 설정 읽기와 롱 폴링 알림 인터페이스를 제공하여 Client가 호출하도록 하며, 레지스트리도 내장           | 8080                   |
+| **Admin Service**    | 설정 관리 인터페이스를 제공하여 Portal이 호출하도록 함                                            | 8090                   |
+| **Eureka(내장)**     | Config Service와 같은 프로세스에 내장된 레지스트리 인스턴스로, Config/Admin Service가 등록·탐색하며 독립 배포가 필요 없음 | Config Service와 동일 |
+| **MySQL**            | 설정 데이터와 메타데이터를 저장                                                                   | 3306                   |
 
-Apollo 2.0+ 支持通过 SPI 替换服务注册发现实现，例如接入 Nacos、Consul、Polaris 等。但在默认部署模型下，Eureka 是 Config Service 内嵌能力，不应把它理解为需要单独运维的外部 Eureka 集群。
+Apollo 2.0+는 SPI를 통해 서비스 등록·탐색 구현을 교체하는 것을 지원하며, 예를 들어 Nacos, Consul, Polaris 등을 연동할 수 있습니다. 다만 기본 배포 모델에서 Eureka는 Config Service에 내장된 기능이므로, 별도로 운영해야 하는 외부 Eureka 클러스터로 이해해서는 안 됩니다.
 
-### 核心流程
+### 핵심 흐름
 
-**Client 端（获取配置）**：
+**Client 측(설정 가져오기)**:
 
-1. Client 启动时访问 Meta Server 获取 Config Service 地址列表
-2. Client 本地缓存服务地址（Eureka 故障时仍可用）
-3. Client 发起长轮询请求获取配置
-4. Config Service 检测到配置变更后立即响应
-5. Client 更新内存缓存、触发变更回调，并**异步持久化到本地文件系统**。Linux/Mac 默认缓存目录位于 `/opt/data/{appId}/config-cache/`，Windows 默认位于 `C:\opt\data\{appId}\config-cache\`，也可以通过系统属性 `apollo.cache-dir` 自定义
+1. Client가 시작할 때 Meta Server에 접근하여 Config Service 주소 목록을 가져옵니다
+2. Client가 서비스 주소를 로컬에 캐시합니다(Eureka에 장애가 나도 계속 사용 가능)
+3. Client가 롱 폴링 요청을 보내 설정을 가져옵니다
+4. Config Service가 설정 변경을 감지하면 즉시 응답합니다
+5. Client가 메모리 캐시를 갱신하고, 변경 콜백을 트리거하며, **비동기로 로컬 파일 시스템에 영속화**합니다. Linux/Mac의 기본 캐시 디렉터리는 `/opt/data/{appId}/config-cache/`, Windows의 기본 위치는 `C:\opt\data\{appId}\config-cache\`이며, 시스템 속성 `apollo.cache-dir`로 직접 지정할 수도 있습니다
 
-> **灾备机制**：即使 Config Service 全部宕机且应用重启，Client 仍可从本地磁盘读取缓存的配置完成启动，确保应用可用性不强依赖配置中心。
+> **재해 복구 메커니즘**: Config Service가 모두 다운되고 애플리케이션까지 재시작되더라도, Client는 로컬 디스크에 캐시된 설정을 읽어 기동을 마칠 수 있으므로 애플리케이션의 가용성이 설정 센터에 강하게 의존하지 않도록 보장합니다.
 
-**Portal 端（发布配置）**：
+**Portal 측(설정 배포)**:
 
-1. 用户在 Portal 修改配置并点击发布
-2. Portal 调用 Admin Service 发布接口
-3. Admin Service 将配置写入 MySQL 并生成发布版本
-4. Config Service 通过长轮询通知 Client 配置已变更
-5. Client 重新拉取最新配置
+1. 사용자가 Portal에서 설정을 수정하고 배포를 클릭합니다
+2. Portal이 Admin Service의 배포 인터페이스를 호출합니다
+3. Admin Service가 설정을 MySQL에 기록하고 배포 버전을 생성합니다
+4. Config Service가 롱 폴링을 통해 Client에 설정이 변경되었음을 알립니다
+5. Client가 최신 설정을 다시 가져옵니다
 
-### Client 使用示例
+### Client 사용 예시
 
-获取配置：
+설정 가져오기:
 
 ```java
 Config config = ConfigService.getAppConfig();
@@ -197,14 +197,14 @@ String someDefaultValue = "someDefaultValueForTheKey";
 String value = config.getProperty(someKey, someDefaultValue);
 ```
 
-监听配置变化：
+설정 변경 감시:
 
 ```java
 Config config = ConfigService.getAppConfig();
 config.addChangeListener(new ConfigChangeListener() {
     @Override
     public void onChange(ConfigChangeEvent changeEvent) {
-        // 处理配置变更
+        // 설정 변경 처리
         for (String key : changeEvent.changedKeys()) {
             ConfigChange change = changeEvent.getChange(key);
             System.out.println(String.format(
@@ -215,36 +215,34 @@ config.addChangeListener(new ConfigChangeListener() {
 });
 ```
 
-在 Spring Boot 项目中，生产代码通常不会直接到处调用底层 API，而是通过 Apollo Spring 集成完成配置注入和刷新，例如使用 `@EnableApolloConfig` 启用 Apollo，通过 `@Value`、`@ConfigurationProperties` 或 `@ApolloConfigChangeListener` 监听变更。需要注意的是，条件装配类（例如 `@ConditionalOnProperty`）和已经初始化完成的复杂 Bean 不一定会因为配置变化自动重建，关键配置变更仍要结合业务刷新策略验证。
+Spring Boot 프로젝트에서 운영 코드는 보통 하위 수준 API를 곳곳에서 직접 호출하지 않고, Apollo Spring 통합을 통해 설정 주입과 갱신을 처리합니다. 예를 들어 `@EnableApolloConfig`로 Apollo를 활성화하고, `@Value`, `@ConfigurationProperties` 또는 `@ApolloConfigChangeListener`로 변경을 감시합니다. 다만 조건부 어셈블리 클래스(예: `@ConditionalOnProperty`)와 이미 초기화가 끝난 복잡한 Bean은 설정이 바뀌어도 자동으로 다시 생성되지 않을 수 있으므로, 핵심 설정 변경은 여전히 비즈니스 갱신 전략과 함께 검증해야 합니다.
 
-## Nacos 配置中心核心模型
+## Nacos 설정 센터의 핵심 모델
 
-Nacos 同时提供配置中心和服务发现能力，这也是它与 Apollo 的主要差异之一。从配置中心角度看，Nacos 常用三层模型来定位一份配置：
+Nacos는 설정 센터와 서비스 디스커버리 기능을 함께 제공하는데, 이것이 Apollo와의 주요 차이점 중 하나입니다. 설정 센터 관점에서 Nacos는 보통 3계층 모델로 하나의 설정을 식별합니다.
 
-- **Namespace**：通常用于环境或租户隔离，例如 dev、test、prod。
-- **Group**：通常用于业务域或应用分组，默认是 `DEFAULT_GROUP`。
-- **DataId**：具体配置文件或配置项标识，例如 `order-service.yaml`。
+- **Namespace**: 보통 환경 또는 테넌트 격리에 사용되며, 예를 들어 dev, test, prod가 있습니다.
+- **Group**: 보통 비즈니스 도메인 또는 애플리케이션 그룹에 사용되며, 기본값은 `DEFAULT_GROUP`입니다.
+- **DataId**: 구체적인 설정 파일 또는 설정 항목의 식별자이며, 예를 들어 `order-service.yaml`입니다.
 
-Nacos 的配置存储也要区分部署形态：
+Nacos의 설정 저장소도 배포 형태에 따라 구분해야 합니다.
 
-- **生产集群**：推荐使用外部 MySQL 存储配置数据，数据一致性主要由 MySQL 自身的高可用方案保障。
-- **嵌入式存储**：Nacos 也支持 Derby 等嵌入式存储。集群模式下，Nacos 通过 JRaft 将各节点的嵌入式存储组成逻辑集群，适合测试、小规模或对运维成本特别敏感的场景，但排障复杂度更高。
+- **운영 클러스터**: 외부 MySQL에 설정 데이터를 저장하는 것을 권장하며, 데이터 일관성은 주로 MySQL 자체의 고가용성 방안이 보장합니다.
+- **내장 저장소**: Nacos는 Derby 같은 내장 저장소도 지원합니다. 클러스터 모드에서 Nacos는 JRaft로 각 노드의 내장 저장소를 하나의 논리 클러스터로 묶으며, 테스트, 소규모 또는 운영 비용에 특히 민감한 시나리오에 적합하지만 문제 해결 복잡도는 더 높습니다.
 
-Nacos 2.x 引入 gRPC 长连接后，客户端与服务端之间的连接开销比 1.x HTTP 长轮询更低。配置变更时，服务端会通知客户端“某个配置发生变化”，客户端再拉取最新配置内容并回调监听器。这样可以避免把大配置内容直接塞进通知链路，也便于客户端做本地快照和容灾。
+Nacos 2.x가 gRPC 장기 연결을 도입한 뒤로, 클라이언트와 서버 사이의 연결 오버헤드는 1.x의 HTTP 롱 폴링보다 낮아졌습니다. 설정이 변경되면 서버는 클라이언트에 "어떤 설정이 바뀌었다"고 알리고, 클라이언트는 최신 설정 내용을 가져와 리스너를 콜백합니다. 이렇게 하면 큰 설정 내용을 알림 경로에 그대로 밀어 넣는 것을 피할 수 있고, 클라이언트가 로컬 스냅숏과 장애 대응을 하기에도 편리합니다.
 
-Nacos 客户端同样会维护本地快照。配置中心不可用时，客户端可以读取本地 snapshot/failover 文件继续启动或运行；具体缓存路径会随客户端版本、命名空间、服务端地址、Group 和 DataId 变化，排障时建议以目标版本客户端日志和本地 `nacos/config` 目录为准。
+Nacos 클라이언트도 로컬 스냅숏을 유지합니다. 설정 센터를 사용할 수 없을 때 클라이언트는 로컬 snapshot/failover 파일을 읽어 계속 기동하거나 실행할 수 있습니다. 구체적인 캐시 경로는 클라이언트 버전, 네임스페이스, 서버 주소, Group, DataId에 따라 달라지므로, 문제를 해결할 때는 대상 버전 클라이언트의 로그와 로컬 `nacos/config` 디렉터리를 기준으로 삼는 것이 좋습니다.
 
-## 参考
+## 참고
 
-- [Nacos 官方文档](https://nacos.io/docs/latest/what-is-nacos/)
-- [Nacos 集群模式部署](https://nacos.io/docs/v2.5/manual/admin/deployment/deployment-cluster/)
-- [Apollo 官方文档](https://www.apolloconfig.com/#/zh/README)
-- [Apollo GitHub 仓库](https://github.com/apolloconfig/apollo)
-- [Spring Cloud Config 官方文档](https://cloud.spring.io/spring-cloud-config/)
-- [Spring Cloud 版本兼容矩阵](https://spring.io/spring-cloud)
-- [Kubernetes ConfigMap 官方文档](https://kubernetes.io/docs/concepts/configuration/configmap/)
-- [Nacos 1.1.0 发布，支持灰度配置](https://nacos.io/zh-cn/blog/nacos%201.1.0.html)
-- [Apollo 在有赞的实践](https://mp.weixin.qq.com/s/Ge14UeY9Gm2Hrk--E47eJQ)
-- [微服务配置中心选型比较](https://www.itshangxp.com/spring-cloud/spring-cloud-config-center/)
-
-<!-- @include: @planet.snippet.md -->
+- [Nacos 공식 문서](https://nacos.io/docs/latest/what-is-nacos/)
+- [Nacos 클러스터 모드 배포](https://nacos.io/docs/v2.5/manual/admin/deployment/deployment-cluster/)
+- [Apollo 공식 문서](https://www.apolloconfig.com/#/zh/README)
+- [Apollo GitHub 저장소](https://github.com/apolloconfig/apollo)
+- [Spring Cloud Config 공식 문서](https://cloud.spring.io/spring-cloud-config/)
+- [Spring Cloud 버전 호환 매트릭스](https://spring.io/spring-cloud)
+- [Kubernetes ConfigMap 공식 문서](https://kubernetes.io/docs/concepts/configuration/configmap/)
+- [Nacos 1.1.0 릴리스, 카나리 설정 지원](https://nacos.io/zh-cn/blog/nacos%201.1.0.html)(중국어 글)
+- [유짠에서의 Apollo 실전](https://mp.weixin.qq.com/s/Ge14UeY9Gm2Hrk--E47eJQ)(중국어 글)
+- [마이크로서비스 설정 센터 선정 비교](https://www.itshangxp.com/spring-cloud/spring-cloud-config-center/)(중국어 글)

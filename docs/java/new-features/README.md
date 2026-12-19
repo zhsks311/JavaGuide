@@ -1,91 +1,87 @@
 ---
-title: Java 新特性专题：Java 8 到 Java 26 重要特性梳理
-description: Java 新特性学习路线，梳理 Java 8 到 Java 26 的语言特性、标准库增强、JVM 改进、LTS 版本、Lambda、Stream、Record 和虚拟线程。
+title: "Java 신기능 특집: Java 8부터 Java 26까지 주요 기능 정리"
+description: Java 신기능 학습 로드맵. Java 8부터 Java 26까지의 언어 기능, 표준 라이브러리 개선, JVM 개선, LTS 버전, Lambda, Stream, Record, 가상 스레드를 정리합니다.
 category: Java
 tag:
   - Java
-  - Java新特性
-  - Java面试
+  - Java 신기능
+  - Java 면접
 sitemap:
   changefreq: weekly
   priority: 0.9
 head:
   - - meta
     - name: keywords
-      content: Java新特性,Java8新特性,Java11新特性,Java17新特性,Java21新特性,Lambda,Stream,Optional,模块化,var,Record,Switch,虚拟线程,模式匹配
+      content: Java 신기능,Java8 신기능,Java11 신기능,Java17 신기능,Java21 신기능,Lambda,Stream,Optional,모듈화,var,Record,Switch,가상 스레드,패턴 매칭
 ---
 
-Java 新特性不适合按版本机械背诵，更适合抓住“语言表达能力、标准库增强、并发模型、JVM 改进、长期支持版本”这几条主线。日常开发优先掌握 Java 8、11、17、21 等 LTS 版本中的稳定特性，再按需了解后续版本的预览和孵化特性。
+Java 신기능은 버전별로 기계적으로 외우기보다 "언어 표현력, 표준 라이브러리 개선, 동시성 모델, JVM 개선, 장기 지원 버전"이라는 몇 가지 큰 흐름을 중심으로 파악하는 것이 좋습니다. 일상적인 개발에서는 Java 8, 11, 17, 21 같은 LTS 버전의 안정적인 기능을 우선 익히고, 이후 버전의 프리뷰 및 인큐베이팅 기능은 필요에 따라 살펴보면 됩니다.
 
-时间比较紧的话，可以先看面试突击版的 [Java 新特性常见面试题总结](https://interview.javaguide.cn/java/java-new-features.html)，再回到本专题查看对应版本的完整说明。
+## 누구에게 적합한가
 
-## 适合谁看
+- Java 8 이후 버전의 변화를 체계적으로 알고 싶은 Java 개발자.
+- Java 신기능, LTS 버전 간 차이, 가상 스레드, Record, 패턴 매칭 등과 관련된 면접 질문을 준비하는 분.
+- JDK 업그레이드를 담당하며 어떤 기능이 프로젝트 코드와 런타임 동작에 영향을 주는지 판단해야 하는 엔지니어.
+- 이미 Java 8에는 익숙하지만 Java 11, 17, 21 이후의 변화는 잘 모르는 독자.
 
-- 想系统了解 Java 8 之后版本变化的 Java 开发者。
-- 准备 Java 新特性、LTS 版本差异、虚拟线程、Record、模式匹配等面试题的同学。
-- 负责 JDK 升级，需要判断哪些特性会影响项目代码和运行时表现的工程师。
-- 已经熟悉 Java 8，但对 Java 11、17、21 之后变化不够清楚的读者。
+## 학습 포인트
 
-## 学习重点
+- Java 8의 Lambda, Stream, Optional, 인터페이스 default 메서드, 새로운 날짜 API.
+- Java 9의 모듈화, 그리고 이후 버전에서 이어진 언어 문법과 표준 라이브러리의 지속적인 개선.
+- Java 11, 17, 21 등 LTS 버전에서 우선적으로 익혀 둘 만한 안정적인 기능.
+- var, 텍스트 블록, Record, Switch 표현식, Sealed Class, 패턴 매칭 등 언어 차원의 변화.
+- 가상 스레드, 구조적 동시성, 세대별 ZGC, Foreign Function & Memory API 등 런타임 및 동시성 관련 변화.
+- 정식 기능, 프리뷰 기능, 인큐베이터 기능을 구분하여 운영 환경 업그레이드 시 위험을 잘못 판단하지 않도록 하기.
 
-- Java 8 的 Lambda、Stream、Optional、接口默认方法和新日期 API。
-- Java 9 的模块化，以及后续版本对语言语法和标准库的持续增强。
-- Java 11、17、21 等 LTS 版本中更值得优先掌握的稳定能力。
-- var、文本块、Record、Switch 表达式、密封类、模式匹配等语言层变化。
-- 虚拟线程、结构化并发、分代 ZGC、Foreign Function & Memory API 等运行时和并发相关变化。
-- 区分正式特性、预览特性、孵化特性，避免在生产升级中误判风险。
+## 권장 읽기 순서
 
-## 建议阅读顺序
+1. [Java8 신기능 실전](./java8-common-new-features.md): 먼저 Lambda, Stream, Optional, 인터페이스 default 메서드, 새로운 날짜 API를 익힙니다.
+2. [Java 9 신기능 개요](./java9.md), [Java 10 신기능 개요](./java10.md): 모듈화와 지역 변수 타입 추론 같은 기초적인 변화를 이해합니다.
+3. [Java 11 신기능 개요(중요)](./java11.md): Java 8 이후 처음으로 널리 채택된 LTS 버전에 주목합니다.
+4. [Java 17 신기능 개요(중요)](./java17.md): Record, Sealed Class, Switch, 패턴 매칭 등 현대 Java 문법의 발전을 익힙니다.
+5. [Java 21 신기능 개요(중요)](./java21.md): 가상 스레드, 세대별 ZGC, 패턴 매칭, 문자열 템플릿 등의 변화를 중점적으로 학습합니다.
+6. 이후 필요에 따라 [Java 22 & 23 신기능 개요](./java22-23.md), [Java 24 신기능 개요](./java24.md), [Java 25 신기능 개요](./java25.md), [Java 26 신기능 개요](./java26.md)를 읽습니다.
 
-1. [Java8 新特性实战](./java8-common-new-features.md)：先掌握 Lambda、Stream、Optional、接口默认方法和新日期 API。
-2. [Java 9 新特性概览](./java9.md)、[Java 10 新特性概览](./java10.md)：理解模块化和局部变量类型推断等基础变化。
-3. [Java 11 新特性概览（重要）](./java11.md)：重点关注第一个 8 之后被广泛采用的 LTS 版本。
-4. [Java 17 新特性概览（重要）](./java17.md)：掌握 Record、密封类、Switch、模式匹配等现代 Java 语法演进。
-5. [Java 21 新特性概览(重要)](./java21.md)：重点学习虚拟线程、分代 ZGC、模式匹配和字符串模板等变化。
-6. 再按需阅读 [Java 22 & 23 新特性概览](./java22-23.md)、[Java 24 新特性概览](./java24.md)、[Java 25 新特性概览](./java25.md)、[Java 26 新特性概览](./java26.md)。
+## 핵심 문서
 
-## 核心文章
+### Java 8 기초 역량
 
-### Java 8 基础能力
+- [Java8 신기능 실전](./java8-common-new-features.md): Lambda, 함수형 인터페이스, Stream, Optional, 인터페이스 default 메서드, 새로운 날짜 API를 익힙니다.
+- [《Java8 가이드》 중국어 번역(중국어 글)](./java8-tutorial-translate.md): 보다 체계적인 튜토리얼로 Java 8의 주요 기능을 이해합니다.
 
-- [Java8 新特性实战](./java8-common-new-features.md)：掌握 Lambda、函数式接口、Stream、Optional、接口默认方法和新日期 API。
-- [《Java8 指南》中文翻译](./java8-tutorial-translate.md)：通过更系统的教程理解 Java 8 常用特性。
+### 중요한 LTS 버전
 
-### 重要 LTS 版本
+- [Java 11 신기능 개요(중요)](./java11.md): HTTP Client, 문자열 API, 컬렉션 API, ZGC 실험 기능 등의 변화에 주목합니다.
+- [Java 17 신기능 개요(중요)](./java17.md): Record, Sealed Class, Switch 표현식, 텍스트 블록, 패턴 매칭 관련 기능에 주목합니다.
+- [Java 21 신기능 개요(중요)](./java21.md): 가상 스레드, 세대별 ZGC, Record Pattern, Pattern Matching for switch 등의 기능에 주목합니다.
 
-- [Java 11 新特性概览（重要）](./java11.md)：关注 HTTP Client、字符串 API、集合 API、ZGC 实验特性等变化。
-- [Java 17 新特性概览（重要）](./java17.md)：关注 Record、密封类、Switch 表达式、文本块和模式匹配相关能力。
-- [Java 21 新特性概览(重要)](./java21.md)：关注虚拟线程、分代 ZGC、Record Pattern、Pattern Matching for switch 等特性。
+### 버전별 추적
 
-### 按版本追踪
+- [Java 9 신기능 개요](./java9.md): 모듈 시스템과 JShell을 이해합니다.
+- [Java 10 신기능 개요](./java10.md): 지역 변수 타입 추론과 런타임 개선을 살펴봅니다.
+- [Java 12 & 13 신기능 개요](./java12-13.md): Switch 표현식, 텍스트 블록 등의 변화를 살펴봅니다.
+- [Java 14 & 15 신기능 개요](./java14-15.md): Record, 텍스트 블록, Hidden Class 등의 기능을 살펴봅니다.
+- [Java 16 신기능 개요](./java16.md): Record 정식 도입, Pattern Matching for instanceof 등의 변화를 살펴봅니다.
+- [Java 18 신기능 개요](./java18.md), [Java 19 신기능 개요](./java19.md), [Java 20 신기능 개요](./java20.md): UTF-8 기본 문자셋, 가상 스레드 프리뷰, 구조적 동시성 등의 발전을 따라갑니다.
+- [Java 22 & 23 신기능 개요](./java22-23.md), [Java 24 신기능 개요](./java24.md), [Java 25 신기능 개요](./java25.md), [Java 26 신기능 개요](./java26.md): 최신 버전의 프리뷰, 인큐베이터, 정식 기능을 살펴봅니다.
 
-- [Java 9 新特性概览](./java9.md)：理解模块化系统和 JShell。
-- [Java 10 新特性概览](./java10.md)：了解局部变量类型推断和运行时改进。
-- [Java 12 & 13 新特性概览](./java12-13.md)：了解 Switch 表达式、文本块等变化。
-- [Java 14 & 15 新特性概览](./java14-15.md)：了解 Record、文本块、隐藏类等特性。
-- [Java 16 新特性概览](./java16.md)：了解 Record 正式转正、Pattern Matching for instanceof 等变化。
-- [Java 18 新特性概览](./java18.md)、[Java 19 新特性概览](./java19.md)、[Java 20 新特性概览](./java20.md)：跟进 UTF-8 默认字符集、虚拟线程预览、结构化并发等演进。
-- [Java 22 & 23 新特性概览](./java22-23.md)、[Java 24 新特性概览](./java24.md)、[Java 25 新特性概览](./java25.md)、[Java 26 新特性概览](./java26.md)：了解较新版本中的预览、孵化和正式特性。
+## 자주 나오는 질문
 
-## 高频问题
+- Java 8은 왜 중요한가요? Lambda와 Stream은 각각 어떤 문제를 해결하나요?
+- `Optional`은 어떤 상황에 적합한가요? 남용을 권장하지 않는 이유는 무엇인가요?
+- Java 9 모듈화는 어떤 문제를 해결했나요?
+- `var`는 동적 타입인가요? 어떤 상황에서 사용하기 적합한가요?
+- Record와 일반 JavaBean은 어떤 차이가 있나요?
+- Switch 표현식과 기존 switch는 어떤 차이가 있나요?
+- Sealed Class는 어떤 문제를 해결하는 데 적합한가요?
+- 패턴 매칭은 코드를 어떻게 간결하게 만들어 주나요?
+- 가상 스레드는 어떤 상황에 적합한가요? 플랫폼 스레드와는 무엇이 다른가요?
+- 운영 환경에서 JDK를 업그레이드할 때 정식 기능, 프리뷰 기능, 인큐베이터 기능을 어떻게 구분하나요?
 
-- Java 8 为什么重要？Lambda 和 Stream 分别解决什么问题？
-- `Optional` 适合用在哪些场景？为什么不建议滥用？
-- Java 9 模块化解决了什么问题？
-- `var` 是动态类型吗？它适合在哪些场景使用？
-- Record 和普通 JavaBean 有什么区别？
-- Switch 表达式和传统 switch 有什么区别？
-- 密封类适合解决什么问题？
-- 模式匹配带来了哪些代码简化？
-- 虚拟线程适合什么场景？和平台线程有什么区别？
-- 生产升级 JDK 时，如何区分正式特性、预览特性和孵化特性？
+## 관련 특집
 
-## 相关专题
-
-- [Java 知识体系](../)
-- [Java 基础专题](../basis/)
-- [Java 并发编程专题](../concurrent/)
-- [JVM 专题](../jvm/)
-- [Java IO 专题](../io/)
-
-<!-- @include: @article-footer.snippet.md -->
+- [Java 지식 체계](../README.md)
+- [Java 기초 특집](../basis/README.md)
+- [Java 동시성 프로그래밍 특집](../concurrent/README.md)
+- [JVM 특집](../jvm/README.md)
+- [Java IO 특집](../io/README.md)

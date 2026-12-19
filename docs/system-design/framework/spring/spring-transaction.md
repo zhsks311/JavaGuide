@@ -1,24 +1,24 @@
 ---
-title: Spring 事务详解
-description: Spring事务管理详解，涵盖@Transactional注解、事务传播行为、隔离级别、事务失效场景及回滚规则。
-category: 框架
+title: Spring 트랜잭션 상세 정리
+description: Spring 트랜잭션 관리 상세 정리. @Transactional 애너테이션, 트랜잭션 전파 행위, 격리 수준, 트랜잭션 미적용 시나리오, 롤백 규칙을 다룹니다.
+category: 프레임워크
 tag:
   - Spring
 head:
   - - meta
     - name: keywords
-      content: Spring事务,@Transactional,事务传播,隔离级别,事务失效,回滚规则,声明式事务,AOP事务
+      content: Spring 트랜잭션,@Transactional,트랜잭션 전파,격리 수준,트랜잭션 미적용,롤백 규칙,선언적 트랜잭션,AOP 트랜잭션
 ---
 
-前段时间答应读者的 **Spring 事务** 分析总结终于来了。这部分内容比较重要，不论是对于工作还是面试，但是网上比较好的参考资料比较少。
+얼마 전 독자분들께 약속드렸던 **Spring 트랜잭션** 분석 정리를 드디어 내놓습니다. 이 내용은 실무와 면접 모두에서 상당히 중요한데, 인터넷에는 좋은 참고 자료가 많지 않습니다.
 
-## 什么是事务？
+## 트랜잭션이란?
 
-**事务是逻辑上的一组操作，要么都执行，要么都不执行。**
+**트랜잭션은 논리적으로 하나의 묶음인 작업들로, 모두 실행되거나 모두 실행되지 않아야 합니다.**
 
-相信大家应该都能背上面这句话了，下面我结合我们日常的真实开发来谈一谈。
+여러분 대부분 위 문장은 외우고 계실 텐데, 이제 일상적인 실제 개발과 연결해서 이야기해 보겠습니다.
 
-我们系统的每个业务方法可能包括了多个原子性的数据库操作，比如下面的 `savePerson()` 方法中就有两个原子性的数据库操作。这些原子性的数据库操作是有依赖的，它们要么都执行，要不就都不执行。
+시스템의 각 비즈니스 메서드에는 원자적인 데이터베이스 작업이 여러 개 포함될 수 있습니다. 예를 들어 아래 `savePerson()` 메서드에는 원자적인 데이터베이스 작업이 두 개 있습니다. 이 작업들은 서로 의존 관계에 있어서 모두 실행되거나 모두 실행되지 않아야 합니다.
 
 ```java
   public void savePerson() {
@@ -27,16 +27,16 @@ head:
   }
 ```
 
-另外，需要格外注意的是：**事务能否生效数据库引擎是否支持事务是关键。比如常用的 MySQL 数据库默认使用支持事务的 `innodb`引擎。但是，如果把数据库引擎变为 `myisam`，那么程序也就不再支持事务了！**
+또한 특히 주의할 점이 있습니다. **트랜잭션이 적용되는지는 데이터베이스 엔진이 트랜잭션을 지원하는지가 관건입니다. 예를 들어 흔히 쓰는 MySQL 데이터베이스는 기본적으로 트랜잭션을 지원하는 `innodb` 엔진을 사용합니다. 하지만 데이터베이스 엔진을 `myisam`으로 바꾸면 프로그램은 더 이상 트랜잭션을 지원하지 않게 됩니다!**
 
-事务最经典也经常被拿出来说例子就是转账了。假如小明要给小红转账 1000 元，这个转账会涉及到两个关键操作就是：
+트랜잭션의 가장 고전적이고 자주 인용되는 예시는 계좌 이체입니다. 샤오밍이 샤오훙에게 1000위안(중국 화폐 단위)을 이체한다고 하면, 이 이체에는 두 가지 핵심 작업이 포함됩니다.
 
-> 1. 将小明的余额减少 1000 元。
-> 2. 将小红的余额增加 1000 元。
+> 1. 샤오밍의 잔액을 1000위안 감소시킵니다.
+> 2. 샤오훙의 잔액을 1000위안 증가시킵니다.
 
-万一在这两个操作之间突然出现错误比如银行系统崩溃或者网络故障，导致小明余额减少而小红的余额没有增加，这样就不对了。事务就是保证这两个关键操作要么都成功，要么都要失败。
+만약 이 두 작업 사이에서 은행 시스템 장애나 네트워크 오류 같은 문제가 갑자기 발생해 샤오밍의 잔액은 줄었는데 샤오훙의 잔액은 늘지 않았다면 문제가 됩니다. 트랜잭션은 이 두 핵심 작업이 모두 성공하거나 모두 실패하도록 보장합니다.
 
-![事务示意图](https://oss.javaguide.cn/github/javaguide/mysql/%E4%BA%8B%E5%8A%A1%E7%A4%BA%E6%84%8F%E5%9B%BE.png)
+![트랜잭션 개념도](https://oss.javaguide.cn/github/javaguide/mysql/%E4%BA%8B%E5%8A%A1%E7%A4%BA%E6%84%8F%E5%9B%BE.png)
 
 ```java
 public class OrdersService {
@@ -49,53 +49,53 @@ public class OrdersService {
   @Transactional(propagation = Propagation.REQUIRED,
                 isolation = Isolation.DEFAULT, readOnly = false, timeout = -1)
   public void accountMoney() {
-    //小红账户多1000
+    // 샤오훙 계좌에 1000 추가
     accountDao.addMoney(1000,xiaohong);
-    //模拟突然出现的异常，比如银行中可能为突然停电等等
-    //如果没有配置事务管理的话会造成，小红账户多了1000而小明账户没有少钱
+    // 갑자기 발생한 예외를 시뮬레이션합니다. 은행에서는 갑작스러운 정전 등이 될 수 있습니다.
+    // 트랜잭션 관리를 설정하지 않으면 샤오훙 계좌에는 1000이 늘었는데 샤오밍 계좌는 줄지 않는 문제가 생깁니다
     int i = 10 / 0;
-    //小王账户少1000
+    // 샤오왕 계좌에서 1000 차감
     accountDao.reduceMoney(1000,xiaoming);
   }
 }
 ```
 
-另外，数据库事务的 ACID 四大特性是事务的基础，下面简单来了解一下。
+그리고 데이터베이스 트랜잭션의 ACID 네 가지 특성은 트랜잭션의 기초이므로, 아래에서 간단히 살펴보겠습니다.
 
-## 事务的特性（ACID）了解么?
+## 트랜잭션의 특성(ACID)을 알고 계신가요?
 
-1. **原子性**（`Atomicity`）：事务是最小的执行单位，不允许分割。事务的原子性确保动作要么全部完成，要么完全不起作用；
-2. **一致性**（`Consistency`）：执行事务前后，数据保持一致，例如转账业务中，无论事务是否成功，转账者和收款人的总额应该是不变的；
-3. **隔离性**（`Isolation`）：并发访问数据库时，一个用户的事务不被其他事务所干扰，各并发事务之间数据库是独立的；
-4. **持久性**（`Durability`）：一个事务被提交之后。它对数据库中数据的改变是持久的，即使数据库发生故障也不应该对其有任何影响。
+1. **원자성**(`Atomicity`): 트랜잭션은 가장 작은 실행 단위이며 분할할 수 없습니다. 트랜잭션의 원자성은 동작이 전부 완료되거나 전혀 반영되지 않도록 보장합니다.
+2. **일관성**(`Consistency`): 트랜잭션 실행 전후로 데이터가 일관된 상태를 유지합니다. 예를 들어 이체 업무에서는 트랜잭션의 성공 여부와 관계없이 송금인과 수취인의 총액이 변하지 않아야 합니다.
+3. **격리성**(`Isolation`): 데이터베이스에 동시에 접근할 때 한 사용자의 트랜잭션이 다른 트랜잭션의 간섭을 받지 않으며, 동시에 실행되는 트랜잭션들은 데이터베이스에서 서로 독립적입니다.
+4. **지속성**(`Durability`): 트랜잭션이 커밋된 이후 데이터베이스 데이터에 일어난 변경은 영구적이며, 데이터베이스에 장애가 발생하더라도 그 변경에 영향을 주어서는 안 됩니다.
 
-🌈 这里要额外补充一点：**只有保证了事务的持久性、原子性、隔离性之后，一致性才能得到保障。也就是说 A、I、D 是手段，C 是目的！** 想必大家也和我一样，被 ACID 这个概念被误导了很久! 我也是看周志明老师的公开课[《周志明的软件架构课》](https://time.geekbang.org/opencourse/intro/100064201)才搞清楚的（多看好书！！！）。
+🌈 여기서 한 가지 덧붙입니다. **지속성, 원자성, 격리성이 보장되어야 일관성이 보장될 수 있습니다. 즉 A, I, D는 수단이고 C는 목적입니다!** 저처럼 여러분도 ACID라는 개념에 오랫동안 오해하고 계셨을 것 같습니다! 저도 저우즈밍 선생님의 공개 강의 [『저우즈밍의 소프트웨어 아키텍처 강의』](https://time.geekbang.org/opencourse/intro/100064201) (중국어)를 보고서야 제대로 이해했습니다(좋은 책을 많이 읽으세요!!!).
 
-![AID->C](https://oss.javaguide.cn/github/javaguide/mysql/AID->C.png)
+![AID->C](../../../images/oss/_enc/78c67e555064.png)
 
-另外，DDIA 也就是 [《Designing Data-Intensive Application（数据密集型应用系统设计）》](https://book.douban.com/subject/30329536/) 的作者在他的这本书中如是说：
+또한 DDIA, 즉 [《Designing Data-Intensive Application(데이터 중심 애플리케이션 설계)》](https://book.douban.com/subject/30329536/) (중국어)의 저자는 이 책에서 다음과 같이 말합니다.
 
 > Atomicity, isolation, and durability are properties of the database, whereas consis‐ tency (in the ACID sense) is a property of the application. The application may rely on the database’s atomicity and isolation properties in order to achieve consistency, but it’s not up to the database alone.
 >
-> 翻译过来的意思是：原子性，隔离性和持久性是数据库的属性，而一致性（在 ACID 意义上）是应用程序的属性。应用可能依赖数据库的原子性和隔离属性来实现一致性，但这并不仅取决于数据库。因此，字母 C 不属于 ACID 。
+> 번역하면 다음과 같은 뜻입니다. 원자성, 격리성, 지속성은 데이터베이스의 속성이고, 일관성(ACID의 의미에서)은 애플리케이션의 속성입니다. 애플리케이션은 일관성을 달성하기 위해 데이터베이스의 원자성과 격리 속성에 의존할 수 있지만, 이는 데이터베이스만으로 결정되는 것이 아닙니다. 따라서 글자 C는 ACID에 속하지 않습니다.
 
-《Designing Data-Intensive Application（数据密集型应用系统设计）》这本书强推一波，值得读很多遍！豆瓣有接近 90% 的人看了这本书之后给了五星好评。另外，中文翻译版本已经在 GitHub 开源，地址：[https://github.com/Vonng/ddia](https://github.com/Vonng/ddia) 。
+《Designing Data-Intensive Application(데이터 중심 애플리케이션 설계)》은 강력히 추천하는 책으로, 여러 번 읽을 가치가 있습니다. 더우반(Douban, 중국 도서 평점 사이트)에서는 이 책을 읽은 사람의 90% 가까이가 별 다섯 개를 주었습니다. 또한 중국어 번역본은 이미 GitHub에 오픈소스로 공개되어 있습니다. 주소: [https://github.com/Vonng/ddia](https://github.com/Vonng/ddia) .
 
-## 详谈 Spring 对事务的支持
+## Spring의 트랜잭션 지원 상세
 
-> ⚠️ 再提醒一次：你的程序是否支持事务首先取决于数据库 ，比如使用 MySQL 的话，如果你选择的是 innodb 引擎，那么恭喜你，是可以支持事务的。但是，如果你的 MySQL 数据库使用的是 myisam 引擎的话，那不好意思，从根上就是不支持事务的。
+> ⚠️ 다시 한번 강조합니다. 프로그램이 트랜잭션을 지원하는지는 우선 데이터베이스에 달려 있습니다. 예를 들어 MySQL을 사용하면서 innodb 엔진을 선택했다면 트랜잭션을 지원하니 다행입니다. 하지만 MySQL 데이터베이스가 myisam 엔진을 사용한다면 안타깝게도 근본적으로 트랜잭션을 지원하지 않습니다.
 
-这里再多提一下一个非常重要的知识点：**MySQL 怎么保证原子性的？**
+여기서 매우 중요한 지식 하나를 더 짚고 넘어가겠습니다. **MySQL은 원자성을 어떻게 보장할까요?**
 
-我们知道如果想要保证事务的原子性，就需要在异常发生时，对已经执行的操作进行**回滚**，在 MySQL 中，恢复机制是通过 **回滚日志（undo log）** 实现的，所有事务进行的修改都会先记录到这个回滚日志中，然后再执行相关的操作。如果执行过程中遇到异常的话，我们直接利用 **回滚日志** 中的信息将数据回滚到修改之前的样子即可！并且，回滚日志会先于数据持久化到磁盘上。这样就保证了即使遇到数据库突然宕机等情况，当用户再次启动数据库的时候，数据库还能够通过查询回滚日志来回滚之前未完成的事务。
+트랜잭션의 원자성을 보장하려면 예외가 발생했을 때 이미 실행한 작업을 **롤백**해야 합니다. MySQL에서 복구 메커니즘은 **롤백 로그(undo log)** 로 구현됩니다. 트랜잭션이 수행하는 모든 수정은 먼저 이 롤백 로그에 기록되고, 그다음에 관련 작업이 실행됩니다. 실행 중 예외가 발생하면 **롤백 로그** 의 정보를 이용해 데이터를 수정 전 상태로 되돌리면 됩니다! 또한 롤백 로그는 데이터보다 먼저 디스크에 영속화됩니다. 덕분에 데이터베이스가 갑자기 다운되더라도 사용자가 데이터베이스를 다시 시작할 때 롤백 로그를 조회해 이전에 완료되지 못한 트랜잭션을 롤백할 수 있습니다.
 
-### Spring 支持两种方式的事务管理
+### Spring이 지원하는 두 가지 트랜잭션 관리 방식
 
-#### 编程式事务管理
+#### 프로그래밍 방식 트랜잭션 관리
 
-通过 `TransactionTemplate`或者`TransactionManager`手动管理事务，实际应用中很少使用，但是对于你理解 Spring 事务管理原理有帮助。
+`TransactionTemplate` 또는 `TransactionManager`로 트랜잭션을 직접 관리합니다. 실제 애플리케이션에서는 거의 쓰이지 않지만 Spring 트랜잭션 관리의 원리를 이해하는 데 도움이 됩니다.
 
-使用`TransactionTemplate` 进行编程式事务管理的示例代码如下：
+`TransactionTemplate`을 사용한 프로그래밍 방식 트랜잭션 관리 예시 코드는 다음과 같습니다.
 
 ```java
 @Autowired
@@ -108,9 +108,9 @@ public void testTransaction() {
 
                 try {
 
-                    // ....  业务代码
+                    // ....  비즈니스 코드
                 } catch (Exception e){
-                    //回滚
+                    // 롤백
                     transactionStatus.setRollbackOnly();
                 }
 
@@ -119,7 +119,7 @@ public void testTransaction() {
 }
 ```
 
-使用 `TransactionManager` 进行编程式事务管理的示例代码如下：
+`TransactionManager`를 사용한 프로그래밍 방식 트랜잭션 관리 예시 코드는 다음과 같습니다.
 
 ```java
 @Autowired
@@ -129,7 +129,7 @@ public void testTransaction() {
 
   TransactionStatus status = transactionManager.getTransaction(new DefaultTransactionDefinition());
           try {
-               // ....  业务代码
+               // ....  비즈니스 코드
               transactionManager.commit(status);
           } catch (Exception e) {
               transactionManager.rollback(status);
@@ -137,11 +137,11 @@ public void testTransaction() {
 }
 ```
 
-#### 声明式事务管理
+#### 선언적 트랜잭션 관리
 
-推荐使用（代码侵入性最小），实际是通过 AOP 实现（基于`@Transactional` 的全注解方式使用最多）。
+사용을 권장하며(코드 침투성이 가장 낮음), 실제로는 AOP를 통해 구현됩니다(`@Transactional` 기반의 전체 애너테이션 방식이 가장 많이 쓰입니다).
 
-使用 `@Transactional`注解进行事务管理的示例代码如下：
+`@Transactional` 애너테이션을 사용한 트랜잭션 관리 예시 코드는 다음과 같습니다.
 
 ```java
 @Transactional(propagation = Propagation.REQUIRED)
@@ -154,29 +154,29 @@ public void aMethod() {
 }
 ```
 
-### Spring 事务管理接口介绍
+### Spring 트랜잭션 관리 인터페이스 소개
 
-Spring 框架中，事务管理相关最重要的 3 个接口如下：
+Spring 프레임워크에서 트랜잭션 관리와 관련된 가장 중요한 3개의 인터페이스는 다음과 같습니다.
 
-- **`PlatformTransactionManager`**：（平台）事务管理器，Spring 事务策略的核心。
-- **`TransactionDefinition`**：事务定义信息（事务隔离级别、传播行为、超时、只读等）。
-- **`TransactionStatus`**：事务运行状态。
+- **`PlatformTransactionManager`**: (플랫폼) 트랜잭션 관리자로, Spring 트랜잭션 전략의 핵심입니다.
+- **`TransactionDefinition`**: 트랜잭션 정의 정보(트랜잭션 격리 수준, 전파 행위, 타임아웃, 읽기 전용 등)입니다.
+- **`TransactionStatus`**: 트랜잭션 실행 상태입니다.
 
-我们可以把 **`PlatformTransactionManager`** 接口可以被看作是事务上层的管理者，而 **`TransactionDefinition`** 和 **`TransactionStatus`** 这两个接口可以看作是事务的描述。
+**`PlatformTransactionManager`** 인터페이스는 트랜잭션의 상위 관리자로, **`TransactionDefinition`** 과 **`TransactionStatus`** 두 인터페이스는 트랜잭션에 대한 기술(description)로 볼 수 있습니다.
 
-**`PlatformTransactionManager`** 会根据 **`TransactionDefinition`** 的定义比如事务超时时间、隔离级别、传播行为等来进行事务管理 ，而 **`TransactionStatus`** 接口则提供了一些方法来获取事务相应的状态比如是否新事务、是否可以回滚等等。
+**`PlatformTransactionManager`** 는 **`TransactionDefinition`** 의 정의, 예를 들어 트랜잭션 타임아웃, 격리 수준, 전파 행위 등에 따라 트랜잭션을 관리하며, **`TransactionStatus`** 인터페이스는 새 트랜잭션인지, 롤백이 가능한지 등 트랜잭션의 해당 상태를 얻을 수 있는 메서드를 제공합니다.
 
-#### PlatformTransactionManager:事务管理接口
+#### PlatformTransactionManager: 트랜잭션 관리 인터페이스
 
-**Spring 并不直接管理事务，而是提供了多种事务管理器** 。Spring 事务管理器的接口是：**`PlatformTransactionManager`** 。
+**Spring은 트랜잭션을 직접 관리하지 않고, 여러 종류의 트랜잭션 관리자를 제공합니다.** Spring 트랜잭션 관리자의 인터페이스는 **`PlatformTransactionManager`** 입니다.
 
-通过这个接口，Spring 为各个平台如：JDBC(`DataSourceTransactionManager`)、Hibernate(`HibernateTransactionManager`)、JPA(`JpaTransactionManager`)等都提供了对应的事务管理器，但是具体的实现就是各个平台自己的事情了。
+이 인터페이스를 통해 Spring은 JDBC(`DataSourceTransactionManager`), Hibernate(`HibernateTransactionManager`), JPA(`JpaTransactionManager`) 등 각 플랫폼에 대응하는 트랜잭션 관리자를 제공합니다. 다만 구체적인 구현은 각 플랫폼이 알아서 할 일입니다.
 
-**`PlatformTransactionManager` 接口的具体实现如下:**
+**`PlatformTransactionManager` 인터페이스의 구체적인 구현체는 다음과 같습니다.**
 
 ![](./images/spring-transaction/PlatformTransactionManager.png)
 
-`PlatformTransactionManager`接口中定义了三个方法：
+`PlatformTransactionManager` 인터페이스에는 세 가지 메서드가 정의되어 있습니다.
 
 ```java
 package org.springframework.transaction;
@@ -184,48 +184,48 @@ package org.springframework.transaction;
 import org.springframework.lang.Nullable;
 
 public interface PlatformTransactionManager {
-    //获得事务
+    // 트랜잭션 획득
     TransactionStatus getTransaction(@Nullable TransactionDefinition var1) throws TransactionException;
-    //提交事务
+    // 트랜잭션 커밋
     void commit(TransactionStatus var1) throws TransactionException;
-    //回滚事务
+    // 트랜잭션 롤백
     void rollback(TransactionStatus var1) throws TransactionException;
 }
 
 ```
 
-**这里多插一嘴。为什么要定义或者说抽象出来`PlatformTransactionManager`这个接口呢？**
+**여기서 한마디 덧붙이겠습니다. 왜 `PlatformTransactionManager` 인터페이스를 정의하는, 다시 말해 추상화하는 걸까요?**
 
-主要是因为要将事务管理行为抽象出来，然后不同的平台去实现它，这样我们可以保证提供给外部的行为不变，方便我们扩展。
+주된 이유는 트랜잭션 관리 행위를 추상화하고 각 플랫폼이 이를 구현하게 함으로써, 외부에 제공하는 행위는 변하지 않도록 보장하고 확장을 쉽게 하기 위해서입니다.
 
-我前段时间在我的[知识星球](https://javaguide.cn/about-the-author/zhishixingqiu-two-years.html)分享过：**“为什么我们要用接口？”** 。
+**"왜 우리는 인터페이스를 사용해야 할까?"** 에 대해 제가 얼마 전에 공유한 내용이 있습니다.
 
-> 《设计模式》（GOF 那本）这本书在很多年前都提到过说要基于接口而非实现编程，你真的知道为什么要基于接口编程么？
+> 《디자인 패턴》(GoF 책)은 아주 오래전부터 구현이 아닌 인터페이스에 맞춰 프로그래밍하라고 말해 왔는데, 왜 인터페이스 기반으로 프로그래밍해야 하는지 정말 알고 계신가요?
 >
-> 纵观开源框架和项目的源码，接口是它们不可或缺的重要组成部分。要理解为什么要用接口，首先要搞懂接口提供了什么功能。我们可以把接口理解为提供了一系列功能列表的约定，接口本身不提供功能，它只定义行为。但是谁要用，就要先实现我，遵守我的约定，然后再自己去实现我定义的要实现的功能。
+> 오픈소스 프레임워크와 프로젝트의 소스 코드를 살펴보면 인터페이스는 없어서는 안 될 중요한 구성 요소입니다. 인터페이스를 왜 쓰는지 이해하려면 먼저 인터페이스가 어떤 기능을 제공하는지 알아야 합니다. 인터페이스는 일련의 기능 목록에 대한 약속을 제공한다고 이해할 수 있습니다. 인터페이스 자체는 기능을 제공하지 않고 행위만 정의합니다. 하지만 이를 사용하려는 쪽은 먼저 인터페이스를 구현하고 그 약속을 지킨 다음, 인터페이스가 정의한 기능을 직접 구현해야 합니다.
 >
-> 举个例子，我上个项目有发送短信的需求，为此，我们定了一个接口，接口只有两个方法:
+> 예를 들어 지난 프로젝트에 문자 메시지 발송 요구사항이 있어서 인터페이스를 하나 정의했고, 인터페이스에는 두 개의 메서드가 있었습니다.
 >
-> 1.发送短信 2.处理发送结果的方法。
+> 1. 문자 발송 2. 발송 결과 처리 메서드.
 >
-> 刚开始我们用的是阿里云短信服务，然后我们实现这个接口完成了一个阿里云短信的服务。后来，我们突然又换到了别的短信服务平台，我们这个时候只需要再实现这个接口即可。这样保证了我们提供给外部的行为不变。几乎不需要改变什么代码，我们就轻松完成了需求的转变，提高了代码的灵活性和可扩展性。
+> 처음에는 알리바바 클라우드(중국 클라우드 업체) 문자 서비스를 사용해서 이 인터페이스를 구현해 알리바바 클라우드 문자 서비스를 완성했습니다. 이후 갑자기 다른 문자 서비스 플랫폼으로 바꾸게 되었는데, 이때는 이 인터페이스를 다시 구현하기만 하면 됩니다. 이렇게 하면 외부에 제공하는 행위가 변하지 않음이 보장됩니다. 코드를 거의 바꾸지 않고도 요구사항 변경을 쉽게 처리할 수 있어 코드의 유연성과 확장성이 높아집니다.
 >
-> 什么时候用接口？当你要实现的功能模块设计抽象行为的时候，比如发送短信的服务，图床的存储服务等等。
+> 인터페이스는 언제 쓸까요? 구현하려는 기능 모듈이 추상적인 행위를 설계하는 경우입니다. 예를 들어 문자 발송 서비스나 이미지 호스팅 저장 서비스 등이 있습니다.
 
-#### TransactionDefinition:事务属性
+#### TransactionDefinition: 트랜잭션 속성
 
-事务管理器接口 **`PlatformTransactionManager`** 通过 **`getTransaction(TransactionDefinition definition)`** 方法来得到一个事务，这个方法里面的参数是 **`TransactionDefinition`** 类 ，这个类就定义了一些基本的事务属性。
+트랜잭션 관리자 인터페이스 **`PlatformTransactionManager`** 는 **`getTransaction(TransactionDefinition definition)`** 메서드로 트랜잭션을 얻습니다. 이 메서드의 매개변수가 **`TransactionDefinition`** 클래스이며, 이 클래스가 기본적인 트랜잭션 속성을 정의합니다.
 
-**什么是事务属性呢？** 事务属性可以理解成事务的一些基本配置，描述了事务策略如何应用到方法上。
+**트랜잭션 속성이란 무엇일까요?** 트랜잭션 속성은 트랜잭션의 기본 설정으로 이해할 수 있으며, 트랜잭션 전략이 메서드에 어떻게 적용되는지를 기술합니다.
 
-`TransactionDefinition` 主要包含以下 4 个事务配置方面：
+`TransactionDefinition`은 주로 다음 4가지 트랜잭션 설정 항목을 포함합니다.
 
-- 隔离级别
-- 传播行为
-- 是否只读
-- 事务超时
+- 격리 수준
+- 전파 행위
+- 읽기 전용 여부
+- 트랜잭션 타임아웃
 
-此外，`getName()` 方法可以返回事务名称。回滚规则不属于 `TransactionDefinition` 本身；Spring 声明式事务使用的 `TransactionAttribute` 继承了 `TransactionDefinition`，并在其上增加回滚规则等能力。
+이 밖에 `getName()` 메서드는 트랜잭션 이름을 반환할 수 있습니다. 롤백 규칙은 `TransactionDefinition` 자체에 속하지 않습니다. Spring 선언적 트랜잭션이 사용하는 `TransactionAttribute`가 `TransactionDefinition`을 상속하며, 그 위에 롤백 규칙 등의 기능을 추가합니다.
 
 ```java
 package org.springframework.transaction;
@@ -246,13 +246,13 @@ public interface TransactionDefinition {
     int ISOLATION_REPEATABLE_READ = 4;
     int ISOLATION_SERIALIZABLE = 8;
     int TIMEOUT_DEFAULT = -1;
-    // 返回事务的传播行为，默认值为 REQUIRED。
+    // 트랜잭션의 전파 행위를 반환합니다. 기본값은 REQUIRED입니다.
     int getPropagationBehavior();
-    //返回事务的隔离级别，默认值是 DEFAULT
+    // 트랜잭션의 격리 수준을 반환합니다. 기본값은 DEFAULT입니다.
     int getIsolationLevel();
-    // 返回事务的超时时间，默认值为-1。如果超过该时间限制但事务还没有完成，则自动回滚事务。
+    // 트랜잭션의 타임아웃을 반환합니다. 기본값은 -1입니다. 이 시간 제한을 넘겼는데 트랜잭션이 아직 완료되지 않으면 트랜잭션을 자동으로 롤백합니다.
     int getTimeout();
-    // 返回是否为只读事务，默认值为 false
+    // 읽기 전용 트랜잭션인지 반환합니다. 기본값은 false입니다.
     boolean isReadOnly();
 
     @Nullable
@@ -260,37 +260,37 @@ public interface TransactionDefinition {
 }
 ```
 
-#### TransactionStatus:事务状态
+#### TransactionStatus: 트랜잭션 상태
 
-`TransactionStatus`接口用来记录事务的状态 该接口定义了一组方法,用来获取或判断事务的相应状态信息。
+`TransactionStatus` 인터페이스는 트랜잭션의 상태를 기록합니다. 이 인터페이스는 트랜잭션의 해당 상태 정보를 얻거나 판단하는 메서드 모음을 정의합니다.
 
-`PlatformTransactionManager.getTransaction(…)`方法返回一个 `TransactionStatus` 对象。
+`PlatformTransactionManager.getTransaction(…)` 메서드는 `TransactionStatus` 객체를 반환합니다.
 
-**TransactionStatus 接口内容如下：**
+**TransactionStatus 인터페이스의 내용은 다음과 같습니다.**
 
 ```java
 public interface TransactionStatus{
-    boolean isNewTransaction(); // 是否是新的事务
-    boolean hasSavepoint(); // 是否有恢复点
-    void setRollbackOnly();  // 设置为只回滚
-    boolean isRollbackOnly(); // 是否为只回滚
-    boolean isCompleted(); // 是否已完成
+    boolean isNewTransaction(); // 새로운 트랜잭션인지
+    boolean hasSavepoint(); // 세이브포인트(복구 지점)가 있는지
+    void setRollbackOnly();  // 롤백 전용으로 설정
+    boolean isRollbackOnly(); // 롤백 전용인지
+    boolean isCompleted(); // 완료되었는지
 }
 ```
 
-### 事务属性详解
+### 트랜잭션 속성 상세
 
-实际业务开发中，大家一般都是使用 `@Transactional` 注解来开启事务，很多人并不清楚这个注解里面的参数是什么意思，有什么用。为了更好的在项目中使用事务管理，强烈推荐好好阅读一下下面的内容。
+실제 업무 개발에서는 대개 `@Transactional` 애너테이션으로 트랜잭션을 시작하는데, 이 애너테이션의 매개변수가 무슨 뜻이고 어떤 용도인지 모르는 분이 많습니다. 프로젝트에서 트랜잭션 관리를 더 잘 사용하려면 아래 내용을 꼭 꼼꼼히 읽어 보시길 강력히 추천합니다.
 
-#### 事务传播行为
+#### 트랜잭션 전파 행위
 
-**事务传播行为是为了解决业务层方法之间互相调用的事务问题**。
+**트랜잭션 전파 행위는 비즈니스 계층의 메서드끼리 서로 호출할 때 발생하는 트랜잭션 문제를 해결하기 위한 것입니다.**
 
-当事务方法被另一个事务方法调用时，必须指定事务应该如何传播。例如：方法可能继续在现有事务中运行，也可能开启一个新事务，并在自己的事务中运行。
+트랜잭션 메서드가 다른 트랜잭션 메서드에서 호출될 때는 트랜잭션이 어떻게 전파되어야 하는지 지정해야 합니다. 예를 들어 메서드가 기존 트랜잭션 안에서 계속 실행될 수도 있고, 새 트랜잭션을 시작해 자신의 트랜잭션 안에서 실행될 수도 있습니다.
 
-举个例子：我们在 A 类的`aMethod()`方法中调用了 B 类的 `bMethod()` 方法。这个时候就涉及到业务层方法之间互相调用的事务问题。如果我们的 `bMethod()`如果发生异常需要回滚，如何配置事务传播行为才能让 `aMethod()`也跟着回滚呢？这个时候就需要事务传播行为的知识了，如果你不知道的话一定要好好看一下。
+예를 들어 A 클래스의 `aMethod()` 메서드에서 B 클래스의 `bMethod()` 메서드를 호출한다고 합시다. 이때 비즈니스 계층 메서드 간 상호 호출에 따른 트랜잭션 문제가 생깁니다. `bMethod()`에서 예외가 발생해 롤백해야 한다면, `aMethod()`도 함께 롤백되게 하려면 트랜잭션 전파 행위를 어떻게 설정해야 할까요? 이때 트랜잭션 전파 행위에 대한 지식이 필요하므로, 모르신다면 꼭 잘 살펴보시기 바랍니다.
 
-下面的传播行为代码均为省略 import 和部分实现细节的示意片段，其中 `Propagation.xxx` 是待替换的占位符，不是可直接编译的完整类。
+아래 전파 행위 코드는 모두 import와 일부 구현 세부를 생략한 예시 코드 조각이며, 여기서 `Propagation.xxx`는 교체해야 하는 자리 표시자일 뿐 그대로 컴파일 가능한 완전한 클래스가 아닙니다.
 
 ```java
 @Service
@@ -313,7 +313,7 @@ class B {
 }
 ```
 
-在`TransactionDefinition`定义中包括了如下几个表示传播行为的常量：
+`TransactionDefinition` 정의에는 전파 행위를 나타내는 다음과 같은 상수들이 있습니다.
 
 ```java
 public interface TransactionDefinition {
@@ -328,7 +328,7 @@ public interface TransactionDefinition {
 }
 ```
 
-不过，为了方便使用，Spring 相应地定义了一个枚举类：`Propagation`
+다만 사용 편의를 위해 Spring은 이에 대응하는 열거형 클래스 `Propagation`을 정의해 두었습니다.
 
 ```java
 package org.springframework.transaction.annotation;
@@ -365,16 +365,16 @@ public enum Propagation {
 
 ```
 
-**正确的事务传播行为可能的值如下**：
+**올바른 트랜잭션 전파 행위의 가능한 값은 다음과 같습니다.**
 
 **1.`TransactionDefinition.PROPAGATION_REQUIRED`**
 
-使用的最多的一个事务传播行为，我们平时经常使用的`@Transactional`注解默认使用就是这个事务传播行为。如果当前存在事务，则加入该事务；如果当前没有事务，则创建一个新的事务。也就是说：
+가장 많이 쓰이는 트랜잭션 전파 행위로, 평소 자주 쓰는 `@Transactional` 애너테이션이 기본으로 사용하는 전파 행위가 바로 이것입니다. 현재 트랜잭션이 존재하면 해당 트랜잭션에 참여하고, 현재 트랜잭션이 없으면 새 트랜잭션을 생성합니다. 즉 다음과 같습니다.
 
-- 如果外部方法没有开启事务的话，`Propagation.REQUIRED`修饰的内部方法会新开启自己的事务，且开启的事务相互独立，互不干扰。
-- 如果外部方法开启事务并且被`Propagation.REQUIRED`的话，所有`Propagation.REQUIRED`修饰的内部方法和外部方法均属于同一事务 ，只要一个方法回滚，整个事务均回滚。
+- 외부 메서드가 트랜잭션을 시작하지 않았다면, `Propagation.REQUIRED`가 지정된 내부 메서드는 자신의 트랜잭션을 새로 시작하며, 시작된 트랜잭션들은 서로 독립적이어서 간섭하지 않습니다.
+- 외부 메서드가 트랜잭션을 시작했고 `Propagation.REQUIRED`가 지정되어 있다면, `Propagation.REQUIRED`가 지정된 모든 내부 메서드와 외부 메서드는 같은 트랜잭션에 속하며, 한 메서드라도 롤백되면 전체 트랜잭션이 롤백됩니다.
 
-举个例子：如果我们上面的`aMethod()`和`bMethod()`使用的都是`PROPAGATION_REQUIRED`传播行为的话，两者使用的就是同一个事务，只要其中一个方法回滚，整个事务均回滚。
+예를 들어 위의 `aMethod()`와 `bMethod()`가 모두 `PROPAGATION_REQUIRED` 전파 행위를 사용한다면 둘은 같은 트랜잭션을 사용하며, 둘 중 하나라도 롤백되면 전체 트랜잭션이 롤백됩니다.
 
 ```java
 @Service
@@ -398,9 +398,9 @@ class B {
 
 **`2.TransactionDefinition.PROPAGATION_REQUIRES_NEW`**
 
-创建一个新的事务，如果当前存在事务，则把当前事务挂起。也就是说不管外部方法是否开启事务，`Propagation.REQUIRES_NEW`修饰的内部方法会新开启自己的事务，且开启的事务相互独立，互不干扰。
+새 트랜잭션을 생성하고, 현재 트랜잭션이 존재하면 현재 트랜잭션을 일시 중단(suspend)합니다. 즉 외부 메서드가 트랜잭션을 시작했는지와 관계없이 `Propagation.REQUIRES_NEW`가 지정된 내부 메서드는 자신의 트랜잭션을 새로 시작하며, 시작된 트랜잭션들은 서로 독립적이어서 간섭하지 않습니다.
 
-举个例子：如果我们上面的`bMethod()`使用`PROPAGATION_REQUIRES_NEW`事务传播行为修饰，`aMethod`还是用`PROPAGATION_REQUIRED`修饰的话。如果`aMethod()`发生异常回滚，`bMethod()`不会跟着回滚，因为 `bMethod()`开启了独立的事务。但是，如果 `bMethod()`抛出了未被捕获的异常并且这个异常满足事务回滚规则的话,`aMethod()`同样也会回滚，因为这个异常被 `aMethod()`的事务管理机制检测到了。
+예를 들어 위의 `bMethod()`에는 `PROPAGATION_REQUIRES_NEW` 전파 행위를 지정하고 `aMethod`에는 그대로 `PROPAGATION_REQUIRED`를 지정했다고 합시다. `aMethod()`에서 예외가 발생해 롤백되더라도 `bMethod()`는 독립된 트랜잭션을 시작했으므로 함께 롤백되지 않습니다. 하지만 `bMethod()`가 처리되지 않은 예외를 던졌고 그 예외가 트랜잭션 롤백 규칙을 만족한다면, 이 예외가 `aMethod()`의 트랜잭션 관리 메커니즘에도 감지되므로 `aMethod()`도 롤백됩니다.
 
 ```java
 @Service
@@ -425,23 +425,23 @@ class B {
 
 **3.`TransactionDefinition.PROPAGATION_NESTED`**:
 
-如果当前存在事务，则创建一个事务作为当前事务的嵌套事务执行； 如果当前没有事务，就执行与`TransactionDefinition.PROPAGATION_REQUIRED`类似的操作。也就是说：
+현재 트랜잭션이 존재하면 현재 트랜잭션의 중첩 트랜잭션으로 새 트랜잭션을 생성해 실행하고, 현재 트랜잭션이 없으면 `TransactionDefinition.PROPAGATION_REQUIRED`와 비슷하게 동작합니다. 즉 다음과 같습니다.
 
-- 在外部方法开启事务的情况下，在内部开启一个新的事务，作为嵌套事务存在。
-- 如果外部方法无事务，则单独开启一个事务，与 `PROPAGATION_REQUIRED` 类似。
+- 외부 메서드가 트랜잭션을 시작한 경우, 내부에서 새 트랜잭션을 시작하여 중첩 트랜잭션으로 존재합니다.
+- 외부 메서드에 트랜잭션이 없다면 별도의 트랜잭션을 시작하며, `PROPAGATION_REQUIRED`와 비슷합니다.
 
-`TransactionDefinition.PROPAGATION_NESTED`代表的嵌套事务以父子关系呈现，其核心理念是子事务不会独立提交，依赖于父事务，在父事务中运行；当父事务提交时，子事务也会随着提交，理所当然的，当父事务回滚时，子事务也会回滚；
+`TransactionDefinition.PROPAGATION_NESTED`가 나타내는 중첩 트랜잭션은 부모-자식 관계로 표현되며, 핵심 개념은 자식 트랜잭션이 독립적으로 커밋되지 않고 부모 트랜잭션에 의존하여 부모 트랜잭션 안에서 실행된다는 것입니다. 부모 트랜잭션이 커밋되면 자식 트랜잭션도 함께 커밋되고, 당연히 부모 트랜잭션이 롤백되면 자식 트랜잭션도 롤백됩니다.
 
-> 与`TransactionDefinition.PROPAGATION_REQUIRES_NEW`区别于：`PROPAGATION_REQUIRES_NEW`是独立事务，不依赖于外部事务，以平级关系呈现，执行完就会立即提交，与外部事务无关；
+> `TransactionDefinition.PROPAGATION_REQUIRES_NEW`와의 차이점: `PROPAGATION_REQUIRES_NEW`는 독립 트랜잭션으로, 외부 트랜잭션에 의존하지 않고 동등한 관계로 나타나며, 실행이 끝나면 즉시 커밋되고 외부 트랜잭션과 무관합니다.
 
-子事务也有自己的特性，可以独立进行回滚，不会引发父事务的回滚，但是前提是需要处理子事务的异常，避免异常被父事务感知导致外部事务回滚；
+자식 트랜잭션은 자체적인 특성도 있어서 독립적으로 롤백할 수 있고 부모 트랜잭션의 롤백을 유발하지 않습니다. 단, 자식 트랜잭션의 예외를 처리해서 예외가 부모 트랜잭션에 감지되어 외부 트랜잭션이 롤백되는 일을 피해야 한다는 전제가 있습니다.
 
-举个例子：
+예를 들어:
 
-- 如果 `aMethod()` 回滚的话，作为嵌套事务的`bMethod()`会回滚。
-- 如果 `bMethod()` 回滚的话，`aMethod()`是否回滚，要看`bMethod()`的异常是否被处理：
+- `aMethod()`가 롤백되면 중첩 트랜잭션인 `bMethod()`도 롤백됩니다.
+- `bMethod()`가 롤백될 때 `aMethod()`가 롤백되는지는 `bMethod()`의 예외가 처리되었는지에 달려 있습니다.
 
-  - `bMethod()`的异常没有被处理，即`bMethod()`内部没有处理异常，且`aMethod()`也没有处理异常，那么`aMethod()`将感知异常致使整体回滚。
+  - `bMethod()`의 예외가 처리되지 않은 경우, 즉 `bMethod()` 내부에서 예외를 처리하지 않고 `aMethod()`도 예외를 처리하지 않았다면 `aMethod()`가 예외를 감지하게 되어 전체가 롤백됩니다.
 
     ```java
     @Service
@@ -464,7 +464,7 @@ class B {
     }
     ```
 
-  - `bMethod()`处理异常或`aMethod()`处理异常，`aMethod()`不会回滚。
+  - `bMethod()`가 예외를 처리하거나 `aMethod()`가 예외를 처리하면 `aMethod()`는 롤백되지 않습니다.
 
     ```java
     @Service
@@ -477,7 +477,7 @@ class B {
             try {
                 b.bMethod();
             } catch (Exception e) {
-                System.out.println("方法回滚");
+                System.out.println("메서드 롤백");
             }
         }
     }
@@ -493,21 +493,21 @@ class B {
 
 **4.`TransactionDefinition.PROPAGATION_MANDATORY`**
 
-如果当前存在事务，则加入该事务；如果当前没有事务，则抛出异常。（mandatory：强制性）
+현재 트랜잭션이 존재하면 해당 트랜잭션에 참여하고, 현재 트랜잭션이 없으면 예외를 던집니다. (mandatory: 강제적인)
 
-这个使用的很少，就不举例子来说了。
+이것은 거의 쓰이지 않으므로 예시는 생략하겠습니다.
 
-**以下 3 种传播行为对现有事务的处理方式不同，不能按同一种回滚规则理解。**
+**아래 3가지 전파 행위는 기존 트랜잭션을 처리하는 방식이 서로 다르므로 같은 롤백 규칙으로 이해해서는 안 됩니다.**
 
-- **`TransactionDefinition.PROPAGATION_SUPPORTS`**：如果当前存在事务，则加入该事务，其中的操作会参与该事务的提交或回滚；如果当前没有事务，则以非事务方式运行。
-- **`TransactionDefinition.PROPAGATION_NOT_SUPPORTED`**：始终以非事务方式运行；如果当前存在事务，则先把它挂起。因此，在该传播边界内执行的操作不受被挂起外层事务的回滚控制。
-- **`TransactionDefinition.PROPAGATION_NEVER`**：仅允许以非事务方式运行；如果检测到当前存在事务，则直接抛出异常。
+- **`TransactionDefinition.PROPAGATION_SUPPORTS`**: 현재 트랜잭션이 존재하면 해당 트랜잭션에 참여하며, 그 안의 작업은 해당 트랜잭션의 커밋 또는 롤백에 함께 참여합니다. 현재 트랜잭션이 없으면 비트랜잭션 방식으로 실행합니다.
+- **`TransactionDefinition.PROPAGATION_NOT_SUPPORTED`**: 항상 비트랜잭션 방식으로 실행합니다. 현재 트랜잭션이 존재하면 먼저 그것을 일시 중단합니다. 따라서 이 전파 경계 안에서 실행되는 작업은 일시 중단된 외부 트랜잭션의 롤백 제어를 받지 않습니다.
+- **`TransactionDefinition.PROPAGATION_NEVER`**: 비트랜잭션 방식으로만 실행할 수 있습니다. 현재 트랜잭션이 존재하는 것으로 감지되면 즉시 예외를 던집니다.
 
-更多关于事务传播行为的内容请看这篇文章：[《太难了~面试官让我结合案例讲讲自己对 Spring 事务传播行为的理解。》](https://mp.weixin.qq.com/s?__biz=Mzg2OTA0Njk0OA==&mid=2247486668&idx=2&sn=0381e8c836442f46bdc5367170234abb&chksm=cea24307f9d5ca11c96943b3ccfa1fc70dc97dd87d9c540388581f8fe6d805ff548dff5f6b5b&token=1776990505&lang=zh_CN#rd)
+트랜잭션 전파 행위에 대한 더 많은 내용은 다음 글을 참고하세요: [《너무 어렵다~ 면접관이 사례를 곁들여 Spring 트랜잭션 전파 행위에 대한 이해를 설명해 보라고 했다.》](https://mp.weixin.qq.com/s?__biz=Mzg2OTA0Njk0OA==&mid=2247486668&idx=2&sn=0381e8c836442f46bdc5367170234abb&chksm=cea24307f9d5ca11c96943b3ccfa1fc70dc97dd87d9c540388581f8fe6d805ff548dff5f6b5b&token=1776990505&lang=zh_CN#rd) (중국어)
 
-#### 事务隔离级别
+#### 트랜잭션 격리 수준
 
-`TransactionDefinition` 接口中定义了五个表示隔离级别的常量：
+`TransactionDefinition` 인터페이스에는 격리 수준을 나타내는 상수가 다섯 개 정의되어 있습니다.
 
 ```java
 public interface TransactionDefinition {
@@ -521,7 +521,7 @@ public interface TransactionDefinition {
 }
 ```
 
-和事务传播行为那块一样，为了方便使用，Spring 也相应地定义了一个枚举类：`Isolation`
+트랜잭션 전파 행위 부분과 마찬가지로, 사용 편의를 위해 Spring은 이에 대응하는 열거형 클래스 `Isolation`도 정의해 두었습니다.
 
 ```java
 public enum Isolation {
@@ -549,21 +549,21 @@ public enum Isolation {
 }
 ```
 
-下面我依次对每一种事务隔离级别进行介绍：
+이제 각 트랜잭션 격리 수준을 차례로 소개하겠습니다.
 
-- **`TransactionDefinition.ISOLATION_DEFAULT`** :使用后端数据库默认的隔离级别，MySQL 默认采用的 `REPEATABLE_READ` 隔离级别 Oracle 默认采用的 `READ_COMMITTED` 隔离级别.
-- **`TransactionDefinition.ISOLATION_READ_UNCOMMITTED`** :最低的隔离级别，使用这个隔离级别很少，因为它允许读取尚未提交的数据变更，**可能会导致脏读、幻读或不可重复读**
-- **`TransactionDefinition.ISOLATION_READ_COMMITTED`** : 允许读取并发事务已经提交的数据，**可以阻止脏读，但是幻读或不可重复读仍有可能发生**
-- **`TransactionDefinition.ISOLATION_REPEATABLE_READ`** : 对同一字段的多次读取结果都是一致的，除非数据是被本身事务自己所修改，**可以阻止脏读和不可重复读，但幻读仍有可能发生。**
-- **`TransactionDefinition.ISOLATION_SERIALIZABLE`** : 最高的隔离级别，完全服从 ACID 的隔离级别。所有的事务依次逐个执行，这样事务之间就完全不可能产生干扰，也就是说，**该级别可以防止脏读、不可重复读以及幻读**。但是这将严重影响程序的性能。通常情况下也不会用到该级别。
+- **`TransactionDefinition.ISOLATION_DEFAULT`** : 백엔드 데이터베이스의 기본 격리 수준을 사용합니다. MySQL은 기본적으로 `REPEATABLE_READ` 격리 수준을, Oracle은 기본적으로 `READ_COMMITTED` 격리 수준을 사용합니다.
+- **`TransactionDefinition.ISOLATION_READ_UNCOMMITTED`** : 가장 낮은 격리 수준으로, 아직 커밋되지 않은 데이터 변경을 읽을 수 있어 거의 사용하지 않으며, **Dirty Read, Phantom Read, Non-repeatable Read가 발생할 수 있습니다.**
+- **`TransactionDefinition.ISOLATION_READ_COMMITTED`** : 동시 트랜잭션이 이미 커밋한 데이터를 읽을 수 있으며, **Dirty Read는 막을 수 있지만 Phantom Read나 Non-repeatable Read는 여전히 발생할 수 있습니다.**
+- **`TransactionDefinition.ISOLATION_REPEATABLE_READ`** : 같은 필드를 여러 번 읽은 결과가 항상 일관됩니다. 단, 해당 트랜잭션 자신이 데이터를 수정한 경우는 예외이며, **Dirty Read와 Non-repeatable Read는 막을 수 있지만 Phantom Read는 여전히 발생할 수 있습니다.**
+- **`TransactionDefinition.ISOLATION_SERIALIZABLE`** : 가장 높은 격리 수준으로, ACID의 격리를 완전히 따르는 수준입니다. 모든 트랜잭션을 차례로 하나씩 실행하므로 트랜잭션 간 간섭이 전혀 발생할 수 없습니다. 즉 **이 수준은 Dirty Read, Non-repeatable Read, Phantom Read를 모두 방지할 수 있습니다.** 하지만 프로그램 성능에 심각한 영향을 주므로 보통은 이 수준을 사용하지 않습니다.
 
-相关阅读：[MySQL 事务隔离级别详解](https://javaguide.cn/database/mysql/transaction-isolation-level.html)。
+관련 읽을거리: [MySQL 트랜잭션 격리 수준 상세](../../../database/mysql/transaction-isolation-level.md).
 
-#### 事务超时属性
+#### 트랜잭션 타임아웃 속성
 
-所谓事务超时，就是指一个事务所允许执行的最长时间，如果超过该时间限制但事务还没有完成，则自动回滚事务。在 `TransactionDefinition` 中以 int 的值来表示超时时间，其单位是秒，默认值为-1，这表示事务的超时时间取决于底层事务系统或者没有超时时间。
+트랜잭션 타임아웃이란 하나의 트랜잭션이 실행될 수 있는 최대 시간을 의미하며, 이 시간 제한을 넘겼는데 트랜잭션이 아직 완료되지 않으면 트랜잭션을 자동으로 롤백합니다. `TransactionDefinition`에서 타임아웃은 int 값으로 표현하며 단위는 초이고 기본값은 -1입니다. 이는 트랜잭션의 타임아웃이 하위 트랜잭션 시스템에 따라 결정되거나 타임아웃이 없다는 뜻입니다.
 
-#### 事务只读属性
+#### 트랜잭션 읽기 전용 속성
 
 ```java
 package org.springframework.transaction;
@@ -572,52 +572,52 @@ import org.springframework.lang.Nullable;
 
 public interface TransactionDefinition {
     ......
-    // 返回是否为只读事务，默认值为 false
+    // 읽기 전용 트랜잭션인지 반환합니다. 기본값은 false입니다.
     boolean isReadOnly();
 
 }
 ```
 
-对于只有读取数据查询的事务，可以指定事务类型为 readonly，即只读事务。只读事务不涉及数据的修改，数据库会提供一些优化手段，适合用在有多条数据库查询操作的方法中。
+데이터를 읽는 조회만 있는 트랜잭션에는 트랜잭션 유형을 readonly, 즉 읽기 전용 트랜잭션으로 지정할 수 있습니다. 읽기 전용 트랜잭션은 데이터 수정을 포함하지 않으므로 데이터베이스가 일부 최적화 수단을 제공할 수 있고, 여러 개의 데이터베이스 조회 작업이 있는 메서드에 적합합니다.
 
-很多人就会疑问了，为什么我一个数据查询操作还要启用事务支持呢？
+그런데 "데이터 조회 작업 하나에도 왜 트랜잭션 지원을 켜야 하죠?"라고 의문을 가지는 분이 많을 것입니다.
 
-拿 MySQL 的 innodb 举例子，根据官网 [https://dev.mysql.com/doc/refman/5.7/en/innodb-autocommit-commit-rollback.html](https://dev.mysql.com/doc/refman/5.7/en/innodb-autocommit-commit-rollback.html) 描述：
+MySQL의 innodb를 예로 들어, 공식 문서 [https://dev.mysql.com/doc/refman/5.7/en/innodb-autocommit-commit-rollback.html](https://dev.mysql.com/doc/refman/5.7/en/innodb-autocommit-commit-rollback.html)의 설명은 다음과 같습니다.
 
-> MySQL 默认对每一个新建立的连接都启用了`autocommit`模式。在该模式下，每一个发送到 MySQL 服务器的`sql`语句都会在一个单独的事务中进行处理，执行结束后会自动提交事务，并开启一个新的事务。
+> MySQL은 기본적으로 새로 생성된 모든 연결에 `autocommit` 모드를 활성화합니다. 이 모드에서는 MySQL 서버로 전송되는 각 `sql` 문이 별도의 트랜잭션에서 처리되고, 실행이 끝나면 트랜잭션이 자동으로 커밋되며 새로운 트랜잭션이 시작됩니다.
 
-但是，如果你给方法加上了 `@Transactional` 注解，这个方法执行的所有 SQL 会被放在一个事务中。声明只读事务后，Spring 会把只读提示传递给底层事务系统；是否以及如何优化取决于数据库、驱动和事务管理器，它也不保证写操作一定失败。
+하지만 메서드에 `@Transactional` 애너테이션을 붙이면 이 메서드가 실행하는 모든 SQL이 하나의 트랜잭션 안에 놓입니다. 읽기 전용 트랜잭션을 선언하면 Spring은 읽기 전용 힌트를 하위 트랜잭션 시스템에 전달합니다. 최적화가 이루어지는지, 어떻게 이루어지는지는 데이터베이스, 드라이버, 트랜잭션 관리자에 따라 다르며, 쓰기 작업이 반드시 실패한다고 보장하지도 않습니다.
 
-如果不加`Transactional`，每条`sql`会开启一个单独的事务，中间被其它事务改了数据，都会实时读取到最新值。
+`Transactional`을 붙이지 않으면 각 `sql`마다 별도의 트랜잭션이 시작되며, 중간에 다른 트랜잭션이 데이터를 변경하면 항상 최신 값을 실시간으로 읽게 됩니다.
 
-分享一下关于事务只读属性，其他人的解答：
+트랜잭션 읽기 전용 속성에 대한 다른 사람들의 설명도 공유합니다.
 
-- 如果你一次执行单条查询语句，则没有必要启用事务支持，数据库默认支持 SQL 执行期间的读一致性；
-- 如果你一次执行多条查询语句，例如统计查询，报表查询，在这种场景下，多条查询 SQL 必须保证整体的读一致性，否则，在前条 SQL 查询之后，后条 SQL 查询之前，数据被其他用户改变，则该次整体的统计查询将会出现读数据不一致的状态，此时，应该启用事务支持
+- 한 번에 단일 조회 문장만 실행한다면 트랜잭션 지원을 켤 필요가 없습니다. 데이터베이스는 기본적으로 SQL 실행 중의 읽기 일관성(read consistency)을 지원합니다.
+- 통계 조회나 보고서 조회처럼 한 번에 여러 조회 문장을 실행하는 경우, 이런 시나리오에서는 여러 조회 SQL이 전체적으로 읽기 일관성을 보장해야 합니다. 그렇지 않으면 앞의 SQL 조회 이후, 뒤의 SQL 조회 이전에 다른 사용자가 데이터를 변경해 이번 전체 통계 조회가 데이터 읽기 불일치 상태가 될 수 있습니다. 이럴 때는 트랜잭션 지원을 켜야 합니다.
 
-#### 事务回滚规则
+#### 트랜잭션 롤백 규칙
 
-这些规则定义了哪些异常会导致事务回滚而哪些不会。默认情况下，事务只有遇到运行期异常（`RuntimeException` 的子类）时才会回滚，`Error` 也会导致事务回滚，但是，在遇到检查型（Checked）异常时不会回滚。
+이 규칙들은 어떤 예외가 트랜잭션 롤백을 일으키고 어떤 예외는 일으키지 않는지를 정의합니다. 기본적으로 트랜잭션은 런타임 예외(`RuntimeException`의 하위 클래스)를 만났을 때만 롤백됩니다. `Error`도 트랜잭션 롤백을 일으키지만, 검사 예외(Checked Exception)를 만났을 때는 롤백되지 않습니다.
 
 ![](./images/spring-transaction/roollbackFor.png)
 
-如果你想要回滚你定义的特定的异常类型的话，可以这样：
+직접 정의한 특정 예외 타입에 대해 롤백하고 싶다면 다음과 같이 할 수 있습니다.
 
 ```java
 @Transactional(rollbackFor= MyException.class)
 ```
 
-### @Transactional 注解使用详解
+### @Transactional 애너테이션 사용 상세
 
-#### `@Transactional` 的作用范围
+#### `@Transactional`의 적용 범위
 
-1. **方法**：推荐将注解使用于方法上。Spring 6 的类代理默认还支持 `protected` 和包可见方法；接口代理要求方法是接口中定义的 `public` 方法。较早版本的代理模式通常只支持 `public` 方法。
-2. **类**：如果这个注解使用在类上，表明该类中符合上述代理可见性规则的方法都应用相同的事务语义。
-3. **接口**：不推荐在接口上使用。
+1. **메서드**: 애너테이션은 메서드에 사용하는 것을 권장합니다. Spring 6의 클래스 프록시는 기본적으로 `protected` 및 package-private(패키지 가시) 메서드도 지원하며, 인터페이스 프록시는 메서드가 인터페이스에 정의된 `public` 메서드여야 합니다. 이전 버전의 프록시 모드는 보통 `public` 메서드만 지원합니다.
+2. **클래스**: 이 애너테이션을 클래스에 사용하면, 해당 클래스에서 위의 프록시 가시성 규칙을 만족하는 메서드에 모두 동일한 트랜잭션 의미가 적용됩니다.
+3. **인터페이스**: 인터페이스에 사용하는 것은 권장하지 않습니다.
 
-#### `@Transactional` 的常用配置参数
+#### `@Transactional`의 주요 설정 매개변수
 
-`@Transactional`注解源码如下，里面包含了基本事务属性的配置：
+`@Transactional` 애너테이션 소스 코드는 다음과 같으며, 기본 트랜잭션 속성 설정을 포함하고 있습니다.
 
 ```java
 @Target({ElementType.TYPE, ElementType.METHOD})
@@ -651,23 +651,23 @@ public @interface Transactional {
 }
 ```
 
-**`@Transactional` 的常用配置参数总结（只列出了 5 个我平时比较常用的）：**
+**`@Transactional`의 주요 설정 매개변수 정리(제가 평소 자주 쓰는 5개만 나열했습니다):**
 
-| 属性名      | 说明                                                                                         |
+| 속성명      | 설명                                                                                         |
 | :---------- | :------------------------------------------------------------------------------------------- |
-| propagation | 事务的传播行为，默认值为 REQUIRED，可选的值在上面介绍过                                      |
-| isolation   | 事务的隔离级别，默认值采用 DEFAULT，可选的值在上面介绍过                                     |
-| timeout     | 事务的超时时间，默认值为-1（不会超时）。如果超过该时间限制但事务还没有完成，则自动回滚事务。 |
-| readOnly    | 指定事务是否为只读事务，默认值为 false。                                                     |
-| rollbackFor | 用于指定能够触发事务回滚的异常类型，并且可以指定多个异常类型。                               |
+| propagation | 트랜잭션의 전파 행위입니다. 기본값은 REQUIRED이며, 선택 가능한 값은 위에서 소개했습니다.      |
+| isolation   | 트랜잭션의 격리 수준입니다. 기본값은 DEFAULT이며, 선택 가능한 값은 위에서 소개했습니다.       |
+| timeout     | 트랜잭션의 타임아웃입니다. 기본값은 -1(타임아웃 없음)입니다. 이 시간 제한을 넘겼는데 트랜잭션이 아직 완료되지 않으면 트랜잭션을 자동으로 롤백합니다. |
+| readOnly    | 트랜잭션이 읽기 전용인지 지정합니다. 기본값은 false입니다.                                    |
+| rollbackFor | 트랜잭션 롤백을 일으킬 수 있는 예외 타입을 지정하는 데 사용하며, 여러 예외 타입을 지정할 수 있습니다. |
 
-#### `@Transactional` 事务注解原理
+#### `@Transactional` 트랜잭션 애너테이션의 원리
 
-面试中在问 AOP 的时候可能会被问到的一个问题。简单说下吧！
+면접에서 AOP를 물을 때 함께 나올 수 있는 질문입니다. 간단히 설명해 보겠습니다!
 
-我们知道，**`@Transactional` 的工作机制是基于 AOP 实现的，AOP 又是使用动态代理实现的。如果目标对象实现了接口，默认情况下会采用 JDK 的动态代理，如果目标对象没有实现了接口,会使用 CGLIB 动态代理。**
+**`@Transactional`의 동작 메커니즘은 AOP를 기반으로 구현되며, AOP는 동적 프록시로 구현됩니다. 대상 객체가 인터페이스를 구현했다면 기본적으로 JDK 동적 프록시를 사용하고, 대상 객체가 인터페이스를 구현하지 않았다면 CGLIB 동적 프록시를 사용합니다.**
 
-🤐 多提一嘴：`createAopProxy()` 方法 决定了是使用 JDK 还是 Cglib 来做动态代理，源码如下：
+🤐 한마디 덧붙이면, `createAopProxy()` 메서드가 동적 프록시에 JDK를 쓸지 Cglib를 쓸지 결정하며 소스 코드는 다음과 같습니다.
 
 ```java
 public class DefaultAopProxyFactory implements AopProxyFactory, Serializable {
@@ -693,17 +693,17 @@ public class DefaultAopProxyFactory implements AopProxyFactory, Serializable {
 }
 ```
 
-如果一个类或者一个类中的 public 方法上被标注`@Transactional` 注解的话，Spring 容器就会在启动的时候为其创建一个代理类，在调用被`@Transactional` 注解的 public 方法的时候，实际调用的是，`TransactionInterceptor` 类中的 `invoke()`方法。这个方法的作用就是在目标方法之前开启事务，方法执行过程中如果遇到异常的时候回滚事务，方法调用完成之后提交事务。
+클래스 또는 클래스 안의 public 메서드에 `@Transactional` 애너테이션이 붙어 있으면 Spring 컨테이너는 시작할 때 그에 대한 프록시 클래스를 생성합니다. `@Transactional`이 붙은 public 메서드를 호출하면 실제로는 `TransactionInterceptor` 클래스의 `invoke()` 메서드가 호출됩니다. 이 메서드의 역할은 대상 메서드 실행 전에 트랜잭션을 시작하고, 메서드 실행 중 예외를 만나면 트랜잭션을 롤백하며, 메서드 호출이 끝나면 트랜잭션을 커밋하는 것입니다.
 
-> `TransactionInterceptor` 类中的 `invoke()`方法内部实际调用的是 `TransactionAspectSupport` 类的 `invokeWithinTransaction()`方法。由于新版本的 Spring 对这部分重写很大，而且用到了很多响应式编程的知识，这里就不列源码了。
+> `TransactionInterceptor` 클래스의 `invoke()` 메서드는 내부적으로 실제로 `TransactionAspectSupport` 클래스의 `invokeWithinTransaction()` 메서드를 호출합니다. 최신 버전의 Spring은 이 부분을 크게 다시 작성했고 리액티브 프로그래밍 관련 지식이 많이 사용되었기 때문에 여기서는 소스 코드를 나열하지 않겠습니다.
 
-#### Spring AOP 自调用问题
+#### Spring AOP 자기 호출(self-invocation) 문제
 
-当一个方法被标记了`@Transactional` 注解的时候，Spring 事务管理器只会在被其他类方法调用的时候生效，而不会在一个类中方法调用生效。
+메서드에 `@Transactional` 애너테이션이 붙어 있어도, Spring 트랜잭션 관리자는 다른 클래스의 메서드에서 호출될 때만 동작하고, 같은 클래스 안의 메서드에서 호출될 때는 동작하지 않습니다.
 
-这是因为 Spring AOP 工作原理决定的。因为 Spring AOP 使用动态代理来实现事务的管理，它会在运行的时候为带有 `@Transactional` 注解的方法生成代理对象，并在方法调用的前后应用事物逻辑。如果该方法被其他类调用我们的代理对象就会拦截方法调用并处理事务。但是在一个类中的其他方法内部调用的时候，我们代理对象就无法拦截到这个内部调用，因此事务也就失效了。
+이는 Spring AOP의 동작 원리 때문입니다. Spring AOP는 동적 프록시로 트랜잭션 관리를 구현하므로, 런타임에 `@Transactional` 애너테이션이 있는 메서드에 대해 프록시 객체를 생성하고 메서드 호출 전후에 트랜잭션 로직을 적용합니다. 해당 메서드가 다른 클래스에서 호출되면 프록시 객체가 메서드 호출을 가로채 트랜잭션을 처리합니다. 하지만 같은 클래스의 다른 메서드 내부에서 호출하면 프록시 객체가 이 내부 호출을 가로챌 수 없으므로 트랜잭션이 적용되지 않습니다.
 
-`MyService` 类中的`method1()`调用`method2()`就会导致`method2()`的事务失效。
+`MyService` 클래스의 `method1()`에서 `method2()`를 호출하면 `method2()`의 트랜잭션이 적용되지 않습니다.
 
 ```java
 @Service
@@ -720,16 +720,16 @@ private void method1() {
 }
 ```
 
-解决办法就是避免同一类中自调用或者使用 AspectJ 取代 Spring AOP 代理。
+해결 방법은 같은 클래스 안에서의 자기 호출을 피하거나, Spring AOP 프록시 대신 AspectJ를 사용하는 것입니다.
 
-[issue #2091](https://github.com/Snailclimb/JavaGuide/issues/2091)补充了一个例子：
+[issue #2091](https://github.com/Snailclimb/JavaGuide/issues/2091)에서 다음 예시를 보충했습니다.
 
 ```java
 @Service
 public class MyService {
 
 private void method1() {
-     // 需要先配置 @EnableAspectJAutoProxy(exposeProxy = true)
+     // 먼저 @EnableAspectJAutoProxy(exposeProxy = true) 설정이 필요합니다
      ((MyService) AopContext.currentProxy()).method2();
      //......
 }
@@ -740,25 +740,24 @@ private void method1() {
 }
 ```
 
-上面的代码只有在启用 `exposeProxy`（例如配置 `@EnableAspectJAutoProxy(exposeProxy = true)`）后才能通过 `AopContext.currentProxy()` 获取当前代理对象。这样调用 `method2()` 会经过代理，事务注解才会生效。由于这种写法会让业务代码依赖 AOP 上下文，通常更推荐拆分类职责来避免自调用。
+위 코드는 `exposeProxy`를 활성화한 경우(예: `@EnableAspectJAutoProxy(exposeProxy = true)` 설정)에만 `AopContext.currentProxy()`로 현재 프록시 객체를 얻을 수 있습니다. 이렇게 `method2()`를 호출하면 프록시를 거치므로 트랜잭션 애너테이션이 적용됩니다. 이 방식은 비즈니스 코드가 AOP 컨텍스트에 의존하게 만들기 때문에, 보통은 클래스의 책임을 분리하여 자기 호출을 피하는 방식을 더 권장합니다.
 
-#### `@Transactional` 的使用注意事项总结
+#### `@Transactional` 사용 시 주의사항 정리
 
-- `@Transactional` 的方法可见性限制取决于代理类型和 Spring 版本：Spring 6 的类代理默认支持 `public`、`protected` 和包可见方法，接口代理要求方法是接口中定义的 `public` 方法；较早版本的代理模式通常只支持 `public` 方法；
-- 避免同一个类中调用 `@Transactional` 注解的方法，这样会导致事务失效；
-- 正确的设置 `@Transactional` 的 `rollbackFor` 和 `propagation` 属性，否则事务可能会回滚失败;
-- 被 `@Transactional` 注解的方法所在的类必须被 Spring 管理，否则不生效；
-- 底层使用的数据库必须支持事务机制，否则不生效；
+- `@Transactional` 메서드의 가시성 제한은 프록시 유형과 Spring 버전에 따라 달라집니다. Spring 6의 클래스 프록시는 기본적으로 `public`, `protected`, package-private 메서드를 지원하고, 인터페이스 프록시는 메서드가 인터페이스에 정의된 `public` 메서드여야 합니다. 이전 버전의 프록시 모드는 보통 `public` 메서드만 지원합니다.
+- 같은 클래스 안에서 `@Transactional` 애너테이션이 붙은 메서드를 호출하는 것을 피하세요. 트랜잭션이 적용되지 않습니다.
+- `@Transactional`의 `rollbackFor`와 `propagation` 속성을 올바르게 설정하세요. 그렇지 않으면 트랜잭션 롤백이 실패할 수 있습니다.
+- `@Transactional` 애너테이션이 붙은 메서드가 속한 클래스는 반드시 Spring이 관리해야 하며, 그렇지 않으면 적용되지 않습니다.
+- 하위에서 사용하는 데이터베이스는 반드시 트랜잭션 메커니즘을 지원해야 하며, 그렇지 않으면 적용되지 않습니다.
 - ……
 
-## 参考
+## 참고
 
-- [总结]Spring 事务管理中@Transactional 的参数:[http://www.mobabel.net/spring 事务管理中 transactional 的参数/](http://www.mobabel.net/spring事务管理中transactional的参数/)
-- Spring 官方文档：[https://docs.spring.io/spring/docs/4.2.x/spring-framework-reference/html/transaction.html](https://docs.spring.io/spring/docs/4.2.x/spring-framework-reference/html/transaction.html)
-- 《Spring5 高级编程》
-- 透彻的掌握 Spring 中@transactional 的使用: [https://www.ibm.com/developerworks/cn/java/j-master-spring-transactional-use/index.html](https://www.ibm.com/developerworks/cn/java/j-master-spring-transactional-use/index.html)
-- Spring 事务的传播特性：[https://github.com/love-somnus/Spring/wiki/Spring 事务的传播特性](https://github.com/love-somnus/Spring/wiki/Spring事务的传播特性)
-- [Spring 事务传播行为详解](https://segmentfault.com/a/1190000013341344)：[https://segmentfault.com/a/1190000013341344](https://segmentfault.com/a/1190000013341344)
-- 全面分析 Spring 的编程式事务管理及声明式事务管理：[https://www.ibm.com/developerworks/cn/education/opensource/os-cn-spring-trans/index.html](https://www.ibm.com/developerworks/cn/education/opensource/os-cn-spring-trans/index.html)
+- [정리] Spring 트랜잭션 관리에서 @Transactional의 매개변수: [원문 링크 (중국어 글)](http://www.mobabel.net/spring事务管理中transactional的参数/)
+- Spring 공식 문서: [https://docs.spring.io/spring/docs/4.2.x/spring-framework-reference/html/transaction.html](https://docs.spring.io/spring/docs/4.2.x/spring-framework-reference/html/transaction.html)
+- 《Spring5 고급 프로그래밍》
+- Spring의 @transactional 사용법을 철저히 파악하기: [https://www.ibm.com/developerworks/cn/java/j-master-spring-transactional-use/index.html](https://www.ibm.com/developerworks/cn/java/j-master-spring-transactional-use/index.html)
+- Spring 트랜잭션의 전파 특성: [원문 링크 (중국어 글)](https://github.com/love-somnus/Spring/wiki/Spring事务的传播特性)
+- [Spring 트랜잭션 전파 행위 상세](https://segmentfault.com/a/1190000013341344) (중국어): [https://segmentfault.com/a/1190000013341344](https://segmentfault.com/a/1190000013341344) (중국어)
+- Spring의 프로그래밍 방식 트랜잭션 관리와 선언적 트랜잭션 관리 전면 분석: [https://www.ibm.com/developerworks/cn/education/opensource/os-cn-spring-trans/index.html](https://www.ibm.com/developerworks/cn/education/opensource/os-cn-spring-trans/index.html)
 
-<!-- @include: @article-footer.snippet.md -->

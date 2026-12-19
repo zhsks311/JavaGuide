@@ -1,87 +1,87 @@
 ---
-title: 如何基于Redis实现延时任务？
-description: 详解基于Redis实现延时任务的两种方案：过期事件监听和Redisson延时队列，分析各方案的优缺点、可靠性问题和适用场景。
-category: 数据库
+title: Redis로 지연 작업(Delayed Task)을 구현하려면?
+description: Redis 기반 지연 작업 구현의 두 가지 방안인 만료 이벤트 리스닝과 Redisson 지연 큐를 상세히 설명하고, 각 방안의 장단점, 신뢰성 문제, 적합한 시나리오를 분석합니다.
+category: 데이터베이스
 tag:
   - Redis
 head:
   - - meta
     - name: keywords
-      content: Redis延时任务,延时队列,过期事件监听,Redisson DelayedQueue,订单超时,定时任务
+      content: Redis 지연 작업,지연 큐,만료 이벤트 리스닝,Redisson DelayedQueue,주문 타임아웃,스케줄링 작업
 ---
 
-基于 Redis 实现延时任务的功能无非就下面两种方案：
+Redis로 지연 작업 기능을 구현하는 방법은 크게 다음 두 가지입니다.
 
-1. Redis 过期事件监听
-2. Redisson 内置的延时队列
+1. Redis 만료 이벤트 리스닝
+2. Redisson에 내장된 지연 큐
 
-面试的时候，你可以先说自己考虑了这两种方案，但最后发现 Redis 过期事件监听这种方案存在很多问题，因此你最终选择了 Redisson 内置的 DelayedQueue 这种方案。
+면접에서는 먼저 이 두 가지 방안을 고민했지만, Redis 만료 이벤트 리스닝 방식에는 문제가 많다는 것을 알게 되어 최종적으로 Redisson에 내장된 DelayedQueue 방안을 선택했다고 말하면 됩니다.
 
-这个时候面试官可能会追问你一些相关的问题，我们后面会提到，提前准备就好了。
+이때 면접관이 관련된 문제를 꼬리 질문으로 던질 수 있는데, 뒤에서 다루므로 미리 준비해 두면 됩니다.
 
-另外，除了下面介绍到的这些问题之外，Redis 相关的常见问题建议你都复习一遍，不排除面试官会顺带问你一些 Redis 的其他问题。
+또한 아래에서 소개하는 문제들 외에도 Redis 관련 자주 나오는 문제를 모두 복습해 두기를 권합니다. 면접관이 Redis의 다른 문제를 덤으로 물어볼 가능성도 배제할 수 없습니다.
 
-### Redis 过期事件监听实现延时任务功能的原理？
+### Redis 만료 이벤트 리스닝으로 지연 작업 기능을 구현하는 원리는?
 
-Redis 2.0 引入了发布订阅 (pub/sub) 功能。在 pub/sub 中，引入了一个叫做 **channel（频道）** 的概念，有点类似于消息队列中的 **topic（主题）**。
+Redis 2.0에서 발행/구독(pub/sub) 기능이 도입되었습니다. pub/sub에는 **channel(채널)** 이라는 개념이 있는데, 메시지 큐의 **topic(토픽)** 과 비슷합니다.
 
-pub/sub 涉及发布者（publisher）和订阅者（subscriber，也叫消费者）两个角色：
+pub/sub에는 발행자(publisher)와 구독자(subscriber, 소비자라고도 함)라는 두 가지 역할이 있습니다.
 
-- 发布者通过 `PUBLISH` 投递消息给指定 channel。
-- 订阅者通过`SUBSCRIBE`订阅它关心的 channel。并且，订阅者可以订阅一个或者多个 channel。
+- 발행자는 `PUBLISH`로 지정한 channel에 메시지를 전달합니다.
+- 구독자는 `SUBSCRIBE`로 관심 있는 channel을 구독합니다. 또한 구독자는 하나 이상의 channel을 구독할 수 있습니다.
 
-![Redis 发布订阅 (pub/sub) 功能](https://oss.javaguide.cn/github/javaguide/database/redis/redis-pub-sub.png)
+![Redis 발행/구독(pub/sub) 기능](https://oss.javaguide.cn/github/javaguide/database/redis/redis-pub-sub.png)
 
-在 pub/sub 模式下，生产者需要指定消息发送到哪个 channel 中，而消费者则订阅对应的 channel 以获取消息。
+pub/sub 모드에서 생산자는 메시지를 보낼 channel을 지정해야 하고, 소비자는 해당 channel을 구독해서 메시지를 받습니다.
 
-Redis 中有很多默认的 channel，这些 channel 是由 Redis 本身向它们发送消息的，而不是我们自己编写的代码。其中，`__keyevent@0__:expired` 就是一个默认的 channel，负责监听 key 的过期事件。也就是说，当一个 key 过期之后，Redis 会发布一个 key 过期的事件到`__keyevent@<db>__:expired`这个 channel 中。
+Redis에는 기본 channel이 많이 있는데, 이 channel들에는 우리가 작성한 코드가 아니라 Redis 자체가 메시지를 보냅니다. 그중 `__keyevent@0__:expired`는 key의 만료 이벤트를 감시하는 기본 channel입니다. 즉 key가 만료되면 Redis는 `__keyevent@<db>__:expired` channel에 key 만료 이벤트를 발행합니다.
 
-我们只需要监听这个 channel，就可以拿到过期的 key 的消息，进而实现了延时任务功能。
+이 channel만 구독하면 만료된 key의 메시지를 받을 수 있고, 이를 통해 지연 작업 기능을 구현할 수 있습니다.
 
-这个功能被 Redis 官方称为 **keyspace notifications** ，作用是实时监控 Redis 键和值的变化。
+이 기능은 Redis 공식적으로 **keyspace notifications**라고 부르며, Redis의 키와 값의 변화를 실시간으로 모니터링하는 용도입니다.
 
-### Redis 过期事件监听实现延时任务功能有什么缺陷？
+### Redis 만료 이벤트 리스닝으로 지연 작업 기능을 구현하면 어떤 결함이 있나요?
 
-**1、时效性差**
+**1. 시간 정확성이 떨어집니다**
 
-官方文档的一段介绍解释了时效性差的原因，地址：<https://redis.io/docs/manual/keyspace-notifications/#timing-of-expired-events> 。
+공식 문서의 한 대목이 시간 정확성이 떨어지는 이유를 설명해 줍니다. 주소는 <https://redis.io/docs/manual/keyspace-notifications/#timing-of-expired-events> 입니다.
 
-![Redis 过期事件](https://oss.javaguide.cn/github/javaguide/database/redis/redis-timing-of-expired-events.png)
+![Redis 만료 이벤트](https://oss.javaguide.cn/github/javaguide/database/redis/redis-timing-of-expired-events.png)
 
-这段话的核心是：过期事件消息是在 Redis 服务器删除 key 时发布的，而不是一个 key 过期之后就会就会直接发布。
+이 내용의 핵심은 만료 이벤트 메시지가 key가 만료되자마자 바로 발행되는 것이 아니라, Redis 서버가 key를 삭제할 때 발행된다는 것입니다.
 
-我们知道常用的过期数据的删除策略就两个：
+일반적으로 쓰이는 만료 데이터 삭제 전략은 두 가지입니다.
 
-1. **惰性删除**：只会在取出 key 的时候才对数据进行过期检查。这样对 CPU 最友好，但是可能会造成太多过期 key 没有被删除。
-2. **定期删除**：每隔一段时间抽取一批 key 执行删除过期 key 操作。并且，Redis 底层会通过限制删除操作执行的时长和频率来减少删除操作对 CPU 时间的影响。
+1. **지연 삭제(Lazy Deletion)**: key를 꺼낼 때만 데이터의 만료 여부를 검사합니다. CPU에는 가장 유리하지만, 만료된 key가 너무 많이 삭제되지 않고 남아 있을 수 있습니다.
+2. **주기적 삭제(Periodic Deletion)**: 일정 시간마다 key 일부를 뽑아 만료된 key를 삭제합니다. 또한 Redis는 내부적으로 삭제 작업의 실행 시간과 빈도를 제한해서 삭제 작업이 CPU 시간에 미치는 영향을 줄입니다.
 
-定期删除对内存更加友好，惰性删除对 CPU 更加友好。两者各有千秋，所以 Redis 采用的是 **定期删除+惰性/懒汉式删除** 。
+주기적 삭제는 메모리에 더 유리하고 지연 삭제는 CPU에 더 유리합니다. 둘 다 장단점이 있어서 Redis는 **주기적 삭제 + 지연 삭제**를 함께 사용합니다.
 
-因此，就会存在我设置了 key 的过期时间，但到了指定时间 key 还未被删除，进而没有发布过期事件的情况。
+따라서 key에 만료 시간을 설정했는데 지정한 시간이 되어도 key가 아직 삭제되지 않았고, 그래서 만료 이벤트가 발행되지 않는 상황이 생길 수 있습니다.
 
-**2、丢消息**
+**2. 메시지 유실**
 
-Redis 的 pub/sub 模式中的消息并不支持持久化，这与消息队列不同。在 Redis 的 pub/sub 模式中，发布者将消息发送给指定的频道，订阅者监听相应的频道以接收消息。当没有订阅者时，消息会被直接丢弃，在 Redis 中不会存储该消息。
+Redis pub/sub 모드의 메시지는 영속화를 지원하지 않는다는 점에서 메시지 큐와 다릅니다. Redis의 pub/sub 모드에서 발행자는 지정한 채널로 메시지를 보내고, 구독자는 해당 채널을 리스닝해서 메시지를 받습니다. 구독자가 없을 때 메시지는 그대로 버려지며 Redis에 저장되지 않습니다.
 
-**3、多服务实例下消息重复消费**
+**3. 여러 서비스 인스턴스에서 메시지 중복 소비**
 
-Redis 的 pub/sub 模式目前只有广播模式，这意味着当生产者向特定频道发布一条消息时，所有订阅相关频道的消费者都能够收到该消息。
+Redis의 pub/sub 모드는 현재 브로드캐스트 모드만 있습니다. 즉 생산자가 특정 채널에 메시지를 발행하면 그 채널을 구독하는 모든 소비자가 그 메시지를 받습니다.
 
-这个时候，我们需要注意多个服务实例重复处理消息的问题，这会增加代码开发量和维护难度。
+이때 여러 서비스 인스턴스가 메시지를 중복 처리하는 문제에 주의해야 하며, 이는 코드 개발량과 유지보수 난이도를 높입니다.
 
-### Redisson 延迟队列原理是什么？有什么优势？
+### Redisson 지연 큐의 원리는 무엇이고, 어떤 장점이 있나요?
 
-Redisson 是一个开源的 Java 语言 Redis 客户端，提供了很多开箱即用的功能，比如多种分布式锁的实现、延时队列。
+Redisson은 오픈 소스 Java용 Redis 클라이언트로, 여러 종류의 분산 락 구현이나 지연 큐처럼 바로 쓸 수 있는 기능을 많이 제공합니다.
 
-我们可以借助 Redisson 内置的延时队列 RDelayedQueue 来实现延时任务功能。
+Redisson에 내장된 지연 큐 RDelayedQueue를 이용하면 지연 작업 기능을 구현할 수 있습니다.
 
-Redisson 的延迟队列 RDelayedQueue 是基于 Redis 的 SortedSet 来实现的。SortedSet 是一个有序集合，其中的每个元素都可以设置一个分数，代表该元素的权重。Redisson 利用这一特性，将需要延迟执行的任务插入到 SortedSet 中，并给它们设置相应的过期时间作为分数。
+Redisson의 지연 큐 RDelayedQueue는 Redis의 SortedSet을 기반으로 구현됩니다. SortedSet은 정렬된 집합으로, 각 요소에 요소의 가중치를 나타내는 점수(score)를 설정할 수 있습니다. Redisson은 이 특성을 이용해 지연 실행이 필요한 작업을 SortedSet에 넣고, 해당 만료 시간을 점수로 설정합니다.
 
-Redisson 定期使用 `zrangebyscore` 命令扫描 SortedSet 中过期的元素，然后将这些过期元素从 SortedSet 中移除，并将它们加入到就绪消息列表中。就绪消息列表是一个阻塞队列，有消息进入就会被消费者监听到。这样做可以避免消费者对整个 SortedSet 进行轮询，提高了执行效率。
+Redisson은 주기적으로 `zrangebyscore` 명령어로 SortedSet에서 만료된 요소를 스캔한 뒤, 이 만료된 요소들을 SortedSet에서 제거하고 준비 완료 메시지 리스트에 추가합니다. 준비 완료 메시지 리스트는 블로킹 큐이며, 메시지가 들어오면 소비자가 그것을 감지합니다. 이렇게 하면 소비자가 SortedSet 전체를 폴링하지 않아도 되므로 실행 효율이 높아집니다.
 
-相比于 Redis 过期事件监听实现延时任务功能，这种方式具备下面这些优势：
+Redis 만료 이벤트 리스닝으로 지연 작업을 구현하는 방식과 비교하면, 이 방식에는 다음과 같은 장점이 있습니다.
 
-1. **减少了丢消息的可能**：DelayedQueue 中的消息会被持久化，即使 Redis 宕机了，根据持久化机制，也只可能丢失一点消息，影响不大。当然了，你也可以使用扫描数据库的方法作为补偿机制。
-2. **消息不存在重复消费问题**：每个客户端都是从同一个目标队列中获取任务的，不存在重复消费的问题。
+1. **메시지 유실 가능성이 줄어듭니다**: DelayedQueue의 메시지는 영속화되므로 Redis가 다운되더라도 영속화 메커니즘에 따라 일부 메시지만 유실될 수 있어 영향이 크지 않습니다. 물론 데이터베이스를 스캔하는 방법을 보완 수단으로 함께 쓸 수도 있습니다.
+2. **메시지 중복 소비 문제가 없습니다**: 모든 클라이언트가 같은 대상 큐에서 작업을 가져가므로 중복 소비 문제가 없습니다.
 
-跟 Redisson 内置的延时队列相比，消息队列可以通过保障消息消费的可靠性、控制消息生产者和消费者的数量等手段来实现更高的吞吐量和更强的可靠性，实际项目中首选使用消息队列的延时消息这种方案。
+Redisson에 내장된 지연 큐와 비교하면, 메시지 큐는 메시지 소비의 신뢰성을 보장하고 메시지 생산자와 소비자의 수를 제어하는 등의 방법으로 더 높은 처리량과 더 강한 신뢰성을 얻을 수 있으므로, 실제 프로젝트에서는 메시지 큐의 지연 메시지 방안을 우선적으로 사용합니다.

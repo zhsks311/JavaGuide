@@ -1,167 +1,165 @@
 ---
-title: Disruptor常见问题总结
-description: 本文总结 Disruptor 高性能内存队列的核心知识与面试要点，涵盖 Disruptor 架构（RingBuffer/Sequencer/WaitStrategy）、高性能原理（无锁设计/缓存行填充/预分配内存）、与 ArrayBlockingQueue 对比、生产者消费者模式等，助力 Disruptor 学习与面试。
-category: 高性能
+title: Disruptor 자주 묻는 질문 정리
+description: 이 글은 Disruptor 고성능 인메모리 큐의 핵심 지식과 면접 포인트를 정리합니다. Disruptor 아키텍처(RingBuffer/Sequencer/WaitStrategy), 고성능 원리(Lock-free 설계/캐시 라인 패딩/메모리 사전 할당), ArrayBlockingQueue와의 비교, 생산자-소비자 패턴 등을 다루어 Disruptor 학습과 면접 준비에 도움이 됩니다.
+category: 고성능
 tag:
-  - 消息队列
+  - 메시지 큐
 head:
   - - meta
     - name: keywords
-      content: Disruptor,高性能队列,RingBuffer,无锁队列,缓存行填充,LMAX,内存队列,Disruptor面试
+      content: Disruptor,고성능 큐,RingBuffer,Lock-free 큐,캐시 라인 패딩,LMAX,인메모리 큐,Disruptor 면접
 ---
 
-Disruptor 是一个相对冷门一些的知识点，不过，如果你的项目经历中用到了 Disruptor 的话，那面试中就很可能会被问到。
+Disruptor는 비교적 인지도가 낮은 지식이지만, 프로젝트 경험에서 Disruptor를 사용했다면 면접에서 질문받을 가능성이 높습니다.
 
-一位球友之前投稿的面经（社招）中就涉及一些 Disruptor 的问题，文章传送门：[圆梦！顺利拿到字节、淘宝、拼多多等大厂 offer！](https://mp.weixin.qq.com/s/C5QMjwEb6pzXACqZsyqC4A) 。
+한 독자가 예전에 투고한 면접 후기(경력직)에도 Disruptor 관련 질문이 몇 가지 나옵니다. 중국 대기업(바이트댄스, 타오바오, 핀둬둬) 면접 후기입니다. 글 링크: [꿈을 이뤘습니다! 바이트댄스, 타오바오, 핀둬둬 등 대기업 offer를 무사히 받았어요!](https://mp.weixin.qq.com/s/C5QMjwEb6pzXACqZsyqC4A) (중국어 글)
 
-![](https://oss.javaguide.cn/github/javaguide/high-performance/message-queue/disruptor-interview-questions.png)
+![](../../images/oss/github/javaguide/high-performance/message-queue/disruptor-interview-questions.png)
 
-这篇文章可以看作是对 Disruptor 做的一个简单总结，每个问题都不会扯太深入，主要针对面试或者速览 Disruptor。
+이 글은 Disruptor에 대한 간단한 정리로 볼 수 있습니다. 각 질문을 너무 깊게 파고들지 않고, 면접 대비나 Disruptor를 빠르게 훑어보는 데 초점을 맞췄습니다.
 
-## Disruptor 是什么？
+## Disruptor 란?
 
-Disruptor 是一个开源的高性能内存队列，诞生初衷是为了解决内存队列的性能和内存安全问题，由英国外汇交易公司 LMAX 开发。
+Disruptor는 오픈소스 고성능 인메모리 큐로, 인메모리 큐의 성능과 메모리 안전성 문제를 해결하려는 취지에서 영국 외환 거래 회사 LMAX가 개발했습니다.
 
-根据 Disruptor 官方介绍，基于 Disruptor 开发的系统 LMAX（新的零售金融交易平台），单线程就能支撑每秒 600 万订单。Martin Fowler 在 2011 年写的一篇文章 [The LMAX Architecture](https://martinfowler.com/articles/lmax.html) 中专门介绍过这个 LMAX 系统的架构，感兴趣的可以看看这篇文章。。
+Disruptor 공식 소개에 따르면, Disruptor로 개발한 시스템 LMAX(새로운 소매 금융 거래 플랫폼)는 단일 스레드만으로 초당 600만 건의 주문을 처리할 수 있습니다. Martin Fowler가 2011년에 쓴 글 [The LMAX Architecture](https://martinfowler.com/articles/lmax.html)에서 이 LMAX 시스템의 아키텍처를 자세히 소개했으니, 관심 있다면 읽어 보세요.
 
-LMAX 公司 2010 年在 QCon 演讲后，Disruptor 获得了业界关注，并获得了 2011 年的 Oracle 官方的 Duke's Choice Awards(Duke 选择大奖)。
+LMAX가 2010년 QCon에서 발표한 뒤 Disruptor는 업계의 주목을 받았고, 2011년 Oracle 공식 Duke's Choice Awards(Duke 선정 대상)를 받았습니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/high-performance/message-queue/640.png)
 
-> “Duke 选择大奖”旨在表彰过去一年里全球个人或公司开发的、最具影响力的 Java 技术应用，由甲骨文公司主办。含金量非常高！
+> "Duke 선정 대상"은 지난 1년간 전 세계의 개인 또는 기업이 개발한 가장 영향력 있는 Java 기술 응용을 표창하기 위한 상으로, 오라클이 주최합니다. 권위가 매우 높습니다!
 
-我专门找到了 Oracle 官方当年颁布获得 Duke's Choice Awards 项目的那篇文章（文章地址：<https://blogs.oracle.com/java/post/and-the-winners-arethe-dukes-choice-award）> 。从文中可以看出，同年获得此大奖荣誉的还有大名鼎鼎的 Netty、JRebel 等项目。
+저는 Oracle 공식이 당시 Duke's Choice Awards 수상 프로젝트를 발표한 글을 직접 찾아봤습니다(글 주소: <https://blogs.oracle.com/java/post/and-the-winners-arethe-dukes-choice-award> ). 글을 보면 같은 해에 이 상을 받은 프로젝트에는 유명한 Netty, JRebel 등도 있었습니다.
 
-![2011 年的 Oracle 官方的 Duke's Choice Awards](https://oss.javaguide.cn/javaguide/image-20211015152323898.png)
+![2011년 Oracle 공식 Duke's Choice Awards](https://oss.javaguide.cn/javaguide/image-20211015152323898.png)
 
-Disruptor 提供的功能优点类似于 Kafka、RocketMQ 这类分布式队列，不过，其作为范围是 JVM(内存)。
+Disruptor가 제공하는 기능과 장점은 Kafka, RocketMQ 같은 분산 큐와 비슷하지만, 적용 범위는 JVM(메모리) 내부입니다.
 
-- Github 地址：<https://github.com/LMAX-Exchange/disruptor>
-- 官方教程： <https://lmax-exchange.github.io/disruptor/user-guide/index.html>
+- Github 주소: <https://github.com/LMAX-Exchange/disruptor>
+- 공식 튜토리얼: <https://lmax-exchange.github.io/disruptor/user-guide/index.html>
 
-关于如何在 Spring Boot 项目中使用 Disruptor，可以看这篇文章：[Spring Boot + Disruptor 实战入门](https://mp.weixin.qq.com/s/0iG5brK3bYF0BgSjX4jRiA) 。
+Spring Boot 프로젝트에서 Disruptor를 사용하는 방법은 이 글을 참고하세요: [Spring Boot + Disruptor 실전 입문](https://mp.weixin.qq.com/s/0iG5brK3bYF0BgSjX4jRiA) (중국어 글)
 
-## 为什么要用 Disruptor？
+## 왜 Disruptor를 사용할까요?
 
-Disruptor 主要解决了 JDK 内置线程安全队列的性能和内存安全问题。
+Disruptor는 주로 JDK 내장 Thread-safe 큐의 성능과 메모리 안전성 문제를 해결합니다.
 
-**JDK 中常见的线程安全的队列如下**：
+**JDK에서 자주 쓰는 Thread-safe 큐는 다음과 같습니다**:
 
-| 队列名字                | 锁                      | 是否有界 |
-| ----------------------- | ----------------------- | -------- |
-| `ArrayBlockingQueue`    | 加锁（`ReentrantLock`） | 有界     |
-| `LinkedBlockingQueue`   | 加锁（`ReentrantLock`） | 有界     |
-| `LinkedTransferQueue`   | 无锁（`CAS`）           | 无界     |
-| `ConcurrentLinkedQueue` | 无锁（`CAS`）           | 无界     |
+| 큐 이름                 | 락                       | 크기 제한 여부 |
+| ----------------------- | ------------------------ | -------------- |
+| `ArrayBlockingQueue`    | 락 사용(`ReentrantLock`) | 유계           |
+| `LinkedBlockingQueue`   | 락 사용(`ReentrantLock`) | 유계           |
+| `LinkedTransferQueue`   | Lock-free(`CAS`)         | 무계           |
+| `ConcurrentLinkedQueue` | Lock-free(`CAS`)         | 무계           |
 
-从上表中可以看出：这些队列要不就是加锁有界，要不就是无锁无界。而加锁的队列势必会影响性能，无界的队列又存在内存溢出的风险。
+위 표에서 알 수 있듯 이 큐들은 락을 쓰는 유계 큐이거나, Lock-free이지만 무계 큐입니다. 락을 쓰는 큐는 성능에 영향을 줄 수밖에 없고, 무계 큐는 메모리 오버플로 위험이 있습니다.
 
-因此，一般情况下，我们都是不建议使用 JDK 内置线程安全队列。
+그래서 일반적으로는 JDK 내장 Thread-safe 큐를 쓰지 않는 것을 권장합니다.
 
-**Disruptor 就不一样了！它在无锁的情况下还能保证队列有界，并且还是线程安全的。**
+**Disruptor는 다릅니다! Lock-free 상태에서도 큐의 크기를 제한(유계)할 수 있고, Thread-safe하기까지 합니다.**
 
-下面这张图是 Disruptor 官网提供的 Disruptor 和 ArrayBlockingQueue 的延迟直方图对比。
+아래 그림은 Disruptor 공식 사이트에서 제공하는 Disruptor와 ArrayBlockingQueue의 지연 시간 히스토그램 비교입니다.
 
 ![disruptor-latency-histogram](https://oss.javaguide.cn/github/javaguide/high-performance/message-queue/disruptor-latency-histogram.png)
 
-Disruptor 真的很快，关于它为什么这么快这个问题，会在后文介绍到。
+Disruptor는 정말 빠릅니다. 왜 이렇게 빠른지는 뒤에서 설명합니다.
 
-此外，Disruptor 还提供了丰富的扩展功能比如支持批量操作、支持多种等待策略。
+이 밖에도 Disruptor는 배치 작업 지원, 다양한 대기 전략 지원 등 풍부한 확장 기능을 제공합니다.
 
-## Kafka 和 Disruptor 什么区别？
+## Kafka와 Disruptor는 무엇이 다른가요?
 
-- **Kafka**：分布式消息队列，一般用在系统或者服务之间的消息传递，还可以被用作流式处理平台。
-- **Disruptor**：内存级别的消息队列，一般用在系统内部中线程间的消息传递。
+- **Kafka**: 분산 메시지 큐로, 주로 시스템이나 서비스 간 메시지 전달에 쓰이며 스트림 처리 플랫폼으로도 사용할 수 있습니다.
+- **Disruptor**: 메모리 수준의 메시지 큐로, 주로 시스템 내부에서 스레드 간 메시지 전달에 쓰입니다.
 
-它们解决的问题不是一个层级：
+이 둘은 해결하는 문제의 계층이 다릅니다.
 
-| 对比维度     | Kafka/RocketMQ/RabbitMQ      | Disruptor                        |
-| ------------ | ---------------------------- | -------------------------------- |
-| 使用范围     | 跨进程、跨机器、跨服务       | 单 JVM 进程内                    |
-| 是否持久化   | 通常支持                     | 不负责持久化                     |
-| 是否支持重放 | 通常支持                     | 不负责历史重放                   |
-| 重点能力     | 可靠投递、削峰、解耦、消费组 | 低延迟、少锁竞争、高吞吐事件处理 |
-| 典型场景     | 订单事件、日志采集、异步解耦 | 异步日志、撮合、进程内流水线     |
+| 비교 항목     | Kafka/RocketMQ/RabbitMQ                    | Disruptor                                    |
+| ------------- | ------------------------------------------ | -------------------------------------------- |
+| 사용 범위     | 프로세스 간, 머신 간, 서비스 간            | 단일 JVM 프로세스 내부                       |
+| 영속화 여부   | 보통 지원                                  | 영속화를 담당하지 않음                       |
+| 재생 지원     | 보통 지원                                  | 과거 이력 재생을 담당하지 않음               |
+| 핵심 역량     | 신뢰성 있는 전달, 피크 완화, 분리, 소비 그룹 | 낮은 지연, 적은 락 경합, 높은 처리량의 이벤트 처리 |
+| 대표 시나리오 | 주문 이벤트, 로그 수집, 비동기 분리        | 비동기 로그, 매칭 엔진, 프로세스 내 파이프라인 |
 
-所以，Disruptor 不能替代 Kafka、RocketMQ 这类分布式消息队列。它更适合放在服务内部，用来把一段高频事件处理链路做得更快。
+따라서 Disruptor는 Kafka, RocketMQ 같은 분산 메시지 큐를 대체할 수 없습니다. 서비스 내부에서 빈번한 이벤트 처리 경로를 더 빠르게 만드는 용도로 쓰는 편이 적합합니다.
 
-## 哪些组件用到了 Disruptor？
+## 어떤 컴포넌트가 Disruptor를 사용하나요?
 
-用到 Disruptor 的开源项目还是挺多的，这里简单举几个例子：
+Disruptor를 사용하는 오픈소스 프로젝트는 꽤 많습니다. 몇 가지 예를 들어 보겠습니다.
 
-- **Log4j2**：Log4j2 是一款常用的日志框架，它基于 Disruptor 来实现异步日志。
-- **SOFATracer**：SOFATracer 是蚂蚁金服开源的分布式应用链路追踪工具，它基于 Disruptor 来实现异步日志。
-- **Storm** : Storm 是一个开源的分布式实时计算系统，它基于 Disruptor 来实现工作进程内发生的消息传递（同一 Storm 节点上的线程间，无需网络通信）。
-- **HBase**：HBase 是一个分布式列存储数据库系统，它基于 Disruptor 来提高写并发性能。
+- **Log4j2**: Log4j2는 많이 쓰이는 로깅 프레임워크로, Disruptor를 기반으로 비동기 로그를 구현합니다.
+- **SOFATracer**: SOFATracer는 앤트 파이낸셜(알리바바 계열 중국 핀테크 기업)이 오픈소스로 공개한 분산 애플리케이션 트레이싱 도구로, Disruptor를 기반으로 비동기 로그를 구현합니다.
+- **Storm** : Storm은 오픈소스 분산 실시간 연산 시스템으로, Disruptor를 기반으로 워커 프로세스 내부에서 일어나는 메시지 전달(같은 Storm 노드 위의 스레드 간, 네트워크 통신 불필요)을 구현합니다.
+- **HBase**: HBase는 분산 컬럼 기반 데이터베이스 시스템으로, Disruptor를 기반으로 쓰기 동시성 성능을 높입니다.
 - ……
 
-## Disruptor 核心概念有哪些？
+## Disruptor의 핵심 개념에는 무엇이 있나요?
 
-- **Event**：你可以把 Event 理解为存放在队列中等待消费的消息对象。
-- **EventFactory**：事件工厂用于生产事件，我们在初始化 `Disruptor` 类的时候需要用到。
-- **EventHandler**：Event 在对应的 Handler 中被处理，你可以将其理解为生产消费者模型中的消费者。
-- **EventProcessor**：EventProcessor 持有特定消费者(Consumer)的 Sequence，并提供用于调用事件处理实现的事件循环(Event Loop)。
-- **Disruptor**：事件的生产和消费需要用到 `Disruptor` 对象。
-- **RingBuffer**：RingBuffer（环形数组）用于保存事件。
-- **WaitStrategy**：等待策略。决定了没有事件可以消费的时候，事件消费者如何等待新事件的到来。
-- **Producer**：生产者，只是泛指调用 `Disruptor` 对象发布事件的用户代码，Disruptor 没有定义特定接口或类型。
-- **ProducerType**：指定是单个事件发布者模式还是多个事件发布者模式（发布者和生产者的意思类似，我个人比较喜欢用发布者）。
-- **Sequencer**：Sequencer 是 Disruptor 的真正核心。此接口有两个实现类 `SingleProducerSequencer`、`MultiProducerSequencer` ，它们定义在生产者和消费者之间快速、正确地传递数据的并发算法。
+- **Event**: Event는 큐에 저장되어 소비를 기다리는 메시지 객체로 이해하면 됩니다.
+- **EventFactory**: 이벤트 팩토리는 이벤트를 생성하는 데 쓰이며, `Disruptor` 클래스를 초기화할 때 필요합니다.
+- **EventHandler**: Event는 해당 Handler에서 처리됩니다. 생산자-소비자 모델의 소비자로 이해하면 됩니다.
+- **EventProcessor**: EventProcessor는 특정 소비자(Consumer)의 Sequence를 가지고 있으며, 이벤트 처리 구현을 호출하는 이벤트 루프(Event Loop)를 제공합니다.
+- **Disruptor**: 이벤트의 생산과 소비에는 `Disruptor` 객체가 필요합니다.
+- **RingBuffer**: RingBuffer(환형 배열)는 이벤트를 보관하는 데 쓰입니다.
+- **WaitStrategy**: 대기 전략입니다. 소비할 이벤트가 없을 때 이벤트 소비자가 새 이벤트를 어떻게 기다릴지 결정합니다.
+- **Producer**: 생산자는 `Disruptor` 객체를 호출해 이벤트를 발행하는 사용자 코드를 통칭할 뿐이며, Disruptor는 특정 인터페이스나 타입을 정의하지 않습니다.
+- **ProducerType**: 이벤트 발행자가 하나인 모드인지 여러 개인 모드인지 지정합니다(발행자와 생산자는 비슷한 의미인데, 저는 개인적으로 발행자라는 표현을 더 좋아합니다).
+- **Sequencer**: Sequencer는 Disruptor의 진짜 핵심입니다. 이 인터페이스에는 `SingleProducerSequencer`, `MultiProducerSequencer` 두 구현 클래스가 있으며, 생산자와 소비자 사이에서 데이터를 빠르고 정확하게 전달하는 동시성 알고리즘을 정의합니다.
 
-下面这张图摘自 Disruptor 官网，展示了 LMAX 系统使用 Disruptor 的示例。
+아래 그림은 Disruptor 공식 사이트에서 가져온 것으로, LMAX 시스템이 Disruptor를 사용하는 예시를 보여 줍니다.
 
-![LMAX 系统使用 Disruptor 的示例](https://oss.javaguide.cn/github/javaguide/high-performance/message-queue/disruptor-models.png)
+![LMAX 시스템이 Disruptor를 사용하는 예시](https://oss.javaguide.cn/github/javaguide/high-performance/message-queue/disruptor-models.png)
 
-## Disruptor 等待策略有哪些？
+## Disruptor의 대기 전략에는 무엇이 있나요?
 
-**等待策略（WaitStrategy）** 决定了没有事件可以消费的时候，事件消费者如何等待新事件的到来。
+**대기 전략(WaitStrategy)** 은 소비할 이벤트가 없을 때 이벤트 소비자가 새 이벤트를 어떻게 기다릴지 결정합니다.
 
-常见的等待策略有下面这些：
+자주 쓰는 대기 전략은 다음과 같습니다.
 
-![Disruptor 等待策略](https://oss.javaguide.cn/github/javaguide/high-performance/message-queue/DisruptorWaitStrategy.png)
+![Disruptor 대기 전략](https://oss.javaguide.cn/github/javaguide/high-performance/message-queue/DisruptorWaitStrategy.png)
 
-- `BlockingWaitStrategy`：基于 `ReentrantLock`+`Condition` 来实现等待和唤醒操作，实现代码非常简单，是 Disruptor 默认的等待策略。虽然最慢，但也是 CPU 使用率最低和最稳定的选项生产环境推荐使用；
-- `BusySpinWaitStrategy`：性能很好，存在持续自旋的风险，使用不当会造成 CPU 负载 100%，慎用；
-- `LiteBlockingWaitStrategy`：基于 `BlockingWaitStrategy` 的轻量级等待策略，在没有锁竞争的时候会省去唤醒操作，但是作者说测试不充分，因此不建议使用;
-- `TimeoutBlockingWaitStrategy`：带超时的等待策略，超时后会执行业务指定的处理逻辑;
-- `LiteTimeoutBlockingWaitStrategy`：基于`TimeoutBlockingWaitStrategy`的策略，当没有锁竞争的时候会省去唤醒操作;
-- `SleepingWaitStrategy`：三段式策略，第一阶段自旋，第二阶段执行 Thread.yield 让出 CPU，第三阶段睡眠执行时间，反复的睡眠；
-- `YieldingWaitStrategy`：二段式策略，第一阶段自旋，第二阶段执行 Thread.yield 交出 CPU;
-- `PhasedBackoffWaitStrategy`：四段式策略，第一阶段自旋指定次数，第二阶段自旋指定时间，第三阶段执行 `Thread.yield` 交出 CPU，第四阶段调用成员变量的`waitFor`方法，该成员变量可以被设置为`BlockingWaitStrategy`、`LiteBlockingWaitStrategy`、`SleepingWaitStrategy`三个中的一个。
+- `BlockingWaitStrategy`: `ReentrantLock`+`Condition`으로 대기와 깨우기 동작을 구현합니다. 구현 코드가 매우 단순하며 Disruptor의 기본 대기 전략입니다. 가장 느리지만 CPU 사용률이 가장 낮고 가장 안정적인 선택지라 운영 환경에서 권장합니다.
+- `BusySpinWaitStrategy`: 성능이 매우 좋지만 계속 스핀할 위험이 있어, 잘못 쓰면 CPU 부하가 100%가 될 수 있으므로 신중하게 사용해야 합니다.
+- `LiteBlockingWaitStrategy`: `BlockingWaitStrategy` 기반의 경량 대기 전략으로, 락 경합이 없을 때는 깨우기 동작을 생략합니다. 하지만 작성자가 테스트가 충분하지 않다고 밝혔으므로 사용을 권장하지 않습니다.
+- `TimeoutBlockingWaitStrategy`: 타임아웃이 있는 대기 전략으로, 타임아웃이 지나면 업무에서 지정한 처리 로직을 실행합니다.
+- `LiteTimeoutBlockingWaitStrategy`: `TimeoutBlockingWaitStrategy` 기반 전략으로, 락 경합이 없을 때는 깨우기 동작을 생략합니다.
+- `SleepingWaitStrategy`: 3단계 전략입니다. 첫 단계에서는 스핀하고, 두 번째 단계에서는 Thread.yield를 실행해 CPU를 양보하며, 세 번째 단계에서는 일정 시간 동안 sleep하는 동작을 반복합니다.
+- `YieldingWaitStrategy`: 2단계 전략입니다. 첫 단계에서는 스핀하고, 두 번째 단계에서는 Thread.yield를 실행해 CPU를 넘겨줍니다.
+- `PhasedBackoffWaitStrategy`: 4단계 전략입니다. 첫 단계에서는 지정한 횟수만큼 스핀하고, 두 번째 단계에서는 지정한 시간 동안 스핀하며, 세 번째 단계에서는 `Thread.yield`를 실행해 CPU를 넘겨주고, 네 번째 단계에서는 멤버 변수의 `waitFor` 메서드를 호출합니다. 이 멤버 변수는 `BlockingWaitStrategy`, `LiteBlockingWaitStrategy`, `SleepingWaitStrategy` 셋 중 하나로 설정할 수 있습니다.
 
-等待策略本质是在延迟和 CPU 消耗之间做取舍：
+대기 전략은 본질적으로 지연 시간과 CPU 소모 사이에서 균형을 잡는 선택입니다.
 
-- 延迟极敏感、机器资源独占时，可以评估 `BusySpinWaitStrategy` 或 `YieldingWaitStrategy`。
-- 普通业务服务更推荐从 `BlockingWaitStrategy` 开始，稳定性和资源占用更可控。
-- 如果既希望降低空转，又希望在短时间内快速响应，可以评估 `SleepingWaitStrategy` 或 `PhasedBackoffWaitStrategy`。
+- 지연 시간에 매우 민감하고 머신 자원을 독점할 수 있다면 `BusySpinWaitStrategy` 또는 `YieldingWaitStrategy`를 검토해 볼 수 있습니다.
+- 일반적인 업무 서비스라면 `BlockingWaitStrategy`로 시작하는 것을 더 권장합니다. 안정성과 자원 사용량을 통제하기 더 쉽습니다.
+- 공회전은 줄이면서 짧은 시간 안에 빠르게 반응하고 싶다면 `SleepingWaitStrategy` 또는 `PhasedBackoffWaitStrategy`를 검토해 볼 수 있습니다.
 
-不要在共享业务机器上盲目使用忙等策略，否则很容易把 CPU 打满，影响同机其他服务。
+공유 업무 머신에서 Busy-wait 전략을 무턱대고 사용하지 마세요. CPU를 100%까지 끌어올려 같은 머신의 다른 서비스에 영향을 주기 쉽습니다.
 
-## Disruptor 为什么这么快？
+## Disruptor는 왜 이렇게 빠른가요?
 
-- **RingBuffer（环形数组）** : Disruptor 内部的 RingBuffer 是通过数组实现的。由于这个数组中的所有元素在初始化时一次性全部创建，因此这些元素的内存地址一般来说是连续的。这样做的好处是，当生产者不断往 RingBuffer 中插入新的事件对象时，这些事件对象的内存地址就能够保持连续，从而利用 CPU 缓存的局部性原理，将相邻的事件对象一起加载到缓存中，提高程序的性能。这类似于 MySQL 的预读机制，将连续的几个页预读到内存里。除此之外，RingBuffer 基于数组还支持批量操作（一次处理多个元素）、还可以避免频繁的内存分配和垃圾回收（RingBuffer 是一个固定大小的数组，当向数组中添加新元素时，如果数组已满，则新元素将覆盖掉最旧的元素）。
-- **避免了伪共享问题**：CPU 缓存内部是按照 Cache Line（缓存行）管理的，一般的 Cache Line 大小在 64 字节左右。Disruptor 为了确保目标字段独占一个 Cache Line，会在目标字段前后增加字节填充（前 56 个字节和后 56 个字节），这样可以避免 Cache Line 的伪共享（False Sharing）问题。同时，为了让 RingBuffer 存放数据的数组独占缓存行，数组的设计为 无效填充（128 字节）+ 有效数据。
-- **无锁设计**：Disruptor 采用无锁设计，避免了传统锁机制带来的竞争和延迟。Disruptor 的无锁实现起来比较复杂，主要是基于 CAS、内存屏障（Memory Barrier）、RingBuffer 等技术实现的。
+- **RingBuffer(환형 배열)** : Disruptor 내부의 RingBuffer는 배열로 구현되어 있습니다. 이 배열의 모든 요소가 초기화 시점에 한꺼번에 생성되므로, 이 요소들의 메모리 주소는 일반적으로 연속적입니다. 덕분에 생산자가 RingBuffer에 새 이벤트 객체를 계속 넣어도 이벤트 객체의 메모리 주소가 연속적으로 유지되어, CPU 캐시의 지역성 원리를 활용해 인접한 이벤트 객체를 한꺼번에 캐시에 로드하고 프로그램 성능을 높일 수 있습니다. 이는 MySQL의 Read-ahead 메커니즘이 연속된 여러 페이지를 미리 메모리에 읽어 두는 것과 비슷합니다. 그 밖에 RingBuffer는 배열 기반이라 배치 작업(한 번에 여러 요소 처리)을 지원하고, 빈번한 메모리 할당과 가비지 컬렉션도 피할 수 있습니다(RingBuffer는 고정 크기 배열이라, 배열에 새 요소를 추가할 때 배열이 가득 차 있으면 새 요소가 가장 오래된 요소를 덮어씁니다).
+- **False Sharing 문제 회피**: CPU 캐시 내부는 Cache Line(캐시 라인) 단위로 관리되며, 일반적인 Cache Line 크기는 64바이트 정도입니다. Disruptor는 대상 필드가 Cache Line 하나를 독점하도록 대상 필드 앞뒤에 바이트 패딩(앞 56바이트와 뒤 56바이트)을 추가하며, 이를 통해 Cache Line의 False Sharing 문제를 피할 수 있습니다. 또한 RingBuffer가 데이터를 저장하는 배열이 캐시 라인을 독점하도록, 배열은 무효 패딩(128바이트) + 유효 데이터 구조로 설계되어 있습니다.
+- **Lock-free 설계**: Disruptor는 Lock-free 설계를 채택해 기존 락 메커니즘에서 생기는 경합과 지연을 피합니다. Disruptor의 Lock-free 구현은 비교적 복잡하며, 주로 CAS, 메모리 배리어(Memory Barrier), RingBuffer 등의 기술을 기반으로 구현됩니다.
 
-综上所述，Disruptor 之所以能够如此快，是基于一系列优化策略的综合作用，既充分利用了现代 CPU 缓存结构的特点，又避免了常见的并发问题和性能瓶颈。
+정리하면, Disruptor가 이처럼 빠른 것은 일련의 최적화 전략이 종합적으로 작용한 결과입니다. 현대 CPU 캐시 구조의 특성을 충분히 활용하면서, 흔히 발생하는 동시성 문제와 성능 병목도 피합니다.
 
-不过，Disruptor 的性能优势也有前提：事件处理逻辑不能太重，消费者不能长时间阻塞，RingBuffer 容量要结合峰值流量评估。如果消费者里调用慢接口、慢 SQL 或长时间加锁，再快的队列也会被下游处理能力拖住。
+다만 Disruptor의 성능 이점에도 전제가 있습니다. 이벤트 처리 로직이 너무 무거우면 안 되고, 소비자가 오랫동안 블로킹되어서도 안 되며, RingBuffer 용량은 피크 트래픽을 고려해 산정해야 합니다. 소비자 안에서 느린 API, 느린 SQL을 호출하거나 락을 오래 잡고 있으면, 아무리 빠른 큐라도 다운스트림의 처리 능력에 발목을 잡힙니다.
 
-关于 Disruptor 高性能队列原理的详细介绍，可以查看这篇文章：[Disruptor 高性能队列原理浅析](https://qin.news/disruptor/) （参考了美团技术团队的[高性能队列——Disruptor](https://tech.meituan.com/2016/11/18/disruptor.html)这篇文章）。
+Disruptor 고성능 큐의 원리에 대한 자세한 설명은 이 글을 참고하세요: [Disruptor 고성능 큐 원리 분석](https://qin.news/disruptor/) (중국어 글) (메이퇀 기술팀의 [고성능 큐 - Disruptor](https://tech.meituan.com/2016/11/18/disruptor.html) (중국어) 글을 참고했습니다).
 
-🌈 这里额外补充一点：**数组中对象元素地址连续为什么可以提高性能？**
+🌈 여기서 한 가지 더 보충합니다. **배열 안 객체 요소의 주소가 연속적이면 왜 성능이 올라갈까요?**
 
-CPU 缓存是通过将最近使用的数据存储在高速缓存中来实现更快的读取速度，并使用预取机制提前加载相邻内存的数据以利用局部性原理。
+CPU 캐시는 최근 사용한 데이터를 고속 캐시에 저장해 읽기 속도를 높이고, Prefetch 메커니즘으로 인접 메모리의 데이터를 미리 로드해 지역성 원리를 활용합니다.
 
-在计算机系统中，CPU 主要访问高速缓存和内存。高速缓存是一种速度非常快、容量相对较小的内存，通常被分为多级缓存，其中 L1、L2、L3 分别表示一级缓存、二级缓存、三级缓存。越靠近 CPU 的缓存，速度越快，容量也越小。相比之下，内存容量相对较大，但速度较慢。
+컴퓨터 시스템에서 CPU는 주로 고속 캐시와 메모리에 접근합니다. 고속 캐시는 속도가 매우 빠르고 용량이 상대적으로 작은 메모리로, 보통 여러 단계의 캐시로 나뉘며 L1, L2, L3는 각각 1차 캐시, 2차 캐시, 3차 캐시를 뜻합니다. CPU에 가까운 캐시일수록 속도가 빠르고 용량은 작습니다. 이에 비해 메모리는 용량이 상대적으로 크지만 속도가 느립니다.
 
-![CPU 缓存模型示意图](https://oss.javaguide.cn/github/javaguide/java/concurrent/cpu-cache.png)
+![CPU 캐시 모델 도식](../../images/oss/github/javaguide/java/concurrent/cpu-cache.png)
 
-为了加速数据的读取过程，CPU 会先将数据从内存中加载到高速缓存中，如果下一次需要访问相同的数据，就可以直接从高速缓存中读取，而不需要再次访问内存。这就是所谓的 **缓存命中** 。另外，为了利用 **局部性原理** ，CPU 还会根据之前访问的内存地址预取相邻的内存数据，因为在程序中，连续的内存地址通常会被频繁访问到，这样做可以提高数据的缓存命中率，进而提高程序的性能。
+데이터 읽기를 가속하기 위해 CPU는 먼저 메모리에서 고속 캐시로 데이터를 로드하고, 다음에 같은 데이터에 접근해야 하면 메모리에 다시 접근하지 않고 고속 캐시에서 바로 읽을 수 있습니다. 이것이 **캐시 히트**입니다. 또한 **지역성 원리**를 활용하기 위해 CPU는 이전에 접근한 메모리 주소를 바탕으로 인접한 메모리 데이터를 미리 가져옵니다. 프로그램에서 연속된 메모리 주소는 자주 함께 접근되는 경우가 많기 때문이며, 이렇게 하면 데이터의 캐시 히트율을 높이고 프로그램 성능도 높일 수 있습니다.
 
-## 参考
+## 참고
 
-- Disruptor 高性能之道-等待策略：<http://wuwenliang.net/2022/02/28/Disruptor>
-- 《Java 并发编程实战》- 40 | 案例分析（三）：高性能队列 Disruptor：<https://time.geekbang.org/column/article/98134>
-
-<!-- @include: @article-footer.snippet.md -->
+- Disruptor 고성능의 비결 - 대기 전략 (중국어 글): <http://wuwenliang.net/2022/02/28/Disruptor>
+- 《Java 동시성 프로그래밍 실전》 - 40 | 사례 분석(3): 고성능 큐 Disruptor (중국어 도서): <https://time.geekbang.org/column/article/98134>

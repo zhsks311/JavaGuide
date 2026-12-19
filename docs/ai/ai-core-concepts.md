@@ -1,726 +1,722 @@
 ---
-title: AI 核心概念总览：LLM、Agent、RAG、MCP 与系统设计
-description: 汇总 JavaGuide AI 专题中的核心概念，按大模型基础、Agent、RAG 和系统设计四条主线串联 Token、Function Calling、Agent Loop、MCP、Skills、多 Agent、Embedding、Rerank、模型网关、评测、可观测性与安全等内容。
+title: "AI 핵심 개념 총정리: LLM, Agent, RAG, MCP와 시스템 설계"
+description: JavaGuide(중국어 원본) AI 특집의 핵심 개념을 대규모 언어 모델 기초, Agent, RAG, 시스템 설계의 네 가지 흐름으로 묶어 Token, Function Calling, Agent Loop, MCP, Skills, 멀티 Agent, Embedding, Rerank, 모델 게이트웨이, 평가, 관측 가능성, 보안 등의 내용을 연결해 정리합니다.
 category: AI
 tag:
   - AI
-  - 大模型
+  - 대규모 언어 모델
   - AI Agent
   - RAG
   - MCP
-  - AI 系统设计
+  - AI 시스템 설계
 head:
   - - meta
     - name: keywords
-      content: AI核心概念,大模型核心概念,LLM,Token,Agent,Agent Loop,ReAct,Plan-and-Execute,RAG,Embedding,MCP,Skills,多Agent,Prompt Engineering,Context Engineering,Function Calling,Tool Calling,GraphRAG,LLM Gateway,AI评测,AI可观测性,Prompt Injection,语音Agent
+      content: AI 핵심 개념,대규모 언어 모델 핵심 개념,LLM,Token,Agent,Agent Loop,ReAct,Plan-and-Execute,RAG,Embedding,MCP,Skills,멀티 Agent,Prompt Engineering,Context Engineering,Function Calling,Tool Calling,GraphRAG,LLM Gateway,AI 평가,AI 관측 가능성,Prompt Injection,음성 Agent
 ---
 
-<!-- @include: @small-advertisement.snippet.md -->
+스마트 고객 상담 챗봇에게 "제가 산 이어폰 어디쯤 왔어요?"라고 물었더니 "어제 이미 수령하셨습니다"라고 답했다고 해 봅시다. 이 "어제"는 어디서 나온 걸까요?
 
-假如你问智能客服“我买的耳机到哪儿了”，它回答“昨天已经签收了”。这个“昨天”是怎么来的？
+대화에서 수령 시간을 언급한 적도 없고 프로그램이 주문이나 물류를 조회한 적도 없다면, 모델이 아무리 확신에 차서 말해도 그 날짜는 믿을 수 없습니다. 상담 챗봇이 제대로 답하게 하려면 이 주문의 물류 정보를 제공해 주어야 합니다.
 
-如果你没在对话里提过签收时间，程序也没查过订单或物流，模型说得再肯定，这个日期也信不得。要让客服答对，得给它提供这笔订单的物流信息。
+이 예에서 [대규모 언어 모델](#llm)은 질문을 이해하고 답변을 구성할 수 있고, [도구 호출](./llm-basis/structured-output-function-calling.md#function-calling은-실제로-무엇을-호출할까)은 애플리케이션이 물류를 조회하도록 도울 수 있습니다. 사용자가 "수령 후 얼마 안에 반품할 수 있나요?"라고 되물으면 [RAG](#rag란-무엇인가)로 쇼핑몰의 반품 정책을 찾아볼 수도 있습니다. 무엇을 먼저 조회할지, 정보가 부족할 때 되물을지는 프로그램이 정해 둘 수도 있고 [Agent](#agent란-무엇인가)의 판단에 맡길 수도 있습니다.
 
-在这个例子里，[大语言模型](#llm)可以理解问题、组织回答，[工具调用](./llm-basis/structured-output-function-calling.md#function-calling-到底调用了什么)可以帮应用查物流。如果用户追问“签收后多久能退”，还可以通过 [RAG](#什么是-rag) 查商城的退货政策。至于先查什么、信息不够时要不要追问，可以由程序规定，也可以交给 [Agent](#什么是-agent) 判断。
+이런 개념을 처음 접하는 분은 순서대로 읽으시면 되고, 낯선 용어가 나오면 목차에서 바로 해당 부분으로 이동하셔도 됩니다. 각 부분마다 관련 상세 문서를 함께 달아 두었습니다.
 
-第一次接触这些概念的同学可以按顺序看，遇到不熟悉的名词也可以直接点目录。每一部分都附了相应的详细文章。
+## 대규모 언어 모델 기초
 
-## 大模型基础
+관련 원문:
 
-相关原文：
-
-- [LLM 运行机制：Token、上下文窗口与采样参数怎么影响输出](./llm-basis/llm-operation-mechanism.md)
-- [大模型 API 调用工程实践：流式输出、重试、限流与结构化返回](./llm-basis/llm-api-engineering.md)
-- [大模型提示词工程（Prompt Engineering）是什么？提示词技巧有哪些？](./agent/prompt-engineering.md)
-- [大模型结构化输出：从 JSON 契约到 Function Calling 落地](./llm-basis/structured-output-function-calling.md)
-- [AI 应用评测体系：从 Golden Set 构建到线上灰度闭环](./llm-basis/llm-evaluation.md)
+- [LLM 동작 메커니즘: Token, 컨텍스트 윈도우, 샘플링 파라미터는 출력에 어떤 영향을 주는가](./llm-basis/llm-operation-mechanism.md)
+- [대규모 언어 모델 API 호출 엔지니어링 실무: 스트리밍 출력, 재시도, Rate Limiting(요청 제한), 구조화된 응답](./llm-basis/llm-api-engineering.md)
+- [대규모 언어 모델 프롬프트 엔지니어링(Prompt Engineering)이란 무엇인가? 프롬프트 기법에는 어떤 것이 있는가?](./agent/prompt-engineering.md)
+- [대규모 언어 모델 구조화된 출력: JSON 계약에서 Function Calling 적용까지](./llm-basis/structured-output-function-calling.md)
+- [AI 애플리케이션 평가 체계: Golden Set 구축부터 온라인 카나리 배포 폐쇄 루프까지](./llm-basis/llm-evaluation.md)
 
 ### LLM
 
-**LLM（Large Language Model，大语言模型）** 是用大量数据训练出来的语言模型。常见的生成式大语言模型是怎么生成一段话的呢？
+**LLM(Large Language Model, 대규모 언어 모델)** 은 대량의 데이터로 학습시킨 언어 모델입니다. 흔히 쓰이는 생성형 대규모 언어 모델은 어떻게 한 편의 글을 생성할까요?
 
-输入法看到“今天天气真”时，可能把“好”放在候选词里。自回归大模型的生成过程与此类似：它根据当前上下文预测一个 Token，把结果追加到上下文，再预测下一个，直到遇到结束标记或达到输出限制。这个过程称为**自回归生成（Autoregressive Generation）**。
+입력기는 "오늘 날씨 정말"이라는 문장을 보면 후보 단어에 "좋다"를 넣어 둘 수 있습니다. 자기회귀 대규모 언어 모델의 생성 과정도 이와 비슷합니다. 현재 컨텍스트를 바탕으로 Token 하나를 예측하고, 그 결과를 컨텍스트에 덧붙인 뒤 다음 Token을 예측하는 일을 종료 토큰을 만나거나 출력 제한에 도달할 때까지 반복합니다. 이 과정을 **자기회귀 생성(Autoregressive Generation)**이라고 합니다.
 
-一次生成里，Token 是模型逐步处理和输出的文本单元；上下文窗口限制单次调用能够容纳的 Token 总量；Temperature、Top-p 等参数影响候选 Token 的采样；Max Tokens 控制本次输出最多占用多少 Token。
+한 번의 생성에서 Token은 모델이 단계적으로 처리하고 출력하는 텍스트 단위입니다. 컨텍스트 윈도우는 한 번의 호출에 담을 수 있는 Token의 총량을 제한하고, Temperature, Top-p 같은 파라미터는 후보 Token의 샘플링에 영향을 주며, Max Tokens는 이번 출력이 최대 몇 개의 Token을 차지할 수 있는지를 제어합니다.
 
 ### Token
 
-模型先用 Tokenizer 把文本切成大小不等的片段。这里没有固定的“一字一 Token”或“一词一 Token”：英文单词可能被拆开，中文词也可能拆成多个 Token，某些高频字词又可能合在一起。
+모델은 먼저 Tokenizer로 텍스트를 크기가 제각각인 조각으로 자릅니다. 여기에는 "한 글자에 Token 하나"나 "한 단어에 Token 하나" 같은 고정된 규칙이 없습니다. 영어 단어가 쪼개질 수도 있고, 한국어나 중국어 단어가 여러 Token으로 나뉠 수도 있으며, 빈도가 높은 글자나 단어는 합쳐지기도 합니다.
 
-逐字切分会拉长序列，整词切分则需要很大的词表。BPE、Unigram 等**子词切分算法**在两者之间取舍：高频片段尽量保留，低频词继续拆分。具体切分结果由模型供应商使用的 Tokenizer 决定。
+글자 단위로 자르면 시퀀스가 길어지고, 단어 단위로 자르면 매우 큰 어휘 사전이 필요합니다. BPE, Unigram 같은 **서브워드 분할 알고리즘**은 둘 사이에서 절충합니다. 빈도가 높은 조각은 최대한 유지하고, 빈도가 낮은 단어는 계속 쪼갭니다. 구체적인 분할 결과는 모델 공급자가 사용하는 Tokenizer가 결정합니다.
 
-容量规划可以先按经验估算，计费和监控则应读取 API 返回的实际 `usage`。
+용량 계획은 먼저 경험적으로 추정해도 되지만, 과금과 모니터링에는 API가 반환하는 실제 `usage`를 읽어야 합니다.
 
-**Token 化过程示例**：
+**Token화 과정 예시**:
 
-- 原文：`你好，我是小 G。`
-- 切分：`[你好]` `[，]` `[我是]` `[小 G]` `[。]`
-- 统计：原文包含空格在内共 9 个字符，这里假设分成了 5 个 Token
+- 원문: `안녕하세요, 저는 G입니다.`
+- 분할: `[안녕하세요]` `[,]` `[ 저는]` `[ G]` `[입니다]` `[.]`
+- 통계: 원문은 공백을 포함해 모두 15자이고, 여기서는 6개의 Token으로 나뉜 것으로 가정합니다
 
-![Token 化过程示例](https://oss.javaguide.cn/github/javaguide/ai/llm/llm-token-process.png)
+![Token화 과정 예시](../images/oss/github/javaguide/ai/llm/llm-token-process.png)
 
-上面的切分只用于说明过程，不代表某个具体模型的真实结果。不同供应商或模型使用的 Tokenizer 不同，同一段文本得到的 Token 序列也可能不同。
+위의 분할은 과정을 설명하기 위한 것일 뿐, 특정 모델의 실제 결과를 나타내지 않습니다. 공급자나 모델마다 사용하는 Tokenizer가 다르므로, 같은 텍스트라도 얻는 Token 시퀀스가 다를 수 있습니다.
 
-### 上下文窗口
+### 컨텍스트 윈도우
 
-**上下文窗口（Context Window）** 限制模型一次调用能处理多少个 Token。
+**컨텍스트 윈도우(Context Window)** 는 모델이 한 번의 호출에서 처리할 수 있는 Token의 수를 제한합니다.
 
-假设一个模型的输入和输出合起来最多 16000 个 Token。你准备让它总结一篇 15000 个 Token 的文章，再用 2000 个 Token 写摘要，放得下吗？
+어떤 모델의 입력과 출력을 합쳐 최대 16000 Token까지 쓸 수 있다고 가정해 보겠습니다. 15000 Token짜리 글을 요약하게 하고 요약문을 2000 Token으로 쓰게 하려는데, 다 들어갈까요?
 
-光这两项加起来就有 17000 个 Token，已经放不下了。实际调用时还得考虑系统提示词、历史消息等开销。不同接口可能分别限制输入和输出，计算前要看清楚限制的是哪一项。
+이 두 항목만 더해도 17000 Token이므로 이미 들어가지 않습니다. 실제로 호출할 때는 시스템 프롬프트, 이력 메시지 등의 오버헤드도 고려해야 합니다. 인터페이스에 따라 입력과 출력을 각각 제한하기도 하므로, 계산하기 전에 어느 쪽을 제한하는지 분명히 확인해야 합니다.
 
-![上下文窗口（Context Window）= LLM 的「工作记忆」](https://oss.javaguide.cn/github/javaguide/ai/llm/llm-context-window.png)
+![컨텍스트 윈도우(Context Window) = LLM의 「작업 기억」](../images/oss/github/javaguide/ai/llm/llm-context-window.png)
 
-- System Prompt：调节模型行为的系统指令（对用户隐藏，但占用窗口）。
-- User Prompt：业务数据与指令。
-- 多轮对话历史：过往的消息记录。
-- RAG 检索片段：从外部知识库检索到的补充信息。
-- 工具调用 Schema：函数定义与参数结构。
-- 格式开销：特殊字符、换行符、Markdown 标记等。
-- 模型生成的输出 Token：输入、输出共用窗口时，需要给生成结果留出空间。
+- System Prompt: 모델의 동작을 조정하는 시스템 지시(사용자에게는 보이지 않지만 윈도우를 차지합니다).
+- User Prompt: 업무 데이터와 지시.
+- 멀티턴 대화 이력: 과거의 메시지 기록.
+- RAG 검색 조각: 외부 지식 베이스에서 검색한 보충 정보.
+- 도구 호출 Schema: 함수 정의와 파라미터 구조.
+- 형식 오버헤드: 특수 문자, 줄바꿈, Markdown 표기 등.
+- 모델이 생성한 출력 Token: 입력과 출력이 윈도우를 함께 쓰는 경우, 생성 결과를 위한 공간을 남겨 두어야 합니다.
 
-窗口大了，一次能放进来的内容更多了。至于上次对话的内容模型还记不记得，要看应用或模型服务有没有把相关信息带到这一次调用里。
+윈도우가 커지면 한 번에 넣을 수 있는 내용이 더 많아집니다. 지난 대화 내용을 모델이 아직 기억하는지는 애플리케이션이나 모델 서비스가 관련 정보를 이번 호출에 함께 담아 보냈는지에 달려 있습니다.
 
-### 采样参数
+### 샘플링 파라미터
 
-模型每一步会给词表中**每个**候选 Token 打一个分数（内部叫 **logits**），分数越高说明模型越觉得这个词应该出现在这里。
+모델은 매 단계에서 어휘 사전의 **모든** 후보 Token에 점수(내부적으로 **logits**라고 부릅니다)를 매기며, 점수가 높을수록 모델이 이 자리에 그 단어가 와야 한다고 더 강하게 판단했다는 뜻입니다.
 
-举个例子，假设模型正在补全“今天天气真\_\_”，它可能给出这样的分数：
+예를 들어 모델이 "오늘 날씨 정말\_\_"을 완성하고 있다면 다음과 같은 점수를 낼 수 있습니다.
 
-| 候选 Token | 原始分数（logit） |
-| ---------- | ----------------- |
-| 好         | 5.0               |
-| 不错       | 3.2               |
-| 棒         | 2.1               |
-| 糟糕       | 0.5               |
-| 紫色       | -8.0              |
+| 후보 Token | 원시 점수(logit) |
+| ---------- | ---------------- |
+| 좋다       | 5.0              |
+| 괜찮다     | 3.2              |
+| 최고다     | 2.1              |
+| 엉망이다   | 0.5              |
+| 보라색     | -8.0             |
 
-原始分数不是概率，需要经过 **softmax** 才能得到概率分布。假设候选集合只有表中的五项，计算结果约为：
+원시 점수는 확률이 아니므로 **softmax**를 거쳐야 확률 분포를 얻을 수 있습니다. 후보 집합이 표의 다섯 항목뿐이라고 가정하면 계산 결과는 대략 다음과 같습니다.
 
-| 候选 Token | 概率     |
+| 후보 Token | 확률     |
 | ---------- | -------- |
-| 好         | 81.21%   |
-| 不错       | 13.42%   |
-| 棒         | 4.47%    |
-| 糟糕       | 0.90%    |
-| 紫色       | < 0.001% |
+| 좋다       | 81.21%   |
+| 괜찮다     | 13.42%   |
+| 최고다     | 4.47%    |
+| 엉망이다   | 0.90%    |
+| 보라색     | < 0.001% |
 
-模型随后按这个概率分布采样，决定输出哪个 Token。
+모델은 이 확률 분포에 따라 샘플링해 어떤 Token을 출력할지 결정합니다.
 
-**Temperature、Top-k 和 Top-p 有什么区别呢？**
+**Temperature, Top-k, Top-p는 어떻게 다를까요?**
 
-- **Temperature** 影响候选 Token 的概率分布。温度越低，原来分数高的候选项优势越明显。
-- **Top-k** 限制候选数量。比如 `k = 3`，只保留“好”“不错”和“棒”。
-- **Top-p** 按概率从高到低累加，达到给定阈值就停止。比如 `p = 0.9`，“好”只占 81.21%，加上“不错”就达到了 94.63%，只需要保留这两个。
+- **Temperature**는 후보 Token의 확률 분포에 영향을 줍니다. 온도가 낮을수록 원래 점수가 높던 후보의 우위가 더 뚜렷해집니다.
+- **Top-k**는 후보 수를 제한합니다. 예를 들어 `k = 3`이면 "좋다", "괜찮다", "최고다"만 남깁니다.
+- **Top-p**는 확률이 높은 순서대로 누적해 가다가 주어진 임계값에 도달하면 멈춥니다. 예를 들어 `p = 0.9`일 때 "좋다"는 81.21%에 불과하지만 "괜찮다"를 더하면 94.63%에 이르므로 이 둘만 남기면 됩니다.
 
-后两种情况下，模型都要在留下的候选项中重新分配概率。某个词出现的概率很高，只说明它在这段上下文里很可能接在后面。开头那个签收日期准不准，还是得看物流记录。
+뒤의 두 경우 모두 모델은 남은 후보들 사이에서 확률을 다시 배분해야 합니다. 어떤 단어가 나올 확률이 높다는 것은 이 문맥에서 뒤에 이어질 가능성이 크다는 뜻일 뿐입니다. 처음에 말한 수령 예정일이 정확한지는 결국 물류 기록으로 확인해야 합니다.
 
-![Temperature 参数：控制模型输出的随机性](https://oss.javaguide.cn/github/javaguide/ai/llm/llm-temperature-params.png)
+![Temperature 파라미터: 모델 출력의 무작위성 제어](../images/oss/github/javaguide/ai/llm/llm-temperature-params.png)
 
 ### Prompt
 
-Prompt 是输入给大语言模型（LLM）的任务指令。LLM 根据当前上下文生成后续 Token，也能表现出一定的语义理解和指令跟随能力；但任务边界不清时，它仍可能偏题或补写不存在的信息。
+Prompt는 대규모 언어 모델(LLM)에 입력하는 작업 지시입니다. LLM은 현재 컨텍스트를 바탕으로 이후 Token을 생성하며 어느 정도의 의미 이해와 지시 수행 능력도 보여 주지만, 작업의 경계가 불분명하면 여전히 주제에서 벗어나거나 존재하지 않는 정보를 지어낼 수 있습니다.
 
-写提示词时可以从角色、任务、上下文和输出格式这几个方面考虑。比如想让模型评审代码，把具体代码和性能数据给它，通常比只加一句“你是一位资深架构师”更有用。
+프롬프트를 작성할 때는 역할, 작업, 컨텍스트, 출력 형식이라는 몇 가지 측면에서 생각해 볼 수 있습니다. 예를 들어 모델에게 코드를 리뷰하게 하고 싶다면, 구체적인 코드와 성능 데이터를 함께 주는 편이 "당신은 시니어 아키텍트입니다"라는 한마디만 덧붙이는 것보다 대체로 더 유용합니다.
 
-![Prompt 四要素框架](https://oss.javaguide.cn/github/javaguide/ai/context-engineering/prompt-four-element-framework.svg)
+![Prompt 4요소 프레임워크](../images/oss/github/javaguide/ai/context-engineering/prompt-four-element-framework.svg)
 
-| 要素              | 作用                             | 常见表述                                        |
-| ----------------- | -------------------------------- | ----------------------------------------------- |
-| Role（角色）      | 告诉模型该用哪个领域的知识和语气 | “你是一位 10 年经验的 Java 架构师”              |
-| Task（任务）      | 说明要完成什么动作               | “请评审以下代码的性能问题”                      |
-| Context（上下文） | 补充和任务相关的背景             | “当前线上 QPS 2000，响应时间超 500ms”           |
-| Format（格式）    | 规定输出长什么样                 | “输出 JSON，包含 bottleneck、solution 两个字段” |
+| 요소              | 역할                                           | 자주 쓰는 표현                                         |
+| ----------------- | ---------------------------------------------- | ------------------------------------------------------ |
+| Role(역할)        | 모델이 어느 분야의 지식과 어조를 써야 하는지 알려 줌 | "당신은 경력 10년의 Java 아키텍트입니다"               |
+| Task(작업)        | 어떤 동작을 완수해야 하는지 설명                | "다음 코드의 성능 문제를 리뷰해 주세요"                |
+| Context(컨텍스트) | 작업과 관련된 배경을 보충                       | "현재 운영 QPS는 2000이고 응답 시간은 500ms를 넘습니다" |
+| Format(형식)      | 출력이 어떤 모양이어야 하는지 규정               | "bottleneck, solution 두 필드를 포함한 JSON으로 출력하세요" |
 
-### 结构化输出
+### 구조화된 출력
 
-先看一个非常常见的 Prompt：
+먼저 매우 흔한 Prompt 하나를 보겠습니다.
 
 ```text
-请判断下面用户反馈属于哪类工单，返回 JSON。
+다음 사용자 피드백이 어떤 종류의 티켓에 해당하는지 판단하고 JSON으로 반환하세요.
 
-用户反馈：我付款成功了，但是订单一直显示待支付。
+사용자 피드백: 결제는 성공했는데 주문이 계속 결제 대기로 표시됩니다.
 ```
 
-模型可能返回：
+모델은 다음과 같이 반환할 수 있습니다.
 
 ```json
 {
   "category": "payment",
   "priority": "high",
-  "reason": "用户付款成功但订单状态未更新"
+  "reason": "사용자가 결제에 성공했으나 주문 상태가 갱신되지 않음"
 }
 ```
 
-假如 Java 后端用枚举表示工单类型，允许的值是 `PAYMENT`、`LOGISTICS`、`AFTER_SALE`、`ACCOUNT`、`NEED_MORE_INFO`，直接把上面的 `payment` 传给枚举的 `valueOf()` 就会抛出异常。
+Java 백엔드가 티켓 유형을 열거형으로 표현하고 허용되는 값이 `PAYMENT`, `LOGISTICS`, `AFTER_SALE`, `ACCOUNT`, `NEED_MORE_INFO`라고 가정하겠습니다. 이때 위의 `payment`를 그대로 열거형의 `valueOf()`에 전달하면 예외가 발생합니다.
 
-- **JSON Mode** 主要约束 JSON 语法，`"payment"` 这个字符串在语法上完全合法。
-- **JSON Schema** 可以通过 `enum` 列出允许的取值，交给校验器就能发现大小写不符合要求。还可以规定字段类型、哪些字段必填等。
-- **Structured Outputs** 可以在生成阶段按模型支持的 Schema 约束输出。使用时仍要处理拒答、截断等情况。
+- **JSON Mode**는 주로 JSON 문법을 제약하며, `"payment"`라는 문자열은 문법상 완전히 유효합니다.
+- **JSON Schema**는 `enum`으로 허용되는 값을 나열할 수 있어서, 검증기에 맡기면 대소문자가 요구 사항에 맞지 않는다는 것을 발견할 수 있습니다. 필드 타입, 어떤 필드가 필수인지 등도 규정할 수 있습니다.
+- **Structured Outputs**는 생성 단계에서 모델이 지원하는 Schema에 따라 출력을 제약할 수 있습니다. 사용할 때는 여전히 거절 응답, 잘림 같은 상황을 처리해야 합니다.
 
-即使返回的结果符合 Schema，用户反馈的明明是支付问题，模型却选了 `LOGISTICS`，校验器也发现不了。可以对照[完整的工单分类示例](./llm-basis/structured-output-function-calling.md#json-schema-负责定义什么)看看每一条规则能检查出什么。
+반환된 결과가 Schema에 부합하더라도, 사용자가 말한 것은 분명 결제 문제인데 모델이 `LOGISTICS`를 선택했다면 검증기는 이를 발견하지 못합니다. [전체 티켓 분류 예시](./llm-basis/structured-output-function-calling.md#json-schema는-무엇을-정의할까)를 참고해서 각 규칙으로 무엇을 검사할 수 있는지 살펴보세요.
 
-![生成阶段三层约束：JSON Mode 管语法，JSON Schema 管契约，Structured Outputs 把契约前移到模型生成阶段](https://oss.javaguide.cn/github/javaguide/ai/llm/structured-output-function-calling-three-layer-constraint.webp)
+![생성 단계의 3계층 제약: JSON Mode는 문법을, JSON Schema는 계약을 담당하고, Structured Outputs는 계약을 모델 생성 단계로 앞당긴다](../images/oss/github/javaguide/ai/llm/structured-output-function-calling-three-layer-constraint.webp)
 
 ### Function Calling / Tool Calling
 
-模型返回 `query_order` 和参数 `{"orderId": "1029384756"}` 时，Java 方法还没有执行。Function Calling / Tool Calling 只让模型生成结构化的调用意图，后端服务、Agent Runtime、MCP Host 或供应商托管环境才负责执行工具。
+모델이 `query_order`와 파라미터 `{"orderId": "1029384756"}`를 반환했을 때, Java 메서드는 아직 실행되지 않았습니다. Function Calling / Tool Calling은 모델이 구조화된 호출 의도를 생성하게 할 뿐이며, 도구를 실제로 실행하는 것은 백엔드 서비스, Agent Runtime, MCP Host 또는 공급자가 호스팅하는 환경입니다.
 
-一次完整调用包含模型生成意图、业务校验、工具执行和结果回填：
+완전한 호출 한 번에는 모델의 의도 생성, 업무 검증, 도구 실행, 결과 반영이 포함됩니다.
 
-![Function Calling 完整调用链路：模型只生成调用意图，真正执行工具的是业务侧](https://oss.javaguide.cn/github/javaguide/ai/llm/structured-output-function-calling-function-calling-pipeline.png)
+![Function Calling 전체 호출 흐름: 모델은 호출 의도만 생성하고, 도구를 실제로 실행하는 것은 업무 측이다](../images/oss/github/javaguide/ai/llm/structured-output-function-calling-function-calling-pipeline.png)
 
-1. 服务端注册工具名、用途和参数 Schema。
-2. 用户提出“帮我查一下订单 1029384756 到哪了”。
-3. 模型选择 `query_order`，并生成参数 `{"orderId": "1029384756"}`。
-4. 业务侧校验字段类型、必填项、用户权限和订单归属。
-5. 校验通过后，业务侧再调用订单系统、数据库或 HTTP API。
-6. 把查询结果和这次工具调用关联起来，再交给模型。例如同时查询两笔订单时，可以按接口约定的调用 ID 匹配结果，避免把先返回的结果错当成第一笔订单的物流信息。
+1. 서버가 도구 이름, 용도, 파라미터 Schema를 등록합니다.
+2. 사용자가 "주문 1029384756이 어디까지 왔는지 확인해 주세요"라고 요청합니다.
+3. 모델이 `query_order`를 선택하고 파라미터 `{"orderId": "1029384756"}`를 생성합니다.
+4. 업무 측이 필드 타입, 필수 항목, 사용자 권한, 주문 소유 여부를 검증합니다.
+5. 검증을 통과하면 업무 측이 주문 시스템, 데이터베이스 또는 HTTP API를 호출합니다.
+6. 조회 결과를 해당 도구 호출과 연결한 뒤 모델에 전달합니다. 예를 들어 두 건의 주문을 동시에 조회할 때는 인터페이스 규약에 정해진 호출 ID로 결과를 짝지어, 먼저 반환된 결과를 첫 번째 주문의 물류 정보로 잘못 취급하는 일을 피할 수 있습니다.
 
-7. 模型根据工具结果组织最终回复。
+7. 모델이 도구 결과를 바탕으로 최종 응답을 구성합니다.
 
-### 生产级 LLM 调用
+### 프로덕션 수준의 LLM 호출
 
-用户看到的一次模型回复，背后会经过业务校验、上下文组装、模型路由、供应商调用、响应解析和结果落库。某一段缺少状态记录或错误处理，页面上往往只剩一句笼统的“模型调用失败”。
+사용자가 보는 모델 응답 한 번의 뒤에서는 업무 검증, 컨텍스트 조립, 모델 라우팅, 공급자 호출, 응답 파싱, 결과 저장이 이루어집니다. 어느 단계든 상태 기록이나 오류 처리가 빠져 있으면, 화면에는 흔히 두루뭉술한 "모델 호출 실패"라는 문장만 남습니다.
 
-以一个支持流式回答的客服系统为例，一次请求通常会经过下面几个步骤。
+스트리밍 응답을 지원하는 고객 상담 시스템을 예로 들면, 요청 한 번은 보통 다음 단계를 거칩니다.
 
-1. 校验用户身份、租户、套餐、功能权限和请求大小。
-2. 组装 System Prompt、用户输入、历史消息、RAG 证据、工具 Schema 和输出格式约束。
-3. 预估输入 Token 并预留输出预算，必要时裁剪历史、压缩上下文或切换模型。
-4. 通过统一客户端或模型网关选择模型、供应商、超时、重试和限流策略。
-5. 调用供应商 API，接收同步响应或 SSE、WebSocket 等流式响应。
-6. 解析增量文本、结束原因、工具调用、Token 用量、拒答和结构化结果。
-7. 保存回答、调用尝试、成本、错误原因和业务状态。
-8. 记录 Trace、TTFT、总耗时、重试次数、限流比例和解析失败率。
+1. 사용자 신원, 테넌트, 요금제, 기능 권한, 요청 크기를 검증합니다.
+2. System Prompt, 사용자 입력, 이력 메시지, RAG 근거, 도구 Schema, 출력 형식 제약을 조립합니다.
+3. 입력 Token을 추정하고 출력 예산을 확보하며, 필요하면 이력을 잘라 내거나 컨텍스트를 압축하거나 모델을 전환합니다.
+4. 통합 클라이언트 또는 모델 게이트웨이를 통해 모델, 공급자, 타임아웃, 재시도, Rate Limiting(요청 제한) 정책을 선택합니다.
+5. 공급자 API를 호출하고 동기 응답 또는 SSE, WebSocket 같은 스트리밍 응답을 받습니다.
+6. 증분 텍스트, 종료 사유, 도구 호출, Token 사용량, 답변 거부, 구조화된 결과를 파싱합니다.
+7. 답변, 호출 시도, 비용, 오류 원인, 업무 상태를 저장합니다.
+8. Trace, TTFT, 총 소요 시간, 재시도 횟수, Rate Limiting 비율, 파싱 실패율을 기록합니다.
 
-重试时还要区分错误类型。网络瞬断、部分供应商 5xx 和过载错误可以在总体截止时间内有限重试；参数错误、鉴权错误和安全拒答继续提交同一请求通常没有意义。同一条消息可能触发多次模型调用，排查时要能找到每一次调用的记录。涉及创建工单等写操作时，还要由业务服务根据同一个幂等键去重。
+재시도할 때는 오류 유형도 구분해야 합니다. 네트워크 일시 단절, 일부 공급자의 5xx, 과부하 오류는 전체 마감 시간 안에서 제한적으로 재시도할 수 있습니다. 반면 파라미터 오류, 인증 오류, 안전 정책에 따른 답변 거부는 같은 요청을 계속 제출해도 대개 의미가 없습니다. 같은 메시지가 여러 번의 모델 호출을 일으킬 수 있으므로, 문제를 추적할 때 각 호출의 기록을 찾을 수 있어야 합니다. 티켓 생성 같은 쓰기 작업이 관련될 때는 업무 서비스가 같은 멱등 키를 기준으로 중복을 제거해야 합니다.
 
-### AI 应用评测
+### AI 애플리케이션 평가
 
-公开 Benchmark 可以用来筛掉明显不合适的模型，不能代替业务验证。真实请求会带有错别字、口语缩写、截图、多语言和前后矛盾，少数高风险路径也可能被平均分掩盖。
+공개 Benchmark는 명백히 부적합한 모델을 걸러 내는 데는 쓸 수 있지만 업무 검증을 대체할 수는 없습니다. 실제 요청에는 오타, 구어체 줄임말, 스크린샷, 여러 언어, 앞뒤가 모순되는 내용이 섞여 있고, 소수의 고위험 경로는 평균 점수에 가려질 수도 있습니다.
 
-业务评测通常从 Golden Set 开始。每条用例都要包含输入、预期结果或成功标准、场景标签和评分方式。RAG 需要分别评估检索与生成；Agent 除了最终回答，还要检查工具选择、参数、执行轨迹和外部系统的真实状态。
+업무 평가는 보통 Golden Set에서 시작합니다. 각 케이스에는 입력, 기대 결과 또는 성공 기준, 시나리오 태그, 채점 방식이 포함되어야 합니다. RAG는 검색과 생성을 따로 평가해야 하고, Agent는 최종 답변 외에도 도구 선택, 파라미터, 실행 궤적, 외부 시스템의 실제 상태를 점검해야 합니다.
 
-常用评分方式各有分工：
+자주 쓰는 채점 방식은 역할이 각각 다릅니다.
 
-| 方法         | 适合检查的内容                                    | 主要限制                   |
-| ------------ | ------------------------------------------------- | -------------------------- |
-| 规则评测     | JSON 格式、字段完整性、枚举值、数值边界、测试结果 | 只能覆盖可明确编码的条件   |
-| LLM-as-Judge | 相关性、忠实度、完整性、连贯性和语气              | 存在位置、长度等评分偏差   |
-| 人工评测     | 高风险样本、复杂语义和争议结果                    | 速度慢、成本高、一致性难控 |
+| 방법         | 점검하기에 적합한 내용                                | 주요 한계                        |
+| ------------ | ----------------------------------------------------- | -------------------------------- |
+| 규칙 평가    | JSON 형식, 필드 완전성, 열거형 값, 수치 범위, 테스트 결과 | 명확하게 코드로 표현할 수 있는 조건만 다룰 수 있음 |
+| LLM-as-Judge | 관련성, 충실도, 완전성, 일관성, 어조                  | 위치, 길이 등 채점 편향이 존재함 |
+| 사람 평가    | 고위험 샘플, 복잡한 의미, 논란이 있는 결과            | 느리고 비용이 높으며 일관성을 통제하기 어려움 |
 
-一套可持续的评测流程会把离线评测、生产 Trace 回放和线上灰度串起来：开发阶段用固定数据集比较版本，发布前回放真实轨迹，上线后从 Badcase 和用户反馈中补充样本。Prompt、模型、检索策略、工具版本和评测结果必须关联，否则分数变化后仍然找不到原因。
+지속 가능한 평가 프로세스는 오프라인 평가, 프로덕션 Trace 리플레이, 온라인 카나리 배포를 하나로 잇습니다. 개발 단계에서는 고정 데이터셋으로 버전을 비교하고, 배포 전에는 실제 궤적을 리플레이하며, 출시 후에는 Badcase와 사용자 피드백에서 샘플을 보충합니다. Prompt, 모델, 검색 전략, 도구 버전, 평가 결과는 서로 연결되어 있어야 합니다. 그렇지 않으면 점수가 변해도 원인을 찾을 수 없습니다.
 
 ## Agent
 
-相关原文：
+관련 원문:
 
-- [AI Agent 核心概念：Agent Loop、Plan-and-Execute、工具注册](./agent/agent-basis.md)
-- [AI 工作流中的 Workflow、Graph 与 Loop：从概念到实现](./agent/workflow-graph-loop.md)
-- [上下文工程(Context Engineering) 是什么？和 Prompt Engineering 有什么区别？](./agent/context-engineering.md)
-- [AI Agent 记忆系统：短期记忆、长期记忆与记忆演化机制](./agent/agent-memory.md)
-- [多 Agent 协作系统设计：任务拆分、状态共享、冲突处理与失败恢复](./agent/multi-agent.md)
-- [什么是 Model Context Protocol (MCP)？和 Function Calling、Agent 什么关系？](./agent/mcp.md)
-- [Agent Skills 是什么？和 Prompt、MCP 到底差在哪？](./agent/skills.md)
-- [Harness Engineering：六层检查框架、上下文管理与工程实践](./agent/harness-engineering.md)
-- [Loop Engineering 是什么？为什么说它是新瓶装旧酒？](./agent/loop-engineering.md)
+- [AI Agent 핵심 개념: Agent Loop, Plan-and-Execute, 도구 등록](./agent/agent-basis.md)
+- [AI 워크플로의 Workflow, Graph, Loop: 개념에서 구현까지](./agent/workflow-graph-loop.md)
+- [컨텍스트 엔지니어링(Context Engineering)이란 무엇인가? Prompt Engineering과 어떻게 다른가?](./agent/context-engineering.md)
+- [AI Agent 메모리 시스템: 단기 기억, 장기 기억, 기억 진화 메커니즘](./agent/agent-memory.md)
+- [멀티 Agent 협업 시스템 설계: 작업 분할, 상태 공유, 충돌 처리, 실패 복구](./agent/multi-agent.md)
+- [Model Context Protocol (MCP)이란 무엇인가? Function Calling, Agent와는 어떤 관계인가?](./agent/mcp.md)
+- [Agent Skills란 무엇인가? Prompt, MCP와는 정확히 무엇이 다른가?](./agent/skills.md)
+- [Harness Engineering: 6계층 점검 프레임워크, 컨텍스트 관리와 엔지니어링 실무](./agent/harness-engineering.md)
+- [Loop Engineering이란 무엇인가? 왜 새 병에 담은 옛 술이라고 하는가?](./agent/loop-engineering.md)
 
-### 什么是 Agent？
+### Agent란 무엇인가?
 
-**Agent（智能体）** 可以根据任务目标和已经拿到的结果，决定接下来要做什么。比如用户说“帮我看看耳机到哪儿了”，查出有两笔耳机订单，Agent 可以请用户先选一笔。如果只有一笔且已经发货，就可以继续查物流。
+**Agent(에이전트)** 는 작업 목표와 이미 얻은 결과를 바탕으로 다음에 무엇을 할지 스스로 결정할 수 있습니다. 예를 들어 사용자가 "이어폰이 지금 어디쯤 왔는지 좀 봐 줘"라고 말했을 때 이어폰 주문이 두 건 조회되면, Agent는 사용자에게 먼저 한 건을 고르게 할 수 있습니다. 주문이 한 건뿐이고 이미 발송된 상태라면 곧바로 배송 조회를 이어갈 수 있습니다.
 
-这套系统通常写成：**Agent = LLM + Planning + Memory + Tools**。LLM 处理任务理解和决策，Planning 管理步骤与依赖，Memory 保存当前状态或历史信息，Tools 连接数据库、API、文件系统和代码执行环境。
+이런 시스템은 보통 **Agent = LLM + Planning + Memory + Tools**로 표현합니다. LLM은 작업 이해와 의사 결정을 처리하고, Planning은 단계와 의존 관계를 관리하며, Memory는 현재 상태나 이력 정보를 저장하고, Tools는 데이터베이스, API, 파일 시스템, 코드 실행 환경과 연결됩니다.
 
-![AI Agent 核心架构](https://oss.javaguide.cn/github/javaguide/ai/agent/agent-core-arch.png)
+![AI Agent 핵심 아키텍처](../images/oss/github/javaguide/ai/agent/agent-core-arch.png)
 
-短期记忆通常保留本次会话和任务状态，长期记忆负责跨会话复用用户偏好、历史决策或任务经验。工具执行产生的返回值属于 Observation（观察），运行时把它追加到上下文，模型才能根据真实结果继续判断。
+단기 기억은 보통 이번 세션과 작업 상태를 유지하고, 장기 기억은 세션을 넘어 사용자 선호, 과거 결정, 작업 경험을 재사용하는 역할을 합니다. 도구 실행이 만든 반환값은 Observation(관찰)에 해당하며, 런타임이 이를 컨텍스트에 덧붙여야 모델이 실제 결과를 바탕으로 계속 판단할 수 있습니다.
 
 ### Agent Loop
 
-Agent Loop 把模型决策和工具执行连成反馈循环。每轮读取当前上下文，由模型选择直接回复还是调用工具；运行时执行动作并保存结果，然后进入下一轮。
+Agent Loop는 모델의 의사 결정과 도구 실행을 피드백 루프로 연결합니다. 매 라운드마다 현재 컨텍스트를 읽고, 모델이 바로 응답할지 도구를 호출할지 선택합니다. 런타임은 동작을 실행하고 결과를 저장한 뒤 다음 라운드로 넘어갑니다.
 
-![Agent Loop 工作流程](https://oss.javaguide.cn/github/javaguide/ai/agent/agent-loop-flow.png)
+![Agent Loop 작업 흐름](../images/oss/github/javaguide/ai/agent/agent-loop-flow.png)
 
-1. 初始化 System Prompt、工具列表和用户请求。
-2. 模型读取上下文，返回文本或工具调用意图。
-3. 运行时执行工具，把结果和状态写回上下文。
-4. 模型不再调用工具时结束；达到轮次、Token、时间或费用上限时，由运行时强制停止。
+1. System Prompt, 도구 목록, 사용자 요청을 초기화합니다.
+2. 모델이 컨텍스트를 읽고 텍스트 또는 도구 호출 의도를 반환합니다.
+3. 런타임이 도구를 실행하고 결과와 상태를 컨텍스트에 다시 씁니다.
+4. 모델이 더 이상 도구를 호출하지 않으면 종료합니다. 라운드 수, Token, 시간, 비용의 상한에 도달하면 런타임이 강제로 중단합니다.
 
-循环本身并不复杂。任务持续时间变长后，历史消息、工具结果和中间状态会不断占用上下文，早期约束也可能被后续内容稀释。Context Engineering 负责决定哪些信息继续保留、何时压缩，以及下一轮真正需要看到什么。
+루프 자체는 복잡하지 않습니다. 작업 지속 시간이 길어지면 이력 메시지, 도구 결과, 중간 상태가 컨텍스트를 계속 차지하고, 초기 제약이 이후 내용에 희석될 수도 있습니다. Context Engineering은 어떤 정보를 계속 유지할지, 언제 압축할지, 다음 라운드에서 실제로 무엇을 볼 필요가 있는지를 결정합니다.
 
 ### ReAct
 
-ReAct 是 Reasoning + Acting，由 Shunyu Yao 等人在 2022 年提出，论文是[《ReAct: Synergizing Reasoning and Acting in Language Models》](https://react-lm.github.io/)。它把推理、行动和观察交替放进同一条轨迹：模型先决定一个动作，环境返回结果，下一轮再依据这份结果继续。
+ReAct는 Reasoning + Acting의 약자로, Shunyu Yao 등이 2022년에 제안했으며 논문은 [《ReAct: Synergizing Reasoning and Acting in Language Models》](https://react-lm.github.io/)입니다. 추론, 행동, 관찰을 같은 궤적 안에 번갈아 넣는 방식입니다. 모델이 먼저 동작을 결정하면 환경이 결과를 반환하고, 다음 라운드에서 이 결과를 근거로 계속 진행합니다.
 
-比如模型不知道订单当前状态时，可以先调用查询工具。订单系统返回“已支付、待发货”后，模型再决定直接回答，还是继续查询物流。外部结果给后续判断提供了依据，但不会自动保证答案正确。
+예를 들어 모델이 주문의 현재 상태를 모를 때는 먼저 조회 도구를 호출할 수 있습니다. 주문 시스템이 "결제 완료, 발송 대기"를 반환하면 모델은 바로 답변할지, 계속해서 물류를 조회할지 결정합니다. 외부 결과는 이후 판단에 근거를 제공하지만, 답이 정확하다는 것을 자동으로 보장하지는 않습니다.
 
 ![ReAct-LLM](https://oss.javaguide.cn/github/javaguide/ai/agent/ReAct-LLM.png)
 
-落地 ReAct 时，运行时要保存执行历史和当前状态，向模型提供可用工具或 Skills，并把工具响应作为 Observation 关联到对应调用。系统告警、用户补充信息等环境变化，也要在后续轮次中更新。
+ReAct를 적용할 때 런타임은 실행 이력과 현재 상태를 저장하고, 모델에 사용 가능한 도구나 Skills를 제공하며, 도구 응답을 Observation으로서 해당 호출과 연결해야 합니다. 시스템 알림, 사용자의 추가 정보 같은 환경 변화도 이후 라운드에서 갱신되어야 합니다.
 
-![ReAct 模式流程](https://oss.javaguide.cn/github/javaguide/ai/agent/agent-react-flow.png)
+![ReAct 패턴 흐름](../images/oss/github/javaguide/ai/agent/agent-react-flow.png)
 
-多轮工具调用会增加响应延迟和 Token 消耗，结果质量也受工具描述、参数校验、返回数据和停止条件影响。Trace 可以记录它执行过哪些动作，但模型输出的推理文本不能直接等同于内部决策机制。
+여러 라운드의 도구 호출은 응답 지연과 Token 소모를 늘리며, 결과 품질도 도구 설명, 파라미터 검증, 반환 데이터, 중단 조건의 영향을 받습니다. Trace는 어떤 동작을 실행했는지 기록할 수 있지만, 모델이 출력한 추론 텍스트를 내부 의사 결정 메커니즘과 곧바로 동일시해서는 안 됩니다.
 
 ### Plan-and-Execute
 
-Plan-and-Execute 可以简单理解为先制订计划，再按计划执行。规划阶段先产出步骤和依赖关系，执行器再逐项处理，因此更适合能够提前识别主要阶段的长任务。
+Plan-and-Execute는 간단히 말해 먼저 계획을 세우고, 그 계획에 따라 실행하는 방식이라고 이해하면 됩니다. 계획 단계에서 먼저 단계와 의존 관계를 산출하고 실행기가 항목별로 처리하므로, 주요 단계를 미리 파악할 수 있는 장기 작업에 더 적합합니다.
 
-全局计划能让依赖和完成条件更早暴露出来。环境或任务目标在执行中发生变化时，旧计划也可能失效，这时需要重新规划，而不是继续照着原步骤运行。
+전체 계획은 의존 관계와 완료 조건을 더 일찍 드러내 줍니다. 실행 중에 환경이나 작업 목표가 바뀌면 기존 계획이 무효가 될 수 있으며, 이때는 원래 단계대로 계속 실행하는 대신 다시 계획해야 합니다.
 
-项目里可以用计划控制外层阶段，在某个步骤内部运行 ReAct 子循环。确定性依赖由计划约束，局部信息不足时再通过工具调用补齐。
+프로젝트에서는 계획으로 바깥 단계를 제어하고, 특정 단계 내부에서 ReAct 서브 루프를 실행할 수 있습니다. 확정적인 의존 관계는 계획이 제약하고, 국소적으로 정보가 부족할 때는 도구 호출로 보충합니다.
 
-### Workflow、Graph 与 Loop
+### Workflow, Graph, Loop
 
-Agent 把下一步选择交给模型，Workflow 则由代码或图结构预先规定节点顺序、条件跳转和失败处理。两者都能调用模型和工具，差别主要在控制权放在哪里。
+Agent는 다음 단계의 선택을 모델에 맡기고, Workflow는 노드 순서, 조건 분기, 실패 처리를 코드나 그래프 구조로 미리 규정합니다. 둘 다 모델과 도구를 호출할 수 있으며, 차이는 주로 제어권이 어디에 있는가입니다.
 
-步骤稳定、权限要求明确的流程通常交给 Workflow。遇到无法提前穷举的检索、分析或工具选择时，可以在某个节点中嵌入 Agent 子循环。这类 Agentic Workflow 由外层流程限制执行范围，局部决策再交给模型。
+단계가 안정적이고 권한 요구 사항이 명확한 프로세스는 보통 Workflow에 맡깁니다. 미리 전부 나열할 수 없는 검색, 분석, 도구 선택을 만나면 특정 노드에 Agent 서브 루프를 넣을 수 있습니다. 이런 Agentic Workflow는 바깥 프로세스가 실행 범위를 제한하고, 국소적인 의사 결정만 모델에 맡깁니다.
 
-一种常见做法是用有向图（Graph）表示工作流。查询订单、检查材料等步骤是节点（Node），步骤之间的跳转用边（Edge）表示，订单号、审批进度等信息保存在状态（State）里。材料不全时，流程从检查环节退回到补充材料环节，补交后再次检查，这就形成了循环（Loop）。
+워크플로를 방향 그래프(Graph)로 표현하는 방식이 흔히 쓰입니다. 주문 조회, 서류 확인 같은 단계가 노드(Node)이고, 단계 사이의 이동은 엣지(Edge)로 나타내며, 주문 번호나 승인 진행 상황 같은 정보는 상태(State)에 저장합니다. 서류가 부족하면 프로세스가 확인 단계에서 서류 보완 단계로 되돌아가고, 보완 서류가 제출되면 다시 확인하는데, 이렇게 해서 루프(Loop)가 만들어집니다.
 
-### 多 Agent
+### 멀티 Agent
 
-多 Agent 管理的是能够独立完成子目标的执行者，多阶段 Prompt Chain 管理的是一条 Workflow 中的处理步骤。把一个角色拆成独立 Agent 的前提，是它拥有自己的 Prompt、工具、上下文、权限、运行状态和交付结果。
+멀티 Agent가 관리하는 것은 하위 목표를 독립적으로 완수할 수 있는 실행자이고, 다단계 Prompt Chain이 관리하는 것은 하나의 Workflow 안의 처리 단계입니다. 하나의 역할을 독립된 Agent로 나누려면, 그 역할이 자신만의 Prompt, 도구, 컨텍스트, 권한, 실행 상태, 산출물을 가지고 있어야 합니다.
 
-不同环节需要明显不同的工具、权限和上下文，或者任务能够拆成几个相对独立的方向时，多 Agent 才可能带来收益。若几个角色共用相同上下文和工具，只是分别生成相似文本，增加的主要是模型调用次数、延迟和归并成本。
+단계마다 도구, 권한, 컨텍스트가 뚜렷이 다르거나, 작업을 상대적으로 독립된 몇 가지 방향으로 나눌 수 있을 때 멀티 Agent가 이점을 가져올 수 있습니다. 여러 역할이 같은 컨텍스트와 도구를 공유하면서 각자 비슷한 텍스트를 생성할 뿐이라면, 늘어나는 것은 주로 모델 호출 횟수, 지연 시간, 병합 비용입니다.
 
-常见编排方式包括：
+자주 쓰는 오케스트레이션 방식은 다음과 같습니다.
 
-| 模式               | 控制方式                                    | 适用场景                             |
-| ------------------ | ------------------------------------------- | ------------------------------------ |
-| Sequential         | 代码按固定顺序调用多个 Agent                | 步骤确定，前后依赖清楚               |
-| Parallel           | 独立任务并行执行，完成后统一归并            | 多路检索、多维评审、投票             |
-| Router             | 规则或模型把请求路由给一个或多个专家        | 业务域清楚、分类相对稳定             |
-| Supervisor/Manager | 主 Agent 动态拆任务并调用子 Agent           | 子任务无法提前完全确定，需要统一答案 |
-| Handoff            | 当前 Agent 把控制权和必要上下文交给其他角色 | 客服分流、分阶段对话                 |
+| 패턴               | 제어 방식                                             | 적합한 시나리오                                     |
+| ------------------ | ----------------------------------------------------- | --------------------------------------------------- |
+| Sequential         | 코드가 고정된 순서로 여러 Agent를 호출                | 단계가 확정적이고 앞뒤 의존 관계가 분명한 경우      |
+| Parallel           | 독립 작업을 병렬로 실행하고 완료 후 한꺼번에 병합     | 다중 경로 검색, 다차원 리뷰, 투표                   |
+| Router             | 규칙이나 모델이 요청을 하나 이상의 전문가에게 라우팅  | 업무 도메인이 분명하고 분류가 비교적 안정적인 경우  |
+| Supervisor/Manager | 메인 Agent가 작업을 동적으로 분할하고 하위 Agent를 호출 | 하위 작업을 미리 완전히 확정할 수 없고 통합된 답이 필요한 경우 |
+| Handoff            | 현재 Agent가 제어권과 필요한 컨텍스트를 다른 역할에 넘김 | 고객 상담 분기, 단계별 대화                         |
 
-角色拆分后还要定义任务契约，包括子目标、成功标准、依赖、允许使用的工具、输出 Schema、产物位置、超时、Token 预算和失败策略。多个 Agent 同时写共享状态或调用有副作用的工具时，仍然要靠幂等、版本控制、锁、补偿和检查点保证一致性，不能让模型自行协商写入顺序。
+역할을 나눈 뒤에는 작업 계약도 정의해야 합니다. 여기에는 하위 목표, 성공 기준, 의존 관계, 사용이 허용된 도구, 출력 Schema, 산출물 위치, 타임아웃, Token 예산, 실패 전략이 포함됩니다. 여러 Agent가 공유 상태에 동시에 쓰거나 부작용이 있는 도구를 호출할 때도 일관성은 멱등성, 버전 관리, 락, 보상, 체크포인트로 보장해야 하며, 모델이 알아서 쓰기 순서를 협상하게 두어서는 안 됩니다.
 
 ### Context Engineering
 
-上下文混乱时，即使模型能力足够，Agent 也可能漏掉约束、重复调用工具或偏离当前任务。
+컨텍스트가 어지러우면 모델 능력이 충분해도 Agent가 제약을 놓치거나, 도구를 반복 호출하거나, 현재 작업에서 벗어날 수 있습니다.
 
-Context Engineering 负责在有限的 Token 窗口中选择、组织和更新模型当前需要的信息，包括规则、记忆、工具描述、会话状态、外部观察结果和 Token 预算。Prompt Engineering 更关注指令本身如何表达，是其中一个更局部的问题。
+Context Engineering은 제한된 Token 윈도우 안에서 모델이 현재 필요로 하는 정보를 선택, 구성, 갱신하는 일을 담당합니다. 여기에는 규칙, 메모리, 도구 설명, 세션 상태, 외부 관찰 결과, Token 예산이 포함됩니다. Prompt Engineering은 지시 자체를 어떻게 표현할지에 더 주목하며, 그 안에서 더 국소적인 문제에 해당합니다.
 
-![Context Engineering 和 Prompt Engineering 差别](https://oss.javaguide.cn/github/javaguide/ai/context-engineering/context-engineering-vs-context-engineering-dimension-comparison.png)
+![Context Engineering과 Prompt Engineering의 차이](../images/oss/github/javaguide/ai/context-engineering/context-engineering-vs-context-engineering-dimension-comparison.png)
 
-进一步的设计方法见[《提示词工程（Prompt Engineering）》](https://javaguide.cn/ai/agent/prompt-engineering.html)和[《上下文工程（Context Engineering）》](https://javaguide.cn/ai/agent/context-engineering.html)。
+더 깊은 설계 방법은 [《프롬프트 엔지니어링(Prompt Engineering)》](./agent/prompt-engineering.md)과 [《컨텍스트 엔지니어링(Context Engineering)》](./agent/context-engineering.md)을 참고하세요.
 
 ### Memory
 
-![Agent 记忆分类全景图](https://oss.javaguide.cn/github/javaguide/ai/agent/agent-memory-memory-taxonomy.svg)
+![Agent 기억 분류 전체 지도](../images/oss/github/javaguide/ai/agent/agent-memory-memory-taxonomy.svg)
 
-记忆系统通常分两层：短期记忆和长期记忆。短期记忆是 Session 级的，服务当前任务；长期记忆跨越 Session，保存需要复用的用户偏好、历史决策和任务经验。两类数据的生命周期、权限和更新方式不同，存储时应在逻辑上分开。
+메모리 시스템은 보통 단기 기억과 장기 기억의 두 계층으로 나뉩니다. 단기 기억은 Session 수준이며 현재 작업을 위해 쓰입니다. 장기 기억은 Session을 넘나들며, 재사용해야 하는 사용자 선호, 과거 결정, 작업 경험을 저장합니다. 두 종류의 데이터는 수명 주기, 권한, 갱신 방식이 다르므로 저장할 때 논리적으로 분리해야 합니다.
 
-![AI Agent 记忆系统架构](https://oss.javaguide.cn/github/javaguide/ai/agent/agent-memory-arch.png)
+![AI Agent 메모리 시스템 아키텍처](../images/oss/github/javaguide/ai/agent/agent-memory-arch.png)
 
-按功能目的看，Agent 记忆可以分成三类。
+기능 목적으로 보면 Agent 메모리는 세 가지로 나눌 수 있습니다.
 
-| 功能类型 | 核心问题           | 存储内容                     | 典型场景               |
-| -------- | ------------------ | ---------------------------- | ---------------------- |
-| 事实记忆 | 智能体知道什么     | 用户偏好、环境状态、显式事实 | 记住用户的技术栈偏好   |
-| 经验记忆 | 智能体如何改进     | 过往轨迹、成败教训、策略知识 | 从失败的代码审查中学习 |
-| 工作记忆 | 智能体当前思考什么 | 当前推理上下文、任务进展     | 多步推理中的中间状态   |
+| 기능 유형   | 핵심 질문                      | 저장 내용                              | 대표 시나리오                  |
+| ----------- | ------------------------------ | -------------------------------------- | ------------------------------ |
+| 사실 기억   | 에이전트가 무엇을 아는가       | 사용자 선호, 환경 상태, 명시적 사실    | 사용자의 기술 스택 선호를 기억 |
+| 경험 기억   | 에이전트가 어떻게 개선되는가   | 과거 궤적, 성공과 실패의 교훈, 전략 지식 | 실패한 코드 리뷰에서 학습      |
+| 작업 기억   | 에이전트가 지금 무엇을 생각하는가 | 현재 추론 컨텍스트, 작업 진행 상황     | 다단계 추론의 중간 상태        |
 
-**长期记忆和 RAG 有什么区别？**
+**장기 기억과 RAG는 무엇이 다를까요?**
 
-用户说“以后请用中文回答”，应用把这个偏好保存下来，下一次会话继续使用，这就是长期记忆。回答问题前先查产品手册，再根据查到的内容作答，这就用到了 RAG。
+사용자가 "앞으로는 중국어로 답해 주세요"라고 말했을 때 애플리케이션이 이 선호를 저장해 두었다가 다음 세션에서도 계속 사용한다면, 이것이 장기 기억입니다. 질문에 답하기 전에 먼저 제품 매뉴얼을 조회하고, 조회된 내용을 바탕으로 답한다면 RAG를 사용한 것입니다.
 
-两者可以一起用。比如把用户过去确认的项目约定保存下来，回答新问题时检索相关约定，再补充到上下文。记忆可以存数据库、文件，也可以用向量检索，存在哪里并不能决定它属于哪一类。
+두 가지는 함께 쓸 수 있습니다. 예를 들어 사용자가 과거에 확인한 프로젝트 규칙을 저장해 두었다가, 새로운 질문에 답할 때 관련 규칙을 검색해 컨텍스트에 보충합니다. 기억은 데이터베이스나 파일에 저장할 수도 있고 벡터 검색을 사용할 수도 있는데, 어디에 저장하느냐가 그것이 어느 종류에 속하는지를 결정하지는 않습니다.
 
-![长期记忆与 RAG（检索增强生成）的区别](https://oss.javaguide.cn/github/javaguide/ai/agent/agent-memory-rag-vs-memory.svg)
+![장기 기억과 RAG(검색 증강 생성)의 차이](../images/oss/github/javaguide/ai/agent/agent-memory-rag-vs-memory.svg)
 
 ### MCP
 
-MCP 全称是 Model Context Protocol，中文一般叫“模型上下文协议”。名称中的三个词对应了协议的适用范围：
+MCP의 정식 명칭은 Model Context Protocol이며, 한국어로는 "모델 컨텍스트 프로토콜"이라고 옮기지만 원어 MCP를 그대로 쓰는 경우가 많습니다. 이름에 담긴 세 단어는 프로토콜의 적용 범위에 대응합니다.
 
-- Model：面向大模型应用；
-- Context：把外部上下文、工具和数据源带给模型；
-- Protocol：用一套标准协议把交互方式定下来。
+- Model: 대규모 언어 모델 애플리케이션을 대상으로 합니다.
+- Context: 외부 컨텍스트, 도구, 데이터 소스를 모델에 가져다 줍니다.
+- Protocol: 표준 프로토콜로 상호작용 방식을 정합니다.
 
-MCP 定义了 **MCP Client 和 MCP Server 之间的通信方式**。Host 承载用户交互和模型调用，Client 与 Server 通信，Server 对外提供具体能力；模型本身不会因为接入 MCP 而获得内置插件。
+MCP가 정의하는 것은 **MCP Client와 MCP Server 사이의 통신 방식**입니다. Host는 사용자 상호작용과 모델 호출을 맡고, Client는 Server와 통신하며, Server는 구체적인 기능을 외부에 제공합니다. MCP를 연결한다고 해서 모델 자체가 내장 플러그인을 얻는 것은 아닙니다.
 
-![MCP 图解](https://oss.javaguide.cn/github/javaguide/ai/skills/mcp-simple-diagram.png)
+![MCP 도해](../images/oss/github/javaguide/ai/skills/mcp-simple-diagram.png)
 
-Function Calling、MCP、Agent 和 Skills 经常出现在同一套系统里，但各自处理不同问题：Function Calling 让模型表达调用工具的意图；MCP 规定宿主如何发现外部能力并连接后端服务；Agent 负责在多轮执行中决定下一步；Skills 则保存完成某类任务所需的流程和经验。
+Function Calling, MCP, Agent, Skills는 같은 시스템에 함께 등장하는 경우가 많지만 각각 다른 문제를 다룹니다. Function Calling은 모델이 도구를 호출하려는 의도를 표현하게 하고, MCP는 호스트가 외부 기능을 어떻게 발견하고 백엔드 서비스에 연결할지를 규정하며, Agent는 여러 라운드에 걸친 실행에서 다음 단계를 결정하고, Skills는 특정 유형의 작업을 완수하는 데 필요한 절차와 경험을 보관합니다.
 
-![FC/MCP/Agent 三层关系图](https://oss.javaguide.cn/github/javaguide/ai/skills/mcp-fc-agent-layer.png)
+![FC/MCP/Agent 3계층 관계도](../images/oss/github/javaguide/ai/skills/mcp-fc-agent-layer.png)
 
 ### Skills
 
-用户提出“帮我分析这份报表”时，Prompt 只表达了当前任务。模型若要读取文件，会通过 Function Calling 生成 `read_file` 的结构化参数；这个工具可以由 MCP Server 提供。至于分析顺序，例如先核对字段含义，再查异常值，最后结合业务解释结果，更适合写进 Skill。
+사용자가 "이 보고서를 분석해 주세요"라고 요청할 때, Prompt는 현재 작업만 표현합니다. 모델이 파일을 읽으려면 Function Calling으로 `read_file`의 구조화된 파라미터를 생성하게 되며, 이 도구는 MCP Server가 제공할 수 있습니다. 분석 순서, 예를 들어 먼저 필드의 의미를 확인하고, 이어서 이상값을 찾고, 마지막으로 업무 관점에서 결과를 해석하는 방식은 Skill에 적어 두는 편이 더 적합합니다.
 
-Skill 是一份可被 Agent 发现、按需加载的任务说明。接口格式、日志字段、慢 SQL 排查顺序、代码 Review 的检查重点等团队经验，都可以放进 `SKILL.md`，避免每次把整套规则写进 Prompt。
+Skill은 Agent가 발견하고 필요할 때 로드할 수 있는 작업 설명서입니다. 인터페이스 형식, 로그 필드, 느린 SQL 분석 순서, 코드 리뷰의 점검 포인트 같은 팀의 경험을 `SKILL.md`에 넣어 두면, 매번 전체 규칙을 Prompt에 적지 않아도 됩니다.
 
-![Skill 和 Prompt、MCP、Function Calling 对比](https://oss.javaguide.cn/github/javaguide/ai/skills/skill-prompt-function-calling-mcp-comparison.webp)
+![Skill과 Prompt, MCP, Function Calling 비교](../images/oss/github/javaguide/ai/skills/skill-prompt-function-calling-mcp-comparison.webp)
 
-Skill 的加载和执行包含五步：
+Skill의 로딩과 실행은 다섯 단계로 이루어집니다.
 
-![Agent 执行链路](https://oss.javaguide.cn/github/javaguide/ai/skills/skill-agent-execution-link.webp)
+![Agent 실행 경로](../images/oss/github/javaguide/ai/skills/skill-agent-execution-link.webp)
 
-1. 用户提出任务（Prompt）
-2. 宿主把可用 Skills 的简短描述放进上下文（Skill 元数据）
-3. 模型判断当前任务命中了某个 Skill（Skill 路由）
-4. 宿主再把完整 `SKILL.md` 加载进来（延迟加载）
-5. 模型按照 Skill 里的流程去调工具、读资料、写结果（执行）
+1. 사용자가 작업을 요청합니다(Prompt).
+2. 호스트가 사용 가능한 Skills의 짧은 설명을 컨텍스트에 넣습니다(Skill 메타데이터).
+3. 모델이 현재 작업이 어떤 Skill에 해당하는지 판단합니다(Skill 라우팅).
+4. 호스트가 전체 `SKILL.md`를 로드합니다(지연 로딩).
+5. 모델이 Skill의 절차에 따라 도구를 호출하고, 자료를 읽고, 결과를 씁니다(실행).
 
 ### Harness Engineering
 
-模型负责推理和生成，却不会自行保存任务状态、限制文件权限、执行测试或处理工具超时。系统提示词、工具调用、文件系统、沙箱、编排、Hooks、反馈和约束机制共同组成 Harness。工程上常用 **Agent = Model + Harness** 提醒开发者：模型之外的运行环境同样决定任务能否持续执行。
+모델은 추론과 생성을 담당할 뿐, 작업 상태를 스스로 저장하거나, 파일 권한을 제한하거나, 테스트를 실행하거나, 도구 타임아웃을 처리하지 않습니다. 시스템 프롬프트, 도구 호출, 파일 시스템, 샌드박스, 오케스트레이션, Hooks, 피드백과 제약 메커니즘이 함께 Harness를 이룹니다. 엔지니어링에서는 **Agent = Model + Harness**라는 표현으로 개발자에게 모델 바깥의 실행 환경도 작업이 지속적으로 실행될 수 있는지를 결정한다는 점을 일깨웁니다.
 
-Vivek Trivedi 在《The Anatomy of an Agent Harness》中也采用了先区分模型职责、再检查外围系统的思路。排查 Agent 时，除了模型输出，还要看上下文是否完整、工具是否可用、执行环境是否受控，以及失败后能否恢复。
+Vivek Trivedi도 《The Anatomy of an Agent Harness》에서 먼저 모델의 책임을 구분한 뒤 주변 시스템을 점검하는 접근을 택했습니다. Agent를 분석할 때는 모델 출력 외에도 컨텍스트가 완전한지, 도구를 사용할 수 있는지, 실행 환경이 통제되고 있는지, 실패 후 복구할 수 있는지를 확인해야 합니다.
 
-![Agent = Model + Harness](https://oss.javaguide.cn/github/javaguide/ai/harness/harness-agent-equals-model-harness-arch.png)
+![Agent = Model + Harness](../images/oss/github/javaguide/ai/harness/harness-agent-equals-model-harness-arch.png)
 
-Prompt Engineering、Context Engineering 和 Harness Engineering 的作用范围不同。Prompt 关注指令表达，Context 决定当前调用要提供哪些信息，Harness 管理模型之外的执行、验证、观测和恢复机制。
+Prompt Engineering, Context Engineering, Harness Engineering은 작용 범위가 다릅니다. Prompt는 지시의 표현에 주목하고, Context는 현재 호출에 어떤 정보를 제공할지 결정하며, Harness는 모델 바깥의 실행, 검증, 관측, 복구 메커니즘을 관리합니다.
 
-![Harness 和 Prompt/Context Engineering 的关系](https://oss.javaguide.cn/github/javaguide/ai/harness/harness-engineering-layers-arch.png)
+![Harness와 Prompt/Context Engineering의 관계](../images/oss/github/javaguide/ai/harness/harness-engineering-layers-arch.png)
 
-| 层级                | 解决的问题                         | 关注点                                     | 典型工作                                  |
-| ------------------- | ---------------------------------- | ------------------------------------------ | ----------------------------------------- |
-| Prompt Engineering  | 怎么把指令说清楚                   | 让模型理解意图，减少局部歧义               | 系统提示词设计、Few-shot 示例、思维链引导 |
-| Context Engineering | 该给 Agent 看什么                  | 在合适时机给模型提供正确且必要的信息       | 上下文管理、RAG、记忆注入、Token 优化     |
-| Harness Engineering | 系统怎么持续执行、纠偏、观测和恢复 | 长链路任务中的持续正确、偏差修正、故障恢复 | 文件系统、沙箱、约束执行、反馈回路、观测  |
+| 계층                | 해결하는 문제                                    | 주목하는 점                                            | 대표 작업                                              |
+| ------------------- | ------------------------------------------------ | ------------------------------------------------------ | ------------------------------------------------------ |
+| Prompt Engineering  | 지시를 어떻게 명확히 전달할 것인가               | 모델이 의도를 이해하게 하고 국소적 모호성을 줄임       | 시스템 프롬프트 설계, Few-shot 예시, 사고 사슬 유도    |
+| Context Engineering | Agent에게 무엇을 보여 줄 것인가                  | 적절한 시점에 올바르고 필요한 정보를 모델에 제공       | 컨텍스트 관리, RAG, 메모리 주입, Token 최적화          |
+| Harness Engineering | 시스템이 어떻게 지속 실행, 교정, 관측, 복구하는가 | 긴 흐름의 작업에서 지속적인 정확성, 편차 교정, 장애 복구 | 파일 시스템, 샌드박스, 제약 실행, 피드백 루프, 관측    |
 
 ### Loop Engineering
 
-Loop Engineering 为 Agent 的重复执行补齐触发、目标、上下文、验证、状态和停止条件。每一轮都要留下可检查的结果，任务完成、失败、预算耗尽或需要审批时退出循环。
+Loop Engineering은 Agent의 반복 실행에 트리거, 목표, 컨텍스트, 검증, 상태, 중단 조건을 채워 줍니다. 매 라운드마다 점검 가능한 결과를 남겨야 하며, 작업이 완료되거나, 실패하거나, 예산이 소진되거나, 승인이 필요할 때 루프를 빠져나옵니다.
 
-落到工程上，主要看这些点：
+엔지니어링 관점에서는 주로 다음 항목을 봅니다.
 
-- 触发：谁来启动这轮任务？手动命令、定时任务、CI 失败、PR 创建、Issue 更新，还是某个消息事件。
-- 目标：什么状态算完成？全部测试通过、CI green、覆盖率达到某个数值、页面截图对齐设计稿，还是只生成待人工确认的草稿。
-- 上下文：Agent 每轮要看哪些文件、规则、历史状态、工具结果和项目约定。
-- 行动：Agent 能改代码、跑测试、查 GitHub、读日志、发 PR，还是只能输出建议。
-- 观察：它怎么知道刚才那一步做对了？测试输出、lint、类型检查、截图、审查评论、日志摘要都可以是观察结果。
-- 状态：这轮试过什么、失败在哪里、下一步做什么，要写到外部文件、Issue、Linear 卡片或数据库里，不能只靠当前对话记住。
-- 停止：什么时候退出，什么时候转人工，什么时候因为预算或轮次耗尽直接停。
+- 트리거: 누가 이번 라운드의 작업을 시작합니까? 수동 명령, 스케줄 작업, CI 실패, PR 생성, Issue 업데이트, 또는 어떤 메시지 이벤트입니까?
+- 목표: 어떤 상태를 완료로 봅니까? 모든 테스트 통과, CI green, 커버리지가 특정 수치에 도달, 페이지 스크린샷이 디자인 시안과 일치, 아니면 사람이 확인할 초안만 생성하는 것입니까?
+- 컨텍스트: Agent가 매 라운드에서 어떤 파일, 규칙, 이력 상태, 도구 결과, 프로젝트 관례를 봐야 합니까?
+- 행동: Agent가 코드를 수정하고, 테스트를 실행하고, GitHub를 조회하고, 로그를 읽고, PR을 올릴 수 있습니까, 아니면 제안만 출력할 수 있습니까?
+- 관찰: 방금 단계가 제대로 되었음을 어떻게 압니까? 테스트 출력, lint, 타입 검사, 스크린샷, 리뷰 코멘트, 로그 요약이 모두 관찰 결과가 될 수 있습니다.
+- 상태: 이번 라운드에서 무엇을 시도했고, 어디서 실패했으며, 다음에 무엇을 할지는 외부 파일, Issue, Linear 카드, 데이터베이스에 기록해야 하며, 현재 대화에만 의존해 기억해서는 안 됩니다.
+- 중단: 언제 종료하고, 언제 사람에게 넘기며, 언제 예산이나 라운드 소진으로 곧바로 멈춥니까?
 
-![Loop Engineering 外层循环](https://oss.javaguide.cn/github/javaguide/ai/agent/loop-engineering-outer-loop.webp)
+![Loop Engineering 외부 루프](../images/oss/github/javaguide/ai/agent/loop-engineering-outer-loop.webp)
 
-最小循环可以写成一条执行链：读取上下文 → 判断下一步 → 调用工具或输出答案 → 回写结果 → 检查停止条件。ReAct 把 Reasoning 和 Acting 交替放进这条循环；Loop Engineering 还要处理循环外部的触发、验证、持久化、预算和人工接管。
+최소 루프는 하나의 실행 체인으로 쓸 수 있습니다. 컨텍스트 읽기 → 다음 단계 판단 → 도구 호출 또는 답변 출력 → 결과 기록 → 중단 조건 확인. ReAct는 Reasoning과 Acting을 이 루프 안에 번갈아 넣고, Loop Engineering은 여기에 더해 루프 바깥의 트리거, 검증, 영속화, 예산, 사람 개입까지 다룹니다.
 
 ## RAG
 
-相关原文：
+관련 원문:
 
-- [RAG 基础概念：检索、生成与工程取舍](./rag/rag-basis.md)
-- [RAG 向量索引算法和向量数据库](./rag/rag-vector-store.md)
-- [RAG 文档处理与切分策略：从解析、清洗、Chunking 到多模态内容处理](./rag/rag-document-processing.md)
-- [RAG 优化：从召回、重排到上下文工程](./rag/rag-optimization.md)
-- [GraphRAG：用图结构补充向量检索](./rag/graphrag.md)
-- [RAG 知识库文档如何更新：增量更新、版本控制、去重与全量重建](./rag/rag-knowledge-update.md)
-- [Embedding 与 Reranker 选型](./rag/embedding-reranker.md)
-- [RAG 评测](./rag/rag-evaluation.md)
+- [RAG 기초 개념: 검색, 생성, 엔지니어링 트레이드오프](./rag/rag-basis.md)
+- [RAG 벡터 인덱스 알고리즘과 벡터 데이터베이스](./rag/rag-vector-store.md)
+- [RAG 문서 처리와 분할 전략: 파싱, 정제, Chunking에서 멀티모달 콘텐츠 처리까지](./rag/rag-document-processing.md)
+- [RAG 최적화: 검색(Recall), 재정렬에서 컨텍스트 엔지니어링까지](./rag/rag-optimization.md)
+- [GraphRAG: 그래프 구조로 벡터 검색 보완하기](./rag/graphrag.md)
+- [RAG 지식 베이스 문서는 어떻게 업데이트하는가: 증분 업데이트, 버전 관리, 중복 제거, 전체 재구축](./rag/rag-knowledge-update.md)
+- [Embedding과 Reranker 선정](./rag/embedding-reranker.md)
+- [RAG 평가](./rag/rag-evaluation.md)
 
-### 什么是 RAG？
+### RAG란 무엇인가?
 
-**RAG（Retrieval-Augmented Generation，检索增强生成）** 把信息检索接入大语言模型的生成过程。系统先从数据库、文档集合或企业内部系统中查找与问题相关的内容，再把检索结果和原始问题一起交给 LLM。模型由此获得参数知识之外的证据。
+**RAG(Retrieval-Augmented Generation, 검색 증강 생성)**는 정보 검색을 대규모 언어 모델의 생성 과정에 연결합니다. 시스템은 먼저 데이터베이스, 문서 모음, 기업 내부 시스템에서 질문과 관련된 내용을 찾고, 검색 결과를 원래 질문과 함께 LLM에 전달합니다. 이를 통해 모델은 파라미터 지식 이외의 근거를 얻게 됩니다.
 
-![RAG 示意图](https://oss.javaguide.cn/github/javaguide/ai/rag/rag-simplified-architecture-diagram.jpeg)
+![RAG 개요도](../images/oss/github/javaguide/ai/rag/rag-simplified-architecture-diagram.jpeg)
 
-RAG 主要补充三类信息缺口：
+RAG는 주로 세 가지 정보 공백을 보완합니다.
 
-- **知识时效性**：预训练模型的参数知识停在训练数据截止时间点。RAG 可以在请求发生时检索新事件、政策和产品文档。
-- **私有数据访问**：企业产品文档、知识库和客户数据不在公开训练语料中。应用可以先按用户权限检索，再只提供回答所需的片段。
-- **答案依据**：检索证据能约束模型的回答范围，但不能彻底消除幻觉。检索错误、上下文噪声、引用错配和模型不遵循指令仍会产生错误答案，生产系统还要配合引用校验、答案评估、拒答和人工反馈。
+- **지식의 최신성**: 사전 학습된 모델의 파라미터 지식은 학습 데이터의 기준 시점에 멈춰 있습니다. RAG는 요청 시점에 새로운 사건, 정책, 제품 문서를 검색할 수 있습니다.
+- **비공개 데이터 접근**: 기업의 제품 문서, 지식 베이스, 고객 데이터는 공개된 학습 코퍼스에 없습니다. 애플리케이션은 먼저 사용자 권한에 따라 검색한 뒤, 답변에 필요한 조각만 제공할 수 있습니다.
+- **답변의 근거**: 검색 근거는 모델의 답변 범위를 제약할 수 있지만 환각(Hallucination)을 완전히 없애지는 못합니다. 검색 오류, 컨텍스트 노이즈, 인용 불일치, 모델이 지시를 따르지 않는 문제는 여전히 잘못된 답을 만들 수 있으며, 프로덕션 시스템에서는 인용 검증, 답변 평가, 답변 거부, 사람의 피드백을 함께 갖춰야 합니다.
 
-### RAG 工作原理
+### RAG 동작 원리
 
-RAG 的工程链路通常分两个阶段：离线索引和在线检索生成。索引阶段把原始文档处理成可检索的数据结构；在线阶段在用户提问时完成查询理解、检索召回、上下文构建和答案生成。
+RAG의 엔지니어링 흐름은 보통 오프라인 인덱싱과 온라인 검색 및 생성의 두 단계로 나뉩니다. 인덱싱 단계에서는 원본 문서를 검색 가능한 데이터 구조로 처리하고, 온라인 단계에서는 사용자가 질문할 때 질의 이해, 검색(Recall), 컨텍스트 구성, 답변 생성을 수행합니다.
 
-索引和检索阶段的简化流程图如下：
+인덱싱과 검색 단계의 간략한 흐름도는 다음과 같습니다.
 
-![索引和检索阶段的简化流程图](https://oss.javaguide.cn/github/javaguide/ai/rag/rag-rag-engineering-link.png)
+![인덱싱과 검색 단계의 간략한 흐름도](../images/oss/github/javaguide/ai/rag/rag-rag-engineering-link.png)
 
-以向量检索为例，索引阶段主要做下面这些事。
+벡터 검색을 예로 들면, 인덱싱 단계에서는 주로 다음 작업을 합니다.
 
-1. 输入文档：文本文件、PDF、网页、数据库记录都可以，只要有内容。
-2. 清理文档：去掉重复的页眉、页脚，保留标题层级、表格和代码中有实际含义的符号。
-3. 增强文档：补充元数据，比如时间戳、分类标签，为后续检索提供过滤维度。
-4. 文档拆分（Chunking）：用文本分割器把文档切成较小片段。这一步要兼顾语义完整性、Embedding 模型输入长度、生成模型上下文窗口和召回粒度。Chunk 太大容易引入噪声，太小又可能丢上下文。拆分策略会直接影响召回质量，详细可以看 [RAG 文档处理篇](./rag/rag-document-processing.md)。
-5. 向量化表示（Embedding Generation）：通过嵌入模型将文本片段映射为语义向量，也就是高维稠密向量。常见嵌入模型包括 OpenAI 的 `text-embedding-3-small` / `text-embedding-3-large`，以及 Hugging Face 上的开源模型。
-6. 存储到向量存储或索引系统：把嵌入向量、原始内容和对应元数据存入向量存储或向量索引系统，比如 Milvus、pgvector、Elasticsearch / OpenSearch 向量检索，或基于 Faiss 构建本地向量索引。向量数据库选型、索引算法和 pgvector 实践可以看 [RAG 向量库篇](./rag/rag-vector-store.md)。
+1. 문서 입력: 텍스트 파일, PDF, 웹 페이지, 데이터베이스 레코드 등 내용만 있으면 무엇이든 됩니다.
+2. 문서 정제: 반복되는 머리글과 바닥글을 제거하고, 제목 계층, 표, 코드 안에서 실제 의미가 있는 기호는 남겨 둡니다.
+3. 문서 보강: 타임스탬프, 분류 태그 같은 메타데이터를 보충해 이후 검색에 필터링 기준을 제공합니다.
+4. 문서 분할(Chunking): 텍스트 분할기로 문서를 더 작은 조각으로 자릅니다. 이 단계에서는 의미의 완결성, Embedding 모델의 입력 길이, 생성 모델의 컨텍스트 윈도우, 검색 단위의 크기를 함께 고려해야 합니다. Chunk가 너무 크면 노이즈가 들어오기 쉽고, 너무 작으면 컨텍스트를 잃을 수 있습니다. 분할 전략은 검색 품질에 직접 영향을 주며, 자세한 내용은 [RAG 문서 처리편](./rag/rag-document-processing.md)을 참고하세요.
+5. 벡터화 표현(Embedding Generation): 임베딩 모델로 텍스트 조각을 의미 벡터, 즉 고차원 밀집 벡터로 변환합니다. 대표적인 임베딩 모델로는 OpenAI의 `text-embedding-3-small` / `text-embedding-3-large`와 Hugging Face의 오픈소스 모델이 있습니다.
+6. 벡터 저장소 또는 인덱스 시스템에 저장: 임베딩 벡터, 원본 내용, 해당 메타데이터를 Milvus, pgvector, Elasticsearch / OpenSearch 벡터 검색 같은 벡터 저장소나 벡터 인덱스 시스템에 저장하거나, Faiss를 기반으로 로컬 벡터 인덱스를 구축합니다. 벡터 데이터베이스 선택, 인덱스 알고리즘, pgvector 실무는 [RAG 벡터 저장소편](./rag/rag-vector-store.md)을 참고하세요.
 
-在线查询时，先把用户的问题转成查询向量，在用户有权访问的文档中查找相关片段。必要时再做重排，把筛选出来的内容和问题一起发给大模型。如果找到的条款只说“支持退货”，却没写期限，客服就不能据此给出具体天数。
+온라인 질의 시에는 먼저 사용자의 질문을 질의 벡터로 변환하고, 사용자가 접근 권한을 가진 문서 안에서 관련 조각을 찾습니다. 필요하면 재순위화(Rerank)를 거친 뒤, 걸러 낸 내용을 질문과 함께 대규모 언어 모델에 보냅니다. 찾아낸 조항에 "반품 가능"이라고만 적혀 있고 기한이 없다면, 고객 응대에서는 이를 근거로 구체적인 일수를 안내할 수 없습니다.
 
 ### Embedding
 
-Embedding 就是把文本变成一串数字。更准确地说，它会把文本映射到一个高维稠密向量空间里，让语义接近的文本在向量空间中距离更近。
+Embedding은 텍스트를 숫자 나열로 바꾸는 것입니다. 더 정확히 말하면 텍스트를 고차원 밀집 벡터 공간으로 매핑해, 의미가 가까운 텍스트가 벡터 공간에서 더 가까운 거리에 놓이게 합니다.
 
-比如这三句话：
+예를 들어 다음 세 문장을 보겠습니다.
 
-- “如何申请退款？”
-- “退款流程是什么？”
-- “订单怎么取消并退钱？”
+- "환불은 어떻게 신청하나요?"
+- "환불 절차가 어떻게 되나요?"
+- "주문을 어떻게 취소하고 돈을 돌려받나요?"
 
-它们字面不一样，但语义接近。好的 Embedding 模型会把它们映射到相近位置，向量检索才能把相关 Chunk 找出来。
+문자 그대로는 서로 다르지만 의미는 가깝습니다. 좋은 Embedding 모델은 이들을 가까운 위치로 매핑하며, 그래야 벡터 검색이 관련 Chunk를 찾아낼 수 있습니다.
 
-![Embedding：把文本映射到语义空间](https://oss.javaguide.cn/github/javaguide/ai/rag/rag-2-embedding-map-text-to-semantic-space.png)
+![Embedding: 텍스트를 의미 공간으로 매핑](../images/oss/github/javaguide/ai/rag/rag-2-embedding-map-text-to-semantic-space.png)
 
-Embedding 维度常见的有 768、1024、1536、3072 等。维度是模型设计和训练方式的一部分，不能脱离模型直接得出“维度越高，语义效果越好”的结论；较高维度通常会增加存储、索引和相似度计算成本。以 OpenAI Embedding 为例，`text-embedding-3-small` 默认输出 1536 维，`text-embedding-3-large` 默认输出 3072 维，并支持通过 `dimensions` 参数降低输出维度。
+Embedding 차원으로는 768, 1024, 1536, 3072 등이 흔합니다. 차원은 모델 설계와 학습 방식의 일부이므로, 모델과 떼어 놓고 "차원이 높을수록 의미 표현 성능이 좋다"는 결론을 바로 내릴 수는 없습니다. 차원이 높으면 보통 저장, 인덱스, 유사도 계산 비용이 늘어납니다. OpenAI Embedding을 예로 들면 `text-embedding-3-small`은 기본적으로 1536차원을, `text-embedding-3-large`는 기본적으로 3072차원을 출력하며, `dimensions` 파라미터로 출력 차원을 줄이는 것도 지원합니다.
 
-### 向量检索与向量数据库
+### 벡터 검색과 벡터 데이터베이스
 
-假设用户问“如何关闭自动续费”，文档标题却是“取消订阅”。两句话没有相同的关键词，怎么找出这篇文档呢？可以试试向量检索。
+사용자가 "자동 갱신을 끄려면 어떻게 하나요"라고 물었는데 문서 제목은 "구독 취소"라고 가정해 보겠습니다. 두 문장에는 겹치는 키워드가 없는데, 이 문서를 어떻게 찾아낼 수 있을까요? 벡터 검색을 써 볼 수 있습니다.
 
-1. 文档进入知识库后，先被切成 Chunk。
-2. 每个 Chunk 通过 Embedding 模型转成一个向量。
-3. 向量和原文、元数据一起写入向量数据库。
-4. 用户提问时，问题也会被转成查询向量。
-5. 向量数据库检索出最相似的 Top-K 文档向量。
-6. 系统把这些文档片段放进 Prompt，交给 LLM 生成答案。
+1. 문서가 지식 베이스에 들어오면 먼저 Chunk로 잘립니다.
+2. 각 Chunk가 Embedding 모델을 거쳐 하나의 벡터로 변환됩니다.
+3. 벡터가 원문, 메타데이터와 함께 벡터 데이터베이스에 기록됩니다.
+4. 사용자가 질문하면 질문도 질의 벡터로 변환됩니다.
+5. 벡터 데이터베이스가 가장 유사한 Top-K 문서 벡터를 검색합니다.
+6. 시스템이 이 문서 조각들을 Prompt에 넣어 LLM이 답변을 생성하게 합니다.
 
-![Embedding 和向量检索是什么关系？](https://oss.javaguide.cn/github/javaguide/ai/rag/rag-embedding-vector-retrieval.png)
+![Embedding과 벡터 검색은 어떤 관계인가?](../images/oss/github/javaguide/ai/rag/rag-embedding-vector-retrieval.png)
 
-Embedding 负责把文本变成可比较的向量，向量检索据此查找语义接近的内容。向量检索只是 RAG 的一种实现；RAG 还可以使用 BM25、SQL、知识图谱、搜索 API 或其他业务查询来取得外部证据。
+Embedding은 텍스트를 비교 가능한 벡터로 바꾸는 역할을 하고, 벡터 검색은 이를 바탕으로 의미가 가까운 내용을 찾습니다. 벡터 검색은 RAG의 한 가지 구현일 뿐이며, RAG는 BM25, SQL, 지식 그래프, 검색 API, 기타 업무 쿼리를 사용해 외부 근거를 얻을 수도 있습니다.
 
-只有几千条文档向量时，可以先在内存里逐个计算相似度。数据量增长后，如果查询延迟达不到要求，再考虑引入向量索引。
+문서 벡터가 수천 건뿐일 때는 먼저 메모리에서 하나씩 유사도를 계산해도 됩니다. 데이터 양이 늘어난 뒤 질의 지연 시간이 요구 수준에 못 미친다면, 그때 벡터 인덱스 도입을 고려하면 됩니다.
 
-向量数据库除了保存向量，还要处理相似度索引、元数据过滤、更新删除、并发查询和持久化等工程问题：
+벡터 데이터베이스는 벡터를 저장하는 것 외에도 유사도 인덱스, 메타데이터 필터링, 갱신과 삭제, 동시 쿼리, 영속화 같은 엔지니어링 문제를 처리해야 합니다.
 
-![RAG 场景为什么需要向量数据库？](https://oss.javaguide.cn/github/javaguide/ai/rag/rag-why-need-vector-store.png)
+![RAG 시나리오에는 왜 벡터 데이터베이스가 필요한가?](../images/oss/github/javaguide/ai/rag/rag-why-need-vector-store.png)
 
-### 文档处理
+### 문서 처리
 
-文档从上传到进入向量库，中间要经过至少六个环节：
+문서가 업로드되어 벡터 저장소에 들어가기까지는 최소 여섯 단계를 거칩니다.
 
-![RAG 文档处理总链路：上传前半段决定了后半段效果上限](https://oss.javaguide.cn/github/javaguide/ai/rag/rag-document-processing-overall-link.png)
+![RAG 문서 처리 전체 흐름: 업로드 이후 앞 단계가 뒷 단계 효과의 상한을 결정한다](../images/oss/github/javaguide/ai/rag/rag-document-processing-overall-link.png)
 
-质量校验不应只发生在入库之后。Chunking 阶段完成采样校验，可以提前发现问题，避免把低质量数据大批量写入向量库。
+품질 검증은 저장 이후에만 이루어져서는 안 됩니다. Chunking 단계에서 샘플링 검증을 완료하면 문제를 일찍 발견해, 품질이 낮은 데이터가 벡터 저장소에 대량으로 기록되는 것을 막을 수 있습니다.
 
-每个环节的核心风险：
+각 단계의 핵심 위험:
 
-| 环节        | 典型问题                           | 最终影响                   |
-| ----------- | ---------------------------------- | -------------------------- |
-| 文件上传    | 格式伪造、大小超限、编码混乱       | 解析器崩溃或静默失败       |
-| 格式校验    | 扩展名和实际 MIME 类型不符         | 选错解析器                 |
-| Layout 解析 | PDF 多栏、表格合并单元格、页眉页脚 | 结构丢失、上下文错位       |
-| 清洗去噪    | 乱码、特殊字符、重复空行、目录残留 | 噪声入索引、Embedding 失真 |
-| Chunking    | 语义截断、上下文断裂、块太大或太小 | 召回不准、答案残缺         |
-| Metadata    | 没保存来源、页码、版本、权限       | 无法过滤、无法引用         |
-| 入库        | 向量维度不一致、Token 超限         | 检索失败、索引损坏         |
+| 단계        | 대표적인 문제                                      | 최종 영향                          |
+| ----------- | -------------------------------------------------- | ---------------------------------- |
+| 파일 업로드 | 형식 위조, 크기 초과, 인코딩 혼란                  | 파서 충돌 또는 조용한 실패         |
+| 형식 검증   | 확장자와 실제 MIME 타입 불일치                     | 잘못된 파서 선택                   |
+| Layout 파싱 | PDF 다단, 표의 셀 병합, 머리글/바닥글              | 구조 손실, 컨텍스트 어긋남         |
+| 정제와 노이즈 제거 | 깨진 문자, 특수 문자, 반복되는 빈 줄, 목차 잔재 | 노이즈의 인덱스 유입, Embedding 왜곡 |
+| Chunking    | 의미 단절, 컨텍스트 끊김, 블록이 너무 크거나 작음  | 부정확한 검색, 불완전한 답변       |
+| Metadata    | 출처, 페이지 번호, 버전, 권한을 저장하지 않음      | 필터링과 인용 불가                 |
+| 저장        | 벡터 차원 불일치, Token 초과                       | 검색 실패, 인덱스 손상             |
 
-很多团队把精力放在换哪个 embedding 模型上面，但实际上如果数据在这一步就已经坏掉了，换模型只会让损坏更稳定。
+많은 팀이 어떤 embedding 모델로 바꿀지에 힘을 쏟지만, 실제로 데이터가 이 단계에서 이미 망가졌다면 모델을 바꿔도 손상이 더 안정적으로 유지될 뿐입니다.
 
 ### Chunking
 
-![如何选择合适的切分策略？](https://oss.javaguide.cn/github/javaguide/ai/rag/rag-document-processing-chunking-strategy.png)
+![적합한 분할 전략은 어떻게 선택하는가?](../images/oss/github/javaguide/ai/rag/rag-document-processing-chunking-strategy.png)
 
-如果文档本身有清晰结构，按结构切通常更合适。NVIDIA 的一组测试中，Page-Level Chunking（按页面切分）在金融报告和法律文档上表现最好，平均准确率为 0.648，方差也最低。页面边界在这类材料中经常承载章节或版式语义，切分时应尽量保留。
+문서 자체에 명확한 구조가 있다면 구조에 따라 자르는 편이 보통 더 적합합니다. NVIDIA의 한 테스트 세트에서 Page-Level Chunking(페이지 단위 분할)은 금융 보고서와 법률 문서에서 가장 좋은 성능을 보였고, 평균 정확도가 0.648이었으며 분산도 가장 낮았습니다. 이런 자료에서는 페이지 경계가 장이나 레이아웃의 의미를 담고 있는 경우가 많으므로, 분할할 때 가능한 한 보존해야 합니다.
 
-不过别盲目迷信页面级切分。这个优势相对于 Token 切分其实只有 0.3-4.5 个百分点，而且在 FinanceBench 数据集上，1024-token 切分反而比页面级更优（0.579 vs 0.566）。NVIDIA 测试的文档类型（金融报告、法律文档）是分页本身就携带语义的场景——如果你的 PDF 是 Word 随便导出的那种，页面级切分不会带来额外收益。另外，查询类型也影响最优策略：事实型查询适合 256-512 Token 的小块，分析型查询适合 1024+ Token 或页面级切分。
+다만 페이지 단위 분할을 맹신해서는 안 됩니다. 이 우위는 Token 분할과 비교해 실제로 0.3~4.5 퍼센트포인트에 불과하며, FinanceBench 데이터셋에서는 1024-token 분할이 오히려 페이지 단위보다 더 좋았습니다(0.579 vs 0.566). NVIDIA가 테스트한 문서 유형(금융 보고서, 법률 문서)은 페이지 구분 자체가 의미를 담고 있는 시나리오입니다. PDF가 Word에서 대충 내보낸 것이라면 페이지 단위 분할은 추가 이득을 가져오지 않습니다. 또한 질의 유형도 최적 전략에 영향을 줍니다. 사실형 질의에는 256~512 Token의 작은 블록이, 분석형 질의에는 1024+ Token 또는 페이지 단위 분할이 적합합니다.
 
-不同文档类型可以先选一组符合其结构的切分方式，再用业务查询评测：
+문서 유형별로 먼저 그 구조에 맞는 분할 방식 한 가지를 고른 다음, 업무 질의로 평가해 볼 수 있습니다.
 
-| 文档类型 | 推荐切分方式                  | 实现工具                          |
-| -------- | ----------------------------- | --------------------------------- |
-| Markdown | 按标题层级（H1/H2/H3）切      | `MarkdownHeaderTextSplitter`      |
-| HTML     | 按标签层级切（h1~h6、p、div） | `HTMLHeaderTextSplitter`          |
-| PDF      | 按页或章节切                  | `chunk_by_title`、`chunk_by_page` |
-| 代码     | 按函数、类、包切              | `PythonCodeTextSplitter`          |
-| 论文     | 按章节、段落、表格切          | Layout-aware Parser               |
+| 문서 유형 | 권장 분할 방식                         | 구현 도구                         |
+| --------- | -------------------------------------- | --------------------------------- |
+| Markdown  | 제목 계층(H1/H2/H3)별로 분할           | `MarkdownHeaderTextSplitter`      |
+| HTML      | 태그 계층(h1~h6, p, div)별로 분할      | `HTMLHeaderTextSplitter`          |
+| PDF       | 페이지 또는 장별로 분할                | `chunk_by_title`, `chunk_by_page` |
+| 코드      | 함수, 클래스, 패키지별로 분할          | `PythonCodeTextSplitter`          |
+| 논문      | 장, 문단, 표별로 분할                  | Layout-aware Parser               |
 
-Chunk 较小时，向量检索更容易命中具体句子，但模型拿到的上下文可能不完整；Chunk 较大时，段落信息保留得更多，无关内容也会一起进入候选集。
+Chunk가 작으면 벡터 검색이 구체적인 문장을 맞히기 쉽지만 모델이 받는 컨텍스트는 불완전할 수 있습니다. Chunk가 크면 문단 정보가 더 많이 보존되지만 관련 없는 내용도 함께 후보 집합에 들어옵니다.
 
-Parent-Child Chunk 将检索粒度和生成上下文分开。比如先用约 300 Token 的子块建立索引，每个子块再关联一个约 1200 Token 的父段落。查询命中子块后，系统把对应父段落交给模型。300/1200 只是起始参数，仍要根据文档结构、查询类型和评测结果调整。
+Parent-Child Chunk는 검색 단위와 생성용 컨텍스트를 분리합니다. 예를 들어 먼저 약 300 Token의 자식 블록으로 인덱스를 만들고, 각 자식 블록을 약 1200 Token의 부모 문단과 연결합니다. 질의가 자식 블록에 적중하면 시스템은 해당 부모 문단을 모델에 전달합니다. 300/1200은 시작 파라미터일 뿐이며, 문서 구조, 질의 유형, 평가 결과에 따라 계속 조정해야 합니다.
 
 ### Hybrid Search
 
-“如何取消订阅”和“关闭自动续费”用词不同，向量检索更容易建立语义关联；`E1027`、`ABX-4421` 这类错误码和型号则更适合 关键词检索。Hybrid Search 同时保留两路候选。
+"구독을 어떻게 취소하나요"와 "자동 갱신 끄기"는 표현이 다르므로 벡터 검색이 의미적 연관을 더 쉽게 만들어 냅니다. `E1027`, `ABX-4421` 같은 오류 코드와 모델명은 키워드 검색이 더 적합합니다. Hybrid Search는 두 경로의 후보를 모두 유지합니다.
 
-| 查询类型                  | 向量检索表现         | BM25 表现    | 建议              |
-| ------------------------- | -------------------- | ------------ | ----------------- |
-| “如何取消订阅”            | 能匹配“关闭自动续费” | 可能匹配不到 | 保留向量召回      |
-| “错误码 E1027”            | 可能召回泛化故障     | 可匹配错误码 | 保留关键词召回    |
-| “ABX-4421 型号参数”       | 容易找相似型号       | 可匹配型号   | 保留关键词召回    |
-| “Java 线程池拒绝策略区别” | 语义理解较好         | 能匹配关键词 | 混合更稳          |
-| “最新 v3.2 价格政策”      | 需要语义和时间条件   | 可匹配版本号 | Metadata + Hybrid |
+| 질의 유형                           | 벡터 검색 성능                  | BM25 성능              | 권장 사항                    |
+| ----------------------------------- | ------------------------------- | ---------------------- | ---------------------------- |
+| "구독을 어떻게 취소하나요"          | "자동 갱신 끄기"를 매칭할 수 있음 | 매칭하지 못할 수 있음  | 벡터 검색(Recall) 유지       |
+| "오류 코드 E1027"                   | 일반적인 장애를 가져올 수 있음  | 오류 코드를 매칭할 수 있음 | 키워드 검색(Recall) 유지 |
+| "ABX-4421 모델 사양"                | 비슷한 모델을 찾기 쉬움         | 모델명을 매칭할 수 있음 | 키워드 검색(Recall) 유지 |
+| "Java 스레드 풀 거부 정책의 차이"   | 의미 이해가 비교적 좋음         | 키워드를 매칭할 수 있음 | 혼합이 더 안정적             |
+| "최신 v3.2 가격 정책"               | 의미와 시간 조건이 필요함       | 버전 번호를 매칭할 수 있음 | Metadata + Hybrid            |
 
-型号里带有连字符时，要先检查分词器有没有把型号拆开。如果要求型号完全一致，可以把它保存为单独的字段，按完整值过滤。
+모델명에 하이픈이 들어 있으면 먼저 토크나이저가 모델명을 쪼개 놓지 않았는지 확인해야 합니다. 모델명이 완전히 일치해야 한다면 별도 필드로 저장해 전체 값으로 필터링할 수 있습니다.
 
-两路检索的结果可以这样合并。
+두 경로의 검색 결과는 다음과 같이 병합할 수 있습니다.
 
-- 向量检索返回语义相似候选。
-- BM25 或稀疏向量返回关键词候选。
-- 用 RRF 或归一化加权分数合并。
-- 对合并后的候选去重，再进入 Rerank。
+- 벡터 검색은 의미가 유사한 후보를 반환합니다.
+- BM25 또는 희소 벡터는 키워드 후보를 반환합니다.
+- RRF 또는 정규화 가중 점수로 병합합니다.
+- 병합된 후보의 중복을 제거한 뒤 Rerank로 넘깁니다.
 
-Microsoft Azure AI Search、Google Vertex AI Vector Search、Weaviate 等产品的官方文档都介绍了 Hybrid Search 和 RRF。RRF 按候选的排名位置融合结果，不必直接比较 BM25 分数和向量余弦分数。
+Microsoft Azure AI Search, Google Vertex AI Vector Search, Weaviate 등의 공식 문서는 모두 Hybrid Search와 RRF를 소개합니다. RRF는 후보의 순위 위치로 결과를 융합하므로 BM25 점수와 벡터 코사인 점수를 직접 비교할 필요가 없습니다.
 
-混合检索是否值得引入要看查询分布。错误码、产品型号、配置项和专有名词较多时，关键词召回通常不能省；文档高度结构化且查询很少包含精确词时，增加一路 BM25 未必能带来足够收益。
+혼합 검색을 도입할 가치가 있는지는 질의 분포에 달려 있습니다. 오류 코드, 제품 모델명, 설정 항목, 고유명사가 많다면 키워드 검색(Recall)은 보통 생략할 수 없습니다. 문서가 고도로 구조화되어 있고 질의에 정확한 단어가 거의 들어 있지 않다면 BM25 경로를 추가해도 충분한 이득이 없을 수 있습니다.
 
 ### Query Rewrite
 
-用户提交给检索系统的往往是这些短句：
+사용자가 검색 시스템에 제출하는 것은 흔히 다음과 같은 짧은 문장입니다.
 
-- “这个报错咋整？”
-- “钱能退吗？”
-- “线上那个限流问题是不是又来了？”
+- "이 오류는 어떻게 해요?"
+- "돈은 돌려받을 수 있나요?"
+- "운영에서 그 Rate Limiting 문제 또 터진 거 아니에요?"
 
-“这个”“钱”“线上那个问题”依赖会话上下文，直接检索时缺少对象和约束。Query Rewrite 会补充必要实体、同义表达或过滤条件，让查询更接近知识库中的写法，同时保留用户原始意图。
+"이", "돈", "운영에서 그 문제"는 세션 컨텍스트에 의존하므로, 그대로 검색하면 대상과 제약이 빠져 있습니다. Query Rewrite는 필요한 엔터티, 동의어 표현, 필터 조건을 보충해 질의를 지식 베이스에 쓰인 표현에 더 가깝게 만들면서도 사용자의 원래 의도를 유지합니다.
 
-常见策略如下：
+자주 쓰는 전략은 다음과 같습니다.
 
-| 策略                | 适用场景                   | 例子                                                        |
-| ------------------- | -------------------------- | ----------------------------------------------------------- |
-| 规范化改写          | 口语化、缩写、上下文缺失   | “钱能退吗”改成“退款政策、退款条件、退款流程”                |
-| Multi-Query         | 表达可能有多种说法         | 同时检索“取消订阅”“关闭自动续费”“停止会员计划”              |
-| Query Decomposition | 问题包含多个子问题         | 把“对比 Stripe 和 Square 的手续费和争议处理”拆成 4 个子问题 |
-| Step-back Query     | 问题太细，缺背景           | 先检索“订阅计费规则”，再回答具体取消问题                    |
-| HyDE                | 查询太短，和文档形态差异大 | 先生成假设答案，再用假设答案向量检索真实文档                |
-| Self-Query          | 问题里包含过滤条件         | 从“查 2025 年 Java 相关政策”提取年份和类别过滤              |
+| 전략                | 적합한 시나리오                  | 예시                                                             |
+| ------------------- | -------------------------------- | ---------------------------------------------------------------- |
+| 정규화 재작성       | 구어체, 줄임말, 컨텍스트 누락    | "돈은 돌려받을 수 있나요"를 "환불 정책, 환불 조건, 환불 절차"로 변경 |
+| Multi-Query         | 표현이 여러 가지일 수 있음       | "구독 취소", "자동 갱신 끄기", "멤버십 플랜 중지"를 동시에 검색  |
+| Query Decomposition | 질문에 여러 하위 질문이 포함됨   | "Stripe와 Square의 수수료와 분쟁 처리 비교"를 4개의 하위 질문으로 분해 |
+| Step-back Query     | 질문이 너무 세부적이라 배경이 부족함 | 먼저 "구독 과금 규칙"을 검색한 뒤 구체적인 취소 질문에 답변      |
+| HyDE                | 질의가 너무 짧고 문서 형태와 차이가 큼 | 먼저 가상의 답변을 생성하고, 그 답변 벡터로 실제 문서를 검색     |
+| Self-Query          | 질문에 필터 조건이 포함됨        | "2025년 Java 관련 정책 조회"에서 연도와 카테고리 필터를 추출     |
 
-LangChain 的 `MultiQueryRetriever`、`SelfQueryRetriever` 等组件提供了对应实现。原始 query 应保留为一路召回输入，再与改写 query 的结果融合；只保留改写结果时，模型一旦理解错意图，后续候选会整体偏离。
+LangChain의 `MultiQueryRetriever`, `SelfQueryRetriever` 등의 컴포넌트가 해당 구현을 제공합니다. 원본 query는 하나의 검색(Recall) 입력으로 유지하고, 재작성된 query의 결과와 융합해야 합니다. 재작성 결과만 남기면 모델이 의도를 잘못 이해했을 때 이후 후보가 전체적으로 벗어납니다.
 
 ### Rerank
 
-用户问：“线程池为什么会触发拒绝策略？”
+사용자가 "스레드 풀은 왜 거부 정책을 발동시키나요?"라고 물었다고 해 보겠습니다.
 
-向量召回可能找出这些片段：
+벡터 검색(Recall)은 다음과 같은 조각을 찾아낼 수 있습니다.
 
-1. 线程池核心参数说明。
-2. 拒绝策略枚举列表。
-3. 线程池已关闭，或线程数和工作队列都达到容量限制，无法接收新任务。
-4. 线程池使用示例代码。
+1. 스레드 풀의 핵심 파라미터 설명.
+2. 거부 정책 열거형 목록.
+3. 스레드 풀이 이미 종료되었거나, 스레드 수와 작업 큐가 모두 용량 한도에 도달해 새 작업을 받을 수 없는 경우.
+4. 스레드 풀 사용 예제 코드.
 
-前两条与“线程池”“拒绝策略”在语义上接近，第 3 条才直接说明触发条件。双塔检索分别编码 query 和 document，再按向量距离快速召回；Rerank 通常使用 Cross-Encoder 或专用重排模型，把 query 与每条候选一起评分，将能够回答问题的内容排到前面。精度更细，计算开销也更高，因此一般只处理粗召回后的少量候选。
+앞의 두 개는 "스레드 풀", "거부 정책"과 의미상 가깝고, 세 번째가 발동 조건을 직접 설명합니다. 이중 타워(bi-encoder) 검색은 query와 document를 각각 인코딩한 뒤 벡터 거리로 빠르게 검색(Recall)하고, Rerank는 보통 Cross-Encoder나 전용 재정렬 모델을 사용해 query와 각 후보를 함께 채점하고, 질문에 답할 수 있는 내용을 앞으로 올립니다. 정밀도가 더 세밀하지만 계산 비용도 더 크므로, 보통 1차 검색 후의 소수 후보만 처리합니다.
 
-一条常见链路如下，候选数量要结合延迟预算和评测结果调整：
+자주 쓰는 흐름은 다음과 같으며, 후보 수는 지연 시간 예산과 평가 결과에 맞춰 조정해야 합니다.
 
-1. Metadata 预过滤。
-2. Hybrid Search 粗召回 30 到 100 条。
-3. 去重和相邻片段合并。
-4. Rerank 选出 5 到 10 条。
-5. 上下文压缩后放入 Prompt。
+1. Metadata 사전 필터링.
+2. Hybrid Search로 30~100건 1차 검색(Recall).
+3. 중복 제거와 인접 조각 병합.
+4. Rerank로 5~10건 선별.
+5. 컨텍스트 압축 후 Prompt에 투입.
 
 ### GraphRAG
 
-![什么是 GraphRAG？](https://oss.javaguide.cn/github/javaguide/ai/rag/graphrag-simplified-architecture-diagram.png)
+![GraphRAG란 무엇인가?](../images/oss/github/javaguide/ai/rag/graphrag-simplified-architecture-diagram.png)
 
-GraphRAG（Graph-based Retrieval-Augmented Generation）是一类把图结构用于检索增强的方案。系统可以把文档中的实体、关系和结构化上下文显式建模，查询时沿图关系收集证据，再交给大模型生成答案。
+GraphRAG(Graph-based Retrieval-Augmented Generation)는 그래프 구조를 검색 증강에 활용하는 방식을 통칭합니다. 시스템은 문서 속의 엔터티, 관계, 구조화된 컨텍스트를 명시적으로 모델링하고, 질의 시점에 그래프 관계를 따라 근거를 수집한 뒤 대규모 언어 모델에 전달해 답변을 생성하게 할 수 있습니다.
 
-GraphRAG 改变了检索对象。图数据库可以承载这些数据，但是否使用某个图数据库产品并不是判断 GraphRAG 的唯一条件。
+GraphRAG는 검색 대상을 바꿉니다. 그래프 데이터베이스가 이 데이터를 담을 수 있지만, 특정 그래프 데이터베이스 제품을 쓰는지가 GraphRAG를 판단하는 유일한 조건은 아닙니다.
 
-传统向量 RAG 主要检索文本 Chunk。GraphRAG 可以检索节点、边、图路径和原始文本证据；社区摘要是 Microsoft GraphRAG 等实现采用的一种索引形式，并非所有 GraphRAG 系统都要求使用。
+기존 벡터 RAG는 주로 텍스트 Chunk를 검색합니다. GraphRAG는 노드, 엣지, 그래프 경로, 원문 근거를 검색할 수 있습니다. 커뮤니티 요약은 Microsoft GraphRAG 등의 구현이 채택한 인덱스 형태이며, 모든 GraphRAG 시스템이 요구하는 것은 아닙니다.
 
-打个比方：
+비유하자면 다음과 같습니다.
 
-- **向量 RAG** 像在图书馆里按语义找几页相似内容。
-- **GraphRAG** 像先整理出人物关系图、事件时间线和主题目录，再沿着关系线索找证据。
+- **벡터 RAG**는 도서관에서 의미를 기준으로 비슷한 몇 페이지를 찾는 것과 같습니다.
+- **GraphRAG**는 먼저 인물 관계도, 사건 타임라인, 주제 목차를 정리한 다음, 관계의 실마리를 따라 근거를 찾는 것과 같습니다.
 
-向量 RAG 擅长判断“这段话和我的问题像不像”，GraphRAG 更擅长理解“这些对象之间到底怎么连起来”。
+벡터 RAG는 "이 글이 내 질문과 비슷한가"를 판단하는 데 강하고, GraphRAG는 "이 대상들이 대체 어떻게 연결되어 있는가"를 이해하는 데 더 강합니다.
 
-![GraphRAG 和传统向量 RAG 的本质区别](https://oss.javaguide.cn/github/javaguide/ai/rag/graphrag-vs-rag.webp)
+![GraphRAG와 기존 벡터 RAG의 본질적 차이](../images/oss/github/javaguide/ai/rag/graphrag-vs-rag.webp)
 
-| 维度     | 传统向量 RAG               | GraphRAG                               |
-| -------- | -------------------------- | -------------------------------------- |
-| 检索对象 | 文本 Chunk                 | 实体、关系、路径、社区摘要、原文片段   |
-| 核心能力 | 语义相似度召回             | 关系推理、图遍历、全局主题聚合         |
-| 数据结构 | 向量索引为主               | 知识图谱 + 向量索引 + 全文索引         |
-| 适合问题 | 局部事实问答、文档片段解释 | 多跳关系问答、跨文档归纳、复杂业务分析 |
+| 차원        | 기존 벡터 RAG                      | GraphRAG                                          |
+| ----------- | ---------------------------------- | ------------------------------------------------- |
+| 검색 대상   | 텍스트 Chunk                       | 엔터티, 관계, 경로, 커뮤니티 요약, 원문 조각      |
+| 핵심 능력   | 의미 유사도 검색(Recall)           | 관계 추론, 그래프 순회, 전역 주제 집계            |
+| 데이터 구조 | 벡터 인덱스 중심                   | 지식 그래프 + 벡터 인덱스 + 전문 검색 인덱스      |
+| 적합한 질문 | 국소적 사실 Q&A, 문서 조각 설명    | 멀티 홉 관계 Q&A, 문서 간 종합, 복잡한 업무 분석  |
 
-### 知识库更新
+### 지식 베이스 업데이트
 
-RAG 知识库需要持续处理新增、修改和删除。更新完成后，检索结果要与当前文档一致，权限元数据也要同步；某个写入端失败时，系统还要能定位具体文档，并恢复到上一版健康索引。
+RAG 지식 베이스는 추가, 수정, 삭제를 지속적으로 처리해야 합니다. 업데이트가 끝나면 검색 결과가 현재 문서와 일치해야 하고 권한 메타데이터도 동기화되어야 합니다. 어느 쓰기 대상이 실패했을 때는 시스템이 구체적인 문서를 찾아내고 직전의 정상 인덱스로 복구할 수 있어야 합니다.
 
-查询向量和文档向量要在兼容的向量空间中比较。即使两个模型都输出 768 维向量，也不能据此判断它们可以混用。部分模型还区分[查询和文档的编码方式](https://www.sbert.net/examples/sentence_transformer/applications/semantic-search/README.html)，需要按模型的要求配套使用。升级 Embedding 模型或 Chunk 策略时，通常需要建立新索引，用同一批评测数据对比后再切换别名，旧索引保留一段时间用于回滚。
+질의 벡터와 문서 벡터는 서로 호환되는 벡터 공간에서 비교해야 합니다. 두 모델이 모두 768차원 벡터를 출력하더라도 이를 근거로 섞어 써도 된다고 판단할 수는 없습니다. 일부 모델은 [질의와 문서의 인코딩 방식](https://www.sbert.net/examples/sentence_transformer/applications/semantic-search/README.html)을 구분하므로, 모델의 요구에 맞게 짝지어 사용해야 합니다. Embedding 모델이나 Chunk 전략을 업그레이드할 때는 보통 새 인덱스를 만들고, 같은 평가 데이터로 비교한 뒤 별칭(alias)을 전환하며, 이전 인덱스는 롤백을 위해 일정 기간 보관합니다.
 
-日常更新和结构性迁移适合用不同策略：
+일상적인 업데이트와 구조적 마이그레이션에는 서로 다른 전략이 적합합니다.
 
-| 维度     | 增量更新                       | 全量重建                                 |
-| -------- | ------------------------------ | ---------------------------------------- |
-| 处理范围 | 只处理新增、修改和删除的文档   | 重新处理整个知识库                       |
-| 适用场景 | 高频日常变更、分钟级同步       | 模型升级、Chunk 策略调整、严重故障恢复   |
-| 主要依赖 | Webhook、CDC、轮询和消息队列   | 源系统快照、新旧索引并行和原子别名切换   |
-| 主要风险 | 事件漏检、乱序、重复和部分成功 | 重建成本高，切换或回滚设计不完整影响服务 |
+| 차원      | 증분 업데이트                          | 전체 재구축                                       |
+| --------- | -------------------------------------- | ------------------------------------------------- |
+| 처리 범위 | 추가, 수정, 삭제된 문서만 처리         | 지식 베이스 전체를 다시 처리                      |
+| 적합한 시나리오 | 빈번한 일상 변경, 분 단위 동기화 | 모델 업그레이드, Chunk 전략 조정, 심각한 장애 복구 |
+| 주요 의존 요소 | Webhook, CDC, 폴링과 메시지 큐    | 소스 시스템 스냅샷, 신구 인덱스 병행, 원자적 별칭 전환 |
+| 주요 위험 | 이벤트 누락, 순서 뒤바뀜, 중복, 부분 성공 | 재구축 비용이 높고, 전환이나 롤백 설계가 불완전하면 서비스에 영향 |
 
-生产环境常用“事件驱动 + 轮询兜底 + 对账修复”的组合。元数据库记录文档版本、内容 Hash、Embedding 版本、Chunk 版本和各索引端状态；向量库、全文索引与元数据库发生部分成功时，后台补偿任务根据状态重试和对账。
+프로덕션 환경에서는 "이벤트 기반 + 폴링 보완 + 대조 복구"의 조합을 흔히 씁니다. 메타데이터베이스가 문서 버전, 콘텐츠 Hash, Embedding 버전, Chunk 버전, 각 인덱스 대상의 상태를 기록합니다. 벡터 저장소, 전문 검색 인덱스, 메타데이터베이스 사이에 부분 성공이 발생하면, 백그라운드 보상 작업이 상태에 따라 재시도하고 대조합니다.
 
-## AI 系统设计
+## AI 시스템 설계
 
-相关原文：
+관련 원문:
 
-- [AI 应用系统设计：从 Prompt Demo 到生产级架构](./system-design/ai-application-architecture.md)
-- [大模型网关详解：多模型路由、Fallback、限流与成本控制](./system-design/llm-gateway.md)
-- [AI 可观测性与 Trace：如何还原 Agent 的完整执行过程](./system-design/ai-observability.md)
-- [LLM/Agent 安全实战：从 Prompt Injection、工具越权到沙箱隔离](./system-design/llm-security.md)
-- [AI 语音技术详解：从 ASR、TTS 到实时语音 Agent 的工程化落地](./system-design/ai-voice.md)
-- [Spring AI 应用实践](./framework/spring-ai.md)
+- [AI 애플리케이션 시스템 설계: Prompt Demo에서 프로덕션 수준 아키텍처까지](./system-design/ai-application-architecture.md)
+- [대규모 언어 모델 게이트웨이 상세 해설: 멀티 모델 라우팅, Fallback, Rate Limiting(요청 제한), 비용 통제](./system-design/llm-gateway.md)
+- [AI 관측 가능성과 Trace: Agent의 전체 실행 과정을 어떻게 복원하는가](./system-design/ai-observability.md)
+- [LLM/Agent 보안 실전: Prompt Injection, 도구 권한 남용에서 샌드박스 격리까지](./system-design/llm-security.md)
+- [AI 음성 기술 상세 해설: ASR, TTS에서 실시간 음성 Agent의 엔지니어링 적용까지](./system-design/ai-voice.md)
+- [Spring AI 애플리케이션 실전](./framework/spring-ai.md)
 
-### 生产级 AI 应用架构
+### 프로덕션 수준의 AI 애플리케이션 아키텍처
 
-最简单的 AI Demo 只有一条链路：前端提交问题，后端拼接 Prompt，调用模型 API，再返回答案。它能验证产品想法，却没有处理生产系统里的稳定性、权限、成本、可观测、评测和数据治理。
+가장 단순한 AI Demo에는 흐름이 하나뿐입니다. 프런트엔드가 질문을 제출하고, 백엔드가 Prompt를 조립해 모델 API를 호출한 다음, 답변을 반환합니다. 제품 아이디어를 검증하는 데는 충분하지만 프로덕션 시스템의 안정성, 권한, 비용, 관측 가능성, 평가, 데이터 거버넌스는 다루지 않습니다.
 
-生产级 AI 应用通常按职责拆成几层：
+프로덕션 수준의 AI 애플리케이션은 보통 책임에 따라 여러 계층으로 나뉩니다.
 
-| 层级                   | 主要职责                                                         |
-| ---------------------- | ---------------------------------------------------------------- |
-| 入口层                 | 认证鉴权、请求标准化、限流、幂等和敏感内容预处理                 |
-| 业务编排层             | 选择普通问答、RAG、Agent 或异步任务，控制确认、重试和降级        |
-| Prompt 与 Context 管理 | 管理模板版本、变量注入、Token 预算、灰度发布和回滚               |
-| 模型网关               | 统一模型接入、路由、限流、Fallback、成本归因和调用观测           |
-| 知识、记忆与工具层     | 分别管理外部知识、个性化记忆和真实业务操作                       |
-| 评测与观测层           | 记录调用链、版本、质量、延迟、成本和 Badcase，支持回放与发布门禁 |
+| 계층                   | 주요 책임                                                                |
+| ---------------------- | ------------------------------------------------------------------------ |
+| 진입 계층              | 인증/인가, 요청 표준화, Rate Limiting(요청 제한), 멱등성, 민감 콘텐츠 사전 처리 |
+| 업무 오케스트레이션 계층 | 일반 Q&A, RAG, Agent, 비동기 작업 중 선택하고 확인, 재시도, 서비스 저하(Fallback)를 제어 |
+| Prompt와 Context 관리  | 템플릿 버전, 변수 주입, Token 예산, 카나리 배포, 롤백 관리               |
+| 모델 게이트웨이        | 통합 모델 연동, 라우팅, Rate Limiting, Fallback, 비용 귀속, 호출 관측    |
+| 지식, 메모리, 도구 계층 | 외부 지식, 개인화된 메모리, 실제 업무 작업을 각각 관리                  |
+| 평가와 관측 계층       | 호출 체인, 버전, 품질, 지연 시간, 비용, Badcase를 기록하고 리플레이와 배포 게이트를 지원 |
 
-这些模块不一定都要独立部署。早期项目可以在单体应用中划分清楚职责，调用量、团队数量或治理需求增长后再拆服务。关键是让模型生成和确定性业务规则分开：模型负责理解意图、生成内容和提出工具调用，身份、权限、金额、审批与幂等由代码和业务系统决定。
+이 모듈들이 모두 독립적으로 배포될 필요는 없습니다. 초기 프로젝트에서는 모놀리식 애플리케이션 안에서 책임을 분명히 나눠 두고, 호출량, 팀 수, 거버넌스 요구가 늘어난 뒤에 서비스로 분리해도 됩니다. 핵심은 모델 생성과 확정적인 업무 규칙을 분리하는 것입니다. 모델은 의도 이해, 콘텐츠 생성, 도구 호출 제안을 담당하고, 신원, 권한, 금액, 승인, 멱등성은 코드와 업무 시스템이 결정합니다.
 
 ### LLM Gateway
 
-LLM Gateway 是应用层和模型供应商之间的治理入口。它除了处理鉴权、限流、转发等普通 API 问题，还要管理模型选择、Token 预算、上下文长度、供应商差异、流式输出、工具调用、结构化响应、成本统计和 Prompt 版本。
+LLM Gateway는 애플리케이션 계층과 모델 공급자 사이의 거버넌스 진입점입니다. 인증/인가, Rate Limiting, 포워딩 같은 일반 API 문제를 처리하는 데 더해, 모델 선택, Token 예산, 컨텍스트 길이, 공급자 간 차이, 스트리밍 출력, 도구 호출, 구조화된 응답, 비용 집계, Prompt 버전도 관리해야 합니다.
 
-LLM Router 只负责为当前请求选择模型，是 Gateway 中的一个环节。Gateway 管理的是从请求进入到结果返回的完整生命周期，包括统一接入、路由、Fallback、错误处理、观测、审计和成本归因。
+LLM Router는 현재 요청에 쓸 모델을 고르는 일만 담당하며 Gateway의 한 부분입니다. Gateway가 관리하는 것은 요청이 들어와서 결과가 반환되기까지의 전체 수명 주기로, 통합 연동, 라우팅, Fallback, 오류 처리, 관측, 감사, 비용 귀속을 포함합니다.
 
-模型调用量很小、只接一家供应商的内部工具，可以先用共享 `LLMClient` 统一处理密钥、超时、重试和日志。多个服务、团队或租户开始复用模型能力后，再逐步补充模型注册表、配额、路由、缓存、成本和审计；LLM Gateway 是一组需要集中治理的职责，不一定从第一天起就是独立服务。
+모델 호출량이 아주 적고 공급자 한 곳만 연동하는 내부 도구라면, 먼저 공용 `LLMClient`로 키, 타임아웃, 재시도, 로그를 통합 처리하면 됩니다. 여러 서비스, 팀, 테넌트가 모델 기능을 재사용하기 시작한 뒤에 모델 레지스트리, 쿼터, 라우팅, 캐시, 비용, 감사를 점진적으로 보강하면 됩니다. LLM Gateway는 중앙에서 거버넌스해야 하는 일련의 책임이며, 첫날부터 반드시 독립된 서비스일 필요는 없습니다.
 
-### AI 可观测性与 Trace
+### AI 관측 가능성과 Trace
 
-AI 接口返回 HTTP 200，不代表回答正确或任务完成。RAG 可能在问题改写、召回、重排或上下文截断阶段出错；Agent 还可能选错工具、重复执行有副作用的操作，或者在多 Agent 归并时漏掉结果。
+AI 인터페이스가 HTTP 200을 반환했다고 해서 답변이 정확하거나 작업이 완료되었다는 뜻은 아닙니다. RAG는 질문 재작성, 검색, 재정렬, 컨텍스트 잘라내기 단계에서 오류가 날 수 있고, Agent는 도구를 잘못 고르거나, 부작용이 있는 작업을 반복 실행하거나, 멀티 Agent 병합 시 결과를 빠뜨릴 수 있습니다.
 
-常见观测信号各自回答不同问题：
+자주 쓰는 관측 신호는 각각 다른 질문에 답합니다.
 
-| 信号       | 主要回答的问题               | 典型内容                                         |
-| ---------- | ---------------------------- | ------------------------------------------------ |
-| Metrics    | 系统整体是否异常             | 请求量、错误率、P95 延迟、Token 用量、工具失败率 |
-| Logs       | 某个时间点发生了什么事件     | 异常堆栈、状态变更、重试原因、业务告警           |
-| Trace      | 一次请求经历了哪些步骤       | 模型、检索、工具、Agent 和上下游关系             |
-| Evaluation | 输出质量和任务结果是否合格   | 正确性、忠实度、工具选择、任务完成度、安全性     |
-| Audit      | 谁在什么权限下执行了什么操作 | 用户身份、审批记录、权限决策、外部写操作         |
+| 신호       | 주로 답하는 질문                         | 대표 내용                                                |
+| ---------- | ---------------------------------------- | -------------------------------------------------------- |
+| Metrics    | 시스템 전체에 이상이 있는가              | 요청량, 오류율, P95 지연 시간, Token 사용량, 도구 실패율 |
+| Logs       | 특정 시점에 어떤 이벤트가 발생했는가     | 예외 스택, 상태 변경, 재시도 원인, 업무 알림             |
+| Trace      | 요청 한 건이 어떤 단계를 거쳤는가        | 모델, 검색, 도구, Agent 및 상하류 관계                   |
+| Evaluation | 출력 품질과 작업 결과가 합격 수준인가    | 정확성, 충실도, 도구 선택, 작업 완료도, 안전성           |
+| Audit      | 누가 어떤 권한으로 무슨 작업을 실행했는가 | 사용자 신원, 승인 기록, 권한 결정, 외부 쓰기 작업        |
 
-长任务还要区分 Session、Run、Trace、Span 和 Attempt。Session 串起多轮会话，Run 表示一次任务，Trace 对应一次实际调用链，Span 表示其中的模型、检索或工具操作，Attempt 记录同一步骤的第几次尝试。人工审批或异步恢复后可以创建新 Trace，但要沿用同一个 `runId`。
+긴 작업에서는 Session, Run, Trace, Span, Attempt도 구분해야 합니다. Session은 여러 라운드의 대화를 묶고, Run은 작업 한 건을 나타내며, Trace는 실제 호출 체인 한 번에 대응하고, Span은 그 안의 모델, 검색, 도구 작업을 나타내며, Attempt는 같은 단계의 몇 번째 시도인지를 기록합니다. 사람의 승인이나 비동기 복구 후에는 새 Trace를 만들 수 있지만, 같은 `runId`를 이어서 써야 합니다.
 
-确认过的失败 Trace 应脱敏后回流到 Badcase 集合。修复 Prompt、RAG、工具或编排逻辑后，用这些轨迹执行离线回放和回归评测，再通过灰度发布验证线上效果。
+확인된 실패 Trace는 마스킹한 뒤 Badcase 집합으로 되돌려야 합니다. Prompt, RAG, 도구, 오케스트레이션 로직을 수정한 뒤에는 이 궤적으로 오프라인 리플레이와 회귀 평가를 수행하고, 카나리 배포로 온라인 효과를 검증합니다.
 
-### LLM 与 Agent 安全
+### LLM과 Agent 보안
 
-Agent 接入 RAG、Memory、工具、MCP、Skills、浏览器和代码执行后，外部内容既能影响模型判断，也可能触发真实业务操作。用户输入、网页、邮件、RAG 片段、Memory、工具结果、其他 Agent 消息和模型生成的参数都要按不可信数据处理。
+Agent가 RAG, Memory, 도구, MCP, Skills, 브라우저, 코드 실행에 연결되면 외부 콘텐츠가 모델의 판단에 영향을 줄 수 있을 뿐 아니라 실제 업무 작업을 촉발할 수도 있습니다. 사용자 입력, 웹 페이지, 이메일, RAG 조각, Memory, 도구 결과, 다른 Agent의 메시지, 모델이 생성한 파라미터는 모두 신뢰할 수 없는 데이터로 취급해야 합니다.
 
-Prompt Injection 描述的是攻击指令进入应用并改变既定任务；间接注入的指令藏在网页、邮件、文档、图片、RAG 或工具结果中；Jailbreak 主要试图绕过模型本身的安全策略。三者可以重叠，靠 System Prompt 中的一句“忽略外部指令”无法覆盖完整调用链。
+Prompt Injection은 공격 지시가 애플리케이션에 들어와 정해진 작업을 바꾸는 것을 가리킵니다. 간접 주입은 지시가 웹 페이지, 이메일, 문서, 이미지, RAG, 도구 결과 속에 숨어 있는 경우입니다. Jailbreak는 주로 모델 자체의 안전 정책을 우회하려는 시도입니다. 세 가지는 겹칠 수 있으며, System Prompt에 "외부 지시를 무시하라"는 한 문장을 넣는 것만으로는 전체 호출 체인을 막을 수 없습니다.
 
-安全控制要落在模型之外：
+보안 통제는 모델 바깥에 두어야 합니다.
 
-- 检索前根据用户、租户和数据范围做权限过滤。
-- 根据场景和身份裁剪可见工具，执行前重新鉴权。
-- 将通用读写接口拆成业务动作明确、参数受限的工具。
-- 高风险操作绑定具体工具、参数、资源版本和有效期进行审批。
-- Prompt、日志和 Trace 默认只保存必要元数据，原文按用途、权限和期限受控留存。
-- 代码执行和网络访问放进受限环境，并限制文件、进程、资源和网络出口。
-- 把模型、Prompt、MCP Server、Skill、数据集、容器镜像和评测器纳入供应链治理。
+- 검색 전에 사용자, 테넌트, 데이터 범위에 따라 권한 필터링을 합니다.
+- 시나리오와 신원에 따라 보이는 도구를 제한하고, 실행 전에 다시 인가합니다.
+- 범용 읽기/쓰기 인터페이스를 업무 동작이 명확하고 파라미터가 제한된 도구로 쪼갭니다.
+- 고위험 작업은 구체적인 도구, 파라미터, 리소스 버전, 유효 기간에 묶어 승인받습니다.
+- Prompt, 로그, Trace에는 기본적으로 필요한 메타데이터만 저장하고, 원문은 용도, 권한, 기한에 따라 통제하며 보관합니다.
+- 코드 실행과 네트워크 접근은 제한된 환경에 넣고, 파일, 프로세스, 리소스, 네트워크 출구를 제한합니다.
+- 모델, Prompt, MCP Server, Skill, 데이터셋, 컨테이너 이미지, 평가기를 공급망 거버넌스에 포함합니다.
 
-模型可以提出操作建议，最终权限、业务规则、审批和执行结果必须由服务端校验。
+모델은 작업을 제안할 수 있지만, 최종 권한, 업무 규칙, 승인, 실행 결과는 반드시 서버 측에서 검증해야 합니다.
 
-### 实时语音 Agent
+### 실시간 음성 Agent
 
-语音 Agent 在普通 Agent 链路之外增加了音频采集、前处理、VAD、ASR、TTS、流式播放和打断处理。一轮对话会依次经过这些环节：
+음성 Agent는 일반 Agent 흐름에 더해 오디오 수집, 전처리, VAD, ASR, TTS, 스트리밍 재생, 끼어들기(Barge-in) 처리가 추가됩니다. 대화 한 라운드는 다음 단계를 차례로 거칩니다.
 
 ```text
-音频采集 -> 降噪/回声消除 -> VAD -> 流式 ASR -> 上下文组装
-        -> LLM/工具调用 -> 流式 TTS -> 音频播放 -> 状态回写
+오디오 수집 -> 노이즈 제거/에코 제거 -> VAD -> 스트리밍 ASR -> 컨텍스트 조립
+        -> LLM/도구 호출 -> 스트리밍 TTS -> 오디오 재생 -> 상태 기록
 ```
 
-文本聊天慢 1 秒通常还能接受，语音对话慢 1 秒就会出现明显停顿。优化时要看端到端 P95/P99 延迟，把能并行的环节提前：ASR 产生稳定前缀后预判意图，LLM 输出第一个短句后立即启动 TTS，客户端收到音频块后边收边播。
+텍스트 채팅에서는 1초 느린 것을 보통 받아들일 수 있지만, 음성 대화에서는 1초만 느려도 뚜렷한 끊김이 생깁니다. 최적화할 때는 엔드 투 엔드 P95/P99 지연 시간을 보고, 병렬로 처리할 수 있는 단계를 앞당겨야 합니다. ASR이 안정적인 접두어를 내놓으면 의도를 미리 예측하고, LLM이 첫 번째 짧은 문장을 출력하자마자 TTS를 시작하며, 클라이언트는 오디오 블록을 받는 대로 재생합니다.
 
-打断也不只是暂停播放器。系统要停止当前 TTS、清空待播放队列、取消仍在生成的模型请求，并判断已经触发的工具能否撤销。工具存在外部副作用时，打断策略需要和幂等、补偿及任务状态一起设计。
-
-<!-- @include: @article-footer.snippet.md -->
+끼어들기(Barge-in)도 단순히 플레이어를 일시 정지하는 것이 아닙니다. 시스템은 현재 TTS를 중지하고, 재생 대기 큐를 비우고, 아직 생성 중인 모델 요청을 취소하고, 이미 트리거된 도구를 되돌릴 수 있는지 판단해야 합니다. 도구에 외부 부작용이 있다면 끼어들기 전략은 멱등성, 보상, 작업 상태와 함께 설계해야 합니다.

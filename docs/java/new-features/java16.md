@@ -1,67 +1,67 @@
 ---
-title: Java 16 新特性概览
-description: 介绍 JDK 16 的语言与平台更新，包含记录类与其他 JEP 改动。
+title: Java 16 새로운 기능 개요
+description: JDK 16의 언어 및 플랫폼 업데이트를 소개하며, 레코드 클래스와 기타 JEP 변경 사항을 다룹니다.
 category: Java
 tag:
-  - Java新特性
+  - Java 새로운 기능
 head:
   - - meta
     - name: keywords
-      content: Java 16,JDK16,记录类改进,新 API,JEP,性能
+      content: Java 16,JDK16,레코드 클래스 개선,새 API,JEP,성능
 ---
 
-Java 16 在 2021 年 3 月 16 日正式发布，非长期支持（LTS）版本。
+Java 16은 2021년 3월 16일에 정식 출시되었으며 장기 지원(LTS) 버전이 아닙니다.
 
-JDK 16 共有 17 个新特性，这篇文章会挑选其中较为重要的一些新特性进行详细介绍：
+JDK 16에는 총 17개의 새로운 기능이 있으며, 이 글에서는 그중 비교적 중요한 기능을 골라 자세히 소개합니다.
 
-- [JEP 338: Vector API (Incubator)（向量 API，第一次孵化）](https://openjdk.java.net/jeps/338)
-- [JEP 376: ZGC: Concurrent Thread-Stack Processing（ZGC 并发线程栈处理）](https://openjdk.java.net/jeps/376)
-- [JEP 387: Elastic Metaspace（弹性元空间）](https://openjdk.java.net/jeps/387)
-- [JEP 390: Warnings for Value-Based Classes（基于值的类的警告）](https://openjdk.java.net/jeps/390)
-- [JEP 394: Pattern Matching for instanceof（instanceof 模式匹配，转正）](https://openjdk.java.net/jeps/394)
-- [JEP 395: Records（record 类，转正）](https://openjdk.java.net/jeps/395)
-- [JEP 396: Strongly Encapsulate JDK Internals by Default（默认强封装 JDK 内部元素）](https://openjdk.java.net/jeps/396)
-- [JEP 397: Sealed Classes (Second Preview)（密封类，第二次预览）](https://openjdk.java.net/jeps/397)
+- [JEP 338: Vector API (Incubator) (벡터 API, 첫 번째 인큐베이션)](https://openjdk.java.net/jeps/338)
+- [JEP 376: ZGC: Concurrent Thread-Stack Processing (ZGC 동시 스레드 스택 처리)](https://openjdk.java.net/jeps/376)
+- [JEP 387: Elastic Metaspace (탄력적 메타스페이스)](https://openjdk.java.net/jeps/387)
+- [JEP 390: Warnings for Value-Based Classes (값 기반 클래스에 대한 경고)](https://openjdk.java.net/jeps/390)
+- [JEP 394: Pattern Matching for instanceof (instanceof 패턴 매칭, 정식 전환)](https://openjdk.java.net/jeps/394)
+- [JEP 395: Records (record 클래스, 정식 전환)](https://openjdk.java.net/jeps/395)
+- [JEP 396: Strongly Encapsulate JDK Internals by Default (JDK 내부 요소를 기본적으로 강하게 캡슐화)](https://openjdk.java.net/jeps/396)
+- [JEP 397: Sealed Classes (Second Preview) (실드 클래스, 두 번째 프리뷰)](https://openjdk.java.net/jeps/397)
 
-下图是从 JDK 8 到 JDK 25 每个版本的更新带来的新特性数量和更新时间：
+아래 그림은 JDK 8부터 JDK 25까지 각 버전의 업데이트에서 추가된 새로운 기능의 수와 출시 시점입니다.
 
-![ JDK 8 到 JDK 25 每个版本的更新带来的新特性数量和更新时间](https://oss.javaguide.cn/github/javaguide/java/new-features/jdk8~jdk24.png)
+![JDK 8부터 JDK 25까지 각 버전의 업데이트에서 추가된 새로운 기능의 수와 출시 시점](https://oss.javaguide.cn/github/javaguide/java/new-features/jdk8~jdk24.png)
 
-相关阅读：[OpenJDK Java 16 文档](https://openjdk.java.net/projects/jdk/16/)。
+관련 자료: [OpenJDK Java 16 문서](https://openjdk.java.net/projects/jdk/16/)
 
-## JEP 338: Vector API（向量 API，第一次孵化）
+## JEP 338: Vector API (벡터 API, 첫 번째 인큐베이션)
 
-向量（Vector） API 最初由 [JEP 338](https://openjdk.java.net/jeps/338) 提出，并作为[孵化 API](http://openjdk.java.net/jeps/11)集成到 Java 16 中。第二轮孵化由 [JEP 414](https://openjdk.java.net/jeps/414) 提出并集成到 Java 17 中，第三轮孵化由 [JEP 417](https://openjdk.java.net/jeps/417) 提出并集成到 Java 18 中，第四轮由 [JEP 426](https://openjdk.java.net/jeps/426) 提出并集成到了 Java 19 中。
+벡터(Vector) API는 [JEP 338](https://openjdk.java.net/jeps/338)에서 처음 제안되어 [인큐베이터 API](http://openjdk.java.net/jeps/11)로 Java 16에 통합되었습니다. 두 번째 인큐베이션은 [JEP 414](https://openjdk.java.net/jeps/414)로 제안되어 Java 17에, 세 번째 인큐베이션은 [JEP 417](https://openjdk.java.net/jeps/417)로 제안되어 Java 18에, 네 번째는 [JEP 426](https://openjdk.java.net/jeps/426)으로 제안되어 Java 19에 통합되었습니다.
 
-该孵化器 API 提供了一个 API 的初始迭代以表达一些向量计算，这些计算在运行时可靠地编译为支持的 CPU 架构上的最佳向量硬件指令，从而获得优于同等标量计算的性能，充分利用单指令多数据（SIMD）技术（大多数现代 CPU 上都可以使用的一种指令）。尽管 HotSpot 支持自动向量化，但是可转换的标量操作集有限且易受代码更改的影响。该 API 将使开发人员能够轻松地用 Java 编写可移植的高性能向量算法。
+이 인큐베이터 API는 벡터 연산을 표현하기 위한 API의 초기 버전을 제공합니다. 이 연산은 런타임에 지원되는 CPU 아키텍처의 최적 벡터 하드웨어 명령어로 안정적으로 컴파일되어, 동등한 스칼라 연산보다 뛰어난 성능을 내며 단일 명령어 다중 데이터(SIMD) 기술(대부분의 현대 CPU에서 사용할 수 있는 명령어의 한 종류)을 충분히 활용합니다. HotSpot도 자동 벡터화를 지원하지만, 변환 가능한 스칼라 연산의 집합이 제한적이고 코드 변경에 취약합니다. 이 API를 사용하면 개발자가 Java로 이식성 높은 고성능 벡터 알고리즘을 쉽게 작성할 수 있습니다.
 
-在 [Java 18 新特性概览](./java18.md) 中，我有详细介绍到向量 API，这里就不再做额外的介绍了。
+[Java 18 새로운 기능 개요](./java18.md)에서 벡터 API를 자세히 소개했으므로 여기서는 추가로 다루지 않습니다.
 
-## JEP 347: Enable C++ 14 Language Features（启用 C++ 14 语言特性）
+## JEP 347: Enable C++ 14 Language Features (C++ 14 언어 기능 활성화)
 
-Java 16 允许在 JDK 的 C++ 源代码中使用 C++ 14 语言特性，并提供在 HotSpot 代码中可以使用哪些特性的具体指导。
+Java 16은 JDK의 C++ 소스 코드에서 C++ 14 언어 기능을 사용할 수 있게 하고, HotSpot 코드에서 어떤 기능을 쓸 수 있는지에 대한 구체적인 지침을 제공합니다.
 
-在 Java 15 中，JDK 中 C++ 代码使用的语言特性仅限于 C++98/03 语言标准。它要求更新各种平台编译器的最低可接受版本。
+Java 15에서 JDK의 C++ 코드가 사용할 수 있는 언어 기능은 C++98/03 언어 표준으로 제한되었습니다. 이를 위해 각 플랫폼 컴파일러의 최소 허용 버전을 올려야 했습니다.
 
-## JEP 376: ZGC: Concurrent Thread-Stack Processing（ZGC 并发线程栈处理）
+## JEP 376: ZGC: Concurrent Thread-Stack Processing (ZGC 동시 스레드 스택 처리)
 
-Java16 将 ZGC 线程栈处理从安全点转移到一个并发阶段，甚至在大堆上也允许在毫秒内暂停 GC 安全点。消除 ZGC 垃圾收集器中最后一个延迟源可以极大地提高应用程序的性能和效率。
+Java 16은 ZGC의 스레드 스택 처리를 세이프포인트에서 동시(concurrent) 단계로 옮겨, 큰 힙에서도 GC 세이프포인트 정지를 밀리초 단위로 줄일 수 있게 했습니다. ZGC 가비지 컬렉터의 마지막 지연 원인을 제거하면 애플리케이션의 성능과 효율이 크게 향상됩니다.
 
-## JEP 387: Elastic Metaspace（弹性元空间）
+## JEP 387: Elastic Metaspace (탄력적 메타스페이스)
 
-自从引入了 Metaspace 以来，根据反馈，Metaspace 经常占用过多的堆外内存，从而导致内存浪费。弹性元空间这个特性可将未使用的 HotSpot 类元数据（即元空间，metaspace）内存更快速地返回到操作系统，从而减少元空间的占用空间。
+Metaspace가 도입된 이후 피드백에 따르면 Metaspace가 힙 외부 메모리를 지나치게 많이 차지해 메모리 낭비가 자주 발생했습니다. 탄력적 메타스페이스 기능은 사용하지 않는 HotSpot 클래스 메타데이터(즉 메타스페이스, metaspace) 메모리를 운영체제에 더 빠르게 반환하여 메타스페이스의 점유 공간을 줄입니다.
 
-并且，这个提案还简化了元空间的代码以降低维护成本。
+또한 이 제안은 메타스페이스 코드를 단순화하여 유지보수 비용도 낮춥니다.
 
-## JEP 390: Warnings for Value-Based Classes（基于值的类的警告）
+## JEP 390: Warnings for Value-Based Classes (값 기반 클래스에 대한 경고)
 
-> 以下介绍摘自：[实操 | 剖析 Java16 新语法特性](https://xie.infoq.cn/article/8304c894c4e38318d38ceb116)，原文写的很不错，推荐阅读。
+> 아래 설명은 [실전 | Java 16 새로운 문법 기능 분석(중국어 글)](https://xie.infoq.cn/article/8304c894c4e38318d38ceb116)에서 발췌했습니다. 원문이 매우 잘 쓰여 있어 읽어 볼 만합니다.
 
-早在 Java9 版本时，Java 的设计者们就对 `@Deprecated` 注解进行了一次升级，增加了 `since` 和 `forRemoval` 等 2 个新元素。其中，since 元素用于指定标记了 `@Deprecated` 注解的 API 被弃用时的版本，而 `forRemoval` 则进一步明确了 API 标记 @Deprecated 注解时的语义，如果 `forRemoval=true` 时，则表示该 API 在未来版本中肯定会被删除，开发人员应该使用新的 API 进行替代，不再容易产生歧义（Java9 之前，标记 @Deprecated 注解的 API，语义上存在多种可能性，比如：存在使用风险、可能在未来存在兼容性错误、可能在未来版本中被删除，以及应该使用更好的替代方案等）。
+Java 9 시절에 이미 Java 설계자들은 `@Deprecated` 어노테이션을 업그레이드하여 `since`와 `forRemoval`이라는 두 가지 새 요소를 추가했습니다. since 요소는 `@Deprecated` 어노테이션이 붙은 API가 deprecated된 버전을 지정하고, `forRemoval`은 API에 @Deprecated 어노테이션을 붙일 때의 의미를 더 명확히 합니다. `forRemoval=true`이면 해당 API가 앞으로 반드시 삭제된다는 뜻이므로 개발자는 새 API로 대체해야 하며, 더 이상 모호하지 않습니다(Java 9 이전에는 @Deprecated가 붙은 API의 의미에 여러 가능성이 있었습니다. 예를 들어 사용 위험이 있음, 앞으로 호환성 오류가 생길 수 있음, 이후 버전에서 삭제될 수 있음, 더 나은 대안을 써야 함 등입니다).
 
-仔细观察原始类型的包装类（比如：`java.lang.Integer`、`java.lang.Double`），不难发现，其构造函数上都已经标记有 `@Deprecated(since="9", forRemoval = true)` 注解，这意味着这些构造函数计划在未来移除，不应该在程序中继续使用诸如 `new Integer(10)` 这样的编码方式（建议使用 `Integer a = 10` 或者 `Integer.valueOf()` 方法），如果继续使用，编译期将会产生 `'Integer(int)' is deprecated and marked for removal` 警告。并且，这些包装类型已经同 `java.util.Optional` 和 `java.time.LocalDateTime` 一样，被指定为基于值的类（value-based class），不要与 Project Valhalla 中的值类型混淆。
+원시 타입의 래퍼 클래스(예: `java.lang.Integer`, `java.lang.Double`)를 자세히 보면 생성자에 이미 `@Deprecated(since="9", forRemoval = true)` 어노테이션이 붙어 있음을 알 수 있습니다. 이는 이 생성자들이 앞으로 제거될 예정이며 `new Integer(10)` 같은 코딩 방식을 프로그램에서 계속 사용하면 안 된다는 뜻입니다(`Integer a = 10` 또는 `Integer.valueOf()` 메서드를 사용하길 권장합니다). 계속 사용하면 컴파일 시점에 `'Integer(int)' is deprecated and marked for removal` 경고가 발생합니다. 또한 이 래퍼 타입들은 `java.util.Optional`, `java.time.LocalDateTime`과 마찬가지로 값 기반 클래스(value-based class)로 지정되었으며, Project Valhalla의 값 타입(value type)과 혼동하면 안 됩니다.
 
-其次，在 `synchronized` 同步块中使用基于值的类实例，JDK 16 的编译器会产生警告。HotSpot 还可以通过诊断参数在运行期记录或阻止这类同步。即使没有启用运行期诊断，也不应该将基于值的类实例用作锁，例如：
+다음으로, `synchronized` 동기화 블록에서 값 기반 클래스의 인스턴스를 사용하면 JDK 16 컴파일러가 경고를 발생시킵니다. HotSpot은 진단 파라미터를 통해 런타임에 이러한 동기화를 기록하거나 막을 수도 있습니다. 런타임 진단을 켜지 않았더라도 값 기반 클래스의 인스턴스를 락으로 사용해서는 안 됩니다. 예를 들면 다음과 같습니다.
 
 ```java
 private Integer count = 0;
@@ -73,38 +73,38 @@ public void inc() {
 }
 ```
 
-`Integer` 是不可变对象，`count++` 会经过拆箱、加一和重新装箱，并将字段引用改为另一个 `Integer` 实例。因此，不同线程可能锁住不同的对象，无法为该复合操作提供稳定的互斥。如果需要并发自增，应使用固定的锁对象或 `AtomicInteger`。
+`Integer`는 불변 객체이며, `count++`는 언박싱, 1 증가, 다시 박싱을 거쳐 필드 참조를 다른 `Integer` 인스턴스로 바꿉니다. 따라서 서로 다른 스레드가 서로 다른 객체에 락을 걸 수 있어, 이 복합 연산에 대해 안정적인 상호 배제를 제공하지 못합니다. 동시에 값을 증가시켜야 한다면 고정된 락 객체나 `AtomicInteger`를 사용해야 합니다.
 
-## JEP 392: Packaging Tool（打包工具，转正）
+## JEP 392: Packaging Tool (패키징 도구, 정식 전환)
 
-在 Java 14 中，JEP 343 引入了打包工具，命令是 `jpackage`。在 Java 15 中，继续孵化，现在在 Java 16 中，终于成为了正式功能。
+Java 14에서 JEP 343으로 패키징 도구가 도입되었으며 명령어는 `jpackage`입니다. Java 15에서도 계속 인큐베이션되었고, 이제 Java 16에서 마침내 정식 기능이 되었습니다.
 
-这个打包工具允许打包自包含的 Java 应用程序。它支持原生打包格式，为最终用户提供自然的安装体验，这些格式包括 Windows 上的 msi 和 exe、macOS 上的 pkg 和 dmg，还有 Linux 上的 deb 和 rpm。它还允许在打包时指定启动时参数，并且可以从命令行直接调用，也可以通过 ToolProvider API 以编程方式调用。注意 jpackage 模块名称从 jdk.incubator.jpackage 更改为 jdk.jpackage。这将改善最终用户在安装应用程序时的体验，并简化了“应用商店”模型的部署。
+이 패키징 도구를 사용하면 자체 완결형 Java 애플리케이션을 패키징할 수 있습니다. 최종 사용자에게 자연스러운 설치 경험을 제공하는 네이티브 패키징 형식을 지원하며, 여기에는 Windows의 msi와 exe, macOS의 pkg와 dmg, Linux의 deb와 rpm이 포함됩니다. 패키징 시 시작 시점 파라미터를 지정할 수도 있고, 명령줄에서 직접 호출하거나 ToolProvider API를 통해 프로그래밍 방식으로 호출할 수도 있습니다. jpackage 모듈 이름이 jdk.incubator.jpackage에서 jdk.jpackage로 바뀌었다는 점에 유의하세요. 이로써 애플리케이션을 설치하는 최종 사용자의 경험이 개선되고 "앱 스토어" 모델의 배포가 단순해집니다.
 
-关于这个打包工具的实际使用，可以看这个视频 [Playing with Java 16 jpackage](https://www.youtube.com/watch?v=KahYIVzRIkQ)（需要梯子）。
+이 패키징 도구의 실제 사용법은 [Playing with Java 16 jpackage](https://www.youtube.com/watch?v=KahYIVzRIkQ) 영상을 참고하세요.
 
-## JEP 393: Foreign Memory Access API（外部内存访问 API，第三次孵化）
+## JEP 393: Foreign Memory Access API (외부 메모리 접근 API, 세 번째 인큐베이션)
 
-引入外部内存访问 API 以允许 Java 程序安全有效地访问 Java 堆之外的外部内存。
+Java 프로그램이 Java 힙 외부의 외부 메모리에 안전하고 효율적으로 접근할 수 있도록 외부 메모리 접근 API를 도입합니다.
 
-Java 14（[JEP 370](https://openjdk.org/jeps/370)）第一次孵化外部内存访问 API，Java 15 中进行了第二次孵化（[JEP 383](https://openjdk.org/jeps/383)），在 Java 16 中进行了第三次孵化。
+Java 14([JEP 370](https://openjdk.org/jeps/370))에서 외부 메모리 접근 API를 처음 인큐베이션했고, Java 15에서 두 번째 인큐베이션([JEP 383](https://openjdk.org/jeps/383))을 거쳐, Java 16에서 세 번째 인큐베이션을 했습니다.
 
-引入外部内存访问 API 的目的如下：
+외부 메모리 접근 API를 도입하는 목적은 다음과 같습니다.
 
-- 通用：单个 API 应该能够对各种外部内存（如本机内存、持久内存、堆内存等）进行操作。
-- 安全：无论操作何种内存，API 都不应该破坏 JVM 的安全性。
-- 控制：可以自由的选择如何释放内存（显式、隐式等）。
-- 可用：对于需要访问外部内存的程序，该 API 应提供一套足以替代 `sun.misc.Unsafe` 的易用方案。
+- 범용성: 하나의 API로 다양한 외부 메모리(네이티브 메모리, 영속 메모리, 힙 메모리 등)를 다룰 수 있어야 합니다.
+- 안전성: 어떤 메모리를 다루든 API가 JVM의 안전성을 해치면 안 됩니다.
+- 제어: 메모리를 해제하는 방식(명시적, 암묵적 등)을 자유롭게 선택할 수 있습니다.
+- 사용성: 외부 메모리에 접근해야 하는 프로그램에 `sun.misc.Unsafe`를 대체할 수 있을 만큼 사용하기 쉬운 방안을 제공해야 합니다.
 
-## JEP 394: Pattern Matching for instanceof（instanceof 模式匹配，转正）
+## JEP 394: Pattern Matching for instanceof (instanceof 패턴 매칭, 정식 전환)
 
-| JDK 版本   | 更新类型          | JEP                                     | 更新内容                                 |
-| ---------- | ----------------- | --------------------------------------- | ---------------------------------------- |
-| Java SE 14 | preview           | [JEP 305](https://openjdk.org/jeps/305) | 首次引入 instanceof 模式匹配。           |
-| Java SE 15 | Second Preview    | [JEP 375](https://openjdk.org/jeps/375) | 相比较上个版本无变化，继续收集更多反馈。 |
-| Java SE 16 | Permanent Release | [JEP 394](https://openjdk.org/jeps/394) | 模式变量不再隐式为 final。               |
+| JDK 버전   | 업데이트 유형     | JEP                                     | 업데이트 내용                                  |
+| ---------- | ----------------- | --------------------------------------- | ---------------------------------------------- |
+| Java SE 14 | preview           | [JEP 305](https://openjdk.org/jeps/305) | instanceof 패턴 매칭을 처음 도입했습니다.      |
+| Java SE 15 | Second Preview    | [JEP 375](https://openjdk.org/jeps/375) | 이전 버전과 변화 없이 계속 피드백을 수집했습니다. |
+| Java SE 16 | Permanent Release | [JEP 394](https://openjdk.org/jeps/394) | 패턴 변수가 더 이상 암묵적으로 final이 아닙니다. |
 
-从 Java 16 开始，你可以对 `instanceof` 中的变量值进行修改。
+Java 16부터는 `instanceof`의 변수 값을 수정할 수 있습니다.
 
 ```java
 // Old code
@@ -119,17 +119,17 @@ if (o instanceof String s) {
 }
 ```
 
-## JEP 395: Records（record 类，转正）
+## JEP 395: Records (record 클래스, 정식 전환)
 
-记录类型变更历史：
+레코드 타입 변경 이력:
 
-| JDK 版本   | 更新类型          | JEP                                          | 更新内容                                                                  |
-| ---------- | ----------------- | -------------------------------------------- | ------------------------------------------------------------------------- |
-| Java SE 14 | Preview           | [JEP 359](https://openjdk.java.net/jeps/359) | 引入 `record` 关键字，`record` 提供一种紧凑的语法来定义类中的不可变数据。 |
-| Java SE 15 | Second Preview    | [JEP 384](https://openjdk.org/jeps/384)      | 支持在局部方法和接口中使用 `record`。                                     |
-| Java SE 16 | Permanent Release | [JEP 395](https://openjdk.org/jeps/395)      | 非静态内部类可以定义非常量的静态成员。                                    |
+| JDK 버전   | 업데이트 유형     | JEP                                          | 업데이트 내용                                                                                     |
+| ---------- | ----------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Java SE 14 | Preview           | [JEP 359](https://openjdk.java.net/jeps/359) | `record` 키워드를 도입했으며, `record`는 클래스의 불변 데이터를 정의하는 간결한 문법을 제공합니다. |
+| Java SE 15 | Second Preview    | [JEP 384](https://openjdk.org/jeps/384)      | 로컬 메서드와 인터페이스에서 `record`를 사용할 수 있습니다.                                       |
+| Java SE 16 | Permanent Release | [JEP 395](https://openjdk.org/jeps/395)      | 정적이 아닌 내부 클래스가 상수가 아닌 static 멤버를 정의할 수 있습니다.                           |
 
-从 Java SE 16 开始，非静态内部类可以定义非常量的静态成员。
+Java SE 16부터 정적이 아닌 내부 클래스는 상수가 아닌 static 멤버를 정의할 수 있습니다.
 
 ```java
 public class Outer {
@@ -139,32 +139,30 @@ public class Outer {
 }
 ```
 
-> 在 JDK 16 之前，如果写上面这种代码，IDE 会提示你静态字段 age 不能在非静态的内部类中定义，除非它用一个常量表达式初始化。（The field age cannot be declared static in a non-static inner type, unless initialized with a constant expression）
+> JDK 16 이전에 위와 같은 코드를 작성하면 IDE가 상수 표현식으로 초기화하지 않는 한 정적 필드 age를 정적이 아닌 내부 클래스에 정의할 수 없다고 알려 줍니다. (The field age cannot be declared static in a non-static inner type, unless initialized with a constant expression)
 
-## JEP 396: Strongly Encapsulate JDK Internals by Default（默认强封装 JDK 内部元素）
+## JEP 396: Strongly Encapsulate JDK Internals by Default (JDK 내부 요소를 기본적으로 강하게 캡슐화)
 
-此特性会默认强封装 JDK 的所有内部元素，但关键内部 API（例如 `sun.misc.Unsafe`）除外。默认情况下，使用早期版本成功编译的访问 JDK 内部 API 的代码可能不再起作用。鼓励开发人员从使用内部元素迁移到使用标准 API 的方法上，以便他们及其用户都可以无缝升级到将来的 Java 版本。强封装由 JDK 9 的启动器选项–illegal-access 控制，到 JDK 15 默认改为 warning，从 JDK 16 开始默认为 deny。（目前）仍然可以使用单个命令行选项放宽对所有软件包的封装，将来只有使用–add-opens 打开特定的软件包才行。
+이 기능은 `sun.misc.Unsafe` 같은 핵심 내부 API를 제외한 JDK의 모든 내부 요소를 기본적으로 강하게 캡슐화합니다. 기본적으로, 이전 버전에서 성공적으로 컴파일되던 JDK 내부 API 접근 코드가 더 이상 동작하지 않을 수 있습니다. 개발자는 내부 요소를 사용하던 방식에서 표준 API를 사용하는 방식으로 마이그레이션하여, 자신과 사용자 모두 향후 Java 버전으로 매끄럽게 업그레이드할 수 있도록 권장됩니다. 강한 캡슐화는 JDK 9의 런처 옵션 –illegal-access로 제어되었고, JDK 15에서 기본값이 warning으로 바뀌었으며 JDK 16부터 기본값이 deny입니다. (현재로서는) 단일 명령줄 옵션으로 모든 패키지의 캡슐화를 완화할 수 있지만, 앞으로는 –add-opens로 특정 패키지를 열어야만 가능해집니다.
 
-## JEP 397: Sealed Classes（密封类，第二次预览）
+## JEP 397: Sealed Classes (실드 클래스, 두 번째 프리뷰)
 
-密封类由 [JEP 360](https://openjdk.java.net/jeps/360) 提出预览，集成到了 Java 15 中。在 JDK 16 中， 密封类得到了改进（更加严格的引用检查和密封类的继承关系），由 [JEP 397](https://openjdk.java.net/jeps/397) 提出了再次预览。
+실드 클래스는 [JEP 360](https://openjdk.java.net/jeps/360)에서 프리뷰로 제안되어 Java 15에 통합되었습니다. JDK 16에서는 실드 클래스가 개선되었고(더 엄격한 참조 검사와 실드 클래스의 상속 관계), [JEP 397](https://openjdk.java.net/jeps/397)에서 다시 프리뷰로 제안되었습니다.
 
-在 [Java 14 & 15 新特性概览](./java14-15.md) 中，我有详细介绍到密封类，这里就不再做额外的介绍了。
+[Java 14 & 15 새로운 기능 개요](./java14-15.md)에서 실드 클래스를 자세히 소개했으므로 여기서는 추가로 다루지 않습니다.
 
-## 其他优化与改进
+## 기타 최적화와 개선
 
-- **JEP 380:Unix-Domain 套接字通道**：Unix-domain 套接字一直是大多数 Unix 平台的一个特性，现在在 Windows 10 和 Windows Server 2019 也提供了支持。此特性为 java.nio.channels 包的套接字通道和服务器套接字通道 API 添加了 Unix-domain（AF_UNIX）套接字支持。它扩展了继承的通道机制以支持 Unix-domain 套接字通道和服务器套接字通道。Unix-domain 套接字用于同一主机上的进程间通信（IPC）。它们在很大程度上类似于 TCP/IP，区别在于套接字是通过文件系统路径名而不是 Internet 协议（IP）地址和端口号寻址的。对于本地进程间通信，Unix-domain 套接字比 TCP/IP 环回连接更安全、更有效
-- **JEP 389:外部链接器 API（孵化）：** 该孵化器 API 提供了静态类型、纯 Java 访问原生代码的特性，该 API 将大大简化绑定原生库的原本复杂且容易出错的过程。Java 1.1 就已通过 Java 原生接口（JNI）支持了原生方法调用，但并不好用。Java 开发人员应该能够为特定任务绑定特定的原生库。它还提供了外来函数支持，而无需任何中间的 JNI 粘合代码。
-- **JEP 357:从 Mercurial 迁移到 Git**：在此之前，OpenJDK 源代码是使用版本管理工具 Mercurial 进行管理，现在迁移到了 Git。
-- **JEP 369:迁移到 GitHub**：和 JEP 357 从 Mercurial 迁移到 Git 的改变一致，在把版本管理迁移到 Git 之后，选择了在 GitHub 上托管 OpenJDK 社区的 Git 仓库。不过只对 JDK 11 以及更高版本 JDK 进行了迁移。
-- **JEP 386:移植 Alpine Linux**：Alpine Linux 是一个独立的、非商业的 Linux 发行版，它十分的小，一个容器需要不超过 8MB 的空间，最小安装到磁盘只需要大约 130MB 存储空间，并且十分的简单，同时兼顾了安全性。此提案将 JDK 移植到了 Apline Linux，由于 Apline Linux 是基于 musl lib 的轻量级 Linux 发行版，因此其他 x64 和 AArch64 架构上使用 musl lib 的 Linux 发行版也适用。
-- **JEP 388:Windows/AArch64 移植**：这些 JEP 的重点不是移植工作本身，而是将它们集成到 JDK 主线存储库中；JEP 386 将 JDK 移植到 Alpine Linux 和其他使用 musl 作为 x64 上主要 C 库的发行版上。此外，JEP 388 将 JDK 移植到 Windows AArch64（ARM64）。
+- **JEP 380: Unix-Domain 소켓 채널**: Unix-domain 소켓은 대부분의 Unix 플랫폼에서 오래전부터 제공되던 기능이며, 이제 Windows 10과 Windows Server 2019에서도 지원합니다. 이 기능은 java.nio.channels 패키지의 소켓 채널 및 서버 소켓 채널 API에 Unix-domain(AF_UNIX) 소켓 지원을 추가합니다. 상속된 채널 메커니즘을 확장하여 Unix-domain 소켓 채널과 서버 소켓 채널을 지원합니다. Unix-domain 소켓은 같은 호스트의 프로세스 간 통신(IPC)에 사용됩니다. TCP/IP와 매우 비슷하지만, 소켓을 인터넷 프로토콜(IP) 주소와 포트 번호가 아니라 파일 시스템 경로 이름으로 지정한다는 차이가 있습니다. 로컬 프로세스 간 통신에서 Unix-domain 소켓은 TCP/IP 루프백 연결보다 더 안전하고 효율적입니다.
+- **JEP 389: 외부 링커 API (인큐베이션)**: 이 인큐베이터 API는 정적 타입의 순수 Java로 네이티브 코드에 접근하는 기능을 제공하며, 네이티브 라이브러리를 바인딩하는 원래 복잡하고 오류가 나기 쉬운 과정을 크게 단순화합니다. Java 1.1부터 Java Native Interface(JNI)로 네이티브 메서드 호출을 지원했지만 쓰기 편하지 않았습니다. Java 개발자는 특정 작업을 위해 특정 네이티브 라이브러리를 바인딩할 수 있어야 합니다. 또한 중간 JNI 글루 코드 없이 외부 함수를 지원합니다.
+- **JEP 357: Mercurial에서 Git으로 마이그레이션**: 이전에는 OpenJDK 소스 코드를 버전 관리 도구 Mercurial로 관리했으나 이제 Git으로 마이그레이션했습니다.
+- **JEP 369: GitHub로 마이그레이션**: JEP 357의 Mercurial에서 Git으로의 변경과 맥락이 같으며, 버전 관리를 Git으로 옮긴 뒤 OpenJDK 커뮤니티의 Git 저장소를 GitHub에서 호스팅하기로 했습니다. 다만 JDK 11 이상의 JDK만 마이그레이션되었습니다.
+- **JEP 386: Alpine Linux 포팅**: Alpine Linux는 독립적인 비상업적 Linux 배포판으로, 매우 작아서 컨테이너 하나에 8MB 이하의 공간이면 되고, 디스크에 최소 설치하면 약 130MB의 저장 공간만 필요하며, 매우 단순하면서도 보안성을 함께 고려했습니다. 이 제안은 JDK를 Alpine Linux로 포팅했으며, Alpine Linux가 musl lib 기반의 경량 Linux 배포판이므로 musl lib를 사용하는 다른 x64 및 AArch64 아키텍처의 Linux 배포판에도 적용됩니다.
+- **JEP 388: Windows/AArch64 포팅**: 이 JEP들의 핵심은 포팅 작업 자체가 아니라 이를 JDK 메인라인 저장소에 통합하는 것입니다. JEP 386은 JDK를 Alpine Linux와 x64에서 musl을 주요 C 라이브러리로 사용하는 다른 배포판으로 포팅하며, JEP 388은 JDK를 Windows AArch64(ARM64)로 포팅합니다.
 
-## 参考文献
+## 참고 문헌
 
 - [Java Language Changes](https://docs.oracle.com/en/java/javase/16/language/java-language-changes.html)
 - [Consolidated JDK 16 Release Notes](https://www.oracle.com/java/technologies/javase/16all-relnotes.html)
-- [Java 16 正式发布，新特性一一解析](https://www.infoq.cn/article/IAkwhx7i9V7G8zLVEd4L)
-- [实操 | 剖析 Java16 新语法特性](https://xie.infoq.cn/article/8304c894c4e38318d38ceb116)（写的很赞）
-
-<!-- @include: @article-footer.snippet.md -->
+- [Java 16 정식 출시, 새로운 기능 하나하나 분석 (중국어 글)](https://www.infoq.cn/article/IAkwhx7i9V7G8zLVEd4L)
+- [실전 | Java 16 새로운 문법 기능 분석 (중국어 글)](https://xie.infoq.cn/article/8304c894c4e38318d38ceb116) (매우 잘 쓴 글입니다)

@@ -1,22 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="408" viewBox="0 0 520 312" role="img" aria-labelledby="export-ids-title export-ids-desc" lang="zh-CN">
-  <title id="export-ids-title">文件里有 3 条记录，为什么还少了一笔订单？</title>
-  <desc id="export-ids-desc">待核对的订单号是 1、2、3。依次读到 1、2 后，集合里只剩 3。再次读到 2 时，集合里已经没有 2，delete 返回 false。订单号 2 重复，订单号 3 缺失。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="408" viewBox="0 0 520 312" role="img" aria-labelledby="export-ids-title export-ids-desc" lang="ko">
+  <title id="export-ids-title">파일에 레코드가 3건 있는데 주문 하나가 왜 빠졌을까?</title>
+  <desc id="export-ids-desc">대조할 주문 번호는 1, 2, 3이다. 1과 2를 차례로 읽고 나면 집합에는 3만 남는다. 2를 다시 읽을 때는 집합에 2가 이미 없어서 delete가 false를 반환한다. 주문 번호 2는 중복되고 주문 번호 3은 누락된다.</desc>
   <rect width="520" height="312" rx="14" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="export-ids-heading">
       <path d="M27 12h15l8 8v20H27z" fill="#E4EEF5" stroke="#315570" stroke-width="1.8"/>
       <path d="M42 12v8h8m-18 6h12m-12 7h12" fill="none" stroke="#315570" stroke-width="1.8"/>
-      <text x="65" y="35" font-size="22" font-weight="650">同样是 3 条记录，漏了哪笔订单？</text>
+      <text x="65" y="35" font-size="22" font-weight="650">같은 3건인데 어떤 주문이 빠졌을까?</text>
     </g>
     <g id="export-ids-columns" text-anchor="middle" fill="#545F60" font-size="18" font-weight="600">
-      <text x="84" y="76">读到的订单号</text>
-      <text x="243" y="76">待核对的订单号</text>
-      <text x="424" y="76">delete 返回值</text>
+      <text x="84" y="76">읽은 주문 번호</text>
+      <text x="243" y="76">대조할 주문 번호</text>
+      <text x="424" y="76">delete 반환값</text>
       <path d="M22 90H498" stroke="#CFD5D0" stroke-width="1.4"/>
     </g>
     <g text-anchor="middle" font-size="21" font-weight="650" data-text-role="key">
       <g id="export-ids-start">
-        <text x="84" y="122" fill="#545F60" font-size="18" font-weight="500">开始核对</text>
+        <text x="84" y="122" fill="#545F60" font-size="18" font-weight="500">대조 시작</text>
         <g fill="#E4EEF5">
           <circle cx="195" cy="115" r="17"/>
           <circle cx="243" cy="115" r="17"/>
@@ -48,9 +48,9 @@
         <text x="291" y="256" fill="#A34231">3</text>
         <text x="424" y="256" font-family="Menlo, Consolas, monospace" fill="#A34231">false</text>
         <g fill="#A34231" font-size="18" font-weight="600">
-          <text x="84" y="284">重复了</text>
-          <text x="291" y="284">还缺 3 号</text>
-          <text x="424" y="284">找不到 2</text>
+          <text x="84" y="284">중복됨</text>
+          <text x="291" y="284">3번 누락</text>
+          <text x="424" y="284">2 없음</text>
         </g>
       </g>
     </g>

@@ -6,53 +6,53 @@ head:
       content: noindex, nofollow
 ---
 
-# AI 内容规划 TODO
+# AI 콘텐츠 기획 TODO
 
-最近整理：2026-11-06
+최근 정리: 2026-11-06
 
-配套素材索引为本地 `MATERIALS.md`，该文件被 Git 忽略，不属于普通提交内容。写新文章前先查素材索引和现有正文，避免重复检索、重复讲解。
+관련 자료 색인은 로컬 `MATERIALS.md`이며, 이 파일은 Git에서 무시되므로 일반 커밋 대상에 포함되지 않습니다. 새 글을 쓰기 전에 자료 색인과 기존 본문을 먼저 확인해, 중복 검색과 중복 설명을 피합니다.
 
-## 已完成或已补齐
+## 완료되었거나 보완된 항목
 
-| 内容                                                   | 状态                                                                        |
-| ------------------------------------------------------ | --------------------------------------------------------------------------- |
-| `llm-basis/llm-evaluation.md`                          | 已有通用评测体系；本轮补合成问题、参考答案核验与语义去重                    |
-| `system-design/llm-gateway.md`                         | 已有模型网关、调用治理与成本管理                                            |
-| `system-design/llm-security.md`                        | 安全正文与专题入口已存在，从旧待办移出                                      |
-| `system-design/ai-observability.md`                    | 正文已存在；补 AI 总览入口，并按 2.0.2 官方文档修正流式 Span 限制的适用范围 |
-| `rag/rag-evaluation.md`                                | 正文与子专题、侧栏、AIGuide 入口已存在，本轮补 AI 总览入口                  |
-| `agent/workflow-graph-loop.md`                         | 补售后申请的等待、分支、状态与恢复案例                                      |
-| `agent/loop-engineering.md`                            | 补重复修改的证据比较、回退与重新规划                                        |
-| `agent/multi-agent.md`                                 | 已有通信、并发、检查点、接管与恢复，本轮复用，不重复扩写                    |
-| `agent/skills.md`                                      | 补任务绑定版本、资源一致性、撤销与来源冲突案例                              |
-| `agent/context-engineering.md`                         | 补压缩前后材料、失败摘要与静态核验                                          |
-| `interview-questions/agent-project-interview-guide.md` | 已有项目表达、稳定性与失败复盘，本轮继续复用                                |
-| `system-design/ai-application-architecture.md`         | 补 Java/Python 服务职责、异步任务过程与取消语义                             |
-| `system-design/ai-voice.md`                            | 已有语音链路和面试题入口                                                    |
-| `framework/README.md`、`framework/spring-ai.md`        | 新增框架专题与售后问答案例，弱化代码，按 Spring AI 2.0.2 文档说明行为       |
-| `rag/embedding-reranker.md`                            | 新增候选约束、独立对照、逐题比较与更换依据，不提供虚构实测结论              |
-| 面试题与导航                                           | 将本轮问题关联到正文小节；同步 AI 总览、子专题、侧栏和 AIGuide README       |
+| 내용                                                   | 상태                                                                                       |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `llm-basis/llm-evaluation.md`                          | 범용 평가 체계는 이미 있음. 이번 라운드에서 합성 문제, 참고 답안 검증, 의미 기반 중복 제거를 보강 |
+| `system-design/llm-gateway.md`                         | 모델 게이트웨이, 호출 거버넌스, 비용 관리가 이미 있음                                      |
+| `system-design/llm-security.md`                        | 보안 본문과 주제 진입점이 이미 존재하여 기존 TODO에서 제외                                 |
+| `system-design/ai-observability.md`                    | 본문이 이미 존재함. AI 개요 진입점을 보완하고, 2.0.2 공식 문서에 맞춰 스트리밍 Span 제한의 적용 범위를 수정 |
+| `rag/rag-evaluation.md`                                | 본문, 하위 주제, 사이드바, AIGuide 진입점이 이미 존재함. 이번 라운드에서 AI 개요 진입점을 보완 |
+| `agent/workflow-graph-loop.md`                         | 판매 후 신청 건의 대기, 분기, 상태, 복구 사례를 보완                                       |
+| `agent/loop-engineering.md`                            | 반복 수정 시 증거 비교, 롤백, 재계획을 보완                                                |
+| `agent/multi-agent.md`                                 | 통신, 동시성, 체크포인트, 인수인계와 복구가 이미 있어 이번 라운드에서는 재사용하고 중복 확장하지 않음 |
+| `agent/skills.md`                                      | 작업에 바인딩된 버전, 리소스 일관성, 철회, 출처 충돌 사례를 보완                            |
+| `agent/context-engineering.md`                         | 압축 전후 자료, 실패 요약, 정적 검증을 보완                                                |
+| `interview-questions/agent-project-interview-guide.md` | 프로젝트 표현, 안정성, 실패 복기가 이미 있어 이번 라운드에서도 계속 재사용                 |
+| `system-design/ai-application-architecture.md`         | Java/Python 서비스 역할 분담, 비동기 작업 과정, 취소 시맨틱을 보완                         |
+| `system-design/ai-voice.md`                            | 음성 파이프라인과 면접 질문 진입점이 이미 있음                                             |
+| `framework/README.md`, `framework/spring-ai.md`        | 프레임워크 주제와 판매 후 Q&A 사례를 신규 추가. 코드는 줄이고 Spring AI 2.0.2 문서 기준으로 동작을 설명 |
+| `rag/embedding-reranker.md`                            | 후보 제약, 독립 대조, 문항별 비교, 교체 근거를 신규 추가. 허구의 실측 결론은 제공하지 않음 |
+| 면접 질문과 내비게이션                                 | 이번 라운드의 질문을 본문 소절과 연결. AI 개요, 하위 주제, 사이드바, AIGuide README를 동기화 |
 
-本轮完成主干内容补强与导航整理，不代表所有历史文章的版本相关事实均已重新核验。教学案例采用静态内容审阅，未运行模型评测或性能实验。
+이번 라운드에서는 핵심 본문 보강과 내비게이션 정리를 마쳤으며, 모든 기존 글의 버전 관련 사실을 다시 검증했다는 의미는 아닙니다. 교육용 사례는 정적 콘텐츠 검토 방식으로 작성했으며, 모델 평가나 성능 실험은 실행하지 않았습니다.
 
-## 后续选题
+## 향후 주제
 
-下列内容保留为选题储备，不因目录存在就立即扩写。先确认相对现有正文的增量，再准备资料。
+아래 항목은 주제 비축용으로 남겨 두며, 디렉터리가 있다는 이유만으로 바로 확장하지 않습니다. 먼저 기존 본문 대비 추가되는 가치를 확인한 다음 자료를 준비합니다.
 
-| 优先级 | 计划文件                             | 写作前需要补足的材料                                                             |
-| ------ | ------------------------------------ | -------------------------------------------------------------------------------- |
-| P1     | `llm-basis/llm-model-selection.md`   | 基于具体业务的质量、时延和成本比较，不以模型排行榜代替选型                       |
-| P2     | `rag/rag-multimodal.md`              | 表格、图片等复杂资料的实际检索失败与处理案例，避免重复文档解析篇                 |
-| P2     | `rag/finetune-vs-rag.md`             | 微调、蒸馏与 RAG 的任务差异、数据要求和验证依据                                  |
-| P2     | `framework/langchain4j.md`           | 与已写 Spring AI 案例不同的具体取舍和框架能力                                    |
-| P2     | `framework/ai-workflow-framework.md` | LangGraph、Spring AI Alibaba Graph 的版本化案例，不重复 Workflow/Graph/Loop 概念 |
-| P2     | `agent/mcp-advanced.md`              | 对照当前协议 revision 和扩展状态，确认现有 MCP、安全文章尚未覆盖的内容           |
-| P2     | `system-design/ai-compliance.md`     | 明确地区、业务与数据流，再核对官方法规和平台条款，不作泛化法律结论               |
+| 우선순위 | 계획 파일                            | 작성 전에 보완해야 할 자료                                                       |
+| -------- | ------------------------------------ | -------------------------------------------------------------------------------- |
+| P1       | `llm-basis/llm-model-selection.md`   | 구체적인 비즈니스 기준의 품질, 지연, 비용 비교. 모델 순위표로 선택을 대체하지 않음 |
+| P2       | `rag/rag-multimodal.md`              | 표, 이미지 등 복잡한 자료에서 실제로 발생한 검색 실패와 처리 사례. 문서 파싱 글과 중복 방지 |
+| P2       | `rag/finetune-vs-rag.md`             | 파인튜닝, 증류, RAG의 작업 차이, 데이터 요구 사항, 검증 근거                     |
+| P2       | `framework/langchain4j.md`           | 이미 작성된 Spring AI 사례와 다른 구체적인 트레이드오프와 프레임워크 기능        |
+| P2       | `framework/ai-workflow-framework.md` | LangGraph, Spring AI Alibaba Graph의 버전별 사례. Workflow/Graph/Loop 개념은 중복 설명하지 않음 |
+| P2       | `agent/mcp-advanced.md`              | 현재 프로토콜 revision과 확장 상태를 대조하여, 기존 MCP·보안 글이 아직 다루지 않은 내용 확인 |
+| P2       | `system-design/ai-compliance.md`     | 지역, 비즈니스, 데이터 흐름을 명확히 한 뒤 공식 법규와 플랫폼 약관을 대조. 일반화된 법률 결론은 내리지 않음 |
 
-## 维护规则
+## 유지 관리 규칙
 
-1. 新增文章后，同步检查 AI 总览、子专题 README、侧栏、面试题、AIGuide README、本地素材索引和本文。
-2. 现有章节已经回答的问题，优先补精确链接。工具调用与 Agent 评测继续复用现文，不另建同义专题。
-3. 写面向读者的文章时不要链接内部维护文档；内部维护文档保留 `sitemap: false` 和 `noindex, nofollow`。
-4. 模型、平台能力、价格、上下文窗口、API 参数等易变信息写入前重新核对官方文档，记录适用版本与核对日期。
-5. 完成一项后从待办移入已完成。Git 跟踪文件与被忽略的本地维护文件分别检查，不能只依赖 Git diff。
+1. 새 글을 추가한 뒤에는 AI 개요, 하위 주제 README, 사이드바, 면접 질문, AIGuide README, 로컬 자료 색인, 이 문서를 함께 확인합니다.
+2. 기존 장에서 이미 답한 질문은 정확한 링크를 보완하는 쪽을 우선합니다. 도구 호출과 Agent 평가는 기존 글을 계속 재사용하며, 동의어 주제를 따로 만들지 않습니다.
+3. 독자를 대상으로 하는 글에서는 내부 유지 관리 문서를 링크하지 않습니다. 내부 유지 관리 문서에는 `sitemap: false`와 `noindex, nofollow`를 유지합니다.
+4. 모델, 플랫폼 기능, 가격, 컨텍스트 윈도우, API 파라미터처럼 자주 바뀌는 정보는 작성 전에 공식 문서를 다시 확인하고, 적용 버전과 확인 날짜를 기록합니다.
+5. 한 항목을 완료하면 TODO에서 완료 목록으로 옮깁니다. Git으로 추적되는 파일과 무시되는 로컬 유지 관리 파일은 각각 확인해야 하며, Git diff에만 의존해서는 안 됩니다.

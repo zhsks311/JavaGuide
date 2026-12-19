@@ -1,37 +1,37 @@
 ---
-title: Java 反射机制详解
-description: 深入讲解Java反射机制原理与应用：掌握Class、Method、Field核心API，理解反射在Spring、MyBatis等框架中的应用，学习动态代理实现。
+title: Java 리플렉션 메커니즘 상세 설명
+description: Java 리플렉션 메커니즘의 원리와 활용을 깊이 있게 설명합니다. Class, Method, Field 핵심 API를 익히고, Spring·MyBatis 등 프레임워크에서 리플렉션이 쓰이는 방식을 이해하며, 동적 프록시 구현을 학습합니다.
 category: Java
 tag:
-  - Java基础
+  - Java 기초
 head:
   - - meta
     - name: keywords
-      content: Java反射,反射机制,Class类,Method方法,Field字段,动态代理,框架原理,运行时操作
+      content: Java 리플렉션,리플렉션 메커니즘,Class 클래스,Method 메서드,Field 필드,동적 프록시,프레임워크 원리,런타임 조작
 ---
 
-## 何为反射？
+## 리플렉션이란?
 
-如果说大家研究过框架的底层原理或者咱们自己写过框架的话，一定对反射这个概念不陌生。
+프레임워크의 내부 동작 원리를 살펴본 적이 있거나 직접 프레임워크를 만들어 본 적이 있다면, 리플렉션이라는 개념이 낯설지 않을 것입니다.
 
-反射之所以被称为框架的灵魂，主要是因为它赋予了我们在运行时分析类以及执行类中方法的能力。
+리플렉션이 프레임워크의 영혼이라 불리는 이유는, 런타임에 클래스를 분석하고 클래스 안의 메서드를 실행할 수 있는 능력을 주기 때문입니다.
 
-通过反射可以获取类的字段、方法、构造器等信息，并在访问控制和模块边界允许的情况下进行调用或读写。不同 API 的范围也不同，例如 `getMethods()` 返回可访问的 public 方法，而 `getDeclaredMethods()` 返回当前类声明的方法但不包含继承方法。
+리플렉션을 통해 클래스의 필드, 메서드, 생성자 등의 정보를 얻을 수 있고, 접근 제어와 모듈 경계가 허용하는 범위 안에서 호출하거나 읽고 쓸 수 있습니다. API마다 범위도 다릅니다. 예를 들어 `getMethods()`는 접근 가능한 public 메서드를 반환하고, `getDeclaredMethods()`는 현재 클래스에 선언된 메서드를 반환하지만 상속받은 메서드는 포함하지 않습니다.
 
-## 反射的应用场景了解么？
+## 리플렉션의 활용 사례를 알고 있나요?
 
-像咱们平时大部分时候都是在写业务代码，很少会接触到直接使用反射机制的场景。
+평소에는 대부분 비즈니스 코드를 작성하기 때문에 리플렉션 메커니즘을 직접 사용하는 상황을 접할 일은 거의 없습니다.
 
-但是，这并不代表反射没有用。相反，正是因为反射，你才能这么轻松地使用各种框架。像 Spring/Spring Boot、MyBatis 等等框架中都大量使用了反射机制。
+하지만 이것이 리플렉션이 쓸모없다는 뜻은 아닙니다. 오히려 리플렉션 덕분에 우리가 각종 프레임워크를 이렇게 쉽게 사용할 수 있는 것입니다. Spring/Spring Boot, MyBatis 같은 프레임워크에서는 리플렉션 메커니즘이 대량으로 사용됩니다.
 
-**这些框架中也大量使用了动态代理，而动态代理的实现也依赖反射。**
+**이런 프레임워크에서는 동적 프록시도 많이 사용되는데, 동적 프록시의 구현 역시 리플렉션에 의존합니다.**
 
-比如下面是通过 JDK 实现动态代理的示例代码，其中就使用了反射类 `Method` 来调用指定的方法。
+예를 들어 아래는 JDK로 동적 프록시를 구현한 예제 코드이며, 여기서 리플렉션 클래스 `Method`를 사용해 지정한 메서드를 호출합니다.
 
 ```java
 public class DebugInvocationHandler implements InvocationHandler {
     /**
-     * 代理类中的真实对象
+     * 프록시 클래스 안의 실제 객체
      */
     private final Object target;
 
@@ -50,56 +50,56 @@ public class DebugInvocationHandler implements InvocationHandler {
 
 ```
 
-另外，像 Java 中的一大利器 **注解** 的实现也用到了反射。
+또한 Java의 강력한 도구인 **애너테이션**의 구현에도 리플렉션이 사용됩니다.
 
-为什么你使用 Spring 的时候，一个 `@Component` 注解就声明了一个类为 Spring Bean 呢？为什么你通过一个 `@Value` 注解就读取到配置文件中的值呢？究竟是怎么起作用的呢？
+Spring을 사용할 때 왜 `@Component` 애너테이션 하나로 클래스가 Spring Bean으로 선언될까요? 왜 `@Value` 애너테이션 하나로 설정 파일의 값을 읽어 올 수 있을까요? 도대체 어떻게 동작하는 걸까요?
 
-这些都是因为你可以基于反射分析类，然后获取到类/属性/方法/方法的参数上的注解。你获取到注解之后，就可以做进一步的处理。
+이것은 모두 리플렉션으로 클래스를 분석하여 클래스/속성/메서드/메서드 매개변수에 붙은 애너테이션을 얻을 수 있기 때문입니다. 애너테이션을 얻고 나면 그다음 처리를 이어서 할 수 있습니다.
 
-## 谈谈反射机制的优缺点
+## 리플렉션 메커니즘의 장단점
 
-**优点**：可以让咱们的代码更加灵活、为各种框架提供开箱即用的功能提供了便利
+**장점**: 코드를 더 유연하게 만들 수 있고, 각종 프레임워크가 바로 사용할 수 있는 기능을 제공하는 데 편의를 줍니다.
 
-**缺点**：让我们在运行时有了分析操作类的能力，这同样也增加了安全问题。比如可以无视泛型参数的安全检查（泛型参数的安全检查发生在编译时）。另外，反射的性能也要稍差点，不过，对于框架来说实际是影响不大的。相关阅读：[Java Reflection: Why is it so slow?](https://stackoverflow.com/questions/1392351/java-reflection-why-is-it-so-slow)
+**단점**: 런타임에 클래스를 분석하고 조작할 수 있는 능력을 주지만, 이는 보안 문제도 키웁니다. 예를 들어 제네릭 매개변수의 안전성 검사를 무시할 수 있습니다(제네릭 매개변수의 안전성 검사는 컴파일 시점에 이루어집니다). 또한 리플렉션은 성능이 다소 떨어지지만, 프레임워크 입장에서는 실제로 영향이 크지 않습니다. 관련 읽을거리: [Java Reflection: Why is it so slow?](https://stackoverflow.com/questions/1392351/java-reflection-why-is-it-so-slow)
 
-## 反射实战
+## 리플렉션 실전
 
-### 获取 Class 对象的四种方式
+### Class 객체를 얻는 네 가지 방법
 
-如果我们动态获取到这些信息，我们需要依靠 Class 对象。Class 类对象将一个类的方法、变量等信息告诉运行的程序。Java 提供了四种方式获取 Class 对象:
+이런 정보를 동적으로 얻으려면 Class 객체에 의존해야 합니다. Class 클래스 객체는 한 클래스의 메서드, 변수 등의 정보를 실행 중인 프로그램에 알려 줍니다. Java는 Class 객체를 얻는 네 가지 방법을 제공합니다.
 
-**1. 知道具体类的情况下可以使用：**
+**1. 구체적인 클래스를 알고 있는 경우 사용할 수 있습니다.**
 
 ```java
 Class alunbarClass = TargetObject.class;
 ```
 
-这种方式适用于编译时已经知道具体类型的场景，获取类字面量本身不会触发类初始化。
+이 방식은 컴파일 시점에 구체적인 타입을 이미 알고 있는 경우에 적합하며, 클래스 리터럴을 얻는 것 자체는 클래스 초기화를 일으키지 않습니다.
 
-**2. 通过 `Class.forName()` 传入类的全路径获取：**
+**2. `Class.forName()`에 클래스의 전체 경로를 전달해서 얻습니다.**
 
 ```java
 Class alunbarClass1 = Class.forName("cn.javaguide.TargetObject");
 ```
 
-**3. 通过对象实例 `instance.getClass()` 获取：**
+**3. 객체 인스턴스의 `instance.getClass()`로 얻습니다.**
 
 ```java
 TargetObject o = new TargetObject();
 Class alunbarClass2 = o.getClass();
 ```
 
-**4. 通过类加载器 `xxxClassLoader.loadClass()` 传入类路径获取:**
+**4. 클래스 로더의 `xxxClassLoader.loadClass()`에 클래스 경로를 전달해서 얻습니다.**
 
 ```java
 ClassLoader.getSystemClassLoader().loadClass("cn.javaguide.TargetObject");
 ```
 
-通过类加载器获取 Class 对象不会进行初始化，意味着不进行包括初始化等一系列步骤，静态代码块和静态对象不会得到执行
+클래스 로더로 Class 객체를 얻으면 초기화가 수행되지 않습니다. 즉 초기화를 포함한 일련의 단계가 진행되지 않으므로 static 코드 블록과 static 객체는 실행되지 않습니다.
 
-### 反射的一些基本操作
+### 리플렉션의 기본 조작
 
-1. 创建一个我们要使用反射操作的类 `TargetObject`。
+1. 리플렉션으로 조작할 클래스 `TargetObject`를 만듭니다.
 
 ```java
 package cn.javaguide;
@@ -121,7 +121,7 @@ public class TargetObject {
 }
 ```
 
-2. 使用反射操作这个类的方法以及属性
+2. 리플렉션으로 이 클래스의 메서드와 속성을 조작합니다.
 
 ```java
 package cn.javaguide;
@@ -133,12 +133,12 @@ import java.lang.reflect.Method;
 public class Main {
     public static void main(String[] args) throws ClassNotFoundException, NoSuchMethodException, IllegalAccessException, InstantiationException, InvocationTargetException, NoSuchFieldException {
         /**
-         * 获取 TargetObject 类的 Class 对象并且创建 TargetObject 类实例
+         * TargetObject 클래스의 Class 객체를 얻고 TargetObject 클래스 인스턴스를 생성
          */
         Class<?> targetClass = Class.forName("cn.javaguide.TargetObject");
         TargetObject targetObject = (TargetObject) targetClass.getDeclaredConstructor().newInstance();
         /**
-         * 获取 TargetObject 类中定义的所有方法
+         * TargetObject 클래스에 정의된 모든 메서드 얻기
          */
         Method[] methods = targetClass.getDeclaredMethods();
         for (Method method : methods) {
@@ -146,7 +146,7 @@ public class Main {
         }
 
         /**
-         * 获取指定方法并调用
+         * 지정한 메서드를 얻어 호출
          */
         Method publicMethod = targetClass.getDeclaredMethod("publicMethod",
                 String.class);
@@ -154,18 +154,18 @@ public class Main {
         publicMethod.invoke(targetObject, "JavaGuide");
 
         /**
-         * 获取指定参数并对参数进行修改
+         * 지정한 필드를 얻어 값을 수정
          */
         Field field = targetClass.getDeclaredField("value");
-        //为了对类中的参数进行修改我们取消安全检查
+        //클래스의 필드를 수정하기 위해 안전성 검사를 해제합니다
         field.setAccessible(true);
         field.set(targetObject, "JavaGuide");
 
         /**
-         * 调用 private 方法
+         * private 메서드 호출
          */
         Method privateMethod = targetClass.getDeclaredMethod("privateMethod");
-        //为了调用private方法我们取消安全检查
+        //private 메서드를 호출하기 위해 안전성 검사를 해제합니다
         privateMethod.setAccessible(true);
         privateMethod.invoke(targetObject);
     }
@@ -173,7 +173,7 @@ public class Main {
 
 ```
 
-输出内容：
+출력 내용:
 
 ```plain
 publicMethod
@@ -182,11 +182,9 @@ I love JavaGuide
 value is JavaGuide
 ```
 
-**注意** : 有读者提到上面代码运行会抛出 `ClassNotFoundException` 异常，具体原因是你没有下面把这段代码的包名替换成自己创建的 `TargetObject` 所在的包。
-可以参考：<https://www.cnblogs.com/chanshuyi/p/head_first_of_reflection.html> 这篇文章。
+**참고** : 위 코드를 실행하면 `ClassNotFoundException` 예외가 발생한다는 독자분들이 있었는데, 원인은 아래 코드의 패키지 이름을 직접 만든 `TargetObject`가 있는 패키지로 바꾸지 않았기 때문입니다.
+다음 글(중국어 글)을 참고하세요: <https://www.cnblogs.com/chanshuyi/p/head_first_of_reflection.html> (중국어)
 
 ```java
 Class<?> targetClass = Class.forName("cn.javaguide.TargetObject");
 ```
-
-<!-- @include: @article-footer.snippet.md -->

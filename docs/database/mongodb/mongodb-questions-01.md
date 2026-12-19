@@ -1,330 +1,330 @@
 ---
-title: MongoDB常见面试题总结（上）
-description: MongoDB常见面试题总结上篇，详解MongoDB基础概念、存储结构、数据类型、副本集高可用、分片集群水平扩展等核心知识点，助力后端面试准备。
-category: 数据库
+title: MongoDB 면접 질문 총정리(상)
+description: MongoDB 면접 질문 총정리 상편. MongoDB 기본 개념, 저장 구조, 데이터 타입, 레플리카 셋 고가용성, 샤딩 클러스터 수평 확장 등 핵심 지식을 자세히 설명하여 백엔드 면접 준비를 돕습니다.
+category: 데이터베이스
 tag:
   - NoSQL
   - MongoDB
 head:
   - - meta
     - name: keywords
-      content: MongoDB面试题,文档数据库,BSON,副本集,分片集群,MongoDB索引,WiredTiger,聚合管道
+      content: MongoDB 면접 질문,문서 데이터베이스,BSON,레플리카 셋,샤딩 클러스터,MongoDB 인덱스,WiredTiger,집계 파이프라인
 ---
 
-> 少部分内容参考了 MongoDB 官方文档的描述，在此说明一下。
+> 일부 내용은 MongoDB 공식 문서의 설명을 참고했음을 밝혀 둡니다.
 
-## MongoDB 基础
+## MongoDB 기초
 
-### MongoDB 是什么？
+### MongoDB란 무엇인가요?
 
-MongoDB 是一个基于 **分布式文件存储** 的开源 NoSQL 数据库系统，由 **C++** 编写的。MongoDB 提供了 **面向文档** 的存储方式，操作起来比较简单和容易，支持“**无模式**”的数据建模，可以存储比较复杂的数据类型，是一款非常流行的 **文档类型数据库** 。
+MongoDB는 **분산 파일 저장**에 기반한 오픈소스 NoSQL 데이터베이스 시스템으로, **C++** 로 작성되었습니다. MongoDB는 **문서 지향** 저장 방식을 제공해서 비교적 단순하고 쉽게 다룰 수 있으며, "**스키마 없는**" 데이터 모델링을 지원하고 비교적 복잡한 데이터 타입도 저장할 수 있는 매우 인기 있는 **문서형 데이터베이스**입니다.
 
-在高负载的情况下，MongoDB 天然支持水平扩展和高可用，可以很方便地添加更多的节点/实例，以保证服务性能和可用性。在许多场景下，MongoDB 可以用于代替传统的关系型数据库或键/值存储方式，皆在为 Web 应用提供可扩展的高可用高性能数据存储解决方案。
+고부하 상황에서 MongoDB는 수평 확장과 고가용성을 기본적으로 지원하므로, 더 많은 노드/인스턴스를 편리하게 추가해서 서비스 성능과 가용성을 보장할 수 있습니다. 많은 시나리오에서 MongoDB는 전통적인 관계형 데이터베이스나 키/값 저장 방식을 대체할 수 있으며, Web 애플리케이션에 확장 가능한 고가용성·고성능 데이터 저장 솔루션을 제공하는 것을 목표로 합니다.
 
-### MongoDB 的存储结构是什么？
+### MongoDB의 저장 구조는 무엇인가요?
 
-MongoDB 的存储结构区别于传统的关系型数据库，主要由如下三个单元组成：
+MongoDB의 저장 구조는 전통적인 관계형 데이터베이스와 다르며, 주로 다음 세 가지 단위로 구성됩니다.
 
-- **文档（Document）**：MongoDB 中最基本的单元，由 BSON 键值对（key-value）组成，类似于关系型数据库中的行（Row）。
-- **集合（Collection）**：一个集合可以包含多个文档，类似于关系型数据库中的表（Table）。
-- **数据库（Database）**：一个数据库中可以包含多个集合，可以在 MongoDB 中创建多个数据库，类似于关系型数据库中的数据库（Database）。
+- **문서(Document)**: MongoDB의 가장 기본적인 단위로, BSON 키-값 쌍(key-value)으로 구성되며 관계형 데이터베이스의 행(Row)과 비슷합니다.
+- **컬렉션(Collection)**: 하나의 컬렉션은 여러 문서를 포함할 수 있으며 관계형 데이터베이스의 테이블(Table)과 비슷합니다.
+- **데이터베이스(Database)**: 하나의 데이터베이스에는 여러 컬렉션이 포함될 수 있고, MongoDB에서 여러 데이터베이스를 만들 수 있으며 관계형 데이터베이스의 데이터베이스(Database)와 비슷합니다.
 
-也就是说，MongoDB 将数据记录存储为文档 （更具体来说是[BSON 文档](https://www.mongodb.com/docs/manual/core/document/#std-label-bson-document-format)），这些文档在集合中聚集在一起，数据库中存储一个或多个文档集合。
+즉 MongoDB는 데이터 레코드를 문서(더 구체적으로는 [BSON 문서](https://www.mongodb.com/docs/manual/core/document/#std-label-bson-document-format))로 저장하고, 이 문서들은 컬렉션 안에 모이며, 데이터베이스는 하나 이상의 문서 컬렉션을 저장합니다.
 
-**SQL 与 MongoDB 常见术语对比**：
+**SQL과 MongoDB의 주요 용어 비교**:
 
 | SQL                      | MongoDB                         |
 | ------------------------ | ------------------------------- |
-| 表（Table）              | 集合（Collection）              |
-| 行（Row）                | 文档（Document）                |
-| 列（Col）                | 字段（Field）                   |
-| 主键（Primary Key）      | 对象 ID（Objectid）             |
-| 索引（Index）            | 索引（Index）                   |
-| 嵌套表（Embedded Table） | 嵌入式文档（Embedded Document） |
-| 数组（Array）            | 数组（Array）                   |
+| 테이블(Table)            | 컬렉션(Collection)              |
+| 행(Row)                  | 문서(Document)                  |
+| 열(Col)                  | 필드(Field)                     |
+| 기본키(Primary Key)      | 객체 ID(Objectid)               |
+| 인덱스(Index)            | 인덱스(Index)                   |
+| 중첩 테이블(Embedded Table) | 내장 문서(Embedded Document) |
+| 배열(Array)              | 배열(Array)                     |
 
-#### 文档
+#### 문서
 
-MongoDB 中的记录就是一个 BSON 文档，它是由键值对组成的数据结构，类似于 JSON 对象，是 MongoDB 中的基本数据单元。字段的值可能包括其他文档、数组和文档数组。
+MongoDB의 레코드는 BSON 문서이며, 키-값 쌍으로 이루어진 데이터 구조로 JSON 객체와 비슷하고 MongoDB의 기본 데이터 단위입니다. 필드의 값에는 다른 문서, 배열, 문서의 배열이 포함될 수 있습니다.
 
-![MongoDB 文档](https://oss.javaguide.cn/github/javaguide/database/mongodb/crud-annotated-document..png)
+![MongoDB 문서](https://oss.javaguide.cn/github/javaguide/database/mongodb/crud-annotated-document..png)
 
-文档的键是字符串。除了少数例外情况，键可以使用任意 UTF-8 字符。
+문서의 키는 문자열입니다. 몇 가지 예외를 제외하면 키에는 임의의 UTF-8 문자를 사용할 수 있습니다.
 
-- 键不能含有 `\0`(空字符）。这个字符用来表示键的结尾。
-- `.` 和 `$` 有特别的意义，只有在特定环境下才能使用。
-- 以下划线`_`开头的键是保留的(不是严格要求的)。
+- 키에는 `\0`(널 문자)을 포함할 수 없습니다. 이 문자는 키의 끝을 나타내는 데 쓰입니다.
+- `.`와 `$`는 특별한 의미가 있어서 특정한 환경에서만 사용할 수 있습니다.
+- 밑줄 `_`로 시작하는 키는 예약되어 있습니다(엄격한 요구 사항은 아닙니다).
 
-**BSON [bee·sahn]** 是 Binary [JSON](http://json.org/)的简称，是 JSON 文档的二进制表示，支持将文档和数组嵌入到其他文档和数组中，还包含允许表示不属于 JSON 规范的数据类型的扩展。有关 BSON 规范的内容，可以参考 [bsonspec.org](http://bsonspec.org/)，另见[BSON 类型](https://www.mongodb.com/docs/manual/reference/bson-types/)。
+**BSON [bee·sahn]** 은 Binary [JSON](http://json.org/)의 약칭으로 JSON 문서의 바이너리 표현입니다. 문서와 배열을 다른 문서와 배열 안에 내장하는 것을 지원하며, JSON 사양에 속하지 않는 데이터 타입을 표현할 수 있게 해 주는 확장도 포함합니다. BSON 사양에 대한 내용은 [bsonspec.org](http://bsonspec.org/)를 참고하고, [BSON 타입](https://www.mongodb.com/docs/manual/reference/bson-types/)도 함께 보세요.
 
-根据维基百科对 BJSON 的介绍，BJSON 的遍历速度优于 JSON，这也是 MongoDB 选择 BSON 的主要原因，但 BJSON 需要更多的存储空间。
+위키백과의 BJSON 소개에 따르면 BJSON은 JSON보다 순회 속도가 빠르며, 이것이 MongoDB가 BSON을 선택한 주된 이유이지만 BJSON은 더 많은 저장 공간이 필요합니다.
 
-> 与 JSON 相比，BSON 着眼于提高存储和扫描效率。BSON 文档中的大型元素以长度字段为前缀以便于扫描。在某些情况下，由于长度前缀和显式数组索引的存在，BSON 使用的空间会多于 JSON。
+> JSON과 비교하면 BSON은 저장과 스캔 효율을 높이는 데 초점을 맞춥니다. BSON 문서의 큰 요소는 스캔하기 쉽도록 길이 필드를 접두사로 가집니다. 경우에 따라서는 길이 접두사와 명시적인 배열 인덱스 때문에 BSON이 JSON보다 더 많은 공간을 사용하기도 합니다.
 
-![BSON 官网首页](https://oss.javaguide.cn/github/javaguide/database/mongodb/bsonspec.org.png)
+![BSON 공식 사이트 첫 페이지](../../images/oss/github/javaguide/database/mongodb/bsonspec.org.png)
 
-#### 集合
+#### 컬렉션
 
-MongoDB 集合存在于数据库中，**没有固定的结构**，也就是 **无模式** 的，这意味着可以往集合插入不同格式和类型的数据。不过，通常情况下，插入集合中的数据都会有一定的关联性。
+MongoDB 컬렉션은 데이터베이스 안에 존재하며 **고정된 구조가 없습니다.** 즉 **스키마가 없으므로** 컬렉션에 서로 다른 형식과 타입의 데이터를 삽입할 수 있습니다. 다만 일반적으로 컬렉션에 삽입되는 데이터는 어느 정도 연관성이 있습니다.
 
-![MongoDB 集合](https://oss.javaguide.cn/github/javaguide/database/mongodb/crud-annotated-collection.png)
+![MongoDB 컬렉션](https://oss.javaguide.cn/github/javaguide/database/mongodb/crud-annotated-collection.png)
 
-集合不需要事先创建，当第一个文档插入或者第一个索引创建时，如果该集合不存在，则会创建一个新的集合。
+컬렉션은 미리 생성할 필요가 없으며, 첫 번째 문서를 삽입하거나 첫 번째 인덱스를 생성할 때 해당 컬렉션이 존재하지 않으면 새 컬렉션이 생성됩니다.
 
-集合名可以是满足下列条件的任意 UTF-8 字符串：
+컬렉션 이름은 다음 조건을 만족하는 임의의 UTF-8 문자열이면 됩니다.
 
-- 集合名不能是空字符串`""`。
-- 集合名不能含有 `\0` （空字符)，这个字符表示集合名的结尾。
-- 集合名不能以"system."开头，这是为系统集合保留的前缀。例如 `system.users` 这个集合保存着数据库的用户信息，`system.namespaces` 集合保存着所有数据库集合的信息。
-- 集合名必须以下划线或者字母符号开始，并且不能包含 `$`。
+- 컬렉션 이름은 빈 문자열 `""`일 수 없습니다.
+- 컬렉션 이름에는 `\0`(널 문자)을 포함할 수 없습니다. 이 문자는 컬렉션 이름의 끝을 나타냅니다.
+- 컬렉션 이름은 "system."으로 시작할 수 없습니다. 시스템 컬렉션을 위해 예약된 접두사입니다. 예를 들어 `system.users` 컬렉션은 데이터베이스의 사용자 정보를 저장하고, `system.namespaces` 컬렉션은 모든 데이터베이스 컬렉션의 정보를 저장합니다.
+- 컬렉션 이름은 밑줄이나 알파벳 문자로 시작해야 하며 `$`를 포함할 수 없습니다.
 
-#### 数据库
+#### 데이터베이스
 
-数据库用于存储所有集合，而集合又用于存储所有文档。一个 MongoDB 中可以创建多个数据库，每一个数据库都有自己的集合和权限。
+데이터베이스는 모든 컬렉션을 저장하고, 컬렉션은 다시 모든 문서를 저장합니다. 하나의 MongoDB에서 여러 데이터베이스를 만들 수 있으며, 각 데이터베이스는 자신만의 컬렉션과 권한을 가집니다.
 
-MongoDB 预留了几个特殊的数据库。
+MongoDB는 몇 가지 특수한 데이터베이스를 예약해 두고 있습니다.
 
-- **admin** : admin 数据库主要是保存 root 用户和角色。例如，system.users 表存储用户，system.roles 表存储角色。一般不建议用户直接操作这个数据库。将一个用户添加到这个数据库，且使它拥有 admin 库上的名为 dbAdminAnyDatabase 的角色权限，这个用户自动继承所有数据库的权限。一些特定的服务器端命令也只能从这个数据库运行，比如关闭服务器。
-- **local** : local 数据库是不会被复制到其他分片的，因此可以用来存储本地单台服务器的任意 collection。一般不建议用户直接使用 local 库存储任何数据，也不建议进行 CRUD 操作，因为数据无法被正常备份与恢复。
-- **config** : 当 MongoDB 使用分片设置时，config 数据库可用来保存分片的相关信息。
-- **test** : 默认创建的测试库，连接 [mongod](https://mongoing.com/docs/reference/program/mongod.html) 服务时，如果不指定连接的具体数据库，默认就会连接到 test 数据库。
+- **admin**: admin 데이터베이스는 주로 root 사용자와 역할을 저장합니다. 예를 들어 system.users 테이블은 사용자를, system.roles 테이블은 역할을 저장합니다. 일반적으로 사용자가 이 데이터베이스를 직접 조작하는 것은 권장하지 않습니다. 사용자를 이 데이터베이스에 추가하고 admin 데이터베이스에서 dbAdminAnyDatabase라는 역할 권한을 부여하면, 그 사용자는 모든 데이터베이스의 권한을 자동으로 상속합니다. 서버 종료처럼 일부 특정 서버 측 명령도 이 데이터베이스에서만 실행할 수 있습니다.
+- **local**: local 데이터베이스는 다른 샤드로 복제되지 않으므로 로컬의 단일 서버에 임의의 collection을 저장하는 데 쓸 수 있습니다. 일반적으로 local 데이터베이스에 어떤 데이터든 저장하는 것은 권장하지 않으며 CRUD 작업도 권장하지 않습니다. 데이터를 정상적으로 백업하고 복구할 수 없기 때문입니다.
+- **config**: MongoDB를 샤딩 구성으로 사용할 때 config 데이터베이스는 샤드 관련 정보를 저장하는 데 쓰입니다.
+- **test**: 기본으로 생성되는 테스트 데이터베이스입니다. [mongod](https://mongoing.com/docs/reference/program/mongod.html) 서비스에 연결할 때 연결할 구체적인 데이터베이스를 지정하지 않으면 기본적으로 test 데이터베이스에 연결됩니다.
 
-数据库名可以是满足以下条件的任意 UTF-8 字符串：
+데이터베이스 이름은 다음 조건을 만족하는 임의의 UTF-8 문자열이면 됩니다.
 
-- 不能是空字符串`""`。
-- 不得含有`' '`（空格)、`.`、`$`、`/`、`\`和 `\0` (空字符)。
-- 应全部小写。
-- 最多 64 字节。
+- 빈 문자열 `""`일 수 없습니다.
+- `' '`(공백), `.`, `$`, `/`, `\`, `\0`(널 문자)을 포함할 수 없습니다.
+- 모두 소문자여야 합니다.
+- 최대 64바이트입니다.
 
-数据库名最终会变成文件系统里的文件，这也就是有如此多限制的原因。
+데이터베이스 이름은 결국 파일 시스템의 파일이 되며, 이것이 이렇게 제한이 많은 이유입니다.
 
-### MongoDB 有什么特点？
+### MongoDB의 특징은 무엇인가요?
 
-- **数据记录被存储为文档**：MongoDB 中的记录就是一个 BSON 文档，它是由键值对组成的数据结构，类似于 JSON 对象，是 MongoDB 中的基本数据单元。
-- **模式自由**：集合的概念类似 MySQL 里的表，但它不需要定义任何模式，能够用更少的数据对象表现复杂的领域模型对象。
-- **支持多种查询方式**：MongoDB 查询 API 支持读写操作 (CRUD)以及数据聚合、文本搜索和地理空间查询。
-- **支持 ACID 事务**：NoSQL 数据库通常不支持事务，为了可扩展和高性能进行了权衡。不过，也有例外，MongoDB 就支持事务。与关系型数据库一样，MongoDB 事务同样具有 ACID 特性。MongoDB 单文档原生支持原子性，也具备事务的特性。MongoDB 4.0 加入了对多文档事务的支持，但只支持复制集部署模式下的事务，也就是说事务的作用域限制为一个副本集内。MongoDB 4.2 引入了分布式事务，增加了对分片集群上多文档事务的支持，并合并了对副本集上多文档事务的现有支持。
-- **高效的二进制存储**：存储在集合中的文档，是以键值对的形式存在的。键用于唯一标识一个文档，一般是 ObjectId 类型，值是以 BSON 形式存在的。BSON = Binary JSON， 是在 JSON 基础上加了一些类型及元数据描述的格式。
-- **自带数据压缩功能**：存储同样的数据所需的资源更少。
-- **支持 mapreduce**：通过分治的方式完成复杂的聚合任务。不过，从 MongoDB 5.0 开始，map-reduce 已经不被官方推荐使用了，替代方案是 [聚合管道](https://www.mongodb.com/docs/manual/core/aggregation-pipeline/)。聚合管道提供比 map-reduce 更好的性能和可用性。
-- **支持多种类型的索引**：MongoDB 支持多种类型的索引，包括单字段索引、复合索引、多键索引、哈希索引、文本索引、 地理位置索引等，每种类型的索引有不同的使用场合。
-- **支持 failover**：提供自动故障恢复的功能，主节点发生故障时，自动从从节点中选举出一个新的主节点，确保集群的正常使用，这对于客户端来说是无感知的。
-- **支持分片集群**：MongoDB 支持集群自动切分数据，让集群存储更多的数据，具备更强的性能。在数据插入和更新时，能够自动路由和存储。
-- **支持存储大文件**：MongoDB 的单文档存储空间要求不超过 16MB。对于超过 16MB 的大文件，MongoDB 提供了 GridFS 来进行存储，通过 GridFS，可以将大型数据进行分块处理，然后将这些切分后的小文档保存在数据库中。
+- **데이터 레코드가 문서로 저장됩니다**: MongoDB의 레코드는 BSON 문서이며, 키-값 쌍으로 이루어진 데이터 구조로 JSON 객체와 비슷하고 MongoDB의 기본 데이터 단위입니다.
+- **스키마 프리**: 컬렉션 개념은 MySQL의 테이블과 비슷하지만 어떤 스키마도 정의할 필요가 없으며, 더 적은 데이터 객체로 복잡한 도메인 모델 객체를 표현할 수 있습니다.
+- **다양한 쿼리 방식 지원**: MongoDB 쿼리 API는 읽기/쓰기 작업(CRUD)뿐 아니라 데이터 집계, 텍스트 검색, 지리 공간 쿼리를 지원합니다.
+- **ACID 트랜잭션 지원**: NoSQL 데이터베이스는 보통 확장성과 고성능을 위해 타협하여 트랜잭션을 지원하지 않습니다. 하지만 예외도 있으며 MongoDB는 트랜잭션을 지원합니다. 관계형 데이터베이스와 마찬가지로 MongoDB 트랜잭션도 ACID 특성을 가집니다. MongoDB는 단일 문서에 대해 원자성을 기본으로 지원하며 트랜잭션의 특성도 갖추고 있습니다. MongoDB 4.0에서 다중 문서 트랜잭션 지원이 추가되었지만 레플리카 셋 배포 모드에서의 트랜잭션만 지원했습니다. 즉 트랜잭션의 범위가 하나의 레플리카 셋 안으로 제한되었습니다. MongoDB 4.2에서는 분산 트랜잭션이 도입되어 샤딩 클러스터에서의 다중 문서 트랜잭션 지원이 추가되었고, 레플리카 셋의 기존 다중 문서 트랜잭션 지원과 통합되었습니다.
+- **효율적인 바이너리 저장**: 컬렉션에 저장된 문서는 키-값 쌍 형태로 존재합니다. 키는 문서를 고유하게 식별하는 데 쓰이며 보통 ObjectId 타입이고, 값은 BSON 형태로 존재합니다. BSON = Binary JSON이며, JSON을 기반으로 일부 타입과 메타데이터 설명을 추가한 형식입니다.
+- **데이터 압축 기능 내장**: 같은 데이터를 저장하는 데 필요한 리소스가 더 적습니다.
+- **mapreduce 지원**: 분할 정복 방식으로 복잡한 집계 작업을 수행합니다. 다만 MongoDB 5.0부터는 map-reduce를 공식적으로 더 이상 권장하지 않으며, 대체 방안은 [집계 파이프라인](https://www.mongodb.com/docs/manual/core/aggregation-pipeline/)입니다. 집계 파이프라인은 map-reduce보다 성능과 사용성이 더 좋습니다.
+- **다양한 유형의 인덱스 지원**: MongoDB는 단일 필드 인덱스, 복합 인덱스, 멀티키 인덱스, 해시 인덱스, 텍스트 인덱스, 위치 정보 인덱스 등 여러 유형의 인덱스를 지원하며, 인덱스 유형마다 쓰임새가 다릅니다.
+- **failover 지원**: 자동 장애 복구 기능을 제공합니다. 프라이머리 노드에 장애가 발생하면 세컨더리 노드 중에서 새 프라이머리 노드를 자동으로 선출하여 클러스터를 정상적으로 사용할 수 있게 하며, 이는 클라이언트 입장에서는 인지되지 않습니다.
+- **샤딩 클러스터 지원**: MongoDB는 클러스터가 데이터를 자동으로 분할하도록 지원하여 클러스터가 더 많은 데이터를 저장하고 더 강한 성능을 갖도록 합니다. 데이터를 삽입하고 갱신할 때 자동으로 라우팅하고 저장합니다.
+- **대용량 파일 저장 지원**: MongoDB의 단일 문서 저장 공간은 16MB를 넘을 수 없습니다. 16MB를 넘는 대용량 파일은 MongoDB가 GridFS를 제공하여 저장합니다. GridFS를 통해 큰 데이터를 청크로 나누고, 분할된 작은 문서들을 데이터베이스에 저장할 수 있습니다.
 
-### MongoDB 适合什么应用场景？
+### MongoDB는 어떤 애플리케이션 시나리오에 적합한가요?
 
-**MongoDB 的优势在于其数据模型和存储引擎的灵活性、架构的可扩展性以及对强大的索引支持。**
+**MongoDB의 강점은 데이터 모델과 스토리지 엔진의 유연성, 아키텍처의 확장성, 강력한 인덱스 지원에 있습니다.**
 
-选用 MongoDB 应该充分考虑 MongoDB 的优势，结合实际项目的需求来决定：
+MongoDB를 선택할 때는 MongoDB의 강점을 충분히 고려하고 실제 프로젝트의 요구 사항과 결합해서 결정해야 합니다.
 
-- 随着项目的发展，使用类 JSON 格式（BSON）保存数据是否满足项目需求？MongoDB 中的记录就是一个 BSON 文档，它是由键值对组成的数据结构，类似于 JSON 对象，是 MongoDB 中的基本数据单元。
-- 是否需要大数据量的存储？是否需要快速水平扩展？MongoDB 支持分片集群，可以很方便地添加更多的节点（实例），让集群存储更多的数据，具备更强的性能。
-- 是否需要更多类型索引来满足更多应用场景？MongoDB 支持多种类型的索引，包括单字段索引、复合索引、多键索引、哈希索引、文本索引、 地理位置索引等，每种类型的索引有不同的使用场合。
+- 프로젝트가 발전함에 따라 JSON과 비슷한 형식(BSON)으로 데이터를 저장하는 것이 프로젝트 요구 사항을 만족하는가? MongoDB의 레코드는 BSON 문서이며, 키-값 쌍으로 이루어진 데이터 구조로 JSON 객체와 비슷하고 MongoDB의 기본 데이터 단위입니다.
+- 대용량 데이터 저장이 필요한가? 빠른 수평 확장이 필요한가? MongoDB는 샤딩 클러스터를 지원하여 더 많은 노드(인스턴스)를 편리하게 추가하고, 클러스터가 더 많은 데이터를 저장하고 더 강한 성능을 갖게 할 수 있습니다.
+- 더 다양한 애플리케이션 시나리오를 만족하기 위해 더 많은 유형의 인덱스가 필요한가? MongoDB는 단일 필드 인덱스, 복합 인덱스, 멀티키 인덱스, 해시 인덱스, 텍스트 인덱스, 위치 정보 인덱스 등 여러 유형의 인덱스를 지원하며, 인덱스 유형마다 쓰임새가 다릅니다.
 - ……
 
-## MongoDB 存储引擎
+## MongoDB 스토리지 엔진
 
-### MongoDB 支持哪些存储引擎？
+### MongoDB는 어떤 스토리지 엔진을 지원하나요?
 
-存储引擎（Storage Engine）是数据库的核心组件，负责管理数据在内存和磁盘中的存储方式。
+스토리지 엔진(Storage Engine)은 데이터베이스의 핵심 구성 요소로, 데이터가 메모리와 디스크에 저장되는 방식을 관리합니다.
 
-与 MySQL 一样，MongoDB 采用的也是 **插件式的存储引擎架构** ，支持不同类型的存储引擎，不同的存储引擎解决不同场景的问题。在创建数据库或集合时，可以指定存储引擎。
+MySQL과 마찬가지로 MongoDB도 **플러그인식 스토리지 엔진 아키텍처**를 채택하여 서로 다른 유형의 스토리지 엔진을 지원하고, 스토리지 엔진마다 서로 다른 시나리오의 문제를 해결합니다. 데이터베이스나 컬렉션을 생성할 때 스토리지 엔진을 지정할 수 있습니다.
 
-> 插件式的存储引擎架构可以实现 Server 层和存储引擎层的解耦，可以支持多种存储引擎，如 MySQL 既可以支持 B-Tree 结构的 InnoDB 存储引擎，还可以支持 LSM 结构的 RocksDB 存储引擎。
+> 플러그인식 스토리지 엔진 아키텍처는 Server 계층과 스토리지 엔진 계층을 분리할 수 있어서 여러 스토리지 엔진을 지원할 수 있습니다. 예를 들어 MySQL은 B-Tree 구조의 InnoDB 스토리지 엔진뿐 아니라 LSM 구조의 RocksDB 스토리지 엔진도 지원할 수 있습니다.
 
-在存储引擎刚出来的时候，默认是使用 MMAPV1 存储引擎，MongoDB4.x 版本不再支持 MMAPv1 存储引擎。
+스토리지 엔진이 처음 나왔을 때는 기본적으로 MMAPV1 스토리지 엔진을 사용했으며, MongoDB 4.x 버전부터는 MMAPv1 스토리지 엔진을 더 이상 지원하지 않습니다.
 
-现在主要有下面这两种存储引擎：
+현재는 주로 다음 두 가지 스토리지 엔진이 있습니다.
 
-- **WiredTiger 存储引擎**：自 MongoDB 3.2 以后，默认的存储引擎为 [WiredTiger 存储引擎](https://www.mongodb.com/docs/manual/core/wiredtiger/) 。非常适合大多数工作负载，建议用于新部署。WiredTiger 提供文档级并发模型、检查点和数据压缩（后文会介绍到）等功能。
-- **In-Memory 存储引擎**：[In-Memory 存储引擎](https://www.mongodb.com/docs/manual/core/inmemory/)在 MongoDB Enterprise 中可用。它不是将文档存储在磁盘上，而是将它们保留在内存中以获得更可预测的数据延迟。
+- **WiredTiger 스토리지 엔진**: MongoDB 3.2 이후 기본 스토리지 엔진은 [WiredTiger 스토리지 엔진](https://www.mongodb.com/docs/manual/core/wiredtiger/)입니다. 대부분의 워크로드에 매우 적합하며 신규 배포에 권장됩니다. WiredTiger는 문서 수준 동시성 모델, 체크포인트, 데이터 압축(뒤에서 소개합니다) 등의 기능을 제공합니다.
+- **In-Memory 스토리지 엔진**: [In-Memory 스토리지 엔진](https://www.mongodb.com/docs/manual/core/inmemory/)은 MongoDB Enterprise에서 사용할 수 있습니다. 문서를 디스크에 저장하지 않고 메모리에 유지하여 더 예측 가능한 데이터 지연 시간을 제공합니다.
 
-此外，MongoDB 3.0 提供了 **可插拔的存储引擎 API** ，允许第三方为 MongoDB 开发存储引擎，这点和 MySQL 也比较类似。
+또한 MongoDB 3.0은 **플러그 가능한 스토리지 엔진 API**를 제공해서 서드파티가 MongoDB용 스토리지 엔진을 개발할 수 있게 했으며, 이 점도 MySQL과 비슷합니다.
 
-### WiredTiger 基于 LSM Tree 还是 B+ Tree？
+### WiredTiger는 LSM Tree 기반인가요, B+ Tree 기반인가요?
 
-目前绝大部分流行的数据库存储引擎都是基于 B/B+ Tree 或者 LSM(Log Structured Merge) Tree 来实现的。对于 NoSQL 数据库来说，绝大部分（比如 HBase、Cassandra、RocksDB）都是基于 LSM 树，MongoDB 不太一样。
+현재 인기 있는 데이터베이스 스토리지 엔진은 대부분 B/B+ Tree 또는 LSM(Log Structured Merge) Tree로 구현되어 있습니다. NoSQL 데이터베이스는 대부분(HBase, Cassandra, RocksDB 등) LSM 트리 기반이지만 MongoDB는 조금 다릅니다.
 
-上面也说了，自 MongoDB 3.2 以后，默认的存储引擎为 WiredTiger 存储引擎。在 WiredTiger 引擎官网上，我们发现 WiredTiger 使用的是 B+ 树作为其存储结构：
+앞에서 말했듯이 MongoDB 3.2 이후 기본 스토리지 엔진은 WiredTiger 스토리지 엔진입니다. WiredTiger 엔진 공식 사이트를 보면 WiredTiger가 저장 구조로 B+ 트리를 사용한다는 것을 알 수 있습니다.
 
 ```plain
 WiredTiger maintains a table's data in memory using a data structure called a B-Tree ( B+ Tree to be specific), referring to the nodes of a B-Tree as pages. Internal pages carry only keys. The leaf pages store both keys and values.
 ```
 
-此外，WiredTiger 还支持 [LSM(Log Structured Merge)](https://source.wiredtiger.com/3.1.0/lsm.html) 树作为存储结构，MongoDB 在使用 WiredTiger 作为存储引擎时，默认使用的是 B+ 树。
+또한 WiredTiger는 [LSM(Log Structured Merge)](https://source.wiredtiger.com/3.1.0/lsm.html) 트리를 저장 구조로 사용하는 것도 지원하지만, MongoDB가 WiredTiger를 스토리지 엔진으로 사용할 때는 기본적으로 B+ 트리를 사용합니다.
 
-如果想要了解 MongoDB 使用 B+ 树的原因，可以看看这篇文章：[【驳斥八股文系列】别瞎分析了，MongoDB 使用的是 B+ 树，不是你们以为的 B 树](https://zhuanlan.zhihu.com/p/519658576)。
+MongoDB가 B+ 트리를 사용하는 이유가 궁금하다면 이 글을 참고하세요: [【면접 단골 지식 반박 시리즈】엉뚱하게 분석하지 마세요, MongoDB는 B+ 트리를 사용하며 여러분이 생각하는 B 트리가 아닙니다](https://zhuanlan.zhihu.com/p/519658576) (중국어 글).
 
-使用 B+ 树时，WiredTiger 以 **page** 为基本单位往磁盘读写数据。B+ 树的每个节点为一个 page，共有三种类型的 page：
+B+ 트리를 사용할 때 WiredTiger는 **page**를 기본 단위로 디스크에 데이터를 읽고 씁니다. B+ 트리의 각 노드가 하나의 page이며, page에는 세 가지 유형이 있습니다.
 
-- **root page（根节点）**：B+ 树的根节点。
-- **internal page（内部节点）**：不实际存储数据的中间索引节点。
-- **leaf page（叶子节点）**：真正存储数据的叶子节点，包含一个页头（page header）、块头（block header）和真正的数据（key/value），其中页头定义了页的类型、页中实际载荷数据的大小、页中记录条数等信息；块头定义了此页的 checksum、块在磁盘上的寻址位置等信息。
+- **root page(루트 노드)**: B+ 트리의 루트 노드입니다.
+- **internal page(내부 노드)**: 실제 데이터를 저장하지 않는 중간 인덱스 노드입니다.
+- **leaf page(리프 노드)**: 실제 데이터를 저장하는 리프 노드로, 페이지 헤더(page header), 블록 헤더(block header), 실제 데이터(key/value)를 포함합니다. 페이지 헤더는 페이지의 유형, 페이지 안 실제 페이로드 데이터의 크기, 페이지 안의 레코드 수 등의 정보를 정의하고, 블록 헤더는 이 페이지의 checksum, 디스크상의 블록 주소 위치 등의 정보를 정의합니다.
 
-其整体结构如下图所示：
+전체 구조는 아래 그림과 같습니다.
 
-![WiredTiger B+树整体结构](https://oss.javaguide.cn/github/javaguide/database/mongodb/mongodb-b-plus-tree-integral-structure.png)
+![WiredTiger B+ 트리 전체 구조](../../images/oss/github/javaguide/database/mongodb/mongodb-b-plus-tree-integral-structure.png)
 
-如果想要深入研究学习 WiredTiger 存储引擎，推荐阅读 MongoDB 中文社区的 [WiredTiger 存储引擎系列](https://mongoing.com/archives/category/wiredtiger%e5%ad%98%e5%82%a8%e5%bc%95%e6%93%8e%e7%b3%bb%e5%88%97)。
+WiredTiger 스토리지 엔진을 깊이 연구하고 싶다면 MongoDB 중국어 커뮤니티의 [WiredTiger 스토리지 엔진 시리즈](https://mongoing.com/archives/category/wiredtiger%e5%ad%98%e5%82%a8%e5%bc%95%e6%93%8e%e7%b3%bb%e5%88%97) (중국어 글)를 읽어 보기를 추천합니다.
 
-## MongoDB 聚合
+## MongoDB 집계
 
-### MongoDB 聚合有什么用？
+### MongoDB 집계는 어디에 쓰나요?
 
-实际项目中，我们经常需要将多个文档甚至是多个集合汇总到一起计算分析（比如求和、取最大值）并返回计算后的结果，这个过程被称为 **聚合操作** 。
+실제 프로젝트에서는 여러 문서, 심지어 여러 컬렉션을 한데 모아 계산·분석(예: 합계, 최댓값 구하기)하고 계산된 결과를 반환해야 하는 경우가 많은데, 이 과정을 **집계 작업**이라고 합니다.
 
-根据官方文档介绍，我们可以使用聚合操作来：
+공식 문서에 따르면 집계 작업을 이용해 다음을 할 수 있습니다.
 
-- 将来自多个文档的值组合在一起。
-- 对集合中的数据进行的一系列运算。
-- 分析数据随时间的变化。
+- 여러 문서의 값을 한데 결합합니다.
+- 컬렉션의 데이터에 대해 일련의 연산을 수행합니다.
+- 시간에 따른 데이터의 변화를 분석합니다.
 
-### MongoDB 提供了哪几种执行聚合的方法？
+### MongoDB는 집계를 실행하는 방법을 어떤 것들 제공하나요?
 
-MongoDB 提供了两种执行聚合的方法：
+MongoDB는 집계를 실행하는 두 가지 방법을 제공합니다.
 
-- **聚合管道（Aggregation Pipeline）**：执行聚合操作的首选方法。
-- **单一目的聚合方法（Single purpose aggregation methods）**：也就是单一作用的聚合函数比如 `count()`、`distinct()`、`estimatedDocumentCount()`。
+- **집계 파이프라인(Aggregation Pipeline)**: 집계 작업을 실행하는 권장 방법입니다.
+- **단일 목적 집계 메서드(Single purpose aggregation methods)**: `count()`, `distinct()`, `estimatedDocumentCount()`처럼 단일 역할의 집계 함수입니다.
 
-绝大部分文章中还提到了 **map-reduce** 这种聚合方法。不过，从 MongoDB 5.0 开始，map-reduce 已经不被官方推荐使用了，替代方案是 [聚合管道](https://www.mongodb.com/docs/manual/core/aggregation-pipeline/)。聚合管道提供比 map-reduce 更好的性能和可用性。
+대부분의 글에서는 **map-reduce**라는 집계 방법도 언급합니다. 하지만 MongoDB 5.0부터 map-reduce는 공식적으로 더 이상 권장되지 않으며, 대체 방안은 [집계 파이프라인](https://www.mongodb.com/docs/manual/core/aggregation-pipeline/)입니다. 집계 파이프라인은 map-reduce보다 성능과 사용성이 더 좋습니다.
 
-MongoDB 聚合管道由多个阶段组成，每个阶段在文档通过管道时转换文档。每个阶段接收前一个阶段的输出，进一步处理数据，并将其作为输入数据发送到下一个阶段。
+MongoDB 집계 파이프라인은 여러 스테이지로 구성되며, 각 스테이지는 문서가 파이프라인을 통과할 때 문서를 변환합니다. 각 스테이지는 이전 스테이지의 출력을 받아 데이터를 추가로 처리하고, 이를 입력 데이터로 다음 스테이지에 보냅니다.
 
-每个管道的工作流程是：
+각 파이프라인의 작업 흐름은 다음과 같습니다.
 
-1. 接受一系列原始数据文档
-2. 对这些文档进行一系列运算
-3. 结果文档输出给下一个阶段
+1. 일련의 원본 데이터 문서를 받습니다.
+2. 이 문서들에 대해 일련의 연산을 수행합니다.
+3. 결과 문서를 다음 스테이지로 출력합니다.
 
-![管道的工作流程](https://oss.javaguide.cn/github/javaguide/database/mongodb/mongodb-aggregation-stage.png)
+![파이프라인의 작업 흐름](https://oss.javaguide.cn/github/javaguide/database/mongodb/mongodb-aggregation-stage.png)
 
-**常用阶段操作符**：
+**자주 쓰는 스테이지 연산자**:
 
-| 操作符    | 简述                                                                                                 |
-| --------- | ---------------------------------------------------------------------------------------------------- |
-| \$match   | 匹配操作符，用于对文档集合进行筛选                                                                   |
-| \$project | 投射操作符，用于重构每一个文档的字段，可以提取字段，重命名字段，甚至可以对原有字段进行操作后新增字段 |
-| \$sort    | 排序操作符，用于根据一个或多个字段对文档进行排序                                                     |
-| \$limit   | 限制操作符，用于限制返回文档的数量                                                                   |
-| \$skip    | 跳过操作符，用于跳过指定数量的文档                                                                   |
-| \$count   | 统计操作符，用于统计文档的数量                                                                       |
-| \$group   | 分组操作符，用于对文档集合进行分组                                                                   |
-| \$unwind  | 拆分操作符，用于将数组中的每一个值拆分为单独的文档                                                   |
-| \$lookup  | 连接操作符，用于连接同一个数据库中另一个集合，并获取指定的文档，类似于 populate                      |
+| 연산자    | 설명                                                                                                                       |
+| --------- | -------------------------------------------------------------------------------------------------------------------------- |
+| \$match   | 매칭 연산자로, 문서 집합을 필터링하는 데 사용합니다.                                                                       |
+| \$project | 프로젝션 연산자로, 각 문서의 필드를 재구성합니다. 필드 추출, 필드 이름 변경, 기존 필드를 연산한 결과로 새 필드 추가도 가능합니다. |
+| \$sort    | 정렬 연산자로, 하나 이상의 필드를 기준으로 문서를 정렬합니다.                                                              |
+| \$limit   | 제한 연산자로, 반환할 문서의 수를 제한합니다.                                                                              |
+| \$skip    | 건너뛰기 연산자로, 지정한 수만큼 문서를 건너뜁니다.                                                                        |
+| \$count   | 카운트 연산자로, 문서의 수를 셉니다.                                                                                       |
+| \$group   | 그룹 연산자로, 문서 집합을 그룹으로 묶습니다.                                                                              |
+| \$unwind  | 분해 연산자로, 배열의 각 값을 개별 문서로 분리합니다.                                                                      |
+| \$lookup  | 조인 연산자로, 같은 데이터베이스의 다른 컬렉션에 연결해 지정한 문서를 가져오며 populate와 비슷합니다.                       |
 
-更多操作符介绍详见官方文档：<https://docs.mongodb.com/manual/reference/operator/aggregation/>
+더 많은 연산자 설명은 공식 문서를 참고하세요: <https://docs.mongodb.com/manual/reference/operator/aggregation/>
 
-阶段操作符用于 `db.collection.aggregate` 方法里面，数组参数中的第一层。
+스테이지 연산자는 `db.collection.aggregate` 메서드의 배열 파라미터 첫 번째 계층에서 사용합니다.
 
 ```sql
-db.collection.aggregate( [ { 阶段操作符：表述 }, { 阶段操作符：表述 }, ... ] )
+db.collection.aggregate( [ { 스테이지 연산자: 표현식 }, { 스테이지 연산자: 표현식 }, ... ] )
 ```
 
-下面是 MongoDB 官方文档中的一个例子：
+다음은 MongoDB 공식 문서의 예시입니다.
 
 ```sql
 db.orders.aggregate([
-   # 第一阶段：$match阶段按status字段过滤文档，并将status等于"A"的文档传递到下一阶段。
+   # 첫 번째 스테이지: $match 스테이지는 status 필드로 문서를 필터링하고, status가 "A"인 문서를 다음 스테이지로 전달합니다.
     { $match: { status: "A" } },
-  # 第二阶段：$group阶段按cust_id字段将文档分组，以计算每个cust_id唯一值的金额总和。
+  # 두 번째 스테이지: $group 스테이지는 cust_id 필드로 문서를 그룹화하여 cust_id의 고유한 값마다 amount의 합계를 계산합니다.
     { $group: { _id: "$cust_id", total: { $sum: "$amount" } } }
 ])
 ```
 
-## MongoDB 事务
+## MongoDB 트랜잭션
 
-> MongoDB 事务想要搞懂原理还是比较花费时间的，我自己也没有搞太明白。因此，我这里只是简单介绍一下 MongoDB 事务，想要了解原理的小伙伴，可以自行搜索查阅相关资料。
+> MongoDB 트랜잭션의 원리를 이해하려면 시간이 꽤 걸리며, 저 자신도 완전히 이해하지는 못했습니다. 그래서 여기서는 MongoDB 트랜잭션을 간단히 소개만 합니다. 원리를 알고 싶은 분은 관련 자료를 직접 검색해서 찾아보세요.
 >
-> 这里推荐几篇文章，供大家参考：
+> 참고할 만한 글을 몇 편 추천합니다.
 >
-> - [技术干货| MongoDB 事务原理](https://mongoing.com/archives/82187)
-> - [MongoDB 一致性模型设计与实现](https://developer.aliyun.com/article/782494)
-> - [MongoDB 官方文档对事务的介绍](https://www.mongodb.com/docs/upcoming/core/transactions/)
+> - [기술 노하우 | MongoDB 트랜잭션 원리](https://mongoing.com/archives/82187) (중국어 글)
+> - [MongoDB 일관성 모델의 설계와 구현](https://developer.aliyun.com/article/782494) (중국어 글)
+> - [MongoDB 공식 문서의 트랜잭션 소개](https://www.mongodb.com/docs/upcoming/core/transactions/)
 
-我们在介绍 NoSQL 数据的时候也说过，NoSQL 数据库通常不支持事务，为了可扩展和高性能进行了权衡。不过，也有例外，MongoDB 就支持事务。
+NoSQL 데이터베이스를 소개할 때도 말했듯이, NoSQL 데이터베이스는 보통 확장성과 고성능을 위해 타협하여 트랜잭션을 지원하지 않습니다. 하지만 예외도 있으며 MongoDB는 트랜잭션을 지원합니다.
 
-与关系型数据库一样，MongoDB 事务同样具有 ACID 特性：
+관계형 데이터베이스와 마찬가지로 MongoDB 트랜잭션도 ACID 특성을 가집니다.
 
-- **原子性**（`Atomicity`）：事务是最小的执行单位，不允许分割。事务的原子性确保动作要么全部完成，要么完全不起作用；
-- **一致性**（`Consistency`）：执行事务前后，数据保持一致，例如转账业务中，无论事务是否成功，转账者和收款人的总额应该是不变的；
-- **隔离性**（`Isolation`）：并发访问数据库时，一个用户的事务不被其他事务所干扰，各并发事务之间数据库是独立的。WiredTiger 存储引擎支持读未提交（ read-uncommitted ）、读已提交（ read-committed ）和快照（ snapshot ）隔离，MongoDB 启动时默认选快照隔离。在不同隔离级别下，一个事务的生命周期内，可能出现脏读、不可重复读、幻读等现象。
-- **持久性**（`Durability`）：一个事务被提交之后。它对数据库中数据的改变是持久的，即使数据库发生故障也不应该对其有任何影响。
+- **원자성**(`Atomicity`): 트랜잭션은 실행의 최소 단위이며 분할이 허용되지 않습니다. 트랜잭션의 원자성은 동작이 전부 완료되거나 전혀 반영되지 않음을 보장합니다.
+- **일관성**(`Consistency`): 트랜잭션을 실행하기 전후에 데이터가 일관되게 유지됩니다. 예를 들어 송금 업무에서 트랜잭션의 성공 여부와 관계없이 송금자와 수취인의 총액은 변하지 않아야 합니다.
+- **격리성**(`Isolation`): 데이터베이스에 동시에 접근할 때 한 사용자의 트랜잭션이 다른 트랜잭션의 방해를 받지 않으며, 동시에 실행되는 트랜잭션들 사이에서 데이터베이스는 독립적입니다. WiredTiger 스토리지 엔진은 읽기 미커밋(read-uncommitted), 읽기 커밋(read-committed), 스냅샷(snapshot) 격리를 지원하며, MongoDB는 시작할 때 기본으로 스냅샷 격리를 선택합니다. 격리 수준에 따라 하나의 트랜잭션이 실행되는 동안 Dirty Read, Non-Repeatable Read, Phantom Read 같은 현상이 나타날 수 있습니다.
+- **지속성**(`Durability`): 트랜잭션이 커밋된 후에는 데이터베이스 안의 데이터에 대한 변경이 영구적이며, 데이터베이스에 장애가 발생해도 그 변경에 어떤 영향도 주어서는 안 됩니다.
 
-关于事务的详细介绍这篇文章就不多说了，感兴趣的可以看看我写的[MySQL 常见面试题总结](../mysql/mysql-questions-01.md)这篇文章，里面有详细介绍到。
+트랜잭션에 대한 자세한 소개는 이 글에서 더 다루지 않겠습니다. 관심이 있다면 제가 쓴 [MySQL 면접 질문 총정리](../mysql/mysql-questions-01.md) 글에 자세히 소개되어 있으니 참고하세요.
 
-MongoDB 单文档原生支持原子性，也具备事务的特性。当谈论 MongoDB 事务的时候，通常指的是 **多文档** 。MongoDB 4.0 加入了对多文档 ACID 事务的支持，但只支持复制集部署模式下的 ACID 事务，也就是说事务的作用域限制为一个副本集内。MongoDB 4.2 引入了 **分布式事务** ，增加了对分片集群上多文档事务的支持，并合并了对副本集上多文档事务的现有支持。
+MongoDB는 단일 문서에 대해 원자성을 기본으로 지원하며 트랜잭션의 특성도 갖추고 있습니다. MongoDB 트랜잭션을 이야기할 때는 보통 **다중 문서**를 가리킵니다. MongoDB 4.0에서 다중 문서 ACID 트랜잭션 지원이 추가되었지만 레플리카 셋 배포 모드에서의 ACID 트랜잭션만 지원했습니다. 즉 트랜잭션의 범위가 하나의 레플리카 셋 안으로 제한되었습니다. MongoDB 4.2에서는 **분산 트랜잭션**이 도입되어 샤딩 클러스터에서의 다중 문서 트랜잭션 지원이 추가되었고, 레플리카 셋의 기존 다중 문서 트랜잭션 지원과 통합되었습니다.
 
-根据官方文档介绍：
+공식 문서의 설명은 다음과 같습니다.
 
-> 从 MongoDB 4.2 开始，分布式事务和多文档事务在 MongoDB 中是一个意思。分布式事务是指分片集群和副本集上的多文档事务。从 MongoDB 4.2 开始，多文档事务（无论是在分片集群还是副本集上）也称为分布式事务。
+> MongoDB 4.2부터 분산 트랜잭션과 다중 문서 트랜잭션은 MongoDB에서 같은 의미입니다. 분산 트랜잭션은 샤딩 클러스터와 레플리카 셋에서의 다중 문서 트랜잭션을 가리킵니다. MongoDB 4.2부터 다중 문서 트랜잭션(샤딩 클러스터든 레플리카 셋이든)은 분산 트랜잭션이라고도 부릅니다.
 
-在大多数情况下，多文档事务比单文档写入会产生更大的性能成本。对于大部分场景来说， [非规范化数据模型（嵌入式文档和数组）](https://www.mongodb.com/docs/upcoming/core/data-model-design/#std-label-data-modeling-embedding) 依然是最佳选择。也就是说，适当地对数据进行建模可以最大限度地减少对多文档事务的需求。
+대부분의 경우 다중 문서 트랜잭션은 단일 문서 쓰기보다 더 큰 성능 비용이 듭니다. 대부분의 시나리오에서는 [비정규화 데이터 모델(내장 문서와 배열)](https://www.mongodb.com/docs/upcoming/core/data-model-design/#std-label-data-modeling-embedding)이 여전히 최선의 선택입니다. 즉 데이터를 적절히 모델링하면 다중 문서 트랜잭션의 필요성을 최소화할 수 있습니다.
 
-**注意**：
+**주의**:
 
-- 从 MongoDB 4.2 开始，多文档事务支持副本集和分片集群，其中：主节点使用 WiredTiger 存储引擎，同时从节点使用 WiredTiger 存储引擎或 In-Memory 存储引擎。在 MongoDB 4.0 中，只有使用 WiredTiger 存储引擎的副本集支持事务。
-- 在 MongoDB 4.2 及更早版本中，你无法在事务中创建集合。从 MongoDB 4.4 开始，您可以在事务中创建集合和索引。有关详细信息，请参阅 [在事务中创建集合和索引](https://www.mongodb.com/docs/upcoming/core/transactions/#std-label-transactions-create-collections-indexes)。
+- MongoDB 4.2부터 다중 문서 트랜잭션은 레플리카 셋과 샤딩 클러스터를 지원하며, 프라이머리 노드는 WiredTiger 스토리지 엔진을 사용하고 세컨더리 노드는 WiredTiger 스토리지 엔진 또는 In-Memory 스토리지 엔진을 사용합니다. MongoDB 4.0에서는 WiredTiger 스토리지 엔진을 사용하는 레플리카 셋만 트랜잭션을 지원했습니다.
+- MongoDB 4.2 및 이전 버전에서는 트랜잭션 안에서 컬렉션을 생성할 수 없습니다. MongoDB 4.4부터는 트랜잭션 안에서 컬렉션과 인덱스를 생성할 수 있습니다. 자세한 내용은 [트랜잭션에서 컬렉션과 인덱스 생성](https://www.mongodb.com/docs/upcoming/core/transactions/#std-label-transactions-create-collections-indexes)을 참고하세요.
 
-## MongoDB 数据压缩
+## MongoDB 데이터 압축
 
-借助 WiredTiger 存储引擎（ MongoDB 3.2 后的默认存储引擎），MongoDB 支持对所有集合和索引进行压缩。压缩以额外的 CPU 为代价最大限度地减少存储使用。
+WiredTiger 스토리지 엔진(MongoDB 3.2 이후의 기본 스토리지 엔진)을 통해 MongoDB는 모든 컬렉션과 인덱스의 압축을 지원합니다. 압축은 추가 CPU를 대가로 스토리지 사용량을 최소화합니다.
 
-默认情况下，WiredTiger 使用 [Snappy](https://github.com/google/snappy) 压缩算法（谷歌开源，旨在实现非常高的速度和合理的压缩，压缩比 3 ～ 5 倍）对所有集合使用块压缩，对所有索引使用前缀压缩。
+기본적으로 WiredTiger는 [Snappy](https://github.com/google/snappy) 압축 알고리즘(Google 오픈소스, 매우 높은 속도와 적당한 압축을 목표로 하며 압축비는 3~5배)을 사용하여 모든 컬렉션에 블록 압축을, 모든 인덱스에 접두사 압축을 적용합니다.
 
-除了 Snappy 之外，对于集合还有下面这些压缩算法：
+Snappy 외에 컬렉션에는 다음과 같은 압축 알고리즘도 있습니다.
 
-- [zlib](https://github.com/madler/zlib)：高度压缩算法，压缩比 5 ～ 7 倍
-- [Zstandard](https://github.com/facebook/zstd)（简称 zstd）：Facebook 开源的一种快速无损压缩算法，针对 zlib 级别的实时压缩场景和更好的压缩比，提供更高的压缩率和更低的 CPU 使用率，MongoDB 4.2 开始可用。
+- [zlib](https://github.com/madler/zlib): 고압축 알고리즘으로, 압축비는 5~7배입니다.
+- [Zstandard](https://github.com/facebook/zstd)(줄여서 zstd): Facebook이 오픈소스로 공개한 빠른 무손실 압축 알고리즘으로, zlib 수준의 실시간 압축 시나리오와 더 나은 압축비를 위해 더 높은 압축률과 더 낮은 CPU 사용률을 제공하며 MongoDB 4.2부터 사용할 수 있습니다.
 
-WiredTiger 日志也会被压缩，默认使用的也是 Snappy 压缩算法。如果日志记录小于或等于 128 字节，WiredTiger 不会压缩该记录。
+WiredTiger 저널도 압축되며 기본적으로 Snappy 압축 알고리즘을 사용합니다. 저널 레코드가 128바이트 이하이면 WiredTiger는 그 레코드를 압축하지 않습니다.
 
-## Amazon Document 与 MongoDB 的差异
+## Amazon DocumentDB와 MongoDB의 차이
 
-Amazon DocumentDB（与 MongoDB 兼容） 是一种快速、可靠、完全托管的数据库服务。Amazon DocumentDB 可在云中轻松设置、操作和扩展与 MongoDB 兼容的数据库。
+Amazon DocumentDB(MongoDB 호환)는 빠르고 안정적이며 완전 관리형인 데이터베이스 서비스입니다. Amazon DocumentDB를 사용하면 클라우드에서 MongoDB 호환 데이터베이스를 쉽게 설정, 운영, 확장할 수 있습니다.
 
-### `$vectorSearch` 运算符
+### `$vectorSearch` 연산자
 
-Amazon DocumentDB 不支持`$vectorSearch`作为独立运营商。相反，我们在`$search`运营商`vectorSearch`内部支持。有关更多信息，请参阅 [向量搜索 Amazon DocumentDB](https://docs.aws.amazon.com/zh_cn/documentdb/latest/developerguide/vector-search.html)。
+Amazon DocumentDB는 `$vectorSearch`를 독립 연산자로 지원하지 않습니다. 대신 `$search` 연산자 내부의 `vectorSearch`를 지원합니다. 자세한 내용은 [Amazon DocumentDB 벡터 검색](https://docs.aws.amazon.com/zh_cn/documentdb/latest/developerguide/vector-search.html)을 참고하세요.
 
 ### `OpCountersCommand`
 
-Amazon DocumentDB 的`OpCountersCommand`行为偏离于 MongoDB 的`opcounters.command` 如下：
+Amazon DocumentDB의 `OpCountersCommand` 동작은 MongoDB의 `opcounters.command`와 다음과 같이 다릅니다.
 
-- MongoDB 的`opcounters.command` 计入除插入、更新和删除之外的所有命令，而 Amazon DocumentDB 的 `OpCountersCommand` 也排除 `find` 命令。
-- Amazon DocumentDB 将内部命令（例如`getCloudWatchMetricsV2`）对 `OpCountersCommand` 计入。
+- MongoDB의 `opcounters.command`는 삽입, 업데이트, 삭제를 제외한 모든 명령을 집계하지만, Amazon DocumentDB의 `OpCountersCommand`는 `find` 명령도 제외합니다.
+- Amazon DocumentDB는 내부 명령(예: `getCloudWatchMetricsV2`)을 `OpCountersCommand`에 집계합니다.
 
-### 管理数据库和集合
+### 관리 데이터베이스와 컬렉션
 
-Amazon DocumentDB 不支持管理或本地数据库，MongoDB `system.*` 或 `startup_log` 集合也不支持。
+Amazon DocumentDB는 admin 또는 local 데이터베이스를 지원하지 않으며, MongoDB의 `system.*` 또는 `startup_log` 컬렉션도 지원하지 않습니다.
 
 ### `cursormaxTimeMS`
 
-在 Amazon DocumentDB 中，`cursor.maxTimeMS` 重置每个请求的计数器。`getMore`因此，如果指定了 3000MS `maxTimeMS`，则该查询耗时 2800MS，而每个后续`getMore`请求耗时 300MS，则游标不会超时。游标仅在单个操作（无论是查询还是单个`getMore`请求）耗时超过指定值时才将超时`maxTimeMS`。此外，检查游标执行时间的扫描器以五 (5) 分钟间隔尺寸运行。
+Amazon DocumentDB에서 `cursor.maxTimeMS`는 `getMore` 요청마다 카운터를 재설정합니다. 따라서 `maxTimeMS`를 3000MS로 지정했을 때 쿼리에 2800MS가 걸리고 이후의 각 `getMore` 요청에 300MS가 걸린다면 커서는 타임아웃되지 않습니다. 커서는 단일 작업(쿼리든 단일 `getMore` 요청이든)이 지정한 `maxTimeMS` 값보다 오래 걸릴 때만 타임아웃됩니다. 또한 커서 실행 시간을 확인하는 스캐너는 5분 간격으로 실행됩니다.
 
 ### explain()
 
-Amazon DocumentDB 在利用分布式、容错、自修复的存储系统的专用数据库引擎上模拟 MongoDB 4.0 API。因此，查询计划和`explain()` 的输出在 Amazon DocumentDB 和 MongoDB 之间可能有所不同。希望控制其查询计划的客户可以使用 `$hint` 运算符强制选择首选索引。
+Amazon DocumentDB는 분산, 내결함성, 자가 복구 스토리지 시스템을 활용하는 전용 데이터베이스 엔진 위에서 MongoDB 4.0 API를 에뮬레이션합니다. 따라서 쿼리 플랜과 `explain()`의 출력은 Amazon DocumentDB와 MongoDB 사이에 다를 수 있습니다. 쿼리 플랜을 직접 제어하려는 고객은 `$hint` 연산자를 사용해 선호하는 인덱스를 강제로 선택할 수 있습니다.
 
-### 字段名称限制
+### 필드 이름 제한
 
-Amazon DocumentDB 不支持点“。” 例如，文档字段名称中 `db.foo.insert({‘x.1’:1})`。
+Amazon DocumentDB는 문서 필드 이름에 점 "."을 지원하지 않습니다. 예: `db.foo.insert({‘x.1’:1})`.
 
-Amazon DocumentDB 也不支持字段名称中的 $ 前缀。
+Amazon DocumentDB는 필드 이름에 $ 접두사도 지원하지 않습니다.
 
-例如，在 Amazon DocumentDB 或 MongoDB 中尝试以下命令：
+예를 들어 Amazon DocumentDB 또는 MongoDB에서 다음 명령을 시도해 보세요.
 
 ```shell
 rs0:PRIMARY< db.foo.insert({"a":{"$a":1}})
 ```
 
-MongoDB 将返回以下内容：
+MongoDB는 다음을 반환합니다.
 
 ```shell
 WriteResult({ "nInserted" : 1 })
 ```
 
-Amazon DocumentDB 将返回一个错误：
+Amazon DocumentDB는 에러를 반환합니다.
 
 ```shell
 WriteResult({
@@ -336,13 +336,11 @@ WriteResult({
 })
 ```
 
-## 参考
+## 참고 문헌
 
-- MongoDB 官方文档（主要参考资料，以官方文档为准）：<https://www.mongodb.com/docs/manual/>
-- 《MongoDB 权威指南》
-- 技术干货| MongoDB 事务原理 - MongoDB 中文社区：<https://mongoing.com/archives/82187>
-- Transactions - MongoDB 官方文档：<https://www.mongodb.com/docs/manual/core/transactions/>
-- WiredTiger Storage Engine - MongoDB 官方文档：<https://www.mongodb.com/docs/manual/core/wiredtiger/>
-- WiredTiger 存储引擎之一：基础数据结构分析：<https://mongoing.com/topic/archives-35143>
-
-<!-- @include: @article-footer.snippet.md -->
+- MongoDB 공식 문서(주요 참고 자료이며 공식 문서가 기준입니다): <https://www.mongodb.com/docs/manual/>
+- 《MongoDB 권위 가이드》 (중국어 도서)
+- 기술 노하우 | MongoDB 트랜잭션 원리 - MongoDB 중국어 커뮤니티 (중국어 글): <https://mongoing.com/archives/82187>
+- Transactions - MongoDB 공식 문서: <https://www.mongodb.com/docs/manual/core/transactions/>
+- WiredTiger Storage Engine - MongoDB 공식 문서: <https://www.mongodb.com/docs/manual/core/wiredtiger/>
+- WiredTiger 스토리지 엔진 1편: 기본 데이터 구조 분석 (중국어 글): <https://mongoing.com/topic/archives-35143>

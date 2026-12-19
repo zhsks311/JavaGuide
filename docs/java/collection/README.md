@@ -1,90 +1,87 @@
 ---
-title: Java 集合专题：List、Map、Queue、并发集合与源码分析
-description: Java 集合面试与源码学习路线，涵盖 List、Set、Map、Queue、ArrayList、HashMap、ConcurrentHashMap、阻塞队列和常见集合使用问题。
+title: "Java 컬렉션 전문 주제: List, Map, Queue, 동시성 컬렉션과 소스 코드 분석"
+description: Java 컬렉션 면접 및 소스 코드 학습 로드맵입니다. List, Set, Map, Queue, ArrayList, HashMap, ConcurrentHashMap, 블로킹 큐와 자주 마주치는 컬렉션 사용 문제를 다룹니다.
 category: Java
 tag:
   - Java
-  - Java集合
-  - Java面试
+  - Java 컬렉션
+  - Java 면접
 sitemap:
   changefreq: weekly
   priority: 0.9
 head:
   - - meta
     - name: keywords
-      content: Java集合,Java集合面试题,ArrayList,LinkedList,HashMap,ConcurrentHashMap,CopyOnWriteArrayList,ArrayBlockingQueue,PriorityQueue,DelayQueue,集合源码
+      content: Java 컬렉션,Java 컬렉션 면접 질문,ArrayList,LinkedList,HashMap,ConcurrentHashMap,CopyOnWriteArrayList,ArrayBlockingQueue,PriorityQueue,DelayQueue,컬렉션 소스 코드
 ---
 
-Java 集合是业务开发中使用频率最高的基础库之一，也是 Java 面试最常考的模块。学习集合时，既要知道每个容器适合什么场景，也要理解扩容、哈希冲突、迭代器、线程安全和并发容器背后的设计取舍。
+Java 컬렉션은 업무 개발에서 사용 빈도가 가장 높은 기본 라이브러리 중 하나이며, Java 면접에서 가장 자주 출제되는 모듈이기도 합니다. 컬렉션을 학습할 때는 각 컨테이너가 어떤 시나리오에 적합한지 알아야 할 뿐 아니라, 확장(resize), 해시 충돌, 이터레이터, 스레드 안전성, 동시성 컨테이너 뒤에 숨은 설계상의 트레이드오프도 이해해야 합니다.
 
-## 适合谁看
+## 이런 분께 적합합니다
 
-- 想系统掌握 Java 集合框架的后端开发者。
-- 准备 List、Map、Queue、并发集合和源码分析相关面试题的同学。
-- 平时经常使用集合，但对扩容、哈希冲突、fail-fast、线程安全等细节不熟的读者。
-- 想阅读 JDK 源码，从常用集合类开始建立源码分析能力的工程师。
+- Java 컬렉션 프레임워크를 체계적으로 익히고 싶은 백엔드 개발자.
+- List, Map, Queue, 동시성 컬렉션, 소스 코드 분석 관련 면접 질문을 준비하는 분.
+- 평소 컬렉션을 자주 쓰지만 확장, 해시 충돌, fail-fast, 스레드 안전성 같은 세부 사항은 낯선 독자.
+- JDK 소스 코드를 읽고, 자주 쓰는 컬렉션 클래스부터 소스 코드 분석 능력을 키우고 싶은 엔지니어.
 
-## 学习重点
+## 학습 핵심 포인트
 
-- List、Set、Map、Queue 的接口体系和常见实现类定位。
-- `ArrayList`、`LinkedList`、`HashMap`、`LinkedHashMap` 的底层数据结构和扩容机制。
-- `ConcurrentHashMap`、`CopyOnWriteArrayList`、`ArrayBlockingQueue` 等并发容器的线程安全思路。
-- 哈希冲突、红黑树化、fail-fast、迭代器删除、集合判空和容量预估等常见细节。
-- 源码分析时如何从数据结构、关键字段、核心方法和并发控制四个角度入手。
+- List, Set, Map, Queue의 인터페이스 체계와 주요 구현 클래스의 위치 및 역할.
+- `ArrayList`, `LinkedList`, `HashMap`, `LinkedHashMap`의 내부 자료구조와 확장 메커니즘.
+- `ConcurrentHashMap`, `CopyOnWriteArrayList`, `ArrayBlockingQueue` 등 동시성 컨테이너의 스레드 안전 설계 방식.
+- 해시 충돌, 레드-블랙 트리 변환(treeify), fail-fast, 이터레이터를 통한 삭제, 컬렉션 빈 값 검사, 용량 예측 등 자주 만나는 세부 사항.
+- 소스 코드를 분석할 때 자료구조, 핵심 필드, 핵심 메서드, 동시성 제어의 네 가지 관점에서 접근하는 방법.
 
-## 建议阅读顺序
+## 권장 읽기 순서
 
-1. [Java集合常见面试题总结(上)](./java-collection-questions-01.md)：先建立集合框架和常见容器的问题清单。
-2. [Java集合常见面试题总结(下)](./java-collection-questions-02.md)：继续补齐 Map、Queue、并发集合和源码细节。
-3. [Java集合使用注意事项总结](./java-collection-precautions-for-use.md)：掌握项目里真正容易踩坑的使用方式。
-4. [ArrayList 源码分析](./arraylist-source-code.md)、[LinkedList 源码分析](./linkedlist-source-code.md)、[HashMap 源码分析](./hashmap-source-code.md)：从最常用容器开始读源码。
-5. [ConcurrentHashMap 源码分析](./concurrent-hash-map-source-code.md)、[CopyOnWriteArrayList 源码分析](./copyonwritearraylist-source-code.md)、[ArrayBlockingQueue 源码分析](./arrayblockingqueue-source-code.md)：再进入并发集合和阻塞队列。
+1. [Java 컬렉션 자주 나오는 면접 질문 정리(상)](./java-collection-questions-01.md): 먼저 컬렉션 프레임워크와 주요 컨테이너에 대한 질문 목록을 잡습니다.
+2. [Java 컬렉션 자주 나오는 면접 질문 정리(하)](./java-collection-questions-02.md): Map, Queue, 동시성 컬렉션, 소스 코드 세부 사항을 이어서 보충합니다.
+3. [Java 컬렉션 사용 시 주의사항 정리](./java-collection-precautions-for-use.md): 프로젝트에서 실제로 실수하기 쉬운 사용 방식을 익힙니다.
+4. [ArrayList 소스 코드 분석](./arraylist-source-code.md), [LinkedList 소스 코드 분석](./linkedlist-source-code.md), [HashMap 소스 코드 분석](./hashmap-source-code.md): 가장 많이 쓰는 컨테이너부터 소스 코드를 읽습니다.
+5. [ConcurrentHashMap 소스 코드 분석](./concurrent-hash-map-source-code.md), [CopyOnWriteArrayList 소스 코드 분석](./copyonwritearraylist-source-code.md), [ArrayBlockingQueue 소스 코드 분석](./arrayblockingqueue-source-code.md): 이어서 동시성 컬렉션과 블로킹 큐로 들어갑니다.
 
-## 核心文章
+## 핵심 문서
 
-### 集合面试与使用规范
+### 컬렉션 면접과 사용 규범
 
-- [Java集合常见面试题总结(上)](./java-collection-questions-01.md)：覆盖集合框架、List、Set、Map、Queue 的基础问题。
-- [Java集合常见面试题总结(下)](./java-collection-questions-02.md)：继续梳理哈希表、并发集合、集合源码和常见易错点。
-- [Java集合使用注意事项总结](./java-collection-precautions-for-use.md)：总结集合初始化、判空、遍历删除、线程安全和性能相关注意事项。
+- [Java 컬렉션 자주 나오는 면접 질문 정리(상)](./java-collection-questions-01.md): 컬렉션 프레임워크, List, Set, Map, Queue의 기본 질문을 다룹니다.
+- [Java 컬렉션 자주 나오는 면접 질문 정리(하)](./java-collection-questions-02.md): 해시 테이블, 동시성 컬렉션, 컬렉션 소스 코드, 자주 틀리는 포인트를 이어서 정리합니다.
+- [Java 컬렉션 사용 시 주의사항 정리](./java-collection-precautions-for-use.md): 컬렉션 초기화, 빈 값 검사, 순회 중 삭제, 스레드 안전성, 성능 관련 주의사항을 정리합니다.
 
-### List 与 Map 源码
+### List와 Map 소스 코드
 
-- [ArrayList 源码分析](./arraylist-source-code.md)：理解动态数组、扩容、随机访问和迭代器。
-- [LinkedList 源码分析](./linkedlist-source-code.md)：理解双向链表、头尾操作和适用场景。
-- [HashMap 源码分析](./hashmap-source-code.md)：理解数组、链表、红黑树、扰动函数、扩容和树化。
-- [LinkedHashMap 源码分析](./linkedhashmap-source-code.md)：理解访问顺序、插入顺序和 LRU 场景。
+- [ArrayList 소스 코드 분석](./arraylist-source-code.md): 동적 배열, 확장, 임의 접근, 이터레이터를 이해합니다.
+- [LinkedList 소스 코드 분석](./linkedlist-source-code.md): 이중 연결 리스트, 양 끝 연산, 적합한 사용 시나리오를 이해합니다.
+- [HashMap 소스 코드 분석](./hashmap-source-code.md): 배열, 연결 리스트, 레드-블랙 트리, 해시 교란 함수, 확장, 트리화를 이해합니다.
+- [LinkedHashMap 소스 코드 분석](./linkedhashmap-source-code.md): 접근 순서, 삽입 순서, LRU 시나리오를 이해합니다.
 
-如果对底层结构还不熟，可以先看 [线性数据结构详解](../../cs-basics/data-structure/linear-data-structure.md)、[哈希表面试题总结](../../cs-basics/data-structure/hash-table.md)、[红黑树详解](../../cs-basics/data-structure/red-black-tree.md) 和 [LRU 缓存面试题总结](../../cs-basics/data-structure/lru-cache.md)，再回来看集合源码会顺很多。
+내부 구조가 아직 낯설다면 [선형 자료구조 상세 설명](../../cs-basics/data-structure/linear-data-structure.md), [해시 테이블 면접 질문 정리](../../cs-basics/data-structure/hash-table.md), [레드-블랙 트리 상세 설명](../../cs-basics/data-structure/red-black-tree.md), [LRU 캐시 면접 질문 정리](../../cs-basics/data-structure/lru-cache.md)를 먼저 보고 돌아오면 컬렉션 소스 코드가 훨씬 수월하게 읽힙니다.
 
-### 并发集合与队列
+### 동시성 컬렉션과 큐
 
-- [ConcurrentHashMap 源码分析](./concurrent-hash-map-source-code.md)：理解分段锁到 CAS + synchronized 的演进。
-- [CopyOnWriteArrayList 源码分析](./copyonwritearraylist-source-code.md)：理解写时复制和读多写少场景。
-- [ArrayBlockingQueue 源码分析](./arrayblockingqueue-source-code.md)：理解有界阻塞队列、锁和条件队列。
-- [PriorityQueue 源码分析（付费）](./priorityqueue-source-code.md)：理解堆结构和优先级队列。
-- [DelayQueue 源码分析](./delayqueue-source-code.md)：理解延迟队列、优先级队列和定时任务场景。
+- [ConcurrentHashMap 소스 코드 분석](./concurrent-hash-map-source-code.md): 세그먼트 락에서 CAS + synchronized로의 발전 과정을 이해합니다.
+- [CopyOnWriteArrayList 소스 코드 분석](./copyonwritearraylist-source-code.md): Copy-On-Write와 읽기가 많고 쓰기가 적은 시나리오를 이해합니다.
+- [ArrayBlockingQueue 소스 코드 분석](./arrayblockingqueue-source-code.md): 크기가 제한된 블로킹 큐, 락, 조건 큐를 이해합니다.
+- [DelayQueue 소스 코드 분석](./delayqueue-source-code.md): 지연 큐, 우선순위 큐, 스케줄링 작업 시나리오를 이해합니다.
 
-## 高频问题
+## 자주 나오는 질문
 
-- `ArrayList` 和 `LinkedList` 有什么区别？为什么很多场景更推荐 `ArrayList`？
-- `HashMap` 的底层数据结构是什么？什么时候会树化？
-- `HashMap` 为什么线程不安全？扩容时可能出现什么问题？
-- `HashMap` 和 `ConcurrentHashMap` 有什么区别？
-- `ConcurrentHashMap` 在 JDK 7 和 JDK 8 中的实现有什么变化？
-- `CopyOnWriteArrayList` 为什么适合读多写少？
-- fail-fast 和 fail-safe 有什么区别？
-- 遍历集合时如何安全删除元素？
-- `ArrayBlockingQueue`、`PriorityQueue`、`DelayQueue` 分别适合什么场景？
+- `ArrayList`와 `LinkedList`는 무엇이 다른가요? 왜 많은 시나리오에서 `ArrayList`를 더 권장할까요?
+- `HashMap`의 내부 자료구조는 무엇인가요? 언제 트리화되나요?
+- `HashMap`은 왜 스레드 안전하지 않나요? 확장 중에 어떤 문제가 생길 수 있나요?
+- `HashMap`과 `ConcurrentHashMap`은 무엇이 다른가요?
+- `ConcurrentHashMap`은 JDK 7과 JDK 8에서 구현이 어떻게 달라졌나요?
+- `CopyOnWriteArrayList`는 왜 읽기가 많고 쓰기가 적은 경우에 적합한가요?
+- fail-fast와 fail-safe는 무엇이 다른가요?
+- 컬렉션을 순회하면서 요소를 안전하게 삭제하려면 어떻게 해야 하나요?
+- `ArrayBlockingQueue`, `PriorityQueue`, `DelayQueue`는 각각 어떤 시나리오에 적합한가요?
 
-## 相关专题
+## 관련 주제
 
-- [Java 知识体系](../)
-- [Java 基础专题](../basis/)
-- [Java 并发编程专题](../concurrent/)
-- [JVM 专题](../jvm/)
-- [数据结构](../../cs-basics/data-structure/)
-- [哈希表面试题总结](../../cs-basics/data-structure/hash-table.md)
-- [LRU 缓存面试题总结](../../cs-basics/data-structure/lru-cache.md)
-
-<!-- @include: @article-footer.snippet.md -->
+- [Java 지식 체계](../README.md)
+- [Java 기초 주제](../basis/README.md)
+- [Java 동시성 프로그래밍 주제](../concurrent/README.md)
+- [JVM 주제](../jvm/README.md)
+- [자료구조](../../cs-basics/data-structure/README.md)
+- [해시 테이블 면접 질문 정리](../../cs-basics/data-structure/hash-table.md)
+- [LRU 캐시 면접 질문 정리](../../cs-basics/data-structure/lru-cache.md)

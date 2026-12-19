@@ -1,46 +1,46 @@
 ---
-title: J2EE 基础知识
-description: J2EE基础知识详解，涵盖Servlet生命周期、请求转发与重定向、Session与Cookie机制等Java Web核心概念。
-category: 系统设计
+title: J2EE 기초 지식
+description: J2EE 기초 지식을 자세히 설명하며, Servlet 생명주기, 요청 포워드와 리다이렉트, Session과 Cookie 메커니즘 등 Java Web의 핵심 개념을 다룹니다.
+category: 시스템 설계
 head:
   - - meta
     - name: keywords
-      content: J2EE,Java Web,Servlet,JSP,HTTP请求响应,Servlet生命周期,Session,Cookie
+      content: J2EE,Java Web,Servlet,JSP,HTTP 요청 응답,Servlet 생명주기,Session,Cookie
 ---
 
-## Servlet 总结
+## Servlet 정리
 
-> 说明：J2EE 是历史名称，后续更名为 Java EE，当前规范名称为 Jakarta EE。本文主要介绍传统 Servlet/JSP 编程模型。
+> 참고: J2EE는 과거의 명칭이며 이후 Java EE로 바뀌었고, 현재 규격 이름은 Jakarta EE입니다. 이 글은 주로 전통적인 Servlet/JSP 프로그래밍 모델을 소개합니다.
 
-在 Java Web 程序中，**Servlet** 主要负责接收用户请求 `HttpServletRequest`，在 `doGet()`、`doPost()` 等方法中进行处理，并通过 `HttpServletResponse` 返回响应。Servlet 可以设置初始化参数，供 Servlet 内部使用。在非分布式环境中，Servlet 容器通常为**每个 Servlet 声明**使用一个实例；同一个 Servlet 类如果有多个声明，仍可能有多个实例。容器在初始化时调用 `init()`，在实例退出服务时调用 `destroy()`。Servlet 可以通过 `@WebServlet`、`web.xml` 或程序化 API 声明，一个 Servlet 声明也可映射多个 URL。容器可能让多个线程并发执行同一实例的 `service()` 方法，因此不要在实例字段中保存每次请求的可变状态。
+Java Web 프로그램에서 **Servlet**은 주로 사용자 요청 `HttpServletRequest`를 받아 `doGet()`, `doPost()` 등의 메서드에서 처리하고 `HttpServletResponse`로 응답을 반환합니다. Servlet에는 초기화 파라미터를 설정해 Servlet 내부에서 사용할 수 있습니다. 비분산 환경에서 Servlet 컨테이너는 보통 **Servlet 선언 하나당** 인스턴스 하나를 사용하며, 같은 Servlet 클래스에 선언이 여러 개 있으면 인스턴스가 여러 개일 수도 있습니다. 컨테이너는 초기화 시 `init()`을 호출하고, 인스턴스가 서비스에서 빠질 때 `destroy()`를 호출합니다. Servlet은 `@WebServlet`, `web.xml` 또는 프로그래밍 방식 API로 선언할 수 있으며, Servlet 선언 하나를 여러 URL에 매핑할 수도 있습니다. 컨테이너는 여러 스레드가 같은 인스턴스의 `service()` 메서드를 동시에 실행하게 할 수 있으므로, 요청마다 달라지는 가변 상태를 인스턴스 필드에 저장해서는 안 됩니다.
 
-## 阐述 Servlet 和 CGI 的区别?
+## Servlet과 CGI의 차이를 설명해 보세요
 
-### CGI 的不足之处
+### CGI의 단점
 
-1，需要为每个请求启动一个操作 CGI 程序的系统进程。如果请求频繁，这将会带来很大的开销。
+1. 요청마다 CGI 프로그램을 실행하는 시스템 프로세스를 하나씩 시작해야 합니다. 요청이 빈번하면 큰 오버헤드가 생깁니다.
 
-2，需要为每个请求加载和运行一个 CGI 程序，这将带来很大的开销
+2. 요청마다 CGI 프로그램을 로드하고 실행해야 하므로 큰 오버헤드가 생깁니다.
 
-3，需要重复编写处理网络协议的代码以及编码，这些工作都是非常耗时的。
+3. 네트워크 프로토콜을 처리하는 코드와 인코딩 코드를 반복해서 작성해야 하는데, 이런 작업은 매우 시간이 많이 듭니다.
 
-### Servlet 的优点
+### Servlet의 장점
 
-1，只需要启动一个操作系统进程以及加载一个 JVM，大大降低了系统的开销
+1. 운영체제 프로세스 하나를 시작하고 JVM 하나를 로드하기만 하면 되므로 시스템 오버헤드가 크게 줄어듭니다.
 
-2，如果多个请求需要做同样处理的时候，这时候只需要加载一个类，这也大大降低了开销
+2. 여러 요청이 같은 처리를 해야 할 때 클래스를 하나만 로드하면 되므로 오버헤드가 크게 줄어듭니다.
 
-3，所有动态加载的类可以实现对网络协议以及请求解码的共享，大大降低了工作量。
+3. 동적으로 로드되는 모든 클래스가 네트워크 프로토콜과 요청 디코딩을 공유할 수 있어 작업량이 크게 줄어듭니다.
 
-4，Servlet 能直接和 Web 服务器交互，而普通的 CGI 程序不能。Servlet 还能在各个程序之间共享数据，使数据库连接池之类的功能很容易实现。
+4. Servlet은 Web 서버와 직접 상호작용할 수 있지만 일반 CGI 프로그램은 그럴 수 없습니다. Servlet은 여러 프로그램 사이에서 데이터를 공유할 수도 있어 데이터베이스 커넥션 풀 같은 기능을 쉽게 구현할 수 있습니다.
 
-补充：Sun Microsystems 公司在 1996 年发布 Servlet 技术就是为了和 CGI 进行竞争，Servlet 是一个特殊的 Java 程序，一个基于 Java 的 Web 应用通常包含一个或多个 Servlet 类。Servlet 不能够自行创建并执行，它是在 Servlet 容器中运行的，容器将用户的请求传递给 Servlet 程序，并将 Servlet 的响应回传给用户。通常一个 Servlet 会关联一个或多个 JSP 页面。以前 CGI 经常因为性能开销上的问题被诟病，然而 Fast CGI 早就已经解决了 CGI 效率上的问题，所以面试的时候大可不必信口开河的诟病 CGI，事实上有很多你熟悉的网站都使用了 CGI 技术。
+보충: Sun Microsystems는 1996년에 Servlet 기술을 CGI와 경쟁하기 위해 발표했습니다. Servlet은 특수한 Java 프로그램이며, Java 기반 Web 애플리케이션은 보통 하나 이상의 Servlet 클래스를 포함합니다. Servlet은 스스로 생성되어 실행될 수 없고 Servlet 컨테이너 안에서 실행되며, 컨테이너가 사용자의 요청을 Servlet 프로그램에 전달하고 Servlet의 응답을 사용자에게 돌려줍니다. 보통 Servlet 하나는 하나 이상의 JSP 페이지와 연결됩니다. 과거에 CGI는 성능 오버헤드 문제로 자주 비판받았지만, Fast CGI가 CGI의 효율 문제를 이미 오래전에 해결했습니다. 따라서 면접에서 CGI를 함부로 깎아내릴 필요는 없습니다. 사실 여러분이 아는 많은 웹사이트가 CGI 기술을 사용합니다.
 
-参考：《javaweb 整合开发王者归来》P7
+참고: 『javaweb 통합 개발 왕자귀래』 P7 (중국어 도서)
 
-## Servlet 接口中有哪些方法及 Servlet 生命周期探秘
+## Servlet 인터페이스의 메서드와 Servlet 생명주기 파헤치기
 
-Servlet 接口定义了 5 个方法，其中**前三个方法与 Servlet 生命周期相关**：
+Servlet 인터페이스는 5개의 메서드를 정의하며, 그중 **앞의 세 메서드가 Servlet 생명주기와 관련**됩니다.
 
 - `void init(ServletConfig config) throws ServletException`
 - `void service(ServletRequest req, ServletResponse resp) throws ServletException, java.io.IOException`
@@ -48,187 +48,187 @@ Servlet 接口定义了 5 个方法，其中**前三个方法与 Servlet 生命�
 - `java.lang.String getServletInfo()`
 - `ServletConfig getServletConfig()`
 
-**生命周期：** **Web 容器加载 Servlet 并将其实例化后，Servlet 生命周期开始**，容器运行其**init()方法**进行 Servlet 的初始化；请求到达时调用 Servlet 的**service()方法**，service()方法会根据需要调用与请求对应的**doGet 或 doPost**等方法；当服务器关闭或项目被卸载时服务器会将 Servlet 实例销毁，此时会调用 Servlet 的**destroy()方法**。**init 方法和 destroy 方法只会执行一次，service 方法客户端每次请求 Servlet 都会执行**。Servlet 中有时会用到一些需要初始化与销毁的资源，因此可以把初始化资源的代码放入 init 方法中，销毁资源的代码放入 destroy 方法中，这样就不需要每次处理客户端的请求都要初始化与销毁资源。
+**생명주기:** **Web 컨테이너가 Servlet을 로드하고 인스턴스화하면 Servlet 생명주기가 시작되며**, 컨테이너가 **init() 메서드**를 실행해 Servlet을 초기화합니다. 요청이 도착하면 Servlet의 **service() 메서드**를 호출하고, service() 메서드는 필요에 따라 요청에 대응하는 **doGet 또는 doPost** 등의 메서드를 호출합니다. 서버가 종료되거나 프로젝트가 언로드될 때 서버는 Servlet 인스턴스를 소멸시키며, 이때 Servlet의 **destroy() 메서드**가 호출됩니다. **init 메서드와 destroy 메서드는 한 번만 실행되고, service 메서드는 클라이언트가 Servlet을 요청할 때마다 실행됩니다.** Servlet에서는 초기화와 소멸이 필요한 리소스를 사용할 때가 있으므로, 리소스 초기화 코드는 init 메서드에, 리소스 소멸 코드는 destroy 메서드에 넣을 수 있습니다. 그러면 클라이언트 요청을 처리할 때마다 리소스를 초기화하고 소멸시킬 필요가 없습니다.
 
-参考：《javaweb 整合开发王者归来》P81
+참고: 『javaweb 통합 개발 왕자귀래』 P81 (중국어 도서)
 
-## GET 和 POST 的区别
+## GET과 POST의 차이
 
-这个问题在知乎上被讨论的挺火热的，地址：<https://www.zhihu.com/question/28586791> 。
+이 문제는 즈후에서 꽤 뜨겁게 논의되었습니다. 주소: <https://www.zhihu.com/question/28586791> (중국어).
 
 ![](https://static001.geekbang.org/infoq/04/0454a5fff1437c32754f1dfcc3881148.png)
 
-GET 和 POST 是 HTTP 协议中两种常用的请求方法，它们在不同的场景和目的下有不同的特点和用法。一般来说，可以从以下几个方面来区分它们：
+GET과 POST는 HTTP 프로토콜에서 자주 쓰는 두 가지 요청 메서드이며, 서로 다른 시나리오와 목적에 따라 특징과 용법이 다릅니다. 일반적으로 다음 몇 가지 측면에서 구분할 수 있습니다.
 
-- 语义上的区别：GET 用于获取目标资源的表现，是安全且幂等的方法。POST 用于请求目标资源按其自身语义处理请求内容，常用于创建资源、提交数据或触发操作，默认不具有幂等语义。
-- 格式上的区别：GET 请求的查询条件通常放在 URL 的查询字符串（query string）中，POST 则通常通过请求内容传递数据，可以使用 `application/x-www-form-urlencoded`、`multipart/form-data`、`application/json` 等媒体类型。HTTP 规范没有为 URL 或 POST 请求内容规定一个通用的固定上限，实际限制由浏览器、服务器、网关等组件决定。
-- 缓存上的区别：GET 响应默认可缓存，但仍会受 `Cache-Control` 等响应头约束。POST 响应也不是绝对不能缓存，只是需要服务端显式给出可缓存信息，实践中较少这样使用。
-- 安全性上的区别：GET 请求和 POST 请求都不是绝对安全的，因为 HTTP 协议本身是明文传输的，无论是 URL、header 还是 body 都可能被窃取或篡改。为了保证安全性，必须使用 HTTPS 协议来加密传输数据。不过，在一些场景下，GET 请求相比 POST 请求更容易泄露敏感数据，因为 GET 请求的参数会出现在 URL 中，而 URL 可能会被记录在浏览器历史、服务器日志、代理日志等地方。因此，一般情况下，私密数据传输应该使用 POST + body。
+- 의미상의 차이: GET은 대상 리소스의 표현을 가져오는 데 쓰이며 안전(safe)하고 멱등한 메서드입니다. POST는 대상 리소스가 자신의 의미에 따라 요청 내용을 처리하도록 요청하는 데 쓰이며, 보통 리소스 생성, 데이터 제출, 작업 트리거에 사용되고 기본적으로 멱등 의미를 갖지 않습니다.
+- 형식상의 차이: GET 요청의 조회 조건은 보통 URL의 쿼리 스트링(query string)에 넣고, POST는 보통 요청 내용(body)으로 데이터를 전달하며 `application/x-www-form-urlencoded`, `multipart/form-data`, `application/json` 등의 미디어 타입을 사용할 수 있습니다. HTTP 규격은 URL이나 POST 요청 내용에 대해 공통적인 고정 상한을 규정하지 않으며, 실제 제한은 브라우저, 서버, 게이트웨이 등의 컴포넌트가 결정합니다.
+- 캐시상의 차이: GET 응답은 기본적으로 캐시할 수 있지만 `Cache-Control` 같은 응답 헤더의 제약을 받습니다. POST 응답도 절대 캐시할 수 없는 것은 아니며, 서버가 캐시 가능하다는 정보를 명시적으로 제공해야 할 뿐이고, 실무에서는 이렇게 쓰는 경우가 드뭅니다.
+- 보안상의 차이: GET 요청과 POST 요청 모두 절대적으로 안전하지는 않습니다. HTTP 프로토콜 자체가 평문으로 전송되므로 URL, header, body 모두 탈취되거나 변조될 수 있기 때문입니다. 보안을 보장하려면 반드시 HTTPS 프로토콜로 데이터 전송을 암호화해야 합니다. 다만 일부 시나리오에서는 GET 요청이 POST 요청보다 민감한 데이터를 노출하기 쉽습니다. GET 요청의 파라미터가 URL에 나타나고, URL은 브라우저 기록, 서버 로그, 프록시 로그 등에 기록될 수 있기 때문입니다. 따라서 일반적으로 비공개 데이터 전송에는 POST + body를 사용해야 합니다.
 
-重点是根据 HTTP 方法的标准语义选择 GET 或 POST。将所有请求都设计为 POST 虽然在技术上可行，但会失去 GET 在缓存、安全重试和中间组件语义上的优势，不应只以“团队达成共识”作为设计依据。
+핵심은 HTTP 메서드의 표준 의미에 따라 GET 또는 POST를 선택하는 것입니다. 모든 요청을 POST로 설계하는 것은 기술적으로 가능하지만 캐시, 안전한 재시도, 중간 컴포넌트의 의미 해석에서 GET의 장점을 잃게 되므로, "팀이 합의했다"는 것만을 설계 근거로 삼아서는 안 됩니다.
 
-## 什么情况下调用 doGet()和 doPost()
+## 어떤 경우에 doGet()과 doPost()가 호출될까
 
-Form 标签里的 method 的属性为 get 时调用 doGet()，为 post 时调用 doPost()。
+Form 태그의 method 속성이 get이면 doGet()이, post이면 doPost()가 호출됩니다.
 
-## 转发(Forward)和重定向(Redirect)的区别
+## 포워드(Forward)와 리다이렉트(Redirect)의 차이
 
-**转发是服务器行为，重定向是客户端行为。**
+**포워드는 서버 측 동작이고, 리다이렉트는 클라이언트 측 동작입니다.**
 
-**转发（Forward）**
-通过 RequestDispatcher 对象的 forward（HttpServletRequest request,HttpServletResponse response）方法实现的。RequestDispatcher 可以通过 HttpServletRequest 的 getRequestDispatcher()方法获得。例如下面的代码就是跳转到 login_success.jsp 页面。
+**포워드(Forward)**
+RequestDispatcher 객체의 forward(HttpServletRequest request,HttpServletResponse response) 메서드로 구현합니다. RequestDispatcher는 HttpServletRequest의 getRequestDispatcher() 메서드로 얻을 수 있습니다. 예를 들어 아래 코드는 login_success.jsp 페이지로 이동합니다.
 
 ```java
      request.getRequestDispatcher("login_success.jsp").forward(request, response);
 ```
 
-**重定向（Redirect）** 由服务端返回 3xx 状态码和 `Location` 响应头，客户端再向新地址发起请求。Servlet 中通常使用 `HttpServletResponse#sendRedirect()`，也可以手动设置状态码和 `Location`。301、302、303在历史实现中可能将 POST 后续请求改为 GET；需要明确保留原请求方法时，应根据场景使用 307 或 308。
+**리다이렉트(Redirect)** 는 서버가 3xx 상태 코드와 `Location` 응답 헤더를 반환하면, 클라이언트가 새 주소로 다시 요청을 보냅니다. Servlet에서는 보통 `HttpServletResponse#sendRedirect()`를 사용하며, 상태 코드와 `Location`을 직접 설정할 수도 있습니다. 301, 302, 303은 과거 구현에서 POST 이후의 요청을 GET으로 바꿀 수 있습니다. 원래 요청 메서드를 명확히 유지해야 한다면 상황에 따라 307 또는 308을 사용해야 합니다.
 
-1. **从地址栏显示来说**
+1. **주소창 표시 측면**
 
-   forward 是服务器请求资源,服务器直接访问目标地址的 URL,把那个 URL 的响应内容读取过来,然后把这些内容再发给浏览器.浏览器根本不知道服务器发送的内容从哪里来的,所以它的地址栏还是原来的地址.
-   redirect 是服务端根据逻辑,发送一个状态码,告诉浏览器重新去请求那个地址.所以地址栏显示的是新的 URL.
+   forward는 서버가 리소스를 요청하는 것으로, 서버가 대상 주소의 URL에 직접 접근해 그 URL의 응답 내용을 읽어 온 다음 그 내용을 브라우저에 다시 보냅니다. 브라우저는 서버가 보낸 내용이 어디서 왔는지 전혀 알지 못하므로 주소창은 원래 주소 그대로입니다.
+   redirect는 서버가 로직에 따라 상태 코드를 보내 브라우저에게 그 주소로 다시 요청하라고 알려 주는 것입니다. 따라서 주소창에는 새 URL이 표시됩니다.
 
-2. **从数据共享来说**
+2. **데이터 공유 측면**
 
-   forward:转发页面和转发到的页面可以共享 request 里面的数据.
-   redirect:不能共享数据.
+   forward: 포워드하는 페이지와 포워드된 페이지가 request 안의 데이터를 공유할 수 있습니다.
+   redirect: 데이터를 공유할 수 없습니다.
 
-3. **从运用地方来说**
+3. **사용처 측면**
 
-   forward:一般用于用户登陆的时候,根据角色转发到相应的模块.
-   redirect:一般用于用户注销登陆时返回主页面和跳转到其它的网站等
+   forward: 보통 사용자 로그인 때 역할에 따라 해당 모듈로 포워드하는 데 사용합니다.
+   redirect: 보통 사용자 로그아웃 시 메인 페이지로 돌아가거나 다른 웹사이트로 이동하는 데 사용합니다.
 
-4. 从效率来说
+4. 효율 측면
 
-   forward:高.
-   redirect:低.
+   forward: 높음.
+   redirect: 낮음.
 
-## 自动刷新(Refresh)
+## 자동 새로고침(Refresh)
 
-部分浏览器支持非标准的 `Refresh` 响应头，可以实现延时刷新或跳转。Servlet 中可以通过 `HttpServletResponse` 设置：
+일부 브라우저는 비표준 `Refresh` 응답 헤더를 지원하며, 이를 통해 지연 새로고침이나 이동을 구현할 수 있습니다. Servlet에서는 `HttpServletResponse`로 다음과 같이 설정할 수 있습니다.
 
 ```java
 response.setHeader("Refresh", "5; url=http://localhost:8080/servlet/example.htm");
 ```
 
-其中 5 的单位为秒。由于 `Refresh` 不是标准 HTTP 响应头，不应用它替代标准 3xx 重定向；页面刷新也可以根据需求在前端实现。
+여기서 5의 단위는 초입니다. `Refresh`는 표준 HTTP 응답 헤더가 아니므로 표준 3xx 리다이렉트를 대체하는 데 사용해서는 안 됩니다. 페이지 새로고침은 필요에 따라 프런트엔드에서 구현할 수도 있습니다.
 
-## Servlet 与线程安全
+## Servlet과 스레드 안전성
 
-**Servlet 不是线程安全的，多线程并发的读写会导致数据不同步的问题。** 解决的办法是尽量不要定义 name 属性，而是要把 name 变量分别定义在 doGet()和 doPost()方法内。虽然使用 synchronized(name){}语句块可以解决问题，但是会造成线程的等待，不是很科学的办法。
-注意：多线程的并发的读写 Servlet 类属性会导致数据不同步。但是如果只是并发地读取属性而不写入，则不存在数据不同步的问题。因此 Servlet 里的只读属性最好定义为 final 类型的。
+**Servlet은 스레드 안전하지 않으며, 멀티스레드가 동시에 읽고 쓰면 데이터 불일치 문제가 생깁니다.** 해결 방법은 가급적 name 속성을 정의하지 않고, name 변수를 doGet()과 doPost() 메서드 안에 각각 정의하는 것입니다. synchronized(name){} 블록을 사용해도 문제를 해결할 수는 있지만 스레드 대기를 초래하므로 그다지 바람직한 방법이 아닙니다.
+주의: 멀티스레드가 Servlet 클래스의 속성을 동시에 읽고 쓰면 데이터 불일치가 생깁니다. 하지만 속성을 동시에 읽기만 하고 쓰지 않는다면 데이터 불일치 문제는 없습니다. 따라서 Servlet의 읽기 전용 속성은 final 타입으로 정의하는 것이 좋습니다.
 
-参考：《javaweb 整合开发王者归来》P92
+참고: 『javaweb 통합 개발 왕자귀래』 P92 (중국어 도서)
 
-## JSP 和 Servlet 是什么关系
+## JSP와 Servlet은 어떤 관계인가
 
-其实这个问题在上面已经阐述过了，Servlet 是一个特殊的 Java 程序，它运行于服务器的 JVM 中，能够依靠服务器的支持向浏览器提供显示内容。JSP 本质上是 Servlet 的一种简易形式，JSP 会被服务器处理成一个类似于 Servlet 的 Java 程序，可以简化页面内容的生成。Servlet 和 JSP 最主要的不同点在于，Servlet 的应用逻辑是在 Java 文件中，并且完全从表示层中的 HTML 分离开来。而 JSP 的情况是 Java 和 HTML 可以组合成一个扩展名为.jsp 的文件。有人说，Servlet 就是在 Java 中写 HTML，而 JSP 就是在 HTML 中写 Java 代码，当然这个说法是很片面且不够准确的。JSP 侧重于视图，Servlet 更侧重于控制逻辑，在 MVC 架构模式中，JSP 适合充当视图（view）而 Servlet 适合充当控制器（controller）。
+사실 이 문제는 위에서 이미 설명했습니다. Servlet은 특수한 Java 프로그램으로 서버의 JVM에서 실행되며, 서버의 지원에 의존해 브라우저에 표시할 내용을 제공합니다. JSP는 본질적으로 Servlet의 간단한 형태이며, 서버가 JSP를 Servlet과 비슷한 Java 프로그램으로 처리해 페이지 내용 생성을 단순화해 줍니다. Servlet과 JSP의 가장 큰 차이는, Servlet의 애플리케이션 로직은 Java 파일 안에 있고 프레젠테이션 계층의 HTML과 완전히 분리된다는 점입니다. 반면 JSP는 Java와 HTML을 합쳐 확장자가 .jsp인 하나의 파일로 만들 수 있습니다. "Servlet은 Java 안에 HTML을 쓰는 것이고, JSP는 HTML 안에 Java 코드를 쓰는 것"이라는 말도 있지만, 이 말은 매우 단편적이고 정확하지 않습니다. JSP는 뷰에, Servlet은 제어 로직에 더 치중하며, MVC 아키텍처 패턴에서 JSP는 뷰(view), Servlet은 컨트롤러(controller) 역할에 적합합니다.
 
-## JSP 工作原理
+## JSP 동작 원리
 
-JSP 页面会由 JSP 容器转换为 Servlet 实现类并编译。对于 HTTP，生成的实现类需要实现 `HttpJspPage` 接口，而 `HttpJspPage` 继承自 `JspPage`。在常见的按需编译配置中，转换和编译发生在第一次请求时；容器也可以预编译 JSP，因此这不是固定发生在首次请求的步骤。生成的 Java 源码和 class 文件通常保存在容器的工作目录中。下面通过实例介绍按需编译的情况。
-工程 JspLoginDemo 下有一个名为 login.jsp 的 Jsp 文件，把工程第一次部署到服务器上后访问这个 Jsp 文件，我们发现这个目录下多了下图这两个东东。
-.class 文件便是 JSP 对应的 Servlet。编译完毕后再运行 class 文件来响应客户端请求。以后客户端访问 login.jsp 的时候，Tomcat 将不再重新编译 JSP 文件，而是直接调用 class 文件来响应客户端请求。
+JSP 페이지는 JSP 컨테이너가 Servlet 구현 클래스로 변환하고 컴파일합니다. HTTP의 경우 생성된 구현 클래스는 `HttpJspPage` 인터페이스를 구현해야 하며, `HttpJspPage`는 `JspPage`를 상속합니다. 흔한 온디맨드 컴파일 설정에서는 변환과 컴파일이 첫 번째 요청 시점에 일어납니다. 컨테이너가 JSP를 미리 컴파일할 수도 있으므로 이것이 항상 첫 요청 때 발생하는 고정 단계는 아닙니다. 생성된 Java 소스와 class 파일은 보통 컨테이너의 작업 디렉터리에 저장됩니다. 아래에서는 예제로 온디맨드 컴파일 상황을 소개합니다.
+프로젝트 JspLoginDemo 아래에 login.jsp라는 Jsp 파일이 있습니다. 프로젝트를 서버에 처음 배포한 후 이 Jsp 파일에 접근해 보면, 이 디렉터리에 아래 그림의 두 파일이 늘어난 것을 볼 수 있습니다.
+.class 파일이 바로 JSP에 대응하는 Servlet입니다. 컴파일이 끝나면 class 파일을 실행해 클라이언트 요청에 응답합니다. 이후 클라이언트가 login.jsp에 접근할 때 Tomcat은 JSP 파일을 다시 컴파일하지 않고 class 파일을 직접 호출해 클라이언트 요청에 응답합니다.
 
-![JSP工作原理](https://oss.javaguide.cn/github/javaguide/1.jpeg)
+![JSP 동작 원리](../images/oss/github/javaguide/1.jpeg)
 
-在按需编译模式下，首次请求需要完成转换和编译，通常会比后续请求慢。如果删除容器生成的 class 文件，容器在需要该页面时会重新编译 JSP。
+온디맨드 컴파일 모드에서는 첫 요청 때 변환과 컴파일을 마쳐야 하므로 보통 이후 요청보다 느립니다. 컨테이너가 생성한 class 파일을 삭제하면 컨테이너는 해당 페이지가 필요할 때 JSP를 다시 컴파일합니다.
 
-开发 Web 程序时经常需要修改 JSP。Tomcat 能够自动检测到 JSP 程序的改动。如果检测到 JSP 源代码发生了改动。Tomcat 会在下次客户端请求 JSP 时重新编译 JSP，而不需要重启 Tomcat。这种自动检测功能是默认开启的，检测改动会消耗少量的时间，在部署 Web 应用的时候可以在 web.xml 中将它关掉。
+Web 프로그램을 개발할 때는 JSP를 자주 수정해야 합니다. Tomcat은 JSP 프로그램의 변경을 자동으로 감지할 수 있습니다. JSP 소스 코드가 바뀐 것을 감지하면 Tomcat은 다음에 클라이언트가 JSP를 요청할 때 JSP를 다시 컴파일하므로 Tomcat을 재시작할 필요가 없습니다. 이 자동 감지 기능은 기본적으로 켜져 있으며, 변경 감지에는 약간의 시간이 소요되므로 Web 애플리케이션을 배포할 때 web.xml에서 끌 수 있습니다.
 
-参考：《javaweb 整合开发王者归来》P97
+참고: 『javaweb 통합 개발 왕자귀래』 P97 (중국어 도서)
 
-## JSP 有哪些内置对象、作用分别是什么
+## JSP의 내장 객체와 각각의 역할
 
-[JSP 内置对象 - CSDN 博客](http://blog.csdn.net/qq_34337272/article/details/64310849)
+[JSP 내장 객체 - CSDN 블로그](http://blog.csdn.net/qq_34337272/article/details/64310849) (중국어 글)
 
-JSP 有 9 个内置对象：
+JSP에는 9개의 내장 객체가 있습니다.
 
-- request：封装客户端的请求，其中包含来自 GET 或 POST 请求的参数；
-- response：封装服务器对客户端的响应；
-- pageContext：通过该对象可以获取其他对象；
-- session：封装用户会话的对象；
-- application：封装服务器运行环境的对象；
-- out：输出服务器响应的输出流对象；
-- config：Web 应用的配置对象；
-- page：JSP 页面本身（相当于 Java 程序中的 this）；
-- exception：封装页面抛出异常的对象。
+- request: 클라이언트의 요청을 캡슐화하며, GET 또는 POST 요청의 파라미터를 포함합니다.
+- response: 클라이언트에 대한 서버의 응답을 캡슐화합니다.
+- pageContext: 이 객체를 통해 다른 객체를 가져올 수 있습니다.
+- session: 사용자 세션을 캡슐화한 객체입니다.
+- application: 서버 실행 환경을 캡슐화한 객체입니다.
+- out: 서버 응답을 출력하는 출력 스트림 객체입니다.
+- config: Web 애플리케이션의 설정 객체입니다.
+- page: JSP 페이지 자체입니다(Java 프로그램의 this에 해당).
+- exception: 페이지에서 던져진 예외를 캡슐화한 객체입니다.
 
-## Request 对象的主要方法有哪些
+## Request 객체의 주요 메서드
 
-- `setAttribute(String name,Object)`：设置名字为 name 的 request 的参数值
-- `getAttribute(String name)`：返回由 name 指定的属性值
-- `getAttributeNames()`：返回 request 对象所有属性的名字集合，结果是一个枚举的实例
-- `getCookies()`：返回客户端的所有 Cookie 对象，结果是一个 Cookie 数组
-- `getCharacterEncoding()`：返回请求使用的字符编码
-- `getContentLength()`：返回请求体的字节数，长度未知或超过 `int` 范围时返回 -1；大请求可使用 `getContentLengthLong()`
-- `getHeader(String name)`：获得 HTTP 协议定义的文件头信息
-- `getHeaders(String name)`：返回指定名字的 request Header 的所有值，结果是一个枚举的实例
-- `getHeaderNames()`：返回所以 request Header 的名字，结果是一个枚举的实例
-- `getInputStream()`：返回请求的输入流，用于获得请求中的数据
-- `getMethod()`：获得客户端向服务器端传送数据的方法
-- `getParameter(String name)`：获得客户端传送给服务器端的有 name 指定的参数值
-- `getParameterNames()`：获得客户端传送给服务器端的所有参数的名字，结果是一个枚举的实例
-- `getParameterValues(String name)`：获得有 name 指定的参数的所有值
-- `getProtocol()`：获取客户端向服务器端传送数据所依据的协议名称
-- `getQueryString()`：获得查询字符串
-- `getRequestURI()`：获取请求行中从协议名到查询字符串之间的 URI 路径部分
-- `getRemoteAddr()`：获取客户端的 IP 地址
-- `getRemoteHost()`：获取客户端的名字
-- `getSession()`：返回与请求关联的 Session，不存在时创建
-- `getSession(boolean create)`：返回与请求关联的 Session；当 `create` 为 `false` 且 Session 不存在时返回 `null`
-- `getServerName()`：获取服务器的名字
-- `getServletPath()`：获取客户端所请求的脚本文件的路径
-- `getServerPort()`：获取服务器的端口号
-- `removeAttribute(String name)`：删除请求中的一个属性
+- `setAttribute(String name,Object)`: 이름이 name인 request의 파라미터 값을 설정합니다.
+- `getAttribute(String name)`: name으로 지정된 속성 값을 반환합니다.
+- `getAttributeNames()`: request 객체의 모든 속성 이름 집합을 반환하며, 결과는 열거(Enumeration) 인스턴스입니다.
+- `getCookies()`: 클라이언트의 모든 Cookie 객체를 반환하며, 결과는 Cookie 배열입니다.
+- `getCharacterEncoding()`: 요청에 사용된 문자 인코딩을 반환합니다.
+- `getContentLength()`: 요청 본문의 바이트 수를 반환하며, 길이를 알 수 없거나 `int` 범위를 넘으면 -1을 반환합니다. 큰 요청에는 `getContentLengthLong()`을 사용할 수 있습니다.
+- `getHeader(String name)`: HTTP 프로토콜이 정의한 헤더 정보를 가져옵니다.
+- `getHeaders(String name)`: 지정한 이름의 request Header의 모든 값을 반환하며, 결과는 열거 인스턴스입니다.
+- `getHeaderNames()`: 모든 request Header의 이름을 반환하며, 결과는 열거 인스턴스입니다.
+- `getInputStream()`: 요청의 입력 스트림을 반환하며, 요청 안의 데이터를 얻는 데 사용합니다.
+- `getMethod()`: 클라이언트가 서버로 데이터를 전송하는 방식을 가져옵니다.
+- `getParameter(String name)`: 클라이언트가 서버로 전송한, name으로 지정된 파라미터 값을 가져옵니다.
+- `getParameterNames()`: 클라이언트가 서버로 전송한 모든 파라미터의 이름을 가져오며, 결과는 열거 인스턴스입니다.
+- `getParameterValues(String name)`: name으로 지정된 파라미터의 모든 값을 가져옵니다.
+- `getProtocol()`: 클라이언트가 서버로 데이터를 전송할 때 사용한 프로토콜 이름을 가져옵니다.
+- `getQueryString()`: 쿼리 스트링을 가져옵니다.
+- `getRequestURI()`: 요청 라인에서 프로토콜 이름부터 쿼리 스트링 사이의 URI 경로 부분을 가져옵니다.
+- `getRemoteAddr()`: 클라이언트의 IP 주소를 가져옵니다.
+- `getRemoteHost()`: 클라이언트의 이름을 가져옵니다.
+- `getSession()`: 요청과 연결된 Session을 반환하며, 없으면 생성합니다.
+- `getSession(boolean create)`: 요청과 연결된 Session을 반환하며, `create`가 `false`이고 Session이 없으면 `null`을 반환합니다.
+- `getServerName()`: 서버의 이름을 가져옵니다.
+- `getServletPath()`: 클라이언트가 요청한 스크립트 파일의 경로를 가져옵니다.
+- `getServerPort()`: 서버의 포트 번호를 가져옵니다.
+- `removeAttribute(String name)`: 요청의 속성 하나를 삭제합니다.
 
-## request.getAttribute()和 request.getParameter()有何区别
+## request.getAttribute()와 request.getParameter()의 차이
 
-`getParameter()` 读取客户端随请求提交的参数，例如 URL 查询字符串或已解析的表单字段。它返回 `String`，同名参数有多个值时可使用 `getParameterValues()`。
+`getParameter()`는 클라이언트가 요청과 함께 제출한 파라미터를 읽습니다. 예를 들어 URL 쿼리 스트링이나 파싱된 폼 필드입니다. 반환 타입은 `String`이며, 같은 이름의 파라미터에 값이 여러 개일 때는 `getParameterValues()`를 사용할 수 있습니다.
 
-`getAttribute()` 读取服务端代码通过 `setAttribute()` 绑定到当前请求的对象，返回类型为 `Object`。在 `forward` 等服务端请求转发过程中，各组件处理的仍是同一个请求对象，因此可以共享 request attribute；客户端重定向会创建新请求，不会保留原请求的 attribute。这个过程不是容器在页面之间拷贝一块内存。
+`getAttribute()`는 서버 측 코드가 `setAttribute()`로 현재 요청에 바인딩한 객체를 읽으며, 반환 타입은 `Object`입니다. `forward` 같은 서버 측 요청 포워딩 과정에서는 각 컴포넌트가 처리하는 것이 여전히 같은 요청 객체이므로 request attribute를 공유할 수 있습니다. 클라이언트 리다이렉트는 새 요청을 만들므로 원래 요청의 attribute가 유지되지 않습니다. 이 과정은 컨테이너가 페이지 사이에서 메모리 블록을 복사하는 것이 아닙니다.
 
-## include 指令 include 的行为的区别
+## include 지시자와 include 액션의 차이
 
-**include 指令：** JSP 可以通过 include 指令来包含其他文件。被包含的文件可以是 JSP 文件、HTML 文件或文本文件。包含的文件就好像是该 JSP 文件的一部分，会被同时编译执行。 语法格式如下：
-<%@ include file="文件相对 url 地址" %>
+**include 지시자:** JSP는 include 지시자로 다른 파일을 포함할 수 있습니다. 포함되는 파일은 JSP 파일, HTML 파일 또는 텍스트 파일일 수 있습니다. 포함된 파일은 마치 이 JSP 파일의 일부인 것처럼 함께 컴파일되어 실행됩니다. 문법 형식은 다음과 같습니다.
+<%@ include file="파일 상대 URL 주소" %>
 
-i**nclude 动作：** `<jsp:include>`动作元素用来包含静态和动态的文件。该动作把指定文件插入正在生成的页面。语法格式如下：
-<jsp:include page="相对 URL 地址" flush="true" />
+i**nclude 액션:** `<jsp:include>` 액션 요소는 정적 파일과 동적 파일을 포함하는 데 사용합니다. 이 액션은 지정한 파일을 생성 중인 페이지에 삽입합니다. 문법 형식은 다음과 같습니다.
+<jsp:include page="상대 URL 주소" flush="true" />
 
-## JSP 九大内置对象，七大动作，三大指令
+## JSP 9대 내장 객체, 7대 액션, 3대 지시자
 
-[JSP 九大内置对象，七大动作，三大指令总结](http://blog.csdn.net/qq_34337272/article/details/64310849)
+[JSP 9대 내장 객체, 7대 액션, 3대 지시자 정리](http://blog.csdn.net/qq_34337272/article/details/64310849) (중국어 글)
 
-## 讲解 JSP 中的四种作用域
+## JSP의 네 가지 스코프 설명
 
-JSP 中的四种作用域包括 page、request、session 和 application，具体来说：
+JSP의 네 가지 스코프는 page, request, session, application이며, 구체적으로 다음과 같습니다.
 
-- **page**代表与一个页面相关的对象和属性。
-- **request**代表与 Web 客户机发出的一个请求相关的对象和属性。一个请求可能跨越多个页面，涉及多个 Web 组件；需要在页面显示的临时数据可以置于此作用域。
-- **session**代表与某个用户与服务器建立的一次会话相关的对象和属性。跟某个用户相关的数据应该放在用户自己的 session 中。
-- **application**代表与整个 Web 应用程序相关的对象和属性，它实质上是跨越整个 Web 应用程序，包括多个页面、请求和会话的一个全局作用域。
+- **page**는 하나의 페이지와 관련된 객체와 속성을 나타냅니다.
+- **request**는 Web 클라이언트가 보낸 하나의 요청과 관련된 객체와 속성을 나타냅니다. 하나의 요청이 여러 페이지에 걸치고 여러 Web 컴포넌트와 관련될 수 있으며, 페이지에 표시해야 하는 임시 데이터는 이 스코프에 둘 수 있습니다.
+- **session**은 어떤 사용자와 서버가 맺은 하나의 세션과 관련된 객체와 속성을 나타냅니다. 특정 사용자와 관련된 데이터는 그 사용자 자신의 session에 두어야 합니다.
+- **application**은 Web 애플리케이션 전체와 관련된 객체와 속성을 나타내며, 본질적으로는 여러 페이지, 요청, 세션을 포함해 Web 애플리케이션 전체에 걸친 전역 스코프입니다.
 
-## Servlet 并发请求应该如何处理
+## Servlet 동시 요청은 어떻게 처리해야 할까
 
-历史上，JSP 提供过 `<%@ page isThreadSafe="false" %>`，Servlet 也提供过 `SingleThreadModel` 标记接口。`SingleThreadModel` 从 Servlet 2.4 起已废弃，并在 Jakarta Servlet 6.0 中删除；它也不能保证 Session 和静态状态的线程安全，不应作为当前解决方案。
+과거에 JSP는 `<%@ page isThreadSafe="false" %>`를 제공했고, Servlet은 `SingleThreadModel` 마커 인터페이스를 제공했습니다. `SingleThreadModel`은 Servlet 2.4부터 deprecated되었고 Jakarta Servlet 6.0에서 삭제되었습니다. 또한 Session과 static 상태의 스레드 안전성을 보장하지 못하므로 현재의 해결책으로 쓰면 안 됩니다.
 
-正确做法是尽量让 Servlet 保持无状态，把每次请求的可变数据放在方法局部变量中，不在 Servlet 实例字段中保存。必须共享状态时，应使用适当的并发控制或线程安全数据结构，并尽量缩小临界区。
+올바른 방법은 Servlet을 가급적 무상태로 유지하고, 요청마다 달라지는 가변 데이터는 메서드 지역 변수에 두며 Servlet 인스턴스 필드에는 저장하지 않는 것입니다. 반드시 상태를 공유해야 한다면 적절한 동시성 제어나 스레드 안전한 자료구조를 사용하고 임계 영역을 최대한 작게 유지해야 합니다.
 
-## 实现会话跟踪的技术有哪些
+## 세션 추적을 구현하는 기술에는 무엇이 있을까
 
-1. **使用 Cookie**
+1. **Cookie 사용**
 
-   向客户端发送 Cookie
+   클라이언트에 Cookie 보내기
 
    ```java
-   Cookie c =new Cookie("name","value"); //创建Cookie
-   c.setMaxAge(60*60*24); //设置最大时效，此处设置的最大时效为一天
-   response.addCookie(c); //把Cookie放入到HTTP响应中
+   Cookie c =new Cookie("name","value"); //Cookie 생성
+   c.setMaxAge(60*60*24); //최대 유효 시간 설정, 여기서는 하루로 설정
+   response.addCookie(c); //Cookie를 HTTP 응답에 추가
    ```
 
-   从客户端读取 Cookie
+   클라이언트에서 Cookie 읽기
 
    ```java
    String name ="name";
@@ -247,40 +247,38 @@ JSP 中的四种作用域包括 page、request、session 和 application，具�
 
    ```
 
-   **优点:** 数据可以持久保存，不需要服务器资源，简单，基于文本的 Key-Value
+   **장점:** 데이터를 영속적으로 보관할 수 있고, 서버 리소스가 필요 없으며, 간단하고, 텍스트 기반 Key-Value입니다.
 
-   **缺点:** 大小受到限制，用户可以禁用 Cookie 功能，由于保存在本地，有一定的安全风险。
+   **단점:** 크기에 제한이 있고, 사용자가 Cookie 기능을 비활성화할 수 있으며, 로컬에 저장되므로 어느 정도 보안 위험이 있습니다.
 
-2. URL 重写
+2. URL 재작성
 
-   在 URL 中添加用户会话的信息作为请求的参数，或者将唯一的会话 ID 添加到 URL 结尾以标识一个会话。
+   URL에 사용자 세션 정보를 요청 파라미터로 추가하거나, 고유한 세션 ID를 URL 끝에 붙여 하나의 세션을 식별합니다.
 
-   **优点：** 在 Cookie 被禁用的时候依然可以使用
+   **장점:** Cookie가 비활성화되어 있어도 사용할 수 있습니다.
 
-   **缺点：** 必须对网站的 URL 进行编码，所有页面必须动态生成，不能用预先记录下来的 URL 进行访问。
+   **단점:** 웹사이트의 URL을 반드시 인코딩해야 하고, 모든 페이지를 동적으로 생성해야 하며, 미리 기록해 둔 URL로는 접근할 수 없습니다.
 
-3. 隐藏的表单域
+3. 숨겨진 폼 필드
 
    ```html
    <input type="hidden" name="session" value="..." />
    ```
 
-   **优点：** Cookie 被禁时可以使用
+   **장점:** Cookie가 비활성화되어 있어도 사용할 수 있습니다.
 
-   **缺点：** 所有页面必须是表单提交之后的结果。
+   **단점:** 모든 페이지가 폼 제출 이후의 결과여야 합니다.
 
 4. HttpSession
 
-   HttpSession 不会仅因为用户第一次访问网站就必然自动创建。当代码调用 `HttpServletRequest#getSession()`，或某个框架/JSP 功能为当前请求要求 Session 时，容器才会在不存在时创建它。可以通过 `setAttribute()` 和 `getAttribute()` 保存、读取会话属性。HttpSession 数据由服务端管理，具体可保存在内存、分布式存储或持久化介质中，因此不要放入过大对象。在分布式部署或需要会话持久化时，属性通常还需要可序列化，具体要求由容器和会话存储方案决定。
+   HttpSession은 사용자가 웹사이트에 처음 접속했다는 이유만으로 반드시 자동 생성되지는 않습니다. 코드가 `HttpServletRequest#getSession()`을 호출하거나 어떤 프레임워크/JSP 기능이 현재 요청에 Session을 요구할 때, 컨테이너는 Session이 없으면 그제야 생성합니다. `setAttribute()`와 `getAttribute()`로 세션 속성을 저장하고 읽을 수 있습니다. HttpSession 데이터는 서버가 관리하며 메모리, 분산 저장소, 영속 매체 등에 저장될 수 있으므로 너무 큰 객체를 넣어서는 안 됩니다. 분산 배포나 세션 영속화가 필요한 경우 속성은 보통 직렬화 가능해야 하며, 구체적인 요구 사항은 컨테이너와 세션 저장 방식에 따라 정해집니다.
 
-## Cookie 和 Session 的区别
+## Cookie와 Session의 차이
 
-Cookie 和 Session 都是用来跟踪浏览器用户身份的会话方式，但是两者的应用场景不太一样。
+Cookie와 Session은 모두 브라우저 사용자의 신원을 추적하는 세션 방식이지만, 두 가지의 활용 시나리오는 다릅니다.
 
-**Cookie 一般用来保存用户信息** 比如 ① 我们在 Cookie 中保存已经登录过得用户信息，下次访问网站的时候页面可以自动帮你登录的一些基本信息给填了；② 一般的网站都会有保持登录也就是说下次你再访问网站的时候就不需要重新登录了，这是因为用户登录的时候我们可以存放了一个 Token 在 Cookie 中，下次登录的时候只需要根据 Token 值来查找用户即可(为了安全考虑，重新登录一般要将 Token 重写)；③ 登录一次网站后访问网站其他页面不需要重新登录。**Session 的主要作用就是通过服务端记录用户的状态。** 典型的场景是购物车，当你要添加商品到购物车的时候，系统不知道是哪个用户操作的，因为 HTTP 协议是无状态的。服务端给特定的用户创建特定的 Session 之后就可以标识这个用户并且跟踪这个用户了。
+**Cookie는 보통 사용자 정보를 저장하는 데 쓰입니다.** 예를 들어 ① 이미 로그인한 사용자의 정보를 Cookie에 저장해 두면, 다음에 웹사이트에 접속했을 때 페이지가 기본 정보를 자동으로 채워 로그인해 줍니다. ② 대부분의 웹사이트에는 로그인 유지 기능이 있어서 다음에 웹사이트에 접속할 때 다시 로그인할 필요가 없는데, 이는 사용자가 로그인할 때 Token을 Cookie에 저장해 두었다가 다음에는 Token 값으로 사용자를 찾기만 하면 되기 때문입니다(보안을 위해 재로그인 시에는 보통 Token을 새로 써야 합니다). ③ 웹사이트에 한 번 로그인한 뒤 다른 페이지에 접속할 때 다시 로그인할 필요가 없습니다. **Session의 주된 역할은 서버 측에서 사용자의 상태를 기록하는 것입니다.** 전형적인 시나리오는 장바구니입니다. 장바구니에 상품을 담을 때 HTTP 프로토콜이 무상태이기 때문에 시스템은 어느 사용자가 조작했는지 알 수 없습니다. 서버가 특정 사용자에게 특정 Session을 만들어 주면 이 사용자를 식별하고 추적할 수 있습니다.
 
-Cookie 数据保存在客户端(浏览器端)，Session 数据保存在服务器端。
+Cookie 데이터는 클라이언트(브라우저 측)에 저장되고, Session 데이터는 서버 측에 저장됩니다.
 
-Cookie 保存在客户端，Session 状态通常由服务端管理，但这不意味着只要使用 Session 就天然更安全。常见的 Session 仍依赖 Cookie 传递会话标识，该标识一旦被窃取就可能被重放。会话 Cookie 应使用高强度、无业务含义的随机标识，通过 HTTPS 传输，并根据场景设置 `Secure`、`HttpOnly`、`SameSite`、`Path` 和 `Domain` 等属性。不应把密码、银行卡号等敏感业务数据直接写入 Cookie；加密也不能替代完整性保护、过期、撤销和服务端授权校验。
-
-<!-- @include: @article-footer.snippet.md -->
+Cookie는 클라이언트에 저장되고 Session 상태는 보통 서버가 관리하지만, 그렇다고 Session을 쓰기만 하면 본질적으로 더 안전하다는 뜻은 아닙니다. 일반적인 Session도 세션 식별자를 전달하기 위해 여전히 Cookie에 의존하며, 이 식별자가 탈취되면 재사용(replay)될 수 있습니다. 세션 Cookie는 강도 높고 업무적 의미가 없는 무작위 식별자를 사용하고, HTTPS로 전송하며, 상황에 따라 `Secure`, `HttpOnly`, `SameSite`, `Path`, `Domain` 등의 속성을 설정해야 합니다. 비밀번호, 카드 번호 같은 민감한 업무 데이터를 Cookie에 직접 써서는 안 되며, 암호화가 무결성 보호, 만료, 폐기, 서버 측 인가 검증을 대체할 수도 없습니다.

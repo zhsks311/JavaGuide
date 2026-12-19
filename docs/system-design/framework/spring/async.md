@@ -1,25 +1,25 @@
 ---
-title: Async 注解原理分析
-description: Spring @Async异步注解原理详解，涵盖异步任务配置、线程池设置、@EnableAsync机制及常见使用问题。
-category: 框架
+title: Async 애너테이션 원리 분석
+description: Spring @Async 비동기 애너테이션 원리 상세 해설. 비동기 작업 설정, 스레드 풀 설정, @EnableAsync 메커니즘과 자주 겪는 사용 문제를 다룹니다.
+category: 프레임워크
 tag:
   - Spring
 head:
   - - meta
     - name: keywords
-      content: Spring异步,@Async,EnableAsync,线程池,TaskExecutor,异步任务,Spring注解,方法异步
+      content: Spring 비동기,@Async,EnableAsync,스레드 풀,TaskExecutor,비동기 작업,Spring 애너테이션,메서드 비동기
 ---
 
-`@Async` 注解由 Spring 框架提供，被该注解标注的类或方法会在 **异步线程** 中执行。这意味着当方法被调用时，调用者将不会等待该方法执行完成，而是可以继续执行后续的代码。
+`@Async` 애너테이션은 Spring 프레임워크가 제공하며, 이 애너테이션이 붙은 클래스나 메서드는 **비동기 스레드**에서 실행됩니다. 즉 메서드가 호출되어도 호출자는 해당 메서드의 실행이 끝나기를 기다리지 않고 이어서 다음 코드를 계속 실행할 수 있습니다.
 
-`@Async` 注解的使用非常简单，需要两个步骤：
+`@Async` 애너테이션은 사용법이 매우 간단하며 두 단계가 필요합니다.
 
-1. 在启动类上添加注解 `@EnableAsync` ，开启异步任务。
-2. 在需要异步执行的方法或类上添加注解 `@Async` 。
+1. 시작 클래스에 `@EnableAsync` 애너테이션을 추가하여 비동기 작업을 활성화합니다.
+2. 비동기로 실행할 메서드나 클래스에 `@Async` 애너테이션을 추가합니다.
 
 ```java
 @SpringBootApplication
-// 开启异步任务
+// 비동기 작업 활성화
 @EnableAsync
 public class YourApplication {
 
@@ -28,44 +28,44 @@ public class YourApplication {
     }
 }
 
-// 异步服务类
+// 비동기 서비스 클래스
 @Service
 public class MyService {
 
-    // 推荐使用自定义线程池，这里只是演示基本用法
+    // 커스텀 스레드 풀 사용을 권장하며, 여기서는 기본 사용법만 시연합니다
     @Async
     public CompletableFuture<String> doSomethingAsync() {
 
-        // 这里会有一些业务耗时操作
+        // 여기서는 시간이 걸리는 비즈니스 작업이 수행됩니다
         // ...
-        // 使用 CompletableFuture 可以更方便地处理异步任务的结果，避免阻塞主线程
+        // CompletableFuture를 사용하면 비동기 작업의 결과를 더 편리하게 처리할 수 있고, 메인 스레드가 블로킹되는 것도 피할 수 있습니다
         return CompletableFuture.completedFuture("Async Task Completed");
     }
 
 }
 ```
 
-接下来，我们一起来看看 `@Async` 的底层原理。
+이제 `@Async`의 내부 동작 원리를 함께 살펴보겠습니다.
 
-## @Async 原理分析
+## @Async 원리 분석
 
-`@Async` 可以异步执行任务，本质上是使用 **动态代理** 来实现的。通过 Spring 中的后置处理器 `BeanPostProcessor` 为使用 `@Async` 注解的类创建动态代理，之后 `@Async` 注解方法的调用会被动态代理拦截，在拦截器中将方法的执行封装为异步任务提交给线程池处理。
+`@Async`가 작업을 비동기로 실행할 수 있는 것은 본질적으로 **동적 프록시**를 사용해 구현했기 때문입니다. Spring의 후처리기 `BeanPostProcessor`가 `@Async` 애너테이션을 사용하는 클래스에 동적 프록시를 생성하고, 이후 `@Async` 애너테이션이 붙은 메서드의 호출은 동적 프록시에 가로채지며, 인터셉터에서 메서드 실행을 비동기 작업으로 감싸 스레드 풀에 제출하여 처리합니다.
 
-接下来，我们来详细分析一下。
+이제 자세히 분석해 보겠습니다.
 
-### 开启异步
+### 비동기 활성화
 
-使用 `@Async` 之前，需要在启动类上添加 `@EnableAsync` 来开启异步，`@EnableAsync` 注解如下：
+`@Async`를 사용하기 전에 시작 클래스에 `@EnableAsync`를 추가하여 비동기를 활성화해야 합니다. `@EnableAsync` 애너테이션은 다음과 같습니다.
 
 ```JAVA
-// 省略其他注解 ...
+// 다른 애너테이션은 생략 ...
 @Import(AsyncConfigurationSelector.class)
 public @interface EnableAsync { /* ... */ }
 ```
 
-在 `@EnableAsync` 注解上通过 `@Import` 注解引入了 `AsyncConfigurationSelector` ，因此 Spring 会去加载通过 `@Import` 注解引入的类。
+`@EnableAsync` 애너테이션에는 `@Import` 애너테이션을 통해 `AsyncConfigurationSelector`가 import되어 있으므로, Spring은 `@Import` 애너테이션으로 import된 클래스를 로드합니다.
 
-`AsyncConfigurationSelector` 类实现了 `ImportSelector` 接口，因此在该类中会重写 `selectImports()` 方法来自定义加载 Bean 的逻辑，如下：
+`AsyncConfigurationSelector` 클래스는 `ImportSelector` 인터페이스를 구현하므로, 이 클래스에서 `selectImports()` 메서드를 오버라이드하여 Bean을 로드하는 로직을 직접 정의합니다. 다음과 같습니다.
 
 ```JAVA
 public class AsyncConfigurationSelector extends AdviceModeImportSelector<EnableAsync> {
@@ -73,10 +73,10 @@ public class AsyncConfigurationSelector extends AdviceModeImportSelector<EnableA
 	@Nullable
 	public String[] selectImports(AdviceMode adviceMode) {
 		switch (adviceMode) {
-	   // 基于 Spring AOP 代理织入的通知，具体可能使用 JDK 动态代理或 CGLIB
+	   // Spring AOP 프록시 위빙 기반의 어드바이스이며, 구체적으로 JDK 동적 프록시나 CGLIB을 사용할 수 있습니다
 			case PROXY:
 				return new String[] {ProxyAsyncConfiguration.class.getName()};
-   // 基于 AspectJ 织入的通知
+   // AspectJ 위빙 기반의 어드바이스
 			case ASPECTJ:
 				return new String[] {ASYNC_EXECUTION_ASPECT_CONFIGURATION_CLASS_NAME};
 			default:
@@ -86,9 +86,9 @@ public class AsyncConfigurationSelector extends AdviceModeImportSelector<EnableA
 }
 ```
 
-在 `selectImports()` 方法中，会根据通知的不同类型来选择加载不同的类，其中 `adviceMode` 默认值为 `PROXY` 。
+`selectImports()` 메서드에서는 어드바이스 유형에 따라 서로 다른 클래스를 로드하도록 선택하며, `adviceMode`의 기본값은 `PROXY`입니다.
 
-这里以基于 Spring AOP 代理的通知为例，此时会加载 `ProxyAsyncConfiguration` 类，如下：
+여기서는 Spring AOP 프록시 기반의 어드바이스를 예로 들겠습니다. 이 경우 `ProxyAsyncConfiguration` 클래스가 로드되며 다음과 같습니다.
 
 ```JAVA
 @Configuration
@@ -98,7 +98,7 @@ public class ProxyAsyncConfiguration extends AbstractAsyncConfiguration {
 	@Role(BeanDefinition.ROLE_INFRASTRUCTURE)
 	public AsyncAnnotationBeanPostProcessor asyncAdvisor() {
 		 // ...
-  // 加载后置处理器
+  // 후처리기 로드
 		AsyncAnnotationBeanPostProcessor bpp = new AsyncAnnotationBeanPostProcessor();
 
   // ...
@@ -107,26 +107,26 @@ public class ProxyAsyncConfiguration extends AbstractAsyncConfiguration {
 }
 ```
 
-### 后置处理器
+### 후처리기
 
-在 `ProxyAsyncConfiguration` 类中，会通过 `@Bean` 注解加载一个后置处理器 `AsyncAnnotationBeanPostProcessor` ，这个后置处理器是使 `@Async` 注解起作用的关键。
+`ProxyAsyncConfiguration` 클래스에서는 `@Bean` 애너테이션을 통해 후처리기 `AsyncAnnotationBeanPostProcessor`를 로드하며, 이 후처리기가 `@Async` 애너테이션이 동작하게 만드는 핵심입니다.
 
-如果某一个类或者方法上使用了 `@Async` 注解，`AsyncAnnotationBeanPostProcessor` 处理器就会为该类创建一个动态代理。
+어떤 클래스나 메서드에 `@Async` 애너테이션이 사용되었다면 `AsyncAnnotationBeanPostProcessor` 처리기가 해당 클래스에 대한 동적 프록시를 생성합니다.
 
-该类的方法在执行时，会被代理对象的拦截器所拦截，其中被 `@Async` 注解标记的方法会异步执行。
+해당 클래스의 메서드가 실행될 때는 프록시 객체의 인터셉터에 가로채지며, 그중 `@Async` 애너테이션이 붙은 메서드는 비동기로 실행됩니다.
 
-`AsyncAnnotationBeanPostProcessor` 代码如下：
+`AsyncAnnotationBeanPostProcessor` 코드는 다음과 같습니다.
 
 ```JAVA
 public class AsyncAnnotationBeanPostProcessor extends AbstractBeanFactoryAwareAdvisingPostProcessor {
 	@Override
 	public void setBeanFactory(BeanFactory beanFactory) {
 		super.setBeanFactory(beanFactory);
-  // 创建 AsyncAnnotationAdvisor，它是一个 Advisor
-  // 用于拦截带有 @Async 注解的方法并将这些方法异步执行。
+  // AsyncAnnotationAdvisor를 생성합니다. 이는 Advisor로서
+  // @Async 애너테이션이 붙은 메서드를 가로채 비동기로 실행하는 데 사용됩니다.
 		AsyncAnnotationAdvisor advisor = new AsyncAnnotationAdvisor(this.executor, this.exceptionHandler);
-  // 如果设置了自定义的 asyncAnnotationType，则将其设置到 advisor 中。
-  // asyncAnnotationType 用于指定自定义的异步注解，例如 @MyAsync。
+  // 커스텀 asyncAnnotationType이 설정되어 있으면 advisor에 설정합니다.
+  // asyncAnnotationType은 @MyAsync 같은 커스텀 비동기 애너테이션을 지정하는 데 사용됩니다.
 		if (this.asyncAnnotationType != null) {
 			advisor.setAsyncAnnotationType(this.asyncAnnotationType);
 		}
@@ -136,71 +136,71 @@ public class AsyncAnnotationBeanPostProcessor extends AbstractBeanFactoryAwareAd
 }
 ```
 
-`AsyncAnnotationBeanPostProcessor` 的父类实现了 `BeanFactoryAware` 接口，因此在该类中重写了 `setBeanFactory()` 方法作为扩展点，来加载 `AsyncAnnotationAdvisor` 。
+`AsyncAnnotationBeanPostProcessor`의 부모 클래스가 `BeanFactoryAware` 인터페이스를 구현하므로, 이 클래스에서는 `setBeanFactory()` 메서드를 확장 지점으로 오버라이드하여 `AsyncAnnotationAdvisor`를 로드합니다.
 
-#### 创建 Advisor
+#### Advisor 생성
 
-`Advisor` 是 `Spring AOP` 对 `Advice` 和 `Pointcut` 的抽象。`Advice` 为执行的通知逻辑，`Pointcut` 为通知执行的切入点。
+`Advisor`는 `Spring AOP`가 `Advice`와 `Pointcut`을 추상화한 것입니다. `Advice`는 실행할 어드바이스 로직이고, `Pointcut`은 어드바이스가 실행되는 포인트컷입니다.
 
-在后置处理器 `AsyncAnnotationBeanPostProcessor` 中会去创建 `AsyncAnnotationAdvisor` ， 在它的构造方法中，会构建对应的 `Advice` 和 `Pointcut` ，如下：
+후처리기 `AsyncAnnotationBeanPostProcessor`에서 `AsyncAnnotationAdvisor`를 생성하며, 그 생성자에서 대응하는 `Advice`와 `Pointcut`을 구성합니다. 다음과 같습니다.
 
 ```JAVA
 public class AsyncAnnotationAdvisor extends AbstractPointcutAdvisor implements BeanFactoryAware {
 
-    private Advice advice; // 异步执行的 Advice
-    private Pointcut pointcut; // 匹配 @Async 注解方法的切点
+    private Advice advice; // 비동기 실행용 Advice
+    private Pointcut pointcut; // @Async 애너테이션 메서드에 매칭되는 포인트컷
 
-    // 构造函数
-    public AsyncAnnotationAdvisor(/* 参数省略 */) {
-        // 1. 创建 Advice，负责异步执行逻辑
+    // 생성자
+    public AsyncAnnotationAdvisor(/* 매개변수 생략 */) {
+        // 1. Advice 생성, 비동기 실행 로직 담당
         this.advice = buildAdvice(executor, exceptionHandler);
-        // 2. 创建 Pointcut，选择要被增强的目标方法
+        // 2. Pointcut 생성, 강화할 대상 메서드 선택
         this.pointcut = buildPointcut(asyncAnnotationTypes);
     }
 
-    // 创建 Advice
-    protected Advice buildAdvice(/* 参数省略 */) {
-        // 创建处理异步执行的拦截器
+    // Advice 생성
+    protected Advice buildAdvice(/* 매개변수 생략 */) {
+        // 비동기 실행을 처리하는 인터셉터 생성
         AnnotationAsyncExecutionInterceptor interceptor = new AnnotationAsyncExecutionInterceptor(null);
-        // 使用执行器和异常处理器配置拦截器
+        // 실행기와 예외 처리기로 인터셉터 설정
         interceptor.configure(executor, exceptionHandler);
         return interceptor;
     }
 
-    // 创建 Pointcut
+    // Pointcut 생성
     protected Pointcut buildPointcut(Set<Class<? extends Annotation>> asyncAnnotationTypes) {
         ComposablePointcut result = null;
         for (Class<? extends Annotation> asyncAnnotationType : asyncAnnotationTypes) {
-            // 1. 类级别切点：如果类上有注解则匹配
+            // 1. 클래스 수준 포인트컷: 클래스에 애너테이션이 있으면 매칭
             Pointcut cpc = new AnnotationMatchingPointcut(asyncAnnotationType, true);
-            // 2. 方法级别切点：如果方法上有注解则匹配
+            // 2. 메서드 수준 포인트컷: 메서드에 애너테이션이 있으면 매칭
             Pointcut mpc = new AnnotationMatchingPointcut(null, asyncAnnotationType, true);
 
             if (result == null) {
                 result = new ComposablePointcut(cpc);
             } else {
-                // 使用 union 合并之前的切点
+                // union으로 이전 포인트컷과 병합
                 result.union(cpc);
             }
-            // 将方法级别切点添加到组合切点
+            // 메서드 수준 포인트컷을 조합 포인트컷에 추가
             result = result.union(mpc);
         }
-        // 返回组合切点，如果没有提供注解类型则返回 Pointcut.TRUE
+        // 조합 포인트컷을 반환하고, 애너테이션 타입이 제공되지 않았으면 Pointcut.TRUE를 반환
         return (result != null ? result : Pointcut.TRUE);
     }
 }
 ```
 
-`AsyncAnnotationAdvisor` 的核心在于构建 `Advice` 和 `Pointcut` ：
+`AsyncAnnotationAdvisor`의 핵심은 `Advice`와 `Pointcut`을 구성하는 것입니다.
 
-- 构建 `Advice` ：会创建 `AnnotationAsyncExecutionInterceptor` 拦截器，在拦截器的 `invoke()` 方法中会执行通知的逻辑。
-- 构建 `Pointcut` ：由 `ClassFilter` 和 `MethodMatcher` 组成，用于匹配哪些方法需要执行通知（ `Advice` ）的逻辑。
+- `Advice` 구성: `AnnotationAsyncExecutionInterceptor` 인터셉터를 생성하며, 인터셉터의 `invoke()` 메서드에서 어드바이스 로직이 실행됩니다.
+- `Pointcut` 구성: `ClassFilter`와 `MethodMatcher`로 이루어지며, 어떤 메서드가 어드바이스(`Advice`) 로직을 실행해야 하는지 매칭하는 데 사용됩니다.
 
-#### 后置处理逻辑
+#### 후처리 로직
 
-`AsyncAnnotationBeanPostProcessor` 后置处理器中实现的 `postProcessAfterInitialization()` 方法在其父类 `AbstractAdvisingBeanPostProcessor` 中，在 `Bean` 初始化之后，会进入到 `postProcessAfterInitialization()` 方法进行后置处理。
+`AsyncAnnotationBeanPostProcessor` 후처리기에서 구현된 `postProcessAfterInitialization()` 메서드는 그 부모 클래스 `AbstractAdvisingBeanPostProcessor`에 있으며, `Bean` 초기화 이후 `postProcessAfterInitialization()` 메서드로 진입하여 후처리를 수행합니다.
 
-在后置处理方法中，会判断 `Bean` 是否符合后置处理器中 `Advisor` 通知的条件，如果符合，则创建代理对象。如下：
+후처리 메서드에서는 `Bean`이 후처리기의 `Advisor` 어드바이스 조건에 부합하는지 판단하고, 부합하면 프록시 객체를 생성합니다. 다음과 같습니다.
 
 ```JAVA
 // AbstractAdvisingBeanPostProcessor
@@ -220,27 +220,27 @@ public Object postProcessAfterInitialization(Object bean, String beanName) {
 			return bean;
 		}
 	}
- // 判断给定的 Bean 是否符合后置处理器中 Advisor 通知的条件，符合的话，就创建代理对象。
+ // 주어진 Bean이 후처리기의 Advisor 어드바이스 조건에 부합하는지 판단하고, 부합하면 프록시 객체를 생성합니다.
 	if (isEligible(bean, beanName)) {
 		ProxyFactory proxyFactory = prepareProxyFactory(bean, beanName);
 		if (!proxyFactory.isProxyTargetClass()) {
 			evaluateProxyInterfaces(bean.getClass(), proxyFactory);
 		}
-  // 添加 Advisor。
+  // Advisor를 추가합니다.
 		proxyFactory.addAdvisor(this.advisor);
 		customizeProxyFactory(proxyFactory);
-  // 返回代理对象。
+  // 프록시 객체를 반환합니다.
 		return proxyFactory.getProxy(getProxyClassLoader());
 	}
 	return bean;
 }
 ```
 
-### @Async 注解方法的拦截
+### @Async 애너테이션 메서드의 가로채기
 
-`@Async` 注解方法的执行会在 `AnnotationAsyncExecutionInterceptor` 中被拦截，在 `invoke()` 方法中执行拦截器的逻辑。此时会将 `@Async` 注解标注的方法封装为异步任务，交给执行器来执行。
+`@Async` 애너테이션 메서드의 실행은 `AnnotationAsyncExecutionInterceptor`에서 가로채지며, `invoke()` 메서드에서 인터셉터 로직이 실행됩니다. 이때 `@Async` 애너테이션이 붙은 메서드를 비동기 작업으로 감싸 실행기에 넘겨 실행합니다.
 
-`invoke()` 方法在 `AnnotationAsyncExecutionInterceptor` 的父类 `AsyncExecutionInterceptor` 中定义，如下：
+`invoke()` 메서드는 `AnnotationAsyncExecutionInterceptor`의 부모 클래스 `AsyncExecutionInterceptor`에 정의되어 있으며, 다음과 같습니다.
 
 ```JAVA
 public class AsyncExecutionInterceptor extends AsyncExecutionAspectSupport implements MethodInterceptor, Ordered {
@@ -251,15 +251,15 @@ public class AsyncExecutionInterceptor extends AsyncExecutionAspectSupport imple
 		Method specificMethod = ClassUtils.getMostSpecificMethod(invocation.getMethod(), targetClass);
 		final Method userDeclaredMethod = BridgeMethodResolver.findBridgedMethod(specificMethod);
 
-  // 1、确定异步任务执行器
+  // 1、비동기 작업 실행기 결정
 		AsyncTaskExecutor executor = determineAsyncExecutor(userDeclaredMethod);
 
-  // 2、将要执行的方法封装为 Callable 异步任务
+  // 2、실행할 메서드를 Callable 비동기 작업으로 감싸기
 		Callable<Object> task = () -> {
 			try {
-    // 2.1、执行方法
+    // 2.1、메서드 실행
 				Object result = invocation.proceed();
-    // 2.2、如果方法返回值是 Future 类型，阻塞等待结果
+    // 2.2、메서드 반환 값이 Future 타입이면 블로킹하며 결과를 기다림
 				if (result instanceof Future) {
 					return ((Future<?>) result).get();
 				}
@@ -272,44 +272,44 @@ public class AsyncExecutionInterceptor extends AsyncExecutionAspectSupport imple
 			}
 			return null;
 		};
-		// 3、提交任务
+		// 3、작업 제출
 		return doSubmit(task, executor, invocation.getMethod().getReturnType());
 	}
 }
 ```
 
-在 `invoke()` 方法中，主要有 3 个步骤：
+`invoke()` 메서드에는 크게 3단계가 있습니다.
 
-1. 确定执行异步任务的执行器。
-2. 将 `@Async` 注解标注的方法封装为 `Callable` 异步任务。
-3. 将任务提交给执行器执行。
+1. 비동기 작업을 실행할 실행기를 결정합니다.
+2. `@Async` 애너테이션이 붙은 메서드를 `Callable` 비동기 작업으로 감쌉니다.
+3. 작업을 실행기에 제출하여 실행합니다.
 
-#### 1、获取异步任务执行器
+#### 1、비동기 작업 실행기 가져오기
 
-在 `determineAsyncExecutor()` 方法中，会获取异步任务的执行器（即执行异步任务的 **线程池** ）。代码如下：
+`determineAsyncExecutor()` 메서드에서는 비동기 작업의 실행기(즉 비동기 작업을 실행하는 **스레드 풀**)를 가져옵니다. 코드는 다음과 같습니다.
 
 ```JAVA
-// 确定异步任务的执行器
+// 비동기 작업의 실행기 결정
 protected AsyncTaskExecutor determineAsyncExecutor(Method method) {
- // 1、先从缓存中获取。
+ // 1、먼저 캐시에서 가져옵니다.
 	AsyncTaskExecutor executor = this.executors.get(method);
 	if (executor == null) {
 		Executor targetExecutor;
-  // 2、获取执行器的限定符。
+  // 2、실행기의 한정자(qualifier)를 가져옵니다.
 		String qualifier = getExecutorQualifier(method);
 		if (StringUtils.hasLength(qualifier)) {
-   // 3、根据限定符获取对应的执行器。
+   // 3、한정자에 해당하는 실행기를 찾습니다.
 			targetExecutor = findQualifiedExecutor(this.beanFactory, qualifier);
 		}
 		else {
-   // 4、如果没有限定符，则使用默认的执行器。即 Spring 提供的默认线程池：SimpleAsyncTaskExecutor。
+   // 4、한정자가 없으면 기본 실행기를 사용합니다. 즉 Spring이 제공하는 기본 스레드 풀인 SimpleAsyncTaskExecutor입니다.
 			targetExecutor = this.defaultExecutor.get();
 		}
 		if (targetExecutor == null) {
 			return null;
 		}
-  // 5、将执行器包装为 TaskExecutorAdapter 适配器。
-  // TaskExecutorAdapter 是 Spring 对于 JDK 线程池做的一层抽象，还是继承自 JDK 的线程池 Executor。这里可以不用管太多，只要知道它是线程池就可以了。
+  // 5、실행기를 TaskExecutorAdapter 어댑터로 감쌉니다.
+  // TaskExecutorAdapter는 Spring이 JDK 스레드 풀 위에 한 겹 추상화한 것으로, 여전히 JDK 스레드 풀 Executor를 상속합니다. 여기서는 너무 신경 쓰지 말고 스레드 풀이라는 것만 알면 됩니다.
 		executor = (targetExecutor instanceof AsyncListenableTaskExecutor ?
 				(AsyncListenableTaskExecutor) targetExecutor : new TaskExecutorAdapter(targetExecutor));
 		this.executors.put(method, executor);
@@ -318,32 +318,32 @@ protected AsyncTaskExecutor determineAsyncExecutor(Method method) {
 }
 ```
 
-在 `determineAsyncExecutor()` 方法中确定了异步任务的执行器（线程池），主要是通过 `@Async` 注解的 `value` 值来获取执行器的限定符，根据限定符再去 `BeanFactory` 中查找对应的执行器就可以了。
+`determineAsyncExecutor()` 메서드에서 비동기 작업의 실행기(스레드 풀)가 결정되는데, 주로 `@Async` 애너테이션의 `value` 값으로 실행기의 한정자를 가져온 뒤, 그 한정자로 `BeanFactory`에서 해당 실행기를 찾으면 됩니다.
 
-如果在 `@Async` 注解中没有指定线程池，则会通过 `this.defaultExecutor.get()` 来获取默认的线程池，其中 `defaultExecutor` 在下边方法中进行赋值：
+`@Async` 애너테이션에 스레드 풀을 지정하지 않으면 `this.defaultExecutor.get()`을 통해 기본 스레드 풀을 가져오며, 여기서 `defaultExecutor`는 아래 메서드에서 값이 할당됩니다.
 
 ```JAVA
 // AsyncExecutionInterceptor
 protected Executor getDefaultExecutor(@Nullable BeanFactory beanFactory) {
- // 1、尝试从 beanFactory 中获取线程池。
+ // 1、beanFactory에서 스레드 풀을 가져오려고 시도합니다.
 	Executor defaultExecutor = super.getDefaultExecutor(beanFactory);
- // 2、如果 beanFactory 中没有，则创建 SimpleAsyncTaskExecutor 线程池。
+ // 2、beanFactory에 없으면 SimpleAsyncTaskExecutor 스레드 풀을 생성합니다.
 	return (defaultExecutor != null ? defaultExecutor : new SimpleAsyncTaskExecutor());
 }
 ```
 
-其中 `super.getDefaultExecutor()` 会在 `beanFactory` 中尝试获取 `Executor` 类型的线程池。代码如下：
+여기서 `super.getDefaultExecutor()`는 `beanFactory`에서 `Executor` 타입의 스레드 풀을 가져오려고 시도합니다. 코드는 다음과 같습니다.
 
 ```JAVA
 protected Executor getDefaultExecutor(@Nullable BeanFactory beanFactory) {
 	if (beanFactory != null) {
 		try {
-   // 1、从 beanFactory 中获取 TaskExecutor 类型的线程池。
+   // 1、beanFactory에서 TaskExecutor 타입의 스레드 풀을 가져옵니다.
 			return beanFactory.getBean(TaskExecutor.class);
 		}
 		catch (NoUniqueBeanDefinitionException ex) {
 			try {
-				// 2、如果有多个，则尝试从 beanFactory 中获取执行名称的 Executor 线程池。
+				// 2、여러 개이면 beanFactory에서 지정한 이름의 Executor 스레드 풀을 가져오려고 시도합니다.
 				return beanFactory.getBean(DEFAULT_TASK_EXECUTOR_BEAN_NAME, Executor.class);
 			}
 			catch (NoSuchBeanDefinitionException ex2) {
@@ -354,7 +354,7 @@ protected Executor getDefaultExecutor(@Nullable BeanFactory beanFactory) {
 		}
 		catch (NoSuchBeanDefinitionException ex) {
 			try {
-    // 3、如果没有，则尝试从 beanFactory 中获取执行名称的 Executor 线程池。
+    // 3、없으면 beanFactory에서 지정한 이름의 Executor 스레드 풀을 가져오려고 시도합니다.
 				return beanFactory.getBean(DEFAULT_TASK_EXECUTOR_BEAN_NAME, Executor.class);
 			}
 			catch (NoSuchBeanDefinitionException ex2) {
@@ -366,138 +366,138 @@ protected Executor getDefaultExecutor(@Nullable BeanFactory beanFactory) {
 }
 ```
 
-在 `getDefaultExecutor()` 中，如果从 `beanFactory` 获取线程池失败的话，则会创建 `SimpleAsyncTaskExecutor` 线程池。
+`getDefaultExecutor()`에서 `beanFactory`로부터 스레드 풀을 가져오지 못하면 `SimpleAsyncTaskExecutor` 스레드 풀을 생성합니다.
 
-该线程池的在每次执行异步任务时，都会创建一个新的线程去执行任务，并不会对线程进行复用，从而导致异步任务执行的开销很大。一旦在 `@Async` 注解标注的方法某一瞬间并发量剧增，应用就会大量创建线程，从而影响服务质量甚至出现服务不可用。
+이 스레드 풀은 비동기 작업을 실행할 때마다 새 스레드를 만들어 작업을 실행하며 스레드를 재사용하지 않으므로 비동기 작업 실행 비용이 매우 큽니다. `@Async` 애너테이션이 붙은 메서드에 어느 순간 동시 요청이 급증하면 애플리케이션이 스레드를 대량으로 생성하게 되어 서비스 품질에 영향을 주거나 심지어 서비스를 사용할 수 없게 될 수도 있습니다.
 
-同一时刻如果向 `SimpleAsyncTaskExecutor` 线程池提交 10000 个任务，那么该线程池就会创建 10000 个线程，其的 `execute()` 方法如下：
+같은 시점에 `SimpleAsyncTaskExecutor` 스레드 풀에 10000개의 작업을 제출하면 이 스레드 풀은 10000개의 스레드를 생성하며, 그 `execute()` 메서드는 다음과 같습니다.
 
 ```JAVA
-// SimpleAsyncTaskExecutor：execute() 内部会调用 doExecute()
+// SimpleAsyncTaskExecutor：execute() 내부에서 doExecute()를 호출합니다
 protected void doExecute(Runnable task) {
-    // 创建新线程
+    // 새 스레드 생성
     Thread thread = (this.threadFactory != null ? this.threadFactory.newThread(task) : createThread(task));
     thread.start();
 }
 ```
 
-**建议：在使用 `@Async` 时需要自己指定线程池，避免 Spring 默认线程池带来的风险。**
+**권장 사항: `@Async`를 사용할 때는 스레드 풀을 직접 지정하여 Spring 기본 스레드 풀이 가져오는 위험을 피해야 합니다.**
 
-在 `@Async` 注解中的 `value` 指定了线程池的限定符，根据限定符可以获取 **自定义的线程池** 。获取限定符的代码如下：
+`@Async` 애너테이션의 `value`에 스레드 풀의 한정자를 지정하면, 그 한정자로 **커스텀 스레드 풀**을 가져올 수 있습니다. 한정자를 가져오는 코드는 다음과 같습니다.
 
 ```JAVA
 // AnnotationAsyncExecutionInterceptor
 protected String getExecutorQualifier(Method method) {
-	// 1.从方法上获取 Async 注解。
+	// 1.메서드에서 Async 애너테이션을 가져옵니다.
 	Async async = AnnotatedElementUtils.findMergedAnnotation(method, Async.class);
- // 2. 如果方法上没有找到 @Async 注解，则尝试从方法所在的类上获取 @Async 注解。
+ // 2. 메서드에서 @Async 애너테이션을 찾지 못하면 메서드가 속한 클래스에서 @Async 애너테이션을 가져오려고 시도합니다.
 	if (async == null) {
 		async = AnnotatedElementUtils.findMergedAnnotation(method.getDeclaringClass(), Async.class);
 	}
- // 3. 如果找到了 @Async 注解，则获取注解的 value 值并返回，作为线程池的限定符。
- //    如果 "value" 属性值为空字符串，则使用默认的线程池。
- //    如果没有找到 @Async 注解，则返回 null，同样使用默认的线程池。
+ // 3. @Async 애너테이션을 찾았으면 애너테이션의 value 값을 반환하여 스레드 풀의 한정자로 사용합니다.
+ //    "value" 속성 값이 빈 문자열이면 기본 스레드 풀을 사용합니다.
+ //    @Async 애너테이션을 찾지 못하면 null을 반환하며, 마찬가지로 기본 스레드 풀을 사용합니다.
 	return (async != null ? async.value() : null);
 }
 ```
 
-#### 2、将方法封装为异步任务
+#### 2、메서드를 비동기 작업으로 감싸기
 
-在 `invoke()` 方法获取执行器之后，会将方法封装为异步任务，代码如下：
+`invoke()` 메서드에서 실행기를 가져온 뒤에는 메서드를 비동기 작업으로 감싸며, 코드는 다음과 같습니다.
 
 ```JAVA
-// 将要执行的方法封装为 Callable 异步任务
+// 실행할 메서드를 Callable 비동기 작업으로 감싸기
 Callable<Object> task = () -> {
     try {
-        // 2.1、执行被拦截的方法 (proceed() 方法是 AOP 中的核心方法，用于执行目标方法)
+        // 2.1、가로챈 메서드 실행 (proceed() 메서드는 AOP의 핵심 메서드로, 대상 메서드를 실행하는 데 사용됨)
         Object result = invocation.proceed();
 
-        // 2.2、代理返回给调用方的是实际的异步 Future，而目标方法受方法签名约束，
-        //     会先返回一个临时 Future，因此这里需要在工作线程中解包临时 Future 的结果。
+        // 2.2、프록시가 호출자에게 돌려주는 것은 실제 비동기 Future이고, 대상 메서드는 메서드 시그니처의 제약 때문에
+        //     먼저 임시 Future를 반환합니다. 따라서 여기서는 작업 스레드에서 임시 Future의 결과를 꺼내야 합니다.
         if (result instanceof Future) {
-            return ((Future<?>) result).get(); // 阻塞等待 Future 的结果
+            return ((Future<?>) result).get(); // Future의 결과를 블로킹하며 기다림
         }
     }
     catch (ExecutionException ex) {
-        // 2.3、处理 ExecutionException 异常。 ExecutionException 是 Future.get() 方法抛出的异常，
-        handleError(ex.getCause(), userDeclaredMethod, invocation.getArguments()); // 处理原始异常
+        // 2.3、ExecutionException 예외 처리. ExecutionException은 Future.get() 메서드가 던지는 예외입니다.
+        handleError(ex.getCause(), userDeclaredMethod, invocation.getArguments()); // 원래 예외 처리
     }
     catch (Throwable ex) {
-        // 2.4、处理其他类型的异常。 将异常、被拦截的方法和方法参数作为参数调用 handleError() 方法进行处理。
+        // 2.4、그 밖의 예외 처리. 예외, 가로챈 메서드, 메서드 인자를 매개변수로 handleError() 메서드를 호출해 처리합니다.
         handleError(ex, userDeclaredMethod, invocation.getArguments());
     }
-    // 2.5、如果方法返回值不是 Future 类型，或者发生异常，则返回 null。
+    // 2.5、메서드 반환 값이 Future 타입이 아니거나 예외가 발생하면 null을 반환합니다.
     return null;
 };
 ```
 
-相比于 `Runnable` ，`Callable` 可以返回结果，并且抛出异常。
+`Runnable`과 비교하면 `Callable`은 결과를 반환할 수 있고 예외를 던질 수도 있습니다.
 
-将 `invocation.proceed()` 的执行（原方法的执行）封装为 `Callable` 异步任务。这里仅仅当 `result` （方法返回值）类型为 `Future` 才返回，如果是其他类型则直接返回 `null` 。
+`invocation.proceed()`의 실행(원래 메서드의 실행)을 `Callable` 비동기 작업으로 감쌉니다. 여기서는 `result`(메서드 반환 값)의 타입이 `Future`일 때만 반환하고, 다른 타입이면 바로 `null`을 반환합니다.
 
-因此使用 `@Async` 注解标注的方法如果使用 `Future` 类型之外的返回值，则无法获取方法的执行结果。
+따라서 `@Async` 애너테이션이 붙은 메서드가 `Future` 타입 이외의 반환 값을 사용하면 메서드의 실행 결과를 가져올 수 없습니다.
 
-#### 3、提交异步任务
+#### 3、비동기 작업 제출
 
-在 `AsyncExecutionInterceptor#invoke()` 中将要执行的方法封装为 Callable 任务之后，就会将任务交给执行器来执行。下面是 Spring Framework 5.3.x 的 `doSubmit()` 源码节选，其中包含后来被弃用并移除的 `ListenableFuture` 相关 API：
+`AsyncExecutionInterceptor#invoke()`에서 실행할 메서드를 Callable 작업으로 감싼 뒤에는 작업을 실행기에 넘겨 실행합니다. 다음은 Spring Framework 5.3.x의 `doSubmit()` 소스 코드 발췌이며, 이후 deprecated되었다가 제거된 `ListenableFuture` 관련 API가 포함되어 있습니다.
 
 ```JAVA
 protected Object doSubmit(Callable<Object> task, AsyncTaskExecutor executor, Class<?> returnType) {
-    // 根据方法的返回值类型，选择不同的异步执行方式并返回结果。
-    // 1. 如果方法返回值是 CompletableFuture 类型
+    // 메서드의 반환 값 타입에 따라 서로 다른 비동기 실행 방식을 선택하여 결과를 반환합니다.
+    // 1. 메서드 반환 값이 CompletableFuture 타입인 경우
     if (CompletableFuture.class.isAssignableFrom(returnType)) {
-        // 使用 CompletableFuture.supplyAsync() 方法异步执行任务。
+        // CompletableFuture.supplyAsync() 메서드로 작업을 비동기 실행합니다.
         return CompletableFuture.supplyAsync(() -> {
             try {
                 return task.call();
             }
             catch (Throwable ex) {
-                throw new CompletionException(ex); // 将异常包装为 CompletionException，以便在 future.get() 时抛出
+                throw new CompletionException(ex); // 예외를 CompletionException으로 감싸 future.get() 시 던져지게 합니다
             }
         }, executor);
     }
-    // 2. 如果方法返回值是 ListenableFuture 类型
+    // 2. 메서드 반환 값이 ListenableFuture 타입인 경우
     else if (ListenableFuture.class.isAssignableFrom(returnType)) {
-        // 将 AsyncTaskExecutor 强制转换为 AsyncListenableTaskExecutor，
-        // 并调用 submitListenable() 方法提交任务。
-        // AsyncListenableTaskExecutor 是 ListenableFuture 的专用异步执行器，
-        // 它可以返回一个 ListenableFuture 对象，允许添加回调函数来监听任务的完成。
+        // AsyncTaskExecutor를 AsyncListenableTaskExecutor로 강제 형변환하고,
+        // submitListenable() 메서드를 호출해 작업을 제출합니다.
+        // AsyncListenableTaskExecutor는 ListenableFuture 전용 비동기 실행기로,
+        // ListenableFuture 객체를 반환하며 작업 완료를 감시하는 콜백 함수를 추가할 수 있게 해 줍니다.
         return ((AsyncListenableTaskExecutor) executor).submitListenable(task);
     }
-    // 3. 如果方法返回值是 Future 类型
+    // 3. 메서드 반환 값이 Future 타입인 경우
     else if (Future.class.isAssignableFrom(returnType)) {
-        // 直接调用 AsyncTaskExecutor 的 submit() 方法提交任务，并返回一个 Future 对象。
+        // AsyncTaskExecutor의 submit() 메서드를 직접 호출해 작업을 제출하고 Future 객체를 반환합니다.
         return executor.submit(task);
     }
-    // 4. 如果方法返回值是 void 或其他类型
+    // 4. 메서드 반환 값이 void 또는 그 밖의 타입인 경우
     else {
-        // 直接调用 AsyncTaskExecutor 的 submit() 方法提交任务。
-        // 由于方法返回值是 void，因此不需要返回任何结果，直接返回 null。
+        // AsyncTaskExecutor의 submit() 메서드를 직접 호출해 작업을 제출합니다.
+        // 메서드 반환 값이 void이므로 결과를 반환할 필요가 없어 null을 반환합니다.
         executor.submit(task);
         return null;
     }
 }
 ```
 
-在 `doSubmit()` 方法中，会根据 `@Async` 注解标注方法的返回值不同，来选择不同的任务提交方式，最后任务会由执行器（线程池）执行。
+`doSubmit()` 메서드에서는 `@Async` 애너테이션이 붙은 메서드의 반환 값이 무엇이냐에 따라 서로 다른 작업 제출 방식을 선택하며, 마지막에는 작업이 실행기(스레드 풀)에 의해 실행됩니다.
 
-### 总结
+### 정리
 
-![Async原理总结](./images/async/async.png)
+![Async 원리 정리](./images/async/async.png)
 
-理解 `@Async` 原理的核心在于理解 `@EnableAsync` 注解，该注解开启了异步任务的功能。
+`@Async` 원리를 이해하는 핵심은 비동기 작업 기능을 활성화하는 `@EnableAsync` 애너테이션을 이해하는 것입니다.
 
-主要流程如上图，会通过后置处理器来创建代理对象，之后代理对象中 `@Async` 方法的执行会走到 `Advice` 内部的拦截器中，之后将方法封装为异步任务，并提交线程池进行处理。
+주요 흐름은 위 그림과 같습니다. 후처리기를 통해 프록시 객체를 만들고, 이후 프록시 객체에서 `@Async` 메서드를 실행하면 `Advice` 내부의 인터셉터로 흘러 들어가며, 그곳에서 메서드를 비동기 작업으로 감싸 스레드 풀에 제출하여 처리합니다.
 
-## @Async 使用建议
+## @Async 사용 권장 사항
 
-### 自定义线程池
+### 커스텀 스레드 풀
 
-如果没有显式地配置线程池，在 `@Async` 底层会先在 `BeanFactory` 中尝试获取线程池，如果获取不到，则会创建一个 `SimpleAsyncTaskExecutor` 实现。`SimpleAsyncTaskExecutor` 本质上不算是一个真正的线程池，因为它对于每个请求都会启动一个新线程而不重用现有线程，这会带来一些潜在的问题，例如资源消耗过大。
+스레드 풀을 명시적으로 설정하지 않으면 `@Async` 내부에서는 먼저 `BeanFactory`에서 스레드 풀을 가져오려고 시도하고, 가져올 수 없으면 `SimpleAsyncTaskExecutor` 구현체를 생성합니다. `SimpleAsyncTaskExecutor`는 본질적으로 진짜 스레드 풀이라고 할 수 없습니다. 요청마다 기존 스레드를 재사용하지 않고 새 스레드를 시작하기 때문에 리소스 소모가 지나치게 커지는 등 잠재적인 문제가 생길 수 있습니다.
 
-具体线程池获取可以参考这篇文章：[浅析 Spring 中 Async 注解底层异步线程池原理｜得物技术](https://mp.weixin.qq.com/s/FySv5L0bCdrlb5MoSfQtAA)。
+스레드 풀을 가져오는 구체적인 과정은 이 글을 참고하세요: [Spring의 Async 애너테이션 내부 비동기 스레드 풀 원리 분석｜Dewu 기술(중국어 글)](https://mp.weixin.qq.com/s/FySv5L0bCdrlb5MoSfQtAA).
 
-一定要显式配置一个线程池，推荐`ThreadPoolTaskExecutor`。并且，还可以根据任务的性质和需求，为不同的异步方法指定不同的线程池。
+반드시 스레드 풀을 명시적으로 설정해야 하며, `ThreadPoolTaskExecutor`를 권장합니다. 또한 작업의 성격과 요구 사항에 따라 비동기 메서드마다 서로 다른 스레드 풀을 지정할 수도 있습니다.
 
 ```java
 @Configuration
@@ -528,7 +528,7 @@ public class AsyncConfig {
 }
 ```
 
-`@Async` 注解中指定线程池的 Bean 名称：
+`@Async` 애너테이션에 스레드 풀의 Bean 이름을 지정합니다.
 
 ```java
 @Service
@@ -536,52 +536,52 @@ public class AsyncService {
 
     @Async("executor1")
     public void performTask1() {
-        // 任务1的逻辑
+        // 작업 1의 로직
         System.out.println("Executing Task1 with Executor1");
     }
 
     @Async("executor2")
     public void performTask2() {
-        // 任务2的逻辑
+        // 작업 2의 로직
         System.out.println("Executing Task2 with Executor2");
     }
 }
 ```
 
-### 避免 @Async 注解失效
+### @Async 애너테이션이 무효화되는 상황 피하기
 
-`@Async` 注解会在以下几个场景失效，需要注意：
+`@Async` 애너테이션은 다음 몇 가지 상황에서 무효화되므로 주의해야 합니다.
 
-**1、同一类中调用异步方法**
+**1、같은 클래스 안에서 비동기 메서드 호출**
 
-如果你在同一个类内部调用一个`@Async`注解的方法，那这个方法将不会异步执行。
+같은 클래스 내부에서 `@Async` 애너테이션이 붙은 메서드를 호출하면 그 메서드는 비동기로 실행되지 않습니다.
 
 ```java
 @Service
 public class MyService {
 
     public void myMethod() {
-        // 直接通过 this 引用调用，绕过了 Spring 的代理机制，异步执行失效
+        // this 참조로 직접 호출하여 Spring의 프록시 메커니즘을 우회하므로 비동기 실행이 무효화됩니다
         asyncMethod();
     }
 
     @Async
     public void asyncMethod() {
-        // 异步执行的逻辑
+        // 비동기로 실행할 로직
     }
 }
 ```
 
-这是因为 Spring 的异步机制是通过 **代理** 实现的，而在同一个类内部的方法调用会绕过 Spring 的代理机制，也就是绕过了代理对象，直接通过 this 引用调用的。由于没有经过代理，所有的代理相关的处理（即将任务提交线程池异步执行）都不会发生。
+이는 Spring의 비동기 메커니즘이 **프록시**로 구현되는데, 같은 클래스 내부의 메서드 호출은 Spring의 프록시 메커니즘, 즉 프록시 객체를 우회하여 this 참조로 직접 호출되기 때문입니다. 프록시를 거치지 않으므로 프록시와 관련된 모든 처리(작업을 스레드 풀에 제출해 비동기로 실행하는 것)가 일어나지 않습니다.
 
-为了避免这个问题，比较推荐的做法是将异步方法移至另一个 Spring Bean 中。
+이 문제를 피하려면 비동기 메서드를 다른 Spring Bean으로 옮기는 방법을 권장합니다.
 
 ```java
 @Service
 public class AsyncService {
     @Async
     public void asyncMethod() {
-        // 异步执行的逻辑
+        // 비동기로 실행할 로직
     }
 }
 
@@ -596,15 +596,15 @@ public class MyService {
 }
 ```
 
-**2、使用 static 关键字修饰异步方法**
+**2、static 키워드로 비동기 메서드를 수식한 경우**
 
-如果`@Async`注解的方法被 `static` 关键字修饰，那这个方法将不会异步执行。
+`@Async` 애너테이션이 붙은 메서드가 `static` 키워드로 수식되어 있으면 그 메서드는 비동기로 실행되지 않습니다.
 
-这是因为 Spring 的异步机制是通过代理实现的，由于静态方法不属于实例而是属于类且不参与继承，Spring 的代理机制（无论是基于 JDK 还是 CGLIB）无法拦截静态方法来提供如异步执行这样的增强功能。
+이는 Spring의 비동기 메커니즘이 프록시로 구현되는데, 정적 메서드는 인스턴스가 아니라 클래스에 속하며 상속에도 참여하지 않으므로, Spring의 프록시 메커니즘(JDK 기반이든 CGLIB 기반이든)이 정적 메서드를 가로채 비동기 실행 같은 강화 기능을 제공할 수 없기 때문입니다.
 
-篇幅问题，这里没有进一步详细介绍，不了解的代理机制的朋友，可以看看我写的 [Java 代理模式详解](https://javaguide.cn/java/basis/proxy.html)这篇文章。
+분량 문제로 여기서는 더 자세히 설명하지 않았습니다. 프록시 메커니즘을 잘 모르는 분은 제가 쓴 [Java 프록시 패턴 상세 해설](../../../java/basis/proxy.md) 글을 참고하세요.
 
-如果你需要异步执行一个静态方法的逻辑，可以考虑设计一个非静态的包装方法，这个包装方法使用 `@Async` 注解，并在其内部调用静态方法
+정적 메서드의 로직을 비동기로 실행해야 한다면, 비정적 래퍼 메서드를 설계하여 이 래퍼 메서드에 `@Async` 애너테이션을 붙이고 그 내부에서 정적 메서드를 호출하는 방법을 고려할 수 있습니다.
 
 ```java
 @Service
@@ -612,21 +612,21 @@ public class AsyncService {
 
     @Async
     public void asyncWrapper() {
-        // 调用静态方法
+        // 정적 메서드 호출
         SClass.staticMethod();
     }
 }
 
 public class SClass {
     public static void staticMethod() {
-        // 执行一些操作
+        // 어떤 작업 수행
     }
 }
 ```
 
-**3、忘记开启异步支持**
+**3、비동기 지원 활성화를 잊은 경우**
 
-Spring Boot 默认情况下不启用异步支持，确保在主配置类 `Application` 上添加`@EnableAsync`注解以启用异步功能。
+Spring Boot는 기본적으로 비동기 지원을 활성화하지 않으므로, 메인 설정 클래스 `Application`에 `@EnableAsync` 애너테이션을 추가하여 비동기 기능을 활성화해야 합니다.
 
 ```java
 @SpringBootApplication
@@ -638,24 +638,24 @@ public class Application {
 }
 ```
 
-**4、`@Async` 注解的方法所在的类必须是 Spring Bean**
+**4、`@Async` 애너테이션이 붙은 메서드가 속한 클래스는 반드시 Spring Bean이어야 합니다**
 
-`@Async` 注解的方法必须位于 Spring 管理的 Bean 中，只有这样，Spring 才能在创建 Bean 时应用代理，代理能够拦截方法调用并实现异步执行的逻辑。如果该方法不在 Spring 管理的 bean 中，Spring 就无法创建必要的代理，`@Async` 注解就不会产生任何效果。
+`@Async` 애너테이션이 붙은 메서드는 Spring이 관리하는 Bean 안에 있어야 합니다. 그래야 Spring이 Bean을 생성할 때 프록시를 적용할 수 있고, 프록시가 메서드 호출을 가로채 비동기 실행 로직을 구현할 수 있습니다. 해당 메서드가 Spring이 관리하는 bean 안에 있지 않으면 Spring이 필요한 프록시를 생성할 수 없어 `@Async` 애너테이션이 아무런 효과도 내지 못합니다.
 
-### 返回值类型
+### 반환 값 타입
 
-建议将 `@Async` 注解方法的返回值类型定义为 `void` 和 `Future` 。
+`@Async` 애너테이션이 붙은 메서드의 반환 값 타입은 `void`와 `Future`로 정의하는 것을 권장합니다.
 
-- 如果不需要获取异步方法返回的结果，将返回值类型定义为 `void` 。
-- 如果需要获取异步方法返回的结果，将返回值类型定义为 `Future`（通常使用 `CompletableFuture`）。`ListenableFuture` 属于旧版 Spring API，不应在 Spring 6.1 及以上版本中继续使用。
+- 비동기 메서드가 반환하는 결과를 가져올 필요가 없으면 반환 값 타입을 `void`로 정의합니다.
+- 비동기 메서드가 반환하는 결과를 가져와야 하면 반환 값 타입을 `Future`(보통 `CompletableFuture` 사용)로 정의합니다. `ListenableFuture`는 오래된 Spring API이므로 Spring 6.1 이상 버전에서는 계속 사용하면 안 됩니다.
 
-如果将 `@Async` 注解方法的返回值定义为其他类型（如 `Object` 、 `String` 等等），则无法获取方法返回值。
+`@Async` 애너테이션이 붙은 메서드의 반환 값을 다른 타입(`Object`, `String` 등)으로 정의하면 메서드 반환 값을 가져올 수 없습니다.
 
-这种设计符合异步编程的基本原则，即调用者不应立即期待一个结果，而是应该能够在未来某个时间点获取结果。如果返回类型是 `Future`，调用者可以使用这个返回的 `Future` 对象来查询任务的状态，取消任务，或者在任务完成时获取结果。
+이러한 설계는 호출자가 결과를 즉시 기대하지 않고 미래의 어느 시점에 결과를 얻을 수 있어야 한다는 비동기 프로그래밍의 기본 원칙에 부합합니다. 반환 타입이 `Future`이면 호출자는 반환된 `Future` 객체로 작업 상태를 조회하거나, 작업을 취소하거나, 작업이 완료되었을 때 결과를 가져올 수 있습니다.
 
-### 处理异步方法中的异常
+### 비동기 메서드의 예외 처리
 
-异步方法中抛出的异常不会直接由调用线程捕获。返回 `Future` 或 `CompletableFuture` 的异步方法会通过 Future 暴露异常，可以使用 `get()`、`join()` 或 `CompletableFuture` 的异常处理方法处理；返回 `void` 的异步方法无法把异常传给调用者，可以配置全局的 `AsyncUncaughtExceptionHandler`。
+비동기 메서드에서 던져진 예외는 호출 스레드가 직접 잡을 수 없습니다. `Future` 또는 `CompletableFuture`를 반환하는 비동기 메서드는 예외를 Future를 통해 노출하며, `get()`, `join()` 또는 `CompletableFuture`의 예외 처리 메서드로 처리할 수 있습니다. `void`를 반환하는 비동기 메서드는 예외를 호출자에게 전달할 수 없으므로 전역 `AsyncUncaughtExceptionHandler`를 설정할 수 있습니다.
 
 ```java
 @Configuration
@@ -669,37 +669,37 @@ public class AsyncConfig implements AsyncConfigurer{
 
 }
 
-// 自定义异常处理器
+// 커스텀 예외 처리기
 class CustomAsyncExceptionHandler implements AsyncUncaughtExceptionHandler {
 
     @Override
     public void handleUncaughtException(Throwable ex, Method method, Object... params) {
-        // 日志记录或其他处理逻辑
+        // 로그 기록 또는 그 밖의 처리 로직
     }
 }
 ```
 
-### 未考虑事务管理
+### 트랜잭션 관리를 고려하지 않은 경우
 
-`@Async`注解的方法需要事务支持时，务必在该异步方法上独立使用。
+`@Async` 애너테이션이 붙은 메서드에 트랜잭션 지원이 필요하다면 반드시 해당 비동기 메서드에 독립적으로 사용해야 합니다.
 
 ```java
 @Service
 public class AsyncTransactionalService {
 
     @Async
-    // Propagation.REQUIRES_NEW 表示 Spring 在执行异步方法时开启一个新的、与当前事务无关的事务
+    // Propagation.REQUIRES_NEW는 Spring이 비동기 메서드를 실행할 때 현재 트랜잭션과 무관한 새로운 트랜잭션을 시작한다는 뜻입니다
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void asyncTransactionalMethod() {
-        // 这里的操作会在新的事务中执行
-        // 执行一些数据库操作
+        // 여기의 작업은 새 트랜잭션에서 실행됩니다
+        // 데이터베이스 작업 수행
     }
 }
 ```
 
-### 未指定异步方法执行顺序
+### 비동기 메서드 실행 순서를 지정하지 않은 경우
 
-`@Async`注解的方法执行是非阻塞的，它们可能以任意顺序完成。如果需要按照特定的顺序处理结果，你可以将方法的返回值设定为 `Future` 或 `CompletableFuture` ，通过返回值对象来实现一个方法在另一个方法完成后再执行。
+`@Async` 애너테이션이 붙은 메서드의 실행은 논블로킹이며, 임의의 순서로 완료될 수 있습니다. 특정 순서대로 결과를 처리해야 한다면 메서드의 반환 값을 `Future` 또는 `CompletableFuture`로 설정하고, 반환 값 객체를 통해 한 메서드가 다른 메서드의 완료 후에 실행되도록 구현할 수 있습니다.
 
 ```java
 @Async
@@ -709,12 +709,12 @@ public CompletableFuture<String> fetchDataAsync() {
 
 @Async
 public CompletableFuture<String> processDataAsync(String data) {
-    // 方法本身已经由 @Async 调度到受 Spring 管理的执行器，不要再提交到 commonPool。
+    // 메서드 자체가 이미 @Async로 Spring이 관리하는 실행기에 스케줄링되므로, 다시 commonPool에 제출하면 안 됩니다.
     return CompletableFuture.completedFuture("Processed " + data);
 }
 ```
 
-`processDataAsync` 方法在 `fetchDataAsync`后执行：
+`processDataAsync` 메서드는 `fetchDataAsync` 이후에 실행됩니다.
 
 ```java
 CompletableFuture<String> dataFuture = asyncService.fetchDataAsync();

@@ -1,37 +1,37 @@
 ---
-title: 后端开发者需要了解哪些 Vue 和 React 知识？
-description: 从后端开发者的角度介绍 Vue 3 和 React 的组件、状态更新、父子组件通信、表单绑定、生命周期和异步请求，结合短代码分析重复请求、数据乱序、表单未重置等问题，帮助大家看懂 AI 生成的前端代码。
-category: 全栈开发实战
+title: "백엔드 개발자가 알아야 할 Vue와 React 지식"
+description: 백엔드 개발자의 관점에서 Vue 3와 React의 컴포넌트, 상태 업데이트, 부모-자식 컴포넌트 통신, 폼 바인딩, 생명주기, 비동기 요청을 소개합니다. 짧은 코드로 중복 요청, 데이터 순서 꼬임, 폼 미초기화 같은 문제를 분석하여 AI가 생성한 프런트엔드 코드를 읽을 수 있도록 돕습니다.
+category: 풀스택 개발 실전
 tag:
   - Vue 3
   - React
-  - AI 编程
-  - 前后端交互
+  - AI 프로그래밍
+  - 프런트엔드·백엔드 연동
 head:
   - - meta
     - name: keywords
-      content: 后端学前端,Vue3,React,组件通信,响应式,ref,useState,computed,watch,useEffect,组件生命周期,重复请求,AI辅助开发
+      content: 백엔드가 프런트엔드 배우기,Vue3,React,컴포넌트 통신,반응형,ref,useState,computed,watch,useEffect,컴포넌트 생명주기,중복 요청,AI 보조 개발
 ---
 
-**后端开发者有必要把 Vue 和 React 都学一遍吗？**
+**백엔드 개발자가 Vue와 React를 모두 배울 필요가 있을까요?**
 
-我个人觉得没这个必要。假如你们公司的前端项目用的是 Vue，或者你打算借助 AI 用 Vue 给自己的项目写一个管理后台，那就先学 Vue。React 也是一样的道理。
+저는 그럴 필요가 없다고 생각합니다. 회사의 프런트엔드 프로젝트가 Vue를 사용하고 있거나, AI의 도움을 받아 Vue로 자신의 프로젝트용 관리자 페이지를 만들 계획이라면 먼저 Vue를 배우면 됩니다. React도 마찬가지입니다.
 
-那学到什么程度比较合适呢？我建议大家拿一个自己写过的后端接口试试。能不能找到前端在哪儿调用了这个接口？请求参数是从哪儿来的？拿到数据之后，又是怎么展示到页面上的？
+그렇다면 어느 정도까지 배우면 적당할까요? 직접 작성해 본 백엔드 API 하나로 시험해 보시길 권합니다. 프런트엔드 어디에서 이 API를 호출하는지 찾을 수 있나요? 요청 파라미터는 어디에서 오나요? 데이터를 받은 뒤에는 어떻게 페이지에 표시되나요?
 
-这几个问题搞清楚了，假如只点了一次查询按钮，后端日志里却有两条查询记录，咱们也就知道该从哪儿查起了。
+이 질문들이 정리되고 나면, 조회 버튼을 한 번만 눌렀는데 백엔드 로그에 조회 기록이 두 건 남아 있는 상황에서도 어디부터 확인해야 하는지 알 수 있습니다.
 
-这篇文章就来聊聊后端开发者需要了解的一些 Vue 和 React 知识。文中的 Vue 3 示例采用组合式 API，React 示例采用函数组件。大家在代码框上方选一次 Vue 3 或者 React，其他同类代码框也会跟着切换。
+이 글에서는 백엔드 개발자가 알아 두면 좋은 Vue와 React 지식을 다룹니다. 글 속의 Vue 3 예제는 컴포지션 API를, React 예제는 함수 컴포넌트를 사용합니다. 코드 블록 위에서 Vue 3 또는 React를 한 번 선택하면, 같은 종류의 다른 코드 블록도 함께 전환됩니다.
 
-如果对箭头函数、解构赋值、Promise 等不太熟悉，建议先看一下[后端开发者必知的 JavaScript 和 TypeScript 核心知识](./javascript-typescript-for-backend.md)。
+화살표 함수, 구조 분해 할당, Promise 등이 낯설다면 먼저 [백엔드 개발자가 꼭 알아야 할 JavaScript와 TypeScript 핵심 지식](./javascript-typescript-for-backend.md)을 읽어 보시길 권합니다.
 
-## 组件和状态
+## 컴포넌트와 상태
 
-### 什么是组件？
+### 컴포넌트란 무엇인가요?
 
-一个页面可以拆分成多个相互独立、可以复用的部分，比如导航栏、搜索框、分页器等。每一部分都可以封装成一个**组件（Component）**。
+하나의 페이지는 서로 독립적이고 재사용할 수 있는 여러 부분으로 나눌 수 있습니다. 내비게이션 바, 검색창, 페이지네이션 등이 그 예입니다. 각 부분을 **컴포넌트(Component)**로 캡슐화할 수 있습니다.
 
-举个最简单的例子，咱们来写一个计数器组件 `Counter`。每点击一次按钮，按钮上显示的数字就加 1。
+가장 간단한 예로 카운터 컴포넌트 `Counter`를 만들어 보겠습니다. 버튼을 한 번 클릭할 때마다 버튼에 표시된 숫자가 1씩 늘어납니다.
 
 ::: code-tabs#vue-react
 
@@ -71,18 +71,18 @@ export default function Counter() {
 
 :::
 
-第一次接触前端代码的朋友，可以先找一下按钮上的 `increment`。这就是点击按钮之后要执行的函数。后面的例子只保留和问题相关的代码，省略了部分 `import` 语句和组件的其他内容。
+프런트엔드 코드를 처음 접한다면 먼저 버튼에 연결된 `increment`를 찾아보세요. 버튼을 클릭했을 때 실행되는 함수입니다. 이후 예제에서는 문제와 관련된 코드만 남기고, 일부 `import` 문과 컴포넌트의 나머지 내용은 생략합니다.
 
-- **Vue** 的[单文件组件](https://cn.vuejs.org/guide/essentials/component-basics.html)通常以 `.vue` 结尾。`<script setup>` 中编写组件逻辑，`<template>` 中编写模板，样式可以写在 `<style>` 中。`@click` 是 `v-on:click` 的简写，用来监听点击事件。
-- **React** 的函数组件用 JavaScript 函数来定义，组件名的首字母要大写。函数返回值里这种类似 HTML 的写法叫做 JSX，花括号中可以写 JavaScript 表达式。`onClick={increment}` 表示把 `increment` 函数传给按钮，点击时再调用。
+- **Vue**의 [단일 파일 컴포넌트](https://cn.vuejs.org/guide/essentials/component-basics.html)는 보통 `.vue`로 끝납니다. `<script setup>`에는 컴포넌트 로직을, `<template>`에는 템플릿을 작성하고, 스타일은 `<style>`에 작성할 수 있습니다. `@click`은 `v-on:click`의 줄임 표기로, 클릭 이벤트를 감지합니다.
+- **React**의 함수 컴포넌트는 JavaScript 함수로 정의하며, 컴포넌트 이름은 첫 글자를 대문자로 써야 합니다. 함수 반환값의 HTML과 비슷한 문법을 JSX라고 하며, 중괄호 안에는 JavaScript 표현식을 쓸 수 있습니다. `onClick={increment}`는 `increment` 함수를 버튼에 전달해 두었다가 클릭할 때 호출한다는 뜻입니다.
 
-**假如在同一个页面中使用了两次 `<Counter />`，点击第一个按钮，第二个按钮上的数字会跟着变吗？**
+**같은 페이지에서 `<Counter />`를 두 번 사용하면, 첫 번째 버튼을 클릭했을 때 두 번째 버튼의 숫자도 따라서 바뀔까요?**
 
-不会。这里的 `count` 就是组件的**状态（State）**，每个计数器都有自己的一份 `count`。第一个按钮点击了 3 次，第二个按钮一次也没点，两个按钮上显示的数字分别为 3 和 0。
+바뀌지 않습니다. 여기서 `count`가 바로 컴포넌트의 **상태(State)**이고, 카운터마다 자신만의 `count`를 가집니다. 첫 번째 버튼을 3번 클릭하고 두 번째 버튼은 한 번도 클릭하지 않았다면, 두 버튼에는 각각 3과 0이 표시됩니다.
 
-### Vue 中的 ref 和 reactive 有什么区别？
+### Vue의 ref와 reactive는 어떻게 다른가요?
 
-在 Vue 3 中，咱们可以通过 `ref` 和 `reactive` 来声明[响应式状态](https://cn.vuejs.org/guide/essentials/reactivity-fundamentals.html)。如果模板中用到了这些数据，数据发生变化时，Vue 会自动更新对应的页面内容。
+Vue 3에서는 `ref`와 `reactive`로 [반응형 상태](https://cn.vuejs.org/guide/essentials/reactivity-fundamentals.html)를 선언할 수 있습니다. 템플릿에서 이런 데이터를 사용하고 있다면, 데이터가 바뀔 때 Vue가 해당 페이지 내용을 자동으로 업데이트합니다.
 
 ```js
 const count = ref(0);
@@ -94,14 +94,14 @@ user.value.name = "JavaGuide";
 form.keyword = "Java";
 ```
 
-- `ref` 既可以接收基本类型的值，也可以接收对象。在 JavaScript 代码中，通过 `.value` 读写它的值。
-- `reactive` 接收对象，返回这个对象的响应式代理，可以直接读写代理对象的属性。
+- `ref`는 기본 타입의 값도, 객체도 받을 수 있습니다. JavaScript 코드에서는 `.value`로 값을 읽고 씁니다.
+- `reactive`는 객체를 받아 그 객체의 반응형 프록시를 반환하며, 프록시 객체의 속성을 직접 읽고 쓸 수 있습니다.
 
-**为什么上面的计数器在脚本里写的是 `count.value`，模板里却直接写 `count` 呢？**
+**위의 카운터는 스크립트에서는 `count.value`라고 쓰는데, 템플릿에서는 왜 그냥 `count`라고 쓸까요?**
 
-因为在模板中访问 `count` 这种顶层的 ref 时，Vue 会自动解包。
+템플릿에서 `count` 같은 최상위 ref에 접근할 때는 Vue가 자동으로 언래핑(unwrap)해 주기 때문입니다.
 
-还有一个容易忽略的问题。假如 AI 帮你把下面这段代码简化了一下，把 `form` 的属性解构出来了，打印结果是什么？
+놓치기 쉬운 문제가 하나 더 있습니다. AI가 아래 코드를 간단하게 고쳐 주면서 `form`의 속성을 구조 분해했다면, 출력 결과는 무엇일까요?
 
 ```js
 const form = reactive({ keyword: "Java" });
@@ -112,28 +112,28 @@ console.log(keyword); // Java
 console.log(form.keyword); // Go
 ```
 
-解构的时候，`keyword` 拿到的是当时的字符串 `"Java"`。如果希望后续能读到最新的值，可以直接使用 `form.keyword`，也可以写成 `const { keyword } = toRefs(form)`，再通过 `keyword.value` 获取最新值。
+구조 분해 시점에 `keyword`가 받은 것은 그때의 문자열 `"Java"`입니다. 이후에도 최신 값을 읽고 싶다면 `form.keyword`를 그대로 사용하거나, `const { keyword } = toRefs(form)`으로 작성한 뒤 `keyword.value`로 최신 값을 가져오면 됩니다.
 
-### React 中的 useState 和 useRef 有什么区别？
+### React의 useState와 useRef는 어떻게 다른가요?
 
 ```jsx
 const [count, setCount] = useState(0);
 const countRef = useRef(0);
 ```
 
-`useState(0)` 返回一个数组，第一项是本次渲染拿到的状态 `count`，第二项是用来更新状态的函数 `setCount`。调用 `setCount(1)`，React 会安排一次新的渲染。
+`useState(0)`은 배열을 반환합니다. 첫 번째 항목은 이번 렌더링에서 받은 상태 `count`이고, 두 번째 항목은 상태를 업데이트하는 함수 `setCount`입니다. `setCount(1)`을 호출하면 React가 새 렌더링을 예약합니다.
 
-[`useRef(0)`](https://zh-hans.react.dev/reference/react/useRef) 返回一个对象，可以通过 `countRef.current` 读写它的值。组件重新渲染时，依然能拿到同一个 ref 对象。不过，**修改 `countRef.current` 本身不会触发组件重新渲染**。
+[`useRef(0)`](https://zh-hans.react.dev/reference/react/useRef)은 객체를 반환하며, `countRef.current`로 값을 읽고 쓸 수 있습니다. 컴포넌트가 다시 렌더링되어도 같은 ref 객체를 그대로 얻습니다. 다만 **`countRef.current` 자체를 수정해도 컴포넌트는 다시 렌더링되지 않습니다**.
 
-假如把计数器的值存在 `countRef.current` 中，点击按钮时执行 `countRef.current++`，控制台打印的值确实变了，按钮上显示的数字却没变。
+카운터의 값을 `countRef.current`에 저장하고 버튼을 클릭할 때 `countRef.current++`를 실행하면, 콘솔에 찍히는 값은 분명 바뀌지만 버튼에 표시된 숫자는 그대로입니다.
 
-那 `useRef` 有什么用呢？比如保存定时器 ID、上一次请求的序号，这些数据在组件重新渲染时要保留，修改之后又不需要更新页面，就可以用 `useRef`。
+그렇다면 `useRef`는 어디에 쓸까요? 예를 들어 타이머 ID나 마지막 요청의 순번처럼, 컴포넌트가 다시 렌더링되어도 유지해야 하지만 수정한다고 페이지를 업데이트할 필요는 없는 데이터를 보관할 때 `useRef`를 쓸 수 있습니다.
 
-`useState` 和 `useRef` 都是 React 提供的 Hook。像这两个 Hook 以及后面会提到的 `useEffect`，都应该在函数组件或自定义 Hook 的[顶层调用](https://zh-hans.react.dev/reference/rules/rules-of-hooks)，不要放到 `if`、循环或者点击事件的回调函数中。
+`useState`와 `useRef`는 모두 React가 제공하는 Hook입니다. 이 두 Hook과 뒤에서 다룰 `useEffect` 같은 Hook은 함수 컴포넌트 또는 커스텀 Hook의 [최상위에서 호출](https://zh-hans.react.dev/reference/rules/rules-of-hooks)해야 하며, `if`나 반복문, 클릭 이벤트 콜백 함수 안에 두면 안 됩니다.
 
-### 连续执行 3 次加 1，结果一定是 3 吗？
+### 1 증가를 연속으로 3번 실행하면 결과는 반드시 3일까요?
 
-把计数器的 `increment` 方法改成下面这样。假设初始值为 0，只点击一次按钮。
+카운터의 `increment` 메서드를 아래와 같이 바꿔 보겠습니다. 초기값은 0이고, 버튼은 한 번만 클릭한다고 가정합니다.
 
 ::: code-tabs#vue-react
 
@@ -161,19 +161,19 @@ function increment() {
 
 :::
 
-| 观察项                    | Vue 3 | React |
-| ------------------------- | ----- | ----- |
-| 点击之前按钮上的数字      | 0     | 0     |
-| 在 `increment` 中打印的值 | 3     | 0     |
-| 页面更新后按钮上的数字    | 3     | 1     |
+| 관찰 항목                      | Vue 3 | React |
+| ------------------------------ | ----- | ----- |
+| 클릭 전 버튼에 표시된 숫자     | 0     | 0     |
+| `increment`에서 출력한 값      | 3     | 0     |
+| 페이지 업데이트 후 버튼의 숫자 | 3     | 1     |
 
-Vue 这段代码比较好理解，`count.value` 每次自增之后就能读到最新值。不过，**数据更新了，DOM 不一定已经更新了**。如果想在 Vue 完成这次 DOM 更新之后再获取按钮上的文字，可以在异步函数中执行 `await nextTick()`。
+Vue 코드는 이해하기 쉽습니다. `count.value`가 한 번 증가할 때마다 바로 최신 값을 읽을 수 있습니다. 다만 **데이터가 업데이트되었다고 해서 DOM이 이미 업데이트된 것은 아닙니다**. Vue가 이번 DOM 업데이트를 끝낸 뒤에 버튼의 텍스트를 가져오고 싶다면, 비동기 함수에서 `await nextTick()`을 실행하면 됩니다.
 
-React 的结果就有点出乎意料了。调用了 3 次 `setCount`，怎么才加了 1 呢？
+React의 결과는 조금 뜻밖입니다. `setCount`를 3번 호출했는데 왜 1만 늘었을까요?
 
-React 每次渲染拿到的 state 可以理解为一张[快照](https://zh-hans.react.dev/learn/state-as-a-snapshot)。这次点击执行的 `increment` 函数中，`count` 的值始终为 0。因此，3 次 `setCount(count + 1)` 相当于执行了 3 次 `setCount(1)`。
+React가 매 렌더링마다 받는 state는 [스냅샷](https://zh-hans.react.dev/learn/state-as-a-snapshot)이라고 이해할 수 있습니다. 이번 클릭에서 실행된 `increment` 함수 안에서 `count` 값은 계속 0입니다. 따라서 `setCount(count + 1)`을 3번 호출하는 것은 `setCount(1)`을 3번 실행하는 것과 같습니다.
 
-如果希望在上一次的结果上继续加 1，可以给 `setCount` 传入[更新函数](https://zh-hans.react.dev/learn/queueing-a-series-of-state-updates)。
+이전 결과 위에 계속 1을 더하고 싶다면 `setCount`에 [업데이트 함수](https://zh-hans.react.dev/learn/queueing-a-series-of-state-updates)를 전달하면 됩니다.
 
 ```jsx
 function increment() {
@@ -183,15 +183,15 @@ function increment() {
 }
 ```
 
-这次传给 `setCount` 的是 3 个函数。第 2 个函数拿到的 `n` 还是 0 吗？
+이번에는 `setCount`에 함수 3개를 전달했습니다. 두 번째 함수가 받는 `n`도 여전히 0일까요?
 
-![同一次点击中，3 次 setCount(count + 1) 都把值设为 1，传入 3 个更新函数则从 0 开始依次算出 1、2、3](./images/vue-react-for-backend/react-update-queue.svg)
+![같은 클릭에서 setCount(count + 1) 3번은 모두 값을 1로 설정하지만, 업데이트 함수 3개를 전달하면 0에서 시작해 차례로 1, 2, 3이 계산된다](./images/vue-react-for-backend/react-update-queue.svg)
 
-这 3 个函数依次拿到的 `n` 分别是 0、1 和 2。注意，图中的 1 和 2 是 React 处理更新队列时算出的中间结果，按钮上的数字会直接从 0 变成 3。
+이 3개의 함수가 차례로 받는 `n`은 0, 1, 2입니다. 그림의 1과 2는 React가 업데이트 큐를 처리하면서 계산한 중간 결과일 뿐이며, 버튼의 숫자는 0에서 곧바로 3으로 바뀝니다.
 
-### 修改了对象的属性，为什么页面没更新？
+### 객체의 속성을 수정했는데 왜 페이지가 업데이트되지 않나요?
 
-假设要把当前页码从 1 改成 2，下面两种写法都能让页面显示第 2 页吗？
+현재 페이지 번호를 1에서 2로 바꾸려 한다고 가정해 보겠습니다. 아래 두 가지 작성 방식 모두 페이지에 2페이지를 표시할 수 있을까요?
 
 ::: code-tabs#vue-react
 
@@ -218,23 +218,23 @@ function nextPage() {
 
 :::
 
-Vue 中，普通的 `ref` 会对对象进行深层响应式转换。模板中如果用到了 `query.page`，执行 `query.value.page++` 之后，页面上的页码会随之更新。
+Vue에서는 일반 `ref`가 객체를 깊은 수준까지 반응형으로 변환합니다. 템플릿에서 `query.page`를 사용하고 있다면, `query.value.page++`를 실행한 뒤 페이지의 페이지 번호도 따라서 업데이트됩니다.
 
-React 中，虽然 `query.page` 的值变成了 2，但传给 `setQuery` 的还是原来的对象。React 使用 `Object.is` 比较新旧状态，发现两者相同，就会跳过这次更新。这个时候打印 `query.page` 是 2，页面上显示的却还是 1。
+React에서는 `query.page`의 값이 2가 되었더라도 `setQuery`에 전달한 것은 여전히 원래 객체입니다. React는 `Object.is`로 새 상태와 이전 상태를 비교하고, 둘이 같다고 판단해 이번 업데이트를 건너뜁니다. 이때 `query.page`를 출력하면 2이지만 페이지에는 여전히 1이 표시됩니다.
 
-React 中应该把[状态中的对象当作只读数据](https://zh-hans.react.dev/learn/updating-objects-in-state)来处理。把上面 React 版 `nextPage` 中的两行代码替换成下面这一行即可。
+React에서는 [상태 안의 객체를 읽기 전용 데이터](https://zh-hans.react.dev/learn/updating-objects-in-state)로 취급해야 합니다. 위 React 버전 `nextPage`의 두 줄을 아래 한 줄로 바꾸면 됩니다.
 
 ```jsx
 setQuery((prev) => ({ ...prev, page: prev.page + 1 }));
 ```
 
-## 组件通信和状态管理
+## 컴포넌트 통신과 상태 관리
 
-### 父子组件之间如何通信？
+### 부모와 자식 컴포넌트는 어떻게 통신하나요?
 
-假如用户列表中的每一个用户都用一个 `UserItem` 组件来展示。父组件把用户名传给 `UserItem`，点击用户名之后，`UserItem` 再告诉父组件选中了谁。
+사용자 목록의 각 사용자를 `UserItem` 컴포넌트로 표시한다고 가정해 보겠습니다. 부모 컴포넌트가 사용자 이름을 `UserItem`에 전달하고, 사용자 이름을 클릭하면 `UserItem`이 누가 선택되었는지 부모 컴포넌트에 알려 줍니다.
 
-先看一下子组件的代码。
+먼저 자식 컴포넌트의 코드를 보겠습니다.
 
 ::: code-tabs#vue-react
 
@@ -261,7 +261,7 @@ function UserItem({ name, onChoose }) {
 
 :::
 
-父组件使用 `UserItem` 的时候，传入用户名，再指定选中用户之后要执行的函数 `handleChoose`。
+부모 컴포넌트에서 `UserItem`을 사용할 때는 사용자 이름을 전달하고, 사용자를 선택한 뒤 실행할 함수 `handleChoose`를 지정합니다.
 
 ::: code-tabs#vue-react
 
@@ -279,34 +279,34 @@ function UserItem({ name, onChoose }) {
 
 :::
 
-**父组件向子组件传递数据**，Vue 和 React 都可以通过 props 实现。Vue 中通过 [`defineProps`](https://cn.vuejs.org/guide/components/props.html) 声明需要接收的属性。React 函数组件通过参数接收 [props](https://zh-hans.react.dev/learn/passing-props-to-a-component)，这里直接解构出了 `name` 和 `onChoose`。
+**부모 컴포넌트가 자식 컴포넌트에 데이터를 전달할** 때는 Vue와 React 모두 props를 사용합니다. Vue에서는 [`defineProps`](https://cn.vuejs.org/guide/components/props.html)로 받을 속성을 선언합니다. React 함수 컴포넌트는 매개변수로 [props](https://zh-hans.react.dev/learn/passing-props-to-a-component)를 받으며, 여기서는 `name`과 `onChoose`를 바로 구조 분해했습니다.
 
-**子组件通知父组件**，两者的写法稍有不同。
+**자식 컴포넌트가 부모 컴포넌트에 알릴** 때는 두 방식의 작성법이 조금 다릅니다.
 
-- Vue 中，子组件通过 `defineEmits` 声明[自定义事件](https://cn.vuejs.org/guide/components/events.html)，通过 `emit("choose", props.name)` 触发事件，父组件通过 `@choose` 监听该事件。
-- React 中，父组件把 `handleChoose` 当作一个普通的函数传给子组件。点击按钮时，子组件调用 `onChoose(name)` 即可。
+- Vue에서는 자식 컴포넌트가 `defineEmits`로 [커스텀 이벤트](https://cn.vuejs.org/guide/components/events.html)를 선언하고, `emit("choose", props.name)`으로 이벤트를 발생시키며, 부모 컴포넌트가 `@choose`로 그 이벤트를 감지합니다.
+- React에서는 부모 컴포넌트가 `handleChoose`를 일반 함수로 자식 컴포넌트에 전달합니다. 버튼을 클릭하면 자식 컴포넌트가 `onChoose(name)`을 호출하면 됩니다.
 
-两种写法最终都会执行父组件的 `handleChoose("Guide")`。
+두 방식 모두 최종적으로는 부모 컴포넌트의 `handleChoose("Guide")`가 실행됩니다.
 
-假如父组件里有个变量叫 `username`，想把它的值传给子组件，Vue 中可以写 `:name="username"`（`:name` 是 `v-bind:name` 的简写），React 中可以写 `name={username}`。直接写 `name="username"` 传过去的就是字符串 `"username"` 了。
+부모 컴포넌트에 `username`이라는 변수가 있고 그 값을 자식 컴포넌트에 전달하고 싶다면, Vue에서는 `:name="username"`(`:name`은 `v-bind:name`의 줄임 표기)으로, React에서는 `name={username}`으로 쓰면 됩니다. `name="username"`이라고 쓰면 전달되는 것은 문자열 `"username"`입니다.
 
-**子组件可以直接修改父组件传过来的 props 吗？** 建议把 props 当作只读数据。如果需要修改，子组件可以通过事件或者回调通知父组件，由父组件更新对应的状态。尤其要注意，传过来的是对象时，子组件直接修改它的某个属性，父组件中使用的对象也可能跟着变。
+**자식 컴포넌트가 부모 컴포넌트에서 받은 props를 직접 수정해도 될까요?** props는 읽기 전용 데이터로 취급하시길 권합니다. 수정이 필요하다면 자식 컴포넌트가 이벤트나 콜백으로 부모 컴포넌트에 알리고, 부모 컴포넌트가 해당 상태를 업데이트하게 하세요. 특히 전달받은 것이 객체일 때 자식 컴포넌트에서 그 속성 하나를 직접 수정하면, 부모 컴포넌트에서 사용하는 객체도 함께 바뀔 수 있으니 주의해야 합니다.
 
-### 兄弟组件如何共享数据？一定要用状态管理库吗？
+### 형제 컴포넌트는 데이터를 어떻게 공유하나요? 반드시 상태 관리 라이브러리를 써야 하나요?
 
-不一定。比如，表格和工具栏是两个兄弟组件。在表格里勾选了两个用户，工具栏怎么知道该显示“已选 2 人”呢？
+꼭 그렇지는 않습니다. 예를 들어 표와 툴바가 서로 형제 컴포넌트라고 해 보겠습니다. 표에서 사용자 두 명을 체크했을 때, 툴바는 어떻게 "2명 선택됨"을 표시해야 하는지 알 수 있을까요?
 
-比较简单的做法是把选中的用户 ID 数组 `selectedIds` 放到它们共同的父组件中。
+비교적 간단한 방법은 선택된 사용자 ID 배열 `selectedIds`를 둘의 공통 부모 컴포넌트에 두는 것입니다.
 
-![表格通知父组件更新选中的用户 ID，父组件把选中名单传给表格，把人数传给工具栏](https://oss.javaguide.cn/github/javaguide/full-stack/lift-shared-state.webp)
+![표가 부모 컴포넌트에 선택된 사용자 ID 갱신을 알리고, 부모 컴포넌트는 선택 목록을 표에, 인원 수를 툴바에 전달한다](../images/oss/github/javaguide/full-stack/lift-shared-state.webp)
 
-表格勾选项发生变化时，通知父组件更新 `selectedIds`。工具栏只关心选了几个人，父组件把 `selectedIds.length` 传给它就够了。这样一来，表格里取消一个勾选，工具栏也就跟着变成了“已选 1 人”。
+표의 체크 항목이 바뀌면 부모 컴포넌트에 알려 `selectedIds`를 업데이트합니다. 툴바는 몇 명이 선택되었는지만 알면 되므로, 부모 컴포넌트가 `selectedIds.length`를 전달하면 충분합니다. 이렇게 하면 표에서 체크 하나를 해제했을 때 툴바도 따라서 "1명 선택됨"으로 바뀝니다.
 
-这种将多个组件共享的状态移到共同父组件中的做法，也叫[状态提升（Lifting State Up）](https://zh-hans.react.dev/learn/sharing-state-between-components)。
+이렇게 여러 컴포넌트가 공유하는 상태를 공통 부모 컴포넌트로 옮기는 방식을 [상태 끌어올리기(Lifting State Up)](https://zh-hans.react.dev/learn/sharing-state-between-components)라고도 합니다.
 
-如果是当前登录用户的信息、系统主题等，很多层级的组件都需要用到，逐层传递 props 就比较麻烦了。Vue 可以用 `provide/inject`，React 可以用 Context。项目中已经使用了 [Pinia](https://cn.vuejs.org/guide/scaling-up/state-management.html)、Redux 等状态管理库的话，也可以直接复用。
+현재 로그인한 사용자 정보나 시스템 테마처럼 여러 계층의 컴포넌트가 필요로 하는 데이터는 props를 계층마다 전달하기가 번거롭습니다. Vue에서는 `provide/inject`를, React에서는 Context를 사용할 수 있습니다. 프로젝트에서 이미 [Pinia](https://cn.vuejs.org/guide/scaling-up/state-management.html)나 Redux 같은 상태 관리 라이브러리를 쓰고 있다면 그대로 재사용해도 됩니다.
 
-### 表单中的输入框是如何跟变量绑定的？
+### 폼의 입력창은 변수와 어떻게 바인딩되나요?
 
 ::: code-tabs#vue-react
 
@@ -342,19 +342,19 @@ function SearchBox() {
 
 :::
 
-在输入框中输入 `Java`，下面的文字就会变成“搜索关键词为 Java”。
+입력창에 `Java`를 입력하면 아래 문장이 "搜索关键词为 Java"(검색 키워드는 Java)로 바뀝니다.
 
-Vue 中可以通过 [`v-model`](https://cn.vuejs.org/guide/essentials/forms.html) 实现表单输入的双向绑定。对于上面这个普通文本框，可以简单理解为通过 `value` 设置输入框的值，监听 `input` 事件更新 `keyword`。
+Vue에서는 [`v-model`](https://cn.vuejs.org/guide/essentials/forms.html)로 폼 입력의 양방향 바인딩을 구현할 수 있습니다. 위의 일반 텍스트 입력창이라면 `value`로 입력창의 값을 설정하고 `input` 이벤트를 감시해 `keyword`를 갱신하는 것이라고 간단히 이해하면 됩니다.
 
-React 中，`value` 决定输入框显示什么内容，`onChange` 中调用 `setKeyword` 更新状态。这种由 React 状态控制输入值的组件也叫[受控组件](https://zh-hans.react.dev/reference/react-dom/components/input)。
+React에서는 `value`가 입력창에 어떤 내용을 표시할지 결정하고, `onChange`에서 `setKeyword`를 호출해 상태를 갱신합니다. 이처럼 React 상태가 입력값을 제어하는 컴포넌트를 [제어 컴포넌트(Controlled Component)](https://zh-hans.react.dev/reference/react-dom/components/input)라고도 합니다.
 
-如果输入框绑定了 `value={keyword}`，却没有在 `onChange` 中更新 `keyword`，会怎么样？大家可以把 `setKeyword(e.target.value)` 换成 `console.log(e.target.value)` 试试。控制台能打印出输入的内容，输入框里的字却留不住。
+입력창에 `value={keyword}`를 바인딩해 놓고 `onChange`에서 `keyword`를 갱신하지 않으면 어떻게 될까요? `setKeyword(e.target.value)`를 `console.log(e.target.value)`로 바꿔서 직접 해 보시기 바랍니다. 콘솔에는 입력한 내용이 찍히지만, 입력창에는 글자가 남지 않습니다.
 
-### 已经有了用户列表，还需要单独保存用户数量吗？
+### 이미 사용자 목록이 있는데, 사용자 수를 따로 저장해야 할까요?
 
-假设 `users` 中保存了所有用户的信息，现在要统计一下已启用的用户数量。AI 给你定义了一个新的状态 `enabledCount`，每次新增、删除、修改用户之后都要重新给它赋值。
+`users`에 모든 사용자의 정보가 들어 있고, 지금 활성화된 사용자 수를 집계해야 한다고 가정해 봅시다. AI가 새로운 상태 `enabledCount`를 정의해 주었고, 사용자를 추가·삭제·수정할 때마다 이 값을 다시 할당해야 합니다.
 
-有这个必要吗？直接根据 `users` 计算就可以了。
+그럴 필요가 있을까요? `users`를 바탕으로 바로 계산하면 됩니다.
 
 ::: code-tabs#vue-react
 
@@ -374,15 +374,15 @@ const enabledCount = users.filter((user) => user.enabled).length;
 
 :::
 
-Vue 中的[计算属性（`computed`）](https://cn.vuejs.org/guide/essentials/computed.html)会根据响应式依赖缓存计算结果。React 函数组件重新渲染的时候，会再次执行上面这行代码。假如计算开销确实比较大，可以考虑用 [`useMemo`](https://zh-hans.react.dev/reference/react/useMemo) 缓存计算结果。
+Vue의 [계산된 속성(`computed`)](https://cn.vuejs.org/guide/essentials/computed.html)은 반응형 의존성을 기준으로 계산 결과를 캐시합니다. React 함수 컴포넌트는 다시 렌더링될 때 위 코드를 다시 실행합니다. 계산 비용이 정말 크다면 [`useMemo`](https://zh-hans.react.dev/reference/react/useMemo)로 계산 결과를 캐시하는 방법을 고려할 수 있습니다.
 
-这个例子有个前提，**`users` 中包含了全部用户**。如果后端返回的是分页数据，当前页只有 10 条记录，遍历这 10 条记录能统计出整个系统有多少已启用的用户吗？
+이 예제에는 전제가 하나 있습니다. **`users`에 전체 사용자가 들어 있어야 한다**는 것입니다. 백엔드가 페이징된 데이터를 반환하고 현재 페이지에 레코드가 10건뿐이라면, 이 10건을 순회해서 시스템 전체의 활성화된 사용자 수를 집계할 수 있을까요?
 
-## 条件渲染和列表渲染
+## 조건부 렌더링과 리스트 렌더링
 
-### 如何控制一个组件的显示和隐藏？
+### 컴포넌트의 표시와 숨김은 어떻게 제어하나요?
 
-假如 `visible` 为 `true` 时显示编辑框，为 `false` 时隐藏编辑框，代码可以这样写。
+`visible`이 `true`일 때 편집창을 표시하고 `false`일 때 숨긴다면, 코드는 다음과 같이 쓸 수 있습니다.
 
 ::: code-tabs#vue-react
 
@@ -400,22 +400,22 @@ Vue 中的[计算属性（`computed`）](https://cn.vuejs.org/guide/essentials/c
 
 :::
 
-**Vue 中的 `v-if` 和 `v-show` 有什么区别？**
+**Vue의 `v-if`와 `v-show`는 어떻게 다른가요?**
 
-- `v-if` 的条件由真变为假时，会卸载对应的组件。条件再次变为真时，重新创建组件。
-- `v-show` 通过修改 CSS 的 `display` 属性来控制显隐，组件还在。假如需要频繁切换显隐，可以考虑使用 [`v-show`](https://cn.vuejs.org/guide/essentials/conditional.html#v-show)。
+- `v-if`는 조건이 참에서 거짓으로 바뀌면 해당 컴포넌트를 언마운트합니다. 조건이 다시 참이 되면 컴포넌트를 새로 만듭니다.
+- `v-show`는 CSS의 `display` 속성을 바꿔 표시 여부를 제어하며, 컴포넌트는 그대로 남아 있습니다. 표시와 숨김을 자주 전환해야 한다면 [`v-show`](https://cn.vuejs.org/guide/essentials/conditional.html#v-show)를 고려해 볼 수 있습니다.
 
-React 的[条件渲染](https://zh-hans.react.dev/learn/conditional-rendering)经常会用到 JavaScript 的逻辑与运算符 `&&`。这里有个容易踩的坑，假设 `users` 是个空数组，下面这行代码会显示什么？
+React의 [조건부 렌더링](https://zh-hans.react.dev/learn/conditional-rendering)에서는 JavaScript의 논리 AND 연산자 `&&`를 자주 사용합니다. 여기에는 쉽게 빠지는 함정이 하나 있습니다. `users`가 빈 배열이라면 아래 코드는 무엇을 표시할까요?
 
 ```jsx
 <div>{users.length && <UserList users={users} />}</div>
 ```
 
-页面上会多出一个 **0**。因为 `users.length` 的值为 0，整个表达式的结果也是 0，React 会把这个数字渲染出来。改为 `users.length > 0 && <UserList users={users} />` 即可。
+화면에 **0**이 하나 더 나타납니다. `users.length`의 값이 0이라 표현식 전체의 결과도 0이 되고, React가 이 숫자를 그대로 렌더링하기 때문입니다. `users.length > 0 && <UserList users={users} />`로 바꾸면 됩니다.
 
-### 列表渲染时，为什么要指定 key？
+### 리스트를 렌더링할 때 key를 왜 지정해야 하나요?
 
-在 Vue 中，一般通过 `v-for` 遍历数组。在 React 中，使用 JavaScript 数组提供的 `map` 方法即可。
+Vue에서는 보통 `v-for`로 배열을 순회합니다. React에서는 JavaScript 배열이 제공하는 `map` 메서드를 쓰면 됩니다.
 
 ::: code-tabs#vue-react
 
@@ -439,31 +439,31 @@ React 的[条件渲染](https://zh-hans.react.dev/learn/conditional-rendering)�
 
 :::
 
-`key` 可以帮助框架在列表更新前后识别出哪些是同一个列表项。一般建议使用数据本身稳定且唯一的标识，比如用户 ID。`key` 在同一组兄弟节点中唯一即可。
+`key`는 리스트가 갱신되기 전과 후에 어떤 항목이 서로 같은 항목인지 프레임워크가 식별하도록 돕습니다. 일반적으로 사용자 ID처럼 데이터 자체가 가진 안정적이고 고유한 식별자를 쓰는 것이 좋습니다. `key`는 같은 형제 노드 그룹 안에서만 고유하면 됩니다.
 
-**直接使用数组下标作为 `key` 可以吗？**
+**배열 인덱스를 그대로 `key`로 써도 될까요?**
 
-假如列表中有 A、B、C 三个用户，每一行都有一个输入框，输入的备注保存在行组件自己的状态中。给 B 填了个备注“重点关注”，然后删掉第一行 A。
+리스트에 A, B, C 세 사용자가 있고, 각 행에 입력창이 있다고 해 봅시다. 입력한 메모는 행 컴포넌트 자신의 상태에 저장됩니다. B에 "重点关注"(중점 관리)라는 메모를 적은 뒤 첫 번째 행 A를 삭제합니다.
 
-| 下标 | 删除之前 | 删除之后 |
-| ---- | -------- | -------- |
-| 0    | A        | B        |
-| 1    | B        | C        |
-| 2    | C        | —        |
+| 인덱스 | 삭제 전 | 삭제 후 |
+| ------ | ------- | ------- |
+| 0      | A       | B       |
+| 1      | B       | C       |
+| 2      | C       | —       |
 
-如果用下标作为 `key`，原来下标为 1 的行组件可能会被复用来展示 C，刚才给 B 填的备注就跑到 C 那一行去了。
+인덱스를 `key`로 쓰면, 원래 인덱스가 1이던 행 컴포넌트가 재사용되어 C를 표시할 수 있습니다. 그러면 방금 B에 적은 메모가 C 행으로 넘어가 버립니다.
 
-所以，对于可能发生插入、删除、排序的列表，我不建议用数组下标作为 `key`。每次渲染都用 `Math.random()` 生成一个新的 `key` 就更不合适了，列表项每次都得重新创建。
+그래서 삽입, 삭제, 정렬이 일어날 수 있는 리스트에서는 배열 인덱스를 `key`로 쓰지 않기를 권합니다. 렌더링할 때마다 `Math.random()`으로 새 `key`를 만드는 방식은 더더욱 맞지 않습니다. 리스트 항목이 매번 새로 만들어지기 때문입니다.
 
-### 切换了用户，为什么编辑框里还保留着上一个用户的内容？
+### 사용자를 바꿨는데 편집창에 이전 사용자의 내용이 그대로 남아 있는 이유는 무엇인가요?
 
-`key` 除了用在列表渲染中，还可以用来重置组件的状态。
+`key`는 리스트 렌더링 외에 컴포넌트의 상태를 초기화하는 데도 쓸 수 있습니다.
 
-假设编辑框 `Editor` 用自己的 `ref("")` 或者 `useState("")` 保存尚未提交的备注。从用户 A 直接切换到用户 B，编辑框始终处于打开状态，只有传入的 `userId` 变了。
+편집창 `Editor`가 아직 제출하지 않은 메모를 자신의 `ref("")` 또는 `useState("")`에 저장한다고 가정해 봅시다. 사용자 A에서 사용자 B로 바로 전환했고 편집창은 계속 열려 있으며, 바뀐 것은 전달되는 `userId`뿐입니다.
 
-这种情况下，组件的类型和位置都没变，原来的组件会被复用。传入的用户 ID 虽然变了，组件中保存的备注却还在。
+이 경우 컴포넌트의 타입과 위치가 그대로이므로 기존 컴포넌트가 재사용됩니다. 전달된 사용자 ID는 바뀌었지만 컴포넌트에 저장된 메모는 그대로 남아 있습니다.
 
-如果希望切换用户时清空备注，可以把用户 ID 作为 `key`。
+사용자를 전환할 때 메모를 비우고 싶다면 사용자 ID를 `key`로 쓰면 됩니다.
 
 ::: code-tabs#vue-react
 
@@ -481,35 +481,35 @@ React 的[条件渲染](https://zh-hans.react.dev/learn/conditional-rendering)�
 
 :::
 
-比如，给用户 A 输入了一条备注“重点关注”，还没保存就切换到了用户 B。加不加 `key`，区别就出来了。
+예를 들어 사용자 A에게 "重点关注"(중점 관리)라는 메모를 입력하고, 저장하기 전에 사용자 B로 전환했다고 해 봅시다. `key`를 붙이느냐 마느냐에 따라 차이가 드러납니다.
 
-![只改 userId 会保留用户 A 的备注，用 userId 作 key 会重建编辑框并清空组件内的备注](./images/vue-react-for-backend/component-key.svg)
+![userId만 바꾸면 사용자 A의 메모가 남고, userId를 key로 쓰면 편집창이 다시 만들어져 컴포넌트 안의 메모가 비워집니다](./images/vue-react-for-backend/component-key.svg)
 
-[Vue](https://cn.vuejs.org/api/built-in-special-attributes.html#key) 和 [React](https://zh-hans.react.dev/learn/preserving-and-resetting-state) 都会在 `key` 变化时重新创建这个组件。这里重新创建的是整个编辑框，里面其他没有保存的内容也会丢失。
+[Vue](https://cn.vuejs.org/api/built-in-special-attributes.html#key)와 [React](https://zh-hans.react.dev/learn/preserving-and-resetting-state) 모두 `key`가 바뀌면 해당 컴포넌트를 다시 만듭니다. 여기서 다시 만들어지는 것은 편집창 전체이므로, 그 안에서 저장하지 않은 다른 내용도 함께 사라집니다.
 
-**那我再切回用户 A，原来输入的备注还在吗？** 也不在了。如果希望每个用户都能保留一份草稿，可以把草稿放到父组件中，根据用户 ID 保存和读取。假如备注本来就保存在父组件中，单独给子组件换个 `key` 也清不掉它。
+**그럼 다시 사용자 A로 돌아오면 원래 입력한 메모는 남아 있나요?** 남아 있지 않습니다. 사용자마다 초안을 하나씩 보존하고 싶다면 초안을 부모 컴포넌트에 두고 사용자 ID에 따라 저장하고 읽어 오면 됩니다. 메모가 원래부터 부모 컴포넌트에 저장되어 있다면, 자식 컴포넌트에만 다른 `key`를 줘도 그 메모는 지워지지 않습니다.
 
-## 组件生命周期和副作用
+## 컴포넌트 생명주기와 부수 효과
 
-### 什么是组件的生命周期？
+### 컴포넌트의 생명주기란 무엇인가요?
 
-一个组件从创建到销毁的整个过程，咱们通常称为组件的**生命周期（Lifecycle）**。平时接触比较多的有挂载、更新和卸载这几个阶段。
+컴포넌트가 생성되어 소멸하기까지의 전체 과정을 보통 **생명주기(Lifecycle)**라고 부릅니다. 평소에 자주 접하는 것은 마운트, 업데이트, 언마운트 같은 단계입니다.
 
-以 Vue 3 为例，可以通过[生命周期钩子](https://cn.vuejs.org/guide/essentials/lifecycle.html)在对应的阶段执行自己的代码。
+Vue 3를 예로 들면, [생명주기 훅](https://cn.vuejs.org/guide/essentials/lifecycle.html)을 이용해 해당 단계에서 원하는 코드를 실행할 수 있습니다.
 
-| 生命周期函数  | 什么时候调用                          |
-| ------------- | ------------------------------------- |
-| `onMounted`   | 组件挂载完成后                        |
-| `onUpdated`   | 组件因为响应式状态变化更新了 DOM 之后 |
-| `onUnmounted` | 组件卸载之后                          |
+| 생명주기 함수 | 호출되는 시점                              |
+| ------------- | ------------------------------------------ |
+| `onMounted`   | 컴포넌트 마운트가 끝난 뒤                  |
+| `onUpdated`   | 반응형 상태 변경으로 DOM이 갱신된 뒤       |
+| `onUnmounted` | 컴포넌트가 언마운트된 뒤                   |
 
-React 函数组件中经常用到 `useEffect`，它和上面几个生命周期钩子并没有一一对应的关系。理解 `useEffect`，先得知道什么是副作用。
+React 함수 컴포넌트에서는 `useEffect`를 자주 쓰는데, 위의 생명주기 훅들과 일대일로 대응하지는 않습니다. `useEffect`를 이해하려면 먼저 부수 효과가 무엇인지 알아야 합니다.
 
-### 什么是副作用？为什么有些代码需要清理？
+### 부수 효과란 무엇인가요? 어떤 코드는 왜 정리(cleanup)가 필요한가요?
 
-根据用户列表计算用户数量，只需要读取列表中的数据。假如在计算的过程中顺便发了个 HTTP 请求、启动了一个定时器，就对外部环境产生了影响，这种影响称为**副作用（Side Effect）**。
+사용자 목록으로 사용자 수를 계산하는 것은 목록의 데이터를 읽기만 하면 됩니다. 계산하는 김에 HTTP 요청을 보내거나 타이머를 시작한다면 외부 환경에 영향을 주게 되는데, 이런 영향을 **부수 효과(Side Effect)**라고 합니다.
 
-举个例子，打开页面之后，每隔 5 秒刷新一次数据，离开页面之后停止刷新。假设 `refresh` 是从其他模块导入的函数。
+예를 들어 페이지를 연 뒤 5초마다 데이터를 새로 고치고, 페이지를 떠나면 새로 고침을 멈춘다고 해 봅시다. `refresh`는 다른 모듈에서 가져온 함수라고 가정합니다.
 
 ::: code-tabs#vue-react
 
@@ -541,21 +541,21 @@ useEffect(() => {
 
 :::
 
-Vue 的写法比较直观，挂载时创建定时器，卸载时清除定时器。React 的 `useEffect` 可以返回一个函数，这个函数就是**清理函数**。
+Vue의 작성 방식은 직관적입니다. 마운트될 때 타이머를 만들고 언마운트될 때 타이머를 지웁니다. React의 `useEffect`는 함수를 하나 반환할 수 있는데, 이 함수가 바로 **정리 함수(cleanup function)**입니다.
 
-假如漏掉了 `clearInterval(timer)`，组件卸载之后，后端还会收到请求吗？
+`clearInterval(timer)`를 빠뜨리면 컴포넌트가 언마운트된 뒤에도 백엔드가 요청을 받을까요?
 
-![组件卸载后，没清理的定时器仍会每隔 5 秒发起请求，调用 clearInterval 后就不再定时刷新](https://oss.javaguide.cn/github/javaguide/full-stack/interval-cleanup.webp)
+![컴포넌트가 언마운트된 뒤에도 정리하지 않은 타이머는 5초마다 요청을 보내고, clearInterval을 호출하면 더 이상 주기적으로 새로 고치지 않습니다](../images/oss/github/javaguide/full-stack/interval-cleanup.webp)
 
-组件卸载了，之前创建的定时器却还在运行。来回进入这个页面几次，后端每隔 5 秒就可能收到好几次请求。
+컴포넌트는 언마운트되었지만 앞서 만든 타이머는 계속 실행 중입니다. 이 페이지에 몇 번 들락날락하면 백엔드는 5초마다 요청을 여러 번 받을 수 있습니다.
 
-这里说的离开页面，指的是组件被卸载。比如使用了 Vue 的 [`<KeepAlive>`](https://cn.vuejs.org/guide/built-ins/keep-alive.html) 缓存组件，切换页面时组件可能只是被停用，这时就要考虑在 `onDeactivated` 中停止定时器，在 `onActivated` 中恢复。
+여기서 말하는 페이지를 떠난다는 것은 컴포넌트가 언마운트되는 경우를 가리킵니다. 예를 들어 Vue의 [`<KeepAlive>`](https://cn.vuejs.org/guide/built-ins/keep-alive.html)로 컴포넌트를 캐시했다면 페이지를 전환할 때 컴포넌트가 언마운트되지 않고 비활성화만 될 수 있습니다. 이때는 `onDeactivated`에서 타이머를 멈추고 `onActivated`에서 다시 시작하는 것을 고려해야 합니다.
 
-### Vue 的 watch 和 React 的 useEffect 什么时候执行？
+### Vue의 watch와 React의 useEffect는 언제 실행되나요?
 
-假设有一个用户详情组件。第一次打开时要获取用户信息，用户 ID 发生变化时也需要重新查询。
+사용자 상세 컴포넌트가 있다고 해 봅시다. 처음 열 때 사용자 정보를 가져와야 하고, 사용자 ID가 바뀔 때도 다시 조회해야 합니다.
 
-下面的 `loadUser` 负责查询并展示用户信息。为了方便大家理解，先只看什么时候调用它。Vue 中的 `props.userId` 和 React 中的 `userId` 都由父组件传入，`loadUser` 的函数引用保持不变。
+아래의 `loadUser`는 사용자 정보를 조회해 표시하는 함수입니다. 이해를 돕기 위해 우선 언제 호출되는지만 보겠습니다. Vue의 `props.userId`와 React의 `userId`는 모두 부모 컴포넌트가 전달하며, `loadUser`의 함수 참조는 변하지 않는다고 가정합니다.
 
 ::: code-tabs#vue-react
 
@@ -579,77 +579,77 @@ useEffect(() => {
 
 :::
 
-Vue 中的 [`watch`](https://cn.vuejs.org/guide/essentials/watchers.html) 用来监听响应式数据的变化。默认情况下，监听的值发生变化时才执行回调。加上 `immediate: true`，创建侦听器时就会先执行一次。
+Vue의 [`watch`](https://cn.vuejs.org/guide/essentials/watchers.html)는 반응형 데이터의 변화를 감시하는 데 쓰입니다. 기본적으로는 감시하는 값이 바뀔 때만 콜백이 실행됩니다. `immediate: true`를 붙이면 감시자를 만들 때 먼저 한 번 실행됩니다.
 
-**这里能直接写 `watch(props.userId, ...)` 吗？** 假如 `userId` 是一个数字，直接写 `props.userId`，传给 `watch` 的就只是一个数字。传入 `() => props.userId`，Vue 就可以在执行这个函数时跟踪它读取的响应式属性。
+**여기서 `watch(props.userId, ...)`라고 바로 써도 될까요?** `userId`가 숫자라면 `props.userId`를 그대로 쓰는 순간 `watch`에 전달되는 것은 숫자 하나일 뿐입니다. `() => props.userId`를 전달하면, Vue는 이 함수를 실행하면서 읽는 반응형 속성을 추적할 수 있습니다.
 
-再举个例子。`const query = ref({ page: 1 })`，通过 `watch(query, load)` 监听它。执行 `query.value.page++`，模板里的页码更新了，`load` 却没有执行。这是因为这里默认监听的是 `query.value` 整体的变化。如果只关心页码的变化，可以写成 `watch(() => query.value.page, (page) => loadPage(page))`。
+다른 예를 들어 보겠습니다. `const query = ref({ page: 1 })`를 `watch(query, load)`로 감시한다고 합시다. `query.value.page++`를 실행하면 템플릿의 페이지 번호는 갱신되지만 `load`는 실행되지 않습니다. 여기서는 기본적으로 `query.value` 전체의 변화를 감시하기 때문입니다. 페이지 번호의 변화만 신경 쓴다면 `watch(() => query.value.page, (page) => loadPage(page))`처럼 쓰면 됩니다.
 
-React 中，[`useEffect`](https://zh-hans.react.dev/reference/react/useEffect) 的第二个参数叫做依赖数组。常见的写法有 3 种。
+React에서 [`useEffect`](https://zh-hans.react.dev/reference/react/useEffect)의 두 번째 인자는 의존성 배열이라고 합니다. 흔한 작성 방식은 세 가지입니다.
 
-| 写法                      | 什么时候执行 Effect                        |
-| ------------------------- | ------------------------------------------ |
-| `useEffect(fn)`           | 组件每次渲染并提交后                       |
-| `useEffect(fn, [])`       | 组件首次挂载后                             |
-| `useEffect(fn, [userId])` | 首次挂载后，以及 `userId` 变化的更新提交后 |
+| 작성 방식                 | Effect가 실행되는 시점                                     |
+| ------------------------- | ---------------------------------------------------------- |
+| `useEffect(fn)`           | 컴포넌트가 렌더링되어 커밋될 때마다                        |
+| `useEffect(fn, [])`       | 컴포넌트가 처음 마운트된 뒤                                |
+| `useEffect(fn, [userId])` | 처음 마운트된 뒤, 그리고 `userId`가 바뀐 업데이트가 커밋된 뒤 |
 
-如果上一次 Effect 返回了清理函数，React 会在下一次执行这个 Effect 之前先调用上一次的清理函数。组件卸载时也会调用清理函数。
+이전 Effect가 정리 함수를 반환했다면, React는 다음 번에 이 Effect를 실행하기 전에 이전의 정리 함수를 먼저 호출합니다. 컴포넌트가 언마운트될 때도 정리 함수를 호출합니다.
 
-**明明 `userId` 没变，为什么接口还会一直调用？**
+**`userId`는 그대로인데 왜 인터페이스가 계속 호출될까요?**
 
-留意一下 `loadUser` 是在哪里定义的。假如在组件函数中每次渲染都重新定义一个 `loadUser`，React 使用 `Object.is` 比较依赖时，就会发现它和上一次的函数引用不同。请求回来更新状态，组件重新渲染，`loadUser` 变了，Effect 又执行了一次。
+`loadUser`가 어디에 정의되어 있는지 살펴보세요. 컴포넌트 함수 안에서 렌더링할 때마다 `loadUser`를 새로 정의한다면, React가 `Object.is`로 의존성을 비교할 때 이 함수의 참조가 이전과 다르다고 판단합니다. 요청이 돌아와 상태가 갱신되면 컴포넌트가 다시 렌더링되고, `loadUser`가 바뀌었으니 Effect가 또 한 번 실행됩니다.
 
-如果这个函数只在 Effect 里使用，可以把函数定义移到 Effect 里面。如果使用的是从其他模块导入的查询方法，可以直接在 Effect 中调用。不要为了少查一次，就把实际依赖的 `userId` 从数组里删掉。
+이 함수를 Effect 안에서만 사용한다면 함수 정의를 Effect 안으로 옮기면 됩니다. 다른 모듈에서 가져온 조회 메서드를 쓴다면 Effect에서 바로 호출하면 됩니다. 조회를 한 번 덜 하려고 실제로 의존하는 `userId`를 배열에서 빼서는 안 됩니다.
 
-### React 开发环境下为什么会请求两次接口？
+### React 개발 환경에서는 왜 인터페이스를 두 번 요청하나요?
 
-假如在应用根节点开启了 [`StrictMode`（严格模式）](https://zh-hans.react.dev/reference/react/StrictMode)，开发环境下，React 会在组件首次挂载时额外执行一轮 Effect 的设置和清理。
+애플리케이션 루트 노드에 [`StrictMode`(엄격 모드)](https://zh-hans.react.dev/reference/react/StrictMode)를 켜 두면, 개발 환경에서 React는 컴포넌트가 처음 마운트될 때 Effect의 설정과 정리를 한 차례 더 실행합니다.
 
-拿定时器举例，实际执行的顺序为“创建定时器 → 清除定时器 → 创建定时器”。清理逻辑写对了，最终只会有一个定时器在运行。漏掉清理逻辑，就会有两个定时器同时运行。
+타이머를 예로 들면 실제 실행 순서는 "타이머 생성 → 타이머 제거 → 타이머 생성"입니다. 정리 로직을 제대로 썼다면 최종적으로 타이머는 하나만 실행됩니다. 정리 로직을 빠뜨리면 타이머 두 개가 동시에 실행됩니다.
 
-这个额外的检查只在开发环境下执行。如果每次点击按钮都会发出两次请求，甚至两次请求带的参数都不一样，就得再看一下事件处理函数和 Effect 分别做了什么。
+이 추가 검사는 개발 환경에서만 실행됩니다. 버튼을 클릭할 때마다 요청이 두 번 나가거나 두 요청의 파라미터까지 서로 다르다면, 이벤트 핸들러와 Effect가 각각 무엇을 하는지 다시 살펴봐야 합니다.
 
-## 接口调用常见问题
+## 인터페이스 호출 시 자주 겪는 문제
 
-### 拿到一个陌生的前端项目，怎么找到调用后端接口的代码？
+### 낯선 프론트엔드 프로젝트를 받았을 때, 백엔드 인터페이스를 호출하는 코드는 어떻게 찾나요?
 
-写 Spring Boot 项目，知道了请求路径，咱们可以通过 `@RequestMapping`、`@GetMapping` 等注解找到对应的 Controller 方法。看前端项目，我也建议先从请求路径入手。
+Spring Boot 프로젝트를 작성할 때는 요청 경로를 알면 `@RequestMapping`, `@GetMapping` 같은 애너테이션으로 해당 Controller 메서드를 찾을 수 있습니다. 프론트엔드 프로젝트를 볼 때도 요청 경로에서 출발하는 것을 권합니다.
 
-比如，浏览器地址栏中显示的是 `/users/1`，打开开发者工具的 Network 面板，选中 Fetch/XHR，看到获取用户信息的请求是 `GET /api/users/1`。前者是页面地址，后者才是要找的接口地址。关于两者的区别，还可以看看[前后端分离项目的部署与排障](./frontend-backend-deployment.md)。
+예를 들어 브라우저 주소창에는 `/users/1`이 표시되어 있습니다. 개발자 도구의 Network 패널을 열고 Fetch/XHR을 선택하면, 사용자 정보를 가져오는 요청이 `GET /api/users/1`로 보입니다. 앞의 것은 페이지 주소이고, 찾아야 할 인터페이스 주소는 뒤의 것입니다. 둘의 차이는 [프론트엔드·백엔드 분리 프로젝트의 배포와 문제 해결](./frontend-backend-deployment.md)에서도 확인할 수 있습니다.
 
-用户 ID 是动态的，接口地址中的 `/api` 又有可能统一配置在请求方法的 `baseURL` 中。直接拿 `/api/users/1` 去搜，可能一处都搜不到。换成 `/users/` 试试，找到 `getUser(id)` 之类的请求方法，再看看哪些组件调用了它。
+사용자 ID는 동적인 값이고, 인터페이스 주소의 `/api`는 요청 메서드의 `baseURL`에 일괄 설정되어 있을 수도 있습니다. `/api/users/1`로 바로 검색하면 한 군데도 찾지 못할 수 있습니다. `/users/`로 바꿔 검색해서 `getUser(id)` 같은 요청 메서드를 찾은 다음, 어떤 컴포넌트가 이를 호출하는지 살펴보세요.
 
-### 只点了一次筛选，为什么后端收到了两次请求？
+### 필터를 한 번만 눌렀는데 백엔드는 왜 요청을 두 번 받았을까?
 
-假设订单列表当前在第 3 页。勾选“只看待审批”之后，需要从第 1 页开始查询。打开浏览器开发者工具的 Network 面板，却看到了两条请求。下面只保留和这个问题相关的参数。
+주문 목록이 현재 3페이지라고 가정해 보겠습니다. "승인 대기만 보기"를 체크하면 1페이지부터 다시 조회해야 합니다. 그런데 브라우저 개발자 도구의 Network 패널을 열어 보니 요청이 두 건 보입니다. 아래에는 이 문제와 관련된 파라미터만 남겼습니다.
 
 ```http
 GET /api/orders?status=pending&page=3
 GET /api/orders?status=pending&page=1
 ```
 
-会不会是第 3 页没有数据，前端才去查了第 1 页？
+3페이지에 데이터가 없어서 프런트엔드가 1페이지를 다시 조회한 것은 아닐까요?
 
-可以先看一下两次请求的时间。下面是用 Vue 3 在浏览器中复现这个问题时记录的一组数据。为了方便观察，本地模拟接口把第 3 页的响应延迟了 2 秒。以第一次调用 `fetch` 的时间为起点，统计到响应体读取完毕，时间取整到毫秒。
+먼저 두 요청의 시간을 살펴보겠습니다. 아래는 Vue 3로 브라우저에서 이 문제를 재현하면서 기록한 데이터입니다. 관찰하기 쉽도록 로컬 모의 API에서 3페이지 응답을 2초 지연시켰습니다. 처음 `fetch`를 호출한 시점을 기준으로 응답 본문을 모두 읽을 때까지의 시간을 밀리초 단위로 반올림해 집계했습니다.
 
-| 请求    | 发出时间 | 接收完响应的时间 |
-| ------- | -------- | ---------------- |
-| 第 3 页 | 0 ms     | 2010 ms          |
-| 第 1 页 | 0 ms     | 4 ms             |
+| 요청      | 요청 시각 | 응답 수신 완료 시각 |
+| --------- | --------- | ------------------- |
+| 3페이지   | 0 ms      | 2010 ms             |
+| 1페이지   | 0 ms      | 4 ms                |
 
-第 1 页都查完了，第 3 页的结果还没回来。可见，发起第 1 页的查询时，前端压根就不知道第 3 页有没有数据。
+1페이지 조회가 이미 끝났는데도 3페이지의 결과는 아직 돌아오지 않았습니다. 1페이지를 조회하는 시점에 프런트엔드는 3페이지에 데이터가 있는지 전혀 알지 못했다는 뜻입니다.
 
-**那这两条请求分别是谁发的呢？**
+**그렇다면 이 두 요청은 각각 누가 보낸 것일까요?**
 
-在 Network 面板中点开带有 `page=3` 的那条请求，切换到 [Initiator（发起程序）](https://developer.chrome.com/docs/devtools/network/reference?hl=zh-cn)，就能看到这次请求的调用栈。
+Network 패널에서 `page=3`이 붙은 요청을 클릭하고 [Initiator(요청 시작 지점)](https://developer.chrome.com/docs/devtools/network/reference?hl=ko) 탭으로 전환하면 이 요청의 호출 스택을 볼 수 있습니다.
 
-![第 3 页请求的调用栈中，changeFilter 在 orders.js 第 11 行调用了 load](https://oss.javaguide.cn/github/javaguide/full-stack/network-vue-initiator.webp)
+![3페이지 요청의 호출 스택에서 changeFilter가 orders.js 11번째 줄에서 load를 호출합니다](https://oss.javaguide.cn/github/javaguide/full-stack/network-vue-initiator.webp)
 
-先在调用栈里找到发请求的 `load`，再往下看一行就是 `changeFilter`。点一下右边的 `orders.js:11`，就能跳到调用 `load(next)` 的那一行。
+호출 스택에서 요청을 보낸 `load`를 먼저 찾고, 한 줄 아래를 보면 `changeFilter`가 있습니다. 오른쪽의 `orders.js:11`을 클릭하면 `load(next)`를 호출하는 줄로 바로 이동합니다.
 
-再点开带有 `page=1` 的那条请求，同样能找到 `load`，这次调用它的却是 `watch` 的回调。
+이어서 `page=1`이 붙은 요청을 열어 봐도 마찬가지로 `load`를 찾을 수 있는데, 이번에 그것을 호출한 쪽은 `watch`의 콜백입니다.
 
-咱们对照着代码看一下。假设页面初始数据已经加载完毕，`load` 每调用一次就发一次请求，下面只看执行一次 `changeFilter("pending")` 会发生什么。
+코드와 대조해 보겠습니다. 페이지의 초기 데이터는 이미 로드되었고, `load`는 한 번 호출될 때마다 요청을 한 번 보낸다고 가정합니다. 아래에서는 `changeFilter("pending")`을 한 번 실행했을 때 어떤 일이 일어나는지만 살펴봅니다.
 
 ::: code-tabs#vue-react
 
@@ -684,26 +684,26 @@ useEffect(() => {
 
 :::
 
-- **Vue** 中，执行 `load(next)` 的时候，`next.page` 还是 3。紧接着给 `query.value` 赋了一个新对象，触发 `watch` 的回调，又查了一次第 1 页。
-- **React** 中，虽然先调用了 `setQuery`，但这次事件处理函数读到的 `query.page` 依然是 3。等新状态对应的更新提交之后，`useEffect` 又查了一次第 1 页。
+- **Vue**에서는 `load(next)`를 실행하는 시점에 `next.page`가 아직 3입니다. 바로 이어서 `query.value`에 새 객체를 대입하면 `watch`의 콜백이 트리거되어 1페이지를 한 번 더 조회합니다.
+- **React**에서는 `setQuery`를 먼저 호출했지만, 이 이벤트 핸들러가 읽는 `query.page`는 여전히 3입니다. 새 상태에 해당하는 업데이트가 커밋된 뒤에 `useEffect`가 1페이지를 한 번 더 조회합니다.
 
-![勾选一次，事件处理函数仍查第 3 页，更新条件后 watch 或 useEffect 又查第 1 页](./images/vue-react-for-backend/duplicate-load.svg)
+![체크 한 번에 이벤트 핸들러는 여전히 3페이지를 조회하고, 조건이 갱신된 뒤 watch 또는 useEffect가 1페이지를 다시 조회합니다](./images/vue-react-for-backend/duplicate-load.svg)
 
-假如 AI 建议给 `changeFilter` 加个 300 毫秒的防抖，有用吗？
+AI가 `changeFilter`에 300밀리초 디바운스를 추가하라고 제안한다면 효과가 있을까요?
 
-用户就点了一次，`changeFilter` 也只执行了一次。加上防抖，300 毫秒之后，该发的两次请求照样会发出去。
+사용자는 한 번만 클릭했고 `changeFilter`도 한 번만 실행되었습니다. 디바운스를 넣어도 300밀리초 뒤에 나가야 할 두 요청은 그대로 나갑니다.
 
-**这种情况下，删掉 `changeFilter` 中调用 `load` 的那一行就可以了。** 事件处理函数只负责更新查询条件，统一由 `watch` 或 `useEffect` 发起查询。Vue 中的 `immediate: true` 也不用删，首次进入页面还需要它加载数据。
+**이 경우에는 `changeFilter`에서 `load`를 호출하는 줄을 지우면 됩니다.** 이벤트 핸들러는 조회 조건만 갱신하고, 조회는 `watch` 또는 `useEffect`가 일괄적으로 시작하도록 합니다. Vue의 `immediate: true`는 지우지 않아도 됩니다. 페이지에 처음 진입할 때 데이터를 로드하려면 여전히 필요하기 때문입니다.
 
-改完之后再试一下，勾选时应该只发一次 `status=pending&page=1` 的请求。让 AI 补测试时，我建议在发送 HTTP 请求的地方记录调用次数和参数。假如直接把整个 `load` 方法替换成返回固定数据的 Mock，只检查表格里展示了几条记录，原来多查了一次的代码也有可能通过。
+수정한 뒤 다시 시도해 보면, 체크했을 때 `status=pending&page=1` 요청이 한 번만 나가야 합니다. AI에게 테스트 보강을 시킬 때는 HTTP 요청을 보내는 지점에서 호출 횟수와 파라미터를 기록하도록 권장합니다. `load` 메서드 전체를 고정된 데이터를 반환하는 Mock으로 바꿔 놓고 표에 몇 건이 표시되는지만 확인하면, 원래 한 번 더 조회하던 코드도 테스트를 통과할 수 있습니다.
 
-### 先发出去的请求后返回，如何避免旧数据覆盖新数据？
+### 먼저 보낸 요청이 나중에 돌아오면 오래된 데이터가 새 데이터를 덮어쓰는 것을 어떻게 막을까?
 
-先查看用户 A 的信息，紧接着切换到用户 B。B 的信息先返回，A 的信息后返回。如果每次请求结束都直接更新页面，最后看到的反倒是 A 的信息。
+사용자 A의 정보를 조회하고 곧바로 사용자 B로 전환했다고 해 보겠습니다. B의 정보가 먼저 돌아오고 A의 정보가 나중에 돌아옵니다. 요청이 끝날 때마다 곧바로 화면을 갱신한다면, 최종적으로 보이는 것은 오히려 A의 정보입니다.
 
-解决办法有多种，之前在[前后端交互常见面试题](./frontend-backend-interaction-interview-questions.md#加了防抖-为什么还会出现请求乱序的问题)中介绍过给请求加序号的方式。这里再介绍一种，利用侦听器或 Effect 的清理函数，让上一次请求的结果失效。
+해결 방법은 여러 가지입니다. 앞서 [프런트엔드-백엔드 연동 자주 나오는 면접 질문](./frontend-backend-interaction-interview-questions.md#디바운스를-적용했는데도-요청-순서가-뒤바뀌는-문제가-생기는-이유는)에서 요청에 일련번호를 붙이는 방식을 소개했습니다. 여기서는 또 다른 방법으로, 감시자(watcher)나 Effect의 정리(cleanup) 함수를 이용해 이전 요청의 결과를 무효로 만드는 방법을 소개합니다.
 
-假设 `getUser` 是从其他模块导入的异步函数，返回用户信息，请求失败时会抛出异常。这里用一个对象表示加载中、查询成功和查询失败这 3 种状态。
+`getUser`는 다른 모듈에서 가져온 비동기 함수로, 사용자 정보를 반환하고 요청이 실패하면 예외를 던진다고 가정합니다. 여기서는 객체 하나로 로딩 중, 조회 성공, 조회 실패의 세 가지 상태를 나타냅니다.
 
 ::: code-tabs#vue-react
 
@@ -759,31 +759,31 @@ useEffect(() => {
 
 :::
 
-Vue 通过 `watch` 回调的第三个参数 `onCleanup` 注册清理函数，React 则直接在 Effect 中返回清理函数。
+Vue는 `watch` 콜백의 세 번째 매개변수인 `onCleanup`으로 정리 함수를 등록하고, React는 Effect 안에서 정리 함수를 바로 반환합니다.
 
-这里为什么要在 `useEffect` 里面再定义一个 `async` 函数呢？如果直接写成 `useEffect(async () => { ... }, [userId])`，回调函数返回的就是一个 Promise。而 React 要求这个回调要么返回清理函数，要么不返回任何值。
+그런데 왜 `useEffect` 안에서 `async` 함수를 따로 정의할까요? `useEffect(async () => { ... }, [userId])`처럼 곧바로 쓰면 콜백 함수가 반환하는 것이 Promise가 됩니다. 하지만 React는 이 콜백이 정리 함수를 반환하거나 아무 값도 반환하지 않아야 한다고 요구합니다.
 
-**每次执行回调时都会声明一个新的 `ignore`，后一次又把它初始化为 `false`，上一次设置的 `true` 还有用吗？**
+**콜백을 실행할 때마다 새로운 `ignore`를 선언하고, 다음 실행에서는 다시 `false`로 초기화하는데, 이전에 `true`로 바꿔 둔 것이 아직 의미가 있을까요?**
 
-当然有用！这里正好用到了 JavaScript 的闭包。查询 A 和查询 B 时，各自都有一个 `ignore` 变量。
+물론 있습니다! 여기서 바로 JavaScript의 클로저가 쓰입니다. A를 조회할 때와 B를 조회할 때 각각 자기만의 `ignore` 변수가 있습니다.
 
-![切换到 B 时，清理函数把 A 的 ignore 改为 true，B 的 ignore 为 false。B 先返回，页面显示 B，随后返回的 A 被忽略](./images/vue-react-for-backend/ignore-per-request.svg)
+![B로 전환하면 정리 함수가 A의 ignore를 true로 바꾸고, B의 ignore는 false입니다. B가 먼저 돌아와 화면에 B가 표시되고, 뒤이어 돌아온 A는 무시됩니다](./images/vue-react-for-backend/ignore-per-request.svg)
 
-顺着 A 那一列往下看。切换到 B 时，清理函数把 A 的 `ignore` 改成了 `true`。B 初始化自己的 `ignore`，影响不到 A 的那个变量。因此 A 的请求不管成功还是失败，都不会再更新页面。
+A 열을 따라 내려가 보겠습니다. B로 전환될 때 정리 함수가 A의 `ignore`를 `true`로 바꿉니다. B는 자기 `ignore`를 초기화하므로 A의 변수에는 영향을 주지 않습니다. 따라서 A의 요청은 성공하든 실패하든 더 이상 화면을 갱신하지 않습니다.
 
-这种写法只是忽略了旧请求的结果。打开 Network 依然能看到请求正常结束。如果使用 `fetch`，还可以配合 `AbortController` 取消已经不需要的查询。
+이 방식은 이전 요청의 결과를 무시할 뿐입니다. Network를 열어 보면 요청은 여전히 정상적으로 끝난 것으로 보입니다. `fetch`를 사용한다면 `AbortController`를 함께 써서 더 이상 필요 없는 조회를 취소할 수도 있습니다.
 
-### 输入框里的内容改了，还没点查询，翻页应该用哪个关键词？
+### 입력창의 내용을 바꿨지만 아직 조회를 누르지 않았다면, 페이지를 넘길 때 어떤 키워드를 써야 할까?
 
-这取决于具体的需求。假设只有点击“查询”按钮才应用新的筛选条件，翻页沿用上一次查询的条件。
+구체적인 요구 사항에 따라 다릅니다. "조회" 버튼을 클릭해야만 새 필터 조건이 적용되고, 페이지를 넘길 때는 마지막으로 조회한 조건을 그대로 쓴다고 가정해 보겠습니다.
 
-比如，输入 `Java`，点一下“查询”。看到第 1 页的结果之后，把输入框里的内容改成 `Go`，先别点“查询”，直接点第 2 页。
+예를 들어 `Java`를 입력하고 "조회"를 한 번 누릅니다. 1페이지 결과를 확인한 뒤 입력창의 내용을 `Go`로 바꾸고, "조회"는 누르지 않은 채 곧바로 2페이지를 클릭합니다.
 
-![只改了输入框、还没点击查询，翻页请求沿用上次提交的 Java，查询第 2 页](https://oss.javaguide.cn/github/javaguide/full-stack/draft-vs-applied-query.webp)
+![입력창만 바꾸고 조회를 누르지 않은 상태에서 페이지를 넘기면, 요청은 마지막으로 제출한 Java를 그대로 사용해 2페이지를 조회합니다](../images/oss/github/javaguide/full-stack/draft-vs-applied-query.webp)
 
-这时候咱们要看的是 `Java` 的第 2 页。等到真正点了“查询”，才去查 `Go` 的第 1 页。**输入框里的关键词和当前列表使用的关键词，完全有可能是两个不同的值。**
+이때 우리가 보고 싶은 것은 `Java`의 2페이지입니다. 실제로 "조회"를 눌렀을 때 비로소 `Go`의 1페이지를 조회하면 됩니다. **입력창의 키워드와 현재 목록이 사용하는 키워드는 서로 다른 값일 수 있습니다.**
 
-可以用 `draft` 保存正在输入的内容，用 `query` 保存已经提交的查询条件。假设 `query` 的变化会触发查询，输入框只绑定 `draft`。
+`draft`에는 입력 중인 내용을, `query`에는 이미 제출한 조회 조건을 저장하면 됩니다. `query`가 바뀌면 조회가 트리거되고, 입력창은 `draft`에만 바인딩한다고 가정합니다.
 
 ::: code-tabs#vue-react
 
@@ -819,12 +819,12 @@ function changePage(page) {
 
 :::
 
-点“查询”时才读取 `draft`，翻页时只修改 `query` 中的页码。
+"조회"를 누를 때만 `draft`를 읽고, 페이지를 넘길 때는 `query`의 페이지 번호만 수정합니다.
 
-让 AI 写这类功能时，我建议大家多测一步。**输入框里已经改成了 `Go`，没点“查询”就翻页，发出去的请求里应该是 `keyword=Java&page=2`。** 只测试“输入时不发请求，点击查询后能搜到数据”，即使翻页时用错了关键词，测试也能通过。
+AI에게 이런 기능을 작성시킬 때는 테스트를 한 단계 더 해 볼 것을 권장합니다. **입력창은 이미 `Go`로 바뀌었지만 "조회"를 누르지 않고 페이지를 넘겼다면, 나가는 요청에는 `keyword=Java&page=2`가 들어 있어야 합니다.** "입력할 때는 요청을 보내지 않고, 조회를 누르면 데이터가 검색된다"까지만 테스트하면, 페이지를 넘길 때 잘못된 키워드를 쓰더라도 테스트는 통과합니다.
 
-接着点“查询”，确认查到的是 `Go` 的第 1 页。再把输入框清空，重新点一次“查询”。假如 AI 给关键词加了个默认值，React 中写成了 `draft.trim() || query.keyword`，Vue 中写成了 `draft.value.trim() || query.value.keyword`，请求里带的关键词又变成了什么呢？
+이어서 "조회"를 눌러 `Go`의 1페이지가 조회되는지 확인합니다. 그다음 입력창을 비우고 "조회"를 한 번 더 누릅니다. 만약 AI가 키워드에 기본값을 지정해서, React에서는 `draft.trim() || query.keyword`, Vue에서는 `draft.value.trim() || query.value.keyword`라고 썼다면 요청에 담기는 키워드는 무엇이 될까요?
 
-还是 `Go`。空字符串在这里表示取消关键词筛选，用 `||` 取默认值，反倒把上一次的关键词又带上了。
+여전히 `Go`입니다. 여기서 빈 문자열은 키워드 필터를 해제한다는 뜻인데, `||`로 기본값을 취하면 오히려 직전의 키워드가 다시 딸려 들어갑니다.
 
 <!-- @include: @article-footer.snippet.md -->

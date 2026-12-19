@@ -1,83 +1,83 @@
 ---
-title: ZooKeeper 实战教程：Docker 部署、zkCli 命令、四字命令与 Curator 客户端
-category: 分布式
-description: ZooKeeper 实战教程，涵盖 Docker 安装部署、zkCli 常用命令、四字命令、Curator Java 客户端 CRUD 操作，以及基于 ZooKeeper 的分布式锁示例。
+title: "ZooKeeper 실전 튜토리얼: Docker 배포, zkCli 명령어, Four Letter Words 명령어와 Curator 클라이언트"
+category: 분산
+description: ZooKeeper 실전 튜토리얼. Docker 설치 및 배포, zkCli 주요 명령어, Four Letter Words 명령어, Curator Java 클라이언트의 CRUD 작업, 그리고 ZooKeeper 기반 분산 락 예제를 다룹니다.
 tag:
   - ZooKeeper
 head:
   - - meta
     - name: keywords
-      content: ZooKeeper,ZooKeeper 实战,ZooKeeper 安装,zkCli,Curator,四字命令,Docker 部署,分布式锁,ZooKeeper 教程
+      content: ZooKeeper,ZooKeeper 실전,ZooKeeper 설치,zkCli,Curator,Four Letter Words,Docker 배포,분산 락,ZooKeeper 튜토리얼
 ---
 
-这篇文章简单给演示一下 ZooKeeper 常见命令的使用以及 ZooKeeper Java 客户端 Curator 的基本使用。介绍到的内容都是最基本的操作，能满足日常工作的基本需要。
+이 글에서는 ZooKeeper의 주요 명령어 사용법과 ZooKeeper Java 클라이언트인 Curator의 기본 사용법을 간단히 시연합니다. 소개하는 내용은 모두 가장 기본적인 작업으로, 일상 업무의 기본적인 필요를 충족할 수 있습니다.
 
-这篇偏实践，不负责解释 ZooKeeper 为什么能做协调。建议先看 [ZooKeeper 入门指南](./zookeeper-intro.md) 了解 ZNode、Watcher、Session，再看 [ZooKeeper 进阶详解](./zookeeper-plus.md) 或 [ZAB 协议详解](../../protocol/zab.md) 补协议和集群机制。
+이 글은 실습에 치중하며, ZooKeeper가 왜 코디네이션을 할 수 있는지는 설명하지 않습니다. 먼저 [ZooKeeper 입문 가이드](./zookeeper-intro.md)로 ZNode, Watcher, Session을 이해한 다음, [ZooKeeper 심화 상세 설명](./zookeeper-plus.md)이나 [ZAB 프로토콜 상세 설명](../../protocol/zab.md)으로 프로토콜과 클러스터 메커니즘을 보충하시길 권장합니다.
 
-如果文章有任何需要改善和完善的地方，欢迎在评论区指出，共同进步！
+글에서 개선하거나 보완해야 할 부분이 있다면 [GitHub 저장소](https://github.com/zhsks311/JavaGuide/issues) 이슈로 알려 주세요. 함께 성장합시다!
 
-## ZooKeeper 安装
+## ZooKeeper 설치
 
-### 使用 Docker 安装 zookeeper
+### Docker로 ZooKeeper 설치하기
 
-**a.使用 Docker 下载 ZooKeeper**
+**a. Docker로 ZooKeeper 다운로드**
 
 ```shell
 docker pull zookeeper:3.5.8
 ```
 
-**b.运行 ZooKeeper**
+**b. ZooKeeper 실행**
 
 ```shell
 docker run -d --name zookeeper -p 2181:2181 zookeeper:3.5.8
 ```
 
-### 连接 ZooKeeper 服务
+### ZooKeeper 서비스에 연결하기
 
-**a.进入 ZooKeeper 容器中**
+**a. ZooKeeper 컨테이너에 접속**
 
-先使用 `docker ps` 查看 ZooKeeper 的 ContainerID，然后使用 `docker exec -it ContainerID /bin/bash` 命令进入容器中。
+먼저 `docker ps`로 ZooKeeper의 ContainerID를 확인한 다음, `docker exec -it ContainerID /bin/bash` 명령으로 컨테이너에 접속합니다.
 
-**b.先进入 bin 目录,然后通过 `./zkCli.sh -server 127.0.0.1:2181`命令连接 ZooKeeper 服务**
+**b. 먼저 bin 디렉터리로 이동한 뒤 `./zkCli.sh -server 127.0.0.1:2181` 명령으로 ZooKeeper 서비스에 연결합니다**
 
 ```bash
 root@eaf70fc620cb:/apache-zookeeper-3.5.8-bin# cd bin
 ```
 
-如果你看到控制台成功打印出如下信息的话，说明你已经成功连接 ZooKeeper 服务。
+콘솔에 다음과 같은 정보가 성공적으로 출력되면 ZooKeeper 서비스에 연결된 것입니다.
 
-![连接 ZooKeeper 服务](https://oss.javaguide.cn/github/javaguide/distributed-system/zookeeper/connect-zooKeeper-service.png)
+![ZooKeeper 서비스에 연결](https://oss.javaguide.cn/github/javaguide/distributed-system/zookeeper/connect-zooKeeper-service.png)
 
-## ZooKeeper 常用命令演示
+## ZooKeeper 주요 명령어 시연
 
-### 查看常用命令(help 命令)
+### 주요 명령어 보기 (help 명령어)
 
-通过 `help` 命令查看 ZooKeeper 常用命令
+`help` 명령어로 ZooKeeper의 주요 명령어를 확인합니다.
 
-### 创建节点(create 命令)
+### 노드 생성 (create 명령어)
 
-通过 `create` 命令在根目录创建了 node1 节点，与它关联的字符串是"node1"
+`create` 명령어로 루트 디렉터리에 node1 노드를 만들고, 여기에 연결된 문자열은 "node1"입니다.
 
 ```shell
 [zk: 127.0.0.1:2181(CONNECTED) 34] create /node1 “node1”
 ```
 
-通过 `create` 命令在根目录创建了 node1 节点，与它关联的内容是数字 123
+`create` 명령어로 node1 아래에 node1.1 노드를 만들고, 여기에 연결된 내용은 숫자 123입니다.
 
 ```shell
 [zk: 127.0.0.1:2181(CONNECTED) 1] create /node1/node1.1 123
 Created /node1/node1.1
 ```
 
-### 更新节点数据内容(set 命令)
+### 노드 데이터 내용 수정 (set 명령어)
 
 ```shell
 [zk: 127.0.0.1:2181(CONNECTED) 11] set /node1 "set node1"
 ```
 
-### 获取节点的数据(get 命令)
+### 노드 데이터 조회 (get 명령어)
 
-`get` 命令可以获取指定节点的数据内容和节点的状态,可以看出我们通过 `set` 命令已经将节点数据内容改为 "set node1"。
+`get` 명령어로 지정한 노드의 데이터 내용과 노드 상태를 가져올 수 있습니다. `set` 명령어로 노드 데이터 내용이 "set node1"으로 바뀐 것을 확인할 수 있습니다.
 
 ```shell
 [zk: zookeeper(CONNECTED) 12] get -s /node1
@@ -96,27 +96,27 @@ numChildren = 1
 
 ```
 
-### 查看某个目录下的子节点(ls 命令)
+### 특정 경로 아래의 자식 노드 조회 (ls 명령어)
 
-通过 `ls` 命令查看根目录下的节点
+`ls` 명령어로 루트 디렉터리 아래의 노드를 조회합니다.
 
 ```shell
 [zk: 127.0.0.1:2181(CONNECTED) 37] ls /
 [dubbo, ZooKeeper, node1]
 ```
 
-通过 `ls` 命令查看 node1 目录下的节点
+`ls` 명령어로 node1 디렉터리 아래의 노드를 조회합니다.
 
 ```shell
 [zk: 127.0.0.1:2181(CONNECTED) 5] ls /node1
 [node1.1]
 ```
 
-ZooKeeper 中的 ls 命令和 linux 命令中的 ls 类似， 这个命令将列出绝对路径 path 下的所有子节点信息（列出 1 级，并不递归）
+ZooKeeper의 ls 명령어는 리눅스 명령어 ls와 비슷하며, 이 명령어는 절대 경로 path 아래의 모든 자식 노드 정보를 나열합니다(1단계만 나열하고 재귀적으로 내려가지는 않습니다).
 
-### 查看节点状态(stat 命令)
+### 노드 상태 조회 (stat 명령어)
 
-通过 `stat` 命令查看节点状态
+`stat` 명령어로 노드 상태를 조회합니다.
 
 ```shell
 [zk: 127.0.0.1:2181(CONNECTED) 10] stat /node1
@@ -133,14 +133,14 @@ dataLength = 11
 numChildren = 1
 ```
 
-上面显示的一些信息比如 cversion、aclVersion、numChildren 等等，我在上面 “[ZooKeeper 相关概念总结(入门)](https://javaguide.cn/distributed-system/distributed-process-coordination/zookeeper/zookeeper-intro.html)” 这篇文章中已经介绍到。
+위에 표시된 cversion, aclVersion, numChildren 등의 정보는 앞서 "[ZooKeeper 관련 개념 정리(입문) (중국어 글)](./zookeeper-intro.md)" 글에서 이미 소개했습니다.
 
-### 查看节点信息和状态(ls2 命令)
+### 노드 정보와 상태 조회 (ls2 명령어)
 
-`ls2` 命令更像是 `ls` 命令和 `stat` 命令的结合。 `ls2` 命令返回的信息包括 2 部分：
+`ls2` 명령어는 `ls` 명령어와 `stat` 명령어를 합친 것에 가깝습니다. `ls2` 명령어가 반환하는 정보는 두 부분으로 구성됩니다.
 
-1. 子节点列表
-2. 当前节点的 stat 信息。
+1. 자식 노드 목록
+2. 현재 노드의 stat 정보
 
 ```shell
 [zk: 127.0.0.1:2181(CONNECTED) 7] ls2 /node1
@@ -159,25 +159,25 @@ numChildren = 1
 
 ```
 
-### 删除节点(delete 命令)
+### 노드 삭제 (delete 명령어)
 
-这个命令很简单，但是需要注意的一点是如果你要删除某一个节点，那么这个节点必须无子节点才行。
+이 명령어는 간단하지만, 어떤 노드를 삭제하려면 그 노드에 자식 노드가 없어야 한다는 점에 유의해야 합니다.
 
 ```shell
 [zk: 127.0.0.1:2181(CONNECTED) 3] delete /node1/node1.1
 ```
 
-在后面我会介绍到 Java 客户端 API 的使用以及开源 ZooKeeper 客户端 ZkClient 和 Curator 的使用。
+뒤에서는 Java 클라이언트 API 사용법과, 오픈소스 ZooKeeper 클라이언트인 ZkClient 및 Curator의 사용법을 소개합니다.
 
-## ZooKeeper Java 客户端 Curator 简单使用
+## ZooKeeper Java 클라이언트 Curator 간단 사용법
 
-Curator 是 Netflix 公司开源的一套 ZooKeeper Java 客户端框架，相比于 Zookeeper 自带的客户端 zookeeper 来说，Curator 的封装更加完善，各种 API 都可以比较方便地使用。
+Curator는 Netflix에서 오픈소스로 공개한 ZooKeeper Java 클라이언트 프레임워크입니다. ZooKeeper에 기본 포함된 클라이언트 zookeeper에 비해 Curator는 캡슐화가 더 잘 되어 있어 다양한 API를 비교적 편리하게 사용할 수 있습니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/distributed-system/zookeeper/curator.png)
 
-下面我们就来简单地演示一下 Curator 的使用吧！
+이제 Curator 사용법을 간단히 시연해 보겠습니다!
 
-Curator4.0+版本对 ZooKeeper 3.5.x 支持比较好。开始之前，请先将下面的依赖添加进你的项目。
+Curator 4.0 이상 버전은 ZooKeeper 3.5.x를 비교적 잘 지원합니다. 시작하기 전에 아래 의존성을 프로젝트에 추가하세요.
 
 ```xml
 <dependency>
@@ -192,9 +192,9 @@ Curator4.0+版本对 ZooKeeper 3.5.x 支持比较好。开始之前，请先将�
 </dependency>
 ```
 
-### 连接 ZooKeeper 客户端
+### ZooKeeper 클라이언트 연결
 
-通过 `CuratorFrameworkFactory` 创建 `CuratorFramework` 对象，然后再调用 `CuratorFramework` 对象的 `start()` 方法即可！
+`CuratorFrameworkFactory`로 `CuratorFramework` 객체를 생성한 다음 `CuratorFramework` 객체의 `start()` 메서드를 호출하면 됩니다!
 
 ```java
 private static final int BASE_SLEEP_TIME = 1000;
@@ -210,95 +210,93 @@ CuratorFramework zkClient = CuratorFrameworkFactory.builder()
 zkClient.start();
 ```
 
-对于一些基本参数的说明：
+기본 파라미터에 대한 설명입니다.
 
-- `baseSleepTimeMs`：重试之间等待的初始时间
-- `maxRetries`：最大重试次数
-- `connectString`：要连接的服务器列表
-- `retryPolicy`：重试策略
+- `baseSleepTimeMs`: 재시도 사이에 대기하는 초기 시간
+- `maxRetries`: 최대 재시도 횟수
+- `connectString`: 연결할 서버 목록
+- `retryPolicy`: 재시도 정책
 
-### 数据节点的增删改查
+### 데이터 노드의 생성, 삭제, 수정, 조회
 
-#### 创建节点
+#### 노드 생성
 
-我们在 [ZooKeeper 常见概念解读](./zookeeper-intro.md) 中介绍到，我们通常是将 znode 分为 4 大类：
+[ZooKeeper 주요 개념 해설](./zookeeper-intro.md)에서 소개했듯이, 보통 znode를 크게 4가지로 분류합니다.
 
-- **持久（PERSISTENT）节点**：一旦创建就一直存在即使 ZooKeeper 集群宕机，直到将其删除。
-- **临时（EPHEMERAL）节点**：临时节点的生命周期是与 **客户端会话（session）** 绑定的，**会话消失则节点消失** 。并且，临时节点 **只能做叶子节点** ，不能创建子节点。
-- **持久顺序（PERSISTENT_SEQUENTIAL）节点**：除了具有持久（PERSISTENT）节点的特性之外， 子节点的名称还具有顺序性。比如 `/node1/app0000000001`、`/node1/app0000000002` 。
-- **临时顺序（EPHEMERAL_SEQUENTIAL）节点**：除了具备临时（EPHEMERAL）节点的特性之外，子节点的名称还具有顺序性。
+- **영구(PERSISTENT) 노드**: 한 번 생성되면 ZooKeeper 클러스터가 다운되어도 삭제하기 전까지 계속 존재합니다.
+- **임시(EPHEMERAL) 노드**: 임시 노드의 수명은 **클라이언트 세션(session)** 에 묶여 있어, **세션이 사라지면 노드도 사라집니다**. 또한 임시 노드는 **리프 노드만 될 수 있으며** 자식 노드를 만들 수 없습니다.
+- **영구 순차(PERSISTENT_SEQUENTIAL) 노드**: 영구(PERSISTENT) 노드의 특성에 더해, 자식 노드의 이름에 순서가 부여됩니다. 예를 들어 `/node1/app0000000001`, `/node1/app0000000002` 같은 식입니다.
+- **임시 순차(EPHEMERAL_SEQUENTIAL) 노드**: 임시(EPHEMERAL) 노드의 특성에 더해, 자식 노드의 이름에 순서가 부여됩니다.
 
-你在使用的 ZooKeeper 的时候，会发现 `CreateMode` 类中实际有 7 种 znode 类型 ，但是用的最多的还是上面介绍的 4 种。
+ZooKeeper를 사용하다 보면 `CreateMode` 클래스에 실제로는 7가지 znode 유형이 있다는 것을 알게 되지만, 가장 많이 쓰이는 것은 위에서 소개한 4가지입니다.
 
-**a.创建持久化节点**
+**a. 영구 노드 생성**
 
-你可以通过下面两种方式创建持久化的节点。
+아래 두 가지 방법으로 영구 노드를 생성할 수 있습니다.
 
 ```java
-//注意:下面的代码会报错，下文说了具体原因
+//주의: 아래 코드는 오류가 발생합니다. 구체적인 이유는 아래에서 설명합니다
 zkClient.create().forPath("/node1/00001");
 zkClient.create().withMode(CreateMode.PERSISTENT).forPath("/node1/00002");
 ```
 
-但是，你运行上面的代码会报错，这是因为的父节点`node1`还未创建。
+하지만 위 코드를 실행하면 오류가 발생합니다. 부모 노드 `node1`이 아직 생성되지 않았기 때문입니다.
 
-你可以先创建父节点 `node1` ，然后再执行上面的代码就不会报错了。
+먼저 부모 노드 `node1`을 생성한 뒤 위 코드를 실행하면 오류가 나지 않습니다.
 
 ```java
 zkClient.create().forPath("/node1");
 ```
 
-更推荐的方式是通过下面这行代码， **`creatingParentsIfNeeded()` 可以保证父节点不存在的时候自动创建父节点，这是非常有用的。**
+더 권장하는 방법은 아래 코드를 사용하는 것입니다. **`creatingParentsIfNeeded()`는 부모 노드가 없을 때 자동으로 부모 노드를 생성해 주므로 매우 유용합니다.**
 
 ```java
 zkClient.create().creatingParentsIfNeeded().withMode(CreateMode.PERSISTENT).forPath("/node1/00001");
 ```
 
-**b.创建临时节点**
+**b. 임시 노드 생성**
 
 ```java
 zkClient.create().creatingParentsIfNeeded().withMode(CreateMode.EPHEMERAL).forPath("/node1/00001");
 ```
 
-**c.创建节点并指定数据内容**
+**c. 노드를 생성하면서 데이터 내용 지정**
 
 ```java
 zkClient.create().creatingParentsIfNeeded().withMode(CreateMode.EPHEMERAL).forPath("/node1/00001","java".getBytes());
-zkClient.getData().forPath("/node1/00001");//获取节点的数据内容，获取到的是 byte数组
+zkClient.getData().forPath("/node1/00001");//노드의 데이터 내용을 가져옵니다. 가져오는 값은 byte 배열입니다
 ```
 
-**d.检测节点是否创建成功**
+**d. 노드가 정상적으로 생성되었는지 확인**
 
 ```java
-zkClient.checkExists().forPath("/node1/00001");//不为null的话，说明节点创建成功
+zkClient.checkExists().forPath("/node1/00001");//null이 아니면 노드가 정상적으로 생성된 것입니다
 ```
 
-#### 删除节点
+#### 노드 삭제
 
-**a.删除一个子节点**
+**a. 자식 노드 하나 삭제**
 
 ```java
 zkClient.delete().forPath("/node1/00001");
 ```
 
-**b.删除一个节点以及其下的所有子节点**
+**b. 노드 하나와 그 아래의 모든 자식 노드 삭제**
 
 ```java
 zkClient.delete().deletingChildrenIfNeeded().forPath("/node1");
 ```
 
-#### 获取/更新节点数据内容
+#### 노드 데이터 내용 조회/수정
 
 ```java
 zkClient.create().creatingParentsIfNeeded().withMode(CreateMode.EPHEMERAL).forPath("/node1/00001","java".getBytes());
-zkClient.getData().forPath("/node1/00001");//获取节点的数据内容
-zkClient.setData().forPath("/node1/00001","c++".getBytes());//更新节点数据内容
+zkClient.getData().forPath("/node1/00001");//노드의 데이터 내용을 가져옵니다
+zkClient.setData().forPath("/node1/00001","c++".getBytes());//노드 데이터 내용을 수정합니다
 ```
 
-#### 获取某个节点的所有子节点路径
+#### 특정 노드의 모든 자식 노드 경로 조회
 
 ```java
 List<String> childrenPaths = zkClient.getChildren().forPath("/node1");
 ```
-
-<!-- @include: @article-footer.snippet.md -->

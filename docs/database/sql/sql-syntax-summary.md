@@ -1,138 +1,138 @@
 ---
-title: SQL语法基础知识总结
-description: SQL语法基础知识总结，系统讲解DDL数据定义、DML数据操作、DQL数据查询、DCL数据控制语言，涵盖表操作、约束、索引、事务、连接查询等核心知识点。
-category: 数据库
+title: SQL 문법 기초 지식 정리
+description: SQL 문법 기초 지식 정리. DDL 데이터 정의, DML 데이터 조작, DQL 데이터 조회, DCL 데이터 제어 언어를 체계적으로 설명하며 테이블 조작, 제약 조건, 인덱스, 트랜잭션, 조인 쿼리 등 핵심 지식을 다룹니다.
+category: 데이터베이스
 tag:
-  - 数据库基础
+  - 데이터베이스 기초
   - SQL
 head:
   - - meta
     - name: keywords
-      content: SQL语法,DDL,DML,DQL,DCL,CREATE,SELECT,INSERT,UPDATE,DELETE,JOIN连接,子查询
+      content: SQL 문법,DDL,DML,DQL,DCL,CREATE,SELECT,INSERT,UPDATE,DELETE,JOIN 조인,서브쿼리
 ---
 
-> 本文整理完善自下面这两份资料：
+> 이 글은 아래 두 자료를 정리하고 보완한 것입니다.
 >
-> - [SQL 语法速成手册](https://juejin.cn/post/6844903790571700231)
-> - [MySQL 超全教程](https://www.begtut.com/mysql/mysql-tutorial.html)
+> - [SQL 문법 속성 매뉴얼](https://juejin.cn/post/6844903790571700231)(중국어 글)
+> - [MySQL 완전 정복 튜토리얼](https://www.begtut.com/mysql/mysql-tutorial.html)(중국어 글)
 
-## 基本概念
+## 기본 개념
 
-### 数据库术语
+### 데이터베이스 용어
 
-- `数据库（database）` - 保存有组织的数据的容器（通常是一个文件或一组文件）。
-- `数据表（table）` - 某种特定类型数据的结构化清单。
-- `模式（schema）` - 关于数据库和表的布局及特性的信息。模式定义了数据在表中如何存储，包含存储什么样的数据，数据如何分解，各部分信息如何命名等信息。数据库和表都有模式。
-- `列（column）` - 表中的一个字段。所有表都是由一个或多个列组成的。
-- `行（row）` - 表中的一个记录。
-- `主键（primary key）` - 一列（或一组列），其值能够唯一标识表中每一行。
+- `데이터베이스(database)` - 체계적으로 조직된 데이터를 보관하는 컨테이너(보통 하나의 파일 또는 파일 묶음).
+- `데이터 테이블(table)` - 특정 유형의 데이터를 구조화해 나열한 목록.
+- `스키마(schema)` - 데이터베이스와 테이블의 배치 및 특성에 관한 정보. 스키마는 데이터가 테이블에 어떻게 저장되는지, 어떤 데이터를 저장하는지, 데이터를 어떻게 분해하는지, 각 부분의 정보를 어떻게 명명하는지 등을 정의합니다. 데이터베이스와 테이블 모두 스키마를 가집니다.
+- `열(column)` - 테이블의 필드 하나. 모든 테이블은 하나 이상의 열로 구성됩니다.
+- `행(row)` - 테이블의 레코드 하나.
+- `기본 키(primary key)` - 값이 테이블의 각 행을 유일하게 식별할 수 있는 열(또는 열의 집합).
 
-### SQL 语法
+### SQL 문법
 
-SQL（Structured Query Language)，标准 SQL 由 ANSI 标准委员会管理，从而称为 ANSI SQL。各个 DBMS 都有自己的实现，如 PL/SQL、Transact-SQL 等。
+SQL(Structured Query Language)의 표준 SQL은 ANSI 표준 위원회가 관리하므로 ANSI SQL이라고 부릅니다. 각 DBMS는 PL/SQL, Transact-SQL 등 자체 구현을 가지고 있습니다.
 
-#### SQL 语法结构
+#### SQL 문법 구조
 
 ![](https://oss.javaguide.cn/p3-juejin/cb684d4c75fc430e92aaee226069c7da~tplv-k3u1fbpfcp-zoom-1.png)
 
-SQL 语法结构包括：
+SQL 문법 구조는 다음을 포함합니다.
 
-- **`子句`** - 是语句和查询的组成成分。（在某些情况下，这些都是可选的。）
-- **`表达式`** - 可以产生任何标量值，或由列和行的数据库表
-- **`谓词`** - 给需要评估的 SQL 三值逻辑（3VL）（true/false/unknown）或布尔真值指定条件，并限制语句和查询的效果，或改变程序流程。
-- **`查询`** - 基于特定条件检索数据。这是 SQL 的一个重要组成部分。
-- **`语句`** - 可以持久地影响纲要和数据，也可以控制数据库事务、程序流程、连接、会话或诊断。
+- **`절(Clause)`** - 문장과 쿼리를 구성하는 요소입니다. (경우에 따라 선택 사항입니다.)
+- **`표현식(Expression)`** - 임의의 스칼라 값을 만들어 내거나, 열과 행으로 이루어진 데이터베이스 테이블을 만들어 낼 수 있습니다.
+- **`조건자(Predicate)`** - 평가해야 하는 SQL 3값 논리(3VL)(true/false/unknown) 또는 불리언 참값에 조건을 지정하여 문장과 쿼리의 효과를 제한하거나 프로그램 흐름을 바꿉니다.
+- **`쿼리(Query)`** - 특정 조건에 따라 데이터를 검색합니다. SQL의 중요한 구성 요소입니다.
+- **`문장(Statement)`** - 스키마와 데이터에 지속적인 영향을 주거나, 데이터베이스 트랜잭션, 프로그램 흐름, 연결, 세션, 진단을 제어할 수 있습니다.
 
-#### SQL 语法要点
+#### SQL 문법 요점
 
-- **SQL 语句不区分大小写**，但是数据库表名、列名和值是否区分，依赖于具体的 DBMS 以及配置。例如：`SELECT` 与 `select`、`Select` 是相同的。
-- **多条 SQL 语句必须以分号（`;`）分隔**。
-- 处理 SQL 语句时，**所有空格都被忽略**。
+- **SQL 문장은 대소문자를 구분하지 않습니다.** 다만 데이터베이스의 테이블 이름, 열 이름, 값의 대소문자 구분 여부는 DBMS와 설정에 따라 다릅니다. 예를 들어 `SELECT`, `select`, `Select`는 같습니다.
+- **여러 SQL 문장은 반드시 세미콜론(`;`)으로 구분해야 합니다.**
+- SQL 문장을 처리할 때 **모든 공백은 무시됩니다**.
 
-SQL 语句可以写成一行，也可以分写为多行。
+SQL 문장은 한 줄로 쓸 수도 있고 여러 줄로 나누어 쓸 수도 있습니다.
 
 ```sql
--- 一行 SQL 语句
+-- 한 줄 SQL 문장
 
 UPDATE user SET username='robot', password='robot' WHERE username = 'root';
 
--- 多行 SQL 语句
+-- 여러 줄 SQL 문장
 UPDATE user
 SET username='robot', password='robot'
 WHERE username = 'root';
 ```
 
-SQL 支持三种注释：
+SQL은 세 가지 주석을 지원합니다.
 
 ```sql
-## 注释1
--- 注释2
-/* 注释3 */
+## 주석1
+-- 주석2
+/* 주석3 */
 ```
 
-### SQL 分类
+### SQL 분류
 
-#### 数据定义语言（DDL）
+#### 데이터 정의 언어(DDL)
 
-数据定义语言（Data Definition Language，DDL）是 SQL 语言集中负责数据结构定义与数据库对象定义的语言。
+데이터 정의 언어(Data Definition Language, DDL)는 SQL 언어 집합 중 데이터 구조 정의와 데이터베이스 객체 정의를 담당하는 언어입니다.
 
-DDL 的主要功能是**定义数据库对象**。
+DDL의 주요 기능은 **데이터베이스 객체 정의**입니다.
 
-DDL 的核心指令是 `CREATE`、`ALTER`、`DROP`。
+DDL의 핵심 명령은 `CREATE`, `ALTER`, `DROP`입니다.
 
-#### 数据操纵语言（DML）
+#### 데이터 조작 언어(DML)
 
-数据操纵语言（Data Manipulation Language, DML）是用于数据库操作，对数据库其中的对象和数据运行访问工作的编程语句。
+데이터 조작 언어(Data Manipulation Language, DML)는 데이터베이스 조작에 사용되며, 데이터베이스 내의 객체와 데이터에 접근하는 작업을 수행하는 프로그래밍 문장입니다.
 
-DML 的主要功能是 **访问数据**，因此其语法都是以**读写数据库**为主。
+DML의 주요 기능은 **데이터 접근**이므로, 문법은 대부분 **데이터베이스 읽기/쓰기**를 중심으로 합니다.
 
-DML 的核心指令是 `INSERT`、`UPDATE`、`DELETE`、`SELECT`。这四个指令合称 CRUD(Create, Read, Update, Delete)，即增删改查。
+DML의 핵심 명령은 `INSERT`, `UPDATE`, `DELETE`, `SELECT`입니다. 이 네 가지 명령을 합쳐 CRUD(Create, Read, Update, Delete)라고 하며, 즉 생성·조회·수정·삭제입니다.
 
-#### 事务控制语言（TCL）
+#### 트랜잭션 제어 언어(TCL)
 
-事务控制语言 (Transaction Control Language, TCL) 用于**管理数据库中的事务**。这些用于管理由 DML 语句所做的更改。它还允许将语句分组为逻辑事务。
+트랜잭션 제어 언어(Transaction Control Language, TCL)는 **데이터베이스의 트랜잭션을 관리**하는 데 사용합니다. DML 문장으로 이루어진 변경 사항을 관리하는 데 쓰이며, 문장을 논리적인 트랜잭션으로 묶을 수도 있게 해 줍니다.
 
-TCL 的核心指令是 `COMMIT`、`ROLLBACK`。
+TCL의 핵심 명령은 `COMMIT`, `ROLLBACK`입니다.
 
-#### 数据控制语言（DCL）
+#### 데이터 제어 언어(DCL)
 
-数据控制语言 (Data Control Language, DCL) 是一种可对数据访问权进行控制的指令，它可以控制特定用户账户对数据表、查看表、预存程序、用户自定义函数等数据库对象的控制权。
+데이터 제어 언어(Data Control Language, DCL)는 데이터 접근 권한을 제어할 수 있는 명령으로, 특정 사용자 계정이 데이터 테이블, 뷰, 저장 프로시저, 사용자 정의 함수 등 데이터베이스 객체에 대해 갖는 권한을 제어할 수 있습니다.
 
-DCL 的核心指令是 `GRANT`、`REVOKE`。
+DCL의 핵심 명령은 `GRANT`, `REVOKE`입니다.
 
-DCL 以**控制用户的访问权限**为主，因此其指令作法并不复杂，可利用 DCL 控制的权限有：`CONNECT`、`SELECT`、`INSERT`、`UPDATE`、`DELETE`、`EXECUTE`、`USAGE`、`REFERENCES`。
+DCL은 **사용자의 접근 권한 제어**를 중심으로 하므로 명령 사용법이 복잡하지 않으며, DCL로 제어할 수 있는 권한에는 `CONNECT`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `EXECUTE`, `USAGE`, `REFERENCES`가 있습니다.
 
-根据不同的 DBMS 以及不同的安全性实体，其支持的权限控制也有所不同。
+DBMS와 보안 대상(Securable)에 따라 지원하는 권한 제어도 다릅니다.
 
-**我们先来介绍 DML 语句用法。 DML 的主要功能是读写数据库实现增删改查。**
+**먼저 DML 문장의 사용법부터 소개하겠습니다. DML의 주요 기능은 데이터베이스를 읽고 써서 생성·조회·수정·삭제를 구현하는 것입니다.**
 
-## 增删改查
+## 생성·조회·수정·삭제
 
-增删改查，又称为 CRUD，数据库基本操作中的基本操作。
+생성·조회·수정·삭제는 CRUD라고도 하며, 데이터베이스 기본 조작 중에서도 가장 기본이 되는 조작입니다.
 
-### 插入数据
+### 데이터 삽입
 
-`INSERT INTO` 语句用于向表中插入新记录。
+`INSERT INTO` 문은 테이블에 새 레코드를 삽입하는 데 사용합니다.
 
-**插入完整的行**
+**완전한 행 삽입**
 
 ```sql
-# 插入一行
+# 한 행 삽입
 INSERT INTO user
 VALUES (10, 'root', 'root', 'xxxx@163.com');
-# 插入多行
+# 여러 행 삽입
 INSERT INTO user
 VALUES (10, 'root', 'root', 'xxxx@163.com'), (12, 'user1', 'user1', 'xxxx@163.com'), (18, 'user2', 'user2', 'xxxx@163.com');
 ```
 
-**插入行的一部分**
+**행의 일부만 삽입**
 
 ```sql
 INSERT INTO user(username, password, email)
 VALUES ('admin', 'admin', 'xxxx@163.com');
 ```
 
-**插入查询出来的数据**
+**조회한 데이터 삽입**
 
 ```sql
 INSERT INTO user(username)
@@ -140,9 +140,9 @@ SELECT name
 FROM account;
 ```
 
-### 更新数据
+### 데이터 수정
 
-`UPDATE` 语句用于更新表中的记录。
+`UPDATE` 문은 테이블의 레코드를 수정하는 데 사용합니다.
 
 ```sql
 UPDATE user
@@ -150,102 +150,102 @@ SET username='robot', password='robot'
 WHERE username = 'root';
 ```
 
-### 删除数据
+### 데이터 삭제
 
-- `DELETE` 语句用于删除表中的记录。
-- `TRUNCATE TABLE` 可以清空表，也就是删除所有行。说明：`TRUNCATE` 语句不属于 DML 语法而是 DDL 语法。
+- `DELETE` 문은 테이블의 레코드를 삭제하는 데 사용합니다.
+- `TRUNCATE TABLE`은 테이블을 비울 수 있으며, 즉 모든 행을 삭제합니다. 참고: `TRUNCATE` 문은 DML 문법이 아니라 DDL 문법에 속합니다.
 
-**删除表中的指定数据**
+**테이블에서 지정한 데이터 삭제**
 
 ```sql
 DELETE FROM user
 WHERE username = 'robot';
 ```
 
-**清空表中的数据**
+**테이블의 데이터 비우기**
 
 ```sql
 TRUNCATE TABLE user;
 ```
 
-### 查询数据
+### 데이터 조회
 
-`SELECT` 语句用于从数据库中查询数据。
+`SELECT` 문은 데이터베이스에서 데이터를 조회하는 데 사용합니다.
 
-`DISTINCT` 用于返回唯一不同的值。它作用于所有列，也就是说所有列的值都相同才算相同。
+`DISTINCT`는 중복되지 않는 고유한 값을 반환하는 데 사용합니다. 모든 열에 적용되므로, 모든 열의 값이 같아야 같은 것으로 간주됩니다.
 
-`LIMIT` 限制返回的行数。可以有两个参数，第一个参数为起始行，从 0 开始；第二个参数为返回的总行数。
+`LIMIT`은 반환하는 행 수를 제한합니다. 매개변수를 두 개 둘 수 있으며, 첫 번째 매개변수는 시작 행(0부터 시작), 두 번째 매개변수는 반환할 총 행 수입니다.
 
-- `ASC`：升序（默认）
-- `DESC`：降序
+- `ASC`: 오름차순(기본값)
+- `DESC`: 내림차순
 
-**查询单列**
+**단일 열 조회**
 
 ```sql
 SELECT prod_name
 FROM products;
 ```
 
-**查询多列**
+**여러 열 조회**
 
 ```sql
 SELECT prod_id, prod_name, prod_price
 FROM products;
 ```
 
-**查询所有列**
+**모든 열 조회**
 
 ```sql
 SELECT *
 FROM products;
 ```
 
-**查询不同的值**
+**중복 없는 값 조회**
 
 ```sql
 SELECT DISTINCT
 vend_id FROM products;
 ```
 
-**限制查询结果**
+**조회 결과 제한**
 
 ```sql
--- 返回前 5 行
+-- 앞 5행 반환
 SELECT * FROM mytable LIMIT 5;
 SELECT * FROM mytable LIMIT 0, 5;
--- 返回第 3 ~ 5 行
+-- 3 ~ 5번째 행 반환
 SELECT * FROM mytable LIMIT 2, 3;
 ```
 
-## 排序
+## 정렬
 
-`order by` 用于对结果集按照一个列或者多个列进行排序。默认按照升序对记录进行排序，如果需要按照降序对记录进行排序，可以使用 `desc` 关键字。
+`order by`는 결과 집합을 하나 또는 여러 열을 기준으로 정렬하는 데 사용합니다. 기본적으로 레코드를 오름차순으로 정렬하며, 내림차순으로 정렬하려면 `desc` 키워드를 사용합니다.
 
-`order by` 对多列排序的时候，先排序的列放前面，后排序的列放后面。并且，不同的列可以有不同的排序规则。
+`order by`로 여러 열을 정렬할 때는 먼저 정렬할 열을 앞에, 나중에 정렬할 열을 뒤에 둡니다. 또한 열마다 서로 다른 정렬 규칙을 쓸 수 있습니다.
 
 ```sql
 SELECT * FROM products
 ORDER BY prod_price DESC, prod_name ASC;
 ```
 
-## 分组
+## 그룹화
 
-**`group by`**：
+**`group by`**:
 
-- `group by` 子句将记录分组到汇总行中。
-- `group by` 为每个组返回一个记录。
-- `group by` 通常还涉及聚合`count`，`max`，`sum`，`avg` 等。
-- `group by` 可以按一列或多列进行分组。
-- `group by` 按分组字段进行排序后，`order by` 可以以汇总字段来进行排序。
+- `group by` 절은 레코드를 요약 행으로 그룹화합니다.
+- `group by`는 각 그룹마다 레코드 하나를 반환합니다.
+- `group by`는 보통 `count`, `max`, `sum`, `avg` 같은 집계와 함께 사용합니다.
+- `group by`는 한 열 또는 여러 열로 그룹화할 수 있습니다.
+- `group by`가 그룹화 필드 기준으로 정렬한 뒤, `order by`는 요약 필드로 정렬할 수 있습니다.
 
-**分组**
+**그룹화**
 
 ```sql
 SELECT cust_name, COUNT(cust_address) AS addr_num
 FROM Customers GROUP BY cust_name;
 ```
 
-**分组后排序**
+**그룹화 후 정렬**
 
 ```sql
 SELECT cust_name, COUNT(cust_address) AS addr_num
@@ -253,13 +253,13 @@ FROM Customers GROUP BY cust_name
 ORDER BY cust_name DESC;
 ```
 
-**`having`**：
+**`having`**:
 
-- `having` 用于对汇总的 `group by` 结果进行过滤。
-- `having` 一般都是和 `group by` 连用。
-- `where` 和 `having` 可以在相同的查询中。
+- `having`은 요약된 `group by` 결과를 필터링하는 데 사용합니다.
+- `having`은 보통 `group by`와 함께 사용합니다.
+- `where`와 `having`은 같은 쿼리에 함께 있을 수 있습니다.
 
-**使用 WHERE 和 HAVING 过滤数据**
+**WHERE와 HAVING으로 데이터 필터링**
 
 ```sql
 SELECT cust_name, COUNT(*) AS NumberOfOrders
@@ -269,25 +269,25 @@ GROUP BY cust_name
 HAVING COUNT(*) > 1;
 ```
 
-**`having` vs `where`**：
+**`having` vs `where`**:
 
-- `where`：过滤过滤指定的行，后面不能加聚合函数（分组函数）。`where` 在`group by` 前。
-- `having`：过滤分组，一般都是和 `group by` 连用，不能单独使用。`having` 在 `group by` 之后。
+- `where`: 지정한 행을 필터링하며, 뒤에 집계 함수(그룹 함수)를 쓸 수 없습니다. `where`는 `group by` 앞에 옵니다.
+- `having`: 그룹을 필터링하며, 보통 `group by`와 함께 사용하고 단독으로 사용할 수 없습니다. `having`은 `group by` 뒤에 옵니다.
 
-## 子查询
+## 서브쿼리
 
-子查询是嵌套在较大查询中的 SQL 查询，也称内部查询或内部选择，包含子查询的语句也称为外部查询或外部选择。简单来说，子查询就是指将一个 `select` 查询（子查询）的结果作为另一个 SQL 语句（主查询）的数据来源或者判断条件。
+서브쿼리는 더 큰 쿼리 안에 중첩된 SQL 쿼리로, 내부 쿼리 또는 내부 select라고도 하며, 서브쿼리를 포함하는 문장은 외부 쿼리 또는 외부 select라고 합니다. 간단히 말해 서브쿼리는 하나의 `select` 쿼리(서브쿼리)의 결과를 다른 SQL 문장(메인 쿼리)의 데이터 원본이나 판단 조건으로 사용하는 것입니다.
 
-子查询可以嵌入 `SELECT`、`INSERT`、`UPDATE` 和 `DELETE` 语句中，也可以和 `=`、`<`、`>`、`IN`、`BETWEEN`、`EXISTS` 等运算符一起使用。
+서브쿼리는 `SELECT`, `INSERT`, `UPDATE`, `DELETE` 문장에 삽입할 수 있고, `=`, `<`, `>`, `IN`, `BETWEEN`, `EXISTS` 같은 연산자와 함께 사용할 수도 있습니다.
 
-子查询常用在 `WHERE` 子句和 `FROM` 子句后边：
+서브쿼리는 주로 `WHERE` 절과 `FROM` 절 뒤에서 사용합니다.
 
-- 当用于 `WHERE` 子句时，根据不同的运算符，子查询可以返回单行单列、多行单列、单行多列数据。子查询就是要返回能够作为 `WHERE` 子句查询条件的值。
-- 当用于 `FROM` 子句时，一般返回多行多列数据，相当于返回一张临时表，这样才符合 `FROM` 后面是表的规则。这种做法能够实现多表联合查询。
+- `WHERE` 절에 사용할 때는 연산자에 따라 서브쿼리가 단일 행 단일 열, 다중 행 단일 열, 단일 행 다중 열 데이터를 반환할 수 있습니다. 서브쿼리는 `WHERE` 절의 조회 조건으로 쓸 수 있는 값을 반환해야 합니다.
+- `FROM` 절에 사용할 때는 보통 다중 행 다중 열 데이터를 반환하며, 임시 테이블 하나를 반환하는 것과 같습니다. `FROM` 뒤에는 테이블이 와야 한다는 규칙에 맞추기 위해서입니다. 이 방식으로 여러 테이블을 결합한 조회를 구현할 수 있습니다.
 
-> 注意：MYSQL 数据库从 4.1 版本才开始支持子查询，早期版本是不支持的。
+> 참고: MySQL 데이터베이스는 4.1 버전부터 서브쿼리를 지원하며, 이전 버전은 지원하지 않습니다.
 
-用于 `WHERE` 子句的子查询的基本语法如下：
+`WHERE` 절에 사용하는 서브쿼리의 기본 문법은 다음과 같습니다.
 
 ```sql
 select column_name [, column_name ]
@@ -298,10 +298,10 @@ where  column_name operator
     [where])
 ```
 
-- 子查询需要放在括号`( )`内。
-- `operator` 表示用于 where 子句的运算符。
+- 서브쿼리는 괄호`( )` 안에 넣어야 합니다.
+- `operator`는 where 절에 사용하는 연산자를 나타냅니다.
 
-用于 `FROM` 子句的子查询的基本语法如下：
+`FROM` 절에 사용하는 서브쿼리의 기본 문법은 다음과 같습니다.
 
 ```sql
 select column_name [, column_name ]
@@ -311,9 +311,9 @@ from (select column_name [, column_name ]
 where  condition
 ```
 
-用于 `FROM` 的子查询返回的结果相当于一张临时表，所以需要使用 AS 关键字为该临时表起一个名字。
+`FROM`에 사용한 서브쿼리가 반환한 결과는 임시 테이블과 같으므로 AS 키워드로 해당 임시 테이블에 이름을 붙여야 합니다.
 
-**子查询的子查询**
+**서브쿼리의 서브쿼리**
 
 ```sql
 SELECT cust_name, cust_contact
@@ -325,37 +325,37 @@ WHERE cust_id IN (SELECT cust_id
                                       WHERE prod_id = 'RGAN01'));
 ```
 
-内部查询首先在其父查询之前执行，以便可以将内部查询的结果传递给外部查询。执行过程可以参考下图：
+내부 쿼리가 부모 쿼리보다 먼저 실행되므로, 내부 쿼리의 결과를 외부 쿼리에 전달할 수 있습니다. 실행 과정은 아래 그림을 참고하세요.
 
 ![](https://oss.javaguide.cn/p3-juejin/c439da1f5d4e4b00bdfa4316b933d764~tplv-k3u1fbpfcp-zoom-1.png)
 
 ### WHERE
 
-- `WHERE` 子句用于过滤记录，即缩小访问数据的范围。
-- `WHERE` 后跟一个返回 `true` 或 `false` 的条件。
-- `WHERE` 可以与 `SELECT`，`UPDATE` 和 `DELETE` 一起使用。
-- 可以在 `WHERE` 子句中使用的操作符。
+- `WHERE` 절은 레코드를 필터링하는 데 사용하며, 즉 접근하는 데이터의 범위를 좁힙니다.
+- `WHERE` 뒤에는 `true` 또는 `false`를 반환하는 조건이 옵니다.
+- `WHERE`는 `SELECT`, `UPDATE`, `DELETE`와 함께 사용할 수 있습니다.
+- `WHERE` 절에서 사용할 수 있는 연산자는 다음과 같습니다.
 
-| 运算符  | 描述                                                   |
-| ------- | ------------------------------------------------------ |
-| =       | 等于                                                   |
-| <>      | 不等于。注释：在 SQL 的一些版本中，该操作符可被写成 != |
-| >       | 大于                                                   |
-| <       | 小于                                                   |
-| >=      | 大于等于                                               |
-| <=      | 小于等于                                               |
-| BETWEEN | 在某个范围内                                           |
-| LIKE    | 搜索某种模式                                           |
-| IN      | 指定针对某个列的多个可能值                             |
+| 연산자  | 설명                                                              |
+| ------- | ----------------------------------------------------------------- |
+| =       | 같음                                                              |
+| <>      | 같지 않음. 참고: SQL의 일부 버전에서는 이 연산자를 != 로 쓸 수 있음 |
+| >       | 큼                                                                |
+| <       | 작음                                                              |
+| >=      | 크거나 같음                                                       |
+| <=      | 작거나 같음                                                       |
+| BETWEEN | 특정 범위 안에 있음                                               |
+| LIKE    | 특정 패턴을 검색                                                  |
+| IN      | 특정 열에 대해 가능한 여러 값을 지정                              |
 
-**`SELECT` 语句中的 `WHERE` 子句**
+**`SELECT` 문의 `WHERE` 절**
 
 ```ini
 SELECT * FROM Customers
 WHERE cust_name = 'Kids Place';
 ```
 
-**`UPDATE` 语句中的 `WHERE` 子句**
+**`UPDATE` 문의 `WHERE` 절**
 
 ```ini
 UPDATE Customers
@@ -363,19 +363,19 @@ SET cust_name = 'Jack Jones'
 WHERE cust_name = 'Kids Place';
 ```
 
-**`DELETE` 语句中的 `WHERE` 子句**
+**`DELETE` 문의 `WHERE` 절**
 
 ```ini
 DELETE FROM Customers
 WHERE cust_name = 'Kids Place';
 ```
 
-### IN 和 BETWEEN
+### IN과 BETWEEN
 
-- `IN` 操作符在 `WHERE` 子句中使用，作用是在指定的几个特定值中任选一个值。
-- `BETWEEN` 操作符在 `WHERE` 子句中使用，作用是选取介于某个范围内的值。
+- `IN` 연산자는 `WHERE` 절에서 사용하며, 지정한 몇 개의 특정 값 중 하나를 고르는 역할을 합니다.
+- `BETWEEN` 연산자는 `WHERE` 절에서 사용하며, 특정 범위 사이의 값을 선택하는 역할을 합니다.
 
-**IN 示例**
+**IN 예시**
 
 ```sql
 SELECT *
@@ -383,7 +383,7 @@ FROM products
 WHERE vend_id IN ('DLL01', 'BRS01');
 ```
 
-**BETWEEN 示例**
+**BETWEEN 예시**
 
 ```sql
 SELECT *
@@ -391,15 +391,15 @@ FROM products
 WHERE prod_price BETWEEN 3 AND 5;
 ```
 
-### AND、OR、NOT
+### AND, OR, NOT
 
-- `AND`、`OR`、`NOT` 是用于对过滤条件的逻辑处理指令。
-- `AND` 优先级高于 `OR`，为了明确处理顺序，可以使用 `()`。
-- `AND` 操作符表示左右条件都要满足。
-- `OR` 操作符表示左右条件满足任意一个即可。
-- `NOT` 操作符用于否定一个条件。
+- `AND`, `OR`, `NOT`은 필터링 조건을 논리적으로 처리하는 명령입니다.
+- `AND`는 `OR`보다 우선순위가 높으므로, 처리 순서를 명확히 하려면 `()`를 사용할 수 있습니다.
+- `AND` 연산자는 좌우 조건을 모두 만족해야 함을 의미합니다.
+- `OR` 연산자는 좌우 조건 중 하나만 만족하면 됨을 의미합니다.
+- `NOT` 연산자는 조건을 부정하는 데 사용합니다.
 
-**AND 示例**
+**AND 예시**
 
 ```sql
 SELECT prod_id, prod_name, prod_price
@@ -407,7 +407,7 @@ FROM products
 WHERE vend_id = 'DLL01' AND prod_price <= 4;
 ```
 
-**OR 示例**
+**OR 예시**
 
 ```ini
 SELECT prod_id, prod_name, prod_price
@@ -415,7 +415,7 @@ FROM products
 WHERE vend_id = 'DLL01' OR vend_id = 'BRS01';
 ```
 
-**NOT 示例**
+**NOT 예시**
 
 ```sql
 SELECT *
@@ -425,14 +425,14 @@ WHERE prod_price NOT BETWEEN 3 AND 5;
 
 ### LIKE
 
-- `LIKE` 操作符在 `WHERE` 子句中使用，作用是确定字符串是否匹配模式。
-- 只有字段是文本值时才使用 `LIKE`。
-- `LIKE` 支持两个通配符匹配选项：`%` 和 `_`。
-- 不要滥用通配符，通配符位于开头处匹配会非常慢。
-- `%` 表示任何字符出现任意次数。
-- `_` 表示任何字符出现一次。
+- `LIKE` 연산자는 `WHERE` 절에서 사용하며, 문자열이 패턴과 일치하는지 판단하는 역할을 합니다.
+- 필드가 텍스트 값일 때만 `LIKE`를 사용합니다.
+- `LIKE`는 `%`와 `_` 두 가지 와일드카드 매칭 옵션을 지원합니다.
+- 와일드카드를 남용하지 마세요. 와일드카드가 맨 앞에 오면 매칭이 매우 느려집니다.
+- `%`는 임의의 문자가 임의의 횟수만큼 나타남을 의미합니다.
+- `_`는 임의의 문자가 한 번 나타남을 의미합니다.
 
-**% 示例**
+**% 예시**
 
 ```sql
 SELECT prod_id, prod_name, prod_price
@@ -440,7 +440,7 @@ FROM products
 WHERE prod_name LIKE '%bean bag%';
 ```
 
-**\_ 示例**
+**\_ 예시**
 
 ```sql
 SELECT prod_id, prod_name, prod_price
@@ -448,13 +448,13 @@ FROM products
 WHERE prod_name LIKE '__ inch teddy bear';
 ```
 
-## 连接
+## 조인
 
-JOIN 是“连接”的意思，顾名思义，SQL JOIN 子句用于将两个或者多个表联合起来进行查询。
+JOIN은 "연결"이라는 뜻으로, 이름 그대로 SQL JOIN 절은 둘 이상의 테이블을 결합해서 조회하는 데 사용합니다.
 
-连接表时需要在每个表中选择一个字段，并对这些字段的值进行比较，值相同的两条记录将合并为一条。**连接表的本质就是将不同表的记录合并起来，形成一张新表。当然，这张新表只是临时的，它仅存在于本次查询期间**。
+테이블을 조인할 때는 각 테이블에서 필드를 하나씩 골라 이 필드들의 값을 비교하며, 값이 같은 두 레코드는 하나로 합쳐집니다. **테이블 조인의 본질은 서로 다른 테이블의 레코드를 합쳐 새 테이블을 만드는 것입니다. 물론 이 새 테이블은 임시이며, 이번 쿼리가 진행되는 동안에만 존재합니다**.
 
-使用 `JOIN` 连接两个表的基本语法如下：
+`JOIN`으로 두 테이블을 조인하는 기본 문법은 다음과 같습니다.
 
 ```sql
 select table1.column1, table2.column2...
@@ -463,11 +463,11 @@ join table2
 on table1.common_column1 = table2.common_column2;
 ```
 
-`table1.common_column1 = table2.common_column2` 是连接条件，只有满足此条件的记录才会合并为一行。您可以使用多个运算符来连接表，例如 =、>、<、<>、<=、>=、!=、`between`、`like` 或者 `not`，但是最常见的是使用 =。
+`table1.common_column1 = table2.common_column2`는 조인 조건이며, 이 조건을 만족하는 레코드만 한 행으로 합쳐집니다. =, >, <, <>, <=, >=, !=, `between`, `like`, `not` 등 여러 연산자로 테이블을 조인할 수 있지만 가장 흔한 것은 =입니다.
 
-当两个表中有同名的字段时，为了帮助数据库引擎区分是哪个表的字段，在书写同名字段名时需要加上表名。当然，如果书写的字段名在两个表中是唯一的，也可以不使用以上格式，只写字段名即可。
+두 테이블에 이름이 같은 필드가 있을 때는, 데이터베이스 엔진이 어느 테이블의 필드인지 구분할 수 있도록 같은 이름의 필드를 쓸 때 테이블 이름을 붙여야 합니다. 물론 쓰려는 필드 이름이 두 테이블에서 유일하다면 위 형식을 쓰지 않고 필드 이름만 써도 됩니다.
 
-另外，如果两张表的关联字段名相同，也可以使用 `USING`子句来代替 `ON`，举个例子：
+또한 두 테이블의 연결 필드 이름이 같다면 `ON` 대신 `USING` 절을 사용할 수도 있습니다. 예를 들면 다음과 같습니다.
 
 ```sql
 # join....on
@@ -477,7 +477,7 @@ inner join Orders o
 on c.cust_id = o.cust_id
 order by c.cust_name;
 
-# 如果两张表的关联字段名相同，也可以使用USING子句：join....using()
+# 두 테이블의 연결 필드 이름이 같다면 USING 절도 사용할 수 있습니다: join....using()
 select c.cust_name, o.order_num
 from Customers c
 inner join Orders o
@@ -485,57 +485,57 @@ using(cust_id)
 order by c.cust_name;
 ```
 
-**`ON` 和 `WHERE` 的区别**：
+**`ON`과 `WHERE`의 차이**:
 
-- 连接表时，SQL 会根据连接条件生成一张新的临时表。`ON` 就是连接条件，它决定临时表的生成。
-- `WHERE` 是在临时表生成以后，再对临时表中的数据进行过滤，生成最终的结果集，这个时候已经没有 JOIN-ON 了。
+- 테이블을 조인할 때 SQL은 조인 조건에 따라 새 임시 테이블을 생성합니다. `ON`이 바로 조인 조건이며, 임시 테이블의 생성을 결정합니다.
+- `WHERE`는 임시 테이블이 생성된 뒤 임시 테이블의 데이터를 필터링해 최종 결과 집합을 만듭니다. 이 시점에는 이미 JOIN-ON이 없습니다.
 
-所以总结来说就是：**SQL 先根据 ON 生成一张临时表，然后再根据 WHERE 对临时表进行筛选**。
+따라서 정리하면 **SQL은 먼저 ON으로 임시 테이블을 생성하고, 그다음 WHERE로 임시 테이블을 걸러냅니다**.
 
-SQL 允许在 `JOIN` 左边加上一些修饰性的关键词，从而形成不同类型的连接，如下表所示：
+SQL은 `JOIN` 왼쪽에 수식 키워드를 붙여 서로 다른 유형의 조인을 만들 수 있게 하며, 다음 표와 같습니다.
 
-| 连接类型                                 | 说明                                                                                          |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------- |
-| INNER JOIN 内连接                        | （默认连接方式）只有当两个表都存在满足条件的记录时才会返回行。                                |
-| LEFT JOIN / LEFT OUTER JOIN 左(外)连接   | 返回左表中的所有行，即使右表中没有满足条件的行也是如此。                                      |
-| RIGHT JOIN / RIGHT OUTER JOIN 右(外)连接 | 返回右表中的所有行，即使左表中没有满足条件的行也是如此。                                      |
-| FULL JOIN / FULL OUTER JOIN 全(外)连接   | 只要其中有一个表存在满足条件的记录，就返回行。                                                |
-| SELF JOIN                                | 将一个表连接到自身，就像该表是两个表一样。为了区分两个表，在 SQL 语句中需要至少重命名一个表。 |
-| CROSS JOIN                               | 交叉连接，从两个或者多个连接表中返回记录集的笛卡尔积。                                        |
+| 조인 유형                                 | 설명                                                                                                  |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| INNER JOIN 내부 조인                      | (기본 조인 방식) 두 테이블 모두에 조건을 만족하는 레코드가 있을 때만 행을 반환합니다.                 |
+| LEFT JOIN / LEFT OUTER JOIN 왼쪽(외부) 조인 | 오른쪽 테이블에 조건을 만족하는 행이 없더라도 왼쪽 테이블의 모든 행을 반환합니다.                     |
+| RIGHT JOIN / RIGHT OUTER JOIN 오른쪽(외부) 조인 | 왼쪽 테이블에 조건을 만족하는 행이 없더라도 오른쪽 테이블의 모든 행을 반환합니다.                 |
+| FULL JOIN / FULL OUTER JOIN 전체(외부) 조인 | 두 테이블 중 하나라도 조건을 만족하는 레코드가 있으면 행을 반환합니다.                                |
+| SELF JOIN                                 | 테이블 하나를 자기 자신에게 조인하여 마치 그 테이블이 두 개인 것처럼 다룹니다. 두 테이블을 구분하기 위해 SQL 문장에서 적어도 하나의 테이블 이름을 바꿔야 합니다. |
+| CROSS JOIN                                | 교차 조인으로, 둘 이상의 조인 테이블에서 레코드 집합의 카테시안 곱을 반환합니다.                      |
 
-下图展示了 LEFT JOIN、RIGHT JOIN、INNER JOIN、OUTER JOIN 相关的 7 种用法。
+아래 그림은 LEFT JOIN, RIGHT JOIN, INNER JOIN, OUTER JOIN과 관련된 7가지 사용법을 보여 줍니다.
 
 ![](https://oss.javaguide.cn/p3-juejin/701670942f0f45d3a3a2187cd04a12ad~tplv-k3u1fbpfcp-zoom-1.png)
 
-如果不加任何修饰词，只写 `JOIN`，那么默认为 `INNER JOIN`
+수식어 없이 `JOIN`만 쓰면 기본적으로 `INNER JOIN`입니다.
 
-对于 `INNER JOIN` 来说，还有一种隐式的写法，称为 “**隐式内连接**”，也就是没有 `INNER JOIN` 关键字，使用 `WHERE` 语句实现内连接的功能
+`INNER JOIN`에는 "**암시적 내부 조인**"이라고 하는 암시적 표기법도 있습니다. `INNER JOIN` 키워드 없이 `WHERE` 문으로 내부 조인의 기능을 구현하는 방식입니다.
 
 ```sql
-# 隐式内连接
+# 암시적 내부 조인
 select c.cust_name, o.order_num
 from Customers c, Orders o
 where c.cust_id = o.cust_id
 order by c.cust_name;
 
-# 显式内连接
+# 명시적 내부 조인
 select c.cust_name, o.order_num
 from Customers c inner join Orders o
 using(cust_id)
 order by c.cust_name;
 ```
 
-## 组合
+## 결합
 
-`UNION` 运算符将两个或更多查询的结果组合起来，并生成一个结果集，其中包含来自 `UNION` 中参与查询的提取行。
+`UNION` 연산자는 둘 이상의 쿼리 결과를 결합해 하나의 결과 집합을 만들며, 이 결과 집합에는 `UNION`에 참여한 쿼리에서 추출한 행이 포함됩니다.
 
-`UNION` 基本规则：
+`UNION`의 기본 규칙:
 
-- 所有查询的列数和列顺序必须相同。
-- 每个查询中涉及表的列的数据类型必须相同或兼容。
-- 通常返回的列名取自第一个查询。
+- 모든 쿼리의 열 개수와 열 순서가 같아야 합니다.
+- 각 쿼리에서 다루는 테이블 열의 데이터 타입은 같거나 호환되어야 합니다.
+- 보통 반환되는 열 이름은 첫 번째 쿼리에서 가져옵니다.
 
-默认地，`UNION` 操作符选取不同的值。如果允许重复的值，请使用 `UNION ALL`。
+기본적으로 `UNION` 연산자는 서로 다른 값을 선택합니다. 중복된 값을 허용하려면 `UNION ALL`을 사용하세요.
 
 ```sql
 SELECT column_name(s) FROM table1
@@ -543,28 +543,28 @@ UNION ALL
 SELECT column_name(s) FROM table2;
 ```
 
-`UNION` 结果集中的列名总是等于 `UNION` 中第一个 `SELECT` 语句中的列名。
+`UNION` 결과 집합의 열 이름은 항상 `UNION`의 첫 번째 `SELECT` 문의 열 이름과 같습니다.
 
-`JOIN` vs `UNION`：
+`JOIN` vs `UNION`:
 
-- `JOIN` 中连接表的列可能不同，但在 `UNION` 中，所有查询的列数和列顺序必须相同。
-- `UNION` 将查询之后的行放在一起（垂直放置），但 `JOIN` 将查询之后的列放在一起（水平放置），即它构成一个笛卡尔积。
+- `JOIN`에서 조인하는 테이블의 열은 다를 수 있지만, `UNION`에서는 모든 쿼리의 열 개수와 열 순서가 같아야 합니다.
+- `UNION`은 쿼리 결과의 행을 한데 모으지만(세로로 배치), `JOIN`은 쿼리 결과의 열을 한데 모읍니다(가로로 배치). 즉 카테시안 곱을 형성합니다.
 
-## 函数
+## 함수
 
-不同数据库的函数往往各不相同，因此不可移植。本节主要以 MySQL 的函数为例。
+데이터베이스마다 함수가 서로 다른 경우가 많아 이식성이 없습니다. 이 절에서는 주로 MySQL의 함수를 예로 듭니다.
 
-### 文本处理
+### 텍스트 처리
 
-| 函数                 | 说明                   |
-| -------------------- | ---------------------- |
-| `LEFT()`、`RIGHT()`  | 左边或者右边的字符     |
-| `LOWER()`、`UPPER()` | 转换为小写或者大写     |
-| `LTRIM()`、`RTRIM()` | 去除左边或者右边的空格 |
-| `LENGTH()`           | 长度，以字节为单位     |
-| `SOUNDEX()`          | 转换为语音值           |
+| 함수                 | 설명                     |
+| -------------------- | ------------------------ |
+| `LEFT()`, `RIGHT()`  | 왼쪽 또는 오른쪽의 문자  |
+| `LOWER()`, `UPPER()` | 소문자 또는 대문자로 변환 |
+| `LTRIM()`, `RTRIM()` | 왼쪽 또는 오른쪽 공백 제거 |
+| `LENGTH()`           | 길이(바이트 단위)        |
+| `SOUNDEX()`          | 음성 값으로 변환         |
 
-其中， **`SOUNDEX()`** 可以将一个字符串转换为描述其语音表示的字母数字模式。
+이 중 **`SOUNDEX()`** 는 문자열을 그 발음 표현을 나타내는 영숫자 패턴으로 변환할 수 있습니다.
 
 ```sql
 SELECT *
@@ -572,170 +572,170 @@ FROM mytable
 WHERE SOUNDEX(col1) = SOUNDEX('apple')
 ```
 
-### 日期和时间处理
+### 날짜와 시간 처리
 
-- 日期格式：`YYYY-MM-DD`
-- 时间格式：`HH:MM:SS`
+- 날짜 형식: `YYYY-MM-DD`
+- 시간 형식: `HH:MM:SS`
 
-| 函 数           | 说 明                          |
-| --------------- | ------------------------------ |
-| `AddDate()`     | 增加一个日期（天、周等）       |
-| `AddTime()`     | 增加一个时间（时、分等）       |
-| `CurDate()`     | 返回当前日期                   |
-| `CurTime()`     | 返回当前时间                   |
-| `Date()`        | 返回日期时间的日期部分         |
-| `DateDiff()`    | 计算两个日期之差               |
-| `Date_Add()`    | 高度灵活的日期运算函数         |
-| `Date_Format()` | 返回一个格式化的日期或时间串   |
-| `Day()`         | 返回一个日期的天数部分         |
-| `DayOfWeek()`   | 对于一个日期，返回对应的星期几 |
-| `Hour()`        | 返回一个时间的小时部分         |
-| `Minute()`      | 返回一个时间的分钟部分         |
-| `Month()`       | 返回一个日期的月份部分         |
-| `Now()`         | 返回当前日期和时间             |
-| `Second()`      | 返回一个时间的秒部分           |
-| `Time()`        | 返回一个日期时间的时间部分     |
-| `Year()`        | 返回一个日期的年份部分         |
+| 함수            | 설명                                   |
+| --------------- | -------------------------------------- |
+| `AddDate()`     | 날짜(일, 주 등)를 더함                 |
+| `AddTime()`     | 시간(시, 분 등)을 더함                 |
+| `CurDate()`     | 현재 날짜를 반환                       |
+| `CurTime()`     | 현재 시간을 반환                       |
+| `Date()`        | 날짜시간의 날짜 부분을 반환            |
+| `DateDiff()`    | 두 날짜의 차이를 계산                  |
+| `Date_Add()`    | 매우 유연한 날짜 연산 함수             |
+| `Date_Format()` | 형식화된 날짜 또는 시간 문자열을 반환  |
+| `Day()`         | 날짜의 일(day) 부분을 반환             |
+| `DayOfWeek()`   | 날짜에 해당하는 요일을 반환            |
+| `Hour()`        | 시간의 시(hour) 부분을 반환            |
+| `Minute()`      | 시간의 분(minute) 부분을 반환          |
+| `Month()`       | 날짜의 월(month) 부분을 반환           |
+| `Now()`         | 현재 날짜와 시간을 반환                |
+| `Second()`      | 시간의 초(second) 부분을 반환          |
+| `Time()`        | 날짜시간의 시간 부분을 반환            |
+| `Year()`        | 날짜의 연도 부분을 반환                |
 
-### 数值处理
+### 수치 처리
 
-| 函数   | 说明   |
-| ------ | ------ |
-| SIN()  | 正弦   |
-| COS()  | 余弦   |
-| TAN()  | 正切   |
-| ABS()  | 绝对值 |
-| SQRT() | 平方根 |
-| MOD()  | 余数   |
-| EXP()  | 指数   |
-| PI()   | 圆周率 |
-| RAND() | 随机数 |
+| 함수   | 설명        |
+| ------ | ----------- |
+| SIN()  | 사인        |
+| COS()  | 코사인      |
+| TAN()  | 탄젠트      |
+| ABS()  | 절댓값      |
+| SQRT() | 제곱근      |
+| MOD()  | 나머지      |
+| EXP()  | 지수        |
+| PI()   | 원주율      |
+| RAND() | 난수        |
 
-### 汇总
+### 집계
 
-| 函 数     | 说 明            |
-| --------- | ---------------- |
-| `AVG()`   | 返回某列的平均值 |
-| `COUNT()` | 返回某列的行数   |
-| `MAX()`   | 返回某列的最大值 |
-| `MIN()`   | 返回某列的最小值 |
-| `SUM()`   | 返回某列值之和   |
+| 함수      | 설명                 |
+| --------- | -------------------- |
+| `AVG()`   | 열의 평균값을 반환   |
+| `COUNT()` | 열의 행 수를 반환    |
+| `MAX()`   | 열의 최댓값을 반환   |
+| `MIN()`   | 열의 최솟값을 반환   |
+| `SUM()`   | 열 값의 합을 반환    |
 
-`AVG()` 会忽略 NULL 行。
+`AVG()`는 NULL 행을 무시합니다.
 
-使用 `DISTINCT` 可以让汇总函数值汇总不同的值。
+`DISTINCT`를 사용하면 집계 함수가 서로 다른 값만 집계하게 할 수 있습니다.
 
 ```sql
 SELECT AVG(DISTINCT col1) AS avg_col
 FROM mytable
 ```
 
-**接下来，我们来介绍 DDL 语句用法。DDL 的主要功能是定义数据库对象（如：数据库、数据表、视图、索引等）**
+**이어서 DDL 문장의 사용법을 소개하겠습니다. DDL의 주요 기능은 데이터베이스 객체(예: 데이터베이스, 데이터 테이블, 뷰, 인덱스 등)를 정의하는 것입니다.**
 
-## 数据定义
+## 데이터 정의
 
-### 数据库（DATABASE）
+### 데이터베이스(DATABASE)
 
-#### 创建数据库
+#### 데이터베이스 생성
 
 ```sql
 CREATE DATABASE test;
 ```
 
-#### 删除数据库
+#### 데이터베이스 삭제
 
 ```sql
 DROP DATABASE test;
 ```
 
-#### 选择数据库
+#### 데이터베이스 선택
 
 ```sql
 USE test;
 ```
 
-### 数据表（TABLE）
+### 데이터 테이블(TABLE)
 
-#### 创建数据表
+#### 데이터 테이블 생성
 
-**普通创建**
+**일반 생성**
 
 ```sql
 CREATE TABLE user (
   id int(10) unsigned NOT NULL COMMENT 'Id',
-  username varchar(64) NOT NULL DEFAULT 'default' COMMENT '用户名',
-  password varchar(64) NOT NULL DEFAULT 'default' COMMENT '密码',
-  email varchar(64) NOT NULL DEFAULT 'default' COMMENT '邮箱'
-) COMMENT='用户表';
+  username varchar(64) NOT NULL DEFAULT 'default' COMMENT '사용자 이름',
+  password varchar(64) NOT NULL DEFAULT 'default' COMMENT '비밀번호',
+  email varchar(64) NOT NULL DEFAULT 'default' COMMENT '이메일'
+) COMMENT='사용자 테이블';
 ```
 
-**根据已有的表创建新表**
+**기존 테이블을 기반으로 새 테이블 생성**
 
 ```sql
 CREATE TABLE vip_user AS
 SELECT * FROM user;
 ```
 
-#### 删除数据表
+#### 데이터 테이블 삭제
 
 ```sql
 DROP TABLE user;
 ```
 
-#### 修改数据表
+#### 데이터 테이블 수정
 
-**添加列**
+**열 추가**
 
 ```sql
 ALTER TABLE user
 ADD age int(3);
 ```
 
-**删除列**
+**열 삭제**
 
 ```sql
 ALTER TABLE user
 DROP COLUMN age;
 ```
 
-**修改列**
+**열 수정**
 
 ```sql
 ALTER TABLE `user`
 MODIFY COLUMN age tinyint;
 ```
 
-**添加主键**
+**기본 키 추가**
 
 ```sql
 ALTER TABLE user
 ADD PRIMARY KEY (id);
 ```
 
-**删除主键**
+**기본 키 삭제**
 
 ```sql
 ALTER TABLE user
 DROP PRIMARY KEY;
 ```
 
-### 视图（VIEW）
+### 뷰(VIEW)
 
-定义：
+정의:
 
-- 视图是基于 SQL 语句的结果集的可视化的表。
-- 视图是虚拟的表，本身不包含数据，也就不能对其进行索引操作。对视图的操作和对普通表的操作一样。
+- 뷰는 SQL 문장의 결과 집합을 기반으로 한 시각화된 테이블입니다.
+- 뷰는 가상 테이블로, 자체적으로 데이터를 포함하지 않으므로 인덱스 작업을 할 수 없습니다. 뷰에 대한 조작은 일반 테이블에 대한 조작과 같습니다.
 
-作用：
+역할:
 
-- 简化复杂的 SQL 操作，比如复杂的联结；
-- 只使用实际表的一部分数据；
-- 通过只给用户访问视图的权限，保证数据的安全性；
-- 更改数据格式和表示。
+- 복잡한 조인 같은 복잡한 SQL 작업을 단순화합니다.
+- 실제 테이블 데이터의 일부만 사용합니다.
+- 사용자에게 뷰에 대한 접근 권한만 부여하여 데이터 보안을 보장합니다.
+- 데이터 형식과 표현을 변경합니다.
 
-![mysql视图](https://oss.javaguide.cn/p3-juejin/ec4c975296ea4a7097879dac7c353878~tplv-k3u1fbpfcp-zoom-1.jpeg)
+![MySQL 뷰](https://oss.javaguide.cn/p3-juejin/ec4c975296ea4a7097879dac7c353878~tplv-k3u1fbpfcp-zoom-1.jpeg)
 
-#### 创建视图
+#### 뷰 생성
 
 ```sql
 CREATE VIEW top_10_user_view AS
@@ -744,137 +744,137 @@ FROM user
 WHERE id < 10;
 ```
 
-#### 删除视图
+#### 뷰 삭제
 
 ```sql
 DROP VIEW top_10_user_view;
 ```
 
-### 索引（INDEX）
+### 인덱스(INDEX)
 
-**索引是一种用于快速查询和检索数据的数据结构，其本质可以看成是一种排序好的数据结构。**
+**인덱스는 데이터를 빠르게 조회하고 검색하는 데 사용하는 자료 구조이며, 본질적으로는 정렬된 자료 구조로 볼 수 있습니다.**
 
-索引的作用就相当于书的目录。打个比方: 我们在查字典的时候，如果没有目录，那我们就只能一页一页的去找我们需要查的那个字，速度很慢。如果有目录了，我们只需要先去目录里查找字的位置，然后直接翻到那一页就行了。
+인덱스의 역할은 책의 목차와 같습니다. 비유하자면, 사전에서 글자를 찾을 때 목차가 없으면 한 페이지씩 넘기며 찾고 싶은 글자를 찾아야 하므로 속도가 매우 느립니다. 목차가 있으면 먼저 목차에서 글자의 위치를 찾은 뒤 바로 그 페이지를 펼치면 됩니다.
 
-**优点**：
+**장점**:
 
-- 使用索引可以大大加快 数据的检索速度（大大减少检索的数据量）, 这也是创建索引的最主要的原因。
-- 通过创建唯一性索引，可以保证数据库表中每一行数据的唯一性。
+- 인덱스를 사용하면 데이터 검색 속도를 크게 높일 수 있습니다(검색할 데이터량이 크게 줄어듭니다). 이것이 인덱스를 만드는 가장 주된 이유입니다.
+- 유니크 인덱스를 만들면 데이터베이스 테이블의 각 행 데이터가 유일하도록 보장할 수 있습니다.
 
-**缺点**：
+**단점**:
 
-- 创建索引和维护索引需要耗费许多时间。当对表中的数据进行增删改的时候，如果数据有索引，那么索引也需要动态的修改，会降低 SQL 执行效率。
-- 索引需要使用物理文件存储，也会耗费一定空间。
+- 인덱스를 만들고 유지하는 데 많은 시간이 듭니다. 테이블의 데이터를 추가·수정·삭제할 때 해당 데이터에 인덱스가 있으면 인덱스도 동적으로 수정해야 하므로 SQL 실행 효율이 떨어집니다.
+- 인덱스는 물리 파일로 저장해야 하므로 일정한 공간도 차지합니다.
 
-但是，**使用索引一定能提高查询性能吗?**
+그렇다면 **인덱스를 사용하면 반드시 조회 성능이 좋아질까요?**
 
-大多数情况下，索引查询都是比全表扫描要快的。但是如果数据库的数据量不大，那么使用索引也不一定能够带来很大提升。
+대부분의 경우 인덱스 조회는 풀 테이블 스캔보다 빠릅니다. 하지만 데이터베이스의 데이터량이 많지 않다면 인덱스를 사용해도 큰 향상이 없을 수 있습니다.
 
-关于索引的详细介绍，请看我写的 [MySQL 索引详解](https://javaguide.cn/database/mysql/mysql-index.html) 这篇文章。
+인덱스에 대한 자세한 소개는 제가 쓴 [MySQL 인덱스 상세 설명](../mysql/mysql-index.md) 글을 참고하세요.
 
-#### 创建索引
+#### 인덱스 생성
 
 ```sql
 CREATE INDEX user_index
 ON user (id);
 ```
 
-#### 添加索引
+#### 인덱스 추가
 
 ```sql
 ALTER table user ADD INDEX user_index(id)
 ```
 
-#### 创建唯一索引
+#### 유니크 인덱스 생성
 
 ```sql
 CREATE UNIQUE INDEX user_index
 ON user (id);
 ```
 
-#### 删除索引
+#### 인덱스 삭제
 
 ```sql
 ALTER TABLE user
 DROP INDEX user_index;
 ```
 
-### 约束
+### 제약 조건
 
-SQL 约束用于规定表中的数据规则。
+SQL 제약 조건은 테이블 안의 데이터 규칙을 정하는 데 사용합니다.
 
-如果存在违反约束的数据行为，行为会被约束终止。
+제약 조건을 위반하는 데이터 동작이 있으면 그 동작은 제약 조건에 의해 중단됩니다.
 
-约束可以在创建表时规定（通过 CREATE TABLE 语句），或者在表创建之后规定（通过 ALTER TABLE 语句）。
+제약 조건은 테이블을 생성할 때(CREATE TABLE 문) 정하거나, 테이블을 생성한 후(ALTER TABLE 문)에 정할 수 있습니다.
 
-约束类型：
+제약 조건 유형:
 
-- `NOT NULL` - 指示某列不能存储 NULL 值。
-- `UNIQUE` - 保证某列的每行必须有唯一的值。
-- `PRIMARY KEY` - NOT NULL 和 UNIQUE 的结合。确保某列（或两个列多个列的结合）有唯一标识，有助于更容易更快速地找到表中的一个特定的记录。
-- `FOREIGN KEY` - 保证一个表中的数据匹配另一个表中的值的参照完整性。
-- `CHECK` - 保证列中的值符合指定的条件。
-- `DEFAULT` - 规定没有给列赋值时的默认值。
+- `NOT NULL` - 해당 열에 NULL 값을 저장할 수 없음을 나타냅니다.
+- `UNIQUE` - 해당 열의 각 행이 유일한 값을 가져야 함을 보장합니다.
+- `PRIMARY KEY` - NOT NULL과 UNIQUE의 결합입니다. 해당 열(또는 두 개 이상 열의 조합)이 유일한 식별자를 갖도록 보장하여, 테이블에서 특정 레코드를 더 쉽고 빠르게 찾도록 돕습니다.
+- `FOREIGN KEY` - 한 테이블의 데이터가 다른 테이블의 값과 일치하도록 하는 참조 무결성을 보장합니다.
+- `CHECK` - 열의 값이 지정한 조건에 맞도록 보장합니다.
+- `DEFAULT` - 열에 값을 지정하지 않았을 때의 기본값을 정합니다.
 
-创建表时使用约束条件：
+테이블 생성 시 제약 조건 사용:
 
 ```sql
 CREATE TABLE Users (
-  Id INT(10) UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '自增Id',
-  Username VARCHAR(64) NOT NULL UNIQUE DEFAULT 'default' COMMENT '用户名',
-  Password VARCHAR(64) NOT NULL DEFAULT 'default' COMMENT '密码',
-  Email VARCHAR(64) NOT NULL DEFAULT 'default' COMMENT '邮箱地址',
-  Enabled TINYINT(4) DEFAULT NULL COMMENT '是否有效',
+  Id INT(10) UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '자동 증가 Id',
+  Username VARCHAR(64) NOT NULL UNIQUE DEFAULT 'default' COMMENT '사용자 이름',
+  Password VARCHAR(64) NOT NULL DEFAULT 'default' COMMENT '비밀번호',
+  Email VARCHAR(64) NOT NULL DEFAULT 'default' COMMENT '이메일 주소',
+  Enabled TINYINT(4) DEFAULT NULL COMMENT '유효 여부',
   PRIMARY KEY (Id)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COMMENT='用户表';
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COMMENT='사용자 테이블';
 ```
 
-**接下来，我们来介绍 TCL 语句用法。TCL 的主要功能是管理数据库中的事务。**
+**이어서 TCL 문장의 사용법을 소개하겠습니다. TCL의 주요 기능은 데이터베이스의 트랜잭션을 관리하는 것입니다.**
 
-## 事务处理
+## 트랜잭션 처리
 
-不能回退 `SELECT` 语句，回退 `SELECT` 语句也没意义；也不能回退 `CREATE` 和 `DROP` 语句。
+`SELECT` 문은 롤백할 수 없으며, `SELECT` 문을 롤백하는 것은 의미도 없습니다. `CREATE`와 `DROP` 문도 롤백할 수 없습니다.
 
-**MySQL 默认是隐式提交**，每执行一条语句就把这条语句当成一个事务然后进行提交。当出现 `START TRANSACTION` 语句时，会关闭隐式提交；当 `COMMIT` 或 `ROLLBACK` 语句执行后，事务会自动关闭，重新恢复隐式提交。
+**MySQL은 기본적으로 암시적 커밋**입니다. 문장을 하나 실행할 때마다 그 문장을 하나의 트랜잭션으로 보고 커밋합니다. `START TRANSACTION` 문이 나타나면 암시적 커밋이 꺼지고, `COMMIT` 또는 `ROLLBACK` 문이 실행된 후에는 트랜잭션이 자동으로 닫히면서 암시적 커밋이 다시 복원됩니다.
 
-通过 `set autocommit=0` 可以取消自动提交，直到 `set autocommit=1` 才会提交；`autocommit` 标记是针对每个连接而不是针对服务器的。
+`set autocommit=0`으로 자동 커밋을 취소할 수 있으며, `set autocommit=1`을 할 때까지 커밋되지 않습니다. `autocommit` 플래그는 서버가 아니라 각 연결을 대상으로 합니다.
 
-指令：
+명령:
 
-- `START TRANSACTION` - 指令用于标记事务的起始点。
-- `SAVEPOINT` - 指令用于创建保留点。
-- `ROLLBACK TO` - 指令用于回滚到指定的保留点；如果没有设置保留点，则回退到 `START TRANSACTION` 语句处。
-- `COMMIT` - 提交事务。
+- `START TRANSACTION` - 트랜잭션의 시작점을 표시하는 명령입니다.
+- `SAVEPOINT` - 세이브포인트를 만드는 명령입니다.
+- `ROLLBACK TO` - 지정한 세이브포인트로 롤백하는 명령입니다. 세이브포인트를 설정하지 않았다면 `START TRANSACTION` 문이 있는 곳으로 롤백됩니다.
+- `COMMIT` - 트랜잭션을 커밋합니다.
 
 ```sql
--- 开始事务
+-- 트랜잭션 시작
 START TRANSACTION;
 
--- 插入操作 A
+-- 삽입 작업 A
 INSERT INTO `user`
 VALUES (1, 'root1', 'root1', 'xxxx@163.com');
 
--- 创建保留点 updateA
+-- 세이브포인트 updateA 생성
 SAVEPOINT updateA;
 
--- 插入操作 B
+-- 삽입 작업 B
 INSERT INTO `user`
 VALUES (2, 'root2', 'root2', 'xxxx@163.com');
 
--- 回滚到保留点 updateA
+-- 세이브포인트 updateA로 롤백
 ROLLBACK TO updateA;
 
--- 提交事务，只有操作 A 生效
+-- 트랜잭션 커밋, 작업 A만 적용됨
 COMMIT;
 ```
 
-**接下来，我们来介绍 DCL 语句用法。DCL 的主要功能是控制用户的访问权限。**
+**이어서 DCL 문장의 사용법을 소개하겠습니다. DCL의 주요 기능은 사용자의 접근 권한을 제어하는 것입니다.**
 
-## 权限控制
+## 권한 제어
 
-要授予用户帐户权限，可以用`GRANT`命令。要撤销用户的权限，可以用`REVOKE`命令。这里以 MySQL 为例，介绍权限控制实际应用。
+사용자 계정에 권한을 부여하려면 `GRANT` 명령을 사용할 수 있습니다. 사용자의 권한을 회수하려면 `REVOKE` 명령을 사용할 수 있습니다. 여기서는 MySQL을 예로 들어 권한 제어의 실제 적용을 소개합니다.
 
-`GRANT`授予权限语法：
+`GRANT` 권한 부여 문법:
 
 ```sql
 GRANT privilege,[privilege],.. ON privilege_level
@@ -883,15 +883,15 @@ TO user [IDENTIFIED BY password]
 [WITH [GRANT_OPTION | resource_option]];
 ```
 
-简单解释一下：
+간단히 설명하면 다음과 같습니다.
 
-1. 在`GRANT`关键字后指定一个或多个权限。如果授予用户多个权限，则每个权限由逗号分隔。
-2. `ON privilege_level` 确定权限应用级别。MySQL 支持 global（`*.*`），database（`database.*`），table（`database.table`）和列级别。如果使用列权限级别，则必须在每个权限之后指定一个或逗号分隔列的列表。
-3. `user` 是要授予权限的用户。如果用户已存在，则`GRANT`语句将修改其权限。否则，`GRANT`语句将创建一个新用户。可选子句`IDENTIFIED BY`允许您为用户设置新的密码。
-4. `REQUIRE tsl_option`指定用户是否必须通过 SSL，X059 等安全连接连接到数据库服务器。
-5. 可选 `WITH GRANT OPTION` 子句允许您授予其他用户或从其他用户中删除您拥有的权限。此外，您可以使用`WITH`子句分配 MySQL 数据库服务器的资源，例如，设置用户每小时可以使用的连接数或语句数。这在 MySQL 共享托管等共享环境中非常有用。
+1. `GRANT` 키워드 뒤에 하나 이상의 권한을 지정합니다. 사용자에게 여러 권한을 부여한다면 각 권한은 쉼표로 구분합니다.
+2. `ON privilege_level`은 권한이 적용되는 레벨을 정합니다. MySQL은 global(`*.*`), database(`database.*`), table(`database.table`), 열 레벨을 지원합니다. 열 권한 레벨을 사용한다면 각 권한 뒤에 하나 또는 쉼표로 구분된 열 목록을 지정해야 합니다.
+3. `user`는 권한을 부여할 사용자입니다. 사용자가 이미 존재하면 `GRANT` 문은 그 권한을 수정하고, 그렇지 않으면 `GRANT` 문이 새 사용자를 생성합니다. 선택적인 `IDENTIFIED BY` 절로 사용자의 새 비밀번호를 설정할 수 있습니다.
+4. `REQUIRE tsl_option`은 사용자가 SSL, X059 같은 보안 연결로 데이터베이스 서버에 연결해야 하는지 지정합니다.
+5. 선택적인 `WITH GRANT OPTION` 절을 사용하면 자신이 가진 권한을 다른 사용자에게 부여하거나 다른 사용자로부터 삭제할 수 있습니다. 또한 `WITH` 절로 MySQL 데이터베이스 서버의 리소스를 할당할 수 있습니다. 예를 들어 사용자가 한 시간에 사용할 수 있는 연결 수나 문장 수를 설정할 수 있으며, 이는 MySQL 공유 호스팅 같은 공유 환경에서 매우 유용합니다.
 
-`REVOKE` 撤销权限语法：
+`REVOKE` 권한 회수 문법:
 
 ```sql
 REVOKE   privilege_type [(column_list)]
@@ -900,134 +900,134 @@ ON [object_type] privilege_level
 FROM user [, user]...
 ```
 
-简单解释一下：
+간단히 설명하면 다음과 같습니다.
 
-1. 在 `REVOKE` 关键字后面指定要从用户撤消的权限列表。您需要用逗号分隔权限。
-2. 指定在 `ON` 子句中撤销特权的特权级别。
-3. 指定要撤消 `FROM` 子句中的权限的用户帐户。
+1. `REVOKE` 키워드 뒤에 사용자로부터 회수할 권한 목록을 지정합니다. 권한은 쉼표로 구분해야 합니다.
+2. `ON` 절에서 권한을 회수할 권한 레벨을 지정합니다.
+3. `FROM` 절에서 권한을 회수할 사용자 계정을 지정합니다.
 
-`GRANT` 和 `REVOKE` 可在几个层次上控制访问权限：
+`GRANT`와 `REVOKE`는 여러 수준에서 접근 권한을 제어할 수 있습니다.
 
-- 整个服务器，使用 `GRANT ALL` 和 `REVOKE ALL`；
-- 整个数据库，使用 `ON database.*`；
-- 特定的表，使用 `ON database.table`；
-- 特定的列；
-- 特定的存储过程。
+- 서버 전체: `GRANT ALL`과 `REVOKE ALL` 사용
+- 데이터베이스 전체: `ON database.*` 사용
+- 특정 테이블: `ON database.table` 사용
+- 특정 열
+- 특정 저장 프로시저
 
-新创建的账户没有任何权限。账户用 `username@host` 的形式定义，`username@%` 使用的是默认主机名。MySQL 的账户信息保存在 mysql 这个数据库中。
+새로 생성된 계정에는 어떤 권한도 없습니다. 계정은 `username@host` 형식으로 정의하며, `username@%`는 기본 호스트 이름을 사용합니다. MySQL의 계정 정보는 mysql 데이터베이스에 저장됩니다.
 
 ```sql
 USE mysql;
 SELECT user FROM user;
 ```
 
-下表说明了可用于`GRANT`和`REVOKE`语句的所有允许权限：
+다음 표는 `GRANT`와 `REVOKE` 문에서 사용할 수 있는 모든 허용 권한을 설명합니다.
 
-| **特权**                | **说明**                                                                                                | **级别** |        |          |          |     |     |
+| **권한**                | **설명**                                                                                                | **레벨** |        |          |          |     |     |
 | ----------------------- | ------------------------------------------------------------------------------------------------------- | -------- | ------ | -------- | -------- | --- | --- |
-| **全局**                | 数据库                                                                                                  | **表**   | **列** | **程序** | **代理** |     |     |
-| ALL [PRIVILEGES]        | 授予除 GRANT OPTION 之外的指定访问级别的所有权限                                                        |          |        |          |          |     |     |
-| ALTER                   | 允许用户使用 ALTER TABLE 语句                                                                           | X        | X      | X        |          |     |     |
-| ALTER ROUTINE           | 允许用户更改或删除存储的例程                                                                            | X        | X      |          |          | X   |     |
-| CREATE                  | 允许用户创建数据库和表                                                                                  | X        | X      | X        |          |     |     |
-| CREATE ROUTINE          | 允许用户创建存储的例程                                                                                  | X        | X      |          |          |     |     |
-| CREATE TABLESPACE       | 允许用户创建，更改或删除表空间和日志文件组                                                              | X        |        |          |          |     |     |
-| CREATE TEMPORARY TABLES | 允许用户使用 CREATE TEMPORARY TABLE 创建临时表                                                          | X        | X      |          |          |     |     |
-| CREATE USER             | 允许用户使用 CREATE USER，DROP USER，RENAME USER 和 REVOKE ALL PRIVILEGES 语句。                        | X        |        |          |          |     |     |
-| CREATE VIEW             | 允许用户创建或修改视图。                                                                                | X        | X      | X        |          |     |     |
-| DELETE                  | 允许用户使用 DELETE                                                                                     | X        | X      | X        |          |     |     |
-| DROP                    | 允许用户删除数据库，表和视图                                                                            | X        | X      | X        |          |     |     |
-| EVENT                   | 启用事件计划程序的事件使用。                                                                            | X        | X      |          |          |     |     |
-| EXECUTE                 | 允许用户执行存储的例程                                                                                  | X        | X      | X        |          |     |     |
-| FILE                    | 允许用户读取数据库目录中的任何文件。                                                                    | X        |        |          |          |     |     |
-| GRANT OPTION            | 允许用户拥有授予或撤消其他帐户权限的权限。                                                              | X        | X      | X        |          | X   | X   |
-| INDEX                   | 允许用户创建或删除索引。                                                                                | X        | X      | X        |          |     |     |
-| INSERT                  | 允许用户使用 INSERT 语句                                                                                | X        | X      | X        | X        |     |     |
-| LOCK TABLES             | 允许用户对具有 SELECT 权限的表使用 LOCK TABLES                                                          | X        | X      |          |          |     |     |
-| PROCESS                 | 允许用户使用 SHOW PROCESSLIST 语句查看所有进程。                                                        | X        |        |          |          |     |     |
-| PROXY                   | 启用用户代理。                                                                                          |          |        |          |          |     |     |
-| REFERENCES              | 允许用户创建外键                                                                                        | X        | X      | X        | X        |     |     |
-| RELOAD                  | 允许用户使用 FLUSH 操作                                                                                 | X        |        |          |          |     |     |
-| REPLICATION CLIENT      | 允许用户查询以查看主服务器或从属服务器的位置                                                            | X        |        |          |          |     |     |
-| REPLICATION SLAVE       | 允许用户使用复制从属从主服务器读取二进制日志事件。                                                      | X        |        |          |          |     |     |
-| SELECT                  | 允许用户使用 SELECT 语句                                                                                | X        | X      | X        | X        |     |     |
-| SHOW DATABASES          | 允许用户显示所有数据库                                                                                  | X        |        |          |          |     |     |
-| SHOW VIEW               | 允许用户使用 SHOW CREATE VIEW 语句                                                                      | X        | X      | X        |          |     |     |
-| SHUTDOWN                | 允许用户使用 mysqladmin shutdown 命令                                                                   | X        |        |          |          |     |     |
-| SUPER                   | 允许用户使用其他管理操作，例如 CHANGE MASTER TO，KILL，PURGE BINARY LOGS，SET GLOBAL 和 mysqladmin 命令 | X        |        |          |          |     |     |
-| TRIGGER                 | 允许用户使用 TRIGGER 操作。                                                                             | X        | X      | X        |          |     |     |
-| UPDATE                  | 允许用户使用 UPDATE 语句                                                                                | X        | X      | X        | X        |     |     |
-| USAGE                   | 相当于“没有特权”                                                                                        |          |        |          |          |     |     |
+| **전역**                | 데이터베이스                                                                                            | **테이블** | **열** | **프로시저** | **프록시** |     |     |
+| ALL [PRIVILEGES]        | GRANT OPTION을 제외한, 지정한 접근 레벨의 모든 권한을 부여                                              |          |        |          |          |     |     |
+| ALTER                   | 사용자가 ALTER TABLE 문을 사용할 수 있도록 허용                                                         | X        | X      | X        |          |     |     |
+| ALTER ROUTINE           | 사용자가 저장된 루틴을 변경하거나 삭제할 수 있도록 허용                                                 | X        | X      |          |          | X   |     |
+| CREATE                  | 사용자가 데이터베이스와 테이블을 생성할 수 있도록 허용                                                  | X        | X      | X        |          |     |     |
+| CREATE ROUTINE          | 사용자가 저장된 루틴을 생성할 수 있도록 허용                                                            | X        | X      |          |          |     |     |
+| CREATE TABLESPACE       | 사용자가 테이블스페이스와 로그 파일 그룹을 생성, 변경, 삭제할 수 있도록 허용                            | X        |        |          |          |     |     |
+| CREATE TEMPORARY TABLES | 사용자가 CREATE TEMPORARY TABLE로 임시 테이블을 생성할 수 있도록 허용                                   | X        | X      |          |          |     |     |
+| CREATE USER             | 사용자가 CREATE USER, DROP USER, RENAME USER, REVOKE ALL PRIVILEGES 문을 사용할 수 있도록 허용          | X        |        |          |          |     |     |
+| CREATE VIEW             | 사용자가 뷰를 생성하거나 수정할 수 있도록 허용                                                          | X        | X      | X        |          |     |     |
+| DELETE                  | 사용자가 DELETE를 사용할 수 있도록 허용                                                                 | X        | X      | X        |          |     |     |
+| DROP                    | 사용자가 데이터베이스, 테이블, 뷰를 삭제할 수 있도록 허용                                               | X        | X      | X        |          |     |     |
+| EVENT                   | 이벤트 스케줄러의 이벤트 사용을 활성화                                                                  | X        | X      |          |          |     |     |
+| EXECUTE                 | 사용자가 저장된 루틴을 실행할 수 있도록 허용                                                            | X        | X      | X        |          |     |     |
+| FILE                    | 사용자가 데이터베이스 디렉터리의 모든 파일을 읽을 수 있도록 허용                                        | X        |        |          |          |     |     |
+| GRANT OPTION            | 사용자가 다른 계정의 권한을 부여하거나 회수할 수 있는 권한을 갖도록 허용                                | X        | X      | X        |          | X   | X   |
+| INDEX                   | 사용자가 인덱스를 생성하거나 삭제할 수 있도록 허용                                                      | X        | X      | X        |          |     |     |
+| INSERT                  | 사용자가 INSERT 문을 사용할 수 있도록 허용                                                              | X        | X      | X        | X        |     |     |
+| LOCK TABLES             | 사용자가 SELECT 권한이 있는 테이블에 LOCK TABLES를 사용할 수 있도록 허용                                | X        | X      |          |          |     |     |
+| PROCESS                 | 사용자가 SHOW PROCESSLIST 문으로 모든 프로세스를 볼 수 있도록 허용                                      | X        |        |          |          |     |     |
+| PROXY                   | 사용자 프록시를 활성화                                                                                  |          |        |          |          |     |     |
+| REFERENCES              | 사용자가 외래 키를 생성할 수 있도록 허용                                                                | X        | X      | X        | X        |     |     |
+| RELOAD                  | 사용자가 FLUSH 작업을 사용할 수 있도록 허용                                                             | X        |        |          |          |     |     |
+| REPLICATION CLIENT      | 사용자가 마스터 서버나 슬레이브 서버의 위치를 조회할 수 있도록 허용                                     | X        |        |          |          |     |     |
+| REPLICATION SLAVE       | 사용자가 복제 슬레이브를 사용해 마스터 서버에서 바이너리 로그 이벤트를 읽을 수 있도록 허용              | X        |        |          |          |     |     |
+| SELECT                  | 사용자가 SELECT 문을 사용할 수 있도록 허용                                                              | X        | X      | X        | X        |     |     |
+| SHOW DATABASES          | 사용자가 모든 데이터베이스를 표시할 수 있도록 허용                                                      | X        |        |          |          |     |     |
+| SHOW VIEW               | 사용자가 SHOW CREATE VIEW 문을 사용할 수 있도록 허용                                                    | X        | X      | X        |          |     |     |
+| SHUTDOWN                | 사용자가 mysqladmin shutdown 명령을 사용할 수 있도록 허용                                               | X        |        |          |          |     |     |
+| SUPER                   | 사용자가 CHANGE MASTER TO, KILL, PURGE BINARY LOGS, SET GLOBAL, mysqladmin 명령 같은 다른 관리 작업을 사용할 수 있도록 허용 | X        |        |          |          |     |     |
+| TRIGGER                 | 사용자가 TRIGGER 작업을 사용할 수 있도록 허용                                                           | X        | X      | X        |          |     |     |
+| UPDATE                  | 사용자가 UPDATE 문을 사용할 수 있도록 허용                                                              | X        | X      | X        | X        |     |     |
+| USAGE                   | "권한 없음"과 같음                                                                                      |          |        |          |          |     |     |
 
-### 创建账户
+### 계정 생성
 
 ```sql
 CREATE USER myuser IDENTIFIED BY 'mypassword';
 ```
 
-### 修改账户名
+### 계정 이름 변경
 
 ```sql
 UPDATE user SET user='newuser' WHERE user='myuser';
 FLUSH PRIVILEGES;
 ```
 
-### 删除账户
+### 계정 삭제
 
 ```sql
 DROP USER myuser;
 ```
 
-### 查看权限
+### 권한 조회
 
 ```sql
 SHOW GRANTS FOR myuser;
 ```
 
-### 授予权限
+### 권한 부여
 
 ```sql
 GRANT SELECT, INSERT ON *.* TO myuser;
 ```
 
-### 删除权限
+### 권한 회수
 
 ```sql
 REVOKE SELECT, INSERT ON *.* FROM myuser;
 ```
 
-### 更改密码
+### 비밀번호 변경
 
 ```sql
 SET PASSWORD FOR myuser = 'mypass';
 ```
 
-## 存储过程
+## 저장 프로시저
 
-存储过程可以看成是对一系列 SQL 操作的批处理。存储过程可以由触发器，其他存储过程以及 Java， Python，PHP 等应用程序调用。
+저장 프로시저는 일련의 SQL 작업을 일괄 처리하는 것으로 볼 수 있습니다. 저장 프로시저는 트리거, 다른 저장 프로시저, 그리고 Java, Python, PHP 같은 애플리케이션에서 호출할 수 있습니다.
 
-![mysql存储过程](https://oss.javaguide.cn/p3-juejin/60afdc9c9a594f079727ec64a2e698a3~tplv-k3u1fbpfcp-zoom-1.jpeg)
+![MySQL 저장 프로시저](https://oss.javaguide.cn/p3-juejin/60afdc9c9a594f079727ec64a2e698a3~tplv-k3u1fbpfcp-zoom-1.jpeg)
 
-使用存储过程的好处：
+저장 프로시저를 사용할 때의 장점:
 
-- 代码封装，保证了一定的安全性；
-- 代码复用；
-- 由于是预先编译，因此具有很高的性能。
+- 코드 캡슐화로 어느 정도의 보안이 보장됩니다.
+- 코드 재사용이 가능합니다.
+- 미리 컴파일되므로 성능이 매우 높습니다.
 
-创建存储过程：
+저장 프로시저 생성:
 
-- 命令行中创建存储过程需要自定义分隔符，因为命令行是以 `;` 为结束符，而存储过程中也包含了分号，因此会错误把这部分分号当成是结束符，造成语法错误。
-- 包含 `in`、`out` 和 `inout` 三种参数。
-- 给变量赋值都需要用 `select into` 语句。
-- 每次只能给一个变量赋值，不支持集合的操作。
+- 명령줄에서 저장 프로시저를 생성할 때는 구분자를 직접 정의해야 합니다. 명령줄은 `;`를 종료 문자로 사용하는데 저장 프로시저 안에도 세미콜론이 있어서, 이 세미콜론을 종료 문자로 잘못 인식해 문법 오류가 발생하기 때문입니다.
+- `in`, `out`, `inout` 세 가지 매개변수를 포함합니다.
+- 변수에 값을 할당할 때는 모두 `select into` 문을 사용해야 합니다.
+- 한 번에 변수 하나에만 값을 할당할 수 있으며, 집합 연산은 지원하지 않습니다.
 
-需要注意的是：**阿里巴巴《Java 开发手册》强制禁止使用存储过程。因为存储过程难以调试和扩展，更没有移植性。**
+주의할 점은 **중국 알리바바의 『Java 개발 매뉴얼』(중국어 도서)이 저장 프로시저 사용을 강제로 금지한다는 것입니다. 저장 프로시저는 디버깅과 확장이 어렵고 이식성도 없기 때문입니다.**
 
-![](https://oss.javaguide.cn/p3-juejin/93a5e011ade4450ebfa5d82057532a49~tplv-k3u1fbpfcp-zoom-1.png)
+![](../../images/oss/p3-juejin/93a5e011ade4450ebfa5d82057532a49~tplv-k3u1fbpfcp-zoom-1.png)
 
-至于到底要不要在项目中使用，还是要看项目实际需求，权衡好利弊即可！
+실제로 프로젝트에서 사용할지 말지는 프로젝트의 실제 요구 사항에 따라 장단점을 잘 따져 결정하면 됩니다!
 
-### 创建存储过程
+### 저장 프로시저 생성
 
 ```sql
 DROP PROCEDURE IF EXISTS `proc_adder`;
@@ -1047,7 +1047,7 @@ END
 DELIMITER ;
 ```
 
-### 使用存储过程
+### 저장 프로시저 사용
 
 ```less
 set @b=5;
@@ -1055,39 +1055,39 @@ call proc_adder(2,@b,@s);
 select @s as sum;
 ```
 
-## 游标
+## 커서
 
-游标（cursor）是一个存储在 DBMS 服务器上的数据库查询，它不是一条 `SELECT` 语句，而是被该语句检索出来的结果集。
+커서(cursor)는 DBMS 서버에 저장된 데이터베이스 쿼리로, `SELECT` 문 자체가 아니라 그 문장이 검색해 낸 결과 집합입니다.
 
-在存储过程中使用游标可以对一个结果集进行移动遍历。
+저장 프로시저에서 커서를 사용하면 결과 집합을 이동하며 순회할 수 있습니다.
 
-游标主要用于交互式应用，其中用户需要滚动屏幕上的数据，并对数据进行浏览或做出更改。
+커서는 주로 대화형 애플리케이션에서 사용되며, 사용자가 화면의 데이터를 스크롤하면서 데이터를 둘러보거나 변경해야 할 때 쓰입니다.
 
-使用游标的几个明确步骤：
+커서를 사용하는 몇 가지 명확한 단계:
 
-- 在使用游标前，必须声明(定义)它。这个过程实际上没有检索数据， 它只是定义要使用的 `SELECT` 语句和游标选项。
+- 커서를 사용하기 전에 반드시 선언(정의)해야 합니다. 이 과정에서는 실제로 데이터를 검색하지 않고, 사용할 `SELECT` 문과 커서 옵션만 정의합니다.
 
-- 一旦声明，就必须打开游标以供使用。这个过程用前面定义的 SELECT 语句把数据实际检索出来。
+- 일단 선언한 뒤에는 사용하기 위해 커서를 열어야 합니다. 이 과정에서 앞서 정의한 SELECT 문으로 데이터를 실제로 검색합니다.
 
-- 对于填有数据的游标，根据需要取出(检索)各行。
+- 데이터가 채워진 커서에서는 필요에 따라 각 행을 꺼냅니다(검색합니다).
 
-- 在结束游标使用时，必须关闭游标，可能的话，释放游标(有赖于具体的 DBMS)。
+- 커서 사용이 끝나면 반드시 커서를 닫아야 하며, 가능하다면 커서를 해제합니다(DBMS에 따라 다릅니다).
 
 ```sql
 DELIMITER $
 CREATE  PROCEDURE getTotal()
 BEGIN
     DECLARE total INT;
-    -- 创建接收游标数据的变量
+    -- 커서 데이터를 받을 변수 생성
     DECLARE sid INT;
     DECLARE sname VARCHAR(10);
-    -- 创建总数变量
+    -- 총계 변수 생성
     DECLARE sage INT;
-    -- 创建结束标志变量
+    -- 종료 플래그 변수 생성
     DECLARE done INT DEFAULT false;
-    -- 创建游标
+    -- 커서 생성
     DECLARE cur CURSOR FOR SELECT id,name,age from cursor_table where age>30;
-    -- 指定游标循环结束时的返回值
+    -- 커서 루프가 끝날 때의 반환값 지정
     DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = true;
     SET total = 0;
     OPEN cur;
@@ -1103,61 +1103,61 @@ BEGIN
 END $
 DELIMITER ;
 
--- 调用存储过程
+-- 저장 프로시저 호출
 call getTotal();
 ```
 
-## 触发器
+## 트리거
 
-触发器是一种与表操作有关的数据库对象，当触发器所在表上出现指定事件时，将调用该对象，即表的操作事件触发表上的触发器的执行。
+트리거는 테이블 조작과 관련된 데이터베이스 객체로, 트리거가 속한 테이블에서 지정한 이벤트가 발생하면 이 객체가 호출됩니다. 즉 테이블의 조작 이벤트가 테이블의 트리거 실행을 유발합니다.
 
-我们可以使用触发器来进行审计跟踪，把修改记录到另外一张表中。
+트리거를 사용해 감사 추적(Audit Trail)을 하여 변경 기록을 다른 테이블에 남길 수 있습니다.
 
-使用触发器的优点：
+트리거를 사용할 때의 장점:
 
-- SQL 触发器提供了另一种检查数据完整性的方法。
-- SQL 触发器可以捕获数据库层中业务逻辑中的错误。
-- SQL 触发器提供了另一种运行计划任务的方法。通过使用 SQL 触发器，您不必等待运行计划任务，因为在对表中的数据进行更改之前或之后会自动调用触发器。
-- SQL 触发器对于审计表中数据的更改非常有用。
+- SQL 트리거는 데이터 무결성을 검사하는 또 다른 방법을 제공합니다.
+- SQL 트리거는 데이터베이스 계층의 비즈니스 로직에서 발생한 오류를 포착할 수 있습니다.
+- SQL 트리거는 예약 작업을 실행하는 또 다른 방법을 제공합니다. SQL 트리거를 사용하면 테이블의 데이터를 변경하기 전이나 후에 트리거가 자동으로 호출되므로 예약 작업이 실행되기를 기다릴 필요가 없습니다.
+- SQL 트리거는 테이블의 데이터 변경을 감사하는 데 매우 유용합니다.
 
-使用触发器的缺点：
+트리거를 사용할 때의 단점:
 
-- SQL 触发器只能提供扩展验证，并且不能替换所有验证。必须在应用程序层中完成一些简单的验证。例如，您可以使用 JavaScript 在客户端验证用户的输入，或者使用服务器端脚本语言（如 JSP，PHP，ASP.NET，Perl）在服务器端验证用户的输入。
-- 从客户端应用程序调用和执行 SQL 触发器是不可见的，因此很难弄清楚数据库层中发生了什么。
-- SQL 触发器可能会增加数据库服务器的开销。
+- SQL 트리거는 확장 검증만 제공할 뿐 모든 검증을 대체할 수 없습니다. 일부 간단한 검증은 애플리케이션 계층에서 해야 합니다. 예를 들어 JavaScript로 클라이언트에서 사용자의 입력을 검증하거나, 서버 측 스크립트 언어(JSP, PHP, ASP.NET, Perl 등)로 서버에서 사용자의 입력을 검증할 수 있습니다.
+- 클라이언트 애플리케이션에서 SQL 트리거를 호출하고 실행하는 것이 눈에 보이지 않아서, 데이터베이스 계층에서 무슨 일이 일어나는지 파악하기 어렵습니다.
+- SQL 트리거는 데이터베이스 서버의 오버헤드를 늘릴 수 있습니다.
 
-MySQL 不允许在触发器中使用 CALL 语句 ，也就是不能调用存储过程。
+MySQL은 트리거에서 CALL 문을 사용하는 것을 허용하지 않습니다. 즉 저장 프로시저를 호출할 수 없습니다.
 
-> 注意：在 MySQL 中，分号 `;` 是语句结束的标识符，遇到分号表示该段语句已经结束，MySQL 可以开始执行了。因此，解释器遇到触发器执行动作中的分号后就开始执行，然后会报错，因为没有找到和 BEGIN 匹配的 END。
+> 참고: MySQL에서 세미콜론 `;`은 문장의 종료 식별자이며, 세미콜론을 만나면 해당 문장이 끝났음을 의미하므로 MySQL이 실행을 시작할 수 있습니다. 따라서 인터프리터는 트리거 실행 동작 안의 세미콜론을 만나자마자 실행을 시작하고, BEGIN과 짝이 되는 END를 찾지 못해 오류가 발생합니다.
 >
-> 这时就会用到 `DELIMITER` 命令（DELIMITER 是定界符，分隔符的意思）。它是一条命令，不需要语句结束标识，语法为：`DELIMITER new_delimiter`。`new_delimiter` 可以设为 1 个或多个长度的符号，默认的是分号 `;`，我们可以把它修改为其他符号，如 `$` - `DELIMITER $` 。在这之后的语句，以分号结束，解释器不会有什么反应，只有遇到了 `$`，才认为是语句结束。注意，使用完之后，我们还应该记得把它给修改回来。
+> 이때 `DELIMITER` 명령을 사용합니다(DELIMITER는 구분자, 즉 경계 문자라는 뜻입니다). 이것은 하나의 명령이므로 문장 종료 식별자가 필요 없으며, 문법은 `DELIMITER new_delimiter`입니다. `new_delimiter`는 길이가 1 이상인 기호로 설정할 수 있고 기본값은 세미콜론 `;`입니다. 이를 `$` 같은 다른 기호로 바꿀 수 있습니다 - `DELIMITER $`. 그 이후의 문장은 세미콜론으로 끝나도 인터프리터가 반응하지 않고, `$`를 만나야 비로소 문장이 끝났다고 간주합니다. 사용이 끝나면 다시 원래대로 바꿔 놓는 것을 잊지 마세요.
 
-在 MySQL 5.7.2 版之前，可以为每个表定义最多六个触发器。
+MySQL 5.7.2 버전 이전에는 테이블마다 최대 여섯 개의 트리거를 정의할 수 있었습니다.
 
-- `BEFORE INSERT` - 在将数据插入表格之前激活。
-- `AFTER INSERT` - 将数据插入表格后激活。
-- `BEFORE UPDATE` - 在更新表中的数据之前激活。
-- `AFTER UPDATE` - 更新表中的数据后激活。
-- `BEFORE DELETE` - 在从表中删除数据之前激活。
-- `AFTER DELETE` - 从表中删除数据后激活。
+- `BEFORE INSERT` - 테이블에 데이터를 삽입하기 전에 활성화됩니다.
+- `AFTER INSERT` - 테이블에 데이터를 삽입한 후에 활성화됩니다.
+- `BEFORE UPDATE` - 테이블의 데이터를 수정하기 전에 활성화됩니다.
+- `AFTER UPDATE` - 테이블의 데이터를 수정한 후에 활성화됩니다.
+- `BEFORE DELETE` - 테이블에서 데이터를 삭제하기 전에 활성화됩니다.
+- `AFTER DELETE` - 테이블에서 데이터를 삭제한 후에 활성화됩니다.
 
-但是，从 MySQL 版本 5.7.2+开始，可以为同一触发事件和操作时间定义多个触发器。
+하지만 MySQL 버전 5.7.2 이상부터는 같은 트리거 이벤트와 동작 시점에 대해 여러 트리거를 정의할 수 있습니다.
 
-**`NEW` 和 `OLD`**：
+**`NEW`와 `OLD`**:
 
-- MySQL 中定义了 `NEW` 和 `OLD` 关键字，用来表示触发器的所在表中，触发了触发器的那一行数据。
-- 在 `INSERT` 型触发器中，`NEW` 用来表示将要（`BEFORE`）或已经（`AFTER`）插入的新数据；
-- 在 `UPDATE` 型触发器中，`OLD` 用来表示将要或已经被修改的原数据，`NEW` 用来表示将要或已经修改为的新数据；
-- 在 `DELETE` 型触发器中，`OLD` 用来表示将要或已经被删除的原数据；
-- 使用方法：`NEW.columnName` （columnName 为相应数据表某一列名）
+- MySQL은 `NEW`와 `OLD` 키워드를 정의하여, 트리거가 속한 테이블에서 트리거를 발생시킨 행 데이터를 나타냅니다.
+- `INSERT` 트리거에서 `NEW`는 삽입될(`BEFORE`) 또는 이미 삽입된(`AFTER`) 새 데이터를 나타냅니다.
+- `UPDATE` 트리거에서 `OLD`는 수정될 또는 이미 수정된 원래 데이터를, `NEW`는 수정될 또는 이미 수정된 새 데이터를 나타냅니다.
+- `DELETE` 트리거에서 `OLD`는 삭제될 또는 이미 삭제된 원래 데이터를 나타냅니다.
+- 사용 방법: `NEW.columnName` (columnName은 해당 데이터 테이블의 열 이름)
 
-### 创建触发器
+### 트리거 생성
 
-> 提示：为了理解触发器的要点，有必要先了解一下创建触发器的指令。
+> 힌트: 트리거의 핵심을 이해하려면 먼저 트리거를 생성하는 명령을 알아 둘 필요가 있습니다.
 
-`CREATE TRIGGER` 指令用于创建触发器。
+`CREATE TRIGGER` 명령은 트리거를 생성하는 데 사용합니다.
 
-语法：
+문법:
 
 ```sql
 CREATE TRIGGER trigger_name
@@ -1170,18 +1170,18 @@ BEGIN
 END;
 ```
 
-说明：
+설명:
 
-- `trigger_name`：触发器名
-- `trigger_time` : 触发器的触发时机。取值为 `BEFORE` 或 `AFTER`。
-- `trigger_event` : 触发器的监听事件。取值为 `INSERT`、`UPDATE` 或 `DELETE`。
-- `table_name` : 触发器的监听目标。指定在哪张表上建立触发器。
-- `FOR EACH ROW`: 行级监视，Mysql 固定写法，其他 DBMS 不同。
-- `trigger_statements`: 触发器执行动作。是一条或多条 SQL 语句的列表，列表内的每条语句都必须用分号 `;` 来结尾。
+- `trigger_name`: 트리거 이름
+- `trigger_time`: 트리거가 발동하는 시점. 값은 `BEFORE` 또는 `AFTER`입니다.
+- `trigger_event`: 트리거가 감시하는 이벤트. 값은 `INSERT`, `UPDATE`, `DELETE`입니다.
+- `table_name`: 트리거의 감시 대상. 어느 테이블에 트리거를 만들지 지정합니다.
+- `FOR EACH ROW`: 행 수준 감시로, MySQL의 고정된 문법이며 다른 DBMS는 다릅니다.
+- `trigger_statements`: 트리거 실행 동작. 하나 이상의 SQL 문장 목록이며, 목록 안의 각 문장은 반드시 세미콜론 `;`으로 끝나야 합니다.
 
-当触发器的触发条件满足时，将会执行 `BEGIN` 和 `END` 之间的触发器执行动作。
+트리거의 발동 조건이 만족되면 `BEGIN`과 `END` 사이의 트리거 실행 동작이 수행됩니다.
 
-示例：
+예시:
 
 ```sql
 DELIMITER $
@@ -1195,21 +1195,19 @@ END $
 DELIMITER ;
 ```
 
-### 查看触发器
+### 트리거 조회
 
 ```sql
 SHOW TRIGGERS;
 ```
 
-### 删除触发器
+### 트리거 삭제
 
 ```sql
 DROP TRIGGER IF EXISTS trigger_insert_user;
 ```
 
-## 文章推荐
+## 추천 글
 
-- [后端程序员必备：SQL 高性能优化指南！35+条优化建议立马 GET!](https://mp.weixin.qq.com/s/I-ZT3zGTNBZ6egS7T09jyQ)
-- [后端程序员必备：书写高质量 SQL 的 30 条建议](https://mp.weixin.qq.com/s?__biz=Mzg2OTA0Njk0OA==&mid=2247486461&idx=1&sn=60a22279196d084cc398936fe3b37772&chksm=cea24436f9d5cd20a4fa0e907590f3e700d7378b3f608d7b33bb52cfb96f503b7ccb65a1deed&token=1987003517&lang=zh_CN#rd)
-
-<!-- @include: @article-footer.snippet.md -->
+- [백엔드 프로그래머 필독: SQL 고성능 최적화 가이드! 35개 이상의 최적화 팁을 바로 GET!](https://mp.weixin.qq.com/s/I-ZT3zGTNBZ6egS7T09jyQ)(중국어 글)
+- [백엔드 프로그래머 필독: 고품질 SQL 작성을 위한 30가지 조언](https://mp.weixin.qq.com/s?__biz=Mzg2OTA0Njk0OA==&mid=2247486461&idx=1&sn=60a22279196d084cc398936fe3b37772&chksm=cea24436f9d5cd20a4fa0e907590f3e700d7378b3f608d7b33bb52cfb96f503b7ccb65a1deed&token=1987003517&lang=zh_CN#rd)(중국어 글)

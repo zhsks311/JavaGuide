@@ -1,72 +1,6 @@
-@use "./home-projects";
-
 body {
   @media (min-width: 1440px) {
     font-size: 16px;
-  }
-}
-
-.vp-nav-links
-  .vp-dropdown-wrapper:has(.route-link-active)
-  > .vp-dropdown-title {
-  color: var(--vp-c-accent);
-}
-
-// 给站名旁的作者入口留出空间，优先保留栏目文字和搜索按钮。
-@media (min-width: 720px) {
-  .vp-navbar {
-    column-gap: 8px;
-  }
-}
-
-@media (max-width: 1199px) {
-  .vp-navbar .DocSearch-Button-Keys,
-  .vp-nav-links > .vp-nav-item > .auto-link > .vp-icon,
-  .vp-nav-links .vp-dropdown-title > .vp-icon {
-    display: none;
-  }
-}
-
-@media (max-width: 1079px) {
-  .vp-navbar .vp-site-name {
-    display: none;
-  }
-
-  .vp-navbar .vp-nav-logo {
-    margin-inline-end: 0;
-  }
-}
-
-@media (max-width: 959px) {
-  .vp-navbar {
-    padding-inline: 8px;
-
-    .DocSearch-Button-Placeholder {
-      display: none;
-    }
-
-    .DocSearch-Button {
-      justify-content: center;
-      padding: 0;
-    }
-  }
-
-  .vp-nav-links {
-    font-size: 13px;
-
-    > .vp-nav-item {
-      margin-inline: 0;
-    }
-  }
-}
-
-@media (max-width: 359px) {
-  .vp-navbar .vp-toggle-sidebar-button {
-    padding-inline-end: 4px;
-  }
-
-  .vp-navbar .vp-nav-logo {
-    height: 36px;
   }
 }
 
@@ -75,12 +9,6 @@ body {
 .theme-hope-content img {
   max-width: 100%;
   height: auto;
-}
-
-#markdown-content img.go-diagram,
-#markdown-content img.article-figure {
-  display: block;
-  margin: 1.25rem auto;
 }
 
 .article-promo-image {
@@ -105,13 +33,6 @@ body {
 // ============================================
 // 沉浸式阅读模式 - 隐藏导航栏、侧边栏和目录
 // ============================================
-
-// 1440px 起目录移到正文右侧。退出沉浸模式时，随可用空间逐步恢复主题的目录间距。
-@media (min-width: 1440px) and (max-width: 1472px) {
-  .vp-toc-placeholder #toc {
-    inset-inline-start: calc(100% - 1rem + (100vw - 1440px));
-  }
-}
 
 // 过渡动画
 .vp-navbar,
@@ -180,8 +101,6 @@ html.layout-hidden {
     padding-right: 0 !important;
 
     .vp-page {
-      // 将两侧留白计入 100% 宽度，避免沉浸模式下整页横向滚动。
-      box-sizing: border-box;
       padding-left: 2rem !important;
       padding-right: 2rem !important;
       padding-top: 1rem !important;

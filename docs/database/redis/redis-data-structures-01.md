@@ -1,67 +1,67 @@
 ---
-title: Redis 5 种基本数据类型详解
-description: 详解Redis五种基本数据类型String、List、Set、Hash、Zset的使用方法和应用场景，深入分析SDS、跳表、压缩列表等底层数据结构实现原理。
-category: 数据库
+title: Redis 5가지 기본 데이터 타입 상세 설명
+description: Redis의 다섯 가지 기본 데이터 타입인 String, List, Set, Hash, Zset의 사용법과 활용 시나리오를 상세히 설명하고, SDS, 스킵 리스트, 압축 리스트 등 내부 데이터 구조의 구현 원리를 깊이 있게 분석합니다.
+category: 데이터베이스
 tag:
   - Redis
 head:
   - - meta
     - name: keywords
-      content: Redis数据类型,String,List,Set,Hash,Zset,SDS,跳表,压缩列表,Redis命令
+      content: Redis 데이터 타입,String,List,Set,Hash,Zset,SDS,스킵 리스트,압축 리스트,Redis 명령어
 ---
 
-Redis 共有 5 种基本数据类型：String（字符串）、List（列表）、Set（集合）、Hash（散列）、Zset（有序集合）。
+Redis에는 5가지 기본 데이터 타입이 있습니다. String(문자열), List(리스트), Set(집합), Hash(해시), Zset(정렬된 집합)입니다.
 
-这 5 种数据类型是直接提供给用户使用的，是数据的保存形式，其底层实现主要依赖这 8 种数据结构：简单动态字符串（SDS）、LinkedList（双向链表）、Dict（哈希表/字典）、SkipList（跳跃表）、Intset（整数集合）、ZipList（压缩列表）、QuickList（快速列表）。
+이 5가지 데이터 타입은 사용자에게 직접 제공되는 데이터 저장 형태이며, 내부 구현은 주로 다음 8가지 데이터 구조에 의존합니다. 단순 동적 문자열(SDS), LinkedList(이중 연결 리스트), Dict(해시 테이블/딕셔너리), SkipList(스킵 리스트), Intset(정수 집합), ZipList(압축 리스트), QuickList(퀵 리스트)입니다.
 
-Redis 5 种基本数据类型对应的底层数据结构实现如下表所示：
+Redis의 5가지 기본 데이터 타입과 대응하는 내부 데이터 구조 구현은 다음 표와 같습니다.
 
 | String | List                         | Hash          | Set          | Zset              |
 | :----- | :--------------------------- | :------------ | :----------- | :---------------- |
 | SDS    | LinkedList/ZipList/QuickList | Dict、ZipList | Dict、Intset | ZipList、SkipList |
 
-Redis 3.2 之前，List 底层实现是 LinkedList 或者 ZipList。 Redis 3.2 之后，引入了 LinkedList 和 ZipList 的结合 QuickList，List 的底层实现变为 QuickList。从 Redis 7.0 开始， ZipList 被 ListPack 取代。
+Redis 3.2 이전에는 List의 내부 구현이 LinkedList 또는 ZipList였습니다. Redis 3.2부터는 LinkedList와 ZipList를 결합한 QuickList가 도입되어 List의 내부 구현이 QuickList로 바뀌었습니다. Redis 7.0부터는 ZipList가 ListPack으로 대체되었습니다.
 
-你可以在 Redis 官网上找到 Redis 数据类型/结构非常详细的介绍：
+Redis 데이터 타입/구조에 대한 아주 자세한 소개는 Redis 공식 사이트에서 찾을 수 있습니다.
 
 - [Redis Data Structures](https://redis.com/redis-enterprise/data-structures/)
 - [Redis Data types tutorial](https://redis.io/docs/manual/data-types/data-types-tutorial/)
 
-未来随着 Redis 新版本的发布，可能会有新的数据结构出现，通过查阅 Redis 官网对应的介绍，你总能获取到最靠谱的信息。
+앞으로 Redis의 새 버전이 나오면 새로운 데이터 구조가 등장할 수도 있습니다. Redis 공식 사이트의 해당 소개를 찾아보면 언제나 가장 믿을 만한 정보를 얻을 수 있습니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/database/redis/image-20220720181630203.png)
 
-## String（字符串）
+## String(문자열)
 
-### 介绍
+### 소개
 
-String 是 Redis 中最简单同时也是最常用的一个数据类型。
+String은 Redis에서 가장 단순하면서도 가장 많이 쓰이는 데이터 타입입니다.
 
-String 是一种二进制安全的数据类型，可以用来存储任何类型的数据比如字符串、整数、浮点数、图片（图片的 base64 编码或者解码或者图片的路径）、序列化后的对象。
+String은 바이너리 안전(binary-safe)한 데이터 타입으로, 문자열, 정수, 부동소수점 수, 이미지(이미지의 base64 인코딩 또는 디코딩 결과, 혹은 이미지 경로), 직렬화된 객체 등 어떤 타입의 데이터든 저장할 수 있습니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/database/redis/image-20220719124403897.png)
 
-虽然 Redis 是用 C 语言写的，但是 Redis 并没有使用 C 的字符串表示，而是自己构建了一种 **简单动态字符串**（Simple Dynamic String，**SDS**）。相比于 C 的原生字符串，Redis 的 SDS 不光可以保存文本数据还可以保存二进制数据，并且获取字符串长度复杂度为 O(1)（C 字符串为 O(N)）,除此之外，Redis 的 SDS API 是安全的，不会造成缓冲区溢出。
+Redis는 C 언어로 작성되었지만 C의 문자열 표현을 사용하지 않고, 자체적으로 **단순 동적 문자열**(Simple Dynamic String, **SDS**)이라는 구조를 만들어 사용합니다. C의 기본 문자열과 비교하면 Redis의 SDS는 텍스트 데이터뿐 아니라 바이너리 데이터도 저장할 수 있고, 문자열 길이를 구하는 시간 복잡도가 O(1)입니다(C 문자열은 O(N)). 이 밖에 Redis SDS의 API는 안전해서 버퍼 오버플로를 일으키지 않습니다.
 
-### 常用命令
+### 자주 쓰는 명령어
 
-| 命令                            | 介绍                             |
+| 명령어                          | 설명                             |
 | ------------------------------- | -------------------------------- |
-| SET key value                   | 设置指定 key 的值                |
-| SETNX key value                 | 只有在 key 不存在时设置 key 的值 |
-| GET key                         | 获取指定 key 的值                |
-| MSET key1 value1 key2 value2 …… | 设置一个或多个指定 key 的值      |
-| MGET key1 key2 ...              | 获取一个或多个指定 key 的值      |
-| STRLEN key                      | 返回 key 所储存的字符串值的长度  |
-| INCR key                        | 将 key 中储存的数字值增一        |
-| DECR key                        | 将 key 中储存的数字值减一        |
-| EXISTS key                      | 判断指定 key 是否存在            |
-| DEL key（通用）                 | 删除指定的 key                   |
-| EXPIRE key seconds（通用）      | 给指定 key 设置过期时间          |
+| SET key value                   | 지정한 key의 값을 설정           |
+| SETNX key value                 | key가 존재하지 않을 때만 key의 값을 설정 |
+| GET key                         | 지정한 key의 값을 조회           |
+| MSET key1 value1 key2 value2 …… | 하나 이상의 지정한 key의 값을 설정 |
+| MGET key1 key2 ...              | 하나 이상의 지정한 key의 값을 조회 |
+| STRLEN key                      | key에 저장된 문자열 값의 길이를 반환 |
+| INCR key                        | key에 저장된 숫자 값을 1 증가    |
+| DECR key                        | key에 저장된 숫자 값을 1 감소    |
+| EXISTS key                      | 지정한 key가 존재하는지 확인     |
+| DEL key (공통)                  | 지정한 key를 삭제                |
+| EXPIRE key seconds (공통)       | 지정한 key에 만료 시간을 설정    |
 
-更多 Redis String 命令以及详细使用指南，请查看 Redis 官网对应的介绍：<https://redis.io/commands/?group=string> 。
+Redis String 명령어 전체와 자세한 사용 가이드는 Redis 공식 사이트의 해당 소개를 참고하세요: <https://redis.io/commands/?group=string> .
 
-**基本操作**：
+**기본 조작**:
 
 ```bash
 > SET key value
@@ -78,83 +78,83 @@ OK
 (nil)
 ```
 
-**批量设置**：
+**일괄 설정**:
 
 ```bash
 > MSET key1 value1 key2 value2
 OK
-> MGET key1 key2 # 批量获取多个 key 对应的 value
+> MGET key1 key2 # 여러 key에 대응하는 value를 일괄 조회
 1) "value1"
 2) "value2"
 ```
 
-**计数器（字符串的内容为整数的时候可以使用）：**
+**카운터 (문자열의 내용이 정수일 때 사용할 수 있습니다):**
 
 ```bash
 > SET number 1
 OK
-> INCR number # 将 key 中储存的数字值增一
+> INCR number # key에 저장된 숫자 값을 1 증가
 (integer) 2
 > GET number
 "2"
-> DECR number # 将 key 中储存的数字值减一
+> DECR number # key에 저장된 숫자 값을 1 감소
 (integer) 1
 > GET number
 "1"
 ```
 
-**设置过期时间（默认为永不过期）**：
+**만료 시간 설정 (기본값은 만료 없음)**:
 
 ```bash
 > EXPIRE key 60
 (integer) 1
-> SETEX key 60 value # 设置值并设置过期时间
+> SETEX key 60 value # 값을 설정하면서 만료 시간도 설정
 OK
 > TTL key
 (integer) 56
 ```
 
-### 应用场景
+### 활용 시나리오
 
-**需要存储常规数据的场景**
+**일반적인 데이터를 저장해야 하는 경우**
 
-- 举例：缓存 Session、Token、图片地址、序列化后的对象(相比较于 Hash 存储更节省内存)。
-- 相关命令：`SET`、`GET`。
+- 예시: Session, Token, 이미지 주소, 직렬화된 객체 캐싱(Hash로 저장하는 것보다 메모리를 더 절약할 수 있습니다).
+- 관련 명령어: `SET`, `GET`.
 
-**需要计数的场景**
+**카운팅이 필요한 경우**
 
-- 举例：用户单位时间的请求数（简单限流可以用到）、页面单位时间的访问数。
-- 相关命令：`SET`、`GET`、 `INCR`、`DECR` 。
+- 예시: 사용자의 단위 시간당 요청 수(간단한 Rate Limiting에 활용 가능), 페이지의 단위 시간당 방문 수.
+- 관련 명령어: `SET`, `GET`, `INCR`, `DECR` .
 
-**分布式锁**
+**분산 락**
 
-利用 `SETNX key value` 命令可以实现一个最简易的分布式锁（存在一些缺陷，通常不建议这样实现分布式锁）。
+`SETNX key value` 명령어를 이용하면 가장 단순한 분산 락을 구현할 수 있습니다(몇 가지 결함이 있어 보통 이런 방식으로 분산 락을 구현하는 것은 권장하지 않습니다).
 
-## List（列表）
+## List(리스트)
 
-### 介绍
+### 소개
 
-Redis 中的 List 其实就是链表数据结构的实现。我在 [线性数据结构 :数组、链表、栈、队列](https://javaguide.cn/cs-basics/data-structure/linear-data-structure.html) 这篇文章中详细介绍了链表这种数据结构，我这里就不多做介绍了。
+Redis의 List는 사실 연결 리스트 데이터 구조의 구현입니다. 저는 [선형 데이터 구조: 배열, 연결 리스트, 스택, 큐](../../cs-basics/data-structure/linear-data-structure.md) 글에서 연결 리스트라는 데이터 구조를 자세히 소개했으므로, 여기서는 더 설명하지 않겠습니다.
 
-许多高级编程语言都内置了链表的实现比如 Java 中的 `LinkedList`，但是 C 语言并没有实现链表，所以 Redis 实现了自己的链表数据结构。Redis 的 List 的实现为一个 **双向链表**，即可以支持反向查找和遍历，更方便操作，不过带来了部分额外的内存开销。
+많은 고급 프로그래밍 언어는 Java의 `LinkedList`처럼 연결 리스트 구현을 내장하고 있지만, C 언어에는 연결 리스트 구현이 없습니다. 그래서 Redis는 자체 연결 리스트 데이터 구조를 구현했습니다. Redis의 List는 **이중 연결 리스트**로 구현되어 있어 역방향 탐색과 순회를 지원하므로 조작하기 더 편하지만, 그만큼 메모리 오버헤드가 일부 추가됩니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/database/redis/image-20220719124413287.png)
 
-### 常用命令
+### 자주 쓰는 명령어
 
-| 命令                        | 介绍                                       |
+| 명령어                      | 설명                                       |
 | --------------------------- | ------------------------------------------ |
-| RPUSH key value1 value2 ... | 在指定列表的尾部（右边）添加一个或多个元素 |
-| LPUSH key value1 value2 ... | 在指定列表的头部（左边）添加一个或多个元素 |
-| LSET key index value        | 将指定列表索引 index 位置的值设置为 value  |
-| LPOP key                    | 移除并获取指定列表的第一个元素(最左边)     |
-| RPOP key                    | 移除并获取指定列表的最后一个元素(最右边)   |
-| LLEN key                    | 获取列表元素数量                           |
-| LRANGE key start end        | 获取列表 start 和 end 之间 的元素          |
+| RPUSH key value1 value2 ... | 지정한 리스트의 꼬리(오른쪽)에 하나 이상의 요소를 추가 |
+| LPUSH key value1 value2 ... | 지정한 리스트의 머리(왼쪽)에 하나 이상의 요소를 추가 |
+| LSET key index value        | 지정한 리스트의 index 위치 값을 value로 설정 |
+| LPOP key                    | 지정한 리스트의 첫 번째 요소(맨 왼쪽)를 제거하고 반환 |
+| RPOP key                    | 지정한 리스트의 마지막 요소(맨 오른쪽)를 제거하고 반환 |
+| LLEN key                    | 리스트의 요소 개수를 조회                  |
+| LRANGE key start end        | 리스트에서 start와 end 사이의 요소를 조회  |
 
-更多 Redis List 命令以及详细使用指南，请查看 Redis 官网对应的介绍：<https://redis.io/commands/?group=list> 。
+Redis List 명령어 전체와 자세한 사용 가이드는 Redis 공식 사이트의 해당 소개를 참고하세요: <https://redis.io/commands/?group=list> .
 
-**通过 `RPUSH/LPOP` 或者 `LPUSH/RPOP`实现队列**：
+**`RPUSH/LPOP` 또는 `LPUSH/RPOP`으로 큐 구현하기**:
 
 ```bash
 > RPUSH myList value1
@@ -171,20 +171,20 @@ Redis 中的 List 其实就是链表数据结构的实现。我在 [线性数据
 2) "value3"
 ```
 
-**通过 `RPUSH/RPOP`或者`LPUSH/LPOP` 实现栈**：
+**`RPUSH/RPOP` 또는 `LPUSH/LPOP`으로 스택 구현하기**:
 
 ```bash
 > RPUSH myList2 value1 value2 value3
 (integer) 3
-> RPOP myList2 # 将 list的最右边的元素取出
+> RPOP myList2 # list의 맨 오른쪽 요소를 꺼냄
 "value3"
 ```
 
-我专门画了一个图方便大家理解 `RPUSH` , `LPOP` , `LPUSH` , `RPOP` 命令：
+`RPUSH`, `LPOP`, `LPUSH`, `RPOP` 명령어를 이해하기 쉽도록 그림을 하나 그려 두었습니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/database/redis/redis-list.png)
 
-**通过 `LRANGE` 查看对应下标范围的列表元素**：
+**`LRANGE`로 해당 인덱스 범위의 리스트 요소 조회하기**:
 
 ```bash
 > RPUSH myList value1 value2 value3
@@ -198,67 +198,67 @@ Redis 中的 List 其实就是链表数据结构的实现。我在 [线性数据
 3) "value3"
 ```
 
-通过 `LRANGE` 命令，你可以基于 List 实现分页查询，性能非常高！
+`LRANGE` 명령어를 사용하면 List를 기반으로 페이징 조회를 구현할 수 있으며, 성능이 매우 좋습니다!
 
-**通过 `LLEN` 查看链表长度**：
+**`LLEN`으로 리스트 길이 조회하기**:
 
 ```bash
 > LLEN myList
 (integer) 3
 ```
 
-### 应用场景
+### 활용 시나리오
 
-**信息流展示**
+**피드(정보 스트림) 표시**
 
-- 举例：最新文章、最新动态。
-- 相关命令：`LPUSH`、`LRANGE`。
+- 예시: 최신 글, 최신 소식.
+- 관련 명령어: `LPUSH`, `LRANGE`.
 
-**消息队列**
+**메시지 큐**
 
-`List` 可以用来做消息队列，只是功能过于简单且存在很多缺陷，不建议这样做。
+`List`로 메시지 큐를 만들 수는 있지만, 기능이 지나치게 단순하고 결함이 많아서 이렇게 하는 것은 권장하지 않습니다.
 
-相对来说，Redis 5.0 新增加的一个数据结构 `Stream` 更适合做消息队列一些，只是功能依然非常简陋。和专业的消息队列相比，还是有很多欠缺的地方比如消息丢失和堆积问题不好解决。
+상대적으로는 Redis 5.0에서 새로 추가된 데이터 구조인 `Stream`이 메시지 큐에 더 적합하지만, 기능은 여전히 매우 빈약합니다. 전문 메시지 큐와 비교하면 메시지 유실과 적체 문제를 해결하기 어렵다는 등 부족한 점이 많습니다.
 
-## Hash（哈希）
+## Hash(해시)
 
-### 介绍
+### 소개
 
-Redis 中的 Hash 是一个 String 类型的 field-value（键值对） 的映射表，特别适合用于存储对象，后续操作的时候，你可以直接修改这个对象中的某些字段的值。
+Redis의 Hash는 String 타입의 field-value(키-값 쌍) 매핑 테이블로, 객체를 저장하는 데 특히 적합합니다. 이후 작업할 때 이 객체의 일부 필드 값만 직접 수정할 수 있습니다.
 
-Hash 类似于 JDK1.8 前的 `HashMap`，内部实现也差不多(数组 + 链表)。不过，Redis 的 Hash 做了更多优化。
+Hash는 JDK 1.8 이전의 `HashMap`과 비슷하며 내부 구현도 거의 같습니다(배열 + 연결 리스트). 다만 Redis의 Hash는 더 많은 최적화가 적용되어 있습니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/database/redis/image-20220719124421703.png)
 
-### 常用命令
+### 자주 쓰는 명령어
 
-| 命令                                      | 介绍                                                     |
+| 명령어                                    | 설명                                                     |
 | ----------------------------------------- | -------------------------------------------------------- |
-| HSET key field value                      | 设置指定哈希表中指定字段的值                             |
-| HSETNX key field value                    | 只有指定字段不存在时设置指定字段的值                     |
-| HMSET key field1 value1 field2 value2 ... | 同时将一个或多个 field-value (域-值)对设置到指定哈希表中 |
-| HGET key field                            | 获取指定哈希表中指定字段的值                             |
-| HMGET key field1 field2 ...               | 获取指定哈希表中一个或者多个指定字段的值                 |
-| HGETALL key                               | 获取指定哈希表中所有的键值对                             |
-| HEXISTS key field                         | 查看指定哈希表中指定的字段是否存在                       |
-| HDEL key field1 field2 ...                | 删除一个或多个哈希表字段                                 |
-| HLEN key                                  | 获取指定哈希表中字段的数量                               |
-| HINCRBY key field increment               | 对指定哈希中的指定字段做运算操作（正数为加，负数为减）   |
+| HSET key field value                      | 지정한 해시 테이블의 지정한 필드 값을 설정               |
+| HSETNX key field value                    | 지정한 필드가 존재하지 않을 때만 해당 필드 값을 설정     |
+| HMSET key field1 value1 field2 value2 ... | 하나 이상의 field-value(필드-값) 쌍을 지정한 해시 테이블에 동시에 설정 |
+| HGET key field                            | 지정한 해시 테이블에서 지정한 필드의 값을 조회           |
+| HMGET key field1 field2 ...               | 지정한 해시 테이블에서 하나 이상의 지정한 필드 값을 조회 |
+| HGETALL key                               | 지정한 해시 테이블의 모든 키-값 쌍을 조회                |
+| HEXISTS key field                         | 지정한 해시 테이블에 지정한 필드가 존재하는지 확인       |
+| HDEL key field1 field2 ...                | 하나 이상의 해시 테이블 필드를 삭제                      |
+| HLEN key                                  | 지정한 해시 테이블의 필드 개수를 조회                    |
+| HINCRBY key field increment               | 지정한 해시의 지정한 필드에 연산을 수행 (양수는 덧셈, 음수는 뺄셈) |
 
-更多 Redis Hash 命令以及详细使用指南，请查看 Redis 官网对应的介绍：<https://redis.io/commands/?group=hash> 。
+Redis Hash 명령어 전체와 자세한 사용 가이드는 Redis 공식 사이트의 해당 소개를 참고하세요: <https://redis.io/commands/?group=hash> .
 
-**模拟对象数据存储**：
+**객체 데이터 저장 흉내 내기**:
 
 ```bash
 > HMSET userInfoKey name "guide" description "dev" age 24
 OK
-> HEXISTS userInfoKey name # 查看 key 对应的 value中指定的字段是否存在。
+> HEXISTS userInfoKey name # key에 대응하는 value 안에 지정한 필드가 존재하는지 확인
 (integer) 1
-> HGET userInfoKey name # 获取存储在哈希表中指定字段的值。
+> HGET userInfoKey name # 해시 테이블에 저장된 지정한 필드의 값을 조회
 "guide"
 > HGET userInfoKey age
 "24"
-> HGETALL userInfoKey # 获取在哈希表中指定 key 的所有字段和值
+> HGETALL userInfoKey # 해시 테이블에서 지정한 key의 모든 필드와 값을 조회
 1) "name"
 2) "guide"
 3) "description"
@@ -272,48 +272,48 @@ OK
 (integer) 26
 ```
 
-### 应用场景
+### 활용 시나리오
 
-**对象数据存储场景**
+**객체 데이터를 저장하는 경우**
 
-- 举例：用户信息、商品信息、文章信息、购物车信息。
-- 相关命令：`HSET` （设置单个字段的值）、`HMSET`（设置多个字段的值）、`HGET`（获取单个字段的值）、`HMGET`（获取多个字段的值）。
+- 예시: 사용자 정보, 상품 정보, 게시글 정보, 장바구니 정보.
+- 관련 명령어: `HSET`(단일 필드 값 설정), `HMSET`(여러 필드 값 설정), `HGET`(단일 필드 값 조회), `HMGET`(여러 필드 값 조회).
 
-## Set（集合）
+## Set(집합)
 
-### 介绍
+### 소개
 
-Redis 中的 Set 类型是一种无序集合，集合中的元素没有先后顺序但都唯一，有点类似于 Java 中的 `HashSet` 。当你需要存储一个列表数据，又不希望出现重复数据时，Set 是一个很好的选择，并且 Set 提供了判断某个元素是否在一个 Set 集合内的重要接口，这个也是 List 所不能提供的。
+Redis의 Set 타입은 순서가 없는 집합으로, 집합 안의 요소에는 앞뒤 순서가 없고 모두 유일합니다. Java의 `HashSet`과 비슷합니다. 목록 데이터를 저장하면서 중복 데이터가 생기지 않게 하고 싶을 때 Set은 좋은 선택이며, 어떤 요소가 Set 안에 있는지 판단하는 중요한 인터페이스를 Set이 제공한다는 점도 List에는 없는 장점입니다.
 
-你可以基于 Set 轻易实现交集、并集、差集的操作，比如你可以将一个用户所有的关注人存在一个集合中，将其所有粉丝存在一个集合。这样的话，Set 可以非常方便的实现如共同关注、共同粉丝、共同喜好等功能。这个过程也就是求交集的过程。
+Set을 기반으로 교집합, 합집합, 차집합 연산을 쉽게 구현할 수 있습니다. 예를 들어 한 사용자가 팔로우하는 사람을 모두 하나의 집합에, 그 사용자의 팔로워를 모두 다른 집합에 저장할 수 있습니다. 그러면 Set으로 공통 팔로우, 공통 팔로워, 공통 관심사 같은 기능을 아주 편하게 구현할 수 있습니다. 이 과정이 바로 교집합을 구하는 과정입니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/database/redis/image-20220719124430264.png)
 
-### 常用命令
+### 자주 쓰는 명령어
 
-| 命令                                  | 介绍                                      |
+| 명령어                                | 설명                                      |
 | ------------------------------------- | ----------------------------------------- |
-| SADD key member1 member2 ...          | 向指定集合添加一个或多个元素              |
-| SMEMBERS key                          | 获取指定集合中的所有元素                  |
-| SCARD key                             | 获取指定集合的元素数量                    |
-| SISMEMBER key member                  | 判断指定元素是否在指定集合中              |
-| SINTER key1 key2 ...                  | 获取给定所有集合的交集                    |
-| SINTERSTORE destination key1 key2 ... | 将给定所有集合的交集存储在 destination 中 |
-| SUNION key1 key2 ...                  | 获取给定所有集合的并集                    |
-| SUNIONSTORE destination key1 key2 ... | 将给定所有集合的并集存储在 destination 中 |
-| SDIFF key1 key2 ...                   | 获取给定所有集合的差集                    |
-| SDIFFSTORE destination key1 key2 ...  | 将给定所有集合的差集存储在 destination 中 |
-| SPOP key count                        | 随机移除并获取指定集合中一个或多个元素    |
-| SRANDMEMBER key count                 | 随机获取指定集合中指定数量的元素          |
+| SADD key member1 member2 ...          | 지정한 집합에 하나 이상의 요소를 추가     |
+| SMEMBERS key                          | 지정한 집합의 모든 요소를 조회            |
+| SCARD key                             | 지정한 집합의 요소 개수를 조회            |
+| SISMEMBER key member                  | 지정한 요소가 지정한 집합에 있는지 확인   |
+| SINTER key1 key2 ...                  | 주어진 모든 집합의 교집합을 조회          |
+| SINTERSTORE destination key1 key2 ... | 주어진 모든 집합의 교집합을 destination에 저장 |
+| SUNION key1 key2 ...                  | 주어진 모든 집합의 합집합을 조회          |
+| SUNIONSTORE destination key1 key2 ... | 주어진 모든 집합의 합집합을 destination에 저장 |
+| SDIFF key1 key2 ...                   | 주어진 모든 집합의 차집합을 조회          |
+| SDIFFSTORE destination key1 key2 ...  | 주어진 모든 집합의 차집합을 destination에 저장 |
+| SPOP key count                        | 지정한 집합에서 하나 이상의 요소를 무작위로 제거하고 반환 |
+| SRANDMEMBER key count                 | 지정한 집합에서 지정한 개수의 요소를 무작위로 조회 |
 
-更多 Redis Set 命令以及详细使用指南，请查看 Redis 官网对应的介绍：<https://redis.io/commands/?group=set> 。
+Redis Set 명령어 전체와 자세한 사용 가이드는 Redis 공식 사이트의 해당 소개를 참고하세요: <https://redis.io/commands/?group=set> .
 
-**基本操作**：
+**기본 조작**:
 
 ```bash
 > SADD mySet value1 value2
 (integer) 2
-> SADD mySet value1 # 不允许有重复元素，因此添加失败
+> SADD mySet value1 # 중복 요소는 허용되지 않으므로 추가 실패
 (integer) 0
 > SMEMBERS mySet
 1) "value1"
@@ -326,10 +326,10 @@ Redis 中的 Set 类型是一种无序集合，集合中的元素没有先后顺
 (integer) 2
 ```
 
-- `mySet` : `value1`、`value2` 。
-- `mySet2`：`value2`、`value3` 。
+- `mySet` : `value1`, `value2` .
+- `mySet2`: `value2`, `value3` .
 
-**求交集**：
+**교집합 구하기**:
 
 ```bash
 > SINTERSTORE mySet3 mySet mySet2
@@ -338,7 +338,7 @@ Redis 中的 Set 类型是一种无序集合，集合中的元素没有先后顺
 1) "value2"
 ```
 
-**求并集**：
+**합집합 구하기**:
 
 ```bash
 > SUNION mySet mySet2
@@ -347,59 +347,59 @@ Redis 中的 Set 类型是一种无序集合，集合中的元素没有先后顺
 3) "value1"
 ```
 
-**求差集**：
+**차집합 구하기**:
 
 ```bash
-> SDIFF mySet mySet2 # 差集是由所有属于 mySet 但不属于 A 的元素组成的集合
+> SDIFF mySet mySet2 # 차집합은 mySet에는 속하지만 A에는 속하지 않는 모든 요소로 이루어진 집합
 1) "value1"
 ```
 
-### 应用场景
+### 활용 시나리오
 
-**需要存放的数据不能重复的场景**
+**저장할 데이터가 중복되면 안 되는 경우**
 
-- 举例：网站 UV 统计（数据量巨大的场景还是 `HyperLogLog`更适合一些）、文章点赞、动态点赞等场景。
-- 相关命令：`SCARD`（获取集合数量） 。
+- 예시: 웹사이트 UV 집계(데이터 양이 매우 큰 경우에는 `HyperLogLog`가 더 적합합니다), 게시글 좋아요, 소식 좋아요 등.
+- 관련 명령어: `SCARD`(집합의 요소 개수 조회) .
 
-![](https://oss.javaguide.cn/github/javaguide/database/redis/image-20220719073733851.png)
+![](../../images/oss/github/javaguide/database/redis/image-20220719073733851.png)
 
-**需要获取多个数据源交集、并集和差集的场景**
+**여러 데이터 소스의 교집합, 합집합, 차집합을 구해야 하는 경우**
 
-- 举例：共同好友(交集)、共同粉丝(交集)、共同关注(交集)、好友推荐（差集）、音乐推荐（差集）、订阅号推荐（差集+交集） 等场景。
-- 相关命令：`SINTER`（交集）、`SINTERSTORE` （交集）、`SUNION` （并集）、`SUNIONSTORE`（并集）、`SDIFF`（差集）、`SDIFFSTORE` （差集）。
+- 예시: 공통 친구(교집합), 공통 팔로워(교집합), 공통 팔로우(교집합), 친구 추천(차집합), 음악 추천(차집합), 구독 계정 추천(차집합 + 교집합) 등.
+- 관련 명령어: `SINTER`(교집합), `SINTERSTORE`(교집합), `SUNION`(합집합), `SUNIONSTORE`(합집합), `SDIFF`(차집합), `SDIFFSTORE`(차집합).
 
-![](https://oss.javaguide.cn/github/javaguide/database/redis/image-20220719074543513.png)
+![](../../images/oss/github/javaguide/database/redis/image-20220719074543513.png)
 
-**需要随机获取数据源中的元素的场景**
+**데이터 소스에서 요소를 무작위로 가져와야 하는 경우**
 
-- 举例：抽奖系统、随机点名等场景。
-- 相关命令：`SPOP`（随机获取集合中的元素并移除，适合不允许重复中奖的场景）、`SRANDMEMBER`（随机获取集合中的元素，适合允许重复中奖的场景）。
+- 예시: 경품 추첨 시스템, 무작위 호명 등.
+- 관련 명령어: `SPOP`(집합에서 요소를 무작위로 가져오면서 제거하므로 중복 당첨을 허용하지 않는 경우에 적합), `SRANDMEMBER`(집합에서 요소를 무작위로 가져오므로 중복 당첨을 허용하는 경우에 적합).
 
-## Sorted Set（有序集合）
+## Sorted Set(정렬된 집합)
 
-### 介绍
+### 소개
 
-Sorted Set 类似于 Set，但和 Set 相比，Sorted Set 增加了一个权重参数 `score`，使得集合中的元素能够按 `score` 进行有序排列，还可以通过 `score` 的范围来获取元素的列表。有点像是 Java 中 `HashMap` 和 `TreeSet` 的结合体。
+Sorted Set은 Set과 비슷하지만, Set과 달리 가중치 매개변수인 `score`가 추가되어 집합의 요소를 `score` 기준으로 정렬할 수 있고, `score`의 범위로 요소 목록을 가져올 수도 있습니다. Java의 `HashMap`과 `TreeSet`을 합쳐 놓은 것과 비슷합니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/database/redis/image-20220719124437791.png)
 
-### 常用命令
+### 자주 쓰는 명령어
 
-| 命令                                          | 介绍                                                                                                          |
+| 명령어                                        | 설명                                                                                                          |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| ZADD key score1 member1 score2 member2 ...    | 向指定有序集合添加一个或多个元素                                                                              |
-| ZCARD KEY                                     | 获取指定有序集合的元素数量                                                                                    |
-| ZSCORE key member                             | 获取指定有序集合中指定元素的 score 值                                                                         |
-| ZINTERSTORE destination numkeys key1 key2 ... | 将给定所有有序集合的交集存储在 destination 中，对相同元素对应的 score 值进行 SUM 聚合操作，numkeys 为集合数量 |
-| ZUNIONSTORE destination numkeys key1 key2 ... | 求并集，其它和 ZINTERSTORE 类似                                                                               |
-| ZDIFFSTORE destination numkeys key1 key2 ...  | 求差集，其它和 ZINTERSTORE 类似                                                                               |
-| ZRANGE key start end                          | 获取指定有序集合 start 和 end 之间的元素（score 从低到高）                                                    |
-| ZREVRANGE key start end                       | 获取指定有序集合 start 和 end 之间的元素（score 从高到底）                                                    |
-| ZREVRANK key member                           | 获取指定有序集合中指定元素的排名(score 从大到小排序)                                                          |
+| ZADD key score1 member1 score2 member2 ...    | 지정한 정렬된 집합에 하나 이상의 요소를 추가                                                                  |
+| ZCARD KEY                                     | 지정한 정렬된 집합의 요소 개수를 조회                                                                         |
+| ZSCORE key member                             | 지정한 정렬된 집합에서 지정한 요소의 score 값을 조회                                                          |
+| ZINTERSTORE destination numkeys key1 key2 ... | 주어진 모든 정렬된 집합의 교집합을 destination에 저장하며, 같은 요소의 score 값에 대해 SUM 집계를 수행합니다. numkeys는 집합의 개수 |
+| ZUNIONSTORE destination numkeys key1 key2 ... | 합집합을 구하며, 나머지는 ZINTERSTORE와 비슷                                                                  |
+| ZDIFFSTORE destination numkeys key1 key2 ...  | 차집합을 구하며, 나머지는 ZINTERSTORE와 비슷                                                                  |
+| ZRANGE key start end                          | 지정한 정렬된 집합에서 start와 end 사이의 요소를 조회 (score 낮은 순)                                         |
+| ZREVRANGE key start end                       | 지정한 정렬된 집합에서 start와 end 사이의 요소를 조회 (score 높은 순)                                         |
+| ZREVRANK key member                           | 지정한 정렬된 집합에서 지정한 요소의 순위를 조회 (score 큰 순으로 정렬)                                       |
 
-更多 Redis Sorted Set 命令以及详细使用指南，请查看 Redis 官网对应的介绍：<https://redis.io/commands/?group=sorted-set> 。
+Redis Sorted Set 명령어 전체와 자세한 사용 가이드는 Redis 공식 사이트의 해당 소개를 참고하세요: <https://redis.io/commands/?group=sorted-set> .
 
-**基本操作**：
+**기본 조작**:
 
 ```bash
 > ZADD myZset 2.0 value1 1.0 value2
@@ -419,10 +419,10 @@ Sorted Set 类似于 Set，但和 Set 相比，Sorted Set 增加了一个权重�
 
 ```
 
-- `myZset` : `value1`(2.0)、`value2`(1.0) 。
-- `myZset2`：`value2` （4.0）、`value3`(3.0) 。
+- `myZset` : `value1`(2.0), `value2`(1.0) .
+- `myZset2`: `value2` (4.0), `value3`(3.0) .
 
-**获取指定元素的排名**：
+**지정한 요소의 순위 조회하기**:
 
 ```bash
 > ZREVRANK myZset value1
@@ -431,7 +431,7 @@ Sorted Set 类似于 Set，但和 Set 相比，Sorted Set 增加了一个权重�
 1
 ```
 
-**求交集**：
+**교집합 구하기**:
 
 ```bash
 > ZINTERSTORE myZset3 2 myZset myZset2
@@ -441,7 +441,7 @@ value2
 5
 ```
 
-**求并集**：
+**합집합 구하기**:
 
 ```bash
 > ZUNIONSTORE myZset4 2 myZset myZset2
@@ -455,7 +455,7 @@ value2
 5
 ```
 
-**求差集**：
+**차집합 구하기**:
 
 ```bash
 > ZDIFF 2 myZset myZset2 WITHSCORES
@@ -463,47 +463,43 @@ value1
 2
 ```
 
-### 应用场景
+### 활용 시나리오
 
-**需要随机获取数据源中的元素根据某个权重进行排序的场景**
+**데이터 소스의 요소를 어떤 가중치 기준으로 정렬해서 가져와야 하는 경우**
 
-- 举例：各种排行榜比如直播间送礼物的排行榜、朋友圈的微信步数排行榜、王者荣耀中的段位排行榜、话题热度排行榜等等。
-- 相关命令：`ZRANGE` (从小到大排序)、 `ZREVRANGE` （从大到小排序）、`ZREVRANK` (指定元素排名)。
+- 예시: 각종 랭킹. 예를 들어 라이브 방송에서 선물을 보낸 순위, 위챗 모멘트(중국 메신저 위챗의 피드)의 걸음 수 랭킹, 왕자영요(Honor of Kings, 중국 모바일 게임)의 티어 랭킹, 화제 인기 순위 등.
+- 관련 명령어: `ZRANGE`(오름차순 정렬), `ZREVRANGE`(내림차순 정렬), `ZREVRANK`(지정한 요소의 순위).
 
 ![](https://oss.javaguide.cn/github/javaguide/database/redis/2021060714195385.png)
 
-[《Java 面试指北》](https://javaguide.cn/zhuanlan/java-mian-shi-zhi-bei.html) 的「技术面试题篇」就有一篇文章详细介绍如何使用 Sorted Set 来设计制作一个排行榜。
+![](../../images/oss/github/javaguide/database/redis/image-20220719071115140.png)
 
-![](https://oss.javaguide.cn/github/javaguide/database/redis/image-20220719071115140.png)
+**저장할 데이터에 우선순위나 중요도가 있는 경우** 예를 들어 우선순위 작업 큐.
 
-**需要存储的数据有优先级或者重要程度的场景** 比如优先级任务队列。
+- 예시: 우선순위 작업 큐.
+- 관련 명령어: `ZRANGE`(오름차순 정렬), `ZREVRANGE`(내림차순 정렬), `ZREVRANK`(지정한 요소의 순위).
 
-- 举例：优先级任务队列。
-- 相关命令：`ZRANGE` (从小到大排序)、 `ZREVRANGE` （从大到小排序）、`ZREVRANK` (指定元素排名)。
+## 정리
 
-## 总结
-
-| 数据类型 | 说明                                                                                                                                                                                           |
+| 데이터 타입 | 설명                                                                                                                                                                                           |
 | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| String   | 一种二进制安全的数据类型，可以用来存储任何类型的数据比如字符串、整数、浮点数、图片（图片的 base64 编码或者解码或者图片的路径）、序列化后的对象。                                               |
-| List     | Redis 的 List 的实现为一个双向链表，即可以支持反向查找和遍历，更方便操作，不过带来了部分额外的内存开销。                                                                                       |
-| Hash     | 一个 String 类型的 field-value（键值对） 的映射表，特别适合用于存储对象，后续操作的时候，你可以直接修改这个对象中的某些字段的值。                                                              |
-| Set      | 无序集合，集合中的元素没有先后顺序但都唯一，有点类似于 Java 中的 `HashSet` 。                                                                                                                  |
-| Zset     | 和 Set 相比，Sorted Set 增加了一个权重参数 `score`，使得集合中的元素能够按 `score` 进行有序排列，还可以通过 `score` 的范围来获取元素的列表。有点像是 Java 中 `HashMap` 和 `TreeSet` 的结合体。 |
+| String   | 바이너리 안전한 데이터 타입으로, 문자열, 정수, 부동소수점 수, 이미지(이미지의 base64 인코딩 또는 디코딩 결과, 혹은 이미지 경로), 직렬화된 객체 등 어떤 타입의 데이터든 저장할 수 있습니다.        |
+| List     | Redis의 List는 이중 연결 리스트로 구현되어 있어 역방향 탐색과 순회를 지원하므로 조작하기 더 편하지만, 그만큼 메모리 오버헤드가 일부 추가됩니다.                                                  |
+| Hash     | String 타입의 field-value(키-값 쌍) 매핑 테이블로, 객체를 저장하는 데 특히 적합합니다. 이후 작업할 때 이 객체의 일부 필드 값만 직접 수정할 수 있습니다.                                          |
+| Set      | 순서가 없는 집합으로, 집합 안의 요소에는 앞뒤 순서가 없고 모두 유일합니다. Java의 `HashSet`과 비슷합니다.                                                                                      |
+| Zset     | Set과 달리 Sorted Set에는 가중치 매개변수 `score`가 추가되어 집합의 요소를 `score` 기준으로 정렬할 수 있고, `score`의 범위로 요소 목록을 가져올 수도 있습니다. Java의 `HashMap`과 `TreeSet`을 합쳐 놓은 것과 비슷합니다. |
 
-## 数据结构延伸阅读
+## 데이터 구조 더 읽어보기
 
-Redis 数据类型背后大量使用了基础数据结构。想从面试角度补底层，可以结合这些文章看：
+Redis 데이터 타입 뒤에서는 기초 데이터 구조가 많이 사용됩니다. 면접 관점에서 내부 구조를 보강하고 싶다면 다음 글들을 함께 보세요.
 
-- [线性数据结构详解](../../cs-basics/data-structure/linear-data-structure.md)：理解 List、队列和链表的关系。
-- [哈希表面试题总结](../../cs-basics/data-structure/hash-table.md)：理解 Hash、Set 这类结构的查找和冲突处理。
-- [跳表面试题总结](../../cs-basics/data-structure/skip-list.md)：理解 Sorted Set 范围查询和排名能力背后的结构取舍。
+- [선형 데이터 구조 상세 설명](../../cs-basics/data-structure/linear-data-structure.md): List, 큐, 연결 리스트의 관계를 이해합니다.
+- [해시 테이블 면접 문제 정리](../../cs-basics/data-structure/hash-table.md): Hash, Set 같은 구조의 조회와 충돌 처리를 이해합니다.
+- [스킵 리스트 면접 문제 정리](../../cs-basics/data-structure/skip-list.md): Sorted Set의 범위 조회와 순위 기능 뒤에 있는 구조적 트레이드오프를 이해합니다.
 
-## 参考
+## 참고
 
-- Redis Data Structures：<https://redis.com/redis-enterprise/data-structures/> 。
-- Redis Commands：<https://redis.io/commands/> 。
-- Redis Data types tutorial：<https://redis.io/docs/manual/data-types/data-types-tutorial/> 。
-- Redis 存储对象信息是用 Hash 还是 String : <https://segmentfault.com/a/1190000040032006>
-
-<!-- @include: @article-footer.snippet.md -->
+- Redis Data Structures: <https://redis.com/redis-enterprise/data-structures/> .
+- Redis Commands: <https://redis.io/commands/> .
+- Redis Data types tutorial: <https://redis.io/docs/manual/data-types/data-types-tutorial/> .
+- Redis에서 객체 정보를 저장할 때 Hash를 쓸까, String을 쓸까 (중국어 글): <https://segmentfault.com/a/1190000040032006>

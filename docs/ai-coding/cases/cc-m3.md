@@ -1,189 +1,189 @@
 ---
-title: MiniMax M3 + Claude Code 实战：Redis 故障排查、SCAN 算法复刻与监控面板搭建
-description: 通过 MiniMax M3 接入 Claude Code，完成线上 Redis SCAN 故障排查与降级、SCAN 游标算法从 C 到 Go 的跨语言复刻、以及前后端 Redis 监控面板搭建三个实战案例。
-category: AI 编程实战
+title: "MiniMax M3 + Claude Code 실전: Redis 장애 추적, SCAN 알고리즘 재구현, 모니터링 대시보드 구축"
+description: MiniMax M3를 Claude Code에 연동해 운영 환경 Redis SCAN 장애 추적과 서비스 저하(Fallback) 처리, SCAN 커서 알고리즘의 C에서 Go로의 다른 언어 재구현, 프런트엔드·백엔드 Redis 모니터링 대시보드 구축이라는 세 가지 실전 사례를 수행합니다.
+category: AI 코딩 실전
 head:
   - - meta
     - name: keywords
-      content: MiniMax M3,Claude Code,AI编程,Redis SCAN,故障排查,监控面板,跨语言复刻,Agent Coding,cc-switch
+      content: MiniMax M3,Claude Code,AI 코딩,Redis SCAN,장애 추적,모니터링 대시보드,다른 언어 재구현,Agent Coding,cc-switch
 ---
 
-你好，我是小 G。MiniMax M3 前几天发布了，不少朋友第一时间用上，反馈都还不错，也有不少朋友留言让我实测一波。
+안녕하세요, 샤오 G입니다. MiniMax M3가 며칠 전에 출시되었고, 많은 분들이 바로 써 보시고 반응도 대체로 좋았습니다. 원문 독자분들이 직접 실측해 달라는 댓글도 꽤 많이 남겨 주셨습니다.
 
-不是不想测，前几天确实太忙了，想赶在秋招之前对 JavaGuide 进行一波优化，这是每一年都会做的事情。
+테스트하기 싫었던 것이 아니라, 며칠 전에는 정말 바빴습니다. 가을 채용 시즌(중국 대기업 공채 시즌) 전에 JavaGuide를 한 차례 손보려고 했는데, 이는 매년 하는 일입니다.
 
-![读者留言希望实测 MiniMax M3](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/image-20260604122811898.png)
+![MiniMax M3 실측을 바라는 원문 독자 댓글](../../images/oss/github/javaguide/ai/coding/m3/image-20260604122811898.png)
 
-根据 MiniMax 官方介绍，M3 是其首个同时提供 1M 上下文、原生多模态和前沿 Coding 能力的开放权重模型。这是厂商对产品的定位，是否适合具体代码库仍要靠任务验证。
+MiniMax 공식 소개에 따르면 M3는 1M 컨텍스트, 네이티브 멀티모달, 최첨단 Coding 능력을 동시에 제공하는 첫 오픈 웨이트 모델입니다. 이는 제조사가 제품을 포지셔닝한 것이며, 특정 코드베이스에 적합한지는 여전히 작업으로 검증해야 합니다.
 
-官方公布的基准结果包括：SWE-Bench Pro 59.0%、Terminal-Bench 2.1 66.0%、MCP Atlas 74.2%。这些数字对应指定评测集和评测配置，不是本文独立复测结果。
+공식 발표된 벤치마크 결과는 SWE-Bench Pro 59.0%, Terminal-Bench 2.1 66.0%, MCP Atlas 74.2%입니다. 이 수치들은 지정된 평가 세트와 평가 설정에 대한 것이며, 이 글에서 독립적으로 재측정한 결과가 아닙니다.
 
-![MiniMax M3 官方能力介绍：Coding Frontier/SOTA + 1M 上下文 + 原生多模态](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/HJsWydIbIAAFAZL.jpeg)
+![MiniMax M3 공식 능력 소개: Coding Frontier/SOTA + 1M 컨텍스트 + 네이티브 멀티모달](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/HJsWydIbIAAFAZL.jpeg)
 
-我更关心它进入真实工程后的表现。
+저는 이 모델이 실제 엔지니어링에 들어갔을 때의 성능에 더 관심이 있습니다.
 
-因此，我用一个过去遇到的线上故障来检验。已知现象是业务高峰期前台请求受影响，排查线索指向后台异步任务中的完整 Redis `SCAN` 循环；它是否因长期占用连接而构成主因，还要结合监控和复现验证。
+그래서 과거에 겪었던 운영 장애로 검증해 보았습니다. 알려진 현상은 비즈니스 피크 시간대 직전에 프런트 요청이 영향을 받았다는 것이고, 추적 단서는 백그라운드 비동기 작업 안의 완전한 Redis `SCAN` 루프를 가리킵니다. 이것이 연결을 오래 점유해서 주된 원인이 되었는지는 모니터링과 재현을 통한 검증이 더 필요합니다.
 
-该案例涉及复杂业务链路推理和全局诊断。同时，我会在完成故障定位和止血后，继续用 M3 尝试 Redis 源码（C）到 Go 的功能复刻、以及前后端 Redis 监控面板搭建，从异构语言重构和全链路交付两个维度继续观察。
+이 사례는 복잡한 비즈니스 경로의 추론과 전반적 진단을 포함합니다. 또한 장애 원인 파악과 수습을 마친 뒤에는 M3로 Redis 소스 코드(C)를 Go로 기능 재구현해 보고, 프런트엔드·백엔드 Redis 모니터링 대시보드를 구축해서, 이종 언어 리팩터링과 전 구간 산출이라는 두 가지 측면에서 계속 관찰해 보겠습니다.
 
-文章按三个任务展开：
+글은 세 가지 작업으로 전개됩니다.
 
-1. 故障排查
-2. 底层复刻
-3. 监控落地
+1. 장애 추적
+2. 저수준 재구현
+3. 모니터링 도입
 
-## 准备工作
+## 준비 작업
 
-小 G 日常使用 Claude Code 开发，通过 cc-switch 统一管理模型。以下为 MiniMax M3 的配置步骤。首先打开 cc-switch 点击加号添加模型配置：
+샤오 G는 평소 Claude Code로 개발하며 cc-switch로 모델을 통합 관리합니다. 아래는 MiniMax M3 설정 단계입니다. 먼저 cc-switch를 열고 플러스 버튼을 눌러 모델 설정을 추가합니다.
 
-![cc-switch 点击加号添加模型配置](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/cc-switch-add-model.png)
+![cc-switch에서 플러스를 눌러 모델 설정 추가](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/cc-switch-add-model.png)
 
-选择 MiniMax M3，将自己的 key 填充到 api key 选项中：
+MiniMax M3를 선택하고 자신의 key를 api key 항목에 입력합니다.
 
-![选择 MiniMax M3 并填入 API Key](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/cc-switch-select-minimax-m3.png)
+![MiniMax M3를 선택하고 API Key 입력](../../images/oss/github/javaguide/ai/coding/m3/cc-switch-select-minimax-m3.png)
 
-最后点击获取模型列表，完成模型的配置，以我的为例，直接将主模型设置为 MiniMax M3：
+마지막으로 모델 목록 가져오기를 눌러 모델 설정을 마칩니다. 제 경우 주 모델을 바로 MiniMax M3로 설정했습니다.
 
-![获取模型列表并将主模型设置为 MiniMax M3](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/cc-switch-set-main-model.png)
+![모델 목록을 가져오고 주 모델을 MiniMax M3로 설정](../../images/oss/github/javaguide/ai/coding/m3/cc-switch-set-main-model.png)
 
-配置完成后打开 Claude Code，通过对话面板验证当前模型是否生效：
+설정을 마친 뒤 Claude Code를 열어 대화 패널에서 현재 모델이 적용되었는지 확인합니다.
 
-![在 Claude Code 中验证 MiniMax M3 模型已生效](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/claude-code-verify-model.png)
+![Claude Code에서 MiniMax M3 모델이 적용되었는지 확인](../../images/oss/github/javaguide/ai/coding/m3/claude-code-verify-model.png)
 
-## 故障排查：围绕应用层 SCAN 循环验证性能问题
+## 장애 추적: 애플리케이션 계층의 SCAN 루프를 둘러싼 성능 문제 검증
 
-第一个案例复刻自我过去经历过的一次线上故障。为降低理解负担，这里用一个经典的电商场景来还原：该场景是大促期间“超时订单自动取消”的异步任务在跑，同时大量用户正在浏览商品。某一刻，页面大面积超时——已售、库存、浏览、收藏，所有热点数据全加载不出来：
+첫 번째 사례는 제가 과거에 겪은 운영 장애를 재현한 것입니다. 이해 부담을 줄이기 위해 여기서는 전형적인 이커머스 시나리오로 재구성했습니다. 대규모 프로모션 기간에 "미결제 주문 자동 취소" 비동기 작업이 돌아가고 있고, 동시에 많은 사용자가 상품을 둘러보고 있습니다. 어느 순간 페이지 전반에서 타임아웃이 발생합니다. 판매량, 재고, 조회수, 찜 등 모든 핫 데이터가 로딩되지 않습니다.
 
-![大促期间页面大面积超时，商品热点数据加载失败](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/ecommerce-page-timeout.png)
+![대규모 프로모션 기간 중 페이지 전반의 타임아웃, 상품 핫 데이터 로딩 실패](../../images/oss/github/javaguide/ai/coding/m3/ecommerce-page-timeout.png)
 
-为了评测 MiniMax M3 对于这类复杂业务链路的排查能力，我将系统表象的截图（Claude Code 中可通过 Ctrl+V 粘贴截图，Win 系统为 Alt+V）和错误描述一并提交：
+이런 복잡한 비즈니스 경로에 대한 MiniMax M3의 추적 능력을 평가하기 위해, 시스템 증상 스크린샷(Claude Code에서는 Ctrl+V로 스크린샷을 붙여넣을 수 있고, Windows에서는 Alt+V)과 오류 설명을 함께 제출했습니다.
 
-![将故障表象截图和错误描述一并提交给 M3](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/submit-error-to-m3.png)
+![장애 증상 스크린샷과 오류 설명을 M3에 함께 제출](../../images/oss/github/javaguide/ai/coding/m3/submit-error-to-m3.png)
 
-经过片刻分析，MiniMax M3 将问题定位到后台任务中的完整 `SCAN` 循环。它最初把原因概括成“SCAN 导致 Redis 服务端阻塞”，这个说法不够准确：`SCAN` 单次调用是增量迭代，设计目的正是避免 `KEYS` 一类长时间阻塞；真正需要检查的是循环次数、`COUNT`、Keyspace 大小、单次延迟，以及应用是否长期占用连接。
+잠시 분석한 뒤 MiniMax M3는 문제를 백그라운드 작업의 완전한 `SCAN` 루프로 좁혔습니다. 처음에는 원인을 "SCAN이 Redis 서버를 블로킹한다"고 요약했는데, 이는 정확하지 않습니다. `SCAN`은 1회 호출이 증분 반복이며, 설계 목적이 바로 `KEYS` 같은 장시간 블로킹을 피하는 것입니다. 실제로 점검해야 할 것은 루프 횟수, `COUNT`, Keyspace 크기, 1회 호출 지연, 그리고 애플리케이션이 연결을 오래 점유하는지 여부입니다.
 
-![M3 定位到根因：SCAN 操作导致 Redis 阻塞，引发读写排队](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/m3-root-cause-scan-blocking.png)
+![M3가 찾은 근본 원인: SCAN 작업이 Redis를 블로킹하여 읽기/쓰기 대기를 유발](../../images/oss/github/javaguide/ai/coding/m3/m3-root-cause-scan-blocking.png)
 
-为进一步核对业务链路，我要求 MiniMax M3 用 ASCII 图画出故障过程。图里从超时订单任务进入 `SCAN` 循环，再到连接池可用连接下降和页面请求排队。这里应把“Keyspace 遍历阻塞主线程”理解为需要验证的假设，而不是 `SCAN` 的固定行为：
+비즈니스 경로를 더 확인하기 위해 MiniMax M3에게 ASCII 그림으로 장애 과정을 그려 달라고 요청했습니다. 그림은 미결제 주문 작업이 `SCAN` 루프로 진입한 뒤 커넥션 풀의 사용 가능한 연결이 줄고 페이지 요청이 대기하는 과정을 보여줍니다. 여기서 "Keyspace 순회가 메인 스레드를 블로킹한다"는 것은 `SCAN`의 고정된 동작이 아니라 검증이 필요한 가설로 이해해야 합니다.
 
-![M3 绘制的故障流转链路 ASCII 图：从 SCAN 触发到页面超时的端到端因果链](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/fault-chain-ascii-diagram.png)
+![M3가 그린 장애 전파 경로 ASCII 그림: SCAN 발생부터 페이지 타임아웃까지의 엔드 투 엔드 인과 체인](../../images/oss/github/javaguide/ai/coding/m3/fault-chain-ascii-diagram.png)
 
-M3 随后给出数据结构调整、原子操作、降级和监控四类建议：
+이어서 M3는 데이터 구조 조정, 원자적 연산, 서비스 저하(Fallback), 모니터링의 네 가지 제안을 내놓았습니다.
 
-![M3 从数据结构、原子性、降级、监控四个维度同时给出修复建议](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/m3-four-dimension-fix.png)
+![M3가 데이터 구조, 원자성, 서비스 저하, 모니터링 네 측면에서 동시에 제시한 수정 제안](../../images/oss/github/javaguide/ai/coding/m3/m3-four-dimension-fix.png)
 
-针对受影响的业务接口，M3 将串行 Redis 指令优化为一条原子操作，并附上降级策略，以控制极端情况下的影响面：
+영향을 받은 비즈니스 API에 대해 M3는 직렬로 실행되던 Redis 명령을 하나의 원자적 연산으로 최적화하고, 극단적인 경우의 영향 범위를 통제하기 위한 서비스 저하 전략을 덧붙였습니다.
 
-![串行 Redis 指令优化为一条原子操作，并附上降级策略](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/atomic-operation-optimization.png)
+![직렬 Redis 명령을 하나의 원자적 연산으로 최적화하고 서비스 저하 전략을 덧붙임](../../images/oss/github/javaguide/ai/coding/m3/atomic-operation-optimization.png)
 
-在工程侧，M3 还给出了监控埋点建议，并把 200 ms 作为示例告警值。这个数字不能用“人类感知停顿”来证明；Redis 后台任务的阈值应根据接口 SLO、连接池容量、任务频率和历史分位延迟确定：
+엔지니어링 측면에서 M3는 모니터링 계측 제안도 내놓았고, 200ms를 예시 알림 값으로 제시했습니다. 이 숫자를 "사람이 체감하는 멈춤"으로 증명할 수는 없습니다. Redis 백그라운드 작업의 임계값은 API의 SLO, 커넥션 풀 용량, 작업 빈도, 과거 분위수 지연을 바탕으로 정해야 합니다.
 
-![监控埋点建议与告警阈值：SCAN 操作红线设为 200ms](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/monitoring-alert-thresholds.png)
+![모니터링 계측 제안과 알림 임계값: SCAN 작업 레드라인을 200ms로 설정](../../images/oss/github/javaguide/ai/coding/m3/monitoring-alert-thresholds.png)
 
-以下是本次修改的 diff：
+다음은 이번 수정의 diff입니다.
 
-![修复代码的 diff，M3 在实现中体现了降级和监控的设计理念](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/fix-code-diff.png)
+![수정 코드의 diff. M3는 구현에 서비스 저하와 모니터링의 설계 철학을 반영했습니다](../../images/oss/github/javaguide/ai/coding/m3/fix-code-diff.png)
 
-以下为核心降级代码。M3 使用并发原子类处理了部分并发状态，但这只能保证对应变量或单次操作的原子性，不能证明 Redis、本地缓存和数据库回源组成的整条链路线程安全或一致。缓存击穿、重复回源和旧值覆盖仍要通过同步协议、限流以及并发测试验证：
+아래는 핵심 서비스 저하 코드입니다. M3는 동시성 원자 클래스로 일부 동시성 상태를 처리했지만, 이것은 해당 변수나 단일 연산의 원자성만 보장할 뿐이며 Redis, 로컬 캐시, 데이터베이스 원본 조회로 이루어진 전체 경로가 스레드 안전하거나 일관적이라는 것을 증명하지는 않습니다. 캐시 스탬피드, 중복 원본 조회, 오래된 값 덮어쓰기는 동기화 프로토콜, Rate Limiting, 동시성 테스트로 계속 검증해야 합니다.
 
-![核心降级代码：使用并发原子类保障多级缓存操作的线程安全](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/degradation-code-atomic.png)
+![핵심 서비스 저하 코드: 동시성 원자 클래스로 다단계 캐시 연산의 스레드 안전성 확보](../../images/oss/github/javaguide/ai/coding/m3/degradation-code-atomic.png)
 
-M3 同时生成了覆盖正常降级、异常回退和并发竞态的测试。截图显示相关用例编译通过、单测全绿；“100% 逻辑覆盖”只代表被统计代码的覆盖率，不能证明所有故障场景都已验证：
+M3는 정상 서비스 저하, 예외 복구, 동시성 경합을 포괄하는 테스트도 함께 생성했습니다. 스크린샷에는 관련 테스트 케이스가 컴파일을 통과하고 단위 테스트가 모두 통과한 것으로 나옵니다. "100% 로직 커버리지"는 집계된 코드의 커버리지일 뿐, 모든 장애 시나리오가 검증되었다는 증거는 아닙니다.
 
-![M3 附带的测试用例：覆盖正常降级、异常回退和并发竞态，编译通过、单测全绿](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/test-cases-all-pass.png)
+![M3가 덧붙인 테스트 케이스: 정상 서비스 저하, 예외 복구, 동시성 경합을 포괄하며 컴파일 통과, 단위 테스트 전체 통과](../../images/oss/github/javaguide/ai/coding/m3/test-cases-all-pass.png)
 
-## 深入底层：复刻 Redis SCAN 游标算法，理解 rev 二进制翻转
+## 저수준 파고들기: Redis SCAN 커서 알고리즘을 재구현하며 rev 이진 반전 이해하기
 
-近期 Google 技术总监 Addy Osmani 在《Don't Outsource the Learning》一文中提出了一个值得警惕的现象：让 AI 写代码而自己跳过学习太容易了——错误被修复，但你的心智模型没有进步。他引用了 Anthropic 的一项随机实验：同样是学习新库，AI 辅助组完成任务的速度与手动组持平，但后续理解测试中得分仅为 50%，远低于手动组的 67%。有趣的是，AI 组内部也存在分化——用 AI 提问概念问题的工程师得分超过 65%，直接复制粘贴代码的则不到 40%。Osmani 的结论是：工具不会替你学习，区别在于你的使用方式：
+최근 Google의 기술 디렉터 Addy Osmani는 「Don't Outsource the Learning」이라는 글에서 경계할 만한 현상을 제기했습니다. AI에게 코드를 쓰게 하고 자신은 학습을 건너뛰기가 너무 쉽다는 것입니다. 오류는 고쳐지지만 내 멘탈 모델은 발전하지 않습니다. 그는 Anthropic의 무작위 실험을 인용했습니다. 새 라이브러리를 배우는 같은 조건에서 AI 지원 그룹은 작업 완료 속도가 수동 그룹과 비슷했지만, 이후 이해도 테스트 점수는 50%에 그쳐 수동 그룹의 67%보다 크게 낮았습니다. 흥미롭게도 AI 그룹 내부에서도 차이가 있었는데, AI에게 개념 질문을 한 엔지니어는 65%를 넘었고 코드를 그대로 복사해 붙여넣은 엔지니어는 40%에 못 미쳤습니다. Osmani의 결론은, 도구는 당신 대신 학습해 주지 않으며 차이는 사용 방식에 있다는 것입니다.
 
-![Addy Osmani《Don't Outsource the Learning》核心观点：工具不会替你学习，区别在于你的使用方式](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/addy-osmani-dont-outsource-learning.png)
+![Addy Osmani 「Don't Outsource the Learning」 핵심 관점: 도구는 당신 대신 학습해 주지 않으며, 차이는 사용 방식에 있다](../../images/oss/github/javaguide/ai/coding/m3/addy-osmani-dont-outsource-learning.png)
 
-回到本次事故。故障排查和降级止血是第一步，但要理解 `SCAN` 如何遍历 dict、`COUNT` 的真实含义，以及 rev 二进制翻转如何推进游标，还得继续读文档和源码。官方文档已经说明 `COUNT` 只是工作量提示，源码则能解释具体版本如何实现。我借助 MiniMax M3 复刻 `SCAN` 的核心算法，再把结果放进好友 sharkchili 维护的 mini-redis 学习项目中验证。
+이번 사고로 돌아가 보겠습니다. 장애 추적과 서비스 저하를 통한 수습은 첫걸음이지만, `SCAN`이 dict를 어떻게 순회하는지, `COUNT`의 진짜 의미가 무엇인지, rev 이진 반전이 커서를 어떻게 전진시키는지 이해하려면 문서와 소스 코드를 더 읽어야 합니다. 공식 문서는 `COUNT`가 작업량에 대한 힌트일 뿐이라고 이미 설명하고 있고, 소스 코드는 특정 버전이 어떻게 구현했는지를 설명해 줍니다. 저는 MiniMax M3의 도움으로 `SCAN`의 핵심 알고리즘을 재구현하고, 그 결과를 친구 sharkchili가 관리하는 mini-redis 학습 프로젝트에 넣어 검증했습니다.
 
-为了提供充足的上下文，我直接将 Redis SCAN 相关的源码文件通过 add-dir 传入 mini-redis 项目：
+충분한 컨텍스트를 제공하기 위해 Redis SCAN 관련 소스 파일을 add-dir로 mini-redis 프로젝트에 바로 넘겼습니다.
 
-![通过 add-dir 将 Redis SCAN 相关源码文件传入 mini-redis 项目](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/add-dir-redis-source.png)
+![add-dir로 Redis SCAN 관련 소스 파일을 mini-redis 프로젝트에 전달](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/add-dir-redis-source.png)
 
-然后直接键入需求。M3 扫描传入的 Redis 源码后，判断这是一个长任务，调用了 plan-with-files 技能进行任务拆解和规划：
+그런 다음 요구사항을 바로 입력했습니다. M3는 전달된 Redis 소스를 훑어본 뒤 이것이 긴 작업이라고 판단하고, plan-with-files 스킬을 호출해 작업을 분해하고 계획했습니다.
 
-![M3 自主调用 plan-with-files 技能进行任务拆解和规划](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/m3-plan-with-files-skill.png)
+![M3가 자율적으로 plan-with-files 스킬을 호출하여 작업 분해와 계획 수행](../../images/oss/github/javaguide/ai/coding/m3/m3-plan-with-files-skill.png)
 
-规划完成后，M3 主动发起澄清。第一点是确认需求范围，我选择复刻 SCAN 指令：
+계획을 마친 뒤 M3는 먼저 확인 질문을 했습니다. 첫 번째는 요구사항 범위 확인이며, 저는 SCAN 명령 재구현을 선택했습니다.
 
-![M3 主动发起需求澄清，确认复刻 SCAN 指令的范围](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/m3-clarify-requirements.png)
+![M3가 먼저 요구사항 확인 질문을 던져 SCAN 명령 재구현 범위를 확인](../../images/oss/github/javaguide/ai/coding/m3/m3-clarify-requirements.png)
 
-第二点是算法选型。M3 发现 mini-redis 已经复刻了 Redis 的 dict 数据结构，而不是直接使用 Go 原生 map，于是建议在现有 dict 上复刻游标推进。这能保留 Redis 算法的主要行为和学习价值。至于哈希桶顺序、内存局部性和性能是否一致，还取决于 Go 实现的数据布局和运行时，不能直接由数据结构名称推出：
+두 번째는 알고리즘 선택입니다. M3는 mini-redis가 Go 기본 map을 직접 쓰지 않고 Redis의 dict 데이터 구조를 이미 재구현해 둔 것을 발견하고, 기존 dict 위에 커서 전진을 재구현하도록 제안했습니다. 이렇게 하면 Redis 알고리즘의 주요 동작과 학습 가치를 유지할 수 있습니다. 해시 버킷 순서, 메모리 지역성, 성능이 같은지는 Go 구현의 데이터 배치와 런타임에 달려 있으므로 데이터 구조 이름만으로 단정할 수 없습니다.
 
-![M3 推荐完整复刻 Redis SCAN 游标实现，基于已有 dict 而非另起 Go map](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/algorithm-selection-dict-vs-map.png)
+![M3는 Go map을 새로 쓰지 않고 기존 dict를 기반으로 Redis SCAN 커서 구현을 완전하게 재구현하도록 추천](../../images/oss/github/javaguide/ai/coding/m3/algorithm-selection-dict-vs-map.png)
 
-经过多轮的交互和澄清之后，我们得出如下规划：
+여러 차례의 상호작용과 확인을 거쳐 다음과 같은 계획이 나왔습니다.
 
-![多轮澄清后的最终复刻规划](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/final-replication-plan.png)
+![여러 차례 확인을 거친 최종 재구현 계획](../../images/oss/github/javaguide/ai/coding/m3/final-replication-plan.png)
 
-方案对齐后，M3 自底向上逐层完成函数实现，先搭好 dict 遍历的基础框架，再衔接游标推进和参数解析，最后更新了项目的 README 计划表：
+방안이 정렬된 뒤 M3는 아래에서 위로 계층별로 함수를 구현했습니다. 먼저 dict 순회의 기본 틀을 세우고, 이어 커서 전진과 파라미터 파싱을 연결한 다음, 마지막으로 프로젝트 README의 계획표를 갱신했습니다.
 
-![M3 自底向上逐层完成函数实现，并主动更新项目 README 计划表](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/m3-bottom-up-implementation.png)
+![M3가 아래에서 위로 계층별로 함수를 구현하고 프로젝트 README 계획표를 먼저 갱신](../../images/oss/github/javaguide/ai/coding/m3/m3-bottom-up-implementation.png)
 
-最终交付的代码结构如下。SCAN 实现覆盖了 match、count 参数解析以及游标循环逻辑：
+최종 산출 코드 구조는 다음과 같습니다. SCAN 구현은 match, count 파라미터 파싱과 커서 루프 로직을 포괄합니다.
 
-![M3 生成的 SCAN 实现代码结构：覆盖 match、count 参数解析和游标循环逻辑](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/scan-implementation-code.png)
+![M3가 생성한 SCAN 구현 코드 구조: match, count 파라미터 파싱과 커서 루프 로직 포함](../../images/oss/github/javaguide/ai/coding/m3/scan-implementation-code.png)
 
-通过这次复刻结合代码注释，我看到了 `SCAN` 的一个实现细节：当前 Redis 源码在 `scanGenericCommand` 中将 `count × 10` 设为最大迭代次数，用于限制稀疏哈希表上的单次工作量。它不是把“实际遍历桶数量固定扩大十倍”，也不保证凑够 `COUNT` 个返回值：
+이번 재구현과 코드 주석을 통해 `SCAN`의 구현 세부 사항 하나를 확인했습니다. 현재 Redis 소스는 `scanGenericCommand`에서 `count × 10`을 최대 반복 횟수로 설정해, 희소 해시 테이블에서 1회 호출의 작업량을 제한합니다. 이것은 "실제로 순회하는 버킷 수를 열 배로 고정 확대한다"는 뜻이 아니며, `COUNT`개의 반환값을 채운다는 보장도 아닙니다.
 
-![dictScan 将实际遍历桶数量扩大到 count × 10 的细节](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/dict-scan-count-detail.png)
+![dictScan이 실제 순회 버킷 수를 count × 10으로 확대하는 세부 사항](../../images/oss/github/javaguide/ai/coding/m3/dict-scan-count-detail.png)
 
-其中一个值得注意的细节：Go 语言中 `^` 同时承担异或（XOR）和按位取反（NOT）两种语义，而 C 语言中两者分别是 `^` 和 `~`。rev 算法涉及大量二进制翻转操作，每一步都必须精确区分“翻转某一位”和“翻转整个二进制数”——语义搞混一步，游标推进就会全部跑偏。这部分需要重点 Review，确认 M3 有没有把 `~` 机械替换为 `^`：
+주목할 만한 세부 사항이 하나 있습니다. Go 언어에서 `^`는 XOR(배타적 논리합)과 비트 NOT(비트 반전) 두 가지 의미를 모두 맡지만, C 언어에서는 각각 `^`와 `~`입니다. rev 알고리즘은 이진 반전 연산을 많이 포함하므로, 매 단계에서 "특정 비트를 반전"하는 것과 "이진수 전체를 반전"하는 것을 정확히 구분해야 합니다. 의미를 한 단계만 혼동해도 커서 전진이 전부 어긋납니다. 이 부분은 중점적으로 Review하여 M3가 `~`를 `^`로 기계적으로 치환하지 않았는지 확인해야 합니다.
 
-![M3 手写 rev 算法时精确区分 Go 语言 ^ 运算符的异或和取反两种语义](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/go-xor-not-semantics.png)
+![M3가 rev 알고리즘을 직접 작성하면서 Go 언어의 ^ 연산자가 갖는 XOR와 비트 반전 두 가지 의미를 정확히 구분](../../images/oss/github/javaguide/ai/coding/m3/go-xor-not-semantics.png)
 
-基于上述实现质量，编译和单测均一次通过：
+이런 구현 품질을 바탕으로 컴파일과 단위 테스트가 모두 한 번에 통과했습니다.
 
-![SCAN 复刻代码编译和单测均一次通过](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/scan-test-pass.png)
+![SCAN 재구현 코드의 컴파일과 단위 테스트가 모두 한 번에 통과](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/scan-test-pass.png)
 
-## 学以致用：构建轻量级 Redis 监控面板
+## 배운 것 활용하기: 경량 Redis 모니터링 대시보드 구축
 
-完成止血和复盘之后，还需要针对既有架构补上监控能力，确保后续能实时观测 Redis 运行状态，并在问题复发时快速定位和止血。
+수습과 회고를 마친 뒤에는 기존 아키텍처에 모니터링 기능을 보강해, 이후 Redis 운영 상태를 실시간으로 관찰하고 문제가 재발했을 때 빠르게 원인을 찾고 수습할 수 있도록 해야 합니다.
 
-这个环节我把既有工程作为上下文传入一个新项目，让 M3 从零设计并实现一套可视化的 Redis 监控面板，看看它在前后端全链路交付上的表现。
+이 단계에서는 기존 프로젝트를 새 프로젝트의 컨텍스트로 전달해 M3가 처음부터 시각화된 Redis 모니터링 대시보드를 설계하고 구현하게 하여, 프런트엔드·백엔드 전 구간 산출에서 어떤 성능을 보이는지 살펴봤습니다.
 
-![将既有工程作为上下文传入新项目，让 M3 从零设计 Redis 监控面板](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/build-redis-monitor.png)
+![기존 프로젝트를 새 프로젝트의 컨텍스트로 전달하여 M3가 처음부터 Redis 모니터링 대시보드를 설계하게 함](../../images/oss/github/javaguide/ai/coding/m3/build-redis-monitor.png)
 
-经过简单的问题澄清后，M3 给出了监控系统的架构 ASCII 图，理清了数据流向：
+간단한 질문 확인을 거친 뒤 M3는 모니터링 시스템의 아키텍처 ASCII 그림을 제시해 데이터 흐름을 정리했습니다.
 
-1. 采集层（埋点上报）
-2. 缓冲层（环形缓冲区削峰）
-3. 展示层（HTTP 接口 + 前端面板）
+1. 수집 계층(계측 보고)
+2. 버퍼 계층(링 버퍼로 피크 완화)
+3. 표시 계층(HTTP API + 프런트엔드 대시보드)
 
-三层之间职责清晰，耦合度低：
+세 계층의 역할이 분명하고 결합도가 낮습니다.
 
-![M3 给出的监控系统三层架构 ASCII 图：采集层、缓冲层、展示层](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/monitor-three-layer-architecture.png)
+![M3가 제시한 모니터링 시스템 3계층 아키텍처 ASCII 그림: 수집 계층, 버퍼 계층, 표시 계층](../../images/oss/github/javaguide/ai/coding/m3/monitor-three-layer-architecture.png)
 
-代码结构：
+코드 구조:
 
-![监控面板项目的代码目录结构](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/monitor-code-structure.png)
+![모니터링 대시보드 프로젝트의 코드 디렉터리 구조](../../images/oss/github/javaguide/ai/coding/m3/monitor-code-structure.png)
 
-尽管是 MVP 快速原型，底层监控埋点的环形缓冲区数据结构设计值得一看——包括预分配的固定大小数组、互斥锁保护的并发读写，以及缓冲区满时自动覆盖最旧数据：
+MVP 빠른 프로토타입이긴 하지만, 하위 모니터링 계측의 링 버퍼 데이터 구조 설계는 살펴볼 만합니다. 미리 할당한 고정 크기 배열, 뮤텍스로 보호되는 동시 읽기/쓰기, 버퍼가 가득 차면 가장 오래된 데이터를 자동으로 덮어쓰는 방식을 포함합니다.
 
-![环形缓冲区数据结构设计：预分配固定数组、互斥锁并发保护、满时自动覆盖最旧数据](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/ring-buffer-design.png)
+![링 버퍼 데이터 구조 설계: 미리 할당한 고정 배열, 뮤텍스를 통한 동시성 보호, 가득 차면 가장 오래된 데이터 자동 덮어쓰기](../../images/oss/github/javaguide/ai/coding/m3/ring-buffer-design.png)
 
-最终生成的监控面板如下。整体采用深色主题，布局上分成了多个面板：Redis 实例的实时状态（内存占用、连接数、QPS）、命令类型的分布统计图、以及慢查询的时间线排列：
+최종 생성된 모니터링 대시보드는 다음과 같습니다. 전체적으로 다크 테마를 쓰고, 레이아웃은 여러 패널로 나뉘어 있습니다. Redis 인스턴스의 실시간 상태(메모리 사용량, 연결 수, QPS), 명령 유형별 분포 통계 차트, 슬로우 쿼리의 타임라인 배열입니다.
 
-![最终生成的 Redis 监控面板：实时状态、命令分布统计和慢查询时间线](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/monitor-dashboard-final.png)
+![최종 생성된 Redis 모니터링 대시보드: 실시간 상태, 명령 분포 통계, 슬로우 쿼리 타임라인](../../images/oss/github/javaguide/ai/coding/m3/monitor-dashboard-final.png)
 
-对于 Redis 服务端，面板也针对慢查询和 key 分布进行了详尽的输出与展示，可直接用于日常观测：
+Redis 서버에 대해서도 대시보드가 슬로우 쿼리와 key 분포를 상세히 출력하고 표시하므로 일상적인 관찰에 바로 쓸 수 있습니다.
 
-![Redis 服务端慢查询和 key 分布的详细展示](https://oss.javaguide.cn/github/javaguide/ai/coding/m3/monitor-slow-query-detail.png)
+![Redis 서버 슬로우 쿼리와 key 분포의 상세 표시](../../images/oss/github/javaguide/ai/coding/m3/monitor-slow-query-detail.png)
 
-## 小结
+## 정리
 
-这次用 M3 做了三个任务：分析 Redis 连接池故障、把 `SCAN` 游标算法从 C 复刻到 Go，以及搭建 Redis 监控面板。真正值得保留的是任务证据和暴露出的边界：
+이번에 M3로 세 가지 작업을 했습니다. Redis 커넥션 풀 장애 분석, `SCAN` 커서 알고리즘의 C에서 Go로의 재구현, Redis 모니터링 대시보드 구축입니다. 정말 남길 가치가 있는 것은 작업 증거와 드러난 한계입니다.
 
-1. 故障排查时，它给出了数据结构、原子性、降级和监控等候选方向，但对 `SCAN` 阻塞机制的最初解释不准确。
-2. 底层复刻时，它识别出项目使用了自研 dict，并区分了 Go 中 `^` 的异或与取反语义；实现仍要靠源码和测试验证。
-3. 监控面板覆盖了采集、缓冲和展示层，但环形缓冲区等设计取舍没有经过充分论证。
+1. 장애 추적에서는 데이터 구조, 원자성, 서비스 저하, 모니터링 등 후보 방향을 제시했지만, `SCAN` 블로킹 메커니즘에 대한 최초 설명은 정확하지 않았습니다.
+2. 저수준 재구현에서는 프로젝트가 자체 구현한 dict를 쓴다는 것을 알아봤고 Go에서 `^`의 XOR와 비트 반전 의미를 구분했지만, 구현은 여전히 소스 코드와 테스트로 검증해야 합니다.
+3. 모니터링 대시보드는 수집, 버퍼, 표시 계층을 포괄했지만 링 버퍼 같은 설계상의 선택은 충분히 논증되지 않았습니다.
 
-在 Redis SCAN 从 C 到 Go 的复刻中，M3 识别出项目复刻了 dict 而非使用 Go map，并在此基础上推荐完整复刻 SCAN 游标；Go 语言 `^` 运算符兼具异或和取反两种语义，这部分也做了逐行区分。
+Redis SCAN을 C에서 Go로 재구현하는 과정에서 M3는 프로젝트가 Go map을 쓰지 않고 dict를 재구현했다는 것을 알아봤고, 이를 바탕으로 SCAN 커서를 완전히 재구현하도록 추천했습니다. Go 언어의 `^` 연산자가 XOR와 비트 반전의 두 가지 의미를 모두 가진다는 점도 줄 단위로 구분했습니다.
 
-而在监控面板场景中，M3 暴露了一个值得注意的边界：from-0-to-1 阶段，它给出的架构选择是“能跑的稳妥方案”而非“经过权衡的最优方案”。以环形缓冲区为例，为什么是环形缓冲区而不是无锁队列？缓冲区满了覆盖最旧数据在高 QPS 下会不会丢关键指标？这些决策点 M3 默认了一个标准答案，没有主动提出 trade-off。如果开发者不具备相关领域的知识储备，就没法在头脑风暴阶段完成最佳方案决策——最终拿到的只是一个“能跑”的原型，而非“设计合理”的原型。
+반면 모니터링 대시보드 시나리오에서 M3는 주목할 만한 한계를 드러냈습니다. 0에서 1로 가는 단계에서 제시한 아키텍처 선택은 "돌아가는 무난한 방안"이었지 "트레이드오프를 거친 최적 방안"이 아니었습니다. 링 버퍼를 예로 들면, 왜 락 프리 큐가 아니라 링 버퍼인가? 버퍼가 가득 찼을 때 가장 오래된 데이터를 덮어쓰면 높은 QPS에서 핵심 지표를 놓치지 않는가? 이런 결정 지점에서 M3는 표준적인 답을 기본값으로 택했고, 먼저 trade-off를 제시하지 않았습니다. 개발자가 해당 분야의 지식이 없다면 브레인스토밍 단계에서 최선의 방안을 결정할 수 없고, 결국 손에 쥐게 되는 것은 "설계가 합리적인" 프로토타입이 아니라 "돌아가기만 하는" 프로토타입입니다.
 
-这也回到了 Addy Osmani 的观点：工具不会替你学习。M3 生成了降级代码和 rev 算法，但模型对 `SCAN` 阻塞和 `count × 10` 的解释仍需要文档、源码和压测来校正。对我来说，这次实测的价值就在这里——它能加快阅读和实现，工程结论仍要自己验。
+이는 다시 Addy Osmani의 관점으로 이어집니다. 도구는 당신 대신 학습해 주지 않습니다. M3는 서비스 저하 코드와 rev 알고리즘을 생성했지만, `SCAN` 블로킹과 `count × 10`에 대한 모델의 설명은 여전히 문서, 소스 코드, 부하 테스트로 바로잡아야 했습니다. 저에게 이번 실측의 가치는 바로 여기에 있습니다. 읽기와 구현을 빠르게 해 줄 수는 있지만, 엔지니어링 결론은 여전히 스스로 검증해야 합니다.

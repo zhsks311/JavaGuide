@@ -1,155 +1,153 @@
 ---
-title: GitHub 实用小技巧总结
-description: 汇总 GitHub 的高效使用技巧，包括个人主页、项目徽章、代码阅读、GitHub Actions、Explore/Trending 和开源协作提效方法。
-category: 开发工具
+title: GitHub 실용 팁 정리
+description: 개인 프로필 페이지, 프로젝트 배지, 코드 읽기, GitHub Actions, Explore/Trending, 오픈소스 협업 효율화 방법 등 GitHub를 효율적으로 사용하는 팁을 모았습니다.
+category: 개발 도구
 tag:
   - Git
 head:
   - - meta
     - name: keywords
-      content: GitHub 技巧,个人主页,README,统计信息,开源贡献,GitHub Actions,代码阅读
+      content: GitHub 팁,개인 프로필,README,통계 정보,오픈소스 기여,GitHub Actions,코드 읽기
 ---
 
-GitHub 不只是代码托管平台。对开发者来说，它同时承担了项目展示、代码阅读、开源协作、自动化构建和个人主页的作用。这篇文章整理一些比较实用的 GitHub 使用技巧。
+GitHub는 단순한 코드 호스팅 플랫폼이 아닙니다. 개발자에게 GitHub는 프로젝트 소개, 코드 읽기, 오픈소스 협업, 자동화 빌드, 개인 프로필 페이지의 역할을 동시에 합니다. 이 글에서는 비교적 실용적인 GitHub 사용 팁을 정리합니다.
 
-## 一键生成 GitHub 简历与 GitHub 年报
+## 클릭 한 번으로 GitHub 이력서와 GitHub 연간 리포트 생성하기
 
-通过 [https://resume.github.io/](https://resume.github.io/) 这个网站你可以一键生成一个在线的 GitHub 简历。
+[https://resume.github.io/](https://resume.github.io/) 사이트에서 클릭 한 번으로 온라인 GitHub 이력서를 생성할 수 있습니다.
 
-不过，简历里是否放 GitHub 链接要看账号内容质量。如果账号里有完整项目、持续维护记录、清晰 README 和比较规范的提交历史，GitHub 链接会加分；如果只有空仓库或者临时练习代码，就没必要强行放。生成后的效果如下图所示。
+다만 이력서에 GitHub 링크를 넣을지는 계정의 내용 수준에 따라 판단해야 합니다. 완성도 있는 프로젝트, 꾸준한 유지보수 기록, 명확한 README, 비교적 규범에 맞는 커밋 히스토리가 있다면 GitHub 링크가 가산점이 됩니다. 반면 빈 저장소나 임시로 만든 연습 코드뿐이라면 굳이 넣을 필요가 없습니다. 생성된 결과는 아래 그림과 같습니다.
 
-![GitHub简历](https://oss.javaguide.cn/2020-11/image-20201108192205620.png)
+![GitHub 이력서](../../images/oss/2020-11/image-20201108192205620.png)
 
-通过 <https://www.githubtrends.io/wrapped> 这个网站，你可以生成一份 GitHub 个人年报，这个年报会列举出你在这一年的项目贡献情况、最常使用的编程语言、详细的贡献信息。
+<https://www.githubtrends.io/wrapped> 사이트에서는 GitHub 개인 연간 리포트를 생성할 수 있습니다. 이 리포트에는 한 해 동안의 프로젝트 기여 현황, 가장 많이 사용한 프로그래밍 언어, 상세한 기여 정보가 나열됩니다.
 
 ![](https://oss.javaguide.cn/github/dootask/image-20211226144607457.png)
 
-## 个性化 GitHub 首页
+## GitHub 프로필 홈 꾸미기
 
-GitHub 目前支持在个人主页自定义展示一些内容。展示效果如下图所示。
+GitHub는 현재 개인 프로필 페이지에 원하는 내용을 직접 꾸며 표시하는 기능을 지원합니다. 표시 결과는 아래 그림과 같습니다.
 
-![个性化首页展示效果](https://oss.javaguide.cn/java-guide-blog/image-20210616221212259.png)
+![개인화된 프로필 홈 표시 결과](../../images/oss/java-guide-blog/image-20210616221212259.png)
 
-想要做到这样非常简单，你只需要创建一个和你的 GitHub 账户同名的仓库，然后自定义`README.md`的内容即可。
+이렇게 만드는 방법은 아주 간단합니다. GitHub 계정 이름과 같은 이름의 저장소를 만든 다음 `README.md`의 내용을 원하는 대로 작성하면 됩니다.
 
-展示在你主页的自定义内容就是`README.md`的内容（_不会 Markdown 语法的小伙伴自行面壁 5 分钟_）。
+프로필 페이지에 표시되는 내용이 바로 이 `README.md`의 내용입니다(_Markdown 문법을 모르신다면 5분 정도 벽을 보고 반성하고 오세요_).
 
-![创建一个和你的GitHub账户同名的仓库](https://oss.javaguide.cn/java-guide-blog/image-20201107110309341.png)
+![GitHub 계정과 같은 이름의 저장소 만들기](../../images/oss/java-guide-blog/image-20201107110309341.png)
 
-这个也是可以玩出花来的！比如说：通过 [github-readme-stats](https://hellogithub.com/periodical/statistics/click/?target=https://github.com/anuraghazra/github-readme-stats) 这个开源项目，你可以在 README 中展示动态生成的 GitHub 统计信息。展示效果如下图所示。
+이 기능은 얼마든지 화려하게 활용할 수 있습니다! 예를 들어 [github-readme-stats](https://hellogithub.com/periodical/statistics/click/?target=https://github.com/anuraghazra/github-readme-stats) 오픈소스 프로젝트를 사용하면 README에 동적으로 생성되는 GitHub 통계 정보를 표시할 수 있습니다. 표시 결과는 아래 그림과 같습니다.
 
-![通过github-readme-stats动态生成GitHub统计信息 ](https://oss.javaguide.cn/java-guide-blog/image-20210616221312426.png)
+![github-readme-stats로 동적으로 생성한 GitHub 통계 정보](https://oss.javaguide.cn/java-guide-blog/image-20210616221312426.png)
 
-关于个性化首页这个就不多提了，感兴趣的小伙伴自行研究一下。
+프로필 홈 꾸미기에 대해서는 더 자세히 다루지 않겠습니다. 관심 있는 분들은 직접 찾아보시기 바랍니다.
 
-## 自定义项目徽章
+## 프로젝트 배지 커스터마이징
 
-你在 GitHub 上看到的项目徽章都是通过 [https://shields.io/](https://shields.io/) 这个网站生成的。我的 JavaGuide 这个项目的徽章如下图所示。
+GitHub에서 보이는 프로젝트 배지는 모두 [https://shields.io/](https://shields.io/) 사이트에서 생성한 것입니다. 제 JavaGuide 프로젝트의 배지는 아래 그림과 같습니다.
 
-![项目徽章](https://oss.javaguide.cn/2020-11/image-20201107143136559.png)
+![프로젝트 배지](../../images/oss/2020-11/image-20201107143136559.png)
 
-并且，你不光可以生成静态徽章，shield.io 还可以动态读取你项目的状态并生成对应的徽章。
+또한 정적 배지뿐 아니라, shield.io는 프로젝트의 상태를 동적으로 읽어 해당 배지를 생성할 수도 있습니다.
 
-![自定义项目徽章](https://oss.javaguide.cn/2020-11/image-20201107143502356.png)
+![프로젝트 배지 커스터마이징](../../images/oss/2020-11/image-20201107143502356.png)
 
-生成的描述项目状态的徽章效果如下图所示。
+프로젝트 상태를 나타내도록 생성한 배지는 아래 그림과 같습니다.
 
-![描述项目状态的徽章](https://oss.javaguide.cn/2020-11/image-20201107143752642.png)
+![프로젝트 상태를 나타내는 배지](https://oss.javaguide.cn/2020-11/image-20201107143752642.png)
 
-## 自动为项目添加贡献情况图标
+## 프로젝트에 기여 현황 차트 자동으로 추가하기
 
-通过 repobeats 这个工具可以为 GitHub 项目添加如下图所示的项目贡献基本情况图表。
+repobeats 도구를 사용하면 아래 그림과 같은 프로젝트 기여 현황 요약 차트를 GitHub 프로젝트에 추가할 수 있습니다.
 
 ![](https://oss.javaguide.cn/github/dootask/repobeats.png)
 
-地址：<https://repobeats.axiom.co/> 。
+주소: <https://repobeats.axiom.co/> .
 
-## GitHub 表情
+## GitHub 이모지
 
-![GitHub表情](https://oss.javaguide.cn/2020-11/image-20201107162254582.png)
+![GitHub 이모지](../../images/oss/2020-11/image-20201107162254582.png)
 
-如果你想要在 GitHub 使用表情的话，可以在这里找找：[www.webfx.com/tools/emoji-cheat-sheet/](https://www.webfx.com/tools/emoji-cheat-sheet/)。
+GitHub에서 이모지를 사용하고 싶다면 여기서 찾아보면 됩니다: [www.webfx.com/tools/emoji-cheat-sheet/](https://www.webfx.com/tools/emoji-cheat-sheet/).
 
-![在线GitHub表情](https://oss.javaguide.cn/2020-11/image-20201107162432941.png)
+![온라인 GitHub 이모지](https://oss.javaguide.cn/2020-11/image-20201107162432941.png)
 
-## 高效阅读 GitHub 项目的源代码
+## GitHub 프로젝트 소스 코드를 효율적으로 읽기
 
-GitHub Codespaces 可以提供类似 VS Code 的在线开发环境，适合临时阅读、调试或快速参与开源项目。对于大型项目或需要本地服务依赖的项目，还是建议 clone 到本地，用自己熟悉的 IDE 阅读和调试。
+GitHub Codespaces는 VS Code와 비슷한 온라인 개발 환경을 제공하므로, 잠깐 코드를 읽거나 디버깅하거나 오픈소스 프로젝트에 빠르게 참여할 때 적합합니다. 다만 규모가 큰 프로젝트이거나 로컬 서비스 의존성이 필요한 프로젝트라면, 로컬에 clone해서 익숙한 IDE로 읽고 디버깅하는 편이 좋습니다.
 
-简单介绍几种常用的 GitHub 项目源码阅读方式。
+자주 쓰는 GitHub 프로젝트 소스 코드 읽기 방법 몇 가지를 간단히 소개합니다.
 
-### Chrome 插件 Octotree
+### Chrome 확장 프로그램 Octotree
 
-这个已经老生常谈了，是我最喜欢的一种方式。使用了 Octotree 之后网页侧边栏会按照树形结构展示项目，为我们带来 IDE 般的阅读源代码的感受。
+이미 너무 많이 알려진 방법이지만, 제가 가장 좋아하는 방식입니다. Octotree를 설치하면 웹 페이지 사이드바에 프로젝트가 트리 구조로 표시되어, IDE에서 소스 코드를 읽는 듯한 느낌을 줍니다.
 
-![Chrome插件Octotree](https://oss.javaguide.cn/2020-11/image-20201107144944798.png)
+![Chrome 확장 프로그램 Octotree](https://oss.javaguide.cn/2020-11/image-20201107144944798.png)
 
 ### Sourcegraph
 
-不想将项目 clone 到本地时，也可以使用 Sourcegraph 这类代码搜索和阅读工具。Sourcegraph 支持跨仓库代码搜索、引用跳转等功能，阅读大型项目时比较有帮助。
+프로젝트를 로컬에 clone하고 싶지 않을 때는 Sourcegraph 같은 코드 검색·열람 도구를 사용할 수도 있습니다. Sourcegraph는 저장소 간 코드 검색, 참조 이동 등의 기능을 지원하므로 대형 프로젝트를 읽을 때 꽤 도움이 됩니다.
 
-当你下载了这个插件之后，你的项目主页会多出一个小图标如下图所示。点击这个小图标即可在线阅读项目源代码。
+이 확장 프로그램을 설치하면 프로젝트 메인 페이지에 아래 그림과 같은 작은 아이콘이 추가됩니다. 이 아이콘을 클릭하면 온라인으로 프로젝트 소스 코드를 읽을 수 있습니다.
 
 ![](https://oss.javaguide.cn/2020-11/image-20201107145749659.png)
 
-使用 Sourcegraph 阅读代码的效果类似下面这样，同样是树形结构展示代码，还支持类之间的跳转。
+Sourcegraph로 코드를 읽으면 아래와 같은 모습입니다. 마찬가지로 코드를 트리 구조로 보여 주며, 클래스 간 이동도 지원합니다.
 
-![](https://oss.javaguide.cn/2020-11/image-20201107150307314.png)
+![](../../images/oss/2020-11/image-20201107150307314.png)
 
-### 克隆项目到本地
+### 프로젝트를 로컬에 클론하기
 
-先把项目克隆到本地，然后使用自己喜欢的 IDE 来阅读。想深入理解一个项目，首选这种方式。
+먼저 프로젝트를 로컬에 클론한 다음 선호하는 IDE로 읽는 방법입니다. 프로젝트를 깊이 이해하고 싶다면 이 방식을 가장 먼저 선택하세요.
 
 ```bash
 git clone https://github.com/Snailclimb/JavaGuide.git
 ```
 
-## 扩展 GitHub 的功能
+## GitHub 기능 확장하기
 
-**Enhanced GitHub** 可以让你的 GitHub 更好用。这个浏览器插件可以展示仓库大小、文件大小，并支持快速下载单个文件。
+**Enhanced GitHub**를 사용하면 GitHub를 더 편리하게 쓸 수 있습니다. 이 브라우저 확장 프로그램은 저장소 크기와 파일 크기를 표시해 주고, 개별 파일을 빠르게 다운로드하는 기능도 지원합니다.
 
-![](https://oss.javaguide.cn/2020-11/image-20201107160817672.png)
+![](../../images/oss/2020-11/image-20201107160817672.png)
 
-## 自动为 Markdown 文件生成目录
+## Markdown 파일의 목차 자동 생성하기
 
-如果你想为 Markdown 文件生成目录，通过 VS Code 的 **Markdown Preview Enhanced** 这类插件就可以了。
+Markdown 파일에 목차를 만들고 싶다면 VS Code의 **Markdown Preview Enhanced** 같은 확장 프로그램을 사용하면 됩니다.
 
-生成的目录效果如下图所示。你直接点击目录中的链接即可跳转到文章对应的位置，可以优化阅读体验。
+생성된 목차는 아래 그림과 같습니다. 목차의 링크를 클릭하면 글의 해당 위치로 바로 이동할 수 있어 읽기 경험이 좋아집니다.
 
 ![](<https://oss.javaguide.cn/2020-11/iShot2020-11-07%2016.14.14%20(1).png>)
 
-不过，目前 GitHub 已经会为 Markdown 文件自动生成目录，只是需要通过页面上的目录按钮展开。
+다만 현재는 GitHub가 Markdown 파일의 목차를 자동으로 생성해 줍니다. 페이지의 목차 버튼을 눌러 펼쳐야 한다는 점만 다릅니다.
 
 ![](https://oss.javaguide.cn/github/cosy/image-20211227093215005.png)
 
-## 善用 GitHub Explore
+## GitHub Explore 잘 활용하기
 
-GitHub 自带的 Explore 是一个非常强大且好用的功能，适合用来发现项目、主题和技术趋势。
+GitHub에 내장된 Explore는 매우 강력하고 유용한 기능으로, 프로젝트와 토픽, 기술 트렌드를 발견하는 데 적합합니다.
 
-简单来说，GitHub Explore 可以提供下面这些服务：
+간단히 말해 GitHub Explore는 다음과 같은 서비스를 제공합니다.
 
-1. 可以根据你的个人兴趣为你推荐项目；
-2. GitHub Topics 按照类别/话题将一些项目进行了分类汇总。比如 [Data visualization](https://github.com/topics/data-visualization) 汇总了数据可视化相关的一些开源项目，[Awesome Lists](https://github.com/topics/awesome) 汇总了 Awesome 系列的仓库；
-3. 通过 GitHub Trending 我们可以看到最近比较热门的一些开源项目，我们可以按照语言类型以及时间维度对项目进行筛选；
-4. GitHub Collections 类似一个收藏夹集合。比如 [Teaching materials for computational social science](https://github.com/collections/teaching-computational-social-science) 这个收藏夹就汇总了计算机课程相关的开源资源，[Learn to Code](https://github.com/collections/learn-to-code) 这个收藏夹就汇总了对你学习编程有帮助的一些仓库；
+1. 개인의 관심사에 맞춰 프로젝트를 추천해 줍니다.
+2. GitHub Topics는 일부 프로젝트를 카테고리/주제별로 분류해 모아 둔 것입니다. 예를 들어 [Data visualization](https://github.com/topics/data-visualization)에는 데이터 시각화 관련 오픈소스 프로젝트가, [Awesome Lists](https://github.com/topics/awesome)에는 Awesome 시리즈 저장소가 모여 있습니다.
+3. GitHub Trending에서는 최근 인기 있는 오픈소스 프로젝트를 볼 수 있으며, 언어와 기간별로 필터링할 수 있습니다.
+4. GitHub Collections는 즐겨찾기 모음집과 비슷합니다. 예를 들어 [Teaching materials for computational social science](https://github.com/collections/teaching-computational-social-science) 컬렉션에는 컴퓨터 관련 강의 오픈소스 자료가, [Learn to Code](https://github.com/collections/learn-to-code) 컬렉션에는 프로그래밍 학습에 도움이 되는 저장소가 모여 있습니다.
 5. ……
 
 ![](https://oss.javaguide.cn/github/javaguide/github-explore.png)
 
-## GitHub Actions 很强大
+## GitHub Actions는 강력합니다
 
-你可以简单地将 GitHub Actions 理解为 GitHub 自带的自动化平台。通过 GitHub Actions，你可以直接在 GitHub 上完成构建、测试、部署、依赖扫描、定时任务等工作。
+GitHub Actions는 GitHub에 내장된 자동화 플랫폼이라고 간단히 이해하면 됩니다. GitHub Actions를 사용하면 GitHub에서 바로 빌드, 테스트, 배포, 의존성 스캔, 예약 작업 등을 처리할 수 있습니다.
 
-关于 GitHub Actions 的详细介绍，推荐看一下阮一峰老师写的 [GitHub Actions 入门教程](https://www.ruanyifeng.com/blog/2019/09/getting-started-with-github-actions.html) 。
+GitHub Actions에 대한 자세한 소개는 롼이펑 선생님이 쓴 [GitHub Actions 입문 튜토리얼(중국어 글)](https://www.ruanyifeng.com/blog/2019/09/getting-started-with-github-actions.html) 을 추천합니다.
 
-GitHub Actions 有一个官方市场，上面有很多别人提交的 Actions，可以直接复用。
+GitHub Actions에는 공식 마켓플레이스가 있으며, 다른 사람이 올린 Actions가 많이 있어 바로 재사용할 수 있습니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/image-20211227100147433.png)
 
-## 后记
+## 마치며
 
-GitHub 技巧不需要一次性全部记住。个人主页、项目徽章、代码阅读、Explore/Trending、GitHub Actions 这几块先用起来，就已经能覆盖大部分日常场景。
+GitHub 팁을 한 번에 전부 기억할 필요는 없습니다. 프로필 페이지, 프로젝트 배지, 코드 읽기, Explore/Trending, GitHub Actions 정도만 먼저 활용해 보아도 일상적인 대부분의 상황을 커버할 수 있습니다.
 
-另外，这篇文章没有展开讲 GitHub 搜索语法。实际使用中，关键词搜索、语言筛选、Star 数排序、更新时间筛选，往往比死记复杂语法更常用。
-
-<!-- @include: @article-footer.snippet.md -->
+참고로 이 글에서는 GitHub 검색 문법을 자세히 다루지 않았습니다. 실제로는 키워드 검색, 언어 필터, Star 수 정렬, 업데이트 시간 필터 같은 것이 복잡한 문법을 외우는 것보다 훨씬 자주 쓰입니다.

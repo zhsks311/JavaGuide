@@ -1,235 +1,233 @@
 ---
-title: oh-my-pi 开源终端 AI 编码代理体验
-description: 介绍 oh-my-pi 的核心能力，包括 Hashline 补丁机制、LSP 与 DAP 集成、内置工具、多模型路由、安装配置和使用建议。
-category: AI 编程实战
+title: oh-my-pi 오픈소스 터미널 AI 코딩 에이전트 사용기
+description: oh-my-pi의 핵심 기능인 Hashline 패치 방식, LSP 및 DAP 통합, 내장 도구, 멀티 모델 라우팅, 설치와 설정, 사용 팁을 소개합니다.
+category: AI 코딩 실전
 head:
   - - meta
     - name: keywords
-      content: oh-my-pi,omp,AI编程,终端AI编码代理,Claude Code替代,OpenCode,Codex CLI,Hashline,LSP,DAP,多模型路由
+      content: oh-my-pi,omp,AI 코딩,터미널 AI 코딩 에이전트,Claude Code 대안,OpenCode,Codex CLI,Hashline,LSP,DAP,멀티 모델 라우팅
 ---
 
-和阿里的朋友确认了一下，从 7 月 10 日起，阿里会把 Claude Code 列入高风险软件名单，并推荐内部员工使用 Qoder 作为替代。
+중국 알리바바에 다니는 지인에게 확인해 보니, 7월 10일부터 알리바바가 Claude Code를 고위험 소프트웨어 목록에 올리고, 내부 직원에게는 대체재로 자사 계열 도구인 Qoder를 쓰도록 권장한다고 합니다.
 
-这事就不展开讨论了。
+이 이야기는 더 길게 하지 않겠습니다.
 
-虽然 A 社经常不干人事，但 Claude 模型和 Claude Code 确实做的好。和同类产品相比，依然是最稳的那一个。毕竟是商业化项目，团队都是大牛，产品发布节奏非常快。
+A사가 종종 못된 짓을 하긴 하지만, Claude 모델과 Claude Code가 잘 만들어진 것은 사실입니다. 비슷한 제품과 비교해도 여전히 가장 안정적입니다. 어쨌든 상업 프로젝트이고 팀원 모두가 실력자들이라 제품 출시 속도도 매우 빠릅니다.
 
-同类型项目，知名一点的有 OpenCode、Codex CLI、Cline、Trae、Qoder，之前 DeepSeek TUI 后来还改名成了 CodeWhale。
+비슷한 유형의 프로젝트 중 이름이 알려진 것으로는 OpenCode, Codex CLI, Cline, Trae(바이트댄스 제품), Qoder가 있고, 예전의 DeepSeek TUI는 나중에 CodeWhale로 이름이 바뀌기도 했습니다.
 
-前两天群里有朋友丢了一个 **oh-my-pi** 的 GitHub 链接，说最近用着还挺舒服。
+며칠 전 단톡방에서 한 분이 **oh-my-pi**의 GitHub 링크를 던져 주면서, 요즘 써 보니 꽤 편하다고 했습니다.
 
-我一开始也没太当回事，内心 OS：**又一个终端 Agent？它和 Claude Code、OpenCode、Codex CLI 的区别在哪？**
+저도 처음에는 크게 신경 쓰지 않았습니다. 속으로는 이런 생각이었습니다. **또 하나의 터미널 Agent? Claude Code, OpenCode, Codex CLI와 뭐가 다르지?**
 
-用了几天之后，我的态度转变了。
+며칠 써 보고 나니 생각이 바뀌었습니다.
 
-## 它是什么
+## 어떤 도구인가요
 
-oh-my-pi 是一个开源的终端 AI 编码代理。
+oh-my-pi는 오픈소스 터미널 AI 코딩 에이전트입니다.
 
-安装成功之后，你在项目目录里执行 `omp` 命令，然后就可以让它读代码、改代码、跑命令、解释报错、生成提交说明。
+설치에 성공한 뒤 프로젝트 디렉터리에서 `omp` 명령을 실행하면, 코드를 읽고, 코드를 고치고, 명령을 실행하고, 에러를 설명하고, 커밋 메시지를 생성하게 할 수 있습니다.
 
-这和 Claude Code、Codex CLI 这些工具都差不多。
+이 점은 Claude Code, Codex CLI 같은 도구들과 비슷합니다.
 
-差异主要在 **工具层**。
+차이는 주로 **도구 계층**에 있습니다.
 
-LSP、DAP、Hashline、browser、GitHub、子 Agent、多模型路由这些东西，它都塞进了终端里。
+LSP, DAP, Hashline, browser, GitHub, 하위 Agent, 멀티 모델 라우팅 같은 것들을 모두 터미널 안에 넣어 두었습니다.
 
-比如重命名函数时，它可以用语言服务器查引用，少靠 `grep` 硬猜；调一个崩溃时，它可以进调试器看栈帧和变量；看 PR 时，也可以把 PR 当成一种可读取的资源。
+예를 들어 함수 이름을 바꿀 때 언어 서버로 참조를 조회할 수 있어 `grep`으로 억지 추측하는 일이 줄어듭니다. 크래시를 디버깅할 때는 디버거에 들어가 스택 프레임과 변수를 볼 수 있습니다. PR을 볼 때도 PR을 읽을 수 있는 리소스의 한 종류로 취급할 수 있습니다.
 
-还有个很主观的小点，它的终端 UI 我还挺喜欢，很符合我的品味。
+아주 주관적인 소소한 점도 있는데, 터미널 UI가 제 취향에 꽤 잘 맞습니다.
 
-这个不算核心能力，但天天盯着终端干活的人应该懂，界面顺眼真的会影响心情。
+핵심 기능이라고 할 수는 없지만, 하루 종일 터미널을 보며 일하는 사람이라면 화면이 눈에 편한 것이 기분에 정말 영향을 준다는 것을 아실 겁니다.
 
 ## Hashline
 
-很多 Agent 改文件，实际还是 `old_string -> new_string`。
+많은 Agent가 파일을 수정하는 방식은 여전히 `old_string -> new_string`입니다.
 
-先读一段文件，再让模型把原文复述出来，然后工具拿这段原文去匹配替换。
+먼저 파일의 일부를 읽고, 모델이 그 원문을 그대로 다시 써서 보여 주면, 도구가 그 원문으로 매칭해서 치환합니다.
 
-这个方案的问题，大家应该都遇到过。
+이 방식의 문제는 다들 겪어 보셨을 겁니다.
 
-少一个空格，多一个换行，缩进差一点，补丁就找不到位置。更麻烦的是，你刚手动改过文件，模型还拿旧上下文去改，新旧内容一混，现场直接乱掉。
+공백 하나가 모자라거나, 줄바꿈이 하나 더 있거나, 들여쓰기가 조금만 달라도 패치가 위치를 찾지 못합니다. 더 골치 아픈 것은 방금 파일을 직접 수정했는데 모델이 옛 컨텍스트로 계속 수정하는 경우입니다. 새 내용과 옛 내용이 섞이면 파일이 그대로 엉망이 됩니다.
 
-oh-my-pi 的 `edit` 工具里有个东西，叫 **Hashline**。
+oh-my-pi의 `edit` 도구에는 **Hashline**이라는 것이 있습니다.
 
-`@oh-my-pi/hashline` 把它描述成一种 compact、line-anchored patch language。大概意思是，读文件的时候，每一行会带一个内容 hash；模型改文件时围绕 hash 做修改，少复述整段原文。
+`@oh-my-pi/hashline`은 이것을 compact, line-anchored patch language라고 설명합니다. 대략 파일을 읽을 때 각 줄에 내용 hash가 붙고, 모델이 파일을 수정할 때는 이 hash를 기준으로 수정하므로 원문 전체를 다시 쓰는 일이 줄어든다는 뜻입니다.
 
-![oh-my-pi Hashline 官方说明截图](https://oss.javaguide.cn/github/javaguide/ai/coding/oh-my-pi/oh-my-pi-hashline-doc.png)
+![oh-my-pi Hashline 공식 설명 스크린샷](../../images/oss/github/javaguide/ai/coding/oh-my-pi/oh-my-pi-hashline-doc.png)
 
-如果文件中途变了，hash 对不上，补丁会先被拒掉。
+파일이 중간에 바뀌어 hash가 맞지 않으면 패치는 먼저 거부됩니다.
 
-这不只是为了把 patch 写短，更重要的是多了一层稳定定位和校验。模型不可能永远把原文背得一字不差，所以工具层先加一道保险。
+이것은 단지 patch를 짧게 쓰기 위한 것이 아니라, 안정적인 위치 지정과 검증이라는 한 겹이 더해진다는 점이 더 중요합니다. 모델이 원문을 한 글자도 틀리지 않고 영원히 외울 수는 없으므로, 도구 계층에서 먼저 안전장치를 하나 두는 것입니다.
 
-官方 benchmark 里提到，Grok 4 Fast 在同类任务中输出 token 少了 61%。这个数字我没有复现实验，所以这里只当成项目方口径，看趋势就行。
+공식 benchmark에서는 Grok 4 Fast가 같은 유형의 작업에서 출력 토큰이 61% 줄었다고 언급합니다. 이 수치는 제가 재현해 보지 않았으므로 프로젝트 측 주장으로만 받아들이고 추세만 참고하면 됩니다.
 
-相比省 token，我更在意坏补丁能不能早点被挡下来。真在项目里用，少一次乱改，比少几百个 token 更重要。
+토큰을 아끼는 것보다 저는 잘못된 패치를 빨리 차단할 수 있는지가 더 중요합니다. 실제 프로젝트에서 쓸 때는 엉뚱한 수정이 한 번 줄어드는 것이 수백 토큰이 줄어드는 것보다 중요합니다.
 
-## 最像 IDE 的地方
+## IDE와 가장 닮은 부분
 
-oh-my-pi 最像 IDE 的地方，在于它把 LSP 和 DAP 这两套 IDE 常用能力直接接进了 Agent 工具面。
+oh-my-pi가 IDE와 가장 닮은 부분은 LSP와 DAP라는 IDE의 대표 기능 두 가지를 Agent의 도구 표면에 직접 연결했다는 점입니다.
 
-官方将其拆分成两类：
+공식 문서는 이를 두 종류로 나눕니다.
 
-- `lsp` 负责 diagnostics、navigation、symbols、renames、code actions、raw requests；
-- `debug` 负责 DAP 会话里的 breakpoints、stepping、threads、stack、variables。
+- `lsp`는 diagnostics, navigation, symbols, renames, code actions, raw requests를 담당합니다.
+- `debug`는 DAP 세션의 breakpoints, stepping, threads, stack, variables를 담당합니다.
 
-这两个词听着偏底层，放到日常编码里其实很好理解。
+이 두 용어는 다소 저수준으로 들리지만, 일상적인 코딩에 대입해 보면 이해하기 쉽습니다.
 
-**LSP 负责回答代码结构是什么。** 比如一个函数在哪里定义、被哪些地方引用、当前文件有哪些诊断、某个重命名会牵动哪些导入和 re-export。
+**LSP는 코드 구조가 무엇인지에 답합니다.** 예를 들어 함수가 어디에 정의되어 있는지, 어디에서 참조되는지, 현재 파일에 어떤 진단이 있는지, 어떤 이름 변경이 어떤 import와 re-export에 영향을 주는지 같은 것들입니다.
 
-以前 Agent 想改函数名，很多时候只能先 `grep`，再让模型判断这些命中是不是同一个符号。这个过程很容易混进注释、字符串、同名变量，尤其是 TypeScript 这种项目里，barrel export、路径别名、重导出一多，纯文本搜索就开始不够用了。
+예전에 Agent가 함수 이름을 바꾸려면 대개 먼저 `grep`을 하고, 모델이 그 결과가 같은 심볼인지 판단하게 해야 했습니다. 이 과정에서는 주석, 문자열, 같은 이름의 변수가 섞여 들어가기 쉽고, 특히 TypeScript 프로젝트에서는 barrel export, 경로 별칭, 재export가 많아지면 단순 텍스트 검색으로는 부족해지기 시작합니다.
 
-如果它能走 LSP 的 rename、references、diagnostics，至少拿到的是语言服务器眼里的代码关系。模型还是会判断错，但它不再完全站在文本外面猜。
+LSP의 rename, references, diagnostics를 거칠 수 있다면, 적어도 언어 서버가 보는 코드 관계를 얻게 됩니다. 모델이 여전히 잘못 판단할 수는 있지만, 완전히 텍스트 밖에서 추측하는 것은 아니게 됩니다.
 
-这点对我挺重要。
+저에게는 이 점이 꽤 중요합니다.
 
-让 Agent 写代码，我最担心它一本正经地猜调用关系，猜错了还继续往下写。LSP 至少给它一张更接近 IDE 的地图。
+Agent에게 코드를 쓰게 할 때 가장 걱정되는 것은 호출 관계를 그럴듯하게 추측하고, 틀렸는데도 계속 아래로 코드를 써 내려가는 일입니다. LSP는 적어도 IDE에 더 가까운 지도를 쥐여 줍니다.
 
-**DAP 负责另一件事：运行时。**
+**DAP는 다른 일을 담당합니다. 바로 런타임입니다.**
 
-以前让 Agent 调试，它很容易走到一个套路：加日志，运行，看输出，再加日志。这个办法当然有用，但遇到 native 崩溃、Go 服务 hang 住、Python 进程卡住这种问题，只靠日志很慢。
+예전에 Agent에게 디버깅을 시키면 로그 추가, 실행, 출력 확인, 다시 로그 추가라는 패턴으로 빠지기 쉬웠습니다. 이 방법도 물론 쓸모가 있지만, native 크래시, Go 서비스 hang, Python 프로세스 정지 같은 문제에서는 로그만으로는 매우 느립니다.
 
-有了 DAP，它至少可以打断点、单步执行、看线程、看调用栈、读变量。这里拿到的是运行时状态，不只是文本匹配结果。
+DAP가 있으면 적어도 중단점을 걸고, 한 단계씩 실행하고, 스레드와 호출 스택을 보고, 변수를 읽을 수 있습니다. 여기서 얻는 것은 텍스트 매칭 결과가 아니라 런타임 상태입니다.
 
-当然，这不代表它就一定能把 bug 修好。只是它调试时看的东西，开始接近一个真人开发者会看的东西：先看停在哪，再看变量怎么变，最后再决定补丁怎么写。
+물론 그렇다고 해서 버그를 반드시 고칠 수 있다는 뜻은 아닙니다. 다만 디버깅할 때 보는 대상이 실제 개발자가 볼 것에 가까워지기 시작했습니다. 먼저 어디서 멈췄는지 보고, 그다음 변수가 어떻게 변하는지 보고, 마지막에 패치를 어떻게 쓸지 정하는 것입니다.
 
-所以我更愿意把这一块理解成“终端里的 IDE 能力”。它和后面的工具数量不是同一个维度。
+그래서 저는 이 부분을 "터미널 안의 IDE 기능"으로 이해하고 싶습니다. 뒤에 나오는 도구의 개수와는 같은 차원이 아닙니다.
 
-后面那些 `eval`、`task`、`browser`、`github` 更像是 Agent 工作台；LSP 和 DAP 才是它最像 IDE 的核心。
+뒤에 나오는 `eval`, `task`, `browser`, `github` 등은 Agent 작업대에 가깝고, LSP와 DAP야말로 IDE와 가장 닮은 핵심입니다.
 
-## 工具非常丰富
+## 도구가 매우 풍부합니다
 
-多数 Agent 的内置工具都比较克制：读文件、搜文本、改文件、跑命令。再重一点的活儿，通常交给 MCP server。
+대부분의 Agent는 내장 도구가 비교적 절제되어 있습니다. 파일 읽기, 텍스트 검색, 파일 수정, 명령 실행 정도입니다. 더 무거운 일은 보통 MCP server에 맡깁니다.
 
-omp 走的是另一条路。一共 32 个内置工具，看起来有点重，但也确实有几个工具挺有代表性。
+omp는 다른 길을 갑니다. 내장 도구가 총 32개로, 조금 무거워 보이지만 꽤 대표적인 도구도 몇 개 있습니다.
 
-先说 `eval`。它内置常驻 Python 和 Bun JS 内核，不是跑完就扔的一次性沙箱。更关键的是，这两个内核还能反过来调用 omp 自己的工具，比如 `read`、`search`、`task`。Agent 可以在 Python cell 里读 CSV，再切到 JavaScript cell 里处理数据，过程中不用离开会话。
+먼저 `eval`입니다. 상주하는 Python 커널과 Bun JS 커널을 내장하고 있으며, 한 번 실행하고 버리는 일회성 샌드박스가 아닙니다. 더 중요한 것은 이 두 커널이 거꾸로 omp 자신의 도구, 예를 들어 `read`, `search`, `task`를 호출할 수 있다는 점입니다. Agent는 Python cell에서 CSV를 읽고, JavaScript cell로 넘어가 데이터를 처리할 수 있으며, 그 과정에서 세션을 떠날 필요가 없습니다.
 
-当前的多 Agent 协调工具是 `task`、`hub`、`todo` 和 `ask`，不是旧资料里的 `task` / `irc`。`task` 负责 fan-out 子 Agent，每个 worker 可以使用自己的工具面，也可以隔离到单独 worktree；`hub` 用于 live Agent 的协作与消息，`todo` 管任务状态，`ask` 用于发起结构化询问。具体字段变化较快，以当前工具描述为准。
+현재의 멀티 Agent 조율 도구는 `task`, `hub`, `todo`, `ask`이고, 옛 자료에 나오는 `task` / `irc`가 아닙니다. `task`는 하위 Agent를 fan-out하는 역할로, 각 worker는 자신만의 도구 표면을 쓰거나 별도의 worktree로 격리될 수 있습니다. `hub`는 live Agent 간의 협업과 메시지에, `todo`는 작업 상태 관리에, `ask`는 구조화된 질문을 던지는 데 쓰입니다. 구체적인 필드는 변화가 빠르므로 현재의 도구 설명을 기준으로 하세요.
 
-`browser` 基于 Puppeteer，也提供 stealth 相关处理，并能通过 CDP 驱动 Electron 应用。Stealth 只能减少部分常见自动化特征，不能保证网站把它识别为普通用户，更不能绕过网站条款、登录限制或反自动化策略。
+`browser`는 Puppeteer 기반이고 stealth 관련 처리도 제공하며, CDP를 통해 Electron 앱을 구동할 수 있습니다. Stealth는 흔한 자동화 특징 일부를 줄일 뿐이며, 웹사이트가 이를 일반 사용자로 인식한다는 보장은 없고, 웹사이트 약관, 로그인 제한, 자동화 방지 정책을 우회할 수는 더더욱 없습니다.
 
-`github` 是我更喜欢的一块。它没有让模型再学一堆 `gh_issue_view`、`gh_pr_view`、`gh_search`，而是把 PR 当文件系统路径读。`read pr://1428` 拿到的结构，和 `read src/foo.ts` 是同一个思路；`search` 也能像遍历目录一样遍历 diff。这个抽象还延伸出了 `pr://`、`issue://`、`agent://`、`skill://`、`rule://`、`conflict://` 等内部 scheme。
+`github`는 제가 더 마음에 들어 하는 부분입니다. 모델에게 `gh_issue_view`, `gh_pr_view`, `gh_search` 같은 것들을 더 학습시키지 않고, PR을 파일 시스템 경로처럼 읽게 합니다. `read pr://1428`로 얻는 구조는 `read src/foo.ts`와 같은 발상이고, `search`도 디렉터리를 순회하듯 diff를 순회할 수 있습니다. 이 추상화는 `pr://`, `issue://`, `agent://`, `skill://`, `rule://`, `conflict://` 등의 내부 scheme으로도 확장됩니다.
 
-我顺手拿 JavaGuide 的一个 issue 试了下。它先读 issue，再去仓库里找对应 Markdown，接着顺着图片链接继续读。
+JavaGuide의 issue 하나로 시험해 봤습니다. 먼저 issue를 읽고, 저장소에서 해당 Markdown을 찾은 다음, 이미지 링크를 따라 계속 읽어 나갔습니다.
 
-![oh-my-pi 读取 GitHub issue 并追踪仓库文件](https://oss.javaguide.cn/github/javaguide/ai/coding/oh-my-pi/oh-my-pi-github-issue-read.png)
+![oh-my-pi가 GitHub issue를 읽고 저장소 파일을 추적하는 모습](../../images/oss/github/javaguide/ai/coding/oh-my-pi/oh-my-pi-github-issue-read.png)
 
-还有个 `advisor`，可以挂一个 reviewer 模型。它每轮都看主 Agent 的输出，然后把提醒 inline 注入回来。它跑自己的上下文和自己的模型，专门挑主 Agent 漏掉的东西。这个设计有点像旁边坐了个只负责挑刺的人。
+`advisor`라는 것도 있는데, reviewer 모델을 하나 붙일 수 있습니다. 매 턴마다 주 Agent의 출력을 보고, 알림을 inline으로 주입해 줍니다. 자신만의 컨텍스트와 자신만의 모델로 돌아가며, 주 Agent가 놓친 것을 찾아내는 데 특화되어 있습니다. 옆에 트집만 잡는 사람이 앉아 있는 것 같은 설계입니다.
 
-这些工具单独看不一定都新鲜，放在同一个工具面里就有点不一样了。读本地文件、读 PR、读子 Agent 结果，都尽量收敛到“读取资源”这个动作上，模型少学一堆奇怪接口。
+이 도구들은 하나하나 보면 모두 새롭지는 않을 수 있지만, 같은 도구 표면에 놓이니 조금 다릅니다. 로컬 파일을 읽는 것, PR을 읽는 것, 하위 Agent의 결과를 읽는 것을 가능한 한 "리소스 읽기"라는 하나의 동작으로 수렴시켜서, 모델이 이상한 인터페이스를 잔뜩 배울 필요가 없습니다.
 
-但工具多也有另一面：路由层会更复杂，误调用工具的机会也会变多。所以我不建议第一次就全配上。
+하지만 도구가 많다는 것은 반대편의 면도 있습니다. 라우팅 계층이 더 복잡해지고 도구를 잘못 호출할 가능성도 커집니다. 그래서 처음부터 전부 설정하는 것은 권하지 않습니다.
 
-多模型、多工具、多记忆，听起来很爽，但配置、成本和权限都会跟着上来。尤其是 `bash`、`write`、`edit`、`browser`、`github`、`ssh` 这种工具，开之前最好想清楚它能碰到什么。
+멀티 모델, 멀티 도구, 멀티 메모리는 듣기엔 신나지만 설정, 비용, 권한도 함께 따라옵니다. 특히 `bash`, `write`, `edit`, `browser`, `github`, `ssh` 같은 도구는 켜기 전에 그것이 무엇에 접근할 수 있는지 잘 생각해 보는 것이 좋습니다.
 
-部分工具默认关闭，清单会随版本变化，建议直接查看当前 `/tools` 或帮助信息，不在文章里维护静态名单。
+일부 도구는 기본적으로 꺼져 있고 목록은 버전에 따라 바뀌므로, 글에서 고정된 목록을 관리하지 말고 현재의 `/tools`나 도움말 정보를 직접 확인하길 권합니다.
 
-真要收窄工具面，可以用 `--tools read,edit,bash,...` 只暴露一部分。当前隐藏能力通过 `xd://` 资源发现机制按需暴露，不再使用旧资料里的 `search_tool_bm25`。
+도구 표면을 정말 좁히고 싶다면 `--tools read,edit,bash,...`로 일부만 노출할 수 있습니다. 현재 숨겨진 기능은 `xd://` 리소스 탐색 메커니즘을 통해 필요할 때 노출되며, 옛 자료에 나오는 `search_tool_bm25`는 더 이상 쓰지 않습니다.
 
-这个默认策略是对的。终端 Agent 最麻烦的地方往往不在能力少，而在权限给太多之后，自己也记不清它能碰哪里。
+이 기본 정책은 옳습니다. 터미널 Agent에서 가장 골치 아픈 점은 기능이 부족한 것이 아니라, 권한을 너무 많이 준 뒤 자신도 어디까지 접근할 수 있는지 기억하지 못하게 되는 경우인 때가 많습니다.
 
-## 多模型提供商与角色路由
+## 멀티 모델 제공자와 역할 라우팅
 
-模型列表我一开始没想到会这么满。
+모델 목록이 이렇게 많을 줄은 처음에는 생각하지 못했습니다.
 
-不仅仅是 OpenAI、Anthropic、Gemini 这三家国外比较火的，像 Cursor、Copilot、Kimi Code、Moonshot、通义、Qwen Portal、GLM、小米 MiMo、Qianfan 这类编码订阅也能看到；本地模型这边，Ollama、LM Studio、llama.cpp、vLLM、LiteLLM 等等也有。
+OpenAI, Anthropic, Gemini처럼 해외에서 유명한 세 곳뿐 아니라, Cursor, Copilot, Kimi Code, Moonshot, Tongyi, Qwen Portal, GLM, 샤오미 MiMo, Qianfan 같은 코딩 구독도 보이고, 로컬 모델 쪽으로는 Ollama, LM Studio, llama.cpp, vLLM, LiteLLM 등도 있습니다.
 
-另外，它还支持 5 个角色路由，`default`、`smol`、`slow`、`plan`、`commit`。
+또한 5가지 역할 라우팅 `default`, `smol`, `slow`, `plan`, `commit`을 지원합니다.
 
-我会把 `default` 当主力模型，平时读代码、改代码、问问题都先走它。`smol` 更适合丢给子 Agent 做批量查文件、扫信息这种小活儿，便宜一点、快一点就行，不指望它做复杂判断。
+저는 `default`를 주력 모델로 두고, 평소 코드를 읽고, 고치고, 질문하는 것은 우선 이것으로 처리합니다. `smol`은 하위 Agent에게 파일을 일괄 조회하거나 정보를 훑는 것 같은 잔일을 맡기는 데 더 적합하며, 더 저렴하고 빠르기만 하면 되고 복잡한 판단은 기대하지 않습니다.
 
-真遇到架构判断、难 bug、长上下文推理，再让 `slow` 上更强也更贵的模型。`plan` 用来先想清楚改哪几个文件、步骤怎么拆，`commit` 则留给 changelog、提交说明这种固定格式的文字活儿。
+정말 아키텍처 판단, 어려운 버그, 긴 컨텍스트 추론을 만나면 그때 `slow`에 더 강하고 더 비싼 모델을 올립니다. `plan`은 어떤 파일 몇 개를 고칠지, 단계를 어떻게 나눌지 먼저 생각하는 데 쓰고, `commit`은 changelog, 커밋 메시지처럼 정해진 형식의 글쓰기 작업에 남겨 둡니다.
 
-![oh-my-pi 在模型面板里把同一个模型设置为不同角色](https://oss.javaguide.cn/github/javaguide/ai/coding/oh-my-pi/oh-my-pi-model-role-actions.png)
+![oh-my-pi 모델 패널에서 같은 모델을 서로 다른 역할로 설정하는 모습](https://oss.javaguide.cn/github/javaguide/ai/coding/oh-my-pi/oh-my-pi-model-role-actions.png)
 
-这样日常对话、子 Agent、深度推理、规划和提交说明就不用挤在一个模型上。它更像成本和质量分流，不会让模型本身凭空变强。主会话里按 `Ctrl+P` 就能轮着切，也可以用 `/model` 手动换。
+이렇게 하면 일상 대화, 하위 Agent, 심층 추론, 계획, 커밋 메시지를 하나의 모델에 몰아넣지 않아도 됩니다. 이것은 비용과 품질을 분리하는 방식에 가깝고, 모델 자체가 없던 힘이 생기는 것은 아닙니다. 메인 세션에서 `Ctrl+P`를 누르면 돌아가며 전환되고, `/model`로 수동 전환할 수도 있습니다.
 
-我不会一上来就把这些都配满。先让 `default` 跑稳，再考虑 `smol` 和 `slow`。fallback chain、按路径 scope 模型、多 key 轮询这些东西看着很香，但第一天就全开，出问题时很难判断是哪一层在抽风。
+저는 처음부터 이것들을 전부 설정하지는 않을 것입니다. 먼저 `default`를 안정적으로 돌리고 나서 `smol`과 `slow`를 고려하세요. fallback chain, 경로별 모델 scope 지정, 다중 key 순환 같은 것들은 좋아 보이지만, 첫날부터 전부 켜면 문제가 생겼을 때 어느 계층이 이상한지 판단하기 어렵습니다.
 
-## 怎么上手
+## 시작하는 방법
 
-安装就是一行命令的事，很简单。
+설치는 명령 한 줄이면 되어서 아주 간단합니다.
 
-macOS / Linux：
+macOS / Linux:
 
 ```sh
 curl -fsSL https://omp.sh/install | sh
 ```
 
-Homebrew：
+Homebrew:
 
 ```sh
 brew install can1357/tap/omp
 ```
 
-Bun：
+Bun:
 
 ```sh
 bun install -g @oh-my-pi/pi-coding-agent
 ```
 
-Windows PowerShell：
+Windows PowerShell:
 
 ```powershell
 irm https://omp.sh/install.ps1 | iex
 ```
 
-项目要求 `bun >= 1.3.14`，仓库根目录的 `package.json` 也写着 `packageManager: bun@1.3.14`。如果你用 Bun 安装，先看一下版本，别卡在环境上。
+프로젝트는 `bun >= 1.3.14`를 요구하며, 저장소 루트의 `package.json`에도 `packageManager: bun@1.3.14`라고 적혀 있습니다. Bun으로 설치한다면 먼저 버전을 확인해서 환경 문제로 막히지 않게 하세요.
 
-装好之后，找一个不那么重要的项目试就行。
+설치한 뒤에는 그다지 중요하지 않은 프로젝트에서 시험해 보면 됩니다.
 
 ```sh
 cd your-project
 omp
 ```
 
-第一次进去不会马上开始聊天，它会先让你做一个 setup。
+처음 들어가면 바로 채팅이 시작되지 않고, 먼저 setup을 하게 합니다.
 
-先选要登录的 provider。这里可以连多个，比如 ChatGPT Plus/Pro、Anthropic、Z.AI、Kimi Code、OpenRouter、Copilot、Cursor 这些都会列出来。你已经配过环境变量的 provider，也会直接显示 logged in。
+우선 로그인할 provider를 고릅니다. 여러 개를 연결할 수 있고, ChatGPT Plus/Pro, Anthropic, Z.AI, Kimi Code, OpenRouter, Copilot, Cursor 등이 모두 나열됩니다. 이미 환경 변수를 설정해 둔 provider는 바로 logged in으로 표시됩니다.
 
-![oh-my-pi 第一次启动选择模型 provider](https://oss.javaguide.cn/github/javaguide/ai/coding/oh-my-pi/oh-my-pi-setup-provider-login-kimi.png)
+![oh-my-pi 첫 실행 시 모델 provider 선택](https://oss.javaguide.cn/github/javaguide/ai/coding/oh-my-pi/oh-my-pi-setup-provider-login-kimi.png)
 
-![Kimi Code 会员权益页面](https://oss.javaguide.cn/github/javaguide/ai/coding/oh-my-pi/oh-my-pi-kimi-code-home.png)
+그다음 Web search로 넘어가, `web_search` 도구가 우선적으로 사용할 검색 백엔드를 고릅니다. 현재 프로젝트는 약 25개의 백엔드로 확장되어 있어서 이름을 고정 목록으로 적으면 금방 낡습니다. `Auto`를 고르면 이미 설정된 백엔드 중에서 선택되고, 수동 모드는 현재 Setup 페이지를 기준으로 하세요.
 
-然后切到 Web search，选择 `web_search` 工具优先使用哪个搜索后端。当前项目已扩展到约 25 个后端，静态列出名称很快会过期；选 `Auto` 时会从已经配置好的后端中选择，手动模式以当前 Setup 页面为准。
+![oh-my-pi 첫 실행 시 Web search provider 선택](https://oss.javaguide.cn/github/javaguide/ai/coding/oh-my-pi/oh-my-pi-setup-web-search.png)
 
-![oh-my-pi 第一次启动选择 Web search provider](https://oss.javaguide.cn/github/javaguide/ai/coding/oh-my-pi/oh-my-pi-setup-web-search.png)
+이 단계는 오래 고민하지 않아도 됩니다. 처음부터 모든 계정을 연결하는 것보다, 주 모델 하나와 검색 provider 하나를 먼저 동작시키는 편이 더 안정적입니다.
 
-这一步不用纠结太久。先把一个主模型和一个搜索 provider 跑通，比一上来把所有账号都接进去更稳。
+설정을 마치고 메인 화면으로 돌아오니, 제 환경에서는 모델이 이미 선택되어 있었고 왼쪽에 `DeepSeek V4 Flash`가 표시되어 있었습니다.
 
-配置完回到主界面后，我这里模型已经直接选好了，左侧显示的是 `DeepSeek V4 Flash`。
+![oh-my-pi 시작 후 기본 모델이 자동으로 선택된 모습](../../images/oss/github/javaguide/ai/coding/oh-my-pi/oh-my-pi-welcome-default-model.png)
 
-![oh-my-pi 启动后自动选中默认模型](https://oss.javaguide.cn/github/javaguide/ai/coding/oh-my-pi/oh-my-pi-welcome-default-model.png)
+처음에는 잠깐 어리둥절했습니다. 방금 DeepSeek을 직접 고르지 않은 것 같은데, 왜 저절로 설정되어 있을까요?
 
-我一开始还愣了一下：我刚才好像没手动选 DeepSeek，为什么它自己配好了？
+그래서 그냥 물어봤습니다. 설명은 대략 이렇습니다. oh-my-pi에는 내장 모델 카탈로그가 있고, 시작할 때 사용 가능한 자격 증명을 순서대로 찾습니다. 명령줄 인자, `models.yml`, 이전에 `/login`으로 저장한 key / OAuth, 환경 변수, 그리고 몇몇 `.env` 파일이 그 대상입니다. `DEEPSEEK_API_KEY` 같은 변수가 매칭되는 것을 발견하면 해당 provider 아래의 모델을 사용 가능으로 표시하고, 초기 모델을 자동으로 고릅니다.
 
-于是顺手问了它。它的解释大概是：oh-my-pi 内置了一份模型目录，启动时会按顺序找可用凭据，比如命令行参数、`models.yml`、之前 `/login` 保存的 key / OAuth、环境变量和几个 `.env` 文件。只要它发现 `DEEPSEEK_API_KEY` 这类变量能匹配上，就会把对应 provider 下的模型标成可用，再自动挑一个初始模型。
+![oh-my-pi가 모델이 왜 자동으로 설정되는지 설명하는 모습](../../images/oss/github/javaguide/ai/coding/oh-my-pi/oh-my-pi-model-auto-config-reason.png)
 
-![oh-my-pi 解释模型为什么会自动配置](https://oss.javaguide.cn/github/javaguide/ai/coding/oh-my-pi/oh-my-pi-model-auto-config-reason.png)
+나중에 모델을 바꾸고 싶을 때도 재시작할 필요 없이 `/model`을 쓰면 됩니다. 사용 가능한 자격 증명이 있는 모델만 보여 주며, 위쪽에서 provider별로 탭을 전환할 수도 있습니다. 제 환경에서는 DeepSeek, Z.AI, Ollama, LM Studio, llama.cpp 등의 항목이 보였습니다.
 
-后面想换模型也不用重启，直接用 `/model`。它只会展示已经有可用凭据的模型，上面还能按 provider 切 tab。我这里能看到 DeepSeek、Z.AI、Ollama、LM Studio、llama.cpp 这些入口。
+![oh-my-pi에서 model 명령으로 모델을 전환하는 모습](https://oss.javaguide.cn/github/javaguide/ai/coding/oh-my-pi/oh-my-pi-model-switch.png)
 
-![oh-my-pi 使用 model 命令切换模型](https://oss.javaguide.cn/github/javaguide/ai/coding/oh-my-pi/oh-my-pi-model-switch.png)
-
-如果要看当前版本有哪些命令和参数，直接跑：
+현재 버전에 어떤 명령과 인자가 있는지 보려면 바로 다음을 실행하세요.
 
 ```sh
 omp --help
 ```
 
-如果你之前用过 Claude Code、Codex CLI、Cursor、Windsurf、Gemini、Cline 这些工具，它还会去读磁盘上已有的 rules、skills 和 MCP servers。像 `.claude`、`.cursor`、`.windsurf`、`.gemini`、`.codex`、`.cline`、`.github/copilot`、`.vscode` 这些目录，都在它会看的范围里。
+이전에 Claude Code, Codex CLI, Cursor, Windsurf, Gemini, Cline 같은 도구를 써 봤다면, 디스크에 이미 있는 rules, skills, MCP servers도 읽어 옵니다. `.claude`, `.cursor`, `.windsurf`, `.gemini`, `.codex`, `.cline`, `.github/copilot`, `.vscode` 같은 디렉터리가 모두 확인 대상에 들어갑니다.
 
-## 总结
+## 정리
 
-oh-my-pi 的特点主要集中在工具层：Hashline 用于提高补丁定位的稳定性，LSP 和 DAP 提供代码结构和运行时状态，`github`、`browser`、`task`、`eval` 等工具把不同资源接入同一会话。
+oh-my-pi의 특징은 주로 도구 계층에 집중되어 있습니다. Hashline은 패치 위치 지정의 안정성을 높이고, LSP와 DAP는 코드 구조와 런타임 상태를 제공하며, `github`, `browser`, `task`, `eval` 등의 도구는 서로 다른 리소스를 같은 세션에 연결합니다.
 
-工具多也意味着权限面更大。`github`、`browser`、`memory`、`ssh` 等能力建议按任务逐项启用；涉及账户、私信、仓库写操作和远程主机时，先确认权限范围、审计记录和服务条款。
+도구가 많다는 것은 권한의 범위도 더 넓다는 뜻입니다. `github`, `browser`, `memory`, `ssh` 등의 기능은 작업별로 하나씩 켜기를 권합니다. 계정, 비공개 메시지, 저장소 쓰기 작업, 원격 호스트가 관련될 때는 먼저 권한 범위, 감사 기록, 서비스 약관을 확인하세요.
 
-对于已经习惯终端工作流、愿意折腾模型、工具和权限的人，可以拿一个个人项目玩一下。只想要一个少配置、打开就能用的稳定工具，那 Claude Code 还是更省心。
+이미 터미널 워크플로에 익숙하고 모델, 도구, 권한을 만져 보는 일을 즐기는 사람이라면, 개인 프로젝트 하나로 가지고 놀아 볼 만합니다. 설정이 적고 열자마자 쓸 수 있는 안정적인 도구를 원할 뿐이라면, Claude Code가 여전히 더 마음 편합니다.
 
-oh-my-pi 现在最吸引我的地方，是它把开源 Agent 的工具层往前推了一步。东西多，野心大，亮点也很明确，但信任得一点点试出来。
+oh-my-pi에서 지금 가장 눈길을 끄는 부분은 오픈소스 Agent의 도구 계층을 한 걸음 앞으로 밀어 놓았다는 점입니다. 기능이 많고 야심도 크며 장점도 분명하지만, 신뢰는 조금씩 시험해 가며 쌓아야 합니다.
 
-项目地址：[https://github.com/can1357/oh-my-pi](https://github.com/can1357/oh-my-pi)
+프로젝트 주소: [https://github.com/can1357/oh-my-pi](https://github.com/can1357/oh-my-pi)
 
-官网：[https://omp.sh](https://omp.sh)
+공식 사이트: [https://omp.sh](https://omp.sh)

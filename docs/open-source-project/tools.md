@@ -1,59 +1,59 @@
 ---
-title: Java 优质开源开发工具
-description: Java优质开源开发工具推荐，涵盖代码质量检查、代码安全分析、项目构建、测试框架、容器化部署等开发必备工具精选。
-category: 开源项目
+title: Java 우수 오픈소스 개발 도구
+description: Java 우수 오픈소스 개발 도구 추천. 코드 품질 검사, 코드 보안 분석, 프로젝트 빌드, 테스트 프레임워크, 컨테이너 배포 등 개발에 필수적인 도구를 엄선했습니다.
+category: 오픈소스 프로젝트
 icon: "mdi:tools"
 ---
 
-本页收录独立运行的 GUI、CLI、平台，以及接入构建流程的检查工具。可以直接作为业务代码依赖的通用库放在[工具类库](./tool-library.md)。
+이 페이지에는 독립적으로 실행되는 GUI, CLI, 플랫폼과 빌드 프로세스에 연결하는 검사 도구를 모았습니다. 업무 코드의 의존성으로 바로 사용할 수 있는 범용 라이브러리는 [유틸리티 라이브러리](./tool-library.md)에 정리했습니다.
 
-## 代码质量
+## 코드 품질
 
-- [SonarQube](https://github.com/SonarSource/sonarqube "sonarqube")：持续代码质量检查平台，用于发现缺陷、安全热点、重复代码和可维护性问题。
-- [Spotless](https://github.com/diffplug/spotless)：Spotless 是支持多种语言的代码格式化工具，支持 Maven 和 Gradle 以 Plugin 的形式构建。
-- [Checkstyle](https://github.com/checkstyle/checkstyle "checkstyle")：检查 Java 源码是否符合编码规范，可接入 Maven、Gradle 和 CI 流程。
-- [PMD](https://github.com/pmd/pmd "pmd")：可扩展的多语言静态代码分析器。
-- [SpotBugs](https://github.com/spotbugs/spotbugs "spotbugs")：FindBugs 的继任者，通过字节码静态分析查找 Java 代码中的缺陷。
-- [Error Prone](https://github.com/google/error-prone)：在编译阶段捕获常见 Java 编码错误，可接入 `javac`、Maven 和 Gradle 构建流程。
-- [NullAway](https://github.com/uber/NullAway)：低构建开销的 Java 空指针静态检查工具，通常与 Error Prone 配合使用。它依赖空值注解和增量接入，不能替代运行时测试。
-- [ArchUnit](https://github.com/TNG/ArchUnit)：用 Java 测试代码声明并检查分层、依赖方向、包结构等架构规则，适合把团队约定变成自动化测试。
+- [SonarQube](https://github.com/SonarSource/sonarqube "sonarqube"): 지속적인 코드 품질 검사 플랫폼으로, 결함, 보안 핫스팟, 중복 코드, 유지보수성 문제를 찾아냅니다.
+- [Spotless](https://github.com/diffplug/spotless): 여러 언어를 지원하는 코드 포매팅 도구로, Maven과 Gradle에서 Plugin 형태로 사용할 수 있습니다.
+- [Checkstyle](https://github.com/checkstyle/checkstyle "checkstyle"): Java 소스 코드가 코딩 규약을 따르는지 검사하며, Maven, Gradle, CI 프로세스에 연결할 수 있습니다.
+- [PMD](https://github.com/pmd/pmd "pmd"): 확장 가능한 다중 언어 정적 코드 분석기입니다.
+- [SpotBugs](https://github.com/spotbugs/spotbugs "spotbugs"): FindBugs의 후속 프로젝트로, 바이트코드 정적 분석을 통해 Java 코드의 결함을 찾아냅니다.
+- [Error Prone](https://github.com/google/error-prone): 컴파일 단계에서 흔히 발생하는 Java 코딩 오류를 잡아내며, `javac`, Maven, Gradle 빌드 프로세스에 연결할 수 있습니다.
+- [NullAway](https://github.com/uber/NullAway): 빌드 오버헤드가 낮은 Java Null Pointer 정적 검사 도구로, 보통 Error Prone과 함께 사용합니다. null 관련 애너테이션과 점진적 도입에 의존하므로 런타임 테스트를 대체할 수는 없습니다.
+- [ArchUnit](https://github.com/TNG/ArchUnit): Java 테스트 코드로 계층 구조, 의존 방향, 패키지 구조 등의 아키텍처 규칙을 선언하고 검사합니다. 팀의 약속을 자동화된 테스트로 만드는 데 적합합니다.
 
-## 代码安全
+## 코드 보안
 
-- [OpenTaint](https://github.com/seqra/opentaint/blob/main/docs/translations/README.zh.md "opentaint")：面向 Java、Kotlin 和 Spring Boot 应用的开源污点分析/SAST 工具，可用于检测 SQL 注入、XSS、SSRF 等安全风险。
+- [OpenTaint](https://github.com/seqra/opentaint/blob/main/docs/translations/README.zh.md "opentaint"): Java, Kotlin, Spring Boot 애플리케이션을 대상으로 하는 오픈소스 Taint 분석/SAST 도구로, SQL Injection, XSS, SSRF 등의 보안 위험을 탐지하는 데 사용할 수 있습니다.
 
-## 项目构建
+## 프로젝트 빌드
 
-- [Maven](https://maven.apache.org/)：一个软件项目管理和理解工具。基于项目对象模型 (Project Object Model，POM) 的概念，Maven 可以从一条中心信息管理项目的构建、报告和文档。详细介绍：[Maven 核心概念总结](https://javaguide.cn/tools/maven/maven-core-concepts.html)。
-- [Gradle](https://gradle.org/) ：一个开源的构建自动化工具，它足够灵活，可以构建几乎任何类型的软件。Gradle 对你要构建什么或者如何构建它做了很少的假设，这使得 Gradle 特别灵活。详细介绍：[Gradle 核心概念总结](https://javaguide.cn/tools/gradle/gradle-core-concepts.html)。
+- [Maven](https://maven.apache.org/): 소프트웨어 프로젝트 관리 및 이해 도구입니다. 프로젝트 객체 모델(Project Object Model, POM) 개념을 기반으로, Maven은 하나의 중심 정보로부터 프로젝트의 빌드, 리포트, 문서를 관리할 수 있습니다. 자세한 소개: [Maven 핵심 개념 정리](../tools/maven/maven-core-concepts.md)(중국어 글).
+- [Gradle](https://gradle.org/): 거의 모든 종류의 소프트웨어를 빌드할 수 있을 만큼 유연한 오픈소스 빌드 자동화 도구입니다. Gradle은 무엇을 어떻게 빌드할지에 대해 가정을 거의 하지 않으며, 이 덕분에 특히 유연합니다. 자세한 소개: [Gradle 핵심 개념 정리](../tools/gradle/gradle-core-concepts.md)(중국어 글).
 
-## 反编译
+## 디컴파일
 
-- [JADX](https://github.com/skylot/jadx)：用于从 Android Dex 和 Apk 文件生成 Java 源代码的命令行和 GUI 工具。
+- [JADX](https://github.com/skylot/jadx): Android Dex 및 Apk 파일에서 Java 소스 코드를 생성하는 명령줄 및 GUI 도구입니다.
 
-## 数据库
+## 데이터베이스
 
-### 数据库管理
+### 데이터베이스 관리
 
-- [Chat2DB](https://github.com/OtterMind/Chat2DB)：跨平台数据库客户端和 SQL 工作台，支持多种数据库，并提供 SQL 生成、解释和优化等 AI 辅助能力。
-- [Beekeeper Studio](https://github.com/beekeeper-studio/beekeeper-studio)：跨平台数据库管理工具，颜值高，支持 SQLite、MySQL、MariaDB、Postgres、CockroachDB、SQL Server、Amazon Redshift。
-- [DBeaver](https://github.com/dbeaver/dbeaver)：基于 Java 的跨平台数据库管理工具。社区版支持 MySQL、PostgreSQL、MariaDB、SQLite、Oracle、Db2、SQL Server 等多种数据库。
-- [Kangaroo](https://gitee.com/dbkangaroo/kangaroo)：跨平台数据库管理客户端，支持 SQLite、MySQL、PostgreSQL 等数据库，以及查询、建模、同步和导入导出等操作。
+- [Chat2DB](https://github.com/OtterMind/Chat2DB): 크로스 플랫폼 데이터베이스 클라이언트이자 SQL 워크벤치로, 다양한 데이터베이스를 지원하며 SQL 생성, 설명, 최적화 등 AI 보조 기능을 제공합니다.
+- [Beekeeper Studio](https://github.com/beekeeper-studio/beekeeper-studio): 디자인이 세련된 크로스 플랫폼 데이터베이스 관리 도구로, SQLite, MySQL, MariaDB, Postgres, CockroachDB, SQL Server, Amazon Redshift를 지원합니다.
+- [DBeaver](https://github.com/dbeaver/dbeaver): Java 기반의 크로스 플랫폼 데이터베이스 관리 도구입니다. 커뮤니티 버전은 MySQL, PostgreSQL, MariaDB, SQLite, Oracle, Db2, SQL Server 등 다양한 데이터베이스를 지원합니다.
+- [Kangaroo](https://gitee.com/dbkangaroo/kangaroo): 크로스 플랫폼 데이터베이스 관리 클라이언트로, SQLite, MySQL, PostgreSQL 등의 데이터베이스를 지원하며 쿼리, 모델링, 동기화, 가져오기/내보내기 등의 작업을 할 수 있습니다.
 
 ### Redis
 
-- [Another Redis Desktop Manager](https://github.com/qishibo/AnotherRedisDesktopManager/blob/master/README.zh-CN.md)：跨平台 Redis 桌面客户端，兼容 Windows、macOS 和 Linux。
-- [Tiny RDM](https://github.com/tiny-craft/tiny-rdm)：基于 WebView2 的跨平台 Redis 桌面客户端，兼容 Windows、macOS 和 Linux。
-- [RedisInsight](https://github.com/RedisInsight/RedisInsight)：Redis 官方 GUI，可用于浏览键值、运行命令、分析内存占用和排查慢查询。
-- [CacheCloud](https://github.com/sohutv/cachecloud)：一个 Redis 云管理平台，支持 Redis 多种架构(Standalone、Sentinel、Cluster)高效管理、有效降低大规模 Redis 运维成本，提升资源管控能力和利用率。
-- [RedisShake](https://github.com/tair-opensource/RedisShake)：一个用于处理和迁移 Redis 数据的工具。
+- [Another Redis Desktop Manager](https://github.com/qishibo/AnotherRedisDesktopManager/blob/master/README.zh-CN.md): 크로스 플랫폼 Redis 데스크톱 클라이언트로, Windows, macOS, Linux와 호환됩니다.
+- [Tiny RDM](https://github.com/tiny-craft/tiny-rdm): WebView2 기반의 크로스 플랫폼 Redis 데스크톱 클라이언트로, Windows, macOS, Linux와 호환됩니다.
+- [RedisInsight](https://github.com/RedisInsight/RedisInsight): Redis 공식 GUI로, 키-값 탐색, 명령 실행, 메모리 사용량 분석, 슬로우 쿼리 진단에 사용할 수 있습니다.
+- [CacheCloud](https://github.com/sohutv/cachecloud): Redis 클라우드 관리 플랫폼으로, Redis의 여러 아키텍처(Standalone, Sentinel, Cluster)를 효율적으로 관리할 수 있도록 지원합니다. 대규모 Redis 운영 비용을 효과적으로 낮추고 리소스 관리 능력과 활용률을 높여 줍니다.
+- [RedisShake](https://github.com/tair-opensource/RedisShake): Redis 데이터를 처리하고 마이그레이션하는 도구입니다.
 
 ## Docker
 
-- [Portainer](https://github.com/portainer/portainer)：通过 Web 界面管理容器、镜像、网络和存储等资源。
+- [Portainer](https://github.com/portainer/portainer): 웹 인터페이스를 통해 컨테이너, 이미지, 네트워크, 스토리지 등의 리소스를 관리합니다.
 
 ## Kafka
 
-- [Kafbat UI](https://github.com/kafbat/kafka-ui)：用于监控和管理 Apache Kafka 集群的开源 Web UI。
-- [Kafdrop](https://github.com/obsidiandynamics/kafdrop)：用于查看 Kafka Topic、消息和 Consumer Group 的 Web UI。
-- [Redpanda Console](https://github.com/redpanda-data/console)：面向 Kafka 和 Redpanda 的 Web 管理界面，可浏览 Topic、Consumer Group、Schema 和实时消息。
+- [Kafbat UI](https://github.com/kafbat/kafka-ui): Apache Kafka 클러스터를 모니터링하고 관리하기 위한 오픈소스 Web UI입니다.
+- [Kafdrop](https://github.com/obsidiandynamics/kafdrop): Kafka Topic, 메시지, Consumer Group을 조회하기 위한 Web UI입니다.
+- [Redpanda Console](https://github.com/redpanda-data/console): Kafka와 Redpanda를 위한 Web 관리 인터페이스로, Topic, Consumer Group, Schema, 실시간 메시지를 탐색할 수 있습니다.

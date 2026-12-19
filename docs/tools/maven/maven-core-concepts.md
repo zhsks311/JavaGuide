@@ -1,46 +1,46 @@
 ---
-title: Maven 核心概念总结
-description: Apache Maven 的本质是一个软件项目管理和理解工具。基于项目对象模型 (Project Object Model，POM) 的概念，Maven 可以从一条中心信息管理项目的构建、报告和文档。
-category: 开发工具
+title: Maven 핵심 개념 정리
+description: Apache Maven은 본질적으로 소프트웨어 프로젝트 관리 및 이해 도구입니다. 프로젝트 객체 모델(Project Object Model, POM)이라는 개념을 바탕으로, 하나의 중심 정보로부터 프로젝트의 빌드, 리포트, 문서를 관리할 수 있습니다.
+category: 개발 도구
 head:
   - - meta
     - name: keywords
-      content: Maven坐标,Maven仓库,Maven生命周期,Maven多模块管理
+      content: Maven 좌표,Maven 저장소,Maven 생명주기,Maven 멀티 모듈 관리
 ---
 
-> 这部分内容主要根据 Maven 官方文档整理，做了对应的删减，主要保留比较重要的部分，不涉及实战，主要是一些重要概念的介绍。
+> 이 부분은 주로 Maven 공식 문서를 바탕으로 정리하되 일부를 덜어내고 비교적 중요한 부분만 남겼습니다. 실전 내용은 다루지 않고 중요한 개념 위주로 소개합니다.
 
-## Maven 介绍
+## Maven 소개
 
-[Maven](https://github.com/apache/maven) 官方文档是这样介绍的 Maven 的：
+[Maven](https://github.com/apache/maven) 공식 문서는 Maven을 다음과 같이 소개합니다.
 
 > Apache Maven is a software project management and comprehension tool. Based on the concept of a project object model (POM), Maven can manage a project's build, reporting and documentation from a central piece of information.
 >
-> Apache Maven 的本质是一个软件项目管理和理解工具。基于项目对象模型 (Project Object Model，POM) 的概念，Maven 可以从一条中心信息管理项目的构建、报告和文档。
+> Apache Maven은 본질적으로 소프트웨어 프로젝트 관리 및 이해 도구입니다. 프로젝트 객체 모델(Project Object Model, POM)이라는 개념을 바탕으로, Maven은 하나의 중심 정보로부터 프로젝트의 빌드, 리포트, 문서를 관리할 수 있습니다.
 
-**什么是 POM？** 每一个 Maven 工程都有一个 `pom.xml` 文件，位于根目录中，包含项目构建生命周期的详细信息。通过 `pom.xml` 文件，我们可以定义项目的坐标、项目依赖、项目信息、插件信息等等配置。
+**POM이란 무엇일까요?** 모든 Maven 프로젝트에는 루트 디렉터리에 `pom.xml` 파일이 있으며, 여기에는 프로젝트 빌드 생명주기에 대한 상세 정보가 담겨 있습니다. `pom.xml` 파일을 통해 프로젝트의 좌표, 프로젝트 의존성, 프로젝트 정보, 플러그인 정보 등의 설정을 정의할 수 있습니다.
 
-对于开发者来说，Maven 的主要作用主要有 3 个：
+개발자에게 Maven의 주된 역할은 다음 3가지입니다.
 
-1. **项目构建**：提供标准的、跨平台的自动化项目构建方式。
-2. **依赖管理**：方便快捷的管理项目依赖的资源（jar 包），避免资源间的版本冲突问题。
-3. **统一开发结构**：提供标准的、统一的项目结构。
+1. **프로젝트 빌드**: 표준적이고 크로스 플랫폼인 자동화 프로젝트 빌드 방식을 제공합니다.
+2. **의존성 관리**: 프로젝트가 의존하는 리소스(jar 파일)를 편리하고 빠르게 관리하고, 리소스 간 버전 충돌 문제를 피할 수 있게 합니다.
+3. **통일된 개발 구조**: 표준적이고 통일된 프로젝트 구조를 제공합니다.
 
-关于 Maven 的基本使用这里就不介绍了，建议看看官网的 5 分钟上手 Maven 的教程：[Maven in 5 Minutes](https://maven.apache.org/guides/getting-started/maven-in-five-minutes.html) 。
+Maven의 기본 사용법은 여기서 소개하지 않습니다. 공식 사이트의 5분 만에 시작하는 Maven 튜토리얼인 [Maven in 5 Minutes](https://maven.apache.org/guides/getting-started/maven-in-five-minutes.html)를 읽어 보시길 권합니다.
 
-## Maven 坐标
+## Maven 좌표
 
-项目中依赖的第三方库以及插件可统称为构件。每一个构件都可以使用 Maven 坐标唯一标识，坐标元素包括：
+프로젝트에서 의존하는 서드파티 라이브러리와 플러그인을 통틀어 아티팩트(구성 요소)라고 합니다. 각 아티팩트는 Maven 좌표로 고유하게 식별할 수 있으며, 좌표 요소는 다음과 같습니다.
 
-- **groupId**(必须): 定义了当前 Maven 项目隶属的组织或公司。groupId 一般分为多段，通常情况下，第一段为域，第二段为公司名称。域又分为 org、com、cn 等，其中 org 为非营利组织，com 为商业组织，cn 表示中国。以 apache 开源社区的 tomcat 项目为例，这个项目的 groupId 是 org.apache，它的域是 org（因为 tomcat 是非营利项目），公司名称是 apache，artifactId 是 tomcat。
-- **artifactId**(必须)：定义了当前 Maven 项目的名称，项目的唯一的标识符，对应项目根目录的名称。
-- **version**(必须)：定义了 Maven 项目当前所处版本。
-- **packaging**（可选）：定义了 Maven 项目的打包方式（比如 jar，war...），默认使用 jar。
-- **classifier**(可选)：常用于区分从同一 POM 构建的具有不同内容的构件，可以是任意的字符串，附加在版本号之后。
+- **groupId**(필수): 현재 Maven 프로젝트가 속한 조직 또는 회사를 정의합니다. groupId는 보통 여러 구간으로 나뉘며, 일반적으로 첫 번째 구간은 도메인, 두 번째 구간은 회사 이름입니다. 도메인은 다시 org, com, cn 등으로 나뉘는데, org는 비영리 조직, com은 상업 조직, cn은 중국을 뜻합니다. apache 오픈소스 커뮤니티의 tomcat 프로젝트를 예로 들면, 이 프로젝트의 groupId는 org.apache이고, 도메인은 org(tomcat이 비영리 프로젝트이므로), 회사 이름은 apache이며, artifactId는 tomcat입니다.
+- **artifactId**(필수): 현재 Maven 프로젝트의 이름을 정의하며, 프로젝트의 고유 식별자로서 프로젝트 루트 디렉터리의 이름에 대응합니다.
+- **version**(필수): Maven 프로젝트의 현재 버전을 정의합니다.
+- **packaging**(선택): Maven 프로젝트의 패키징 방식(예: jar, war...)을 정의하며, 기본값은 jar입니다.
+- **classifier**(선택): 같은 POM에서 빌드했지만 내용이 다른 아티팩트를 구분하는 데 흔히 쓰입니다. 임의의 문자열이 될 수 있으며 버전 번호 뒤에 붙습니다.
 
-只要你提供正确的坐标，就能从 Maven 仓库中找到相应的构件供我们使用。
+올바른 좌표만 제공하면 Maven 저장소에서 해당 아티팩트를 찾아 사용할 수 있습니다.
 
-举个例子（引入阿里巴巴开源的 EasyExcel）：
+예를 들어 알리바바(중국 IT 기업)가 오픈소스로 공개한 EasyExcel을 추가하는 경우는 다음과 같습니다.
 
 ```xml
 <dependency>
@@ -50,17 +50,17 @@ head:
 </dependency>
 ```
 
-你可以在 <https://mvnrepository.com/> 这个网站上找到几乎所有可用的构件，如果你的项目使用的是 Maven 作为构建工具，那这个网站你一定会经常接触。
+<https://mvnrepository.com/> 사이트에서 사용 가능한 거의 모든 아티팩트를 찾을 수 있습니다. 프로젝트가 Maven을 빌드 도구로 사용한다면 이 사이트를 자주 접하게 될 것입니다.
 
-![Maven 仓库](https://oss.javaguide.cn/github/javaguide/tools/maven/mvnrepository.com.png)
+![Maven 저장소](https://oss.javaguide.cn/github/javaguide/tools/maven/mvnrepository.com.png)
 
-## Maven 依赖
+## Maven 의존성
 
-如果使用 Maven 构建产生的构件（例如 Jar 文件）被其他的项目引用，那么该构件就是其他项目的依赖。
+Maven으로 빌드해서 만들어진 아티팩트(예: Jar 파일)를 다른 프로젝트가 참조한다면, 그 아티팩트는 다른 프로젝트의 의존성이 됩니다.
 
-### 依赖配置
+### 의존성 설정
 
-**配置信息示例**：
+**설정 예시**:
 
 ```xml
 <project>
@@ -83,39 +83,39 @@ head:
 </project>
 ```
 
-**配置说明**：
+**설정 설명**:
 
-- dependencies：一个 pom.xml 文件中只能存在一个这样的标签，是用来管理依赖的总标签。
-- dependency：包含在 dependencies 标签中，可以有多个，每一个表示项目的一个依赖。
-- groupId,artifactId,version(必要)：依赖的基本坐标，对于任何一个依赖来说，基本坐标是最重要的，Maven 根据坐标才能找到需要的依赖。我们在上面解释过这些元素的具体意思，这里就不重复提了。
-- type(可选)：依赖的类型，对应于项目坐标定义的 packaging。大部分情况下，该元素不必声明，其默认值是 jar。
-- scope(可选)：依赖的范围，默认值是 compile。
-- optional(可选)：标记依赖是否可选
-- exclusions(可选)：用来排除传递性依赖,例如 jar 包冲突
+- dependencies: 하나의 pom.xml 파일에는 이 태그가 하나만 존재할 수 있으며, 의존성을 관리하는 최상위 태그입니다.
+- dependency: dependencies 태그 안에 들어가며 여러 개를 둘 수 있습니다. 각각 프로젝트의 의존성 하나를 나타냅니다.
+- groupId, artifactId, version(필수): 의존성의 기본 좌표입니다. 어떤 의존성이든 기본 좌표가 가장 중요하며, Maven은 좌표를 가지고 필요한 의존성을 찾습니다. 이 요소들의 구체적인 의미는 위에서 설명했으므로 여기서는 반복하지 않습니다.
+- type(선택): 의존성의 유형으로, 프로젝트 좌표에서 정의한 packaging에 대응합니다. 대부분의 경우 이 요소를 선언할 필요가 없으며 기본값은 jar입니다.
+- scope(선택): 의존성의 범위이며 기본값은 compile입니다.
+- optional(선택): 의존성이 선택적인지 표시합니다.
+- exclusions(선택): 전이 의존성을 제외하는 데 쓰이며, 예를 들어 jar 충돌을 해결할 때 사용합니다.
 
-### 依赖范围
+### 의존성 범위
 
-**classpath** 用于指定 `.class` 文件存放的位置，类加载器会从该路径中加载所需的 `.class` 文件到内存中。
+**classpath**는 `.class` 파일이 위치한 경로를 지정하는 데 쓰이며, 클래스 로더는 이 경로에서 필요한 `.class` 파일을 메모리로 로딩합니다.
 
-Maven 在编译、执行测试、实际运行有着三套不同的 classpath：
+Maven에는 컴파일, 테스트 실행, 실제 실행에 대해 세 가지 서로 다른 classpath가 있습니다.
 
-- **编译 classpath**：编译主代码有效
-- **测试 classpath**：编译、运行测试代码有效
-- **运行 classpath**：项目运行时有效
+- **컴파일 classpath**: 메인 코드를 컴파일할 때 유효합니다.
+- **테스트 classpath**: 테스트 코드를 컴파일하고 실행할 때 유효합니다.
+- **실행 classpath**: 프로젝트가 실행될 때 유효합니다.
 
-Maven 的依赖范围如下：
+Maven의 의존성 범위는 다음과 같습니다.
 
-- **compile**：编译依赖范围（默认），使用此依赖范围对于编译、测试、运行三种都有效，即在编译、测试和运行的时候都要使用该依赖 Jar 包。
-- **test**：测试依赖范围，从字面意思就可以知道此依赖范围只能用于测试，而在编译和运行项目时无法使用此类依赖，典型的是 JUnit，它只用于编译测试代码和运行测试代码的时候才需要。
-- **provided**：此依赖范围，对于编译和测试有效，而对运行时无效。比如 `servlet-api.jar` 在 Tomcat 中已经提供了，我们只需要的是编译期提供而已。
-- **runtime**：运行时依赖范围，对于测试和运行有效，但是在编译主代码时无效，典型的就是 JDBC 驱动实现。
-- **system**：系统依赖范围，使用 system 范围的依赖时必须通过 systemPath 元素显示地指定依赖文件的路径，不依赖 Maven 仓库解析，所以可能会造成建构的不可移植。
+- **compile**: 컴파일 의존성 범위(기본값)입니다. 이 범위를 사용하면 컴파일, 테스트, 실행 모두에서 유효하며, 즉 컴파일, 테스트, 실행 시에 해당 의존성 Jar가 모두 필요합니다.
+- **test**: 테스트 의존성 범위입니다. 이름 그대로 테스트에만 사용할 수 있고, 프로젝트를 컴파일하거나 실행할 때는 이런 의존성을 사용할 수 없습니다. 대표적인 예가 JUnit으로, 테스트 코드를 컴파일하고 실행할 때만 필요합니다.
+- **provided**: 이 의존성 범위는 컴파일과 테스트에는 유효하지만 실행 시에는 유효하지 않습니다. 예를 들어 `servlet-api.jar`는 Tomcat에서 이미 제공하므로 컴파일 시점에만 제공되면 됩니다.
+- **runtime**: 런타임 의존성 범위입니다. 테스트와 실행에는 유효하지만 메인 코드를 컴파일할 때는 유효하지 않습니다. 대표적인 예가 JDBC 드라이버 구현체입니다.
+- **system**: 시스템 의존성 범위입니다. system 범위의 의존성을 사용할 때는 반드시 systemPath 요소로 의존성 파일의 경로를 명시적으로 지정해야 하며, Maven 저장소를 통한 해석에 의존하지 않기 때문에 빌드의 이식성이 떨어질 수 있습니다.
 
-### 传递依赖性
+### 전이 의존성
 
-### 依赖冲突
+### 의존성 충돌
 
-**1、对于 Maven 而言，同一个 groupId 同一个 artifactId 下，只能使用一个 version。**
+**1. Maven에서는 같은 groupId와 같은 artifactId 아래에서 하나의 version만 사용할 수 있습니다.**
 
 ```xml
 <dependency>
@@ -123,7 +123,7 @@ Maven 的依赖范围如下：
     <artifactId>mybatis-plus-spring-boot-starter</artifactId>
     <version>1.0.48</version>
 </dependency>
-<!-- 只会使用 1.0.49 这个版本的依赖 -->
+<!-- 1.0.49 버전의 의존성만 사용됩니다 -->
 <dependency>
     <groupId>in.hocg.boot</groupId>
     <artifactId>mybatis-plus-spring-boot-starter</artifactId>
@@ -131,46 +131,46 @@ Maven 的依赖范围如下：
 </dependency>
 ```
 
-若相同类型但版本不同的依赖存在于同一个 pom 文件，只会引入后一个声明的依赖。
+같은 종류이지만 버전이 다른 의존성이 하나의 pom 파일에 존재하면, 나중에 선언한 의존성만 추가됩니다.
 
-**2、项目的两个依赖同时引入了某个依赖。**
+**2. 프로젝트의 두 의존성이 어떤 의존성을 동시에 가져오는 경우.**
 
-举个例子，项目存在下面这样的依赖关系：
-
-```plain
-依赖链路一：A -> B -> C -> X(1.0)
-依赖链路二：A -> D -> X(2.0)
-```
-
-这两条依赖路径上有两个版本的 X，为了避免依赖重复，Maven 只会选择其中的一个进行解析。
-
-**哪个版本的 X 会被 Maven 解析使用呢?**
-
-Maven 在遇到这种问题的时候，会遵循 **路径最短优先** 和 **声明顺序优先** 两大原则。解决这个问题的过程也被称为 **Maven 依赖调解** 。
-
-**路径最短优先**
+예를 들어 프로젝트에 다음과 같은 의존 관계가 있다고 해 보겠습니다.
 
 ```plain
-依赖链路一：A -> B -> C -> X(1.0) // dist = 3
-依赖链路二：A -> D -> X(2.0) // dist = 2
+의존 경로 1: A -> B -> C -> X(1.0)
+의존 경로 2: A -> D -> X(2.0)
 ```
 
-依赖链路二的路径最短，因此，X(2.0)会被解析使用。
+이 두 의존 경로에는 서로 다른 두 버전의 X가 있습니다. 의존성 중복을 피하기 위해 Maven은 그중 하나만 골라 해석합니다.
 
-不过，你也可以发现。路径最短优先原则并不是通用的，像下面这种路径长度相等的情况就不能单单通过其解决了：
+**Maven은 어느 버전의 X를 해석해서 사용할까요?**
+
+Maven은 이런 문제를 만나면 **경로가 가장 짧은 쪽 우선**과 **선언 순서 우선**이라는 두 가지 원칙을 따릅니다. 이 문제를 해결하는 과정을 **Maven 의존성 조정(dependency mediation)** 이라고도 합니다.
+
+**경로가 가장 짧은 쪽 우선**
 
 ```plain
-依赖链路一：A -> B -> X(1.0) // dist = 2
-依赖链路二：A -> D -> X(2.0) // dist = 2
+의존 경로 1: A -> B -> C -> X(1.0) // dist = 3
+의존 경로 2: A -> D -> X(2.0) // dist = 2
 ```
 
-因此，Maven 又定义了声明顺序优先原则。
+의존 경로 2의 경로가 가장 짧으므로 X(2.0)이 해석되어 사용됩니다.
 
-依赖调解第一原则不能解决所有问题，比如这样的依赖关系：A->B->Y(1.0)、A-> C->Y(2.0)，Y(1.0)和 Y(2.0)的依赖路径长度是一样的，都为 2。Maven 定义了依赖调解的第二原则：
+하지만 보시다시피 경로가 가장 짧은 쪽 우선 원칙은 만능이 아닙니다. 아래처럼 경로 길이가 같은 경우에는 이 원칙만으로 해결할 수 없습니다.
 
-**声明顺序优先**
+```plain
+의존 경로 1: A -> B -> X(1.0) // dist = 2
+의존 경로 2: A -> D -> X(2.0) // dist = 2
+```
 
-在依赖路径长度相等的前提下，在 `pom.xml` 中依赖声明的顺序决定了谁会被解析使用，顺序最前的那个依赖优胜。该例中，如果 B 的依赖声明在 D 之前，那么 X (1.0)就会被解析使用。
+그래서 Maven은 선언 순서 우선 원칙도 정의해 두었습니다.
+
+의존성 조정의 첫 번째 원칙으로는 모든 문제를 해결할 수 없습니다. 예를 들어 A->B->Y(1.0), A->C->Y(2.0) 같은 의존 관계에서는 Y(1.0)과 Y(2.0)의 의존 경로 길이가 둘 다 2로 같습니다. Maven은 의존성 조정의 두 번째 원칙을 정의했습니다.
+
+**선언 순서 우선**
+
+의존 경로 길이가 같다는 전제에서는 `pom.xml`에 의존성을 선언한 순서가 어느 쪽이 해석되어 사용될지를 결정하며, 가장 앞에 있는 의존성이 이깁니다. 이 예에서 B의 의존성이 D보다 먼저 선언되었다면 X(1.0)이 해석되어 사용됩니다.
 
 ```xml
 <!-- A pom.xml -->
@@ -182,24 +182,24 @@ Maven 在遇到这种问题的时候，会遵循 **路径最短优先** 和 **�
 </dependencies>
 ```
 
-### 排除依赖
+### 의존성 제외
 
-单纯依赖 Maven 来进行依赖调解，在很多情况下是不适用的，需要我们手动排除依赖。
+Maven만으로 의존성 조정을 하는 방식은 많은 경우에 적합하지 않아서, 직접 의존성을 제외해야 합니다.
 
-举个例子，当前项目存在下面这样的依赖关系：
+예를 들어 현재 프로젝트에 다음과 같은 의존 관계가 있다고 해 보겠습니다.
 
 ```plain
-依赖链路一：A -> B -> C -> X(1.5) // dist = 3
-依赖链路二：A -> D -> X(1.0) // dist = 2
+의존 경로 1: A -> B -> C -> X(1.5) // dist = 3
+의존 경로 2: A -> D -> X(1.0) // dist = 2
 ```
 
-根据路径最短优先原则，X(1.0) 会被解析使用，也就是说实际用的是 1.0 版本的 X。
+경로가 가장 짧은 쪽 우선 원칙에 따라 X(1.0)이 해석되어 사용됩니다. 즉 실제로는 1.0 버전의 X를 쓰게 됩니다.
 
-但是！！！这会一些问题：如果 C 依赖用到了 1.5 版本的 X 中才有的一个类，运行项目就会报`NoClassDefFoundError`错误。如果 C 依赖用到了 1.5 版本的 X 中才有的一个方法，运行项目就会报`NoSuchMethodError`错误。
+하지만!!! 이렇게 되면 문제가 생깁니다. C 의존성이 1.5 버전의 X에만 있는 클래스를 사용한다면 프로젝트를 실행할 때 `NoClassDefFoundError` 오류가 발생합니다. C 의존성이 1.5 버전의 X에만 있는 메서드를 사용한다면 프로젝트를 실행할 때 `NoSuchMethodError` 오류가 발생합니다.
 
-现在知道为什么你的 Maven 项目总是会报`NoClassDefFoundError`和`NoSuchMethodError`错误了吧？
+이제 Maven 프로젝트에서 왜 `NoClassDefFoundError`와 `NoSuchMethodError` 오류가 자주 나는지 아시겠죠?
 
-**如何解决呢？** 我们可以通过`exclusion`标签手动将 X(1.0) 给排除。
+**어떻게 해결할까요?** `exclusion` 태그로 X(1.0)을 직접 제외할 수 있습니다.
 
 ```xml
 <dependency>
@@ -213,120 +213,120 @@ Maven 在遇到这种问题的时候，会遵循 **路径最短优先** 和 **�
 </dependency>
 ```
 
-一般我们在解决依赖冲突的时候，都会优先保留版本较高的。这是因为大部分 jar 在升级的时候都会做到向下兼容。
+일반적으로 의존성 충돌을 해결할 때는 버전이 더 높은 쪽을 우선 남깁니다. 대부분의 jar는 업그레이드할 때 하위 호환성을 지키기 때문입니다.
 
-如果高版本修改了低版本的一些类或者方法的话，这个时候就不能直接保留高版本了，而是应该考虑优化上层依赖，比如升级上层依赖的版本。
+만약 높은 버전이 낮은 버전의 일부 클래스나 메서드를 수정했다면 높은 버전을 그대로 남겨서는 안 되고, 상위 의존성을 개선하는 방법, 예를 들어 상위 의존성의 버전을 올리는 방법을 고려해야 합니다.
 
-还是上面的例子：
+위의 예를 다시 보겠습니다.
 
 ```plain
-依赖链路一：A -> B -> C -> X(1.5) // dist = 3
-依赖链路二：A -> D -> X(1.0) // dist = 2
+의존 경로 1: A -> B -> C -> X(1.5) // dist = 3
+의존 경로 2: A -> D -> X(1.0) // dist = 2
 ```
 
-我们保留了 1.5 版本的 X，但是这个版本的 X 删除了 1.0 版本中的某些类。这个时候，我们可以考虑升级 D 的版本到一个 X 兼容的版本。
+1.5 버전의 X를 남겼는데 이 버전의 X가 1.0 버전에 있던 일부 클래스를 삭제했다고 해 보겠습니다. 이럴 때는 D의 버전을 X와 호환되는 버전으로 올리는 것을 고려할 수 있습니다.
 
-## Maven 仓库
+## Maven 저장소
 
-在 Maven 世界中，任何一个依赖、插件或者项目构建的输出，都可以称为 **构件** 。
+Maven 세계에서는 의존성, 플러그인, 프로젝트 빌드의 산출물 등 모든 것을 **아티팩트**라고 부를 수 있습니다.
 
-坐标和依赖是构件在 Maven 世界中的逻辑表示方式，构件的物理表示方式是文件，Maven 通过仓库来统一管理这些文件。 任何一个构件都有一组坐标唯一标识。有了仓库之后，无需手动引入构件，我们直接给定构件的坐标即可在 Maven 仓库中找到该构件。
+좌표와 의존성은 Maven 세계에서 아티팩트를 논리적으로 표현하는 방식이고, 아티팩트의 물리적 표현은 파일입니다. Maven은 저장소를 통해 이러한 파일을 일괄 관리합니다. 모든 아티팩트는 좌표 한 세트로 고유하게 식별됩니다. 저장소가 있으므로 아티팩트를 수동으로 추가할 필요 없이, 아티팩트의 좌표만 주면 Maven 저장소에서 해당 아티팩트를 찾을 수 있습니다.
 
-Maven 仓库分为：
+Maven 저장소는 다음과 같이 나뉩니다.
 
-- **本地仓库**：运行 Maven 的计算机上的一个目录，它缓存远程下载的构件并包含尚未发布的临时构件。`settings.xml` 文件中可以看到 Maven 的本地仓库路径配置，默认本地仓库路径是在 `${user.home}/.m2/repository`。
-- **远程仓库**：官方或者其他组织维护的 Maven 仓库。
+- **로컬 저장소**: Maven을 실행하는 컴퓨터의 디렉터리로, 원격에서 다운로드한 아티팩트를 캐시하고 아직 배포되지 않은 임시 아티팩트를 포함합니다. `settings.xml` 파일에서 Maven의 로컬 저장소 경로 설정을 볼 수 있으며, 기본 로컬 저장소 경로는 `${user.home}/.m2/repository`입니다.
+- **원격 저장소**: 공식 또는 다른 조직이 운영하는 Maven 저장소입니다.
 
-Maven 远程仓库可以分为：
+Maven 원격 저장소는 다음과 같이 나눌 수 있습니다.
 
-- **中央仓库**：这个仓库是由 Maven 社区来维护的，里面存放了绝大多数开源软件的包，并且是作为 Maven 的默认配置，不需要开发者额外配置。另外为了方便查询，还提供了一个[查询地址](https://central.sonatype.com/)，开发者可以通过这个地址更快的搜索需要构件的坐标。
-- **私服**：私服是一种特殊的远程 Maven 仓库，它是架设在局域网内的仓库服务，私服一般被配置为互联网远程仓库的镜像，供局域网内的 Maven 用户使用。
-- **其他的公共仓库**：有一些公共仓库是为了加速访问（比如阿里云 Maven 镜像仓库）或者部分构件不存在于中央仓库中。
+- **중앙 저장소**: Maven 커뮤니티가 운영하는 저장소로, 대부분의 오픈소스 소프트웨어 패키지가 들어 있으며 Maven의 기본 설정이라 개발자가 따로 설정할 필요가 없습니다. 또한 검색의 편의를 위해 [검색 주소](https://central.sonatype.com/)도 제공하므로, 개발자는 이 주소에서 필요한 아티팩트의 좌표를 더 빠르게 검색할 수 있습니다.
+- **사설 저장소(Private Server)**: 사설 저장소는 특수한 원격 Maven 저장소로, 사내 네트워크(LAN)에 구축한 저장소 서비스입니다. 보통 인터넷 원격 저장소의 미러로 설정되어 LAN 안의 Maven 사용자들이 사용합니다.
+- **기타 공개 저장소**: 접근 속도를 높이기 위해(예: 알리바바 클라우드 Maven 미러 저장소) 또는 일부 아티팩트가 중앙 저장소에 없어서 운영되는 공개 저장소도 있습니다.
 
-Maven 依赖包寻找顺序：
+Maven 의존성 패키지를 찾는 순서는 다음과 같습니다.
 
-1. 先去本地仓库找寻，有的话，直接使用。
-2. 本地仓库没有找到的话，会去远程仓库找寻，下载包到本地仓库。
-3. 远程仓库没有找到的话，会报错。
+1. 먼저 로컬 저장소에서 찾고, 있으면 바로 사용합니다.
+2. 로컬 저장소에 없으면 원격 저장소에서 찾아 패키지를 로컬 저장소로 다운로드합니다.
+3. 원격 저장소에서도 찾지 못하면 오류가 발생합니다.
 
-## Maven 生命周期
+## Maven 생명주기
 
-Maven 的生命周期就是为了对所有的构建过程进行抽象和统一，包含了项目的清理、初始化、编译、测试、打包、集成测试、验证、部署和站点生成等几乎所有构建步骤。
+Maven의 생명주기는 모든 빌드 과정을 추상화하고 통일하기 위한 것으로, 프로젝트의 정리, 초기화, 컴파일, 테스트, 패키징, 통합 테스트, 검증, 배포, 사이트 생성 등 거의 모든 빌드 단계를 포함합니다.
 
-Maven 定义了 3 个生命周期`META-INF/plexus/components.xml`：
+Maven은 `META-INF/plexus/components.xml`에 3개의 생명주기를 정의합니다.
 
-- `default` 生命周期
-- `clean`生命周期
-- `site`生命周期
+- `default` 생명주기
+- `clean` 생명주기
+- `site` 생명주기
 
-这些生命周期是相互独立的，每个生命周期包含多个阶段(phase)。并且，这些阶段是有序的，也就是说，后面的阶段依赖于前面的阶段。当执行某个阶段的时候，会先执行它前面的阶段。
+이 생명주기들은 서로 독립적이며, 각 생명주기는 여러 단계(phase)를 포함합니다. 그리고 이 단계들은 순서가 있어서, 뒤쪽 단계는 앞쪽 단계에 의존합니다. 어떤 단계를 실행하면 그 앞의 단계들이 먼저 실행됩니다.
 
-执行 Maven 生命周期的命令格式如下：
+Maven 생명주기를 실행하는 명령 형식은 다음과 같습니다.
 
 ```bash
-mvn 阶段 [阶段2] ...[阶段n]
+mvn 단계 [단계2] ...[단계n]
 ```
 
-### default 生命周期
+### default 생명주기
 
-`default`生命周期是在没有任何关联插件的情况下定义的，是 Maven 的主要生命周期，用于构建应用程序，共包含 23 个阶段。
+`default` 생명주기는 어떤 플러그인과도 연결되지 않은 상태로 정의되며, 애플리케이션을 빌드하는 Maven의 주요 생명주기로서 총 23개의 단계를 포함합니다.
 
 ```xml
 <phases>
-  <!-- 验证项目是否正确，并且所有必要的信息可用于完成构建过程 -->
+  <!-- 프로젝트가 올바른지, 빌드 과정을 완료하는 데 필요한 모든 정보가 있는지 검증 -->
   <phase>validate</phase>
-  <!-- 建立初始化状态，例如设置属性 -->
+  <!-- 속성 설정 등 초기 상태를 구성 -->
   <phase>initialize</phase>
-  <!-- 生成要包含在编译阶段的源代码 -->
+  <!-- 컴파일 단계에 포함할 소스 코드를 생성 -->
   <phase>generate-sources</phase>
-  <!-- 处理源代码 -->
+  <!-- 소스 코드를 처리 -->
   <phase>process-sources</phase>
-  <!-- 生成要包含在包中的资源 -->
+  <!-- 패키지에 포함할 리소스를 생성 -->
   <phase>generate-resources</phase>
-  <!-- 将资源复制并处理到目标目录中，为打包阶段做好准备。 -->
+  <!-- 리소스를 대상 디렉터리로 복사하고 처리하여 패키징 단계를 준비 -->
   <phase>process-resources</phase>
-  <!-- 编译项目的源代码  -->
+  <!-- 프로젝트의 소스 코드를 컴파일  -->
   <phase>compile</phase>
-  <!-- 对编译生成的文件进行后处理，例如对 Java 类进行字节码增强/优化 -->
+  <!-- 컴파일로 생성된 파일을 후처리. 예: Java 클래스의 바이트코드 향상/최적화 -->
   <phase>process-classes</phase>
-  <!-- 生成要包含在编译阶段的任何测试源代码 -->
+  <!-- 컴파일 단계에 포함할 테스트 소스 코드를 생성 -->
   <phase>generate-test-sources</phase>
-  <!-- 处理测试源代码 -->
+  <!-- 테스트 소스 코드를 처리 -->
   <phase>process-test-sources</phase>
-  <!-- 生成要包含在编译阶段的测试源代码 -->
+  <!-- 컴파일 단계에 포함할 테스트 리소스를 생성 -->
   <phase>generate-test-resources</phase>
-  <!-- 处理从测试代码文件编译生成的文件 -->
+  <!-- 테스트 리소스 파일을 처리 -->
   <phase>process-test-resources</phase>
-  <!-- 编译测试源代码 -->
+  <!-- 테스트 소스 코드를 컴파일 -->
   <phase>test-compile</phase>
-  <!-- 处理从测试代码文件编译生成的文件 -->
+  <!-- 테스트 코드 파일에서 컴파일되어 생성된 파일을 처리 -->
   <phase>process-test-classes</phase>
-  <!-- 使用合适的单元测试框架（JUnit 就是其中之一）运行测试 -->
+  <!-- 적절한 단위 테스트 프레임워크(JUnit 등)를 사용해 테스트를 실행 -->
   <phase>test</phase>
-  <!-- 在实际打包之前，执行任何的必要的操作为打包做准备 -->
+  <!-- 실제 패키징 전에 패키징을 준비하기 위해 필요한 작업을 수행 -->
   <phase>prepare-package</phase>
-  <!-- 获取已编译的代码并将其打包成可分发的格式，例如 JAR、WAR 或 EAR 文件 -->
+  <!-- 컴파일된 코드를 JAR, WAR, EAR 파일 같은 배포 가능한 형식으로 패키징 -->
   <phase>package</phase>
-  <!-- 在执行集成测试之前执行所需的操作。 例如，设置所需的环境 -->
+  <!-- 통합 테스트를 실행하기 전에 필요한 작업을 수행. 예: 필요한 환경 설정 -->
   <phase>pre-integration-test</phase>
-  <!-- 处理并在必要时部署软件包到集成测试可以运行的环境 -->
+  <!-- 필요하면 패키지를 통합 테스트를 실행할 수 있는 환경에 배포하고 처리 -->
   <phase>integration-test</phase>
-  <!-- 执行集成测试后执行所需的操作。 例如，清理环境  -->
+  <!-- 통합 테스트 실행 후 필요한 작업을 수행. 예: 환경 정리  -->
   <phase>post-integration-test</phase>
-  <!-- 运行任何检查以验证打的包是否有效并符合质量标准。 -->
+  <!-- 패키지가 유효하고 품질 기준을 충족하는지 검증하는 검사를 실행 -->
   <phase>verify</phase>
-  <!-- 	将包安装到本地仓库中，可以作为本地其他项目的依赖 -->
+  <!-- 패키지를 로컬 저장소에 설치하여 로컬의 다른 프로젝트가 의존성으로 사용할 수 있게 함 -->
   <phase>install</phase>
-  <!-- 将最终的项目包复制到远程仓库中与其他开发者和项目共享 -->
+  <!-- 최종 프로젝트 패키지를 원격 저장소로 복사하여 다른 개발자 및 프로젝트와 공유 -->
   <phase>deploy</phase>
 </phases>
 ```
 
-根据前面提到的阶段间依赖关系理论，当我们执行 `mvn test`命令的时候，会执行从 validate 到 test 的所有阶段，这也就解释了为什么执行测试的时候，项目的代码能够自动编译。
+앞에서 말한 단계 간 의존 관계 원리에 따라, `mvn test` 명령을 실행하면 validate부터 test까지 모든 단계가 실행됩니다. 테스트를 실행할 때 프로젝트 코드가 자동으로 컴파일되는 이유가 바로 이것입니다.
 
-### clean 生命周期
+### clean 생명주기
 
-clean 生命周期的目的是清理项目，共包含 3 个阶段：
+clean 생명주기의 목적은 프로젝트를 정리하는 것이며, 총 3개의 단계를 포함합니다.
 
 1. pre-clean
 2. clean
@@ -334,11 +334,11 @@ clean 生命周期的目的是清理项目，共包含 3 个阶段：
 
 ```xml
 <phases>
-  <!--  执行一些需要在clean之前完成的工作 -->
+  <!--  clean 전에 완료해야 하는 작업을 실행 -->
   <phase>pre-clean</phase>
-  <!--  移除所有上一次构建生成的文件 -->
+  <!--  이전 빌드에서 생성된 모든 파일을 제거 -->
   <phase>clean</phase>
-  <!--  执行一些需要在clean之后立刻完成的工作 -->
+  <!--  clean 직후에 완료해야 하는 작업을 실행 -->
   <phase>post-clean</phase>
 </phases>
 <default-phases>
@@ -348,11 +348,11 @@ clean 生命周期的目的是清理项目，共包含 3 个阶段：
 </default-phases>
 ```
 
-根据前面提到的阶段间依赖关系理论，当我们执行 `mvn clean` 的时候，会执行 clean 生命周期中的 pre-clean 和 clean 阶段。
+앞에서 말한 단계 간 의존 관계 원리에 따라, `mvn clean`을 실행하면 clean 생명주기의 pre-clean과 clean 단계가 실행됩니다.
 
-### site 生命周期
+### site 생명주기
 
-site 生命周期的目的是建立和发布项目站点，共包含 4 个阶段：
+site 생명주기의 목적은 프로젝트 사이트를 만들고 배포하는 것이며, 총 4개의 단계를 포함합니다.
 
 1. pre-site
 2. site
@@ -361,13 +361,13 @@ site 生命周期的目的是建立和发布项目站点，共包含 4 个阶段
 
 ```xml
 <phases>
-  <!--  执行一些需要在生成站点文档之前完成的工作 -->
+  <!--  사이트 문서를 생성하기 전에 완료해야 하는 작업을 실행 -->
   <phase>pre-site</phase>
-  <!--  生成项目的站点文档作 -->
+  <!--  프로젝트의 사이트 문서를 생성 -->
   <phase>site</phase>
-  <!--  执行一些需要在生成站点文档之后完成的工作，并且为部署做准备 -->
+  <!--  사이트 문서를 생성한 뒤 완료해야 하는 작업을 실행하고 배포를 준비 -->
   <phase>post-site</phase>
-  <!--  将生成的站点文档部署到特定的服务器上 -->
+  <!--  생성된 사이트 문서를 특정 서버에 배포 -->
   <phase>site-deploy</phase>
 </phases>
 <default-phases>
@@ -380,19 +380,19 @@ site 生命周期的目的是建立和发布项目站点，共包含 4 个阶段
 </default-phases>
 ```
 
-Maven 能够基于 `pom.xml` 所包含的信息，自动生成一个友好的站点，方便团队交流和发布项目信息。
+Maven은 `pom.xml`에 담긴 정보를 바탕으로 보기 좋은 사이트를 자동으로 생성할 수 있어, 팀 내 소통과 프로젝트 정보 공개에 편리합니다.
 
-## Maven 插件
+## Maven 플러그인
 
-Maven 本质上是一个插件执行框架，所有的执行过程，都是由一个一个插件独立完成的。像咱们日常使用到的 install、clean、deploy 等命令，其实底层都是一个一个的 Maven 插件。关于 Maven 的核心插件可以参考官方的这篇文档：<https://maven.apache.org/plugins/index.html> 。
+Maven은 본질적으로 플러그인 실행 프레임워크이며, 모든 실행 과정은 플러그인이 하나하나 독립적으로 수행합니다. 우리가 일상적으로 사용하는 install, clean, deploy 같은 명령도 내부적으로는 각각 하나의 Maven 플러그인입니다. Maven의 핵심 플러그인은 공식 문서 <https://maven.apache.org/plugins/index.html> 를 참고하세요.
 
-本地默认插件路径: `${user.home}/.m2/repository/org/apache/maven/plugins`
+로컬 기본 플러그인 경로: `${user.home}/.m2/repository/org/apache/maven/plugins`
 
-![](https://oss.javaguide.cn/github/javaguide/tools/maven/maven-plugins.png)
+![](../../images/oss/github/javaguide/tools/maven/maven-plugins.png)
 
-除了 Maven 自带的插件之外，还有一些三方提供的插件比如单测覆盖率插件 jacoco-maven-plugin、帮助开发检测代码中不合规范的地方的插件 maven-checkstyle-plugin、分析代码质量的 sonar-maven-plugin。并且，我们还可以自定义插件来满足自己的需求。
+Maven에 포함된 플러그인 외에도 서드파티가 제공하는 플러그인이 있습니다. 예를 들어 단위 테스트 커버리지 플러그인 jacoco-maven-plugin, 개발 중 코드에서 규범에 맞지 않는 부분을 찾아 주는 maven-checkstyle-plugin, 코드 품질을 분석하는 sonar-maven-plugin 등이 있습니다. 또한 필요에 따라 플러그인을 직접 만들 수도 있습니다.
 
-jacoco-maven-plugin 使用示例：
+jacoco-maven-plugin 사용 예시:
 
 ```xml
 <build>
@@ -420,43 +420,41 @@ jacoco-maven-plugin 使用示例：
 </build>
 ```
 
-你可以将 Maven 插件理解为一组任务的集合，用户可以通过命令行直接运行指定插件的任务，也可以将插件任务挂载到构建生命周期，随着生命周期运行。
+Maven 플러그인은 작업(task)의 모음으로 이해할 수 있습니다. 사용자는 명령줄에서 특정 플러그인의 작업을 직접 실행할 수도 있고, 플러그인 작업을 빌드 생명주기에 연결해 생명주기와 함께 실행되게 할 수도 있습니다.
 
-Maven 插件被分为下面两种类型：
+Maven 플러그인은 다음 두 가지 유형으로 나뉩니다.
 
-- **Build plugins**：在构建时执行。
-- **Reporting plugins**：在网站生成过程中执行。
+- **Build plugins**: 빌드 시에 실행됩니다.
+- **Reporting plugins**: 사이트 생성 과정에서 실행됩니다.
 
-## Maven 多模块管理
+## Maven 멀티 모듈 관리
 
-多模块管理简单地来说就是将一个项目分为多个模块，每个模块只负责单一的功能实现。直观的表现就是一个 Maven 项目中不止有一个 `pom.xml` 文件，会在不同的目录中有多个 `pom.xml` 文件，进而实现多模块管理。
+멀티 모듈 관리란 간단히 말해 하나의 프로젝트를 여러 모듈로 나누고, 각 모듈이 단일 기능의 구현만 담당하게 하는 것입니다. 눈에 보이는 모습은 하나의 Maven 프로젝트 안에 `pom.xml` 파일이 하나만 있는 것이 아니라 여러 디렉터리에 여러 `pom.xml` 파일이 있고, 이를 통해 멀티 모듈 관리를 구현하는 것입니다.
 
-多模块管理除了可以更加便于项目开发和管理，还有如下好处：
+멀티 모듈 관리는 프로젝트 개발과 관리를 더 편하게 해 줄 뿐 아니라 다음과 같은 장점도 있습니다.
 
-1. 降低代码之间的耦合性（从类级别的耦合提升到 jar 包级别的耦合）；
-2. 减少重复，提升复用性；
-3. 每个模块都可以是自解释的（通过模块名或者模块文档）；
-4. 模块还规范了代码边界的划分，开发者很容易通过模块确定自己所负责的内容。
+1. 코드 간 결합도를 낮춥니다(클래스 수준의 결합에서 jar 수준의 결합으로 끌어올림).
+2. 중복을 줄이고 재사용성을 높입니다.
+3. 각 모듈은 스스로를 설명할 수 있습니다(모듈 이름이나 모듈 문서를 통해).
+4. 모듈이 코드 경계의 구분도 규범화해 주므로, 개발자는 모듈을 통해 자신이 담당하는 내용을 쉽게 파악할 수 있습니다.
 
-多模块管理下，会有一个父模块，其他的都是子模块。父模块通常只有一个 `pom.xml`，没有其他内容。父模块的 `pom.xml` 一般只定义了各个依赖的版本号、包含哪些子模块以及插件有哪些。不过，要注意的是，如果依赖只在某个子项目中使用，则可以在子项目的 pom.xml 中直接引入，防止父 pom 的过于臃肿。
+멀티 모듈 관리에서는 하나의 부모 모듈이 있고 나머지는 모두 하위 모듈입니다. 부모 모듈에는 보통 `pom.xml` 하나만 있고 다른 내용은 없습니다. 부모 모듈의 `pom.xml`에서는 일반적으로 각 의존성의 버전 번호, 포함하는 하위 모듈, 플러그인 목록만 정의합니다. 다만 의존성이 특정 하위 프로젝트에서만 사용된다면 그 하위 프로젝트의 pom.xml에 직접 추가하여 부모 pom이 지나치게 비대해지는 것을 막을 수 있다는 점에 유의하세요.
 
-如下图所示，Dubbo 项目就被分成了多个子模块比如 dubbo-common（公共逻辑模块）、dubbo-remoting（远程通讯模块）、dubbo-rpc（远程调用模块）。
+아래 그림처럼 Dubbo 프로젝트는 dubbo-common(공통 로직 모듈), dubbo-remoting(원격 통신 모듈), dubbo-rpc(원격 호출 모듈) 같은 여러 하위 모듈로 나뉘어 있습니다.
 
-![](https://oss.javaguide.cn/github/javaguide/tools/maven/dubbo-maven-multi-module.png)
+![](../../images/oss/github/javaguide/tools/maven/dubbo-maven-multi-module.png)
 
-## 文章推荐
+## 추천 글
 
-- [安全同学讲 Maven 间接依赖场景的仲裁机制 - 阿里开发者 - 2022](https://mp.weixin.qq.com/s/flniMiP-eu3JSBnswfd_Ew)
-- [高效使用 Java 构建工具｜ Maven 篇 - 阿里开发者 - 2022](https://mp.weixin.qq.com/s/Wvq7t2FC58jaCh4UFJ6GGQ)
-- [安全同学讲 Maven 重打包的故事 - 阿里开发者 - 2022](https://mp.weixin.qq.com/s/xsJkB0onUkakrVH0wejcIg)
+- [보안 담당자가 설명하는 Maven 간접 의존성 시나리오의 중재 메커니즘 - 알리바바 개발자 - 2022](https://mp.weixin.qq.com/s/flniMiP-eu3JSBnswfd_Ew) (중국어 글)
+- [Java 빌드 도구를 효율적으로 사용하기 | Maven 편 - 알리바바 개발자 - 2022](https://mp.weixin.qq.com/s/Wvq7t2FC58jaCh4UFJ6GGQ) (중국어 글)
+- [보안 담당자가 들려주는 Maven 리패키징 이야기 - 알리바바 개발자 - 2022](https://mp.weixin.qq.com/s/xsJkB0onUkakrVH0wejcIg) (중국어 글)
 
-## 参考
+## 참고 자료
 
-- 《Maven 实战》
-- Introduction to Repositories - Maven 官方文档：<https://maven.apache.org/guides/introduction/introduction-to-repositories.html>
-- Introduction to the Build Lifecycle - Maven 官方文档：<https://maven.apache.org/guides/introduction/introduction-to-the-lifecycle.html#Lifecycle_Reference>
-- Maven 依赖范围：<https://www.mvnbook.com/maven-dependency.html>
-- 解决 maven 依赖冲突，这篇就够了！：<https://www.cnblogs.com/qdhxhz/p/16363532.html>
-- Multi-Module Project with Maven：<https://www.baeldung.com/maven-multi-module>
-
-<!-- @include: @article-footer.snippet.md -->
+- 《Maven 실전》(중국어 도서)
+- Introduction to Repositories - Maven 공식 문서: <https://maven.apache.org/guides/introduction/introduction-to-repositories.html>
+- Introduction to the Build Lifecycle - Maven 공식 문서: <https://maven.apache.org/guides/introduction/introduction-to-the-lifecycle.html#Lifecycle_Reference>
+- Maven 의존성 범위(중국어 글): <https://www.mvnbook.com/maven-dependency.html>
+- Maven 의존성 충돌 해결은 이 글 하나면 충분합니다!(중국어 글): <https://www.cnblogs.com/qdhxhz/p/16363532.html>
+- Multi-Module Project with Maven: <https://www.baeldung.com/maven-multi-module>

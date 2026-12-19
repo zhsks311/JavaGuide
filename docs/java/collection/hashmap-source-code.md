@@ -1,54 +1,52 @@
 ---
-title: HashMap 源码分析
-description: HashMap源码深度剖析：详解JDK1.7/1.8结构差异、hash扰动函数、0.75负载因子、扩容rehash机制、链表转红黑树阈值等HashMap核心原理。
+title: HashMap 소스 코드 분석
+description: "HashMap 소스 코드 심층 분석: JDK1.7/1.8 구조 차이, hash 섭동 함수, 0.75 로드 팩터, 확장 rehash 메커니즘, 연결 리스트의 레드-블랙 트리 전환 임계값 등 HashMap의 핵심 원리를 설명합니다."
 category: Java
 tag:
-  - Java集合
+  - Java 컬렉션
 head:
   - - meta
     - name: keywords
-      content: HashMap源码,哈希表,红黑树,链表,扰动函数,负载因子,HashMap扩容,哈希冲突,JDK1.8优化
+      content: HashMap 소스 코드,해시 테이블,레드-블랙 트리,연결 리스트,섭동 함수,로드 팩터,HashMap 확장,해시 충돌,JDK1.8 최적화
 ---
 
-<!-- @include: @article-header.snippet.md -->
+> [changfubai](https://github.com/changfubai) 님이 이 글을 개선하는 데 기여해 주셨습니다. 감사합니다!
 
-> 感谢 [changfubai](https://github.com/changfubai) 对本文的改进做出的贡献！
+## HashMap 소개
 
-## HashMap 简介
+HashMap은 주로 키-값 쌍을 저장하는 데 사용됩니다. 해시 테이블을 기반으로 한 Map 인터페이스 구현체이며, 자주 쓰이는 Java 컬렉션 중 하나입니다. 스레드에 안전하지 않습니다.
 
-HashMap 主要用来存放键值对，它基于哈希表的 Map 接口实现，是常用的 Java 集合之一，是非线程安全的。
+`HashMap`은 null 키와 null 값을 저장할 수 있습니다. 다만 null 키는 하나만 허용되고, null 값은 여러 개 허용됩니다.
 
-`HashMap` 可以存储 null 的 key 和 value，但 null 作为键只能有一个，null 作为值可以有多个
+JDK1.8 이전의 HashMap은 배열 + 연결 리스트로 구성되었습니다. 배열이 HashMap의 본체이고, 연결 리스트는 주로 해시 충돌을 해결하기 위해 존재합니다(“체이닝(Separate Chaining)”으로 충돌 해결). JDK1.8 이후의 `HashMap`은 해시 충돌을 해결하는 방식이 크게 달라졌습니다. 연결 리스트의 길이가 임계값(기본값 8) 이상이면 연결 리스트를 레드-블랙 트리로 변환하여 검색 시간을 줄입니다(연결 리스트를 레드-블랙 트리로 바꾸기 전에 현재 배열의 길이가 64보다 작은지 확인하고, 작다면 레드-블랙 트리로 변환하는 대신 먼저 배열을 확장합니다).
 
-JDK1.8 之前 HashMap 由 数组+链表 组成的，数组是 HashMap 的主体，链表则是主要为了解决哈希冲突而存在的（“拉链法”解决冲突）。 JDK1.8 以后的 `HashMap` 在解决哈希冲突时有了较大的变化，当链表长度大于等于阈值（默认为 8）（将链表转换成红黑树前会判断，如果当前数组的长度小于 64，那么会选择先进行数组扩容，而不是转换为红黑树）时，将链表转化为红黑树，以减少搜索时间。
+`HashMap`의 기본 초기 크기는 16입니다. 이후 확장할 때마다 용량이 기존의 2배가 됩니다. 또한 `HashMap`은 항상 2의 거듭제곱을 해시 테이블의 크기로 사용합니다.
 
-`HashMap` 默认的初始化大小为 16。之后每次扩充，容量变为原来的 2 倍。并且， `HashMap` 总是使用 2 的幂作为哈希表的大小。
+## 내부 데이터 구조 분석
 
-## 底层数据结构分析
+### JDK1.8 이전
 
-### JDK1.8 之前
+JDK1.8 이전의 HashMap은 내부적으로 **배열과 연결 리스트** 를 결합하여 사용했으며, 이를 **연결 리스트 해싱(Chained Hashing)** 이라고 합니다.
 
-JDK1.8 之前 HashMap 底层是 **数组和链表** 结合在一起使用也就是 **链表散列**。
+HashMap은 key의 hashCode를 섭동 함수로 처리하여 hash 값을 얻고, `(n - 1) & hash`로 현재 요소가 저장될 위치를 판단합니다(여기서 n은 배열의 길이). 현재 위치에 이미 요소가 있다면, 그 요소와 저장하려는 요소의 hash 값 및 key가 같은지 비교합니다. 같으면 그대로 덮어쓰고, 다르면 체이닝으로 충돌을 해결합니다.
 
-HashMap 通过 key 的 hashCode 经过扰动函数处理过后得到 hash 值，然后通过 `(n - 1) & hash` 判断当前元素存放的位置（这里的 n 指的是数组的长度），如果当前位置存在元素的话，就判断该元素与要存入的元素的 hash 值以及 key 是否相同，如果相同的话，直接覆盖，不相同就通过拉链法解决冲突。
+섭동 함수란 HashMap의 hash 메서드를 가리킵니다. hash 메서드(섭동 함수)를 사용하는 이유는 구현이 부실한 hashCode() 메서드에 대비하기 위해서입니다. 다시 말해 섭동 함수를 사용하면 충돌을 줄일 수 있습니다.
 
-所谓扰动函数指的就是 HashMap 的 hash 方法。使用 hash 方法也就是扰动函数是为了防止一些实现比较差的 hashCode() 方法，换句话说使用扰动函数之后可以减少碰撞。
+**JDK 1.8 HashMap의 hash 메서드 소스 코드:**
 
-**JDK 1.8 HashMap 的 hash 方法源码:**
-
-JDK 1.8 的 hash 方法 相比于 JDK 1.7 hash 方法更加简化，但是原理不变。
+JDK 1.8의 hash 메서드는 JDK 1.7의 hash 메서드보다 단순해졌지만 원리는 같습니다.
 
 ```java
     static final int hash(Object key) {
       int h;
-      // key.hashCode()：返回散列值也就是hashcode
-      // ^：按位异或
-      // >>>:无符号右移，忽略符号位，空位都以0补齐
+      // key.hashCode()：해시값, 즉 hashcode를 반환
+      // ^：비트 XOR
+      // >>>:부호 없는 오른쪽 시프트. 부호 비트를 무시하고 빈 자리를 모두 0으로 채움
       return (key == null) ? 0 : (h = key.hashCode()) ^ (h >>> 16);
   }
 ```
 
-对比一下 JDK1.7 的 HashMap 的 hash 方法源码.
+JDK1.7 HashMap의 hash 메서드 소스 코드와 비교해 봅시다.
 
 ```java
 static int hash(int h) {
@@ -61,74 +59,74 @@ static int hash(int h) {
 }
 ```
 
-相比于 JDK1.8 的 hash 方法，JDK 1.7 的 hash 方法的性能会稍差一点点，因为毕竟扰动了 4 次。
+JDK1.8의 hash 메서드와 비교하면 JDK 1.7의 hash 메서드는 섭동을 4번 수행하므로 성능이 조금 떨어집니다.
 
-所谓 **“拉链法”** 就是：将链表和数组相结合。也就是说创建一个链表数组，数组中每一格就是一个链表。若遇到哈希冲突，则将冲突的值加到链表中即可。
+**“체이닝”** 이란 연결 리스트와 배열을 결합한 방식입니다. 즉 연결 리스트 배열을 만들고, 배열의 각 칸이 하나의 연결 리스트가 됩니다. 해시 충돌이 발생하면 충돌한 값을 연결 리스트에 추가하면 됩니다.
 
-![jdk1.8 之前的内部结构-HashMap](https://oss.javaguide.cn/github/javaguide/java/collection/jdk1.7_hashmap.png)
+![jdk1.8 이전의 내부 구조-HashMap](../../images/oss/github/javaguide/java/collection/jdk1.7_hashmap.png)
 
-### JDK1.8 之后
+### JDK1.8 이후
 
-相比于之前的版本，JDK1.8 以后在解决哈希冲突时有了较大的变化。
+이전 버전과 비교하면 JDK1.8 이후에는 해시 충돌을 해결하는 방식이 크게 달라졌습니다.
 
-当链表长度大于阈值（默认为 8）时，会首先调用 `treeifyBin()` 方法。这个方法会根据 HashMap 数组来决定是否转换为红黑树。只有当数组长度大于或者等于 64 的情况下，才会执行转换红黑树操作，以减少搜索时间。否则，就是只是执行 `resize()` 方法对数组扩容。相关源码这里就不贴了，重点关注 `treeifyBin()` 方法即可！
+연결 리스트의 길이가 임계값(기본값 8)보다 커지면 먼저 `treeifyBin()` 메서드를 호출합니다. 이 메서드는 HashMap 배열의 상태에 따라 레드-블랙 트리로 변환할지 결정합니다. 배열 길이가 64 이상일 때만 레드-블랙 트리 변환이 수행되어 검색 시간을 줄입니다. 그렇지 않으면 `resize()` 메서드로 배열을 확장하기만 합니다. 관련 소스 코드는 여기에 싣지 않으니 `treeifyBin()` 메서드를 중점적으로 살펴보세요!
 
-![jdk1.8之后的内部结构-HashMap](https://oss.javaguide.cn/github/javaguide/java/collection/jdk1.8_hashmap.png)
+![jdk1.8 이후의 내부 구조-HashMap](../../images/oss/github/javaguide/java/collection/jdk1.8_hashmap.png)
 
-**类的属性：**
+**클래스 속성:**
 
 ```java
 public class HashMap<K,V> extends AbstractMap<K,V> implements Map<K,V>, Cloneable, Serializable {
-    // 序列号
+    // 직렬화 버전 번호
     private static final long serialVersionUID = 362498820763181265L;
-    // 默认的初始容量是16
+    // 기본 초기 용량은 16
     static final int DEFAULT_INITIAL_CAPACITY = 1 << 4;
-    // 最大容量
+    // 최대 용량
     static final int MAXIMUM_CAPACITY = 1 << 30;
-    // 默认的负载因子
+    // 기본 로드 팩터
     static final float DEFAULT_LOAD_FACTOR = 0.75f;
-    // 当桶(bucket)上的结点数大于等于这个值时会转成红黑树
+    // 버킷(bucket)의 노드 수가 이 값 이상이면 레드-블랙 트리로 변환
     static final int TREEIFY_THRESHOLD = 8;
-    // 当桶(bucket)上的结点数小于等于这个值时树转链表
+    // 버킷(bucket)의 노드 수가 이 값 이하이면 트리를 연결 리스트로 변환
     static final int UNTREEIFY_THRESHOLD = 6;
-    // 桶中结构转化为红黑树对应的table的最小容量
+    // 버킷 내 구조를 레드-블랙 트리로 변환하기 위한 table의 최소 용량
     static final int MIN_TREEIFY_CAPACITY = 64;
-    // 存储元素的数组，总是2的幂次倍
+    // 요소를 저장하는 배열. 크기는 항상 2의 거듭제곱
     transient Node<k,v>[] table;
-    // 一个包含了映射中所有键值对的集合视图
+    // 맵의 모든 키-값 쌍을 담은 컬렉션 뷰
     transient Set<map.entry<k,v>> entrySet;
-    // 存放元素的个数，注意这个不等于数组的长度。
+    // 저장된 요소의 개수. 배열의 길이와 같지 않다는 점에 주의
     transient int size;
-    // 每次扩容和更改map结构的计数器
+    // 확장 및 map 구조 변경이 일어날 때마다 증가하는 카운터
     transient int modCount;
-    // 阈值(容量*负载因子) 当实际大小超过阈值时，会进行扩容
+    // 임계값(용량*로드 팩터). 실제 크기가 임계값을 넘으면 확장 수행
     int threshold;
-    // 负载因子
+    // 로드 팩터
     final float loadFactor;
 }
 ```
 
-- **loadFactor 负载因子**
+- **loadFactor 로드 팩터**
 
-  loadFactor 负载因子是控制数组存放数据的疏密程度，loadFactor 越趋近于 1，那么 数组中存放的数据(entry)也就越多，也就越密，也就是会让链表的长度增加，loadFactor 越小，也就是趋近于 0，数组中存放的数据(entry)也就越少，也就越稀疏。
+  loadFactor 로드 팩터는 배열에 데이터가 얼마나 조밀하게 저장되는지를 제어합니다. loadFactor가 1에 가까울수록 배열에 저장되는 데이터(entry)가 많아져 더 조밀해지고, 연결 리스트의 길이가 늘어납니다. loadFactor가 작을수록, 즉 0에 가까울수록 배열에 저장되는 데이터(entry)가 적어져 더 듬성듬성해집니다.
 
-  **loadFactor 太大导致查找元素效率低，太小导致数组的利用率低，存放的数据会很分散。loadFactor 的默认值为 0.75f 是官方给出的一个比较好的临界值**。
+  **loadFactor가 너무 크면 요소 검색 효율이 낮아지고, 너무 작으면 배열 이용률이 낮아져 저장된 데이터가 넓게 흩어집니다. loadFactor의 기본값 0.75f는 공식적으로 제시된 비교적 좋은 임계값입니다**.
 
-  给定的默认容量为 16，负载因子为 0.75。Map 在使用过程中不断的往里面存放数据，当数量超过了 16 \* 0.75 = 12 就需要将当前 16 的容量进行扩容，而扩容过程需要创建新数组并迁移节点等操作，所以非常消耗性能。
+  기본 용량은 16, 로드 팩터는 0.75입니다. Map을 사용하면서 데이터를 계속 넣어 개수가 16 \* 0.75 = 12를 넘으면 현재 용량 16을 확장해야 합니다. 확장 과정에서는 새 배열을 만들고 노드를 옮기는 등의 작업이 필요하므로 성능 소모가 매우 큽니다.
 
 - **threshold**
 
-  **threshold = capacity \* loadFactor**，**当 Size>threshold**的时候，那么就要考虑对数组的扩增了，也就是说，这个的意思就是 **衡量数组是否需要扩增的一个标准**。
+  **threshold = capacity \* loadFactor** 이며, **Size>threshold** 가 되면 배열 확장을 고려해야 합니다. 즉 이것은 **배열을 확장해야 하는지 판단하는 기준** 입니다.
 
-**Node 节点类源码:**
+**Node 노드 클래스 소스 코드:**
 
 ```java
-// 继承自 Map.Entry<K,V>
+// Map.Entry<K,V>를 상속
 static class Node<K,V> implements Map.Entry<K,V> {
-       final int hash;// 哈希值，存放元素到hashmap中时用来与其他元素hash值比较
-       final K key;//键
-       V value;//值
-       // 指向下一个节点
+       final int hash;// 해시값. hashmap에 요소를 저장할 때 다른 요소의 hash 값과 비교하는 데 사용
+       final K key;//키
+       V value;//값
+       // 다음 노드를 가리킴
        Node<K,V> next;
        Node(int hash, K key, V value, Node<K,V> next) {
             this.hash = hash;
@@ -139,7 +137,7 @@ static class Node<K,V> implements Map.Entry<K,V> {
         public final K getKey()        { return key; }
         public final V getValue()      { return value; }
         public final String toString() { return key + "=" + value; }
-        // 重写hashCode()方法
+        // hashCode() 메서드 재정의
         public final int hashCode() {
             return Objects.hashCode(key) ^ Objects.hashCode(value);
         }
@@ -149,7 +147,7 @@ static class Node<K,V> implements Map.Entry<K,V> {
             value = newValue;
             return oldValue;
         }
-        // 重写 equals() 方法
+        // equals() 메서드 재정의
         public final boolean equals(Object o) {
             if (o == this)
                 return true;
@@ -164,19 +162,19 @@ static class Node<K,V> implements Map.Entry<K,V> {
 }
 ```
 
-**树节点类源码:**
+**트리 노드 클래스 소스 코드:**
 
 ```java
 static final class TreeNode<K,V> extends LinkedHashMap.Entry<K,V> {
-        TreeNode<K,V> parent;  // 父
-        TreeNode<K,V> left;    // 左
-        TreeNode<K,V> right;   // 右
+        TreeNode<K,V> parent;  // 부모
+        TreeNode<K,V> left;    // 왼쪽
+        TreeNode<K,V> right;   // 오른쪽
         TreeNode<K,V> prev;    // needed to unlink next upon deletion
-        boolean red;           // 判断颜色
+        boolean red;           // 색상 판별
         TreeNode(int hash, K key, V val, Node<K,V> next) {
             super(hash, key, val, next);
         }
-        // 返回根节点
+        // 루트 노드 반환
         final TreeNode<K,V> root() {
             for (TreeNode<K,V> r = this, p;;) {
                 if ((p = r.parent) == null)
@@ -185,30 +183,30 @@ static final class TreeNode<K,V> extends LinkedHashMap.Entry<K,V> {
        }
 ```
 
-## HashMap 源码分析
+## HashMap 소스 코드 분석
 
-### 构造方法
+### 생성자
 
-HashMap 中有四个构造方法，它们分别如下：
+HashMap에는 네 개의 생성자가 있으며 다음과 같습니다.
 
 ```java
-    // 默认构造函数。
+    // 기본 생성자
     public HashMap() {
         this.loadFactor = DEFAULT_LOAD_FACTOR; // all   other fields defaulted
      }
 
-     // 包含另一个“Map”的构造函数
+     // 다른 “Map”을 받는 생성자
      public HashMap(Map<? extends K, ? extends V> m) {
          this.loadFactor = DEFAULT_LOAD_FACTOR;
-         putMapEntries(m, false);//下面会分析到这个方法
+         putMapEntries(m, false);//아래에서 이 메서드를 분석합니다
      }
 
-     // 指定“容量大小”的构造函数
+     // “용량 크기”를 지정하는 생성자
      public HashMap(int initialCapacity) {
          this(initialCapacity, DEFAULT_LOAD_FACTOR);
      }
 
-     // 指定“容量大小”和“负载因子”的构造函数
+     // “용량 크기”와 “로드 팩터”를 지정하는 생성자
      public HashMap(int initialCapacity, float loadFactor) {
          if (initialCapacity < 0)
              throw new IllegalArgumentException("Illegal initial capacity: " + initialCapacity);
@@ -217,42 +215,42 @@ HashMap 中有四个构造方法，它们分别如下：
          if (loadFactor <= 0 || Float.isNaN(loadFactor))
              throw new IllegalArgumentException("Illegal load factor: " + loadFactor);
          this.loadFactor = loadFactor;
-         // 初始容量暂时存放到 threshold ，在resize中再赋值给 newCap 进行table初始化
+         // 초기 용량을 일단 threshold에 저장해 두고, resize에서 newCap에 대입하여 table을 초기화
          this.threshold = tableSizeFor(initialCapacity);
      }
 ```
 
-> 需要特别注意的是：传入的 `initialCapacity` 并不是最终的数组容量。`HashMap` 会调用 `tableSizeFor()` 将其**向上取整为大于或等于该值的最小 2 的幂次方**，并暂时保存到 `threshold` 字段。真正的 `table` 数组会在第一次扩容（`resize()`）时才初始化为这个大小。
+> 특히 주의할 점: 전달한 `initialCapacity`가 최종 배열 용량은 아닙니다. `HashMap`은 `tableSizeFor()`를 호출하여 이 값을 **그 값 이상인 가장 작은 2의 거듭제곱으로 올림** 하고, 이를 일단 `threshold` 필드에 저장합니다. 실제 `table` 배열은 첫 번째 확장(`resize()`) 시점에 이 크기로 초기화됩니다.
 >
-> 例如：`initialCapacity = 9` → `threshold = 16` → `table` 长度最终为 16。
+> 예: `initialCapacity = 9` → `threshold = 16` → `table` 길이는 최종적으로 16.
 
-**putMapEntries 方法：**
+**putMapEntries 메서드:**
 
 ```java
 final void putMapEntries(Map<? extends K, ? extends V> m, boolean evict) {
     int s = m.size();
     if (s > 0) {
-        // 判断table是否已经初始化
+        // table이 이미 초기화되었는지 판단
         if (table == null) { // pre-size
             /*
-             * 未初始化，s为m的实际元素个数，ft=s/loadFactor => s=ft*loadFactor, 跟我们前面提到的
-             * 阈值=容量*负载因子 是不是很像，是的，ft指的是要添加s个元素所需的最小的容量
+             * 초기화되지 않은 경우, s는 m의 실제 요소 개수이고 ft=s/loadFactor => s=ft*loadFactor 입니다.
+             * 앞서 말한 임계값=용량*로드 팩터 와 매우 비슷하죠? 그렇습니다. ft는 s개의 요소를 추가하는 데 필요한 최소 용량을 뜻합니다
              */
             float ft = ((float)s / loadFactor) + 1.0F;
             int t = ((ft < (float)MAXIMUM_CAPACITY) ?
                     (int)ft : MAXIMUM_CAPACITY);
             /*
-             * 根据构造函数可知，table未初始化，threshold实际上是存放的初始化容量，如果添加s个元素所
-             * 需的最小容量大于初始化容量，则将最小容量扩容为最接近的2的幂次方大小作为初始化。
-             * 注意这里不是初始化阈值
+             * 생성자를 보면 알 수 있듯이 table이 초기화되지 않았을 때 threshold에는 사실 초기 용량이 저장되어 있습니다.
+             * s개의 요소를 추가하는 데 필요한 최소 용량이 초기 용량보다 크면, 최소 용량을 가장 가까운 2의 거듭제곱 크기로 올려 초기화에 사용합니다.
+             * 여기서는 임계값을 초기화하는 것이 아니라는 점에 주의하세요
              */
             if (t > threshold)
                 threshold = tableSizeFor(t);
         }
-        // 已初始化，并且m元素个数大于阈值，进行扩容处理
+        // 이미 초기화되었고 m의 요소 개수가 임계값보다 크면 확장 처리
         else if (s > threshold)
             resize();
-        // 将m中的所有元素添加至HashMap中，如果table未初始化，putVal中会调用resize初始化或扩容
+        // m의 모든 요소를 HashMap에 추가. table이 초기화되지 않았다면 putVal에서 resize를 호출해 초기화 또는 확장
         for (Map.Entry<? extends K, ? extends V> e : m.entrySet()) {
             K key = e.getKey();
             V value = e.getValue();
@@ -262,14 +260,14 @@ final void putMapEntries(Map<? extends K, ? extends V> m, boolean evict) {
 }
 ```
 
-### put 方法
+### put 메서드
 
-HashMap 只提供了 put 用于添加元素，putVal 方法只是给 put 方法调用的一个方法，并没有提供给用户使用。
+HashMap은 요소를 추가하는 용도로 put만 제공합니다. putVal 메서드는 put 메서드가 호출하기 위한 메서드일 뿐 사용자에게 제공되지 않습니다.
 
-**对 putVal 方法添加元素的分析如下：**
+**putVal 메서드의 요소 추가 과정 분석:**
 
-1. 如果定位到的数组位置没有元素 就直接插入。
-2. 如果定位到的数组位置有元素就和要插入的 key 比较，如果 key 相同就直接覆盖，如果 key 不相同，就判断 p 是否是一个树节点，如果是就调用 `e = ((TreeNode<K,V>)p).putTreeVal(this, tab, hash, key, value)` 将元素添加进入。如果不是就遍历链表插入（插入的是链表尾部）。
+1. 계산된 배열 위치에 요소가 없으면 바로 삽입합니다.
+2. 계산된 배열 위치에 요소가 있으면 삽입하려는 key와 비교합니다. key가 같으면 그대로 덮어씁니다. key가 다르면 p가 트리 노드인지 판단하여, 트리 노드이면 `e = ((TreeNode<K,V>)p).putTreeVal(this, tab, hash, key, value)`를 호출해 요소를 추가합니다. 트리 노드가 아니면 연결 리스트를 순회하며 삽입합니다(연결 리스트의 꼬리에 삽입).
 
 ![ ](https://oss.javaguide.cn/github/javaguide/database/sql/put.png)
 
@@ -281,79 +279,79 @@ public V put(K key, V value) {
 final V putVal(int hash, K key, V value, boolean onlyIfAbsent,
                    boolean evict) {
     Node<K,V>[] tab; Node<K,V> p; int n, i;
-    // table未初始化或者长度为0，进行扩容
+    // table이 초기화되지 않았거나 길이가 0이면 확장 수행
     if ((tab = table) == null || (n = tab.length) == 0)
         n = (tab = resize()).length;
-    // (n - 1) & hash 确定元素存放在哪个桶中，桶为空，新生成结点放入桶中(此时，这个结点是放在数组中)
+    // (n - 1) & hash 로 요소가 저장될 버킷을 결정. 버킷이 비어 있으면 새 노드를 만들어 버킷에 넣음(이때 이 노드는 배열에 놓임)
     if ((p = tab[i = (n - 1) & hash]) == null)
         tab[i] = newNode(hash, key, value, null);
-    // 桶中已经存在元素（处理hash冲突）
+    // 버킷에 이미 요소가 있는 경우(hash 충돌 처리)
     else {
         Node<K,V> e; K k;
-        //快速判断第一个节点table[i]的key是否与插入的key一样，若相同就直接使用插入的值p替换掉旧的值e。
+        //첫 번째 노드 table[i]의 key가 삽입하려는 key와 같은지 빠르게 판단하여, 같으면 삽입하는 값 p로 기존 값 e를 바로 교체합니다.
         if (p.hash == hash &&
             ((k = p.key) == key || (key != null && key.equals(k))))
                 e = p;
-        // 判断插入的是否是红黑树节点
+        // 삽입 대상이 레드-블랙 트리 노드인지 판단
         else if (p instanceof TreeNode)
-            // 放入树中
+            // 트리에 삽입
             e = ((TreeNode<K,V>)p).putTreeVal(this, tab, hash, key, value);
-        // 不是红黑树节点则说明为链表结点
+        // 레드-블랙 트리 노드가 아니면 연결 리스트 노드임
         else {
-            // 在链表最末插入结点
+            // 연결 리스트의 맨 끝에 노드 삽입
             for (int binCount = 0; ; ++binCount) {
-                // 到达链表的尾部
+                // 연결 리스트의 꼬리에 도달
                 if ((e = p.next) == null) {
-                    // 在尾部插入新结点
+                    // 꼬리에 새 노드 삽입
                     p.next = newNode(hash, key, value, null);
-                    // 结点数量达到阈值(默认为 8 )，执行 treeifyBin 方法
-                    // 这个方法会根据 HashMap 数组来决定是否转换为红黑树。
-                    // 只有当数组长度大于或者等于 64 的情况下，才会执行转换红黑树操作，以减少搜索时间。否则，就是只是对数组扩容。
+                    // 노드 수가 임계값(기본값 8)에 도달하면 treeifyBin 메서드 실행
+                    // 이 메서드는 HashMap 배열의 상태에 따라 레드-블랙 트리로 변환할지 결정합니다.
+                    // 배열 길이가 64 이상일 때만 레드-블랙 트리 변환이 수행되어 검색 시간을 줄입니다. 그렇지 않으면 배열만 확장합니다.
                     if (binCount >= TREEIFY_THRESHOLD - 1) // -1 for 1st
                         treeifyBin(tab, hash);
-                    // 跳出循环
+                    // 반복문 탈출
                     break;
                 }
-                // 判断链表中结点的key值与插入的元素的key值是否相等
+                // 연결 리스트 노드의 key 값이 삽입하려는 요소의 key 값과 같은지 판단
                 if (e.hash == hash &&
                     ((k = e.key) == key || (key != null && key.equals(k))))
-                    // 相等，跳出循环
+                    // 같으면 반복문 탈출
                     break;
-                // 用于遍历桶中的链表，与前面的e = p.next组合，可以遍历链表
+                // 버킷 안의 연결 리스트를 순회하는 데 사용. 앞의 e = p.next와 함께 연결 리스트를 순회할 수 있음
                 p = e;
             }
         }
-        // 表示在桶中找到key值、hash值与插入元素相等的结点
+        // 버킷에서 key 값과 hash 값이 삽입 요소와 같은 노드를 찾았음을 의미
         if (e != null) {
-            // 记录e的value
+            // e의 value를 기록
             V oldValue = e.value;
-            // onlyIfAbsent为false或者旧值为null
+            // onlyIfAbsent가 false이거나 기존 값이 null인 경우
             if (!onlyIfAbsent || oldValue == null)
-                //用新值替换旧值
+                //새 값으로 기존 값을 교체
                 e.value = value;
-            // 访问后回调
+            // 접근 후 콜백
             afterNodeAccess(e);
-            // 返回旧值
+            // 기존 값 반환
             return oldValue;
         }
     }
-    // 结构性修改
+    // 구조적 변경
     ++modCount;
-    // 实际大小大于阈值则扩容
+    // 실제 크기가 임계값보다 크면 확장
     if (++size > threshold)
         resize();
-    // 插入后回调
+    // 삽입 후 콜백
     afterNodeInsertion(evict);
     return null;
 }
 ```
 
-**我们再来对比一下 JDK1.7 put 方法的代码**
+**JDK1.7 put 메서드의 코드와도 비교해 봅시다**
 
-**对于 put 方法的分析如下：**
+**put 메서드 분석:**
 
-- ① 如果定位到的数组位置没有元素 就直接插入。
-- ② 如果定位到的数组位置有元素，遍历以这个元素为头结点的链表，依次和插入的 key 比较，如果 key 相同就直接覆盖，不同就采用头插法插入元素。
+- ① 계산된 배열 위치에 요소가 없으면 바로 삽입합니다.
+- ② 계산된 배열 위치에 요소가 있으면, 그 요소를 헤드 노드로 하는 연결 리스트를 순회하며 삽입하려는 key와 차례로 비교합니다. key가 같으면 그대로 덮어쓰고, 다르면 헤드 삽입(head insertion) 방식으로 요소를 삽입합니다.
 
 ```java
 public V put(K key, V value)
@@ -364,7 +362,7 @@ public V put(K key, V value)
         return putForNullKey(value);
     int hash = hash(key);
     int i = indexFor(hash, table.length);
-    for (Entry<K,V> e = table[i]; e != null; e = e.next) { // 先遍历
+    for (Entry<K,V> e = table[i]; e != null; e = e.next) { // 먼저 순회
         Object k;
         if (e.hash == hash && ((k = e.key) == key || key.equals(k))) {
             V oldValue = e.value;
@@ -375,12 +373,12 @@ public V put(K key, V value)
     }
 
     modCount++;
-    addEntry(hash, key, value, i);  // 再插入
+    addEntry(hash, key, value, i);  // 그다음 삽입
     return null;
 }
 ```
 
-### get 方法
+### get 메서드
 
 ```java
 public V get(Object key) {
@@ -392,16 +390,16 @@ final Node<K,V> getNode(int hash, Object key) {
     Node<K,V>[] tab; Node<K,V> first, e; int n; K k;
     if ((tab = table) != null && (n = tab.length) > 0 &&
         (first = tab[(n - 1) & hash]) != null) {
-        // 数组元素相等
+        // 배열 요소가 같음
         if (first.hash == hash && // always check first node
             ((k = first.key) == key || (key != null && key.equals(k))))
             return first;
-        // 桶中不止一个节点
+        // 버킷에 노드가 둘 이상인 경우
         if ((e = first.next) != null) {
-            // 在树中get
+            // 트리에서 get
             if (first instanceof TreeNode)
                 return ((TreeNode<K,V>)first).getTreeNode(hash, key);
-            // 在链表中get
+            // 연결 리스트에서 get
             do {
                 if (e.hash == hash &&
                     ((k = e.key) == key || (key != null && key.equals(k))))
@@ -413,9 +411,9 @@ final Node<K,V> getNode(int hash, Object key) {
 }
 ```
 
-### resize 方法
+### resize 메서드
 
-进行扩容时会遍历 hash 表中的元素，并利用节点已有的 hash 值和旧容量判断节点在新数组中的位置，是非常耗时的。在编写程序中，要尽量避免 resize。resize 方法实际上将 table 初始化和 table 扩容进行了整合，底层的行为都是给 table 赋值一个新的数组。
+확장할 때는 hash 테이블의 요소를 순회하면서 노드가 이미 가진 hash 값과 기존 용량을 이용해 새 배열에서의 노드 위치를 판단하므로 매우 오래 걸립니다. 프로그램을 작성할 때는 resize를 가능한 한 피해야 합니다. resize 메서드는 사실상 table 초기화와 table 확장을 하나로 합친 것으로, 내부 동작은 모두 table에 새 배열을 대입하는 것입니다.
 
 ```java
 final Node<K,V>[] resize() {
@@ -424,26 +422,26 @@ final Node<K,V>[] resize() {
     int oldThr = threshold;
     int newCap, newThr = 0;
     if (oldCap > 0) {
-        // 超过最大值就不再扩充了，就只好随你碰撞去吧
+        // 최댓값을 넘으면 더 이상 확장하지 않고 충돌을 감수함
         if (oldCap >= MAXIMUM_CAPACITY) {
             threshold = Integer.MAX_VALUE;
             return oldTab;
         }
-        // 没超过最大值，就扩充为原来的2倍
+        // 최댓값을 넘지 않으면 기존의 2배로 확장
         else if ((newCap = oldCap << 1) < MAXIMUM_CAPACITY && oldCap >= DEFAULT_INITIAL_CAPACITY)
             newThr = oldThr << 1; // double threshold
     }
     else if (oldThr > 0) // initial capacity was placed in threshold
-        // 创建对象时初始化容量大小放在threshold中，此时只需要将其作为新的数组容量
+        // 객체 생성 시 초기 용량이 threshold에 저장되어 있으므로, 이를 그대로 새 배열 용량으로 사용
         newCap = oldThr;
     else {
-        // signifies using defaults 无参构造函数创建的对象在这里计算容量和阈值
+        // signifies using defaults 기본 생성자로 만든 객체는 여기서 용량과 임계값을 계산
         newCap = DEFAULT_INITIAL_CAPACITY;
         newThr = (int)(DEFAULT_LOAD_FACTOR * DEFAULT_INITIAL_CAPACITY);
     }
     if (newThr == 0) {
-        // 创建时指定了初始化容量或者负载因子，在这里进行阈值初始化，
-    	// 或者扩容前的旧容量小于16，在这里计算新的resize上限
+        // 생성 시 초기 용량이나 로드 팩터를 지정한 경우 여기서 임계값을 초기화하거나,
+    	// 확장 전의 기존 용량이 16보다 작은 경우 여기서 새로운 resize 상한을 계산
         float ft = (float)newCap * loadFactor;
         newThr = (newCap < MAXIMUM_CAPACITY && ft < (float)MAXIMUM_CAPACITY ? (int)ft : Integer.MAX_VALUE);
     }
@@ -452,17 +450,17 @@ final Node<K,V>[] resize() {
         Node<K,V>[] newTab = (Node<K,V>[])new Node[newCap];
     table = newTab;
     if (oldTab != null) {
-        // 把每个bucket都移动到新的buckets中
+        // 각 bucket을 새 buckets로 이동
         for (int j = 0; j < oldCap; ++j) {
             Node<K,V> e;
             if ((e = oldTab[j]) != null) {
                 oldTab[j] = null;
                 if (e.next == null)
-                    // 只有一个节点，直接计算元素新的位置即可
+                    // 노드가 하나뿐이면 요소의 새 위치를 바로 계산하면 됨
                     newTab[e.hash & (newCap - 1)] = e;
                 else if (e instanceof TreeNode)
-                    // 将红黑树拆分成2棵子树，如果子树节点数小于等于 UNTREEIFY_THRESHOLD（默认为 6），则将子树转换为链表。
-                    // 如果子树节点数大于 UNTREEIFY_THRESHOLD，则保持子树的树结构。
+                    // 레드-블랙 트리를 2개의 서브트리로 분할하고, 서브트리의 노드 수가 UNTREEIFY_THRESHOLD(기본값 6) 이하이면 서브트리를 연결 리스트로 변환합니다.
+                    // 서브트리의 노드 수가 UNTREEIFY_THRESHOLD보다 크면 서브트리의 트리 구조를 유지합니다.
                     ((TreeNode<K,V>)e).split(this, newTab, j, oldCap);
                 else {
                     Node<K,V> loHead = null, loTail = null;
@@ -470,7 +468,7 @@ final Node<K,V>[] resize() {
                     Node<K,V> next;
                     do {
                         next = e.next;
-                        // 原索引
+                        // 원래 인덱스
                         if ((e.hash & oldCap) == 0) {
                             if (loTail == null)
                                 loHead = e;
@@ -478,7 +476,7 @@ final Node<K,V>[] resize() {
                                 loTail.next = e;
                             loTail = e;
                         }
-                        // 原索引+oldCap
+                        // 원래 인덱스+oldCap
                         else {
                             if (hiTail == null)
                                 hiHead = e;
@@ -487,12 +485,12 @@ final Node<K,V>[] resize() {
                             hiTail = e;
                         }
                     } while ((e = next) != null);
-                    // 原索引放到bucket里
+                    // 원래 인덱스를 bucket에 배치
                     if (loTail != null) {
                         loTail.next = null;
                         newTab[j] = loHead;
                     }
-                    // 原索引+oldCap放到bucket里
+                    // 원래 인덱스+oldCap을 bucket에 배치
                     if (hiTail != null) {
                         hiTail.next = null;
                         newTab[j + oldCap] = hiHead;
@@ -505,7 +503,7 @@ final Node<K,V>[] resize() {
 }
 ```
 
-## HashMap 常用方法测试
+## HashMap 주요 메서드 테스트
 
 ```java
 package map;
@@ -518,54 +516,54 @@ public class HashMapDemo {
 
     public static void main(String[] args) {
         HashMap<String, String> map = new HashMap<String, String>();
-        // 键不能重复，值可以重复
-        map.put("san", "张三");
-        map.put("si", "李四");
-        map.put("wu", "王五");
-        map.put("wang", "老王");
-        map.put("wang", "老王2");// 老王被覆盖
-        map.put("lao", "老王");
-        System.out.println("-------直接输出hashmap:-------");
+        // 키는 중복될 수 없고, 값은 중복될 수 있음
+        map.put("san", "장삼");
+        map.put("si", "이사");
+        map.put("wu", "왕오");
+        map.put("wang", "노왕");
+        map.put("wang", "노왕2");// 노왕이 덮어쓰임
+        map.put("lao", "노왕");
+        System.out.println("-------hashmap 직접 출력:-------");
         System.out.println(map);
         /**
-         * 遍历HashMap
+         * HashMap 순회
          */
-        // 1.获取Map中的所有键
-        System.out.println("-------foreach获取Map中所有的键:------");
+        // 1.Map의 모든 키 가져오기
+        System.out.println("-------foreach로 Map의 모든 키 가져오기:------");
         Set<String> keys = map.keySet();
         for (String key : keys) {
             System.out.print(key+"  ");
         }
-        System.out.println();//换行
-        // 2.获取Map中所有值
-        System.out.println("-------foreach获取Map中所有的值:------");
+        System.out.println();//줄 바꿈
+        // 2.Map의 모든 값 가져오기
+        System.out.println("-------foreach로 Map의 모든 값 가져오기:------");
         Collection<String> values = map.values();
         for (String value : values) {
             System.out.print(value+"  ");
         }
-        System.out.println();//换行
-        // 3.得到key的值的同时得到key所对应的值
-        System.out.println("-------得到key的值的同时得到key所对应的值:-------");
+        System.out.println();//줄 바꿈
+        // 3.key와 함께 key에 대응하는 값도 가져오기
+        System.out.println("-------key와 함께 key에 대응하는 값도 가져오기:-------");
         Set<String> keys2 = map.keySet();
         for (String key : keys2) {
             System.out.print(key + "：" + map.get(key)+"   ");
 
         }
         /**
-         * 如果既要遍历key又要value，那么建议这种方式，因为如果先获取keySet然后再执行map.get(key)，map内部会执行两次遍历。
-         * 一次是在获取keySet的时候，一次是在遍历所有key的时候。
+         * key와 value를 모두 순회해야 한다면 이 방식을 권장합니다. 먼저 keySet을 가져온 뒤 map.get(key)를 실행하면 map 내부에서 순회가 두 번 일어나기 때문입니다.
+         * 한 번은 keySet을 가져올 때이고, 다른 한 번은 모든 key를 순회할 때입니다.
          */
-        // 当我调用put(key,value)方法的时候，首先会把key和value封装到
-        // Entry这个静态内部类对象中，把Entry对象再添加到数组中，所以我们想获取
-        // map中的所有键值对，我们只要获取数组中的所有Entry对象，接下来
-        // 调用Entry对象中的getKey()和getValue()方法就能获取键值对了
+        // put(key,value) 메서드를 호출하면 먼저 key와 value를
+        // Entry라는 정적 내부 클래스 객체로 감싸고, 그 Entry 객체를 배열에 추가합니다. 따라서
+        // map의 모든 키-값 쌍을 얻으려면 배열의 모든 Entry 객체를 가져온 다음
+        // Entry 객체의 getKey()와 getValue() 메서드를 호출하면 키-값 쌍을 얻을 수 있습니다
         Set<java.util.Map.Entry<String, String>> entrys = map.entrySet();
         for (java.util.Map.Entry<String, String> entry : entrys) {
             System.out.println(entry.getKey() + "--" + entry.getValue());
         }
 
         /**
-         * HashMap其他常用方法
+         * HashMap의 기타 주요 메서드
          */
         System.out.println("after map.size()："+map.size());
         System.out.println("after map.isEmpty()："+map.isEmpty());
@@ -573,12 +571,10 @@ public class HashMapDemo {
         System.out.println("after map.remove()："+map);
         System.out.println("after map.get(si)："+map.get("si"));
         System.out.println("after map.containsKey(si)："+map.containsKey("si"));
-        System.out.println("after containsValue(李四)："+map.containsValue("李四"));
-        System.out.println(map.replace("si", "李四2"));
-        System.out.println("after map.replace(si, 李四2):"+map);
+        System.out.println("after containsValue(이사)："+map.containsValue("이사"));
+        System.out.println(map.replace("si", "이사2"));
+        System.out.println("after map.replace(si, 이사2):"+map);
     }
 
 }
 ```
-
-<!-- @include: @article-footer.snippet.md -->

@@ -1,16 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="196" viewBox="0 0 1040 283" role="img" lang="zh-CN" aria-labelledby="wg-append-title wg-append-desc">
-  <title id="wg-append-title">三个 goroutine 并发写 prices，为什么等到 wg.Wait() 返回也不一定拿到三个价格？</title>
-  <desc id="wg-append-desc">原价 100、200、300 分别打九折。并发 append 时，三个任务可能都读到长度 0，争写同一底层数组的第一个槽位，也会争写切片本身。先把长度设为 3，每个任务只写自己的下标，就能在 Wait 返回后按原顺序读到 90、180、270。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="196" viewBox="0 0 1040 283" role="img" lang="ko" aria-labelledby="wg-append-title wg-append-desc">
+  <title id="wg-append-title">goroutine 세 개가 동시에 prices에 쓰면, wg.Wait()가 반환된 뒤에도 가격 세 개를 다 얻지 못할 수 있는 이유는?</title>
+  <desc id="wg-append-desc">원가 100, 200, 300에 각각 10% 할인을 적용한다. 동시에 append하면 세 작업이 모두 길이 0을 읽고 같은 기반 배열의 첫 번째 슬롯에 서로 쓰려고 다투며, 슬라이스 자체에도 쓰기 경합이 생긴다. 길이를 먼저 3으로 만들어 두고 각 작업이 자기 인덱스에만 쓰면, Wait가 반환된 뒤 원래 순서대로 90, 180, 270을 읽을 수 있다.</desc>
   <rect width="1040" height="283" rx="16" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="580" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="580" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g transform="translate(0 6)" id="wg-append-input">
       <text x="24" y="36" font-family="Menlo, Consolas, monospace" font-size="23">wg.Wait()</text>
-      <text x="1016" y="36" text-anchor="end">等三个任务完成，写入 prices 时仍可能并发</text>
+      <text x="1016" y="36" text-anchor="end" font-size="19.3">작업 3개 완료 대기, prices 쓰기는 여전히 동시 실행</text>
     </g>
     <path d="M24 63H1016M520 85V256" stroke="#D5DBD6" stroke-width="1.8"/>
     <g transform="translate(0 20)" id="wg-append-race" data-text-role="key">
-      <text x="24" y="88" font-size="22" fill="#A54430">并发 append</text>
-      <text x="496" y="88" text-anchor="end">假设都读到 len=0，cap=3</text>
+      <text x="24" y="88" font-size="22" fill="#A54430">동시 append</text>
+      <text x="496" y="88" text-anchor="end">len=0, cap=3 읽었다 가정</text>
       <g text-anchor="middle">
         <g font-size="22" fill="#315570">
           <text x="103" y="128">100 → 90</text>
@@ -26,14 +26,14 @@
         <path d="M32 177H181V223H32Q24 223 24 215V185Q24 177 32 177Z" fill="#F8E2DA"/>
         <rect x="24" y="177" width="472" height="46" rx="8" fill="none" stroke="#A1B5B2" stroke-width="1.6"/>
         <path d="M181 177v46M339 177v46" stroke="#A1B5B2" stroke-width="1.5"/>
-        <text x="103" y="207" fill="#A54430">争写下标 0</text>
-        <text x="260" y="207" fill="#65706F">下标 1</text>
-        <text x="417" y="207" fill="#65706F">下标 2</text>
+        <text x="103" y="207" fill="#A54430" font-size="19.5">인덱스0 경합</text>
+        <text x="260" y="207" fill="#65706F" font-size="18.9">인덱스1</text>
+        <text x="417" y="207" fill="#65706F" font-size="19.0">인덱스2</text>
       </g>
     </g>
     <g transform="translate(520 -167)" id="wg-append-indexed" data-text-role="key">
-      <text x="24" y="275" font-size="22" fill="#216A53">按下标写入</text>
-      <text x="496" y="275" text-anchor="end">预先分配 len=3，cap=3</text>
+      <text x="24" y="275" font-size="22" fill="#216A53">인덱스 쓰기</text>
+      <text x="496" y="275" text-anchor="end" font-size="19.7">len=3, cap=3으로 미리 할당</text>
       <g text-anchor="middle" font-family="Menlo, Consolas, monospace">
         <text x="103" y="315" fill="#315570">prices[0]</text>
         <text x="260" y="315" fill="#315570">prices[1]</text>

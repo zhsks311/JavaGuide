@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="263" viewBox="0 0 720 263" role="img" lang="zh-CN" aria-labelledby="go-select-closed-title go-select-closed-desc">
-  <title id="go-select-closed-title">为什么读完已关闭的 channel 后要把局部变量设为 nil？</title>
-  <desc id="go-select-closed-desc">a 已关闭且数据读完，b 还未就绪。继续接收 a 时，每次 select 都能立刻收到 0 和 false，循环空转。把局部变量 a 设为 nil 后，对应分支不再就绪，例子中的 select 只等待 b。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="263" viewBox="0 0 720 263" role="img" lang="ko" aria-labelledby="go-select-closed-title go-select-closed-desc">
+  <title id="go-select-closed-title">닫힌 channel을 다 읽은 뒤 지역 변수를 nil로 바꾸는 이유는?</title>
+  <desc id="go-select-closed-desc">a는 닫혀 있고 데이터도 모두 읽었으며, b는 아직 준비되지 않았다. a를 계속 수신하면 select가 매번 즉시 0과 false를 받아 루프가 헛돈다. 지역 변수 a를 nil로 바꾸면 해당 분기가 더는 준비 상태가 되지 않아, 예제의 select는 b만 기다린다.</desc>
   <rect width="720" height="263" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" text-anchor="middle" fill="#232A2B" font-size="21" stroke-linejoin="round" stroke-linecap="round">
-      <text x="360" y="32" fill="#232A2B" font-size="16" font-weight="560" text-anchor="middle">a 已关闭且数据已读完，b 还未就绪</text>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" text-anchor="middle" fill="#232A2B" font-size="21" stroke-linejoin="round" stroke-linecap="round">
+      <text x="360" y="32" fill="#232A2B" font-size="16" font-weight="560" text-anchor="middle">a 닫힘·데이터 소진, b 미준비</text>
       <path d="M20 49H700M360 68V241" stroke="#D5DBD6" stroke-width="1.25" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
     <g id="go-select-closed-spin" transform="translate(0 0)">
-      <text x="180" y="84" fill="#232A2B" font-size="17" font-weight="620" text-anchor="middle">继续接收 a</text>
+      <text x="180" y="84" fill="#232A2B" font-size="17" font-weight="620" text-anchor="middle">a 계속 수신</text>
       <rect x="25" y="109" width="52" height="36" rx="7" fill="#F6E4DC"/>
       <rect x="25" y="169" width="52" height="36" rx="7" fill="#E3ECF2"/>
       <text x="51" y="133" fill="#B34D36" font-size="17" font-weight="560" text-anchor="middle" font-family="Menlo, Consolas, monospace">a</text>
@@ -17,10 +17,10 @@
       <text x="169" y="162" fill="#232A2B" font-size="16" font-weight="560" text-anchor="middle" font-family="Menlo, Consolas, monospace">select</text>
       <path d="M216 130H268m-6-5 6 5-6 5M275 176v4q0 6-6 6h-49m6-5-6 5 6 5" stroke="#B34D36" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="275" y="163" fill="#B34D36" font-size="16" font-weight="560" text-anchor="middle" font-family="Menlo, Consolas, monospace">0, false</text>
-      <text x="180" y="240" fill="#B34D36" font-size="17" font-weight="630" text-anchor="middle">立即返回，循环空转</text>
+      <text x="180" y="240" fill="#B34D36" font-size="17" font-weight="630" text-anchor="middle">즉시 반환, 루프 헛돎</text>
     </g>
     <g id="go-select-closed-wait" transform="translate(360 0)">
-      <text x="180" y="84" fill="#232A2B" font-size="17" font-weight="620" text-anchor="middle">执行 a = nil</text>
+      <text x="180" y="84" fill="#232A2B" font-size="17" font-weight="620" text-anchor="middle">a = nil 실행</text>
       <rect x="25" y="109" width="52" height="36" rx="7" fill="#E9EAE5"/>
       <rect x="25" y="169" width="52" height="36" rx="7" fill="#E3ECF2"/>
       <text x="51" y="133" fill="#535957" font-size="17" font-weight="560" text-anchor="middle" font-family="Menlo, Consolas, monospace">nil</text>
@@ -32,7 +32,7 @@
       <path d="M217 157H256m-6-5 6 5-6 5" stroke="#26765D" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
       <circle cx="277" cy="157" r="16" fill="#FFFEFA" stroke="#26765D" stroke-width="1.6"/>
       <path d="M277 147v10l7 4" stroke="#26765D" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="180" y="240" fill="#26765D" font-size="17" font-weight="630" text-anchor="middle">只等 b 就绪</text>
+      <text x="180" y="240" fill="#26765D" font-size="15.7" font-weight="630" text-anchor="middle">b 준비만 대기</text>
     </g>
   </g>
 </svg>

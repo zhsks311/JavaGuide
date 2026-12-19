@@ -1,66 +1,64 @@
 ---
-title: Maven 专题：POM、坐标、仓库、依赖管理、生命周期、插件与多模块项目
-description: Maven 面试与项目构建学习路线，涵盖 POM、坐标、仓库、依赖范围、生命周期、插件、多模块项目、Maven Wrapper 和最佳实践，适合 Java 后端开发者。
-category: 开发工具
+title: "Maven 특집: POM, 좌표, 저장소, 의존성 관리, 생명주기, 플러그인, 멀티 모듈 프로젝트"
+description: Maven 면접과 프로젝트 빌드 학습 로드맵입니다. POM, 좌표, 저장소, 의존성 범위, 생명주기, 플러그인, 멀티 모듈 프로젝트, Maven Wrapper, 모범 사례를 다루며 Java 백엔드 개발자에게 적합합니다.
+category: 개발 도구
 tag:
   - Maven
-  - 项目构建
-  - 依赖管理
+  - 프로젝트 빌드
+  - 의존성 관리
 sitemap:
   changefreq: weekly
   priority: 0.85
 head:
   - - meta
     - name: keywords
-      content: Maven,POM,Maven坐标,Maven仓库,依赖管理,依赖范围,Maven生命周期,Maven插件,多模块项目,Java项目构建
+      content: Maven,POM,Maven 좌표,Maven 저장소,의존성 관리,의존성 범위,Maven 생명주기,Maven 플러그인,멀티 모듈 프로젝트,Java 프로젝트 빌드
 ---
 
-Maven 是 Java 后端项目中最常见的构建和依赖管理工具。学习 Maven 时，不要只会复制 `pom.xml`，还要理解坐标、仓库、依赖传递、生命周期、插件和多模块管理这些基础概念。
+Maven은 Java 백엔드 프로젝트에서 가장 흔히 쓰이는 빌드 및 의존성 관리 도구입니다. Maven을 공부할 때는 `pom.xml`을 복사해서 쓰는 데 그치지 말고, 좌표, 저장소, 의존성 전이, 생명주기, 플러그인, 멀티 모듈 관리 같은 기초 개념을 이해해야 합니다.
 
-## 适合谁看
+## 이런 분께 추천합니다
 
-- 正在学习 Java 项目构建和依赖管理的同学。
-- 使用 Maven 写项目，但遇到依赖冲突、版本不统一、多模块管理、CI 构建时容易卡住的开发者。
-- 准备面试，需要讲清 Maven 核心概念和最佳实践的读者。
-- 需要维护 Spring Boot、微服务或多模块 Java 项目的工程师。
+- Java 프로젝트 빌드와 의존성 관리를 공부하고 있는 분.
+- Maven으로 프로젝트를 만들고 있지만 의존성 충돌, 버전 불일치, 멀티 모듈 관리, CI 빌드에서 자주 막히는 개발자.
+- 면접을 준비하며 Maven의 핵심 개념과 모범 사례를 명확하게 설명해야 하는 독자.
+- Spring Boot, 마이크로서비스 또는 멀티 모듈 Java 프로젝트를 유지보수해야 하는 엔지니어.
 
-## 学习重点
+## 학습 포인트
 
-- POM 是 Maven 项目的核心配置，坐标用于唯一标识一个构件。
-- Maven 仓库分为本地仓库、私服仓库和中央仓库，依赖解析会按一定顺序查找。
-- 依赖范围、依赖传递、依赖排除和版本管理决定项目最终使用哪些 Jar 包。
-- 生命周期定义构建阶段，插件负责真正执行编译、测试、打包等任务。
-- Maven Wrapper 能固定项目使用的 Maven 版本，适合团队协作和 CI 环境。
-- 多模块项目要重点关注父 POM、`dependencyManagement`、`pluginManagement` 和模块边界。
+- POM은 Maven 프로젝트의 핵심 설정이며, 좌표는 하나의 아티팩트를 고유하게 식별하는 데 쓰입니다.
+- Maven 저장소는 로컬 저장소, 사설 저장소, 중앙 저장소로 나뉘며, 의존성 해석은 정해진 순서대로 찾습니다.
+- 의존성 범위, 의존성 전이, 의존성 제외, 버전 관리가 프로젝트가 최종적으로 어떤 Jar를 사용할지 결정합니다.
+- 생명주기는 빌드 단계를 정의하고, 플러그인은 컴파일, 테스트, 패키징 같은 작업을 실제로 수행합니다.
+- Maven Wrapper는 프로젝트가 사용하는 Maven 버전을 고정할 수 있어 팀 협업과 CI 환경에 적합합니다.
+- 멀티 모듈 프로젝트에서는 부모 POM, `dependencyManagement`, `pluginManagement`, 모듈 경계에 특히 주의해야 합니다.
 
-## 建议阅读顺序
+## 권장 읽기 순서
 
-1. [Maven 核心概念总结](./maven-core-concepts.md)：先理解 POM、坐标、仓库、依赖、生命周期、插件和多模块项目。
-2. [Maven 最佳实践](./maven-best-practices.md)：再学习标准目录结构、编译版本、BOM、依赖版本管理、Maven Wrapper、CI 和常见实践。
-3. 结合一个 Spring Boot 项目查看 `pom.xml`：重点看父工程、依赖范围、插件配置和最终依赖树。
+1. [Maven 핵심 개념 정리](./maven-core-concepts.md): 먼저 POM, 좌표, 저장소, 의존성, 생명주기, 플러그인, 멀티 모듈 프로젝트를 이해합니다.
+2. [Maven 모범 사례](./maven-best-practices.md): 이어서 표준 디렉터리 구조, 컴파일 버전, BOM, 의존성 버전 관리, Maven Wrapper, CI 및 일반적인 실천 방법을 학습합니다.
+3. Spring Boot 프로젝트의 `pom.xml`을 직접 열어 확인합니다. 부모 프로젝트, 의존성 범위, 플러그인 설정, 최종 의존성 트리를 중점적으로 살펴보세요.
 
-## 核心文章
+## 핵심 글
 
-- [Maven 核心概念总结](./maven-core-concepts.md)：系统介绍 Maven 的定位、POM、坐标、仓库、依赖、生命周期、插件和多模块项目。
-- [Maven 最佳实践](./maven-best-practices.md)：整理标准目录结构、编译版本、依赖版本统一、Maven Wrapper、CI 和日常使用建议。
+- [Maven 핵심 개념 정리](./maven-core-concepts.md): Maven의 위치, POM, 좌표, 저장소, 의존성, 생명주기, 플러그인, 멀티 모듈 프로젝트를 체계적으로 소개합니다.
+- [Maven 모범 사례](./maven-best-practices.md): 표준 디렉터리 구조, 컴파일 버전, 의존성 버전 통일, Maven Wrapper, CI 및 일상적인 사용 팁을 정리합니다.
 
-## 高频问题
+## 자주 나오는 질문
 
-- Maven 是什么？它主要解决哪些问题？
-- POM、groupId、artifactId、version 分别是什么？
-- 本地仓库、私服仓库、中央仓库有什么区别？
-- Maven 依赖传递是什么？依赖冲突如何排查？
-- `dependencyManagement` 和 `dependencies` 有什么区别？
-- Maven 生命周期和插件是什么关系？
-- 为什么团队项目建议提交 Maven Wrapper？
-- `compile`、`provided`、`runtime`、`test` 等依赖范围有什么区别？
-- 多模块项目为什么通常需要父 POM？
+- Maven이란 무엇이며 주로 어떤 문제를 해결하나요?
+- POM, groupId, artifactId, version은 각각 무엇인가요?
+- 로컬 저장소, 사설 저장소, 중앙 저장소는 어떻게 다른가요?
+- Maven 의존성 전이란 무엇이며 의존성 충돌은 어떻게 추적하나요?
+- `dependencyManagement`와 `dependencies`는 어떻게 다른가요?
+- Maven 생명주기와 플러그인은 어떤 관계인가요?
+- 팀 프로젝트에서 Maven Wrapper를 커밋하라고 권장하는 이유는 무엇인가요?
+- `compile`, `provided`, `runtime`, `test` 등의 의존성 범위는 어떻게 다른가요?
+- 멀티 모듈 프로젝트에는 왜 보통 부모 POM이 필요한가요?
 
-## 相关专题
+## 관련 특집
 
-- [开发工具知识体系](../)
-- [Gradle 核心概念总结](../gradle/gradle-core-concepts.md)
-- [Git 专题](../git/)
-- [Java 基础](../../java/basis/java-basic-questions-01.md)
-
-<!-- @include: @article-footer.snippet.md -->
+- [개발 도구 지식 체계](../README.md)
+- [Gradle 핵심 개념 정리](../gradle/gradle-core-concepts.md)
+- [Git 특집](../git/README.md)
+- [Java 기초](../../java/basis/java-basic-questions-01.md)

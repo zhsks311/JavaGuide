@@ -1,40 +1,40 @@
 ---
-title: Java 25 新特性概览
-description: 概览 JDK 25 的关键新特性与预览改动，关注并发、GC 与语言/平台增强。
+title: Java 25 새로운 기능 개요
+description: JDK 25의 주요 새 기능과 프리뷰 변경 사항을 살펴보며, 동시성, GC, 언어/플랫폼 개선에 주목합니다.
 category: Java
 tag:
-  - Java新特性
+  - Java새로운기능
 head:
   - - meta
     - name: keywords
-      content: Java 25,JDK25,LTS,作用域值,紧凑对象头,分代 Shenandoah,模块导入,结构化并发
+      content: Java 25,JDK25,LTS,스코프 값,컴팩트 객체 헤더,세대별 Shenandoah,모듈 임포트,구조적 동시성
 ---
 
-JDK 25 于 2025 年 9 月 16 日 发布，这是一个非常重要的版本，里程碑式。
+JDK 25는 2025년 9월 16일에 출시되었으며, 이정표가 될 만큼 매우 중요한 버전입니다.
 
-JDK 25 被 Oracle 等大多数 JDK 发行方列为 LTS（长期支持版）。Oracle 当前的 LTS 版本包括 JDK 8、JDK 11、JDK 17、JDK 21 和 JDK 25。
+JDK 25는 Oracle을 비롯한 대부분의 JDK 배포사에서 LTS(장기 지원 버전)로 지정했습니다. Oracle의 현재 LTS 버전은 JDK 8, JDK 11, JDK 17, JDK 21, JDK 25입니다.
 
-JDK 25 共有 18 个新特性，这篇文章会挑选其中较为重要的一些新特性进行详细介绍：
+JDK 25에는 총 18개의 새로운 기능이 있으며, 이 글에서는 그중 비교적 중요한 기능을 골라 자세히 소개합니다.
 
-- [JEP 506: Scoped Values (作用域值)](https://openjdk.org/jeps/506)
-- [JEP 512: Compact Source Files and Instance Main Methods (紧凑源文件与实例主方法)](https://openjdk.org/jeps/512)
-- [JEP 519: Compact Object Headers (紧凑对象头)](https://openjdk.org/jeps/519)
-- [JEP 521: Generational Shenandoah (分代 Shenandoah GC)](https://openjdk.org/jeps/521)
-- [JEP 507: Primitive Types in Patterns, instanceof, and switch (模式匹配支持基本类型, 第三次预览)](https://openjdk.org/jeps/507)
-- [JEP 505: Structured Concurrency (结构化并发, 第五次预览)](https://openjdk.org/jeps/505)
-- [JEP 511: Module Import Declarations (模块导入声明)](https://openjdk.org/jeps/511)
-- [JEP 513: Flexible Constructor Bodies (灵活的构造函数体)](https://openjdk.org/jeps/513)
-- [JEP 508: Vector API (向量 API, 第十次孵化)](https://openjdk.org/jeps/508)
+- [JEP 506: Scoped Values (스코프 값)](https://openjdk.org/jeps/506)
+- [JEP 512: Compact Source Files and Instance Main Methods (컴팩트 소스 파일과 인스턴스 main 메서드)](https://openjdk.org/jeps/512)
+- [JEP 519: Compact Object Headers (컴팩트 객체 헤더)](https://openjdk.org/jeps/519)
+- [JEP 521: Generational Shenandoah (세대별 Shenandoah GC)](https://openjdk.org/jeps/521)
+- [JEP 507: Primitive Types in Patterns, instanceof, and switch (패턴 매칭의 원시 타입 지원, 세 번째 프리뷰)](https://openjdk.org/jeps/507)
+- [JEP 505: Structured Concurrency (구조적 동시성, 다섯 번째 프리뷰)](https://openjdk.org/jeps/505)
+- [JEP 511: Module Import Declarations (모듈 임포트 선언)](https://openjdk.org/jeps/511)
+- [JEP 513: Flexible Constructor Bodies (유연한 생성자 본문)](https://openjdk.org/jeps/513)
+- [JEP 508: Vector API (벡터 API, 열 번째 인큐베이션)](https://openjdk.org/jeps/508)
 
-下图是从 JDK 8 到 JDK 25 每个版本的更新带来的新特性数量和更新时间：
+아래 그림은 JDK 8부터 JDK 25까지 각 버전의 업데이트에 포함된 새로운 기능 수와 출시 시점을 보여줍니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/java/new-features/jdk8~jdk24.png)
 
 ## JDK 25
 
-### JEP 506: 作用域值
+### JEP 506: 스코프 값
 
-作用域值（Scoped Values）可以在线程内和线程间共享不可变的数据，优于线程局部变量 `ThreadLocal`，尤其是在使用大量虚拟线程时。
+스코프 값(Scoped Values)을 사용하면 스레드 내부와 스레드 사이에서 불변 데이터를 공유할 수 있으며, 특히 가상 스레드를 많이 사용할 때 스레드 로컬 변수 `ThreadLocal`보다 우수합니다.
 
 ```java
 final static ScopedValue<...> V = ScopedValue.newInstance();
@@ -47,13 +47,13 @@ ScopedValue.where(V, <value>)
 ... V.get() ...
 ```
 
-作用域值提供从调用者到被调用者的单向不可变数据传递。通过结构化并发创建的子线程可以继承父线程中的绑定，而且这种继承无需复制绑定，从而减少大量线程共享上下文时的时间和空间开销。
+스코프 값은 호출하는 쪽에서 호출되는 쪽으로 불변 데이터를 단방향으로 전달합니다. 구조적 동시성으로 생성한 자식 스레드는 부모 스레드의 바인딩을 상속할 수 있으며, 이 상속에는 바인딩을 복사할 필요가 없으므로 많은 스레드가 컨텍스트를 공유할 때의 시간 및 공간 오버헤드가 줄어듭니다.
 
-### JEP 512: 紧凑源文件与实例主方法
+### JEP 512: 컴팩트 소스 파일과 인스턴스 main 메서드
 
-该特性第一次预览是由 [JEP 445](https://openjdk.org/jeps/445 "JEP 445")（JDK 21）提出，随后经过了 JDK 22、JDK 23 和 JDK 24 的改进和完善，最终在 JDK 25 顺利转正。
+이 기능은 [JEP 445](https://openjdk.org/jeps/445 "JEP 445")(JDK 21)에서 처음 프리뷰가 제안되었고, 이후 JDK 22, JDK 23, JDK 24를 거치며 개선 및 보완되어 마침내 JDK 25에서 정식 기능이 되었습니다.
 
-这个改进极大地简化了编写简单 Java 程序的步骤，允许将类和主方法写在同一个没有顶级 `public class` 的文件中，并允许 `main` 方法成为一个非静态的实例方法。
+이 개선은 간단한 Java 프로그램을 작성하는 절차를 크게 단순화합니다. 최상위 `public class`가 없는 파일 하나에 클래스와 main 메서드를 함께 작성할 수 있고, `main` 메서드가 static이 아닌 인스턴스 메서드가 될 수도 있습니다.
 
 ```java
 class HelloWorld {
@@ -63,7 +63,7 @@ class HelloWorld {
 }
 ```
 
-进一步简化：
+더 단순화한 형태입니다.
 
 ```java
 void main() {
@@ -71,83 +71,83 @@ void main() {
 }
 ```
 
-这是为了降低 Java 的学习门槛和提升编写小型程序、脚本的效率而迈出的一大步。初学者不再需要理解 `public static void main(String[] args)` 这一长串复杂的声明。对于快速原型验证和脚本编写，这也使得 Java 成为一个更有吸引力的选择。
+이는 Java의 학습 장벽을 낮추고 작은 프로그램이나 스크립트를 작성하는 효율을 높이기 위한 큰 걸음입니다. 초보자는 더 이상 `public static void main(String[] args)`라는 길고 복잡한 선언을 이해할 필요가 없습니다. 빠른 프로토타입 검증과 스크립트 작성에서도 Java가 더 매력적인 선택지가 됩니다.
 
-### JEP 519: 紧凑对象头
+### JEP 519: 컴팩트 객체 헤더
 
-该特性在 [JEP 450](https://openjdk.org/jeps/450 "JEP 450")（JDK 24）中作为实验特性引入，JDK 25 转为正式特性。
+이 기능은 [JEP 450](https://openjdk.org/jeps/450 "JEP 450")(JDK 24)에서 실험적 기능으로 도입되었고, JDK 25에서 정식 기능이 되었습니다.
 
-通过优化对象头的内部结构，在 64 位架构的 HotSpot 虚拟机中，将对象头大小从原本的 96-128 位（12-16 字节）缩减至 64 位（8 字节），最终实现减少堆内存占用、提升部署密度、增强数据局部性的效果。
+객체 헤더의 내부 구조를 최적화하여, 64비트 아키텍처의 HotSpot 가상 머신에서 객체 헤더 크기를 기존 96~128비트(12~16바이트)에서 64비트(8바이트)로 줄입니다. 그 결과 힙 메모리 사용량 감소, 배포 밀도 향상, 데이터 지역성 강화 효과를 얻습니다.
 
-紧凑对象头并没有成为 JVM 默认的对象头布局方式，需通过显式配置启用：
+컴팩트 객체 헤더가 JVM의 기본 객체 헤더 레이아웃이 된 것은 아니며, 명시적인 설정으로 활성화해야 합니다.
 
-- JDK 24 需通过命令行参数组合启用：
-  `$ java -XX:+UnlockExperimentalVMOptions -XX:+UseCompactObjectHeaders ...`；
-- JDK 25 之后仅需 `-XX:+UseCompactObjectHeaders` 即可启用。
+- JDK 24에서는 커맨드라인 옵션 조합으로 활성화해야 합니다.
+  `$ java -XX:+UnlockExperimentalVMOptions -XX:+UseCompactObjectHeaders ...`
+- JDK 25 이후에는 `-XX:+UseCompactObjectHeaders`만으로 활성화할 수 있습니다.
 
-### JEP 521: 分代 Shenandoah GC
+### JEP 521: 세대별 Shenandoah GC
 
-Shenandoah GC 在 JDK 12 中作为实验特性引入，并在 JDK 15 中转为正式产品特性。它默认关闭，可通过 `-XX:+UseShenandoahGC` 启用。
+Shenandoah GC는 JDK 12에서 실험적 기능으로 도입되었고 JDK 15에서 정식 제품 기능이 되었습니다. 기본적으로 꺼져 있으며 `-XX:+UseShenandoahGC`로 활성화할 수 있습니다.
 
-Shenandoah 是由 Red Hat 主导开发的低暂停垃圾收集器，目标是在堆较大时仍尽量保持较短且与堆大小相对独立的暂停时间。
+Shenandoah는 Red Hat이 주도해 개발한 저지연(low-pause) 가비지 컬렉터로, 힙이 클 때도 힙 크기와 비교적 무관하게 짧은 중단 시간을 유지하는 것을 목표로 합니다.
 
-传统的 Shenandoah 对整个堆进行并发标记和整理，虽然暂停时间极短，但在处理年轻代对象时效率不如分代 GC。引入分代后，Shenandoah 可以更频繁、更高效地回收年轻代中的大量“朝生夕死”的对象，使其在保持极低暂停时间的同时，拥有了更高的吞吐量和更低的 CPU 开销。
+기존 Shenandoah는 힙 전체에 대해 동시 마킹과 컴팩션(정리)을 수행합니다. 중단 시간은 매우 짧지만, Young 영역 객체를 처리하는 효율은 세대별 GC보다 떨어집니다. 세대 구분을 도입하면 Shenandoah는 Young 영역에 있는 "금방 생겼다 사라지는" 많은 객체를 더 자주, 더 효율적으로 회수할 수 있어, 극히 낮은 중단 시간을 유지하면서도 더 높은 처리량과 더 낮은 CPU 오버헤드를 얻게 됩니다.
 
-Shenandoah GC 需要通过命令启用：
+Shenandoah GC는 명령어 옵션으로 활성화해야 합니다.
 
-- JDK 24 需通过命令行参数组合启用：`-XX:+UseShenandoahGC -XX:+UnlockExperimentalVMOptions -XX:ShenandoahGCMode=generational`
-- JDK 25 之后仅需 `-XX:+UseShenandoahGC -XX:ShenandoahGCMode=generational` 即可启用。
+- JDK 24에서는 커맨드라인 옵션 조합으로 활성화해야 합니다. `-XX:+UseShenandoahGC -XX:+UnlockExperimentalVMOptions -XX:ShenandoahGCMode=generational`
+- JDK 25 이후에는 `-XX:+UseShenandoahGC -XX:ShenandoahGCMode=generational`만으로 활성화할 수 있습니다.
 
-### JEP 507: 模式匹配支持基本类型（第三次预览）
+### JEP 507: 패턴 매칭의 원시 타입 지원(세 번째 프리뷰)
 
-该特性第一次预览是由 [JEP 455](https://openjdk.org/jeps/455 "JEP 455")（JDK 23）提出。
+이 기능은 [JEP 455](https://openjdk.org/jeps/455 "JEP 455")(JDK 23)에서 처음 프리뷰가 제안되었습니다.
 
-模式匹配可以在 `switch` 和 `instanceof` 语句中处理所有的基本数据类型（`int`, `double`, `boolean` 等）
+패턴 매칭은 `switch`와 `instanceof` 문에서 모든 원시 데이터 타입(`int`, `double`, `boolean` 등)을 처리할 수 있습니다.
 
 ```java
 static void test(Object obj) {
     if (obj instanceof int i) {
-        System.out.println("这是一个int类型: " + i);
+        System.out.println("int 타입입니다: " + i);
     }
 }
 ```
 
-这样就可以像处理对象类型一样，对基本类型进行更安全、更简洁的类型匹配和转换，进一步消除了 Java 中的模板代码。
+이렇게 하면 객체 타입을 다룰 때처럼 원시 타입에 대해서도 더 안전하고 간결하게 타입 매칭과 변환을 할 수 있어, Java의 보일러플레이트 코드가 한층 줄어듭니다.
 
-### JEP 505: 结构化并发（第五次预览）
+### JEP 505: 구조적 동시성(다섯 번째 프리뷰)
 
-JDK 19 以孵化器 API 的形式引入了结构化并发。JDK 25 中该 API 处于第五次预览阶段，目的是简化多线程编程，并不是为了取代 `java.util.concurrent`。
+JDK 19에서 구조적 동시성이 인큐베이터 API 형태로 도입되었습니다. JDK 25에서는 이 API가 다섯 번째 프리뷰 단계에 있으며, 멀티스레드 프로그래밍을 단순화하는 것이 목적이고 `java.util.concurrent`를 대체하려는 것은 아닙니다.
 
-结构化并发将不同线程中运行的多个任务视为单个工作单元，从而简化错误处理、提高可靠性并增强可观察性。也就是说，结构化并发保留了单线程代码的可读性、可维护性和可观察性。
+구조적 동시성은 서로 다른 스레드에서 실행되는 여러 작업을 하나의 작업 단위로 취급하여 오류 처리를 단순화하고 신뢰성을 높이며 관측 가능성(observability)을 강화합니다. 즉, 구조적 동시성은 단일 스레드 코드가 가지는 가독성, 유지보수성, 관측 가능성을 그대로 유지합니다.
 
-结构化并发的基本 API 是 `StructuredTaskScope`，它支持将任务拆分为多个并发子任务，在它们自己的线程中执行，并且子任务必须在主任务继续之前完成。
+구조적 동시성의 기본 API는 `StructuredTaskScope`이며, 작업을 여러 개의 동시 하위 작업으로 나누어 각자의 스레드에서 실행하도록 지원합니다. 하위 작업은 메인 작업이 계속 진행되기 전에 반드시 완료되어야 합니다.
 
-`StructuredTaskScope` 的基本用法如下：
+`StructuredTaskScope`의 기본 사용법은 다음과 같습니다.
 
 ```java
     try (var scope = StructuredTaskScope.open()) {
-        // 使用fork方法派生线程来执行子任务
+        // fork 메서드로 스레드를 파생시켜 하위 작업을 실행
         Subtask<Integer> subtask1 = scope.fork(task1);
         Subtask<String> subtask2 = scope.fork(task2);
-        // 等待线程完成
+        // 스레드가 완료될 때까지 대기
         scope.join();
-        // 结果的处理可能包括处理或重新抛出异常
+        // 결과 처리에는 예외를 처리하거나 다시 던지는 작업이 포함될 수 있음
         ... process results/exceptions ...
     } // close
 ```
 
-结构化并发非常适合虚拟线程，虚拟线程是 JDK 实现的轻量级线程。许多虚拟线程共享同一个操作系统线程，从而允许非常多的虚拟线程。
+구조적 동시성은 가상 스레드와 매우 잘 어울립니다. 가상 스레드는 JDK가 구현한 경량 스레드로, 많은 가상 스레드가 하나의 운영체제 스레드를 공유하므로 매우 많은 수의 가상 스레드를 만들 수 있습니다.
 
-### JEP 511: 模块导入声明
+### JEP 511: 모듈 임포트 선언
 
-该特性第一次预览是由 [JEP 476](https://openjdk.org/jeps/476 "JEP 476")（JDK 23）提出，随后在 [JEP 494](https://openjdk.org/jeps/494 "JEP 494")（JDK 24）中进行了完善，JDK 25 顺利转正。
+이 기능은 [JEP 476](https://openjdk.org/jeps/476 "JEP 476")(JDK 23)에서 처음 프리뷰가 제안되었고, 이후 [JEP 494](https://openjdk.org/jeps/494 "JEP 494")(JDK 24)에서 보완되어 JDK 25에서 정식 기능이 되었습니다.
 
-模块导入声明允许在 Java 代码中简洁地导入整个模块的所有导出包，而无需逐个声明包的导入。这一特性简化了模块化库的重用，特别是在使用多个模块时，避免了大量的包导入声明，使得开发者可以更方便地访问第三方库和 Java 基本类。
+모듈 임포트 선언을 사용하면 패키지를 하나씩 임포트하지 않고도 Java 코드에서 모듈이 export하는 모든 패키지를 한 번에 간결하게 임포트할 수 있습니다. 이 기능은 모듈화된 라이브러리의 재사용을 단순하게 해 줍니다. 특히 여러 모듈을 사용할 때 수많은 패키지 임포트 선언을 피할 수 있어, 개발자가 서드파티 라이브러리와 Java 기본 클래스에 더 편리하게 접근할 수 있습니다.
 
-此特性对初学者和原型开发尤为有用，因为它无需开发者将自己的代码模块化，同时保留了对传统导入方式的兼容性，提升了开发效率和代码可读性。
+이 기능은 개발자가 자신의 코드를 모듈화하지 않아도 되므로 초보자와 프로토타입 개발에 특히 유용하며, 기존 임포트 방식과의 호환성도 유지하면서 개발 효율과 코드 가독성을 높여 줍니다.
 
 ```java
-// 导入整个 java.base 模块，开发者可以直接访问 List、Map、Stream 等类，而无需每次手动导入相关包
+// java.base 모듈 전체를 임포트합니다. 개발자는 관련 패키지를 일일이 임포트하지 않고도 List, Map, Stream 같은 클래스에 바로 접근할 수 있습니다.
 import module java.base;
 
 public class Example {
@@ -163,15 +163,15 @@ public class Example {
 }
 ```
 
-### JEP 513: 灵活的构造函数体
+### JEP 513: 유연한 생성자 본문
 
-该特性第一次预览是由 [JEP 447](https://openjdk.org/jeps/447 "JEP 447")（JDK 22）提出，随后在 [JEP 482 ](https://openjdk.org/jeps/482 "JEP 482 ")（JDK 23）和 [JEP 492](https://openjdk.org/jeps/492 "JEP 492")（JDK 24）经历了预览，JDK 25 顺利转正。
+이 기능은 [JEP 447](https://openjdk.org/jeps/447 "JEP 447")(JDK 22)에서 처음 프리뷰가 제안되었고, 이후 [JEP 482 ](https://openjdk.org/jeps/482 "JEP 482 ")(JDK 23)와 [JEP 492](https://openjdk.org/jeps/492 "JEP 492")(JDK 24)에서 프리뷰를 거쳐 JDK 25에서 정식 기능이 되었습니다.
 
-Java 要求在构造函数中，`super(...)` 或 `this(...)` 调用必须作为第一条语句出现。这意味着我们无法在调用父类构造函数之前在子类构造函数中直接初始化字段。
+Java는 생성자에서 `super(...)` 또는 `this(...)` 호출이 반드시 첫 번째 문장으로 나와야 한다고 요구합니다. 이는 하위 클래스 생성자에서 상위 클래스 생성자를 호출하기 전에 필드를 직접 초기화할 수 없다는 뜻입니다.
 
-灵活的构造函数体解决了这一问题，它允许在构造函数体内，在调用 `super(..)` 或 `this(..)` 之前编写语句，这些语句可以初始化字段，但不能引用正在构造的实例。这样可以防止在父类构造函数中调用子类方法时，子类的字段未被正确初始化，增强了类构造的可靠性。
+유연한 생성자 본문은 이 문제를 해결합니다. 생성자 본문에서 `super(..)` 또는 `this(..)`를 호출하기 전에 문장을 작성할 수 있으며, 이 문장들은 필드를 초기화할 수는 있지만 생성 중인 인스턴스를 참조할 수는 없습니다. 이렇게 하면 상위 클래스 생성자에서 하위 클래스 메서드를 호출할 때 하위 클래스의 필드가 제대로 초기화되지 않은 상태가 되는 것을 막아, 클래스 생성의 신뢰성이 높아집니다.
 
-这一特性解决了之前 Java 语法限制了构造函数代码组织的问题，让开发者能够更自由、更自然地表达构造函数的行为，例如在构造函数中直接进行参数验证、准备和共享，而无需依赖辅助方法或构造函数，提高了代码的可读性和可维护性。
+이 기능은 기존 Java 문법이 생성자 코드의 구성을 제한하던 문제를 해결하여, 개발자가 생성자의 동작을 더 자유롭고 자연스럽게 표현할 수 있게 해 줍니다. 예를 들어 보조 메서드나 보조 생성자에 의존하지 않고 생성자 안에서 직접 인자 검증, 준비, 공유를 할 수 있어 코드의 가독성과 유지보수성이 높아집니다.
 
 ```java
 class Person {
@@ -182,9 +182,9 @@ class Person {
         if (age < 0) {
             throw new IllegalArgumentException("Age cannot be negative.");
         }
-        this.name = name; // 在调用父类构造函数之前初始化字段
+        this.name = name; // 상위 클래스 생성자를 호출하기 전에 필드를 초기화
         this.age = age;
-        // ... 其他初始化代码
+        // ... 기타 초기화 코드
     }
 }
 
@@ -192,20 +192,20 @@ class Employee extends Person {
     private final int employeeId;
 
     public Employee(String name, int age, int employeeId) {
-        this.employeeId = employeeId; // 在调用父类构造函数之前初始化字段
-        super(name, age); // 调用父类构造函数
-        // ... 其他初始化代码
+        this.employeeId = employeeId; // 상위 클래스 생성자를 호출하기 전에 필드를 초기화
+        super(name, age); // 상위 클래스 생성자 호출
+        // ... 기타 초기화 코드
     }
 }
 ```
 
-### JEP 508: 向量 API（第十次孵化）
+### JEP 508: 벡터 API(열 번째 인큐베이션)
 
-向量计算由对向量的一系列操作组成。向量 API 用来表达向量计算，该计算可以在运行时可靠地编译为支持的 CPU 架构上的最佳向量指令，从而实现优于等效标量计算的性能。
+벡터 연산은 벡터에 대한 일련의 연산으로 구성됩니다. 벡터 API는 벡터 연산을 표현하는 데 사용되며, 이 연산은 런타임에 지원되는 CPU 아키텍처에서 최적의 벡터 명령어로 안정적으로 컴파일되어 동등한 스칼라 연산보다 뛰어난 성능을 냅니다.
 
-向量 API 的目标是为用户提供简洁易用且与平台无关的表达范围广泛的向量计算。
+벡터 API의 목표는 사용자에게 간결하고 사용하기 쉬우며 플랫폼에 독립적인 방식으로 폭넓은 벡터 연산을 표현할 수 있는 수단을 제공하는 것입니다.
 
-这是对数组元素的简单标量计算：
+다음은 배열 요소에 대한 단순한 스칼라 연산입니다.
 
 ```java
 void scalarComputation(float[] a, float[] b, float[] c) {
@@ -215,7 +215,7 @@ void scalarComputation(float[] a, float[] b, float[] c) {
 }
 ```
 
-这是使用 Vector API 进行的等效向量计算：
+다음은 Vector API를 사용한 동등한 벡터 연산입니다.
 
 ```java
 static final VectorSpecies<Float> SPECIES = FloatVector.SPECIES_PREFERRED;
@@ -238,4 +238,4 @@ void vectorComputation(float[] a, float[] b, float[] c) {
 }
 ```
 
-尽管仍在孵化中，但其第十次迭代足以证明其重要性。它使得 Java 在科学计算、机器学习、大数据处理等性能敏感领域，能够编写出接近甚至媲美 C++等本地语言性能的代码。这是 Java 在高性能计算领域保持竞争力的关键。
+아직 인큐베이션 중이지만, 열 번째 반복에 이르렀다는 사실만으로도 그 중요성을 충분히 보여 줍니다. 이를 통해 Java는 과학 계산, 머신러닝, 빅데이터 처리 같은 성능에 민감한 분야에서 C++ 같은 네이티브 언어에 근접하거나 견줄 만한 성능의 코드를 작성할 수 있습니다. 이는 Java가 고성능 컴퓨팅 분야에서 경쟁력을 유지하는 데 핵심이 되는 기능입니다.

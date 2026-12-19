@@ -1,505 +1,505 @@
 ---
-title: 计算机网络常见面试题总结（上）
-description: 汇总计算机网络常见面试题（上），覆盖网络分层、HTTP 各版本、HTTPS、DNS、WebSocket、SSE 与 PING 等基础知识。
-category: 计算机基础
+title: 컴퓨터 네트워크 자주 나오는 면접 질문 정리 (상)
+description: 컴퓨터 네트워크 자주 나오는 면접 질문(상)을 모았습니다. 네트워크 계층 모델, HTTP 각 버전, HTTPS, DNS, WebSocket, SSE, PING 등 기초 지식을 다룹니다.
+category: 컴퓨터 기초
 tag:
-  - 计算机网络
+  - 컴퓨터 네트워크
 head:
   - - meta
     - name: keywords
-      content: 计算机网络面试题,TCP/IP四层模型,HTTP面试,HTTPS vs HTTP,HTTP/1.1 vs HTTP/2,HTTP/3 QUIC,TCP三次握手,UDP区别,DNS解析,WebSocket vs SSE,GET vs POST,应用层协议,网络分层,队头阻塞,PING命令,ARP协议
+      content: 컴퓨터 네트워크 면접 질문,TCP/IP 4계층 모델,HTTP 면접,HTTPS vs HTTP,HTTP/1.1 vs HTTP/2,HTTP/3 QUIC,TCP 3-way handshake,UDP 차이,DNS 해석,WebSocket vs SSE,GET vs POST,애플리케이션 계층 프로토콜,네트워크 계층 구조,Head-of-Line Blocking,PING 명령,ARP 프로토콜
 ---
 
 <!-- markdownlint-disable MD033 -->
 
-计算机网络是后端面试和校招面试中绕不开的高频考点，尤其是 **TCP/IP 网络分层、HTTP、HTTPS、DNS、WebSocket、TCP 三次握手** 这些问题，几乎贯穿了“从输入 URL 到页面展示”“接口为什么变慢”“连接为什么失败”等真实开发场景。
+컴퓨터 네트워크는 백엔드 면접과 신입 공채 면접에서 피해 갈 수 없는 빈출 주제입니다. 특히 **TCP/IP 네트워크 계층 구조, HTTP, HTTPS, DNS, WebSocket, TCP 3-way handshake** 같은 질문은 "URL을 입력해서 페이지가 표시되기까지", "API가 왜 느려지는가", "연결이 왜 실패하는가" 같은 실제 개발 상황 전반에 걸쳐 등장합니다.
 
-这篇《计算机网络常见面试题总结（上）》会先从网络分层模型讲起，再梳理应用层和 HTTP 相关的核心知识点，适合用来系统复习计算机网络基础，也适合作为 Java 后端、后端开发、计算机基础面试前的速查清单。
+이 글 「컴퓨터 네트워크 자주 나오는 면접 질문 정리 (상)」에서는 먼저 네트워크 계층 모델부터 설명한 다음 애플리케이션 계층과 HTTP 관련 핵심 지식을 정리합니다. 컴퓨터 네트워크 기초를 체계적으로 복습하는 데 적합하고, Java 백엔드, 백엔드 개발, 컴퓨터 기초 면접 전에 빠르게 확인하는 체크리스트로도 쓸 수 있습니다.
 
-## 计算机网络基础
+## 컴퓨터 네트워크 기초
 
-### 网络分层模型
+### 네트워크 계층 모델
 
-#### OSI 七层模型是什么？每一层的作用是什么？
+#### OSI 7계층 모델이란? 각 계층의 역할은 무엇인가요?
 
-**OSI 七层模型** 是国际标准化组织提出的一个网络分层模型，其大体结构以及每一层提供的功能如下图所示：
+**OSI 7계층 모델**은 국제표준화기구(ISO)가 제안한 네트워크 계층 모델이며, 대략적인 구조와 각 계층이 제공하는 기능은 아래 그림과 같습니다.
 
-![OSI 七层模型各层功能划分](https://oss.javaguide.cn/github/javaguide/cs-basics/network/osi-7-model.png)
+![OSI 7계층 모델 각 계층의 기능 구분](../../images/oss/github/javaguide/cs-basics/network/osi-7-model.png)
 
-每一层都专注做一件事情，并且每一层都需要使用下一层提供的功能比如传输层需要使用网络层提供的路由和寻址功能，这样传输层才知道把数据传输到哪里去。
+각 계층은 한 가지 일에만 집중하며, 각 계층은 하위 계층이 제공하는 기능을 사용해야 합니다. 예를 들어 전송 계층은 네트워크 계층이 제공하는 라우팅과 주소 지정 기능을 사용해야, 데이터를 어디로 전송할지 알 수 있습니다.
 
-**OSI 的七层体系结构概念清楚，理论也很完整，但是它比较复杂而且不实用，而且有些功能在多个层中重复出现。**
+**OSI 7계층 구조는 개념이 명확하고 이론도 매우 완전하지만, 복잡하고 실용적이지 않으며 일부 기능이 여러 계층에서 중복되어 나타납니다.**
 
-上面这种图可能比较抽象，再来一个比较生动的图片。下面这个图片是我在国外的一个网站上看到的，非常赞！
+위와 같은 그림은 다소 추상적일 수 있으니 좀 더 생동감 있는 그림을 하나 더 보겠습니다. 아래 그림은 제가 해외의 한 웹사이트에서 본 것인데 매우 훌륭합니다!
 
-![osi七层模型2](https://oss.javaguide.cn/github/javaguide/osi七层模型2.png)
+![OSI 7계층 모델 2](https://oss.javaguide.cn/github/javaguide/osi七层模型2.png)
 
-#### ⭐️ TCP/IP 四层模型是什么？每一层的作用是什么？
+#### ⭐️ TCP/IP 4계층 모델이란? 각 계층의 역할은 무엇인가요?
 
-**TCP/IP 四层模型** 是目前被广泛采用的一种模型，我们可以将 TCP/IP 模型看作是 OSI 七层模型的精简版本，由以下 4 层组成：
+**TCP/IP 4계층 모델**은 현재 널리 채택되고 있는 모델이며, TCP/IP 모델을 OSI 7계층 모델의 간소화 버전으로 볼 수 있습니다. 다음 4개 계층으로 구성됩니다.
 
-1. 应用层
-2. 传输层
-3. 网络层
-4. 网络接口层
+1. 애플리케이션 계층
+2. 전송 계층
+3. 네트워크 계층
+4. 네트워크 인터페이스 계층
 
-需要注意的是，我们并不能将 TCP/IP 四层模型 和 OSI 七层模型完全精确地匹配起来，不过可以简单将两者对应起来，如下图所示：
+주의할 점은 TCP/IP 4계층 모델과 OSI 7계층 모델을 완전히 정확하게 일치시킬 수는 없다는 것입니다. 그래도 아래 그림처럼 간단히 대응시켜 볼 수는 있습니다.
 
-![TCP/IP 四层模型与 OSI 模型的对应关系](https://oss.javaguide.cn/github/javaguide/cs-basics/network/tcp-ip-4-model.png)
+![TCP/IP 4계층 모델과 OSI 모델의 대응 관계](../../images/oss/github/javaguide/cs-basics/network/tcp-ip-4-model.png)
 
-关于每一层作用的详细介绍，请看 [OSI 和 TCP/IP 网络分层模型详解（基础）](https://javaguide.cn/cs-basics/network/osi-and-tcp-ip-model.html) 这篇文章。
+각 계층의 역할에 대한 자세한 설명은 [OSI와 TCP/IP 네트워크 계층 모델 상세 설명(기초)](./osi-and-tcp-ip-model.md) 글을 참고하세요.
 
-#### 为什么网络要分层？
+#### 왜 네트워크를 계층으로 나눌까요?
 
-说到分层，我们先从我们平时使用框架开发一个后台程序来说，我们往往会按照每一层做不同的事情的原则将系统分为三层（复杂的系统分层会更多）:
+계층화를 이야기하기 전에, 평소 프레임워크로 백엔드 프로그램을 개발하는 경우부터 보겠습니다. 우리는 보통 각 계층이 서로 다른 일을 한다는 원칙에 따라 시스템을 세 계층으로 나눕니다(복잡한 시스템은 계층이 더 많습니다).
 
-1. Repository（数据库操作）
-2. Service（业务操作）
-3. Controller（前后端数据交互）
+1. Repository(데이터베이스 작업)
+2. Service(비즈니스 작업)
+3. Controller(프런트엔드와 백엔드 간 데이터 교환)
 
-**复杂的系统需要分层，因为每一层都需要专注于一类事情。网络分层的原因也是一样，每一层只专注于做一类事情。**
+**복잡한 시스템은 각 계층이 한 종류의 일에 집중해야 하므로 계층화가 필요합니다. 네트워크를 계층화하는 이유도 마찬가지로, 각 계층은 한 종류의 일에만 집중합니다.**
 
-好了，再来说回：“为什么网络要分层？”。我觉得主要有 3 方面的原因：
+자, 다시 "왜 네트워크를 계층으로 나눌까?"로 돌아오겠습니다. 저는 주로 세 가지 이유가 있다고 생각합니다.
 
-1. **各层之间相互独立**：各层之间相互独立，各层之间不需要关心其他层是如何实现的，只需要知道自己如何调用下层提供好的功能就可以了（可以简单理解为接口调用）**。这个和我们对开发时系统进行分层是一个道理。**
-2. **提高了灵活性和可替换性**：每一层都可以使用最适合的技术来实现，你只需要保证你提供的功能以及暴露的接口的规则没有改变就行了。并且，每一层都可以根据需要进行修改或替换，而不会影响到整个网络的结构。**这个和我们平时开发系统的时候要求的高内聚、低耦合的原则也是可以对应上的。**
-3. **大问题化小**：分层可以将复杂的网络问题分解为许多比较小的、界线比较清晰简单的小问题来处理和解决。这样使得复杂的计算机网络系统变得易于设计，实现和标准化。 **这个和我们平时开发的时候，一般会将系统功能分解，然后将复杂的问题分解为容易理解的更小的问题是相对应的，这些较小的问题具有更好的边界（目标和接口）定义。**
+1. **각 계층이 서로 독립적입니다**: 각 계층은 서로 독립적이어서 다른 계층이 어떻게 구현되어 있는지 신경 쓸 필요 없이, 하위 계층이 제공하는 기능을 어떻게 호출하는지만 알면 됩니다(간단히 인터페이스 호출로 이해할 수 있습니다). **이것은 개발할 때 시스템을 계층화하는 것과 같은 이치입니다.**
+2. **유연성과 교체 가능성이 높아집니다**: 각 계층은 가장 적합한 기술로 구현할 수 있으며, 제공하는 기능과 노출하는 인터페이스의 규칙만 바뀌지 않으면 됩니다. 또한 각 계층은 필요에 따라 수정하거나 교체할 수 있으며 네트워크 전체 구조에 영향을 주지 않습니다. **이것은 평소 시스템을 개발할 때 요구하는 높은 응집도, 낮은 결합도 원칙과도 대응됩니다.**
+3. **큰 문제를 작게 나눕니다**: 계층화를 통해 복잡한 네트워크 문제를 경계가 비교적 뚜렷하고 단순한 여러 개의 작은 문제로 분해하여 처리하고 해결할 수 있습니다. 덕분에 복잡한 컴퓨터 네트워크 시스템을 설계, 구현, 표준화하기가 쉬워집니다. **이것은 평소 개발할 때 시스템 기능을 분해하고 복잡한 문제를 이해하기 쉬운 더 작은 문제로 나누는 것과 대응되며, 이렇게 작아진 문제는 경계(목표와 인터페이스)가 더 잘 정의됩니다.**
 
-我想到了计算机世界非常非常有名的一句话，这里分享一下：
+컴퓨터 세계에서 매우 유명한 말이 떠올라서 여기서 공유합니다.
 
-> 计算机科学领域的任何问题都可以通过增加一个间接的中间层来解决，计算机整个体系从上到下都是按照严格的层次结构设计的。
+> 컴퓨터 과학 분야의 어떤 문제든 간접적인 중간 계층을 하나 더 추가하면 해결할 수 있으며, 컴퓨터 전체 체계는 위에서 아래까지 엄격한 계층 구조로 설계되어 있다.
 
-### 常见网络协议
+### 주요 네트워크 프로토콜
 
-#### ⭐️ 应用层有哪些常见的协议？
+#### ⭐️ 애플리케이션 계층의 대표적인 프로토콜에는 어떤 것이 있나요?
 
-![应用层常见协议](https://oss.javaguide.cn/github/javaguide/cs-basics/network/application-layer-protocol.png)
+![애플리케이션 계층의 대표적인 프로토콜](../../images/oss/github/javaguide/cs-basics/network/application-layer-protocol.png)
 
-- **HTTP（Hypertext Transfer Protocol，超文本传输协议）**：是一种用于传输超文本和多媒体内容的应用层协议，主要为 Web 客户端与服务器之间的通信而设计。HTTP/1.x 和 HTTP/2 通常基于 TCP，HTTP/3 则运行在基于 UDP 的 QUIC 之上。
-- **SMTP（Simple Mail Transfer Protocol，简单邮件发送协议）**：基于 TCP 协议，是一种用于发送电子邮件的协议。注意 ⚠️：SMTP 协议只负责邮件的发送，而不是接收。要从邮件服务器接收邮件，需要使用 POP3 或 IMAP 协议。
-- **POP3/IMAP（邮件接收协议）**：基于 TCP 协议，两者都是负责邮件接收的协议。IMAP 协议是比 POP3 更新的协议，它在功能和性能上都更加强大。IMAP 支持邮件搜索、标记、分类、归档等高级功能，而且可以在多个设备之间同步邮件状态。几乎所有现代电子邮件客户端和服务器都支持 IMAP。
-- **FTP（File Transfer Protocol，文件传输协议）**：基于 TCP 协议，是一种用于在计算机之间传输文件的协议，可以屏蔽操作系统和文件存储方式。注意 ⚠️：FTP 是一种不安全的协议，因为它在传输过程中不会对数据进行加密。建议在传输敏感数据时使用更安全的协议，如 SFTP。
-- **Telnet（远程登陆协议）**：基于 TCP 协议，用于通过一个终端登陆到其他服务器。Telnet 协议的最大缺点之一是所有数据（包括用户名和密码）均以明文形式发送，这有潜在的安全风险。这就是为什么如今很少使用 Telnet，而是使用一种称为 SSH 的非常安全的网络传输协议的主要原因。
-- **SSH（Secure Shell Protocol，安全的网络传输协议）**：基于 TCP 协议，通过加密和认证机制实现安全的访问和文件传输等业务
-- **RTP（Real-time Transport Protocol，实时传输协议）**：通常基于 UDP 协议，但也支持 TCP 协议。它提供了端到端的实时传输数据的功能，但不包含资源预留存、不保证实时传输质量，这些功能由 WebRTC 实现。
-- **DNS（Domain Name System，域名管理系统）**：通常基于 UDP 协议（端口 53），用于解决域名和 IP 地址的映射问题。当响应数据过大或进行区域传送时会改用 TCP。
+- **HTTP(Hypertext Transfer Protocol, 하이퍼텍스트 전송 프로토콜)**: 하이퍼텍스트와 멀티미디어 콘텐츠를 전송하는 데 사용하는 애플리케이션 계층 프로토콜로, 주로 웹 클라이언트와 서버 간 통신을 위해 설계되었습니다. HTTP/1.x와 HTTP/2는 보통 TCP 기반이고, HTTP/3는 UDP 기반의 QUIC 위에서 동작합니다.
+- **SMTP(Simple Mail Transfer Protocol, 간이 전자우편 전송 프로토콜)**: TCP 프로토콜 기반이며 전자우편을 보내는 데 사용하는 프로토콜입니다. 주의 ⚠️: SMTP 프로토콜은 메일의 발송만 담당하고 수신은 담당하지 않습니다. 메일 서버에서 메일을 받으려면 POP3 또는 IMAP 프로토콜을 사용해야 합니다.
+- **POP3/IMAP(메일 수신 프로토콜)**: TCP 프로토콜 기반이며, 둘 다 메일 수신을 담당하는 프로토콜입니다. IMAP 프로토콜은 POP3보다 최신 프로토콜로 기능과 성능 면에서 더 강력합니다. IMAP은 메일 검색, 표시(태그), 분류, 보관 같은 고급 기능을 지원하며 여러 장치 간에 메일 상태를 동기화할 수 있습니다. 거의 모든 현대 전자우편 클라이언트와 서버가 IMAP을 지원합니다.
+- **FTP(File Transfer Protocol, 파일 전송 프로토콜)**: TCP 프로토콜 기반이며 컴퓨터 사이에서 파일을 전송하는 데 사용하는 프로토콜로, 운영체제와 파일 저장 방식을 가릴 수 있습니다. 주의 ⚠️: FTP는 전송 과정에서 데이터를 암호화하지 않으므로 안전하지 않은 프로토콜입니다. 민감한 데이터를 전송할 때는 SFTP 같은 더 안전한 프로토콜을 사용하는 것이 좋습니다.
+- **Telnet(원격 로그인 프로토콜)**: TCP 프로토콜 기반이며 터미널 하나를 통해 다른 서버에 로그인하는 데 사용합니다. Telnet 프로토콜의 가장 큰 단점 중 하나는 모든 데이터(사용자 이름과 비밀번호 포함)가 평문으로 전송되어 잠재적인 보안 위험이 있다는 것입니다. 이것이 오늘날 Telnet이 거의 쓰이지 않고 SSH라는 매우 안전한 네트워크 전송 프로토콜을 사용하는 주된 이유입니다.
+- **SSH(Secure Shell Protocol, 안전한 네트워크 전송 프로토콜)**: TCP 프로토콜 기반이며, 암호화와 인증 메커니즘을 통해 안전한 접속과 파일 전송 등의 업무를 구현합니다.
+- **RTP(Real-time Transport Protocol, 실시간 전송 프로토콜)**: 보통 UDP 프로토콜 기반이지만 TCP 프로토콜도 지원합니다. 종단 간 실시간 데이터 전송 기능을 제공하지만 자원 예약은 포함하지 않으며 실시간 전송 품질도 보장하지 않습니다. 이러한 기능은 WebRTC가 구현합니다.
+- **DNS(Domain Name System, 도메인 이름 시스템)**: 보통 UDP 프로토콜(포트 53) 기반이며, 도메인 이름과 IP 주소의 매핑 문제를 해결하는 데 사용합니다. 응답 데이터가 너무 크거나 영역 전송을 할 때는 TCP로 전환합니다.
 
-关于这些协议的详细介绍请看 [应用层常见协议总结（应用层）](./application-layer-protocol.md) 这篇文章。
+이 프로토콜들의 자세한 설명은 [애플리케이션 계층 대표 프로토콜 정리(애플리케이션 계층)](./application-layer-protocol.md) 글을 참고하세요.
 
-#### 传输层有哪些常见的协议？
+#### 전송 계층의 대표적인 프로토콜에는 어떤 것이 있나요?
 
-![传输层常见协议](https://oss.javaguide.cn/github/javaguide/cs-basics/network/transport-layer-protocol.png)
+![전송 계층의 대표적인 프로토콜](../../images/oss/github/javaguide/cs-basics/network/transport-layer-protocol.png)
 
-- **TCP（Transmission Control Protocol，传输控制协议）**：提供 **面向连接** 的，**可靠** 的数据传输服务。
-- **UDP（User Datagram Protocol，用户数据协议）**：提供 **无连接** 的，**尽最大努力** 的数据传输服务（不保证数据传输的可靠性），简单高效。
+- **TCP(Transmission Control Protocol, 전송 제어 프로토콜)**: **연결 지향**적이고 **신뢰할 수 있는** 데이터 전송 서비스를 제공합니다.
+- **UDP(User Datagram Protocol, 사용자 데이터그램 프로토콜)**: **비연결형**이고 **최선의 노력(best-effort)** 방식의 데이터 전송 서비스를 제공하며(데이터 전송의 신뢰성을 보장하지 않음), 단순하고 효율적입니다.
 
-#### 网络层有哪些常见的协议？
+#### 네트워크 계층의 대표적인 프로토콜에는 어떤 것이 있나요?
 
-![网络层常见协议](./images/network-model/nerwork-layer-protocol.png)
+![네트워크 계층의 대표적인 프로토콜](./images/network-model/nerwork-layer-protocol.png)
 
-- **IP（Internet Protocol，网际协议）**：TCP/IP 协议中最重要的协议之一，属于网络层的协议，主要作用是定义数据包的格式、对数据包进行路由和寻址，以便它们可以跨网络传播并到达正确的目的地。目前 IP 协议主要分为两种，一种是过去的 IPv4，另一种是较新的 IPv6，目前这两种协议都在使用，但后者已经被提议来取代前者。
-- **ARP（Address Resolution Protocol，地址解析协议）**：ARP 协议解决的是网络层地址和链路层地址之间的转换问题。因为一个 IP 数据报在物理上传输的过程中，总是需要知道下一跳（物理上的下一个目的地）该去往何处，但 IP 地址属于逻辑地址，而 MAC 地址才是物理地址，ARP 协议解决了 IP 地址转 MAC 地址的一些问题。
-- **ICMP（Internet Control Message Protocol，互联网控制报文协议）**：一种用于传输网络状态和错误消息的协议，常用于网络诊断和故障排除。例如，Ping 工具就使用了 ICMP 协议来测试网络连通性。
-- **NAT（Network Address Translation，网络地址转换协议）**：NAT 协议的应用场景如同它的名称——网络地址转换，应用于内部网到外部网的地址转换过程中。具体地说，在一个小的子网（局域网，LAN）内，各主机使用的是同一个 LAN 下的 IP 地址，但在该 LAN 以外，在广域网（WAN）中，需要一个统一的 IP 地址来标识该 LAN 在整个 Internet 上的位置。
-- **OSPF（Open Shortest Path First，开放式最短路径优先）**：一种内部网关协议（Interior Gateway Protocol，IGP），也是广泛使用的一种动态路由协议，基于链路状态算法，考虑了链路的带宽、延迟等因素来选择最佳路径。
-- **RIP（Routing Information Protocol，路由信息协议）**：一种内部网关协议（Interior Gateway Protocol，IGP），也是一种动态路由协议，基于距离向量算法，使用固定的跳数作为度量标准，选择跳数最少的路径作为最佳路径。
-- **BGP（Border Gateway Protocol，边界网关协议）**：一种用来在路由选择域之间交换网络层可达性信息（Network Layer Reachability Information，NLRI）的路由选择协议，具有高度的灵活性和可扩展性。
+- **IP(Internet Protocol, 인터넷 프로토콜)**: TCP/IP 프로토콜에서 가장 중요한 프로토콜 중 하나로 네트워크 계층 프로토콜에 속하며, 주된 역할은 데이터 패킷의 형식을 정의하고 데이터 패킷을 라우팅 및 주소 지정하여 네트워크를 가로질러 올바른 목적지에 도달할 수 있게 하는 것입니다. 현재 IP 프로토콜은 주로 두 가지로 나뉩니다. 하나는 과거의 IPv4이고 다른 하나는 비교적 새로운 IPv6입니다. 현재 두 프로토콜이 모두 사용되고 있으나 후자가 전자를 대체하도록 제안되었습니다.
+- **ARP(Address Resolution Protocol, 주소 결정 프로토콜)**: ARP 프로토콜은 네트워크 계층 주소와 링크 계층 주소 사이의 변환 문제를 해결합니다. IP 데이터그램이 물리적으로 전송되는 과정에서는 항상 다음 홉(물리적으로 다음 목적지)이 어디인지 알아야 하는데, IP 주소는 논리 주소이고 MAC 주소가 물리 주소이므로, ARP 프로토콜이 IP 주소를 MAC 주소로 바꾸는 문제의 일부를 해결합니다.
+- **ICMP(Internet Control Message Protocol, 인터넷 제어 메시지 프로토콜)**: 네트워크 상태와 오류 메시지를 전달하는 프로토콜로, 네트워크 진단과 장애 해결에 자주 쓰입니다. 예를 들어 Ping 도구는 ICMP 프로토콜을 사용해 네트워크 연결 상태를 테스트합니다.
+- **NAT(Network Address Translation, 네트워크 주소 변환 프로토콜)**: NAT 프로토콜의 적용 시나리오는 이름 그대로 네트워크 주소 변환이며, 내부망에서 외부망으로 나가는 주소 변환 과정에 적용됩니다. 구체적으로, 작은 서브넷(LAN, 근거리 통신망) 안에서는 각 호스트가 같은 LAN 아래의 IP 주소를 사용하지만, 그 LAN 밖인 광역망(WAN)에서는 그 LAN이 인터넷 전체에서 어디에 있는지를 식별하기 위한 통일된 IP 주소가 필요합니다.
+- **OSPF(Open Shortest Path First, 개방형 최단 경로 우선)**: 내부 게이트웨이 프로토콜(Interior Gateway Protocol, IGP)의 하나이며 널리 사용되는 동적 라우팅 프로토콜입니다. 링크 상태 알고리즘 기반이며 링크의 대역폭, 지연 등의 요소를 고려하여 최적 경로를 선택합니다.
+- **RIP(Routing Information Protocol, 라우팅 정보 프로토콜)**: 내부 게이트웨이 프로토콜(Interior Gateway Protocol, IGP)의 하나이자 동적 라우팅 프로토콜입니다. 거리 벡터 알고리즘 기반이며 고정된 홉 수를 메트릭으로 사용하여 홉 수가 가장 적은 경로를 최적 경로로 선택합니다.
+- **BGP(Border Gateway Protocol, 경계 게이트웨이 프로토콜)**: 라우팅 도메인 사이에서 네트워크 계층 도달 가능성 정보(Network Layer Reachability Information, NLRI)를 교환하는 데 사용하는 라우팅 프로토콜로, 유연성과 확장성이 매우 높습니다.
 
 ## HTTP
 
-### ⭐️ 从输入 URL 到页面展示到底发生了什么？（非常重要）
+### ⭐️ URL을 입력해서 페이지가 표시되기까지 도대체 무슨 일이 일어날까요? (매우 중요)
 
-> 类似的问题：打开一个网页，整个过程会使用哪些协议？
+> 비슷한 질문: 웹 페이지를 열 때 전체 과정에서 어떤 프로토콜들이 사용되나요?
 
-先来看一张图（来源于《图解 HTTP》）：
+먼저 그림 하나를 보겠습니다(《그림으로 배우는 HTTP》에서 발췌).
 
-<img src="https://oss.javaguide.cn/github/javaguide/url%E8%BE%93%E5%85%A5%E5%88%B0%E5%B1%95%E7%A4%BA%E5%87%BA%E6%9D%A5%E7%9A%84%E8%BF%87%E7%A8%8B.jpg" alt="从输入 URL 到页面展示的完整流程" style="zoom:50%" />
+<img src="../../images/oss/_enc/c700598748d9.jpg" alt="URL 입력부터 페이지 표시까지의 전체 흐름" style="zoom:50%" />
 
-上图有一个错误需要注意：是 OSPF 不是 OPSF。OSPF（Open Shortest Path First，ospf）开放最短路径优先协议，是由 Internet 工程任务组开发的路由选择协议
+위 그림에는 주의할 오류가 하나 있습니다. OPSF가 아니라 OSPF입니다. OSPF(Open Shortest Path First, ospf)는 개방형 최단 경로 우선 프로토콜이며, 인터넷 표준화 기구(IETF)가 개발한 라우팅 프로토콜입니다.
 
-总体来说分为以下几个步骤:
+전체적으로 다음과 같은 단계로 나뉩니다.
 
-1. 在浏览器中输入指定网页的 URL。
-2. 浏览器通过 DNS 协议，获取域名对应的 IP 地址。
-3. 浏览器根据 IP 地址和端口号，向目标服务器发起一个 TCP 连接请求。
-4. 浏览器在 TCP 连接上，向服务器发送一个 HTTP 请求报文，请求获取网页的内容。
-5. 服务器收到 HTTP 请求报文后，处理请求，并返回 HTTP 响应报文给浏览器。
-6. 浏览器收到 HTTP 响应报文后，解析响应体中的 HTML 代码，渲染网页的结构和样式，同时根据 HTML 中的其他资源的 URL（如图片、CSS、JS 等），再次发起 HTTP 请求，获取这些资源的内容，直到网页完全加载显示。
-7. 浏览器在不需要和服务器通信时，可以主动关闭 TCP 连接，或者等待服务器的关闭请求。
+1. 브라우저에 지정한 웹 페이지의 URL을 입력합니다.
+2. 브라우저가 DNS 프로토콜을 통해 도메인 이름에 대응하는 IP 주소를 얻습니다.
+3. 브라우저가 IP 주소와 포트 번호를 기반으로 대상 서버에 TCP 연결 요청을 보냅니다.
+4. 브라우저가 TCP 연결 위에서 서버에 HTTP 요청 메시지를 보내 웹 페이지의 내용을 요청합니다.
+5. 서버가 HTTP 요청 메시지를 받으면 요청을 처리하고 HTTP 응답 메시지를 브라우저에 반환합니다.
+6. 브라우저가 HTTP 응답 메시지를 받으면 응답 본문의 HTML 코드를 해석하여 웹 페이지의 구조와 스타일을 렌더링하고, 동시에 HTML 안의 다른 리소스(이미지, CSS, JS 등)의 URL에 따라 다시 HTTP 요청을 보내 이 리소스들의 내용을 가져오며, 웹 페이지가 완전히 로드되어 표시될 때까지 이를 반복합니다.
+7. 브라우저는 더 이상 서버와 통신할 필요가 없을 때 TCP 연결을 먼저 닫거나 서버의 종료 요청을 기다릴 수 있습니다.
 
-详细介绍可以查看这篇文章：[访问网页的全过程（知识串联）](https://javaguide.cn/cs-basics/network/the-whole-process-of-accessing-web-pages.html)（强烈推荐）。
+자세한 설명은 이 글을 참고하세요: [웹 페이지 접속의 전체 과정(지식 연결)](./the-whole-process-of-accessing-web-pages.md) (강력 추천).
 
-### ⭐️ HTTP 状态码有哪些？
+### ⭐️ HTTP 상태 코드에는 어떤 것이 있나요?
 
-HTTP 状态码用于描述 HTTP 请求的结果，比如 2xx 就代表请求被成功处理。
+HTTP 상태 코드는 HTTP 요청의 결과를 설명하는 데 사용합니다. 예를 들어 2xx는 요청이 성공적으로 처리되었음을 나타냅니다.
 
-![常见 HTTP 状态码](https://oss.javaguide.cn/github/javaguide/cs-basics/network/http-status-code.png)
+![대표적인 HTTP 상태 코드](../../images/oss/github/javaguide/cs-basics/network/http-status-code.png)
 
-关于 HTTP 状态码更详细的总结，可以看我写的这篇文章：[HTTP 常见状态码总结（应用层）](https://javaguide.cn/cs-basics/network/http-status-codes.html)。
+HTTP 상태 코드에 대한 더 자세한 정리는 제가 쓴 이 글을 참고하세요: [HTTP 주요 상태 코드 정리(애플리케이션 계층)](./http-status-codes.md).
 
-### HTTP Header 中常见的字段有哪些？
+### HTTP Header에서 자주 쓰이는 필드에는 어떤 것이 있나요?
 
-| 请求头字段名        | 说明                                                                                                                                                                          | 示例                                                                             |
+| 요청 헤더 필드명    | 설명                                                                                                                                                                          | 예시                                                                             |
 | :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |
-| Accept              | 能够接受的回应内容类型（Content-Types）。                                                                                                                                     | Accept: text/plain                                                               |
-| Accept-Charset      | 能够接受的字符集                                                                                                                                                              | Accept-Charset: utf-8                                                            |
-| Accept-Datetime     | 能够接受的按照时间来表示的版本                                                                                                                                                | Accept-Datetime: Thu, 31 May 2007 20:35:00 GMT                                   |
-| Accept-Encoding     | 能够接受的编码方式列表。参考 HTTP 压缩。                                                                                                                                      | Accept-Encoding: gzip, deflate                                                   |
-| Accept-Language     | 能够接受的回应内容的自然语言列表。                                                                                                                                            | Accept-Language: en-US                                                           |
-| Authorization       | 用于超文本传输协议的认证的认证信息                                                                                                                                            | Authorization: Basic QWxhZGRpbjpvcGVuIHNlc2FtZQ==                                |
-| Cache-Control       | 用来指定在这次的请求/响应链中的所有缓存机制 都必须 遵守的指令                                                                                                                 | Cache-Control: no-cache                                                          |
-| Connection          | 该浏览器想要优先使用的连接类型                                                                                                                                                | Connection: keep-alive                                                           |
-| Content-Length      | 以八位字节数组（8 位的字节）表示的请求体的长度                                                                                                                                | Content-Length: 348                                                              |
-| Content-MD5         | 请求体的内容的二进制 MD5 散列值，以 Base64 编码的结果                                                                                                                         | Content-MD5: Q2hlY2sgSW50ZWdyaXR5IQ==                                            |
-| Content-Type        | 请求体的多媒体类型（用于 POST 和 PUT 请求中）                                                                                                                                 | Content-Type: application/x-www-form-urlencoded                                  |
-| Cookie              | 之前由服务器通过 Set-Cookie（下文详述）发送的一个超文本传输协议 Cookie                                                                                                        | Cookie: $Version=1; Skin=new;                                                    |
-| Date                | 发送该消息的日期和时间（按照 RFC 7231 中定义的“超文本传输协议日期”格式来发送）                                                                                                | Date: Tue, 15 Nov 1994 08:12:31 GMT                                              |
-| Expect              | 表明客户端要求服务器做出特定的行为                                                                                                                                            | Expect: 100-continue                                                             |
-| From                | 发起此请求的用户的邮件地址                                                                                                                                                    | From: `user@example.com`                                                         |
-| Host                | 服务器的域名（用于虚拟主机），以及服务器所监听的传输控制协议端口号。如果所请求的端口是对应的服务的标准端口，则端口号可被省略。                                                | Host: en.wikipedia.org                                                           |
-| If-Match            | 仅当客户端提供的实体与服务器上对应的实体相匹配时，才进行对应的操作。主要作用是用于像 PUT 这样的方法中，仅当从用户上次更新某个资源以来，该资源未被修改的情况下，才更新该资源。 | If-Match: "737060cd8c284d8af7ad3082f209582d"                                     |
-| If-Modified-Since   | 允许服务器在请求的资源自指定的日期以来未被修改的情况下返回 `304 Not Modified` 状态码                                                                                          | If-Modified-Since: Sat, 29 Oct 1994 19:43:31 GMT                                 |
-| If-None-Match       | 允许服务器在请求的资源的 ETag 未发生变化的情况下返回 `304 Not Modified` 状态码                                                                                                | If-None-Match: "737060cd8c284d8af7ad3082f209582d"                                |
-| If-Range            | 如果该实体未被修改过，则向我发送我所缺少的那一个或多个部分；否则，发送整个新的实体                                                                                            | If-Range: "737060cd8c284d8af7ad3082f209582d"                                     |
-| If-Unmodified-Since | 仅当该实体自某个特定时间以来未被修改的情况下，才发送回应。                                                                                                                    | If-Unmodified-Since: Sat, 29 Oct 1994 19:43:31 GMT                               |
-| Max-Forwards        | 限制该消息可被代理及网关转发的次数。                                                                                                                                          | Max-Forwards: 10                                                                 |
-| Origin              | 发起一个针对跨来源资源共享的请求。                                                                                                                                            | `Origin: http://www.example-social-network.com`                                  |
-| Pragma              | 与具体的实现相关，这些字段可能在请求/回应链中的任何时候产生多种效果。                                                                                                         | Pragma: no-cache                                                                 |
-| Proxy-Authorization | 用来向代理进行认证的认证信息。                                                                                                                                                | Proxy-Authorization: Basic QWxhZGRpbjpvcGVuIHNlc2FtZQ==                          |
-| Range               | 仅请求某个实体的一部分。字节偏移以 0 开始。参见字节服务。                                                                                                                     | Range: bytes=500-999                                                             |
-| Referer             | 表示浏览器所访问的前一个页面，正是那个页面上的某个链接将浏览器带到了当前所请求的这个页面。                                                                                    | `Referer: http://en.wikipedia.org/wiki/Main_Page`                                |
-| TE                  | 浏览器预期接受的传输编码方式：可使用回应协议头 Transfer-Encoding 字段中的值；                                                                                                 | TE: trailers, deflate                                                            |
-| Upgrade             | 要求服务器升级到另一个协议。                                                                                                                                                  | Upgrade: HTTP/2.0, SHTTP/1.3, IRC/6.9, RTA/x11                                   |
-| User-Agent          | 浏览器的浏览器身份标识字符串                                                                                                                                                  | User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:12.0) Gecko/20100101 Firefox/21.0 |
-| Via                 | 向服务器告知，这个请求是由哪些代理发出的。                                                                                                                                    | Via: 1.0 fred, 1.1 example.com (Apache/1.1)                                      |
-| Warning             | 一个一般性的警告，告知，在实体内容体中可能存在错误。                                                                                                                          | Warning: 199 Miscellaneous warning                                               |
+| Accept              | 받아들일 수 있는 응답 콘텐츠 유형(Content-Types).                                                                                                                             | Accept: text/plain                                                               |
+| Accept-Charset      | 받아들일 수 있는 문자 집합                                                                                                                                                    | Accept-Charset: utf-8                                                            |
+| Accept-Datetime     | 받아들일 수 있는, 시간으로 표현된 버전                                                                                                                                        | Accept-Datetime: Thu, 31 May 2007 20:35:00 GMT                                   |
+| Accept-Encoding     | 받아들일 수 있는 인코딩 방식 목록. HTTP 압축을 참고하세요.                                                                                                                    | Accept-Encoding: gzip, deflate                                                   |
+| Accept-Language     | 받아들일 수 있는 응답 콘텐츠의 자연어 목록.                                                                                                                                   | Accept-Language: en-US                                                           |
+| Authorization       | HTTP 인증에 사용하는 인증 정보                                                                                                                                                | Authorization: Basic QWxhZGRpbjpvcGVuIHNlc2FtZQ==                                |
+| Cache-Control       | 이번 요청/응답 체인에 있는 모든 캐시 메커니즘이 반드시 따라야 하는 지시문을 지정                                                                                              | Cache-Control: no-cache                                                          |
+| Connection          | 해당 브라우저가 우선적으로 사용하려는 연결 유형                                                                                                                               | Connection: keep-alive                                                           |
+| Content-Length      | 옥텟(8비트 바이트) 배열로 표시한 요청 본문의 길이                                                                                                                             | Content-Length: 348                                                              |
+| Content-MD5         | 요청 본문 내용의 바이너리 MD5 해시 값을 Base64로 인코딩한 결과                                                                                                                | Content-MD5: Q2hlY2sgSW50ZWdyaXR5IQ==                                            |
+| Content-Type        | 요청 본문의 미디어 유형(POST와 PUT 요청에서 사용)                                                                                                                             | Content-Type: application/x-www-form-urlencoded                                  |
+| Cookie              | 이전에 서버가 Set-Cookie(아래에서 자세히 설명)로 보낸 HTTP Cookie                                                                                                             | Cookie: $Version=1; Skin=new;                                                    |
+| Date                | 이 메시지를 보낸 날짜와 시간(RFC 7231에 정의된 "HTTP 날짜" 형식으로 전송)                                                                                                     | Date: Tue, 15 Nov 1994 08:12:31 GMT                                              |
+| Expect              | 클라이언트가 서버에 특정 동작을 수행하도록 요구함을 나타냄                                                                                                                    | Expect: 100-continue                                                             |
+| From                | 이 요청을 보낸 사용자의 이메일 주소                                                                                                                                           | From: `user@example.com`                                                         |
+| Host                | 서버의 도메인 이름(가상 호스트용)과 서버가 listen 중인 TCP 포트 번호. 요청한 포트가 해당 서비스의 표준 포트라면 포트 번호는 생략할 수 있습니다.                                | Host: en.wikipedia.org                                                           |
+| If-Match            | 클라이언트가 제공한 엔티티가 서버의 해당 엔티티와 일치할 때만 해당 작업을 수행. 주로 PUT 같은 메서드에서, 사용자가 마지막으로 어떤 리소스를 갱신한 이후 그 리소스가 수정되지 않은 경우에만 갱신하는 용도로 사용합니다. | If-Match: "737060cd8c284d8af7ad3082f209582d"                                     |
+| If-Modified-Since   | 요청한 리소스가 지정한 날짜 이후 수정되지 않았다면 서버가 `304 Not Modified` 상태 코드를 반환하도록 허용                                                                      | If-Modified-Since: Sat, 29 Oct 1994 19:43:31 GMT                                 |
+| If-None-Match       | 요청한 리소스의 ETag가 변하지 않았다면 서버가 `304 Not Modified` 상태 코드를 반환하도록 허용                                                                                  | If-None-Match: "737060cd8c284d8af7ad3082f209582d"                                |
+| If-Range            | 해당 엔티티가 수정되지 않았다면 내게 부족한 하나 이상의 부분을 보내고, 그렇지 않으면 새 엔티티 전체를 보냄                                                                    | If-Range: "737060cd8c284d8af7ad3082f209582d"                                     |
+| If-Unmodified-Since | 해당 엔티티가 특정 시점 이후 수정되지 않은 경우에만 응답을 보냄.                                                                                                              | If-Unmodified-Since: Sat, 29 Oct 1994 19:43:31 GMT                               |
+| Max-Forwards        | 이 메시지가 프록시와 게이트웨이를 통해 전달될 수 있는 횟수를 제한.                                                                                                           | Max-Forwards: 10                                                                 |
+| Origin              | 교차 출처 리소스 공유(CORS)를 위한 요청을 시작함.                                                                                                                             | `Origin: http://www.example-social-network.com`                                  |
+| Pragma              | 구현에 따라 달라지며, 이 필드들은 요청/응답 체인의 어느 시점에서든 다양한 효과를 낼 수 있습니다.                                                                              | Pragma: no-cache                                                                 |
+| Proxy-Authorization | 프록시에 인증하는 데 사용하는 인증 정보.                                                                                                                                      | Proxy-Authorization: Basic QWxhZGRpbjpvcGVuIHNlc2FtZQ==                          |
+| Range               | 엔티티의 일부만 요청. 바이트 오프셋은 0부터 시작합니다. 바이트 서빙을 참고하세요.                                                                                             | Range: bytes=500-999                                                             |
+| Referer             | 브라우저가 방문한 이전 페이지를 나타내며, 바로 그 페이지의 링크가 브라우저를 현재 요청된 페이지로 데려왔습니다.                                                               | `Referer: http://en.wikipedia.org/wiki/Main_Page`                                |
+| TE                  | 브라우저가 받아들일 것으로 예상하는 전송 인코딩 방식: 응답 헤더 Transfer-Encoding 필드의 값을 사용할 수 있음;                                                                 | TE: trailers, deflate                                                            |
+| Upgrade             | 서버에 다른 프로토콜로 업그레이드할 것을 요청.                                                                                                                                | Upgrade: HTTP/2.0, SHTTP/1.3, IRC/6.9, RTA/x11                                   |
+| User-Agent          | 브라우저의 신원을 나타내는 문자열                                                                                                                                             | User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:12.0) Gecko/20100101 Firefox/21.0 |
+| Via                 | 서버에 이 요청이 어떤 프록시들을 거쳐 보내졌는지 알림.                                                                                                                        | Via: 1.0 fred, 1.1 example.com (Apache/1.1)                                      |
+| Warning             | 일반적인 경고로, 엔티티 본문에 오류가 있을 수 있음을 알림.                                                                                                                    | Warning: 199 Miscellaneous warning                                               |
 
-### ⭐️ HTTP 和 HTTPS 有什么区别？（重要）
+### ⭐️ HTTP와 HTTPS는 어떻게 다른가요? (중요)
 
-![HTTP 和 HTTPS 对比](https://oss.javaguide.cn/github/javaguide/cs-basics/network/http-vs-https.png)
+![HTTP와 HTTPS 비교](../../images/oss/github/javaguide/cs-basics/network/http-vs-https.png)
 
-- **端口号**：HTTP 默认是 80，HTTPS 默认是 443。
-- **URL 前缀**：HTTP 的 URL 前缀是 `http://`，HTTPS 的 URL 前缀是 `https://`。
-- **安全性和传输方式**：未使用 TLS 的 HTTP 默认不提供机密性、完整性和对端身份认证。HTTPS 使用 TLS 保护 HTTP；HTTP/1.1 和 HTTP/2 通常使用 TLS over TCP，HTTP/3 使用集成 TLS 1.3 的 QUIC。TLS 握手负责认证对端并建立流量密钥，后续数据由对称 AEAD 算法保护。证书主要用于身份认证，不能笼统地说“证书加密了对称密钥”。
-- **SEO（搜索引擎优化）**：搜索引擎通常会更青睐使用 HTTPS 协议的网站，因为 HTTPS 能够提供更高的安全性和用户隐私保护。使用 HTTPS 协议的网站在搜索结果中可能会被优先显示，从而对 SEO 产生影响。
+- **포트 번호**: HTTP의 기본 포트는 80이고, HTTPS의 기본 포트는 443입니다.
+- **URL 접두사**: HTTP의 URL 접두사는 `http://`이고, HTTPS의 URL 접두사는 `https://`입니다.
+- **보안성과 전송 방식**: TLS를 사용하지 않는 HTTP는 기본적으로 기밀성, 무결성, 상대방 신원 인증을 제공하지 않습니다. HTTPS는 TLS로 HTTP를 보호하며, HTTP/1.1과 HTTP/2는 보통 TLS over TCP를 사용하고 HTTP/3는 TLS 1.3이 통합된 QUIC을 사용합니다. TLS 핸드셰이크는 상대방을 인증하고 트래픽 키를 수립하는 역할을 하며, 이후 데이터는 대칭 AEAD 알고리즘으로 보호됩니다. 인증서는 주로 신원 인증에 사용되므로, "인증서가 대칭 키를 암호화한다"고 뭉뚱그려 말해서는 안 됩니다.
+- **SEO(검색 엔진 최적화)**: 검색 엔진은 보통 HTTPS 프로토콜을 사용하는 웹사이트를 더 선호합니다. HTTPS가 더 높은 보안성과 사용자 개인정보 보호를 제공할 수 있기 때문입니다. HTTPS를 사용하는 웹사이트는 검색 결과에서 우선 표시될 수 있으며, 이는 SEO에 영향을 줄 수 있습니다.
 
-关于 HTTP 和 HTTPS 更详细的对比总结，可以看我写的这篇文章：[HTTP vs HTTPS（应用层）](https://javaguide.cn/cs-basics/network/http-vs-https.html)。
+HTTP와 HTTPS의 더 자세한 비교 정리는 제가 쓴 이 글을 참고하세요: [HTTP vs HTTPS(애플리케이션 계층)](./http-vs-https.md).
 
-### HTTPS 握手里的 RSA 和 ECDHE，到底差在哪？（应用层）
+### HTTPS 핸드셰이크에서 RSA와 ECDHE는 도대체 무엇이 다를까요? (애플리케이션 계층)
 
-RSA 和 ECDHE 的核心区别在于：**会话密钥材料是“传过去的”，还是“协商出来的”**。
+RSA와 ECDHE의 핵심 차이는 **세션 키 재료를 "전달하는가", 아니면 "협상해서 만들어 내는가"** 입니다.
 
-在 TLS 1.2 的静态 RSA 握手里，客户端生成 `PreMasterSecret`，用服务器证书里的 RSA 公钥加密后发给服务端，服务端再用 RSA 私钥解密。问题是，如果攻击者保存了当年的握手流量，后来服务器私钥又泄漏，就可能回头解出历史会话密钥，所以它没有前向安全。
+TLS 1.2의 정적 RSA 핸드셰이크에서는 클라이언트가 `PreMasterSecret`을 생성하고, 서버 인증서 안의 RSA 공개 키로 암호화해 서버에 보내며, 서버는 다시 RSA 개인 키로 복호화합니다. 문제는 공격자가 당시의 핸드셰이크 트래픽을 저장해 두었다가 나중에 서버 개인 키가 유출되면 과거 세션 키를 거꾸로 풀 수 있다는 점이므로, 이 방식에는 순방향 보안(Forward Secrecy)이 없습니다.
 
-ECDHE 不直接传输共享秘密。客户端和服务端各自生成临时密钥对，交换临时公钥后，双方本地算出同一个共享秘密。服务器证书私钥主要用于签名认证，证明临时参数没被中间人替换，而不是用来解密会话密钥。
+ECDHE는 공유 비밀을 직접 전송하지 않습니다. 클라이언트와 서버가 각자 임시 키 쌍을 생성하고 임시 공개 키를 교환한 뒤, 양쪽이 로컬에서 같은 공유 비밀을 계산합니다. 서버 인증서의 개인 키는 주로 서명 인증에 사용되어 임시 파라미터가 중간자에게 바뀌지 않았음을 증명하는 용도이며, 세션 키를 복호화하는 데 쓰이지 않습니다.
 
-所以一句话总结：**RSA 是客户端把秘密加密送过去；ECDHE 是双方用临时密钥协商出秘密。ECDHE 支持前向安全，也因此成为现代 HTTPS 的主流方向。**
+한 문장으로 요약하면 이렇습니다. **RSA는 클라이언트가 비밀을 암호화해서 보내는 방식이고, ECDHE는 양쪽이 임시 키로 비밀을 협상해서 만들어 내는 방식입니다. ECDHE는 순방향 보안을 지원하므로 현대 HTTPS의 주류 방향이 되었습니다.**
 
-详细介绍：[HTTPS 握手里的 RSA 和 ECDHE，到底差在哪？（应用层）](./https-rsa-vs-ecdhe.md)
+자세한 설명: [HTTPS 핸드셰이크에서 RSA와 ECDHE는 도대체 무엇이 다를까요? (애플리케이션 계층)](./https-rsa-vs-ecdhe.md)
 
-### ⭐️ 有了 HTTP，为什么还要 RPC？
+### ⭐️ HTTP가 있는데 왜 RPC가 필요할까요?
 
-HTTP 和 RPC 不是谁取代谁的关系，也不是谁更高级的问题。
+HTTP와 RPC는 어느 한쪽이 다른 쪽을 대체하는 관계도 아니고, 누가 더 고급인지의 문제도 아닙니다.
 
-HTTP 能调服务，RPC 也能调服务。真正的区别在于，你是想把远程调用当成一次“资源访问”，还是当成一次“方法调用”。
+HTTP로도 서비스를 호출할 수 있고 RPC로도 서비스를 호출할 수 있습니다. 진짜 차이는 원격 호출을 한 번의 "리소스 접근"으로 볼 것인지, 아니면 한 번의 "메서드 호출"로 볼 것인지에 있습니다.
 
-如果是对外接口，比如 Web、App、第三方系统接入，HTTP 通常更合适。它通用、好调试、接入成本低，别人拿 Postman、curl 就能测。  
-如果是公司内部服务互调，尤其是服务多、调用链长、接口频繁调用，还要考虑服务发现、超时、重试、负载均衡、链路追踪这些问题，RPC 会更顺手一些。它不是单纯为了快，而是把内部服务调用里的很多麻烦事一起处理掉。
+외부에 공개하는 인터페이스, 예를 들어 Web, App, 서드파티 시스템 연동이라면 HTTP가 보통 더 적합합니다. 범용적이고 디버깅하기 쉬우며 도입 비용이 낮아서, 다른 사람이 Postman이나 curl로 바로 테스트할 수 있습니다.  
+회사 내부 서비스끼리 호출하는 경우, 특히 서비스가 많고 호출 체인이 길며 인터페이스를 자주 호출하고 서비스 디스커버리, 타임아웃, 재시도, 로드 밸런싱, 분산 트레이싱 같은 문제까지 고려해야 한다면 RPC가 더 편한 경우가 많습니다. 단순히 빠르기 위해서가 아니라, 내부 서비스 호출에서 생기는 번거로운 일을 한꺼번에 처리해 주기 때문입니다.
 
-所以，别再简单背“HTTP 对外，RPC 对内”了。
+그러니 "HTTP는 외부용, RPC는 내부용"이라는 말을 단순하게 외우는 것은 이제 그만두세요.
 
-这句话可以帮助入门，但真做项目时，还得看你的调用对象、团队基础设施、排查成本、性能要求和后续维护成本。
+이 말은 입문에는 도움이 되지만, 실제 프로젝트에서는 호출 대상, 팀의 인프라, 문제 추적 비용, 성능 요구 사항, 이후 유지보수 비용까지 봐야 합니다.
 
-系统规模不大，用 HTTP 已经跑得很稳，就别为了“看起来更微服务”强上 RPC。
+시스템 규모가 크지 않고 HTTP로 이미 안정적으로 돌아가고 있다면, "더 마이크로서비스처럼 보이기 위해" 억지로 RPC를 도입하지 마세요.
 
-内部调用越来越复杂，HTTP SDK、网关、监控、重试这些东西越补越多，那就可以认真考虑 RPC。
+내부 호출이 점점 복잡해지고 HTTP SDK, 게이트웨이, 모니터링, 재시도 같은 것들을 계속 덧붙이게 된다면, 그때 RPC를 진지하게 고려할 만합니다.
 
-一句话：**HTTP 没那么弱，RPC 也没那么神。选哪个，主要看它能不能用更低成本解决你现在的问题。**
+한마디로: **HTTP가 그렇게 약하지도, RPC가 그렇게 대단하지도 않습니다. 무엇을 고를지는 지금 직면한 문제를 더 낮은 비용으로 해결할 수 있는지에 달려 있습니다.**
 
-详细介绍：[⭐️有了HTTP，为什么还要RPC？](./http-vs-rpc.md)
+자세한 설명: [⭐️HTTP가 있는데 왜 RPC가 필요할까요?](./http-vs-rpc.md)
 
-### HTTP/1.0 和 HTTP/1.1 有什么区别？
+### HTTP/1.0과 HTTP/1.1은 어떻게 다른가요?
 
-![HTTP/1.0 和 HTTP/1.1 对比](https://oss.javaguide.cn/github/javaguide/cs-basics/network/http1.0-vs-http1.1.png)
+![HTTP/1.0과 HTTP/1.1 비교](../../images/oss/github/javaguide/cs-basics/network/http1.0-vs-http1.1.png)
 
-- **连接方式**：HTTP/1.0 为短连接，HTTP/1.1 支持长连接。HTTP 协议的长连接和短连接，实质上是 TCP 协议的长连接和短连接。
-- **状态响应码**：HTTP/1.1 中新加入了大量的状态码，光是错误响应状态码就新增了 24 种。比如说，`100 (Continue)`——允许客户端在发送较大请求体前确认服务器愿意继续接收，`206 (Partial Content)`——范围请求的标识码，`409 (Conflict)`——请求与当前资源的规定冲突，`410 (Gone)`——目标资源已不再可用，这种状态很可能是永久的，并且服务器不知道可用的转发地址。
-- **缓存机制**：在 HTTP/1.0 中主要使用 Header 里的 If-Modified-Since,Expires 来做为缓存判断的标准，HTTP/1.1 则引入了更多的缓存控制策略例如 Entity tag，If-Unmodified-Since, If-Match, If-None-Match 等更多可供选择的缓存头来控制缓存策略。
-- **带宽**：HTTP/1.0 中，存在一些浪费带宽的现象，例如客户端只是需要某个对象的一部分，而服务器却将整个对象送过来了，并且不支持断点续传功能，HTTP/1.1 则在请求头引入了 range 头域，它允许只请求资源的某个部分，即返回码是 206（Partial Content），这样就方便了开发者自由的选择以便于充分利用带宽和连接。
-- **Host 头（Host Header）处理**：HTTP/1.1 引入了 Host 头字段，允许在同一 IP 地址上托管多个域名，从而支持虚拟主机的功能。而 HTTP/1.0 没有 Host 头字段，无法实现虚拟主机。
+- **연결 방식**: HTTP/1.0은 짧은 연결이고 HTTP/1.1은 긴 연결(persistent connection)을 지원합니다. HTTP 프로토콜의 긴 연결과 짧은 연결은 본질적으로 TCP 프로토콜의 긴 연결과 짧은 연결입니다.
+- **상태 응답 코드**: HTTP/1.1에는 많은 상태 코드가 새로 추가되었으며, 오류 응답 상태 코드만 24개가 새로 늘었습니다. 예를 들어 `100 (Continue)`는 클라이언트가 큰 요청 본문을 보내기 전에 서버가 계속 받을 의향이 있는지 확인할 수 있게 하고, `206 (Partial Content)`는 범위 요청의 식별 코드이며, `409 (Conflict)`는 요청이 현재 리소스의 규정과 충돌함을 뜻하고, `410 (Gone)`은 대상 리소스가 더 이상 사용 불가능함을 뜻하는데, 이 상태는 영구적일 가능성이 높고 서버도 사용 가능한 전달(포워딩) 주소를 모릅니다.
+- **캐시 메커니즘**: HTTP/1.0에서는 주로 Header의 If-Modified-Since, Expires를 캐시 판단 기준으로 사용했고, HTTP/1.1은 Entity tag, If-Unmodified-Since, If-Match, If-None-Match 등 캐시 정책을 제어하는 데 선택할 수 있는 더 많은 캐시 헤더와 캐시 제어 정책을 도입했습니다.
+- **대역폭**: HTTP/1.0에는 대역폭을 낭비하는 현상이 있었습니다. 예를 들어 클라이언트가 어떤 객체의 일부만 필요한데 서버가 객체 전체를 보내 버리고, 이어받기(resume) 기능도 지원하지 않았습니다. HTTP/1.1은 요청 헤더에 range 헤더 필드를 도입하여 리소스의 일부만 요청할 수 있게 했고 이때 반환 코드는 206(Partial Content)이어서, 개발자가 자유롭게 선택해 대역폭과 연결을 충분히 활용하기 쉬워졌습니다.
+- **Host 헤더(Host Header) 처리**: HTTP/1.1은 Host 헤더 필드를 도입하여 같은 IP 주소에서 여러 도메인 이름을 호스팅할 수 있게 함으로써 가상 호스트 기능을 지원합니다. 반면 HTTP/1.0에는 Host 헤더 필드가 없어 가상 호스트를 구현할 수 없습니다.
 
-关于 HTTP/1.0 和 HTTP/1.1 更详细的对比总结，可以看我写的这篇文章：[HTTP/1.0 vs HTTP/1.1（应用层）](https://javaguide.cn/cs-basics/network/http1.0-vs-http1.1.html)。
+HTTP/1.0과 HTTP/1.1의 더 자세한 비교 정리는 제가 쓴 이 글을 참고하세요: [HTTP/1.0 vs HTTP/1.1(애플리케이션 계층)](./http1.0-vs-http1.1.md).
 
-### ⭐️ HTTP/1.1 和 HTTP/2.0 有什么区别？
+### ⭐️ HTTP/1.1과 HTTP/2.0은 어떻게 다른가요?
 
-![HTTP/1.0 和 HTTP/1.1 对比](https://oss.javaguide.cn/github/javaguide/cs-basics/network/http1.1-vs-http2.0.png)
+![HTTP/1.0과 HTTP/1.1 비교](../../images/oss/github/javaguide/cs-basics/network/http1.1-vs-http2.0.png)
 
-- **多路复用（Multiplexing）**：HTTP/2.0 在同一连接上可以同时传输多个请求和响应（可以看作是 HTTP/1.1 中长链接的升级版本），互不干扰。HTTP/1.1 则使用串行方式，每个请求和响应都需要独立的连接，而浏览器为了控制资源会有 6-8 个 TCP 连接的限制。这使得 HTTP/2.0 在处理多个请求时更加高效，减少了网络延迟和提高了性能。
-- **二进制帧（Binary Frames）**：HTTP/2.0 使用二进制帧进行数据传输，而 HTTP/1.1 则使用文本格式的报文。二进制帧更加紧凑和高效，减少了传输的数据量和带宽消耗。
-- **队头阻塞**：HTTP/2 引入了多路复用技术，允许多个请求和响应在单个 TCP 连接上并行交错传输，解决了 HTTP/1.1 应用层的队头阻塞问题，但 HTTP/2 依然受到 TCP 层队头阻塞的影响。
-- **头部压缩（Header Compression）**：HTTP/1.1 支持 `Body` 压缩，`Header` 不支持压缩。HTTP/2.0 支持对 `Header` 压缩，使用了专门为 `Header` 压缩而设计的 HPACK 算法，减少了网络开销。
-- **服务器推送（Server Push）**：HTTP/2.0 支持服务器推送，可以在客户端请求一个资源时，将其他相关资源一并推送给客户端，从而减少了客户端的请求次数和延迟。而 HTTP/1.1 需要客户端自己发送请求来获取相关资源。
+- **멀티플렉싱(Multiplexing)**: HTTP/2.0은 같은 연결에서 여러 요청과 응답을 동시에 서로 간섭 없이 전송할 수 있습니다(HTTP/1.1의 긴 연결의 업그레이드 버전으로 볼 수 있습니다). 반면 HTTP/1.1은 직렬 방식을 사용하여 각 요청과 응답마다 독립된 연결이 필요하고, 브라우저는 리소스를 제어하기 위해 TCP 연결을 6~8개로 제한합니다. 이 덕분에 HTTP/2.0은 여러 요청을 처리할 때 더 효율적이며, 네트워크 지연을 줄이고 성능을 높입니다.
+- **바이너리 프레임(Binary Frames)**: HTTP/2.0은 바이너리 프레임으로 데이터를 전송하는 반면 HTTP/1.1은 텍스트 형식의 메시지를 사용합니다. 바이너리 프레임은 더 간결하고 효율적이어서 전송되는 데이터 양과 대역폭 소비를 줄여 줍니다.
+- **Head-of-Line Blocking**: HTTP/2는 멀티플렉싱 기술을 도입하여 여러 요청과 응답이 하나의 TCP 연결 위에서 병렬로 교차 전송되게 함으로써 HTTP/1.1의 애플리케이션 계층 Head-of-Line Blocking 문제를 해결했지만, HTTP/2도 여전히 TCP 계층 Head-of-Line Blocking의 영향을 받습니다.
+- **헤더 압축(Header Compression)**: HTTP/1.1은 `Body` 압축을 지원하지만 `Header`는 압축을 지원하지 않습니다. HTTP/2.0은 `Header` 압축을 지원하며 `Header` 압축을 위해 특별히 설계된 HPACK 알고리즘을 사용하여 네트워크 오버헤드를 줄입니다.
+- **서버 푸시(Server Push)**: HTTP/2.0은 서버 푸시를 지원하여 클라이언트가 어떤 리소스를 요청할 때 관련된 다른 리소스를 함께 클라이언트에 푸시할 수 있으며, 이를 통해 클라이언트의 요청 횟수와 지연을 줄입니다. 반면 HTTP/1.1은 클라이언트가 직접 요청을 보내 관련 리소스를 가져와야 합니다.
 
-HTTP/2.0 多路复用效果图（图源： [HTTP/2 For Web Developers](https://blog.cloudflare.com/http-2-for-web-developers/)）：
+HTTP/2.0 멀티플렉싱 효과도(출처: [HTTP/2 For Web Developers](https://blog.cloudflare.com/http-2-for-web-developers/)):
 
-![HTTP/2 在单个 TCP 连接上多路复用多个请求和响应](https://oss.javaguide.cn/github/javaguide/cs-basics/network/http2.0-multiplexing.png)
+![HTTP/2가 하나의 TCP 연결에서 여러 요청과 응답을 멀티플렉싱한다](https://oss.javaguide.cn/github/javaguide/cs-basics/network/http2.0-multiplexing.png)
 
-可以看到，HTTP/2 的多路复用机制允许多个请求和响应共享一个 TCP 连接，从而避免了 HTTP/1.1 在应对并发请求时需要建立多个并行连接的情况，减少了重复连接建立和维护的额外开销。而在 HTTP/1.1 中，尽管支持持久连接，但为了缓解队头阻塞问题，浏览器通常会为同一域名建立多个并行连接。
+보시다시피 HTTP/2의 멀티플렉싱 메커니즘은 여러 요청과 응답이 하나의 TCP 연결을 공유하도록 허용하므로, HTTP/1.1이 동시 요청에 대응하기 위해 여러 개의 병렬 연결을 만들어야 했던 상황을 피하고, 연결을 반복해서 만들고 유지하는 추가 오버헤드를 줄입니다. 반면 HTTP/1.1은 지속 연결을 지원하긴 하지만 Head-of-Line Blocking 문제를 완화하기 위해 브라우저가 보통 같은 도메인에 대해 여러 개의 병렬 연결을 만듭니다.
 
-### HTTP/2.0 和 HTTP/3.0 有什么区别？
+### HTTP/2.0과 HTTP/3.0은 어떻게 다른가요?
 
-![HTTP/2.0 和 HTTP/3.0 对比](https://oss.javaguide.cn/github/javaguide/cs-basics/network/http2.0-vs-http3.0.png)
+![HTTP/2.0과 HTTP/3.0 비교](../../images/oss/github/javaguide/cs-basics/network/http2.0-vs-http3.0.png)
 
-- **传输协议**：HTTP/2 基于 TCP，HTTP/3 则把 HTTP 语义映射到 QUIC。QUIC 构建在 UDP 之上，在传输层实现可靠交付、拥塞控制、流量控制和 TLS 1.3 安全保护。
-- **连接建立**：HTTP/2 的 HTTPS 连接需要先建立 TCP 连接，再完成 TLS 握手；HTTP/3 把传输参数协商和 TLS 1.3 握手结合在 QUIC 建连过程中。新的 QUIC 连接通常使用 1-RTT；0-RTT 只适用于客户端持有先前连接状态的恢复场景，而且早期数据存在重放风险。比较延迟时还要统一采用“何时可发送首个请求”或“何时收到首字节”等同一个指标。
-- **头部压缩**：HTTP/2.0 使用 HPACK 算法进行头部压缩，而 HTTP/3.0 使用更高效的 QPACK 头压缩算法。
-- **队头阻塞**：HTTP/2 的多个流复用同一个 TCP 连接，TCP 丢包会阻塞这条连接上的所有流。QUIC 在流之间提供独立的可靠有序交付；某个流的数据丢失后，该流会等待缺失数据恢复，但通常不会阻止其他流继续前进。
-- **连接迁移**：QUIC 使用独立于 IP/端口四元组的 Connection ID 标识连接。Connection ID 不是固定 64 位：QUIC v1 可以使用零长度到 20 字节的 Connection ID，端点还可以签发和退役多个 Connection ID。网络地址变化后，端点可以验证新路径并维持同一逻辑连接。
-- **错误恢复**：HTTP/3.0 具有更好的错误恢复机制，当出现丢包、延迟等网络问题时，可以更快地进行恢复和重传。而 HTTP/2.0 则需要依赖于 TCP 的错误恢复机制。
-- **安全性**：HTTP/2 通常使用 TLS 保护 HTTP 头部和数据负载，但 IP、TCP 头以及 TLS 记录层的外部头字段仍然可见。QUIC 使用 TLS 派生的密钥保护报文载荷，并对包号和部分首字节字段做头部保护；IP/UDP 头和部分 QUIC 头字段仍然可见，Version Negotiation 等报文也不具备同样的密码学保护，因此不能说 QUIC 加密了整个数据包的全部报文头。
+- **전송 프로토콜**: HTTP/2는 TCP 기반이고, HTTP/3는 HTTP 시맨틱을 QUIC에 매핑합니다. QUIC은 UDP 위에 구축되어 전송 계층에서 신뢰성 있는 전달, 혼잡 제어, 흐름 제어, TLS 1.3 보안 보호를 구현합니다.
+- **연결 설정**: HTTP/2의 HTTPS 연결은 먼저 TCP 연결을 맺은 다음 TLS 핸드셰이크를 완료해야 합니다. HTTP/3는 전송 파라미터 협상과 TLS 1.3 핸드셰이크를 QUIC 연결 설정 과정에 결합합니다. 새로운 QUIC 연결은 보통 1-RTT를 사용하며, 0-RTT는 클라이언트가 이전 연결 상태를 가지고 있는 재개 시나리오에서만 적용되고 early data에는 재전송 공격(replay) 위험이 있습니다. 지연을 비교할 때도 "첫 요청을 언제 보낼 수 있는가" 또는 "첫 바이트를 언제 받는가"처럼 동일한 지표로 통일해야 합니다.
+- **헤더 압축**: HTTP/2.0은 HPACK 알고리즘으로 헤더를 압축하고, HTTP/3.0은 더 효율적인 QPACK 헤더 압축 알고리즘을 사용합니다.
+- **Head-of-Line Blocking**: HTTP/2의 여러 스트림은 같은 TCP 연결을 멀티플렉싱하므로, TCP 패킷 유실이 이 연결 위의 모든 스트림을 막습니다. QUIC은 스트림 사이에 독립적인 신뢰성 있고 순서가 보장되는 전달을 제공합니다. 어떤 스트림의 데이터가 유실되면 그 스트림은 유실된 데이터가 복구되기를 기다리지만, 보통 다른 스트림이 계속 진행하는 것을 막지 않습니다.
+- **연결 마이그레이션**: QUIC은 IP/포트 4-튜플과 무관한 Connection ID로 연결을 식별합니다. Connection ID가 고정 64비트인 것은 아닙니다. QUIC v1은 길이 0부터 20바이트까지의 Connection ID를 사용할 수 있고, 엔드포인트는 여러 개의 Connection ID를 발급하고 폐기할 수도 있습니다. 네트워크 주소가 바뀐 뒤에는 엔드포인트가 새 경로를 검증하고 동일한 논리적 연결을 유지할 수 있습니다.
+- **오류 복구**: HTTP/3.0은 더 나은 오류 복구 메커니즘을 갖추고 있어 패킷 유실, 지연 등의 네트워크 문제가 발생했을 때 더 빠르게 복구하고 재전송할 수 있습니다. 반면 HTTP/2.0은 TCP의 오류 복구 메커니즘에 의존해야 합니다.
+- **보안성**: HTTP/2는 보통 TLS로 HTTP 헤더와 데이터 페이로드를 보호하지만, IP와 TCP 헤더 및 TLS 레코드 계층의 외부 헤더 필드는 여전히 보입니다. QUIC은 TLS에서 파생된 키로 패킷 페이로드를 보호하고 패킷 번호와 일부 첫 바이트 필드에 헤더 보호를 적용합니다. 그러나 IP/UDP 헤더와 일부 QUIC 헤더 필드는 여전히 보이고 Version Negotiation 같은 패킷은 같은 암호학적 보호를 받지 못하므로, QUIC이 패킷의 모든 헤더를 전부 암호화한다고 말해서는 안 됩니다.
 
-HTTP/1.0、HTTP/2.0 和 HTTP/3.0 的协议栈比较：
+HTTP/1.0, HTTP/2.0, HTTP/3.0의 프로토콜 스택 비교:
 
-![HTTP/1、HTTP/2 和 HTTP/3 协议栈对比](https://oss.javaguide.cn/github/javaguide/cs-basics/network/http-3-implementation.png)
+![HTTP/1, HTTP/2, HTTP/3 프로토콜 스택 비교](../../images/oss/github/javaguide/cs-basics/network/http-3-implementation.png)
 
-下图是一个更详细的 HTTP/2.0 和 HTTP/3.0 对比图：
+아래 그림은 HTTP/2.0과 HTTP/3.0을 더 자세히 비교한 그림입니다.
 
-![HTTP/2.0 和 HTTP/3.0 详细对比图](https://oss.javaguide.cn/github/javaguide/cs-basics/network/http2-and-http3-stacks-comparison.png)
+![HTTP/2.0과 HTTP/3.0 상세 비교도](https://oss.javaguide.cn/github/javaguide/cs-basics/network/http2-and-http3-stacks-comparison.png)
 
-从上图可以看出：
+위 그림에서 알 수 있듯이:
 
-- **HTTP/2.0**：使用 TCP 作为传输协议、使用 HPACK 进行头部压缩、依赖 TLS 进行加密。
-- **HTTP/3.0**：使用基于 UDP 的 QUIC 协议、使用更高效的 QPACK 进行头部压缩、在 QUIC 中直接集成了 TLS。QUIC 协议具备连接迁移、拥塞控制与避免、流量控制等特性。
+- **HTTP/2.0**: 전송 프로토콜로 TCP를 사용하고, 헤더 압축에 HPACK을 사용하며, 암호화는 TLS에 의존합니다.
+- **HTTP/3.0**: UDP 기반의 QUIC 프로토콜을 사용하고, 헤더 압축에 더 효율적인 QPACK을 사용하며, QUIC 안에 TLS를 직접 통합했습니다. QUIC 프로토콜은 연결 마이그레이션, 혼잡 제어 및 회피, 흐름 제어 등의 특성을 갖추고 있습니다.
 
-关于 HTTP/1.0 -> HTTP/3.0 更详细的演进介绍，推荐阅读[HTTP1 到 HTTP3 的工程优化](https://dbwu.tech/posts/http_evolution/)。
+HTTP/1.0 -> HTTP/3.0의 더 자세한 발전 과정은 [HTTP1에서 HTTP3까지의 엔지니어링 최적화](https://dbwu.tech/posts/http_evolution/) (중국어 글)를 읽어 보시길 추천합니다.
 
-### HTTP/1.1 和 HTTP/2.0 的队头阻塞有什么不同？
+### HTTP/1.1과 HTTP/2.0의 Head-of-Line Blocking은 어떻게 다른가요?
 
-HTTP/1.1 队头阻塞的主要原因是无法多路复用：
+HTTP/1.1 Head-of-Line Blocking의 주된 원인은 멀티플렉싱을 할 수 없다는 것입니다.
 
-- 在一个 TCP 连接中，资源的请求和响应是按顺序处理的。如果一个大的资源（如一个大文件）正在传输，后续的小资源（如较小的 CSS 文件）需要等待前面的资源传输完成后才能被发送。
-- 如果浏览器需要同时加载多个资源（如多个 CSS、JS 文件等），它通常会开启多个并行的 TCP 连接（一般限制为 6 个）。但每个连接仍然受限于顺序的请求-响应机制，因此仍然会发生 **应用层的队头阻塞**。
+- 하나의 TCP 연결 안에서 리소스의 요청과 응답은 순서대로 처리됩니다. 큰 리소스(예: 큰 파일)를 전송하는 중이면, 뒤따르는 작은 리소스(예: 작은 CSS 파일)는 앞의 리소스 전송이 끝날 때까지 기다린 뒤에야 전송될 수 있습니다.
+- 브라우저가 여러 리소스(여러 개의 CSS, JS 파일 등)를 동시에 로드해야 하면 보통 여러 개의 병렬 TCP 연결을 엽니다(일반적으로 6개로 제한). 그러나 각 연결은 여전히 순차적인 요청-응답 메커니즘에 묶여 있으므로 여전히 **애플리케이션 계층의 Head-of-Line Blocking**이 발생합니다.
 
-虽然 HTTP/2.0 引入了多路复用技术，允许多个请求和响应在单个 TCP 连接上并行交错传输，解决了 **HTTP/1.1 应用层的队头阻塞问题**，但 HTTP/2.0 依然受到 **TCP 层队头阻塞** 的影响：
+HTTP/2.0은 멀티플렉싱 기술을 도입하여 여러 요청과 응답이 하나의 TCP 연결 위에서 병렬로 교차 전송되게 함으로써 **HTTP/1.1 애플리케이션 계층의 Head-of-Line Blocking 문제**를 해결했지만, 여전히 **TCP 계층의 Head-of-Line Blocking**의 영향을 받습니다.
 
-- HTTP/2.0 通过帧（frame）机制将每个资源分割成小块，并为每个资源分配唯一的流 ID，这样多个资源的数据可以在同一 TCP 连接中交错传输。
-- TCP 作为传输层协议，要求数据按顺序交付。如果某个数据包在传输过程中丢失，即使后续的数据包已经到达，也必须等待丢失的数据包重传后才能继续处理。这种传输层的顺序性导致了 **TCP 层的队头阻塞**。
-- 举例来说，如果 HTTP/2 的一个 TCP 数据包中携带了多个资源的数据（例如 JS 和 CSS），而该数据包丢失了，那么后续数据包中的所有资源数据都需要等待丢失的数据包重传回来，导致所有流（streams）都被阻塞。
+- HTTP/2.0은 프레임(frame) 메커니즘으로 각 리소스를 작은 조각으로 나누고 각 리소스에 고유한 스트림 ID를 부여하여, 여러 리소스의 데이터가 같은 TCP 연결에서 교차 전송될 수 있게 합니다.
+- TCP는 전송 계층 프로토콜로서 데이터를 순서대로 전달할 것을 요구합니다. 전송 중에 어떤 데이터 패킷이 유실되면, 뒤따르는 데이터 패킷이 이미 도착했더라도 유실된 패킷이 재전송되어 올 때까지 기다린 뒤에야 계속 처리할 수 있습니다. 이러한 전송 계층의 순서성이 **TCP 계층의 Head-of-Line Blocking**을 일으킵니다.
+- 예를 들어 HTTP/2의 TCP 데이터 패킷 하나에 여러 리소스(예: JS와 CSS)의 데이터가 실려 있는데 그 패킷이 유실되면, 뒤따르는 패킷 안의 모든 리소스 데이터가 유실된 패킷이 재전송되어 돌아올 때까지 기다려야 하므로 모든 스트림(streams)이 막힙니다.
 
-最后，来一张表格总结补充一下：
+마지막으로 표 하나로 정리하며 보충하겠습니다.
 
-| **方面**       | **HTTP/1.1 的队头阻塞**                  | **HTTP/2.0 的队头阻塞**                                            |
+| **항목**       | **HTTP/1.1의 Head-of-Line Blocking**     | **HTTP/2.0의 Head-of-Line Blocking**                               |
 | -------------- | ---------------------------------------- | ------------------------------------------------------------------ |
-| **层级**       | 应用层（HTTP 协议本身的限制）            | 传输层（TCP 协议的限制）                                           |
-| **根本原因**   | 无法多路复用，请求和响应必须按顺序传输   | TCP 要求数据包按顺序交付，丢包时阻塞整个连接                       |
-| **受影响范围** | 单个 HTTP 请求/响应会阻塞后续请求/响应。 | 单个 TCP 包丢失会影响所有 HTTP/2.0 流（依赖于同一个底层 TCP 连接） |
-| **缓解方法**   | 开启多个并行的 TCP 连接                  | 减少网络掉包或者使用基于 UDP 的 QUIC 协议                          |
-| **影响场景**   | 每次都会发生，尤其是大文件阻塞小文件时。 | 丢包率较高的网络环境下更容易发生。                                 |
+| **계층**       | 애플리케이션 계층(HTTP 프로토콜 자체의 한계) | 전송 계층(TCP 프로토콜의 한계)                                 |
+| **근본 원인**  | 멀티플렉싱이 불가능하여 요청과 응답이 순서대로 전송되어야 함 | TCP가 데이터 패킷의 순서대로 전달을 요구하여 패킷 유실 시 연결 전체가 막힘 |
+| **영향 범위**  | 하나의 HTTP 요청/응답이 뒤따르는 요청/응답을 막음. | TCP 패킷 하나가 유실되면 모든 HTTP/2.0 스트림(같은 하위 TCP 연결에 의존)에 영향을 줌 |
+| **완화 방법**  | 여러 개의 병렬 TCP 연결을 엶             | 네트워크 패킷 손실을 줄이거나 UDP 기반의 QUIC 프로토콜을 사용      |
+| **영향 시나리오** | 매번 발생하며, 특히 큰 파일이 작은 파일을 막을 때. | 패킷 손실률이 높은 네트워크 환경에서 더 쉽게 발생.             |
 
-### ⭐️ HTTP 是不保存状态的协议，如何保存用户状态？
+### ⭐️ HTTP는 상태를 저장하지 않는 프로토콜인데, 사용자 상태는 어떻게 저장할까요?
 
-HTTP 协议本身是 **无状态的（stateless）**。这意味着服务器默认情况下无法区分两个连续的请求是否来自同一个用户，或者同一个用户之前的操作是什么。这就像一个“健忘”的服务员，每次你跟他说话，他都不知道你是谁，也不知道你之前点过什么菜。
+HTTP 프로토콜 자체는 **무상태(stateless)** 입니다. 즉 서버는 기본적으로 연속된 두 요청이 같은 사용자에게서 왔는지, 또는 같은 사용자가 이전에 어떤 동작을 했는지 구분할 수 없습니다. 마치 "건망증이 심한" 웨이터와 같아서, 말을 걸 때마다 당신이 누구인지도, 이전에 어떤 음식을 주문했는지도 알지 못합니다.
 
-但在实际的 Web 应用中，比如网上购物、用户登录等场景，我们显然需要记住用户的状态（例如购物车里的商品、用户的登录信息）。为了解决这个问题，主要有以下几种常用机制：
+하지만 온라인 쇼핑, 사용자 로그인 같은 실제 웹 애플리케이션 시나리오에서는 사용자의 상태(예: 장바구니에 담긴 상품, 사용자의 로그인 정보)를 기억해야 합니다. 이 문제를 해결하기 위한 주요 메커니즘은 다음과 같습니다.
 
-**方案一：Session（会话）配合 Cookie（主流方式）：**
+**방안 1: Session(세션)과 Cookie(쿠키)의 조합 (주류 방식):**
 
-![Session 配合 Cookie 保存用户登录状态的流程](https://oss.javaguide.cn/github/javaguide/system-design/security/session-cookie-authentication-process.png)
+![Session과 Cookie로 사용자 로그인 상태를 저장하는 흐름](../../images/oss/github/javaguide/system-design/security/session-cookie-authentication-process.png)
 
-这可以说是最经典也是最常用的方法了。基本流程是这样的：
+가장 고전적이면서 가장 많이 쓰이는 방법이라고 할 수 있습니다. 기본 흐름은 다음과 같습니다.
 
-1. 用户向服务器发送用户名、密码、验证码用于登陆系统。
-2. 服务器验证通过后，会为这个用户创建一个专属的 Session 对象（可以理解为服务器上的一块内存，存放该用户的状态数据，如购物车、登录信息等）存储起来，并给这个 Session 分配一个唯一的 `SessionID`。
-3. 服务器通过 HTTP 响应头中的 `Set-Cookie` 指令，把这个 `SessionID` 发送给用户的浏览器。
-4. 浏览器接收到 `SessionID` 后，会将其以 Cookie 的形式保存在本地。当用户保持登录状态时，每次向该服务器发请求，浏览器都会自动带上这个存有 `SessionID` 的 Cookie。
-5. 服务器收到请求后，从 Cookie 中拿出 `SessionID`，就能找到之前保存的那个 Session 对象，从而知道这是哪个用户以及他之前的状态了。
+1. 사용자가 시스템에 로그인하기 위해 서버에 사용자 이름, 비밀번호, 인증 코드를 보냅니다.
+2. 서버는 검증을 통과하면 이 사용자 전용 Session 객체(서버의 메모리 공간으로, 장바구니나 로그인 정보 같은 해당 사용자의 상태 데이터를 저장한다고 이해하면 됩니다)를 만들어 저장하고, 이 Session에 고유한 `SessionID`를 할당합니다.
+3. 서버는 HTTP 응답 헤더의 `Set-Cookie` 지시문으로 이 `SessionID`를 사용자의 브라우저에 보냅니다.
+4. 브라우저는 `SessionID`를 받으면 Cookie 형태로 로컬에 저장합니다. 사용자가 로그인 상태를 유지하는 동안, 해당 서버에 요청을 보낼 때마다 브라우저는 이 `SessionID`가 들어 있는 Cookie를 자동으로 함께 보냅니다.
+5. 서버는 요청을 받으면 Cookie에서 `SessionID`를 꺼내 이전에 저장해 둔 Session 객체를 찾을 수 있고, 그럼으로써 이 사용자가 누구이며 이전 상태가 어땠는지 알 수 있습니다.
 
-使用 Session 的时候需要注意下面几个点：
+Session을 사용할 때는 다음 사항에 주의해야 합니다.
 
-- **客户端 Cookie 支持**：依赖 Session 的核心功能要确保用户浏览器开启了 Cookie。
-- **Session 过期管理**：合理设置 Session 的过期时间，平衡安全性和用户体验。
-- **Session ID 安全**：为包含 `SessionID` 的 Cookie 设置 `HttpOnly` 标志可以防止客户端脚本（如 JavaScript）窃取，设置 Secure 标志可以保证 `SessionID` 只在 HTTPS 连接下传输，增加安全性。
+- **클라이언트의 Cookie 지원**: Session에 의존하는 핵심 기능은 사용자 브라우저에서 Cookie가 켜져 있도록 보장해야 합니다.
+- **Session 만료 관리**: Session 만료 시간을 적절히 설정하여 보안성과 사용자 경험의 균형을 맞춥니다.
+- **Session ID 보안**: `SessionID`를 담은 Cookie에 `HttpOnly` 플래그를 설정하면 클라이언트 스크립트(JavaScript 등)가 탈취하는 것을 막을 수 있고, Secure 플래그를 설정하면 `SessionID`가 HTTPS 연결에서만 전송되도록 보장하여 보안성을 높일 수 있습니다.
 
-Session 数据本身存储在服务器端。常见的存储方式有：
+Session 데이터 자체는 서버 측에 저장됩니다. 일반적인 저장 방식은 다음과 같습니다.
 
-- **服务器内存**：实现简单，访问速度快，但服务器重启数据会丢失，且不利于多服务器间的负载均衡。这种方式适合简单且用户量不大的业务场景。
-- **数据库（如 MySQL, PostgreSQL）**：数据持久化，但读写性能相对较低，一般不会使用这种方式。
-- **分布式缓存（如 Redis）**：性能高，支持分布式部署，是目前大规模应用中非常主流的方案。
+- **서버 메모리**: 구현이 간단하고 접근 속도가 빠르지만, 서버를 재시작하면 데이터가 사라지고 여러 서버 간 로드 밸런싱에도 불리합니다. 이 방식은 단순하고 사용자 수가 많지 않은 비즈니스 시나리오에 적합합니다.
+- **데이터베이스(MySQL, PostgreSQL 등)**: 데이터가 영속적으로 보존되지만 읽기/쓰기 성능이 상대적으로 낮아서 일반적으로 이 방식은 사용하지 않습니다.
+- **분산 캐시(Redis 등)**: 성능이 높고 분산 배포를 지원하여, 현재 대규모 애플리케이션에서 매우 주류인 방안입니다.
 
-**方案二：当 Cookie 被禁用时：URL 重写（URL Rewriting）**
+**방안 2: Cookie가 비활성화된 경우: URL 재작성(URL Rewriting)**
 
-如果用户的浏览器禁用了 Cookie，或者某些情况下不便使用 Cookie，还有一种备选方案是 URL 重写。这种方式会将 `SessionID` 直接附加到 URL 的末尾，作为参数传递。例如：<http://www.example.com/page?sessionid=xxxxxx>。服务器端会解析 URL 中的 `sessionid` 参数来获取 `SessionID`，进而找到对应的 Session 数据。
+사용자의 브라우저가 Cookie를 비활성화했거나 어떤 경우에 Cookie를 사용하기 불편하다면, 대안으로 URL 재작성이 있습니다. 이 방식은 `SessionID`를 URL 끝에 파라미터로 직접 덧붙여 전달합니다. 예: <http://www.example.com/page?sessionid=xxxxxx>. 서버 측은 URL의 `sessionid` 파라미터를 파싱하여 `SessionID`를 얻고, 이를 통해 해당 Session 데이터를 찾습니다.
 
-这种方法一般不会使用，存在以下缺点：
+이 방법은 보통 사용하지 않으며 다음과 같은 단점이 있습니다.
 
-- URL 会变长且不美观；
-- `SessionID` 暴露在 URL 中，安全性较低（容易被复制、分享或记录在日志中）；
-- 对搜索引擎优化（SEO）可能不友好。
+- URL이 길어지고 보기 좋지 않습니다.
+- `SessionID`가 URL에 노출되어 보안성이 낮습니다(복사, 공유되거나 로그에 기록되기 쉽습니다).
+- 검색 엔진 최적화(SEO)에 불리할 수 있습니다.
 
-**方案三：Token-based 认证（如 JWT - JSON Web Tokens）**
+**방안 3: Token 기반 인증(JWT - JSON Web Tokens 등)**
 
-这是一种越来越流行的无状态认证方式，尤其适用于前后端分离的架构和微服务。
+점점 인기를 얻고 있는 무상태 인증 방식으로, 특히 프런트엔드와 백엔드가 분리된 아키텍처와 마이크로서비스에 적합합니다.
 
-![JWT 身份验证示意图](https://oss.javaguide.cn/github/javaguide/system-design/jwt/jwt-authentication%20process.png)
+![JWT 인증 개념도](../../images/oss/_enc/c0784a697a64.png)
 
-以 JWT 为例（普通 Token 方案也可以），简化后的步骤如下：
+JWT를 예로 들면(일반 Token 방식도 가능), 단순화한 단계는 다음과 같습니다.
 
-1. 用户向服务器发送用户名、密码以及验证码用于登陆系统。
-2. 如果用户名、密码以及验证码校验正确的话，服务端会返回已经签名的 Token，也就是 JWT。
-3. 客户端收到 Token 后自己保存起来（比如浏览器的 `localStorage`）。
-4. 用户以后每次向后端发请求都在 Header 中带上这个 JWT。
-5. 服务端检查 JWT 并从中获取用户相关信息。
+1. 사용자가 시스템에 로그인하기 위해 서버에 사용자 이름, 비밀번호, 인증 코드를 보냅니다.
+2. 사용자 이름, 비밀번호, 인증 코드가 올바르게 검증되면 서버는 서명된 Token, 즉 JWT를 반환합니다.
+3. 클라이언트는 Token을 받으면 스스로 저장합니다(예: 브라우저의 `localStorage`).
+4. 사용자는 이후 백엔드에 요청을 보낼 때마다 Header에 이 JWT를 담아 보냅니다.
+5. 서버는 JWT를 검사하고 그 안에서 사용자 관련 정보를 가져옵니다.
 
-JWT 详细介绍可以查看这两篇文章：
+JWT의 자세한 설명은 다음 두 글을 참고하세요.
 
-- [JWT 基础概念详解](https://javaguide.cn/system-design/security/jwt-intro.html)
-- [JWT 身份认证优缺点分析](https://javaguide.cn/system-design/security/advantages-and-disadvantages-of-jwt.html)
+- [JWT 기본 개념 상세 설명](../../system-design/security/jwt-intro.md)
+- [JWT 인증의 장단점 분석](../../system-design/security/advantages-and-disadvantages-of-jwt.md)
 
-总结来说，虽然 HTTP 本身是无状态的，但通过 Cookie + Session、URL 重写或 Token 等机制，我们能够有效地在 Web 应用中跟踪和管理用户状态。其中，**Cookie + Session 是最传统也最广泛使用的方式，而 Token-based 认证则在现代 Web 应用中越来越受欢迎。**
+정리하면, HTTP 자체는 무상태이지만 Cookie + Session, URL 재작성, Token 같은 메커니즘을 통해 웹 애플리케이션에서 사용자 상태를 효과적으로 추적하고 관리할 수 있습니다. 그중 **Cookie + Session이 가장 전통적이고 가장 널리 쓰이는 방식이며, Token 기반 인증은 현대 웹 애플리케이션에서 점점 더 인기를 얻고 있습니다.**
 
-### URI 和 URL 的区别是什么？
+### URI와 URL은 어떻게 다른가요?
 
-- URI（Uniform Resource Identifier）是统一资源标志符，可以唯一标识一个资源。
-- URL（Uniform Resource Locator）是统一资源定位符，可以提供该资源的路径。它是一种具体的 URI，即 URL 可以用来标识一个资源，而且还指明了如何 locate 这个资源。
+- URI(Uniform Resource Identifier)는 통합 자원 식별자로, 하나의 리소스를 고유하게 식별할 수 있습니다.
+- URL(Uniform Resource Locator)은 통합 자원 위치 지정자로, 해당 리소스의 경로를 제공할 수 있습니다. 이는 구체적인 URI의 일종이며, 즉 URL은 리소스를 식별할 수 있을 뿐 아니라 그 리소스를 어떻게 locate(위치 지정)할지도 알려 줍니다.
 
-URI 的作用像身份证号一样，URL 的作用更像家庭住址一样。URL 是一种具体的 URI，它不仅唯一标识资源，而且还提供了定位该资源的信息。
+URI의 역할은 주민등록번호와 같고, URL의 역할은 집 주소에 더 가깝습니다. URL은 구체적인 URI의 일종으로, 리소스를 고유하게 식별할 뿐 아니라 그 리소스의 위치를 찾는 정보까지 제공합니다.
 
-### Cookie 和 Session 有什么区别？
+### Cookie와 Session은 어떻게 다른가요?
 
-准确点来说，这个问题属于认证授权的范畴，你可以在 [认证授权基础概念详解](https://javaguide.cn/system-design/security/basis-of-authority-certification.html) 这篇文章中找到详细的答案。
+정확히 말하면 이 질문은 인증/인가의 범주에 속하며, [인증/인가 기본 개념 상세 설명](../../system-design/security/basis-of-authority-certification.md) 글에서 자세한 답을 찾을 수 있습니다.
 
-### ⭐️ GET 和 POST 的区别
+### ⭐️ GET과 POST의 차이
 
-这个问题在知乎上被讨论的挺火热的，地址：<https://www.zhihu.com/question/28586791>。
+이 질문은 즈후(Zhihu)에서 꽤 뜨겁게 논의되었습니다. 주소: <https://www.zhihu.com/question/28586791> (중국어).
 
-GET 和 POST 是 HTTP 协议中两种常用的请求方法，它们在不同的场景和目的下有不同的特点和用法。一般来说，可以从以下几个方面来区分二者（重点搞清两者在语义上的区别即可）：
+GET과 POST는 HTTP 프로토콜에서 자주 쓰이는 두 가지 요청 메서드로, 서로 다른 시나리오와 목적에 따라 서로 다른 특징과 용법이 있습니다. 일반적으로 다음 측면에서 둘을 구분할 수 있습니다(둘의 시맨틱 차이만 확실히 이해하면 됩니다).
 
-- 语义（主要区别）：GET 通常用于获取或查询资源，而 POST 通常用于创建或修改资源。
-- 幂等：GET 请求是幂等的，即多次重复执行不会改变资源的状态，而 POST 请求是不幂等的，即每次执行可能会产生不同的结果或影响资源的状态。
-- 格式：GET 请求的参数通常放在 URL 中，形成查询字符串（querystring），而 POST 请求的参数通常放在请求体（body）中，可以有多种编码格式，如 application/x-www-form-urlencoded、multipart/form-data、application/json 等。GET 请求的 URL 长度受到浏览器和服务器的限制，而 POST 请求的 body 大小则没有明确的限制。不过，实际上 GET 请求也可以用 body 传输数据，只是并不推荐这样做，因为这样可能会导致一些兼容性或者语义上的问题。
-- 缓存：由于 GET 请求是幂等的，它可以被浏览器或其他中间节点（如代理、网关）缓存起来，以提高性能和效率。而 POST 请求则不适合被缓存，因为它可能有副作用，每次执行可能需要实时的响应。
-- 安全性：GET 请求和 POST 请求如果使用 HTTP 协议的话，那都不安全，因为 HTTP 协议本身是明文传输的，必须使用 HTTPS 协议来加密传输数据。另外，GET 请求相比 POST 请求更容易泄露敏感数据，因为 GET 请求的参数通常放在 URL 中。
+- 시맨틱(주된 차이): GET은 보통 리소스를 가져오거나 조회하는 데 쓰이고, POST는 보통 리소스를 생성하거나 수정하는 데 쓰입니다.
+- 멱등성: GET 요청은 멱등하여 여러 번 반복 실행해도 리소스의 상태가 바뀌지 않지만, POST 요청은 멱등하지 않아 실행할 때마다 다른 결과를 낳거나 리소스의 상태에 영향을 줄 수 있습니다.
+- 형식: GET 요청의 파라미터는 보통 URL에 넣어 쿼리 문자열(querystring)을 이루고, POST 요청의 파라미터는 보통 요청 본문(body)에 넣으며 application/x-www-form-urlencoded, multipart/form-data, application/json 등 여러 인코딩 형식을 쓸 수 있습니다. GET 요청의 URL 길이는 브라우저와 서버의 제한을 받지만 POST 요청의 body 크기에는 명확한 제한이 없습니다. 다만 실제로는 GET 요청도 body로 데이터를 전송할 수 있으나, 호환성이나 시맨틱 측면의 문제를 일으킬 수 있어 권장하지 않습니다.
+- 캐시: GET 요청은 멱등하므로 브라우저나 다른 중간 노드(프록시, 게이트웨이 등)에 캐시되어 성능과 효율을 높일 수 있습니다. 반면 POST 요청은 부수 효과(side effect)가 있을 수 있고 실행할 때마다 실시간 응답이 필요할 수 있으므로 캐시하기에 적합하지 않습니다.
+- 보안성: GET과 POST 요청 모두 HTTP 프로토콜을 사용한다면 안전하지 않습니다. HTTP 프로토콜 자체가 평문 전송이므로 HTTPS 프로토콜로 데이터를 암호화해서 전송해야 합니다. 또한 GET 요청은 파라미터가 보통 URL에 들어가기 때문에 POST 요청보다 민감한 데이터가 더 쉽게 유출됩니다.
 
-再次提示，重点搞清两者在语义上的区别即可，实际使用过程中，也是通过语义来区分使用 GET 还是 POST。不过，也有一些项目所有的请求都用 POST，这个并不是固定的，项目组达成共识即可。
+다시 강조하지만, 둘의 시맨틱 차이만 확실히 이해하면 됩니다. 실제로도 시맨틱에 따라 GET을 쓸지 POST를 쓸지 구분합니다. 다만 일부 프로젝트에서는 모든 요청에 POST를 쓰기도 하는데, 이것이 고정된 규칙은 아니며 프로젝트 팀이 합의하면 됩니다.
 
 ## WebSocket
 
-### 什么是 WebSocket?
+### WebSocket이란 무엇인가요?
 
-WebSocket 是一种基于 TCP 连接的全双工通信协议，即客户端和服务器可以同时发送和接收数据。
+WebSocket은 TCP 연결을 기반으로 한 전이중(full-duplex) 통신 프로토콜입니다. 즉 클라이언트와 서버가 동시에 데이터를 보내고 받을 수 있습니다.
 
-WebSocket 协议在 2008 年诞生，2011 年成为国际标准，几乎所有主流较新版本的浏览器都支持该协议。不过，WebSocket 不只能在基于浏览器的应用程序中使用，很多编程语言、框架和服务器都提供了 WebSocket 支持。
+WebSocket 프로토콜은 2008년에 등장했고 2011년에 국제 표준이 되었으며, 거의 모든 주요 최신 버전 브라우저가 이 프로토콜을 지원합니다. 다만 WebSocket은 브라우저 기반 애플리케이션에서만 쓸 수 있는 것이 아니며, 많은 프로그래밍 언어, 프레임워크, 서버가 WebSocket 지원을 제공합니다.
 
-WebSocket 协议本质上是应用层的协议，用于弥补 HTTP 协议在持久通信能力上的不足。客户端和服务器仅需一次握手，两者之间就直接可以创建持久性的连接，并进行双向数据传输。
+WebSocket 프로토콜은 본질적으로 애플리케이션 계층의 프로토콜로, HTTP 프로토콜의 지속 통신 능력 부족을 보완하는 데 사용됩니다. 클라이언트와 서버는 핸드셰이크를 한 번만 하면 둘 사이에 곧바로 지속적인 연결을 만들고 양방향 데이터 전송을 할 수 있습니다.
 
-![WebSocket 建立持久连接实现双向通信](https://oss.javaguide.cn/github/javaguide/system-design/web-real-time-message-push/1460000042192394.png)
+![WebSocket이 지속 연결을 맺어 양방향 통신을 구현한다](https://oss.javaguide.cn/github/javaguide/system-design/web-real-time-message-push/1460000042192394.png)
 
-下面是 WebSocket 的常见应用场景：
+다음은 WebSocket의 대표적인 적용 시나리오입니다.
 
-- 视频弹幕
-- 实时消息推送，详见[Web 实时消息推送详解](https://javaguide.cn/system-design/web-real-time-message-push.html)这篇文章
-- 实时游戏对战
-- 多用户协同编辑
-- 社交聊天
+- 영상 탄막(실시간 댓글)
+- 실시간 메시지 푸시. 자세한 내용은 [Web 실시간 메시지 푸시 상세 설명](../../system-design/web-real-time-message-push.md) 글을 참고하세요.
+- 실시간 게임 대전
+- 다중 사용자 협업 편집
+- 소셜 채팅
 - ……
 
-### ⭐️ WebSocket 和 HTTP 有什么区别？
+### ⭐️ WebSocket과 HTTP는 어떻게 다른가요?
 
-WebSocket 和 HTTP 两者都是基于 TCP 的应用层协议，都可以在网络中传输数据。
+WebSocket과 HTTP는 둘 다 TCP 기반의 애플리케이션 계층 프로토콜이며, 네트워크에서 데이터를 전송할 수 있습니다.
 
-下面是二者的主要区别：
+다음은 둘의 주요 차이입니다.
 
-- WebSocket 是一种双向实时通信协议，而 HTTP 是一种单向通信协议。并且，HTTP 协议下的通信只能由客户端发起，服务器无法主动通知客户端。
-- WebSocket 使用 ws:// 或 wss://（使用 SSL/TLS 加密后的协议，类似于 HTTP 和 HTTPS 的关系）作为协议前缀，HTTP 使用 http:// 或 https:// 作为协议前缀。
-- WebSocket 可以支持扩展，用户可以扩展协议，实现部分自定义的子协议，如支持压缩、加密等。
-- WebSocket 通信数据格式比较轻量，用于协议控制的数据包头部相对较小，网络开销小，而 HTTP 通信每次都要携带完整的头部，网络开销较大（HTTP/2.0 使用二进制帧进行数据传输，还支持头部压缩，减少了网络开销）。
+- WebSocket은 양방향 실시간 통신 프로토콜이고, HTTP는 단방향 통신 프로토콜입니다. 또한 HTTP 프로토콜에서는 통신을 클라이언트만 시작할 수 있고, 서버가 클라이언트에 먼저 알릴 수 없습니다.
+- WebSocket은 프로토콜 접두사로 ws:// 또는 wss://(SSL/TLS로 암호화한 프로토콜로, HTTP와 HTTPS의 관계와 유사)를 사용하고, HTTP는 http:// 또는 https://를 프로토콜 접두사로 사용합니다.
+- WebSocket은 확장을 지원하여, 사용자가 프로토콜을 확장하고 압축, 암호화 지원 같은 일부 사용자 정의 서브 프로토콜을 구현할 수 있습니다.
+- WebSocket의 통신 데이터 형식은 비교적 가벼워서 프로토콜 제어용 데이터 패킷의 헤더가 상대적으로 작아 네트워크 오버헤드가 적습니다. 반면 HTTP 통신은 매번 완전한 헤더를 실어 보내야 해서 네트워크 오버헤드가 큽니다(HTTP/2.0은 바이너리 프레임으로 데이터를 전송하고 헤더 압축도 지원하여 네트워크 오버헤드를 줄였습니다).
 
-### WebSocket 的工作过程是什么样的？
+### WebSocket의 동작 과정은 어떻게 되나요?
 
-WebSocket 的工作过程可以分为以下几个步骤：
+WebSocket의 동작 과정은 다음 단계로 나눌 수 있습니다.
 
-1. 客户端向服务器发送一个 HTTP 请求，请求头中包含 `Upgrade: websocket` 和 `Sec-WebSocket-Key` 等字段，表示要求升级协议为 WebSocket；
-2. 服务器收到这个请求后，会进行升级协议的操作，如果支持 WebSocket，它将回复一个 HTTP 101 状态码，响应头中包含 `Connection: Upgrade` 和 `Sec-WebSocket-Accept: xxx` 等字段，表示成功升级到 WebSocket 协议。
-3. 客户端和服务器之间建立了一个 WebSocket 连接，可以进行双向的数据传输。数据以帧（frames）的形式进行传送，WebSocket 的每条消息可能会被切分成多个数据帧（最小单位）。发送端会将消息切割成多个帧发送给接收端，接收端接收消息帧，并将关联的帧重新组装成完整的消息。
-4. 客户端或服务器可以主动发送一个关闭帧，表示要断开连接。另一方收到后，也会回复一个关闭帧，然后双方关闭 TCP 连接。
+1. 클라이언트가 서버에 HTTP 요청을 보냅니다. 요청 헤더에 `Upgrade: websocket`과 `Sec-WebSocket-Key` 등의 필드가 포함되어 있어, 프로토콜을 WebSocket으로 업그레이드할 것을 요구합니다.
+2. 서버는 이 요청을 받으면 프로토콜 업그레이드 작업을 수행합니다. WebSocket을 지원하면 HTTP 101 상태 코드로 응답하며, 응답 헤더에 `Connection: Upgrade`와 `Sec-WebSocket-Accept: xxx` 등의 필드가 포함되어 WebSocket 프로토콜로 성공적으로 업그레이드되었음을 나타냅니다.
+3. 클라이언트와 서버 사이에 WebSocket 연결이 맺어져 양방향 데이터 전송이 가능해집니다. 데이터는 프레임(frames) 형태로 전달되며, WebSocket의 각 메시지는 여러 데이터 프레임(최소 단위)으로 나뉠 수 있습니다. 송신 측은 메시지를 여러 프레임으로 잘라 수신 측에 보내고, 수신 측은 메시지 프레임을 받아 관련된 프레임들을 다시 조립해 완전한 메시지로 만듭니다.
+4. 클라이언트나 서버는 연결을 끊겠다는 뜻으로 close 프레임을 먼저 보낼 수 있습니다. 상대방은 이를 받은 뒤 마찬가지로 close 프레임으로 응답하고, 이후 양쪽이 TCP 연결을 닫습니다.
 
-另外，建立 WebSocket 连接之后，通过心跳机制来保持 WebSocket 连接的稳定性和活跃性。
+그 밖에 WebSocket 연결을 맺은 후에는 하트비트 메커니즘을 통해 WebSocket 연결의 안정성과 활성 상태를 유지합니다.
 
-### ⭐️ WebSocket 与短轮询、长轮询的区别
+### ⭐️ WebSocket과 Short Polling, Long Polling의 차이
 
-这三种方式，都是为了解决“**客户端如何及时获取服务器最新数据，实现实时更新**”的问题。它们的实现方式和效率、实时性差异较大。
+이 세 가지 방식은 모두 "**클라이언트가 서버의 최신 데이터를 어떻게 제때 가져와 실시간 업데이트를 구현할 것인가**"라는 문제를 해결하기 위한 것입니다. 구현 방식과 효율, 실시간성 면에서 차이가 큽니다.
 
-**1.短轮询（Short Polling）**
+**1. Short Polling**
 
-- **原理**：客户端每隔固定时间（如 5 秒）发起一次 HTTP 请求，询问服务器是否有新数据。服务器收到请求后立即响应。
-- **优点**：实现简单，兼容性好，直接用常规 HTTP 请求即可。
-- **缺点**：
-  - **实时性一般**：消息可能在两次轮询间到达，用户需等到下次请求才知晓。
-  - **资源浪费大**：反复建立/关闭连接，且大多数请求收到的都是“无新消息”，极大增加服务器和网络压力。
+- **원리**: 클라이언트가 일정한 시간(예: 5초)마다 HTTP 요청을 보내 서버에 새 데이터가 있는지 묻습니다. 서버는 요청을 받으면 즉시 응답합니다.
+- **장점**: 구현이 간단하고 호환성이 좋으며 일반 HTTP 요청을 그대로 쓰면 됩니다.
+- **단점**:
+  - **실시간성이 보통**: 메시지가 두 번의 폴링 사이에 도착할 수 있고, 사용자는 다음 요청까지 기다려야 알 수 있습니다.
+  - **자원 낭비가 큼**: 연결을 반복해서 맺고 닫으며, 대부분의 요청이 "새 메시지 없음"이라는 응답을 받아 서버와 네트워크 부담이 크게 늘어납니다.
 
-**2.长轮询（Long Polling）**
+**2. Long Polling**
 
-- **原理**：客户端发起请求后，若服务器暂时无新数据，则会保持连接，直到有新数据或超时才响应。客户端收到响应后立即发起下一次请求，实现“伪实时”。
-- **优点**：
-  - **实时性较好**：一旦有新数据可立即推送，无需等待下次定时请求。
-  - **空响应减少**：减少了无效的空响应，提升了效率。
-- **缺点**：
-  - **服务器资源占用高**：需长时间维护大量连接，消耗服务器线程/连接数。
-  - **资源浪费大**：每次响应后仍需重新建立连接，且依然基于 HTTP 单向请求-响应机制。
+- **원리**: 클라이언트가 요청을 보낸 뒤 서버에 당장 새 데이터가 없으면 연결을 유지하다가, 새 데이터가 생기거나 타임아웃이 되면 그때 응답합니다. 클라이언트는 응답을 받으면 즉시 다음 요청을 보내 "유사 실시간"을 구현합니다.
+- **장점**:
+  - **실시간성이 비교적 좋음**: 새 데이터가 생기면 바로 푸시할 수 있으므로 다음 정기 요청을 기다릴 필요가 없습니다.
+  - **빈 응답 감소**: 무의미한 빈 응답이 줄어 효율이 높아집니다.
+- **단점**:
+  - **서버 자원 점유가 높음**: 많은 연결을 오랫동안 유지해야 하므로 서버 스레드/연결 수를 소모합니다.
+  - **자원 낭비가 큼**: 매 응답 후 연결을 다시 맺어야 하고, 여전히 HTTP의 단방향 요청-응답 메커니즘에 기반합니다.
 
 **3. WebSocket**
 
-- **原理**：客户端与服务器通过一次 HTTP Upgrade 握手后，建立一条持久的 TCP 连接。之后，双方可以随时、主动地发送数据，实现真正的全双工、低延迟通信。
-- **优点**：
-  - **实时性强**：数据可即时双向收发，延迟极低。
-  - **资源效率高**：连接持续，无需反复建立/关闭，减少资源消耗。
-  - **功能强大**：支持服务端主动推送消息、客户端主动发起通信。
-- **缺点**：
-  - **使用限制**：需要服务器和客户端都支持 WebSocket 协议。对连接管理有一定要求（如心跳保活、断线重连等）。
-  - **实现麻烦**：实现起来比短轮询和长轮询要更麻烦一些。
+- **원리**: 클라이언트와 서버가 HTTP Upgrade 핸드셰이크를 한 번 거친 뒤 지속적인 TCP 연결을 맺습니다. 이후 양쪽은 언제든지 능동적으로 데이터를 보낼 수 있어 진정한 전이중, 저지연 통신을 구현합니다.
+- **장점**:
+  - **실시간성이 강함**: 데이터를 즉시 양방향으로 주고받을 수 있어 지연이 매우 낮습니다.
+  - **자원 효율이 높음**: 연결이 지속되므로 반복해서 맺고 닫을 필요가 없어 자원 소모가 줄어듭니다.
+  - **기능이 강력함**: 서버가 먼저 메시지를 푸시하고, 클라이언트가 먼저 통신을 시작하는 것을 모두 지원합니다.
+- **단점**:
+  - **사용 제약**: 서버와 클라이언트 모두 WebSocket 프로토콜을 지원해야 합니다. 연결 관리(하트비트 유지, 끊김 후 재연결 등)에 대한 요구도 있습니다.
+  - **구현이 번거로움**: Short Polling이나 Long Polling보다 구현이 조금 더 번거롭습니다.
 
-![WebSocket 与短轮询和长轮询的通信方式对比](https://oss.javaguide.cn/github/javaguide/system-design/web-real-time-message-push/1460000042192394.png)
+![WebSocket과 Short Polling, Long Polling의 통신 방식 비교](https://oss.javaguide.cn/github/javaguide/system-design/web-real-time-message-push/1460000042192394.png)
 
-### ⭐️ SSE 与 WebSocket 有什么区别？
+### ⭐️ SSE와 WebSocket은 어떻게 다른가요?
 
-SSE（Server-Sent Events）和 WebSocket 都是用来实现服务器向浏览器实时推送消息的技术，让网页内容能自动更新，而不需要用户手动刷新。虽然目标相似，但它们在工作方式和适用场景上有几个关键区别：
+SSE(Server-Sent Events)와 WebSocket은 모두 서버가 브라우저에 실시간으로 메시지를 푸시하여 사용자가 수동으로 새로 고침하지 않아도 웹 페이지 내용이 자동으로 갱신되게 하는 기술입니다. 목표는 비슷하지만 동작 방식과 적합한 시나리오에서 몇 가지 핵심적인 차이가 있습니다.
 
-1. **通信方式:**
-   - **SSE:** **单向通信**。只有服务器能向客户端（浏览器）发送数据。客户端不能通过同一个连接向服务器发送数据（需要发起新的 HTTP 请求）。
-   - **WebSocket:** **双向通信（全双工）**。客户端和服务器可以随时互相发送消息，实现真正的实时交互。
-2. **底层协议:**
-   - **SSE:** 基于**标准的 HTTP/HTTPS 协议**。它本质上是一个“长连接”的 HTTP 请求，服务器保持连接打开并持续发送事件流。不需要特殊的服务器或协议支持，现有的 HTTP 基础设施就能用。
-   - **WebSocket:** 使用**独立的 ws:// 或 wss:// 协议**。它需要通过一个特定的 HTTP "Upgrade" 请求来建立连接，并且服务器需要明确支持 WebSocket 协议来处理连接和消息帧。
-3. **实现复杂度和成本:**
-   - **SSE:** **实现相对简单**，主要在服务器端处理。浏览器端有标准的 EventSource API，使用方便。开发和维护成本较低。
-   - **WebSocket:** **稍微复杂一些**。需要服务器端专门处理 WebSocket 连接和协议，客户端也需要使用 WebSocket API。如果需要考虑兼容性、心跳、重连等，开发成本会更高。
-4. **断线重连:**
-   - **SSE:** **浏览器原生支持**。EventSource API 提供了自动断线重连的机制。
-   - **WebSocket:** **需要手动实现**。开发者需要自己编写逻辑来检测断线并进行重连尝试。
-5. **数据类型:**
-   - **SSE:** **主要设计用来传输文本**（UTF-8 编码）。如果需要传输二进制数据，需要先进行 Base64 等编码转换成文本。
-   - **WebSocket:** **原生支持传输文本和二进制数据**，无需额外编码。
+1. **통신 방식:**
+   - **SSE:** **단방향 통신**. 서버만 클라이언트(브라우저)에 데이터를 보낼 수 있습니다. 클라이언트는 같은 연결로 서버에 데이터를 보낼 수 없습니다(새로운 HTTP 요청을 보내야 합니다).
+   - **WebSocket:** **양방향 통신(전이중)**. 클라이언트와 서버가 언제든지 서로 메시지를 보낼 수 있어 진정한 실시간 상호작용을 구현합니다.
+2. **하위 프로토콜:**
+   - **SSE:** **표준 HTTP/HTTPS 프로토콜** 기반입니다. 본질적으로는 "긴 연결"의 HTTP 요청으로, 서버가 연결을 열어 둔 채 이벤트 스트림을 계속 보냅니다. 특별한 서버나 프로토콜 지원이 필요 없으며 기존 HTTP 인프라를 그대로 쓸 수 있습니다.
+   - **WebSocket:** **독립적인 ws:// 또는 wss:// 프로토콜**을 사용합니다. 특정 HTTP "Upgrade" 요청으로 연결을 맺어야 하며, 서버가 연결과 메시지 프레임을 처리하기 위해 WebSocket 프로토콜을 명시적으로 지원해야 합니다.
+3. **구현 복잡도와 비용:**
+   - **SSE:** **구현이 비교적 간단**하며 주로 서버 측에서 처리합니다. 브라우저 측에는 표준 EventSource API가 있어 사용하기 편리합니다. 개발과 유지보수 비용이 낮습니다.
+   - **WebSocket:** **조금 더 복잡**합니다. 서버 측에서 WebSocket 연결과 프로토콜을 전담해서 처리해야 하고 클라이언트도 WebSocket API를 사용해야 합니다. 호환성, 하트비트, 재연결 등을 고려해야 하면 개발 비용이 더 높아집니다.
+4. **끊김 후 재연결:**
+   - **SSE:** **브라우저가 기본 지원**합니다. EventSource API가 자동 재연결 메커니즘을 제공합니다.
+   - **WebSocket:** **직접 구현해야 합니다**. 개발자가 끊김을 감지하고 재연결을 시도하는 로직을 직접 작성해야 합니다.
+5. **데이터 유형:**
+   - **SSE:** **주로 텍스트 전송용으로 설계**되었습니다(UTF-8 인코딩). 바이너리 데이터를 전송해야 하면 먼저 Base64 등으로 인코딩해 텍스트로 변환해야 합니다.
+   - **WebSocket:** **텍스트와 바이너리 데이터 전송을 기본 지원**하며 별도의 인코딩이 필요 없습니다.
 
-为了提供更好的用户体验和利用其简单、高效、基于标准 HTTP 的特性，**Server-Sent Events（SSE）是目前大型语言模型 API（如 OpenAI、DeepSeek 等）实现流式响应的常用甚至可以说是标准的技术选择**。
+더 나은 사용자 경험을 제공하고 단순하고 효율적이며 표준 HTTP 기반이라는 특성을 활용하기 위해, **Server-Sent Events(SSE)는 현재 대규모 언어 모델 API(OpenAI, DeepSeek 등)가 스트리밍 응답을 구현할 때 자주 쓰는, 심지어 표준이라고 할 수 있는 기술 선택입니다**.
 
-这里以 DeepSeek 为例，我们发送一个请求并打开浏览器控制台验证一下：
+여기서는 DeepSeek를 예로 들어, 요청을 하나 보내고 브라우저 콘솔을 열어 확인해 보겠습니다.
 
-![DeepSeek 响应标头](https://oss.javaguide.cn/github/javaguide/cs-basics/network/deepseek-sse.png)
+![DeepSeek 응답 헤더](../../images/oss/github/javaguide/cs-basics/network/deepseek-sse.png)
 
-![DeepSeek SSE 响应使用 text/event-stream 持续传输事件](https://oss.javaguide.cn/github/javaguide/cs-basics/network/deepseek-sse-eventstream.png)
+![DeepSeek SSE 응답은 text/event-stream으로 이벤트를 지속 전송한다](../../images/oss/github/javaguide/cs-basics/network/deepseek-sse-eventstream.png)
 
-可以看到，响应头里包含了 `text/event-stream`，说明使用的确实是 SSE。并且，响应数据也确实是持续分块传输。
+보시다시피 응답 헤더에 `text/event-stream`이 들어 있어 실제로 SSE를 사용하고 있음을 알 수 있습니다. 또한 응답 데이터도 실제로 청크 단위로 계속 전송됩니다.
 
 ## PING
 
-### PING 命令的作用是什么？
+### PING 명령의 역할은 무엇인가요?
 
-PING 命令是一种常用的网络诊断工具，经常用来测试网络中主机之间的连通性和网络延迟。
+PING 명령은 자주 쓰는 네트워크 진단 도구로, 네트워크상의 호스트 사이의 연결 상태와 네트워크 지연을 테스트하는 데 자주 사용합니다.
 
-这里简单举一个例子，我们来 PING 一下百度。
+여기서는 간단한 예로 바이두(중국 검색 사이트)에 PING을 보내 보겠습니다. 아래 결과는 원작자의 중국 네트워크 환경 기준이라, 한국에서 실행하면 IP와 지연 시간이 다를 수 있습니다.
 
 ```bash
-# 发送4个PING请求数据包到 www.baidu.com
+# www.baidu.com으로 PING 요청 데이터 패킷 4개 전송
 ❯ ping -c 4 www.baidu.com
 
 PING www.a.shifen.com (14.119.104.189): 56 data bytes
@@ -513,90 +513,88 @@ PING www.a.shifen.com (14.119.104.189): 56 data bytes
 round-trip min/avg/max/stddev = 27.571/27.938/28.732/0.474 ms
 ```
 
-PING 命令的输出结果通常包括以下几部分信息：
+PING 명령의 출력 결과에는 보통 다음과 같은 정보가 포함됩니다.
 
-1. **ICMP Echo Request（请求报文）信息**：序列号、TTL（Time to Live）值。
-2. **目标主机的域名或 IP 地址**：输出结果的第一行。
-3. **往返时间（RTT，Round-Trip Time）**：从发送 ICMP Echo Request（请求报文）到接收到 ICMP Echo Reply（响应报文）的总时间，用来衡量网络连接的延迟。
-4. **统计结果（Statistics）**：包括发送的 ICMP 请求数据包数量、接收到的 ICMP 响应数据包数量、丢包率、往返时间（RTT）的最小、平均、最大和标准偏差值。
+1. **ICMP Echo Request(요청 메시지) 정보**: 시퀀스 번호, TTL(Time to Live) 값.
+2. **대상 호스트의 도메인 이름 또는 IP 주소**: 출력 결과의 첫 번째 줄.
+3. **왕복 시간(RTT, Round-Trip Time)**: ICMP Echo Request(요청 메시지)를 보낸 때부터 ICMP Echo Reply(응답 메시지)를 받을 때까지의 총 시간으로, 네트워크 연결의 지연을 측정하는 데 사용합니다.
+4. **통계 결과(Statistics)**: 전송한 ICMP 요청 패킷 수, 수신한 ICMP 응답 패킷 수, 패킷 손실률, 왕복 시간(RTT)의 최솟값, 평균값, 최댓값, 표준편차 값을 포함합니다.
 
-如果 PING 对应的目标主机无法得到正确的响应，则表明这两个主机之间的连通性存在问题（有些主机或网络管理员可能禁用了对 ICMP 请求的回复，这样也会导致无法得到正确的响应）。如果往返时间（RTT）过高，则表明网络延迟过高。
+PING 대상 호스트로부터 올바른 응답을 받지 못하면 두 호스트 사이의 연결에 문제가 있음을 나타냅니다(일부 호스트나 네트워크 관리자가 ICMP 요청에 대한 응답을 비활성화했을 수도 있으며, 이 경우에도 올바른 응답을 받을 수 없습니다). 왕복 시간(RTT)이 지나치게 높다면 네트워크 지연이 너무 높다는 뜻입니다.
 
-### PING 命令的工作原理是什么？
+### PING 명령의 동작 원리는 무엇인가요?
 
-PING 基于网络层的 **ICMP（Internet Control Message Protocol，互联网控制报文协议）**，其主要原理就是通过在网络上发送和接收 ICMP 报文实现的。
+PING은 네트워크 계층의 **ICMP(Internet Control Message Protocol, 인터넷 제어 메시지 프로토콜)** 를 기반으로 하며, 핵심 원리는 네트워크상에서 ICMP 메시지를 보내고 받는 것입니다.
 
-ICMP 报文中包含了类型字段，用于标识 ICMP 报文类型。ICMP 报文的类型有很多种，但大致可以分为两类：
+ICMP 메시지에는 ICMP 메시지 유형을 식별하는 타입 필드가 들어 있습니다. ICMP 메시지의 유형은 여러 가지이지만 크게 두 가지로 나눌 수 있습니다.
 
-- **查询报文类型**：向目标主机发送请求并期望得到响应。
-- **差错报文类型**：向源主机发送错误信息，用于报告网络中的错误情况。
+- **질의 메시지 유형**: 대상 호스트에 요청을 보내고 응답을 기대합니다.
+- **오류 메시지 유형**: 출발지 호스트에 오류 정보를 보내 네트워크의 오류 상황을 보고합니다.
 
-PING 用到的 ICMP Echo Request（类型为 8）和 ICMP Echo Reply（类型为 0）属于查询报文类型。
+PING이 사용하는 ICMP Echo Request(타입 8)와 ICMP Echo Reply(타입 0)는 질의 메시지 유형에 속합니다.
 
-- PING 命令会向目标主机发送 ICMP Echo Request。
-- 如果两个主机的连通性正常，目标主机会返回一个对应的 ICMP Echo Reply。
+- PING 명령은 대상 호스트에 ICMP Echo Request를 보냅니다.
+- 두 호스트의 연결이 정상이라면 대상 호스트는 이에 대응하는 ICMP Echo Reply를 반환합니다.
 
-### ⭐️ 能 Ping 通，TCP 就一定能连通吗？
+### ⭐️ Ping이 통하면 TCP도 반드시 연결될까요?
 
-先说结论：**不是**。
+먼저 결론부터: **그렇지 않습니다**.
 
-Ping 使用 ICMP（网络层），TCP 连接使用 TCP（传输层），两者可能经过同一条网络路径，但中间设备会按协议类型、端口、连接状态和安全策略分别处理。你能 Ping 通，只能说明 ICMP Echo 这条路径能往返，不等于目标 TCP 端口一定可达。
+Ping은 ICMP(네트워크 계층)를 사용하고 TCP 연결은 TCP(전송 계층)를 사용합니다. 둘이 같은 네트워크 경로를 지날 수는 있지만 중간 장비는 프로토콜 유형, 포트, 연결 상태, 보안 정책에 따라 각각 따로 처리합니다. Ping이 통한다는 것은 ICMP Echo 경로가 왕복할 수 있다는 것만 말해 줄 뿐, 대상 TCP 포트에 반드시 도달할 수 있다는 뜻은 아닙니다.
 
-![ICMP与TCP路径差异](https://oss.javaguide.cn/github/javaguide/cs-basics/network/can-ping-but-tcp-may-not-connect-icmp-and-tcp-path-differences.png)
+![ICMP와 TCP 경로 차이](../../images/oss/github/javaguide/cs-basics/network/can-ping-but-tcp-may-not-connect-icmp-and-tcp-path-differences.png)
 
-常见原因有这几种：
+흔한 원인은 다음과 같습니다.
 
-- **防火墙策略不同**：很多网络设备允许 ICMP（方便运维探测），但 TCP 端口规则收得更紧，可能只开放了 `22`、`80`、`443`，其他端口一律不放。
-- **服务没启动或端口没监听**：主机能回 ICMP，但 Nginx 没启动、MySQL 没监听，Ping 通但 TCP 连不上。
-- **中间有 NAT / 负载均衡 / 安全设备**：公网 IP 后面可能不是一台真实服务器，ICMP 响应可能来自中间设备，不能直接等同于后端服务可用。
-- **HTTPS 还可能卡在 TLS 握手的 SNI**：TCP 三次握手可能成功了，但 `ClientHello` 里的 SNI 被中间设备识别并拦截，导致连接重置或卡住。
+- **방화벽 정책이 다름**: 많은 네트워크 장비가 ICMP는 허용(운영 시 탐지 편의)하지만 TCP 포트 규칙은 더 엄격하게 조여서 `22`, `80`, `443`만 열고 나머지 포트는 모두 허용하지 않을 수 있습니다.
+- **서비스가 시작되지 않았거나 포트를 listen하지 않음**: 호스트는 ICMP에 응답할 수 있지만 Nginx가 시작되지 않았거나 MySQL이 listen하지 않으면 Ping은 통해도 TCP는 연결되지 않습니다.
+- **중간에 NAT / 로드 밸런서 / 보안 장비가 있음**: 공인 IP 뒤에 실제 서버가 한 대가 아닐 수 있고, ICMP 응답이 중간 장비에서 올 수도 있으므로 이를 곧바로 백엔드 서비스가 사용 가능하다는 의미로 볼 수 없습니다.
+- **HTTPS는 TLS 핸드셰이크의 SNI에서 막힐 수도 있음**: TCP 3-way handshake는 성공했지만 `ClientHello`의 SNI를 중간 장비가 식별해 차단하여 연결이 리셋되거나 멈출 수 있습니다.
 
-反过来也成立：**Ping 不通，不代表 TCP 一定不通**。有些服务器或云安全组直接禁 ICMP，但业务端口正常工作。
+반대의 경우도 성립합니다. **Ping이 안 통한다고 해서 TCP가 반드시 안 통하는 것은 아닙니다**. 일부 서버나 클라우드 보안 그룹은 ICMP를 아예 막아 두지만 비즈니스 포트는 정상적으로 동작합니다.
 
-排查建议：先看 DNS（域名场景），再用 `ping` 看 ICMP，然后用 `nc` 测端口，最后用 `curl` 或 `openssl s_client` 看 HTTPS / TLS。别用一个命令过早下结论。
+점검 권장 순서: 먼저 DNS(도메인 시나리오)를 확인하고, `ping`으로 ICMP를 보고, 그다음 `nc`로 포트를 테스트하고, 마지막으로 `curl`이나 `openssl s_client`로 HTTPS / TLS를 확인합니다. 명령 하나로 너무 일찍 결론을 내리지 마세요.
 
-![HTTPS连接排查层次](https://oss.javaguide.cn/github/javaguide/cs-basics/network/can-ping-but-tcp-may-not-connect-https-connection-troubleshooting-layers.png)
+![HTTPS 연결 점검 계층](../../images/oss/github/javaguide/cs-basics/network/can-ping-but-tcp-may-not-connect-https-connection-troubleshooting-layers.png)
 
-详细介绍：[能 Ping 通，TCP 就一定能连通吗？](./can-ping-but-tcp-may-not-connect.md)
+자세한 설명: [Ping이 통하면 TCP도 반드시 연결될까요?](./can-ping-but-tcp-may-not-connect.md)
 
 ## DNS
 
-### DNS 的作用是什么？
+### DNS의 역할은 무엇인가요?
 
-DNS（Domain Name System）域名管理系统，是当用户使用浏览器访问网址之后，使用的第一个重要协议。DNS 要解决的是**域名和 IP 地址的映射问题**。
+DNS(Domain Name System, 도메인 이름 시스템)는 사용자가 브라우저로 웹 주소에 접속한 뒤 가장 먼저 사용하는 중요한 프로토콜입니다. DNS가 해결해야 하는 것은 **도메인 이름과 IP 주소의 매핑 문제**입니다.
 
-![DNS 将域名解析为 IP 地址的系统概览](https://oss.javaguide.cn/github/javaguide/cs-basics/network/dns-overview.png)
+![DNS가 도메인 이름을 IP 주소로 해석하는 시스템 개요](../../images/oss/github/javaguide/cs-basics/network/dns-overview.png)
 
-在一台电脑上，可能存在浏览器 DNS 缓存，操作系统 DNS 缓存，路由器 DNS 缓存。如果以上缓存都查询不到，那么 DNS 就闪亮登场了。
+컴퓨터 한 대에는 브라우저 DNS 캐시, 운영체제 DNS 캐시, 라우터 DNS 캐시가 존재할 수 있습니다. 위의 캐시에서 모두 조회되지 않으면 이제 DNS가 등장합니다.
 
-目前 DNS 的设计采用的是分布式、层次数据库结构，**DNS 是应用层协议，它可以在 UDP 或 TCP 协议之上运行，端口为 53**。
+현재 DNS는 분산형, 계층형 데이터베이스 구조로 설계되어 있으며, **DNS는 애플리케이션 계층 프로토콜로서 UDP 또는 TCP 프로토콜 위에서 동작할 수 있고 포트는 53입니다**.
 
-### DNS 服务器有哪些？根服务器有多少个？
+### DNS 서버에는 어떤 것이 있나요? 루트 서버는 몇 개인가요?
 
-DNS 可以从两个维度描述。权威层次包括根、顶级域和具体区域的权威服务器；查询侧则包括存根解析器、递归解析器和转发器等角色。同一套软件或同一台服务器也可能承担多个角色，因此这些类别不是互斥且穷尽的“服务器类型”。
+DNS는 두 가지 관점에서 설명할 수 있습니다. 권한(authoritative) 계층에는 루트, 최상위 도메인(TLD), 구체적인 존(zone)의 권한 서버가 있고, 질의 측에는 스텁 리졸버(stub resolver), 재귀 리졸버(recursive resolver), 포워더(forwarder) 등의 역할이 있습니다. 같은 소프트웨어나 같은 서버가 여러 역할을 맡을 수도 있으므로, 이 분류들은 서로 배타적이고 빠짐없는 "서버 유형"이 아닙니다.
 
-- 根 DNS 服务器向查询方提供顶级域服务器的转介信息。
-- 顶级域 DNS 服务器通常返回目标域权威服务器的转介信息。
-- 权威 DNS 服务器保存一个或多个区域的数据，并对这些区域内的查询给出权威回答。
-- 递归解析器接收客户端查询，先检查缓存，必要时再向根、TLD 和权威服务器逐级查询。它属于查询侧角色，不是权威 DNS 层次的一层。
+- 루트 DNS 서버는 질의자에게 최상위 도메인 서버로의 위임(referral) 정보를 제공합니다.
+- 최상위 도메인 DNS 서버는 보통 대상 도메인의 권한 서버로의 위임 정보를 반환합니다.
+- 권한 DNS 서버는 하나 이상의 존(zone) 데이터를 보관하며, 그 존 안의 질의에 권한 있는 응답을 줍니다.
+- 재귀 리졸버는 클라이언트의 질의를 받아 먼저 캐시를 확인하고, 필요하면 루트, TLD, 권한 서버에 차례로 질의합니다. 이는 질의 측 역할이지 권한 DNS 계층의 한 층이 아닙니다.
 
-根服务器系统逻辑上有 13 个命名的根服务器标识，从 `a.root-servers.net` 到 `m.root-servers.net`，由 12 个独立运营组织负责。每个标识背后可以通过 Anycast 部署多个物理实例，实例数量和地点会持续变化，应以 [Root-Servers.org](https://root-servers.org/) 的实时数据为准。不能把 13 个逻辑标识理解为全球只有 13 台物理服务器。
+루트 서버 시스템은 논리적으로 `a.root-servers.net`부터 `m.root-servers.net`까지 13개의 이름 붙은 루트 서버 식별자가 있으며, 12개의 독립 운영 조직이 담당합니다. 각 식별자 뒤에는 Anycast를 통해 여러 물리 인스턴스를 배치할 수 있고, 인스턴스 수와 위치는 계속 변하므로 [Root-Servers.org](https://root-servers.org/)의 실시간 데이터를 기준으로 해야 합니다. 13개의 논리 식별자를 전 세계에 물리 서버가 13대뿐이라는 뜻으로 이해해서는 안 됩니다.
 
-### ⭐️ DNS 解析的过程是什么样的？
+### ⭐️ DNS 해석(resolution) 과정은 어떻게 되나요?
 
-整个过程的步骤比较多，我单独写了一篇文章详细介绍：[DNS 域名系统详解（应用层）](https://javaguide.cn/cs-basics/network/dns.html)。
+전체 과정의 단계가 비교적 많아서 따로 글 한 편을 써서 자세히 소개했습니다: [DNS 도메인 이름 시스템 상세 설명(애플리케이션 계층)](./dns.md).
 
-### DNS 劫持了解吗？如何应对？
+### DNS 하이재킹을 알고 있나요? 어떻게 대응하나요?
 
-DNS 劫持是一种网络攻击，它通过修改 DNS 服务器的解析结果，使用户访问的域名指向错误的 IP 地址，从而导致用户无法访问正常的网站，或者被引导到恶意的网站。DNS 劫持有时也被称为 DNS 重定向、DNS 欺骗或 DNS 污染。
+DNS 하이재킹은 DNS 서버의 해석 결과를 수정하여 사용자가 접속하는 도메인 이름이 잘못된 IP 주소를 가리키게 만드는 네트워크 공격으로, 그 결과 사용자가 정상적인 웹사이트에 접속하지 못하거나 악성 웹사이트로 유도됩니다. DNS 하이재킹은 DNS 리다이렉션, DNS 스푸핑, DNS 오염(poisoning)이라고도 불립니다.
 
-## 参考
+## 참고 자료
 
-- 《图解 HTTP》
-- 《计算机网络自顶向下方法》（第七版）
-- 详解 HTTP/2.0 及 HTTPS 协议：<https://juejin.cn/post/7034668672262242318>
-- HTTP 请求头字段大全| HTTP Request Headers：<https://www.flysnow.org/tools/table/http-request-headers/>
-- HTTP1、HTTP2、HTTP3：<https://juejin.cn/post/6855470356657307662>
-- 如何看待 HTTP/3？ - 车小胖的回答 - 知乎: <https://www.zhihu.com/question/302412059/answer/533223530>
-
-<!-- @include: @article-footer.snippet.md -->
+- 《그림으로 배우는 HTTP》
+- 《컴퓨터 네트워킹: 하향식 접근 방식》(제7판)
+- HTTP/2.0 및 HTTPS 프로토콜 상세 설명 (중국어 글): <https://juejin.cn/post/7034668672262242318>
+- HTTP 요청 헤더 필드 총정리 | HTTP Request Headers (중국어 글): <https://www.flysnow.org/tools/table/http-request-headers/>
+- HTTP1, HTTP2, HTTP3 (중국어 글): <https://juejin.cn/post/6855470356657307662>
+- HTTP/3를 어떻게 보시나요? - 처샤오팡의 답변 - 즈후 (중국어 글): <https://www.zhihu.com/question/302412059/answer/533223530>

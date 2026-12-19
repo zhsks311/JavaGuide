@@ -1,9 +1,9 @@
 ---
-title: 计算机网络专题：分层模型、HTTP、HTTPS、DNS、TCP、UDP、ARP 与 NAT
-description: 计算机网络面试与学习路线，涵盖 OSI/TCP-IP 分层模型、HTTP、HTTPS、DNS、TCP、UDP、ARP、NAT、网络安全和常见面试题。
-category: 计算机基础
+title: "컴퓨터 네트워크 특집: 계층 모델, HTTP, HTTPS, DNS, TCP, UDP, ARP와 NAT"
+description: 컴퓨터 네트워크 면접 및 학습 로드맵. OSI/TCP-IP 계층 모델, HTTP, HTTPS, DNS, TCP, UDP, ARP, NAT, 네트워크 보안과 자주 나오는 면접 질문을 다룹니다.
+category: 컴퓨터 기초
 tag:
-  - 计算机网络
+  - 컴퓨터 네트워크
   - TCP/IP
   - HTTP
 sidebar: false
@@ -13,81 +13,79 @@ sitemap:
 head:
   - - meta
     - name: keywords
-      content: 计算机网络,计算机网络面试题,OSI七层模型,TCP/IP,HTTP,HTTPS,DNS,TCP,UDP,ARP,NAT,后端面试
+      content: 컴퓨터 네트워크,컴퓨터 네트워크 면접 질문,OSI 7계층 모델,TCP/IP,HTTP,HTTPS,DNS,TCP,UDP,ARP,NAT,백엔드 면접
 ---
 
-这份 **计算机网络专题** 面向后端学习和面试复习，按“分层模型 -> 应用层 -> 传输层 -> 网络层 -> 安全”的顺序整理本站网络相关文章。
+이 **컴퓨터 네트워크 특집**은 백엔드 학습과 면접 준비를 위해, 이 사이트의 네트워크 관련 글을 "계층 모델 -> 애플리케이션 계층 -> 전송 계층 -> 네트워크 계층 -> 보안" 순서로 정리한 것입니다.
 
-## 适合谁看
+## 이런 분께 추천합니다
 
-- 正在系统学习计算机网络的后端开发者。
-- 准备校招、社招、中大厂网络面试题的同学。
-- 对 HTTP、HTTPS、TCP、DNS、Socket 等知识点只会零散背诵的读者。
-- 想把网络知识和 RPC、网关、负载均衡、系统设计联系起来的工程师。
+- 컴퓨터 네트워크를 체계적으로 공부하고 있는 백엔드 개발자.
+- 백엔드 개발자 채용 면접에서 네트워크 질문을 준비하는 분.
+- HTTP, HTTPS, TCP, DNS, Socket 등의 지식을 단편적으로만 암기하고 있는 독자.
+- 네트워크 지식을 RPC, 게이트웨이, 로드 밸런싱, 시스템 설계와 연결하고 싶은 엔지니어.
 
-## 学习重点
+## 학습 포인트
 
-- 网络分层的核心价值是拆分复杂通信问题，每一层只解决自己的职责。
-- HTTP、HTTPS、DNS 是后端开发最常用的应用层知识。
-- TCP 高频考点集中在连接管理、可靠传输、拥塞控制、TIME_WAIT 和 Keepalive。
-- ARP、NAT 等网络层知识能帮助理解局域网通信、内外网访问和排障。
-- 面试中要能结合一次完整请求，把协议、连接、加密、解析和传输串起来。
+- 네트워크 계층화의 핵심 가치는 복잡한 통신 문제를 쪼개어 각 계층이 자신의 책임만 해결하게 하는 것입니다.
+- HTTP, HTTPS, DNS는 백엔드 개발에서 가장 많이 쓰이는 애플리케이션 계층 지식입니다.
+- TCP의 단골 출제 포인트는 연결 관리, 신뢰성 있는 전송, 혼잡 제어, TIME_WAIT, Keepalive에 집중되어 있습니다.
+- ARP, NAT 같은 네트워크 계층 지식은 로컬 네트워크 통신, 내부/외부 네트워크 접근, 장애 해결을 이해하는 데 도움이 됩니다.
+- 면접에서는 하나의 완전한 요청을 기준으로 프로토콜, 연결, 암호화, 이름 풀이(해석), 전송을 하나로 엮어 설명할 수 있어야 합니다.
 
-## 建议阅读顺序
+## 권장 읽기 순서
 
-1. [计算机网络常见面试题总结（上）](./other-network-questions.md) 和 [计算机网络常见面试题总结（下）](./other-network-questions2.md)：先建立高频问题清单。
-2. [OSI 七层模型与 TCP/IP 四层模型详解](./osi-and-tcp-ip-model.md)：理解网络分层和各层职责。
-3. [从输入 URL 到页面展示到底发生了什么？](./the-whole-process-of-accessing-web-pages.md)：用完整链路串联 DNS、TCP、HTTP 和浏览器处理。
-4. [HTTP vs HTTPS](./http-vs-https.md)、[HTTPS 握手里的 RSA 和 ECDHE](./https-rsa-vs-ecdhe.md)、[HTTP 常见状态码总结](./http-status-codes.md)：补齐应用层高频问题。
-5. [TCP 三次握手和四次挥手](./tcp-connection-and-disconnection.md)、[TCP 传输可靠性保障](./tcp-reliability-guarantee.md)、[TCP TIME_WAIT 详解](./tcp-time-wait.md)：重点攻克 TCP。
+1. [컴퓨터 네트워크 자주 나오는 면접 질문 정리(상)](./other-network-questions.md)와 [컴퓨터 네트워크 자주 나오는 면접 질문 정리(하)](./other-network-questions2.md): 먼저 자주 나오는 질문 목록을 파악합니다.
+2. [OSI 7계층 모델과 TCP/IP 4계층 모델 상세 설명](./osi-and-tcp-ip-model.md): 네트워크 계층화와 각 계층의 역할을 이해합니다.
+3. [URL을 입력하고 페이지가 표시되기까지 도대체 무슨 일이 일어날까?](./the-whole-process-of-accessing-web-pages.md): 전체 흐름으로 DNS, TCP, HTTP, 브라우저 처리를 한 줄로 엮습니다.
+4. [HTTP vs HTTPS](./http-vs-https.md), [HTTPS 핸드셰이크의 RSA와 ECDHE](./https-rsa-vs-ecdhe.md), [HTTP 상태 코드 정리](./http-status-codes.md): 애플리케이션 계층의 단골 질문을 채웁니다.
+5. [TCP 3-way 핸드셰이크와 4-way 종료](./tcp-connection-and-disconnection.md), [TCP 전송 신뢰성 보장](./tcp-reliability-guarantee.md), [TCP TIME_WAIT 상세 설명](./tcp-time-wait.md): TCP를 집중 공략합니다.
 
-## 核心文章
+## 핵심 글
 
-### 总览与基础
+### 개요와 기초
 
-- [计算机网络常见面试题总结（上）](./other-network-questions.md)：覆盖网络模型、HTTP、HTTPS、DNS 等基础问题。
-- [计算机网络常见面试题总结（下）](./other-network-questions2.md)：继续整理 TCP、UDP、Socket、网络安全等高频问题。
-- [OSI 七层模型与 TCP/IP 四层模型详解](./osi-and-tcp-ip-model.md)：理解网络模型、协议分层和数据封装过程。
-- [从输入 URL 到页面展示到底发生了什么？](./the-whole-process-of-accessing-web-pages.md)：用一次请求串联常见网络知识点。
+- [컴퓨터 네트워크 자주 나오는 면접 질문 정리(상)](./other-network-questions.md): 네트워크 모델, HTTP, HTTPS, DNS 등 기초 질문을 다룹니다.
+- [컴퓨터 네트워크 자주 나오는 면접 질문 정리(하)](./other-network-questions2.md): TCP, UDP, Socket, 네트워크 보안 등 단골 질문을 이어서 정리합니다.
+- [OSI 7계층 모델과 TCP/IP 4계층 모델 상세 설명](./osi-and-tcp-ip-model.md): 네트워크 모델, 프로토콜 계층화, 데이터 캡슐화 과정을 이해합니다.
+- [URL을 입력하고 페이지가 표시되기까지 도대체 무슨 일이 일어날까?](./the-whole-process-of-accessing-web-pages.md): 하나의 요청으로 흔히 나오는 네트워크 지식 포인트를 엮어 설명합니다.
 
-### 应用层
+### 애플리케이션 계층
 
-- [常见应用层协议总结](./application-layer-protocol.md)：梳理 HTTP、WebSocket、SMTP、FTP、SSH、DNS 等协议。
-- [HTTP vs HTTPS](./http-vs-https.md)：理解 HTTPS 加密、证书、身份认证和完整性保护。
-- [HTTPS 握手里的 RSA 和 ECDHE](./https-rsa-vs-ecdhe.md)：区分不同密钥交换方式和前向安全性。
-- [HTTP 1.0 vs HTTP 1.1](./http1.0-vs-http1.1.md)：理解长连接、缓存、Host 头等差异。
-- [HTTP 常见状态码总结](./http-status-codes.md)：掌握 1xx 到 5xx 状态码语义和使用场景。
-- [DNS 域名系统详解](./dns.md)：理解域名解析、递归查询、迭代查询和缓存。
-- [有了 HTTP，为什么还要 RPC？](./http-vs-rpc.md)：厘清 HTTP 和 RPC 的层次关系。
+- [주요 애플리케이션 계층 프로토콜 정리](./application-layer-protocol.md): HTTP, WebSocket, SMTP, FTP, SSH, DNS 등의 프로토콜을 정리합니다.
+- [HTTP vs HTTPS](./http-vs-https.md): HTTPS 암호화, 인증서, 신원 인증, 무결성 보호를 이해합니다.
+- [HTTPS 핸드셰이크의 RSA와 ECDHE](./https-rsa-vs-ecdhe.md): 서로 다른 키 교환 방식과 전방 비밀성(Forward Secrecy)을 구분합니다.
+- [HTTP 1.0 vs HTTP 1.1](./http1.0-vs-http1.1.md): 지속 연결, 캐시, Host 헤더 등의 차이를 이해합니다.
+- [HTTP 상태 코드 정리](./http-status-codes.md): 1xx부터 5xx까지 상태 코드의 의미와 사용 시나리오를 익힙니다.
+- [DNS 도메인 네임 시스템 상세 설명](./dns.md): 도메인 이름 해석, 재귀 쿼리, 반복 쿼리와 캐시를 이해합니다.
+- [HTTP가 있는데 왜 RPC가 필요할까?](./http-vs-rpc.md): HTTP와 RPC의 계층 관계를 분명히 합니다.
 
-### 传输层、网络层与安全
+### 전송 계층, 네트워크 계층과 보안
 
-- [TCP 三次握手和四次挥手](./tcp-connection-and-disconnection.md)：掌握连接建立、断开和关键状态。
-- [TCP 传输可靠性保障](./tcp-reliability-guarantee.md)：理解序列号、确认应答、重传、流量控制和拥塞控制。
-- [TCP TIME_WAIT 详解](./tcp-time-wait.md)：理解 TIME_WAIT 的作用、影响和优化边界。
-- [TCP Keepalive 和 HTTP Keep-Alive 有什么区别？](./tcp-keepalive-vs-http-keepalive.md)：区分传输层保活和应用层长连接。
-- [为什么 TCP 是面向字节流，UDP 是面向报文？](./tcp-byte-stream-udp-datagram.md)：理解 TCP/UDP 数据边界差异。
-- [ARP 协议详解](./arp.md)、[NAT 协议详解](./nat.md)、[网络攻击常见手段总结](./network-attack-means.md)：补齐网络层和安全常识。
+- [TCP 3-way 핸드셰이크와 4-way 종료](./tcp-connection-and-disconnection.md): 연결 수립, 종료와 핵심 상태를 익힙니다.
+- [TCP 전송 신뢰성 보장](./tcp-reliability-guarantee.md): 시퀀스 번호, 확인 응답, 재전송, 흐름 제어, 혼잡 제어를 이해합니다.
+- [TCP TIME_WAIT 상세 설명](./tcp-time-wait.md): TIME_WAIT의 역할, 영향과 최적화의 한계를 이해합니다.
+- [TCP Keepalive와 HTTP Keep-Alive는 어떻게 다른가?](./tcp-keepalive-vs-http-keepalive.md): 전송 계층의 연결 유지와 애플리케이션 계층의 지속 연결을 구분합니다.
+- [왜 TCP는 바이트 스트림 지향이고 UDP는 메시지(데이터그램) 지향일까?](./tcp-byte-stream-udp-datagram.md): TCP/UDP의 데이터 경계 차이를 이해합니다.
+- [ARP 프로토콜 상세 설명](./arp.md), [NAT 프로토콜 상세 설명](./nat.md), [주요 네트워크 공격 수법 정리](./network-attack-means.md): 네트워크 계층과 보안 상식을 보완합니다.
 
-## 高频问题
+## 자주 나오는 질문
 
-- OSI 七层模型和 TCP/IP 四层模型有什么区别？
-- 从输入 URL 到页面展示，网络部分发生了什么？
-- HTTP 和 HTTPS 有什么区别？HTTPS 握手过程是怎样的？
-- HTTP 1.0、1.1、2.0 的核心差异是什么？
-- 常见 HTTP 状态码分别表示什么？
-- TCP 三次握手、四次挥手为什么不能少？
-- TCP 如何保证可靠传输？拥塞控制和流量控制有什么区别？
-- TIME_WAIT 为什么存在？大量 TIME_WAIT 如何排查？
-- TCP Keepalive 和 HTTP Keep-Alive 有什么区别？
-- DNS、ARP、NAT 分别解决什么问题？
+- OSI 7계층 모델과 TCP/IP 4계층 모델은 어떻게 다른가?
+- URL을 입력하고 페이지가 표시되기까지 네트워크 측면에서 어떤 일이 일어나는가?
+- HTTP와 HTTPS는 어떻게 다른가? HTTPS 핸드셰이크 과정은 어떻게 되는가?
+- HTTP 1.0, 1.1, 2.0의 핵심 차이는 무엇인가?
+- 자주 쓰이는 HTTP 상태 코드는 각각 무엇을 의미하는가?
+- TCP 3-way 핸드셰이크와 4-way 종료는 왜 줄일 수 없는가?
+- TCP는 어떻게 신뢰성 있는 전송을 보장하는가? 혼잡 제어와 흐름 제어는 어떻게 다른가?
+- TIME_WAIT는 왜 존재하는가? 대량의 TIME_WAIT는 어떻게 원인을 조사하는가?
+- TCP Keepalive와 HTTP Keep-Alive는 어떻게 다른가?
+- DNS, ARP, NAT는 각각 어떤 문제를 해결하는가?
 
-## 相关专题
+## 관련 특집
 
-- [计算机基础知识体系](../)
-- [操作系统专题](../operating-system/)
-- [分布式系统知识体系](../../distributed-system/)
-- [RPC 专题](../../distributed-system/rpc/)
-- [高性能系统知识体系](../../high-performance/)
-
-<!-- @include: @article-footer.snippet.md -->
+- [컴퓨터 기초 지식 체계](../README.md)
+- [운영체제 특집](../operating-system/README.md)
+- [분산 시스템 지식 체계](../../distributed-system/README.md)
+- [RPC 특집](../../distributed-system/rpc/README.md)
+- [고성능 시스템 지식 체계](../../high-performance/README.md)

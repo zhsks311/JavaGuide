@@ -1,83 +1,83 @@
 ---
-title: 后端开发者必知的前后端交互常见面试题
-description: 整理后端开发者需要了解的前后端交互面试题，涵盖 Fetch 和 Axios、Spring MVC 参数绑定、Long 精度丢失、跨域、Cookie、请求乱序、接口幂等性，以及如何检查 AI 生成的前端代码和 Mock 数据。
+title: 백엔드 개발자가 꼭 알아야 할 프론트엔드·백엔드 연동 면접 질문
+description: 백엔드 개발자가 알아야 할 프론트엔드·백엔드 연동 면접 질문을 정리했습니다. Fetch와 Axios, Spring MVC 파라미터 바인딩, Long 정밀도 손실, 크로스 도메인, Cookie, 요청 순서 뒤바뀜, API 멱등성, AI가 생성한 프론트엔드 코드와 Mock 데이터를 점검하는 방법까지 다룹니다.
 permalink: /interview-preparation/frontend-backend-interaction-interview-questions.html
 redirectFrom:
   - /full-stack/frontend-backend-interaction-interview-questions.html
-category: 全栈开发实战
+category: 풀스택 개발 실전
 tag:
-  - 后端面试
-  - 全栈开发
-  - 前后端交互
-  - AI 编程
+  - 백엔드 면접
+  - 풀스택 개발
+  - 프론트엔드·백엔드 연동
+  - AI 프로그래밍
 sitemap:
   changefreq: monthly
   priority: 0.9
 head:
   - - meta
     - name: keywords
-      content: 前后端交互面试题,前后端联调,后端面试,全栈面试,AI辅助开发,Fetch,Axios,Long精度丢失,CORS,跨域,Cookie,请求乱序,接口幂等性
+      content: 프론트엔드·백엔드 연동 면접 질문,프론트·백엔드 연동 테스트,백엔드 면접,풀스택 면접,AI 보조 개발,Fetch,Axios,Long 정밀도 손실,CORS,크로스 도메인,Cookie,요청 순서 뒤바뀜,API 멱등성
 ---
 
-最近有不少朋友反馈，明明面试的是后端开发岗位，面试官还问了不少前端相关的问题。
+최근 백엔드 개발 직무로 면접을 봤는데도 면접관이 프론트엔드 관련 질문을 꽤 많이 했다는 분들이 적지 않습니다.
 
-我个人觉得，即使平时很少写前端代码，前后端交互这块的知识还是有必要掌握的。就比如说，自己用 Postman 测试接口一切正常，前端一调用就报跨域错误，这个问题该怎么排查呢？
+저는 평소에 프론트엔드 코드를 거의 쓰지 않더라도 프론트엔드·백엔드 연동에 관한 지식은 알아 둘 필요가 있다고 생각합니다. 예를 들어 Postman으로 직접 테스트할 때는 API가 멀쩡한데, 프론트엔드에서 호출하자마자 크로스 도메인 오류가 난다면 어떻게 원인을 찾아야 할까요?
 
-现在有了 AI，咱们自己写个简单的页面也方便了很多。不过，接口明明返回了 403，AI 写的页面却提示操作成功。遇到这种情况，你能看出来是哪几行代码写错了吗？
+요즘은 AI 덕분에 간단한 페이지를 직접 만들기도 훨씬 편해졌습니다. 그런데 API는 분명히 403을 반환했는데 AI가 작성한 페이지는 "작업 성공"이라고 표시한다면, 어느 코드가 잘못되었는지 찾아낼 수 있을까요?
 
-这里整理了一些前后端交互相关的面试题，希望对大家有帮助。
+프론트엔드·백엔드 연동과 관련된 면접 질문을 정리했습니다. 도움이 되었으면 합니다.
 
-## 请求与响应
+## 요청과 응답
 
-### 前端常用哪些方式发送 HTTP 请求？
+### 프론트엔드에서는 보통 어떤 방식으로 HTTP 요청을 보내나요?
 
-浏览器原生提供了 `XMLHttpRequest`（简称 XHR）和 [Fetch API](https://developer.mozilla.org/zh-CN/docs/Web/API/Fetch_API/Using_Fetch)。除此之外，还可以使用 [Axios](https://axios-http.com/docs/intro) 这类 HTTP 客户端库。
+브라우저는 `XMLHttpRequest`(줄여서 XHR)와 [Fetch API](https://developer.mozilla.org/zh-CN/docs/Web/API/Fetch_API/Using_Fetch)를 기본으로 제공합니다. 그 밖에 [Axios](https://axios-http.com/docs/intro) 같은 HTTP 클라이언트 라이브러리도 사용할 수 있습니다.
 
-**那咱们经常说的 Ajax 又是什么呢？**
+**그럼 흔히 말하는 Ajax는 무엇일까요?**
 
-Ajax（Asynchronous JavaScript and XML）指的是一种在不刷新整个页面的情况下，异步地和服务端交换数据并更新部分页面内容的技术。早期实现 Ajax 主要用的是 `XMLHttpRequest`，现在用 `fetch` 同样可以实现。虽说名字里有 XML，不过平时用得比较多的还是 JSON。
+Ajax(Asynchronous JavaScript and XML)는 페이지 전체를 새로 고치지 않고 서버와 비동기로 데이터를 주고받아 페이지 일부만 갱신하는 기술을 가리킵니다. 초기에는 주로 `XMLHttpRequest`로 Ajax를 구현했고, 지금은 `fetch`로도 똑같이 구현할 수 있습니다. 이름에 XML이 들어 있지만 실제로는 JSON을 더 많이 씁니다.
 
-### Fetch 和 Axios 有什么区别？
+### Fetch와 Axios는 무엇이 다른가요?
 
-两者都支持 Promise，也都可以配合 `async/await` 使用。假设接口返回的是 JSON 数据，用 `res` 表示 `await` 拿到的响应，咱们对比一下两者的默认行为。
+둘 다 Promise를 지원하고 `async/await`와 함께 쓸 수도 있습니다. API가 JSON 데이터를 반환한다고 가정하고, `await`로 받은 응답을 `res`라고 하여 기본 동작을 비교해 보겠습니다.
 
-| 对比项               | Fetch                        | Axios            |
+| 비교 항목            | Fetch                        | Axios            |
 | -------------------- | ---------------------------- | ---------------- |
-| 如何使用             | 浏览器原生支持               | 需要额外引入     |
-| 获取 JSON 数据       | `await res.json()`           | `res.data`       |
-| 收到 404、500 等响应 | 仍然可以拿到 `Response` 对象 | 默认进入 `catch` |
-| 请求和响应拦截器     | 需要自己封装                 | 内置支持         |
+| 사용 방법            | 브라우저가 기본으로 지원     | 별도로 설치 필요 |
+| JSON 데이터 가져오기 | `await res.json()`           | `res.data`       |
+| 404, 500 등 응답 수신 | 여전히 `Response` 객체를 받음 | 기본적으로 `catch`로 진입 |
+| 요청·응답 인터셉터   | 직접 래핑해야 함             | 기본 내장        |
 
-**项目中用的是 Axios，接口返回 404 就一定会进入 `catch` 吗？**
+**프로젝트에서 Axios를 쓴다면 API가 404를 반환할 때 반드시 `catch`로 들어갈까요?**
 
-也不一定。Axios 默认将 200～299 的状态码视为成功。假如项目中把 [`validateStatus`](https://axios-http.com/docs/req_config) 配置成了 `status => status < 500`，那么 404 就会进入成功分支，500 才会进入 `catch`。
+꼭 그렇지는 않습니다. Axios는 기본적으로 200~299 상태 코드를 성공으로 간주합니다. 만약 프로젝트에서 [`validateStatus`](https://axios-http.com/docs/req_config)를 `status => status < 500`으로 설정했다면 404는 성공 분기로 들어가고, 500부터 `catch`로 들어갑니다.
 
-另外，很多项目会在响应拦截器中统一处理异常。接手一个已有的项目，我建议大家先看一下项目中是怎么封装请求方法的。
+또한 많은 프로젝트가 응답 인터셉터에서 예외를 한꺼번에 처리합니다. 이미 있는 프로젝트를 넘겨받았다면, 먼저 프로젝트에서 요청 메서드를 어떻게 래핑했는지 살펴보시길 권합니다.
 
-### fetch 请求返回 404、500 会进入 catch 吗？
+### fetch 요청이 404나 500을 반환하면 catch로 들어가나요?
 
-**不会。** `fetch` 不会因为 HTTP 状态码是 404 或者 500 就抛出异常。
+**들어가지 않습니다.** `fetch`는 HTTP 상태 코드가 404나 500이라는 이유로 예외를 던지지 않습니다.
 
-大家看下面这段代码，有什么问题？
+아래 코드에 어떤 문제가 있는지 살펴보세요.
 
 ```js
 try {
   await fetch(url, { method: "POST" });
-  showSuccess("审批成功");
+  showSuccess("审批成功"); // 승인 성공
 } catch (error) {
-  showError("审批失败");
+  showError("审批失败"); // 승인 실패
 }
 ```
 
-假如当前用户没有审批权限，后端返回了 403，`await fetch(...)` 依然可以拿到一个 `Response` 对象，接下来就会执行 `showSuccess("审批成功")`。
+현재 사용자에게 승인 권한이 없어서 백엔드가 403을 반환했더라도, `await fetch(...)`는 여전히 `Response` 객체를 받을 수 있고, 그다음에는 `showSuccess("审批成功")`가 실행됩니다.
 
-那什么情况下会进入 `catch` 呢？网络异常、请求被取消、浏览器的跨域检查失败等都可能导致 `fetch` 返回的 Promise 被拒绝。
+그렇다면 어떤 경우에 `catch`로 들어갈까요? 네트워크 이상, 요청 취소, 브라우저의 크로스 도메인 검사 실패 등이 발생하면 `fetch`가 반환한 Promise가 거부(reject)될 수 있습니다.
 
-![服务器返回 403 时，fetch 仍能拿到 ok 为 false 的 Response。断网导致请求失败时，await fetch 会抛出异常，进入 catch](https://oss.javaguide.cn/github/javaguide/interview-preparation/fetch-http-vs-network.webp)
+![서버가 403을 반환해도 fetch는 ok가 false인 Response를 받습니다. 네트워크가 끊겨 요청이 실패하면 await fetch가 예외를 던지고 catch로 들어갑니다](../images/oss/github/javaguide/interview-preparation/fetch-http-vs-network.webp)
 
-**那怎样才能让上面的代码在收到 403 时也进入 `catch` 呢？**
+**그럼 위 코드가 403을 받았을 때도 `catch`로 들어가게 하려면 어떻게 해야 할까요?**
 
-可以判断一下 `Response` 对象的 `ok` 属性。响应状态码在 200～299 之间，`ok` 的值为 `true`。咱们把这个判断放到公共的请求方法中，遇到 `ok` 为 `false` 的情况就主动抛出异常。
+`Response` 객체의 `ok` 속성을 확인하면 됩니다. 응답 상태 코드가 200~299 사이이면 `ok` 값은 `true`입니다. 이 판단을 공통 요청 메서드에 넣고, `ok`가 `false`이면 직접 예외를 던지면 됩니다.
 
 ```js
 async function requestJSON(url, options) {
@@ -92,19 +92,19 @@ async function requestJSON(url, options) {
 }
 ```
 
-这样，调用 `await requestJSON(url, { method: "POST" })` 时，如果接口返回 403，就会抛出异常，进入 `catch`。
+이렇게 하면 `await requestJSON(url, { method: "POST" })`를 호출했을 때 API가 403을 반환하면 예외가 던져져 `catch`로 들어갑니다.
 
-这里为什么要单独判断一下 204？`204 No Content` 表示请求成功，响应没有正文。这个时候再调用 `response.json()`，解析空字符串反而会报错。
+여기서 204를 따로 판단하는 이유는 무엇일까요? `204 No Content`는 요청이 성공했지만 응답에 본문이 없다는 뜻입니다. 이때 `response.json()`을 호출하면 빈 문자열을 파싱하게 되어 오히려 오류가 납니다.
 
-**那返回 200 就一定有 JSON 数据吗？** 大家看一下下一道题中的 `addUser` 方法，返回类型是 `void`。把它放在 `@RestController` 中，默认情况下，添加成功后返回的是 200，响应体却是空的。用上面的 `requestJSON` 调用，用户添加成功了，前端反倒会收到一个 [`SyntaxError`](https://developer.mozilla.org/zh-CN/docs/Web/API/Response/json)。
+**그럼 200이 반환되면 반드시 JSON 데이터가 있을까요?** 다음 질문에 나오는 `addUser` 메서드를 보면 반환 타입이 `void`입니다. 이것을 `@RestController`에 두면 기본적으로 추가에 성공했을 때 200이 반환되지만 응답 본문은 비어 있습니다. 위의 `requestJSON`으로 호출하면 사용자 추가는 성공했는데도 프론트엔드는 오히려 [`SyntaxError`](https://developer.mozilla.org/zh-CN/docs/Web/API/Response/json)를 받게 됩니다.
 
-上面的封装约定，除了 204，其他成功响应都返回 JSON。如果添加成功后不需要返回数据，后端可以在方法上加上 `@ResponseStatus(HttpStatus.NO_CONTENT)`，明确返回 204。
+위 래핑은 204를 제외한 다른 성공 응답은 모두 JSON을 반환한다고 약속한 것입니다. 추가에 성공한 뒤 반환할 데이터가 필요 없다면, 백엔드에서 메서드에 `@ResponseStatus(HttpStatus.NO_CONTENT)`를 붙여 204를 명시적으로 반환하면 됩니다.
 
-有些项目还会在响应体中定义自己的业务状态码。即使 HTTP 状态码为 200，也得根据接口约定判断业务是否执行成功。
+일부 프로젝트는 응답 본문에 자체 비즈니스 상태 코드를 정의하기도 합니다. 이 경우 HTTP 상태 코드가 200이더라도 API 약속에 따라 비즈니스 로직이 성공했는지 따로 판단해야 합니다.
 
-### 前端明明传了参数，为什么 Spring Boot 接收不到？
+### 프론트엔드에서 분명히 파라미터를 보냈는데 Spring Boot는 왜 받지 못하나요?
 
-举个例子，后端用 Spring MVC 提供了这样一个接口。
+예를 들어 백엔드에서 Spring MVC로 다음과 같은 API를 제공한다고 해 보겠습니다.
 
 ```java
 @PostMapping("/users")
@@ -113,19 +113,19 @@ public void addUser(@RequestParam("name") String name) {
 }
 ```
 
-前端通过 POST 请求，在请求体中传了 `{"name":"Guide"}`，`Content-Type` 为 `application/json`。后端却提示缺少必填的 `name` 参数。
+프론트엔드가 POST 요청으로 요청 본문에 `{"name":"Guide"}`를 보냈고 `Content-Type`은 `application/json`입니다. 그런데 백엔드는 필수 파라미터 `name`이 없다고 알려 줍니다.
 
-**参数名都对上了，为什么还会报错呢？**
+**파라미터 이름도 일치하는데 왜 오류가 날까요?**
 
-我在本地发了两次 POST 请求。打开浏览器开发者工具的 [Network（网络）面板](https://developer.chrome.com/docs/devtools/network/reference?hl=zh-cn)，分别点开这两条请求，切换到 Payload。两次传的 `name` 值都是 `Guide`，大家留意一下 `name` 所在的位置。
+저는 로컬에서 POST 요청을 두 번 보냈습니다. 브라우저 개발자 도구의 [Network(네트워크) 패널](https://developer.chrome.com/docs/devtools/network/reference?hl=zh-cn)을 열고 두 요청을 각각 클릭한 뒤 Payload 탭으로 전환했습니다. 두 번 모두 `name` 값은 `Guide`로 같습니다. `name`이 어디에 들어 있는지 눈여겨보세요.
 
-![两次 POST 请求的 Payload 对比，上面的 name 在 URL 查询参数里，下面的 name 在 JSON 请求体里](https://oss.javaguide.cn/github/javaguide/interview-preparation/network-name-payload.webp)
+![두 POST 요청의 Payload 비교. 위쪽은 name이 URL 쿼리 파라미터에 있고, 아래쪽은 JSON 요청 본문에 있습니다](https://oss.javaguide.cn/github/javaguide/interview-preparation/network-name-payload.webp)
 
-图中上半部分对应的是 `POST /users?name=Guide`，`name` 在 Query string parameters（查询参数）下面。Spring MVC 中的 [`@RequestParam`](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/requestparam.html) 可以获取 URL 中的查询参数、表单参数等，这次就能接收到 `name`。
+그림의 위쪽은 `POST /users?name=Guide`에 해당하며, `name`이 Query string parameters(쿼리 파라미터) 아래에 있습니다. Spring MVC의 [`@RequestParam`](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/requestparam.html)은 URL의 쿼리 파라미터, 폼 파라미터 등을 가져올 수 있으므로 이 경우에는 `name`을 받을 수 있습니다.
 
-下半部分的 `name` 在 Request payload（请求体）的 JSON 里。点开这条请求的 Headers，可以看到 `Content-Type` 是 `application/json`。这就和开头报错的情况一样了，`@RequestParam("name")` 不会去 JSON 里找这个字段。
+아래쪽의 `name`은 Request payload(요청 본문)의 JSON 안에 있습니다. 이 요청의 Headers를 열어 보면 `Content-Type`이 `application/json`입니다. 이것이 처음에 말씀드린 오류 상황과 같습니다. `@RequestParam("name")`은 JSON 안에서 이 필드를 찾지 않습니다.
 
-如果约定使用 JSON 传参，可以定义一个包含 `name` 属性的 `UserDTO`，通过 [`@RequestBody`](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/requestbody.html) 将请求体中的 JSON 数据转换成 Java 对象。
+JSON으로 파라미터를 전달하기로 약속했다면, `name` 속성을 가진 `UserDTO`를 정의하고 [`@RequestBody`](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/requestbody.html)로 요청 본문의 JSON 데이터를 Java 객체로 변환하면 됩니다.
 
 ```java
 @PostMapping("/users")
@@ -134,28 +134,28 @@ public void addUser(@RequestBody UserDTO user) {
 }
 ```
 
-### Java 的 Long 传给前端为什么可能丢失精度？
+### Java의 Long을 프론트엔드로 전달하면 왜 정밀도를 잃을 수 있나요?
 
-Java 中的 `long` 能表示的最大值为 `2⁶³ - 1`，而 JavaScript 中 `Number` 能表示的[最大安全整数](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Number/MAX_SAFE_INTEGER)为 `2⁵³ - 1`，也就是 `9007199254740991`。
+Java의 `long`이 표현할 수 있는 최댓값은 `2⁶³ - 1`이고, JavaScript의 `Number`가 표현할 수 있는 [최대 안전 정수](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Number/MAX_SAFE_INTEGER)는 `2⁵³ - 1`, 즉 `9007199254740991`입니다.
 
-超过这个范围，相邻的两个整数就有可能被当成同一个数。大家可以在浏览器控制台试一下。
+이 범위를 넘으면 서로 이웃한 두 정수가 같은 수로 취급될 수 있습니다. 브라우저 콘솔에서 직접 해 보세요.
 
 ```js
 const data = JSON.parse('{"id":9007199254740993}');
 console.log(data.id); // 9007199254740992
 ```
 
-**那我在前端用 `String(data.id)` 转成字符串不就行了吗？**
+**그럼 프론트엔드에서 `String(data.id)`로 문자열로 바꾸면 되지 않나요?**
 
-大家对照一下后端返回的 ID 和前端解析出来的 ID，重点看最后一位。
+백엔드가 반환한 ID와 프론트엔드가 파싱한 ID를 비교해 보세요. 마지막 자리를 눈여겨보면 됩니다.
 
-![后端以数字返回 9007199254740993，JSON.parse 解析后末位从 3 变成了 2。以字符串返回时，末位仍然是 3](./images/frontend-backend-interaction-interview-questions/long-id-precision.svg)
+![백엔드가 숫자로 9007199254740993을 반환하면 JSON.parse 파싱 후 끝자리가 3에서 2로 바뀝니다. 문자열로 반환하면 끝자리는 여전히 3입니다](./images/frontend-backend-interaction-interview-questions/long-id-precision.svg)
 
-左边在 `JSON.parse` 这一步就已经丢失了精度，再调用 `String(data.id)`，拿到的也是 `"9007199254740992"`。
+왼쪽은 `JSON.parse` 단계에서 이미 정밀도를 잃었으므로, 그다음에 `String(data.id)`를 호출해도 얻는 값은 `"9007199254740992"`입니다.
 
-如果这个字段只是用来标识一条记录，比如使用[雪花算法](../distributed-system/distributed-id.md)生成的 ID，后端可以直接以字符串的形式返回 `{"id":"9007199254740993"}`，前端也用字符串接收。
+이 필드가 레코드 하나를 식별하는 용도일 뿐이라면, 예를 들어 [스노우플레이크 알고리즘](../distributed-system/distributed-id.md)으로 생성한 ID라면, 백엔드가 `{"id":"9007199254740993"}`처럼 문자열로 곧바로 반환하고 프론트엔드도 문자열로 받으면 됩니다.
 
-### TypeScript 已经定义好了类型，为什么还可能拿到 undefined？
+### TypeScript로 타입을 이미 정의했는데 왜 undefined를 받을 수 있나요?
 
 ```ts
 interface User {
@@ -167,64 +167,64 @@ const user = JSON.parse('{"name":"Guide"}') as User;
 console.log(user.id); // undefined
 ```
 
-明明规定了 `id` 是必填的，类型为 `string`，这段代码竟然可以编译通过。
+`id`는 필수이고 타입은 `string`이라고 분명히 규정했는데도 이 코드는 컴파일을 통과합니다.
 
-这是因为 `as User` 属于 [TypeScript 的类型断言](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-assertions)，编译成 JavaScript 之后就被移除了。`JSON.parse` 只负责解析 JSON，并不会帮咱们检查 `id` 字段是否存在。需要保证 `id` 是字符串的话，就要在运行时校验，比如判断 `typeof user.id === "string"`。
+`as User`는 [TypeScript의 타입 단언](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-assertions)에 해당하며, JavaScript로 컴파일되면 제거되기 때문입니다. `JSON.parse`는 JSON을 파싱할 뿐 `id` 필드가 존재하는지 검사해 주지 않습니다. `id`가 문자열임을 보장해야 한다면 런타임에 검증해야 합니다. 예를 들어 `typeof user.id === "string"`인지 판단하는 식입니다.
 
-同理，AI 帮你把 `id: number` 改成了 `id: string`，后端返回的 JSON 数据会跟着变吗？打开 Network 看一下原始响应，数字两边有没有双引号，一目了然。
+마찬가지로, AI가 `id: number`를 `id: string`으로 바꿔 주었다고 해서 백엔드가 반환하는 JSON 데이터도 따라서 바뀔까요? Network를 열어 원본 응답을 확인해 보세요. 숫자 양쪽에 큰따옴표가 있는지 한눈에 알 수 있습니다.
 
-## 跨域与登录状态
+## 크로스 도메인과 로그인 상태
 
-### 什么是同源策略？什么情况下会跨域？
+### 동일 출처 정책이란 무엇인가요? 어떤 경우에 크로스 도메인이 되나요?
 
-如果两个 URL 的**协议、主机和端口**都相同的话，就称这两个 URL 同源。只要有一项不同，就不同源，也就是咱们平时说的跨域。
+두 URL의 **프로토콜, 호스트, 포트**가 모두 같다면 두 URL은 동일 출처(same origin)라고 합니다. 하나라도 다르면 출처가 다르며, 이것이 평소에 말하는 크로스 도메인입니다.
 
-假设当前页面的地址是 `https://a.test/x`。
+현재 페이지 주소가 `https://a.test/x`라고 가정해 보겠습니다.
 
-| URL                     | 是否同源 | 原因               |
-| ----------------------- | -------- | ------------------ |
-| `https://a.test/y`      | 是       | 只有路径不同       |
-| `https://b.test/x`      | 否       | 主机不同           |
-| `http://a.test/x`       | 否       | 协议和默认端口不同 |
-| `https://a.test:8080/x` | 否       | 端口不同           |
+| URL                     | 동일 출처 여부 | 이유                       |
+| ----------------------- | -------------- | -------------------------- |
+| `https://a.test/y`      | 예             | 경로만 다름                |
+| `https://b.test/x`      | 아니요         | 호스트가 다름              |
+| `http://a.test/x`       | 아니요         | 프로토콜과 기본 포트가 다름 |
+| `https://a.test:8080/x` | 아니요         | 포트가 다름                |
 
-[同源策略（Same-Origin Policy，SOP）](https://developer.mozilla.org/zh-CN/docs/Web/Security/Same-origin_policy)是浏览器的一种安全机制，限制了一个源的文档或脚本与另一个源的资源进行交互。
+[동일 출처 정책(Same-Origin Policy, SOP)](https://developer.mozilla.org/zh-CN/docs/Web/Security/Same-origin_policy)은 브라우저의 보안 메커니즘으로, 한 출처의 문서나 스크립트가 다른 출처의 리소스와 상호작용하는 것을 제한합니다.
 
-举个例子，你已经登录了 A 网站，又打开了 B 网站。假如 B 网站的 JavaScript 代码可以随意读取 A 网站返回给你的个人信息，那就麻烦了。
+예를 들어 A 사이트에 이미 로그인한 상태에서 B 사이트를 열었다고 해 보겠습니다. 만약 B 사이트의 JavaScript 코드가 A 사이트가 나에게 돌려준 개인 정보를 마음대로 읽을 수 있다면 큰일입니다.
 
-### 什么是 CORS？
+### CORS란 무엇인가요?
 
-[CORS（Cross-Origin Resource Sharing，跨源资源共享）](https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Guides/CORS) 允许服务端通过 HTTP 响应头告诉浏览器，哪些源的页面可以读取响应。
+[CORS(Cross-Origin Resource Sharing, 교차 출처 리소스 공유)](https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Guides/CORS)는 서버가 HTTP 응답 헤더를 통해 어떤 출처의 페이지가 응답을 읽을 수 있는지 브라우저에 알려 주는 방식입니다.
 
-比如，前端项目运行在 `http://localhost:5173`，后端项目运行在 `http://localhost:8080`。前端通过 `fetch` 跨域请求后端接口，浏览器会在请求头中加上 `Origin`，表示这个请求来自哪里。
+예를 들어 프론트엔드 프로젝트는 `http://localhost:5173`에서, 백엔드 프로젝트는 `http://localhost:8080`에서 실행된다고 해 보겠습니다. 프론트엔드가 `fetch`로 백엔드 API에 크로스 도메인 요청을 보내면, 브라우저는 요청 헤더에 `Origin`을 추가하여 이 요청이 어디에서 왔는지 나타냅니다.
 
 ```http
 Origin: http://localhost:5173
 ```
 
-后端允许该来源访问的话，可以在响应头中加上下面这行。
+백엔드가 해당 출처의 접근을 허용한다면 응답 헤더에 아래 줄을 추가하면 됩니다.
 
 ```http
 Access-Control-Allow-Origin: http://localhost:5173
 ```
 
-注意，这里填的是**前端页面的源**。如果把 `http://localhost:8080` 填进去了，依然会报跨域错误。
+주의할 점은 여기에 넣는 것이 **프론트엔드 페이지의 출처**라는 것입니다. `http://localhost:8080`을 넣으면 여전히 크로스 도메인 오류가 납니다.
 
-### 浏览器为什么会先发送一个 OPTIONS 请求？
+### 브라우저는 왜 먼저 OPTIONS 요청을 보내나요?
 
-明明前端代码只发了一次 POST 请求，打开 Network 一看，怎么还有一个 OPTIONS 请求呢？
+프론트엔드 코드는 분명히 POST 요청을 한 번만 보냈는데, Network를 열어 보면 OPTIONS 요청이 하나 더 있는 이유는 무엇일까요?
 
-这个 OPTIONS 请求是浏览器自动发送的，称为**预检请求（Preflight Request）**。浏览器先问一下服务端，是否允许当前页面使用指定的请求方法和请求头跨域访问该资源。
+이 OPTIONS 요청은 브라우저가 자동으로 보내는 것으로, **프리플라이트 요청(Preflight Request)**이라고 합니다. 브라우저가 먼저 서버에게 현재 페이지가 지정한 요청 메서드와 요청 헤더로 해당 리소스에 크로스 도메인 접근을 해도 되는지 물어보는 것입니다.
 
-**所有的跨域请求都需要预检吗？** 满足一定条件的跨域请求可以直接发送，咱们通常称这类请求为**简单请求**。判断一个请求是否为简单请求，除了看请求方法，还要看请求头等信息。
+**모든 크로스 도메인 요청에 프리플라이트가 필요할까요?** 일정 조건을 만족하는 크로스 도메인 요청은 바로 보낼 수 있으며, 보통 이런 요청을 **단순 요청(simple request)**이라고 부릅니다. 어떤 요청이 단순 요청인지 판단하려면 요청 메서드뿐 아니라 요청 헤더 등의 정보도 봐야 합니다.
 
-举几个常见的例子，假设还没有缓存预检结果。
+프리플라이트 결과가 아직 캐시되지 않았다고 가정하고 흔한 예를 몇 가지 들어 보겠습니다.
 
-- 普通的 GET 请求，不额外设置请求头，一般不需要预检。
-- 同样是 GET 请求，手动加上了 `Authorization` 请求头，就需要预检。
-- POST 请求只提交普通的 `application/x-www-form-urlencoded` 表单数据，没有额外的自定义请求头，一般不需要预检。将 `Content-Type` 换成 `application/json`，就需要预检了。
+- 일반적인 GET 요청에 요청 헤더를 따로 설정하지 않았다면, 보통 프리플라이트가 필요하지 않습니다.
+- 같은 GET 요청이라도 `Authorization` 요청 헤더를 직접 추가했다면 프리플라이트가 필요합니다.
+- POST 요청으로 일반적인 `application/x-www-form-urlencoded` 폼 데이터만 제출하고 별도의 커스텀 요청 헤더가 없다면, 보통 프리플라이트가 필요하지 않습니다. `Content-Type`을 `application/json`으로 바꾸면 프리플라이트가 필요해집니다.
 
-以跨域提交 JSON 数据为例，预检请求的部分内容如下。
+크로스 도메인으로 JSON 데이터를 제출하는 경우를 예로 들면, 프리플라이트 요청의 일부 내용은 다음과 같습니다.
 
 ```http
 OPTIONS /api/users HTTP/1.1
@@ -233,7 +233,7 @@ Access-Control-Request-Method: POST
 Access-Control-Request-Headers: content-type
 ```
 
-服务端允许这次请求，可以这样响应。
+서버가 이 요청을 허용한다면 다음과 같이 응답할 수 있습니다.
 
 ```http
 HTTP/1.1 204 No Content
@@ -243,57 +243,57 @@ Access-Control-Allow-Headers: Content-Type
 Access-Control-Max-Age: 600
 ```
 
-两次请求访问的都是 `/api/users`。大家留意一下，JSON 数据是跟着哪一次请求发出去的。
+두 요청 모두 `/api/users`에 접근합니다. JSON 데이터가 두 요청 중 어느 쪽에 실려 나가는지 눈여겨보세요.
 
-![浏览器先用 OPTIONS 确认允许的请求方法和请求头，预检通过后才用 POST 提交 JSON 数据](./images/frontend-backend-interaction-interview-questions/cors-preflight.svg)
+![브라우저는 먼저 OPTIONS로 허용되는 요청 메서드와 요청 헤더를 확인하고, 프리플라이트를 통과한 뒤에야 POST로 JSON 데이터를 제출합니다](./images/frontend-backend-interaction-interview-questions/cors-preflight.svg)
 
-预检通过后，浏览器才会发送带有 JSON 数据的 POST 请求。上面响应头中的 `Access-Control-Max-Age` 指定了预检结果可以缓存 600 秒，浏览器本身也会限制最长缓存时间。
+프리플라이트를 통과한 뒤에야 브라우저는 JSON 데이터가 담긴 POST 요청을 보냅니다. 위 응답 헤더의 `Access-Control-Max-Age`는 프리플라이트 결과를 600초 동안 캐시할 수 있음을 지정하며, 브라우저 자체도 최대 캐시 시간을 제한합니다.
 
-### 为什么 Postman 调用接口正常，浏览器却报跨域错误？
+### 왜 Postman으로 호출하면 정상인데 브라우저에서는 CORS 오류가 날까?
 
-浏览器会执行同源策略，Postman 桌面客户端直接发送 HTTP 请求时没有这个限制。
+브라우저는 동일 출처 정책(Same-Origin Policy)을 적용하지만, Postman 데스크톱 클라이언트는 HTTP 요청을 직접 보내므로 이런 제한이 없습니다.
 
-遇到跨域问题，建议大家先打开 Network 看一下，**真正的业务请求发出去了吗？**
+CORS 문제가 생기면 먼저 Network 탭을 열어 **실제 업무 요청이 나갔는지** 확인해 보시기 바랍니다.
 
-- **只有 OPTIONS 请求，返回了 401**。预检请求不带登录 Cookie，也不会带上业务请求中 `Authorization` 的值。你在 `Access-Control-Request-Headers` 中看到的 `authorization` 只是[请求头的名字](https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Reference/Headers/Access-Control-Request-Headers)。如果先校验登录状态，预检请求就可能被拦截。用 Spring Security 的朋友可以看一下 [CORS 和认证过滤器的执行顺序](https://docs.spring.io/spring-security/reference/servlet/integrations/cors.html)。
-- **OPTIONS 返回了 204，后续的 POST 请求没发出去**。再看一下响应头。比如，前端请求中带了 `Authorization`，服务端返回的 `Access-Control-Allow-Headers` 却只允许 `Content-Type`。
-- **POST 请求已经发出去了，甚至返回了 200**。检查 POST 请求的响应头中有没有正确设置 `Access-Control-Allow-Origin`。只给 OPTIONS 请求加上这个响应头是不够的。
+- **OPTIONS 요청만 있고 401이 반환된 경우**. 사전 요청(preflight)에는 로그인 Cookie가 없고, 업무 요청의 `Authorization` 값도 실리지 않습니다. `Access-Control-Request-Headers`에서 보이는 `authorization`은 [요청 헤더의 이름](https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Reference/Headers/Access-Control-Request-Headers)일 뿐입니다. 로그인 상태를 먼저 검증하도록 구성하면 사전 요청이 차단될 수 있습니다. Spring Security를 쓰신다면 [CORS와 인증 필터의 실행 순서](https://docs.spring.io/spring-security/reference/servlet/integrations/cors.html)를 확인해 보세요.
+- **OPTIONS는 204를 반환했는데 뒤이은 POST 요청이 나가지 않은 경우**. 응답 헤더를 다시 확인해 보세요. 예를 들어 프런트엔드 요청에 `Authorization`이 포함되어 있는데, 서버가 반환한 `Access-Control-Allow-Headers`는 `Content-Type`만 허용하는 경우입니다.
+- **POST 요청이 이미 나갔고 심지어 200이 반환된 경우**. POST 요청의 응답 헤더에 `Access-Control-Allow-Origin`이 올바르게 설정되어 있는지 확인하세요. OPTIONS 요청에만 이 응답 헤더를 추가하는 것으로는 부족합니다.
 
-最后一种情况尤其要注意。浏览器不允许 JavaScript 读取响应，后端却可能早就把数据写入数据库了。
+마지막 경우는 특히 주의해야 합니다. 브라우저는 JavaScript가 응답을 읽지 못하게 막지만, 백엔드는 이미 데이터를 데이터베이스에 기록했을 수 있기 때문입니다.
 
-### 登录成功了，为什么后续请求没有携带 Cookie？
+### 로그인에 성공했는데 왜 이후 요청에는 Cookie가 실리지 않을까?
 
-这里假设项目使用 Cookie 保存 Session ID。
+여기서는 프로젝트가 Cookie에 Session ID를 저장한다고 가정합니다.
 
-建议大家分两步排查。
+두 단계로 나누어 점검하시길 권합니다.
 
-1. **浏览器有没有保存 Cookie？** 在 Network 中找到登录请求，看响应头中有没有 `Set-Cookie`。再打开 Application → Cookies，看看浏览器有没有存下来。如果没存下来，可以在登录请求的 Cookies 选项卡中查看被拦截的原因。
-2. **浏览器有没有发送 Cookie？** 点开后续的业务请求，看请求头中有没有 `Cookie`。如果没有，检查请求的域名、路径、协议等是否满足 Cookie 的 [`Domain`、`Path`、`Secure`、`SameSite` 等属性](https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Reference/Headers/Set-Cookie)的要求。
+1. **브라우저가 Cookie를 저장했는가?** Network에서 로그인 요청을 찾아 응답 헤더에 `Set-Cookie`가 있는지 보세요. 그다음 Application → Cookies를 열어 브라우저가 실제로 저장했는지 확인합니다. 저장되지 않았다면 로그인 요청의 Cookies 탭에서 차단된 이유를 볼 수 있습니다.
+2. **브라우저가 Cookie를 전송했는가?** 이후 업무 요청을 열어 요청 헤더에 `Cookie`가 있는지 보세요. 없다면 요청의 도메인, 경로, 프로토콜 등이 Cookie의 [`Domain`, `Path`, `Secure`, `SameSite` 등의 속성](https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Reference/Headers/Set-Cookie) 요건을 충족하는지 확인합니다.
 
-**前后端只有端口不同，发送 Cookie 还需要额外配置吗？**
+**프런트엔드와 백엔드의 포트만 다르다면, Cookie를 보내기 위해 추가 설정이 필요할까?**
 
-如果通过 `fetch` 直接跨源请求并且要携带 Cookie，就需要。比如页面在 `http://localhost:5173`，接口在 `http://localhost:8080`，这两个地址虽然同站，但不同源。判断是否同站时，通常看协议和可注册域名，不比较端口。原生 `fetch` 的 [`credentials`](https://developer.mozilla.org/zh-CN/docs/Web/API/Request/credentials) 默认值为 `same-origin`。
+`fetch`로 직접 교차 출처(cross-origin) 요청을 보내면서 Cookie를 함께 보내려면 필요합니다. 예를 들어 페이지가 `http://localhost:5173`, API가 `http://localhost:8080`에 있다면, 두 주소는 같은 사이트(same-site)이지만 출처(origin)는 다릅니다. 같은 사이트인지 판단할 때는 보통 프로토콜과 등록 가능한 도메인(registrable domain)을 보며 포트는 비교하지 않습니다. 기본 `fetch`의 [`credentials`](https://developer.mozilla.org/zh-CN/docs/Web/API/Request/credentials) 기본값은 `same-origin`입니다.
 
-如果登录和获取用户信息都要跨源请求，登录时要让浏览器接受服务端设置的 Cookie，后续请求又要带上 Cookie，这两处都需要配置 `credentials: "include"`。使用 Axios 的话，可以设置 `withCredentials: true`。
+로그인과 사용자 정보 조회가 모두 교차 출처 요청이라면, 로그인 시에는 브라우저가 서버가 설정한 Cookie를 받아들이도록 해야 하고, 이후 요청에는 Cookie를 실어 보내야 합니다. 이 두 곳 모두에 `credentials: "include"`를 설정해야 합니다. Axios를 쓴다면 `withCredentials: true`를 설정하면 됩니다.
 
-服务端也需要允许携带凭证的跨域请求。这时 `Access-Control-Allow-Origin` 不能配置为 `*`，要明确指定允许的源。
+서버도 자격 증명(credentials)을 포함한 교차 출처 요청을 허용해야 합니다. 이때 `Access-Control-Allow-Origin`은 `*`로 설정할 수 없고, 허용할 출처를 명시적으로 지정해야 합니다.
 
 ```http
 Access-Control-Allow-Origin: http://localhost:5173
 Access-Control-Allow-Credentials: true
 ```
 
-如果前后端还跨站了，跨站 `fetch` 请求要携带 Cookie，通常需要设置 `SameSite=None; Secure`，同时还要考虑浏览器对第三方 Cookie 的限制。使用 Cookie 做身份认证的项目，也要做好 CSRF 防护。
+프런트엔드와 백엔드가 서로 다른 사이트(cross-site)라면, 사이트를 넘나드는 `fetch` 요청에 Cookie를 실으려면 보통 `SameSite=None; Secure`를 설정해야 하며, 브라우저의 서드파티 Cookie 제한도 함께 고려해야 합니다. Cookie로 인증하는 프로젝트라면 CSRF 방어도 반드시 갖춰야 합니다.
 
-**设置了 `HttpOnly`，前端还能带上这个 Cookie 吗？**
+**`HttpOnly`를 설정하면 프런트엔드에서 이 Cookie를 계속 보낼 수 있을까?**
 
-可以。`HttpOnly` 限制的是 JavaScript 通过 `document.cookie` 等方式读取 Cookie。只要满足发送条件，浏览器依然会自动带上它。
+보낼 수 있습니다. `HttpOnly`가 제한하는 것은 JavaScript가 `document.cookie` 등으로 Cookie를 읽는 행위입니다. 전송 조건만 충족하면 브라우저는 여전히 이 Cookie를 자동으로 실어 보냅니다.
 
-## 接口联调与异常处理
+## 인터페이스 연동과 예외 처리
 
-### 分页接口明明有数据，为什么列表是空的？
+### 페이징 API에 분명히 데이터가 있는데 목록이 비어 있는 이유는?
 
-大家看一下这次请求的参数和返回结果。假设页码从 1 开始。
+이번 요청의 파라미터와 반환 결과를 살펴보겠습니다. 페이지 번호는 1부터 시작한다고 가정합니다.
 
 ```http
 GET /api/users?page=3&pageSize=10&status=active HTTP/1.1
@@ -306,11 +306,11 @@ GET /api/users?page=3&pageSize=10&status=active HTTP/1.1
 }
 ```
 
-筛选之后一共就 7 条数据，每页 10 条，查第 3 页当然是空的。
+필터링 후 데이터가 모두 7건이고 페이지당 10건이니, 3페이지를 조회하면 당연히 비어 있습니다.
 
-**假如分页组件上明明显示的是第 1 页，怎么发出去的还是 `page=3` 呢？**
+**페이징 컴포넌트에는 분명 1페이지로 표시되는데, 왜 요청은 여전히 `page=3`으로 나갈까?**
 
-假设切换筛选条件之前，`query.page` 的值是 3，前端是这么重置页码的。
+필터 조건을 바꾸기 전 `query.page`의 값이 3이었고, 프런트엔드가 다음과 같이 페이지 번호를 초기화한다고 해 봅시다.
 
 ```js
 const params = { ...query, status: "active" };
@@ -318,38 +318,38 @@ query.page = 1;
 loadUsers(params);
 ```
 
-第一行就已经把 `query.page` 的值复制给了 `params.page`。第二行把 `query.page` 改成了 1，分页组件跟着变了，传给 `loadUsers` 的 `params.page` 却还是 3。
+첫 번째 줄에서 이미 `query.page`의 값이 `params.page`로 복사되었습니다. 두 번째 줄에서 `query.page`를 1로 바꾸면 페이징 컴포넌트는 따라서 바뀌지만, `loadUsers`에 전달되는 `params.page`는 여전히 3입니다.
 
-构造查询参数的时候直接指定 `page: 1` 即可。分页组件和请求方法都使用这次更新后的参数。至于为什么有时候改完页码反而发了两次请求，可以看一下 [Vue 3 和 React 中处理分页查询的例子](./vue-react-for-backend.md#只点了一次筛选-为什么后端收到了两次请求)。
+쿼리 파라미터를 만들 때 `page: 1`을 직접 지정하면 됩니다. 페이징 컴포넌트와 요청 메서드 모두 이렇게 갱신된 파라미터를 사용하게 하세요. 페이지 번호를 바꿨는데 오히려 요청이 두 번 나가는 이유는 [Vue 3와 React에서 페이징 조회를 처리하는 예시](./vue-react-for-backend.md#필터를-한-번만-눌렀는데-백엔드는-왜-요청을-두-번-받았을까)에서 확인할 수 있습니다.
 
-### 防抖和节流有什么区别？
+### 디바운스와 스로틀의 차이는?
 
-防抖（Debounce）和节流（Throttle）都可以用来减少函数的执行次数。
+디바운스(Debounce)와 스로틀(Throttle)은 모두 함수의 실행 횟수를 줄이는 데 쓸 수 있습니다.
 
-- **防抖**。以搜索框为例，用户停止输入 300 ms 之后再去查询。假如 300 ms 内又输入了一个字符，就重新计时。
-- **节流**。以监听页面滚动为例，用户一直往下滚动，限制处理滚动事件的函数每 300 ms 最多执行一次。
+- **디바운스**. 검색창을 예로 들면, 사용자가 입력을 멈추고 300 ms가 지난 뒤에 조회합니다. 300 ms 안에 글자가 또 입력되면 타이머를 처음부터 다시 잽니다.
+- **스로틀**. 페이지 스크롤 감지를 예로 들면, 사용자가 계속 아래로 스크롤하더라도 스크롤 이벤트를 처리하는 함수가 300 ms마다 최대 한 번만 실행되도록 제한합니다.
 
-**那搜索框用节流会怎么样呢？**
+**그렇다면 검색창에 스로틀을 쓰면 어떻게 될까?**
 
-假设咱们在搜索框里输入 `Guide`，每隔 100 ms 输入一个字符。这里约定，节流时第一次输入就查。之后每次输入，距离上次查询满 300 ms 才查，否则就跳过，也不补查。
+검색창에 `Guide`를 입력하는데 100 ms마다 한 글자씩 입력한다고 해 봅시다. 여기서는 스로틀의 경우 첫 입력에서 바로 조회하기로 약속합니다. 이후 입력마다 마지막 조회로부터 300 ms가 지났을 때만 조회하고, 그렇지 않으면 건너뛰며 나중에 보충해서 조회하지도 않습니다.
 
-![每隔 100 ms 输入一个字符，防抖在第 700 毫秒查 Guide。按这里的节流规则，第 0 毫秒查 G，第 300 毫秒查 Guid](./images/frontend-backend-interaction-interview-questions/debounce-throttle.svg)
+![100 ms마다 한 글자씩 입력하면, 디바운스는 700 ms 시점에 Guide를 조회합니다. 여기서의 스로틀 규칙에 따르면 0 ms에 G, 300 ms에 Guid를 조회합니다](./images/frontend-backend-interaction-interview-questions/debounce-throttle.svg)
 
-大家发现没有？输入最后一个字符 `e` 的时候，距离上次查 `Guid` 才过了 100 ms，查 `Guide` 的请求压根就没发出去。换成上面的防抖，停止输入 300 ms 之后，查的正好是 `Guide`。
+눈치채셨나요? 마지막 글자 `e`를 입력했을 때는 `Guid`를 조회한 지 겨우 100 ms밖에 지나지 않아, `Guide`를 조회하는 요청은 아예 나가지 않았습니다. 위의 디바운스로 바꾸면 입력을 멈추고 300 ms 뒤에 조회하는 것이 정확히 `Guide`입니다.
 
-### 加了防抖，为什么还会出现请求乱序的问题？
+### 디바운스를 적용했는데도 요청 순서가 뒤바뀌는 문제가 생기는 이유는?
 
-先搜索“电脑”（请求 A），停顿的时间超过了防抖时间，又加了一个“包”字（请求 B）。B 先返回，页面上已经显示了 2 条“电脑包”的搜索结果。过了一会儿，A 也返回了，列表又变成了 30 条“电脑”的搜索结果。
+먼저 "电脑"(컴퓨터)를 검색하고(요청 A), 디바운스 시간보다 오래 멈췄다가 "包"(가방) 글자를 추가했습니다(요청 B). B가 먼저 반환되어 페이지에는 이미 "电脑包"(컴퓨터 가방) 검색 결과 2건이 표시되었습니다. 잠시 후 A도 반환되어 목록이 다시 "电脑" 검색 결과 30건으로 바뀝니다.
 
-防抖可以减少请求次数，控制不了已经发出去的请求按什么顺序返回。
+디바운스는 요청 횟수를 줄여 주지만, 이미 나간 요청이 어떤 순서로 반환될지는 제어하지 못합니다.
 
-一种比较简单的做法是给每次查询分配一个递增的序号。咱们再按刚才的顺序把两个请求各执行一次。
+비교적 간단한 방법은 조회할 때마다 증가하는 일련번호를 부여하는 것입니다. 방금 그 순서대로 두 요청을 다시 한 번 실행해 봅시다.
 
-![电脑包的查询先返回 2 条结果，核对请求序号后，迟到的 30 条电脑搜索结果不会覆盖它](./images/frontend-backend-interaction-interview-questions/latest-search.svg)
+![电脑包(컴퓨터 가방) 조회가 먼저 2건의 결과를 반환하고, 요청 일련번호를 대조하면 늦게 도착한 电脑(컴퓨터) 검색 결과 30건은 이를 덮어쓰지 못합니다](./images/frontend-backend-interaction-interview-questions/latest-search.svg)
 
-A 的序号是 1，最后一次查询的序号已经是 2 了。**只有两个序号相同，才更新列表。**
+A의 일련번호는 1인데 마지막 조회의 일련번호는 이미 2입니다. **두 일련번호가 같을 때만 목록을 갱신합니다.**
 
-大家可以在支持 [`Promise.withResolvers()`](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Promise/withResolvers) 的浏览器控制台运行下面这段代码。这里用两个 Promise 模拟两次请求，咱们自己决定哪个请求先返回。
+[`Promise.withResolvers()`](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Promise/withResolvers)를 지원하는 브라우저의 콘솔에서 아래 코드를 실행해 보세요. 여기서는 두 개의 Promise로 두 번의 요청을 흉내 내어, 어느 요청이 먼저 반환될지 직접 정합니다.
 
 ```js
 (async () => {
@@ -376,31 +376,31 @@ A 的序号是 1，最后一次查询的序号已经是 2 了。**只有两个�
 })();
 ```
 
-把 `if (id === latest)` 这个判断去掉，保留 `result = page`，再运行一次，结果就变成了 `{ keyword: "电脑", total: 30 }`。
+`if (id === latest)` 판단을 지우고 `result = page`만 남긴 채 다시 실행하면 결과가 `{ keyword: "电脑", total: 30 }`으로 바뀝니다.
 
-实际开发中，除了列表数据，**错误提示和加载状态也要做同样的判断**。比如，B 还没返回，A 先执行完了，A 的 `finally` 里直接把 `loading` 设置为 `false`，加载提示就提前消失了。
+실제 개발에서는 목록 데이터뿐 아니라 **오류 메시지와 로딩 상태에도 같은 판단**을 해야 합니다. 예를 들어 B가 아직 반환되지 않았는데 A가 먼저 끝나고, A의 `finally`에서 `loading`을 곧바로 `false`로 바꿔 버리면 로딩 표시가 너무 일찍 사라집니다.
 
-如果要求输入内容一变化，之前的查询结果就失效，那就要在输入的时候更新序号。等防抖时间到了再更新，这段时间内旧请求依然可以更新列表。使用 `fetch` 的话，还可以借助 [`AbortController`](https://developer.mozilla.org/zh-CN/docs/Web/API/AbortController/abort) 取消之前的请求。
+입력 내용이 바뀌는 즉시 이전 조회 결과를 무효로 처리해야 한다면, 입력하는 시점에 일련번호를 갱신해야 합니다. 디바운스 시간이 끝난 뒤에 갱신하면 그 사이에는 이전 요청이 여전히 목록을 갱신할 수 있습니다. `fetch`를 쓴다면 [`AbortController`](https://developer.mozilla.org/zh-CN/docs/Web/API/AbortController/abort)로 이전 요청을 취소할 수도 있습니다.
 
-### 如何避免重复提交？前端禁用按钮就够了吗？
+### 중복 제출은 어떻게 막을까? 프런트엔드에서 버튼을 비활성화하면 충분할까?
 
-不够。禁用按钮可以避免用户连续点击提交按钮。假如后端已经处理成功了，响应却由于网络原因没有到达客户端，用户等了一会儿又提交了一次，怎么办？
+충분하지 않습니다. 버튼 비활성화는 사용자가 제출 버튼을 연속해서 누르는 것을 막아 줄 뿐입니다. 백엔드가 이미 성공적으로 처리했는데 네트워크 문제로 응답이 클라이언트에 도달하지 못했고, 사용자가 잠시 기다리다가 다시 제출했다면 어떻게 될까요?
 
-这就涉及到[接口的幂等性](../high-availability/idempotency.md)了。对于同一个操作，执行一次和执行多次对系统产生的影响应该是一样的。
+여기에는 [API 멱등성](../high-availability/idempotency.md)이 관련됩니다. 같은 작업은 한 번 실행하든 여러 번 실행하든 시스템에 미치는 영향이 같아야 합니다.
 
-举个例子，创建订单时，可以在第一次提交之前生成一个唯一的请求号。后端可以给用户 ID 和请求号加一个联合唯一索引，避免重复创建订单。收到重复请求时，还要核对请求参数。参数相同，返回已有的处理结果或提示正在处理中。同一个请求号对应的参数变了，就应该拒绝。
+예를 들어 주문을 생성할 때 첫 제출 전에 고유한 요청 번호를 생성해 둘 수 있습니다. 백엔드는 사용자 ID와 요청 번호에 복합 유니크 인덱스를 걸어 주문이 중복 생성되는 것을 막을 수 있습니다. 중복 요청을 받으면 요청 파라미터도 대조해야 합니다. 파라미터가 같다면 이미 있는 처리 결과를 반환하거나 처리 중이라고 안내합니다. 같은 요청 번호인데 파라미터가 달라졌다면 거부해야 합니다.
 
-假如 7 号用户下单时用的请求号是 A，订单已经写入数据库了，响应却丢了。商品、数量都没变，重试时把请求号换成 B，刚才加的唯一索引还能拦住吗？
+7번 사용자가 주문할 때 쓴 요청 번호가 A이고 주문이 이미 데이터베이스에 기록되었는데 응답이 유실되었다고 가정합시다. 상품과 수량은 그대로인데 재시도하면서 요청 번호를 B로 바꾸면, 방금 추가한 유니크 인덱스가 이를 막아 줄까요?
 
-![第一次下单已经写入了 (7, A)。重试时沿用 A 会命中原记录，改用 B 得到的 (7, B) 不受原记录的唯一性约束，可能再下一单](./images/frontend-backend-interaction-interview-questions/retry-request-id.svg)
+![첫 번째 주문에서 (7, A)가 이미 기록되었습니다. 재시도 때 A를 그대로 쓰면 기존 레코드에 걸리지만, B를 쓰면 (7, B)가 되어 기존 레코드의 유일성 제약을 받지 않으므로 주문이 또 생성될 수 있습니다](./images/frontend-backend-interaction-interview-questions/retry-request-id.svg)
 
-数据库里已经有一条 `(7, A)`，再插入一条 `(7, B)` 当然没问题。所以，**同一次操作的重试要复用原来的请求号**。
+데이터베이스에 이미 `(7, A)`가 있으니 `(7, B)`를 하나 더 삽입하는 것은 당연히 문제가 없습니다. 따라서 **같은 작업을 재시도할 때는 원래의 요청 번호를 재사용해야 합니다.**
 
-另外，**请求超时并不代表后端处理失败**。对于创建订单这类操作，在没有确认接口具备幂等性，也无法确定上一次请求是否生效的情况下，不建议在公共请求方法里配置[自动重试](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2)。
+또한 **요청 시간 초과가 백엔드 처리 실패를 뜻하는 것은 아닙니다.** 주문 생성 같은 작업은 API가 멱등성을 갖췄다는 확신이 없고 이전 요청이 효력을 냈는지 판단할 수도 없다면, 공통 요청 메서드에 [자동 재시도](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2)를 설정하는 것을 권하지 않습니다.
 
-::: details 两个人同时审批同一张订单，靠请求号能解决吗？
+::: details 두 사람이 동시에 같은 주문을 승인하면, 요청 번호로 해결할 수 있을까?
 
-两位审批人的请求号各不相同，两个请求都能通过请求号的唯一性校验。假设同一轮审批只允许一人通过，可以在更新的时候加上审批轮次和状态这两个条件。
+두 승인자의 요청 번호는 서로 다르므로 두 요청 모두 요청 번호의 유일성 검증을 통과합니다. 같은 승인 회차에는 한 사람만 통과시킬 수 있다고 가정하면, 업데이트할 때 승인 회차와 상태라는 두 조건을 추가할 수 있습니다.
 
 ```sql
 UPDATE purchase_order
@@ -408,65 +408,65 @@ SET status = 'approved', approver_id = ?
 WHERE id = ? AND approval_round = ? AND status = 'pending';
 ```
 
-用 MySQL 8.4.8、InnoDB、`REPEATABLE READ` 做了个简单的测试。两个事务都查到了同一轮待审批的订单，第一个事务先更新，等第二个事务的更新被阻塞之后再提交第一个事务。
+MySQL 8.4.8, InnoDB, `REPEATABLE READ`로 간단히 테스트했습니다. 두 트랜잭션이 같은 회차의 승인 대기 주문을 조회한 상태에서 첫 번째 트랜잭션이 먼저 업데이트하고, 두 번째 트랜잭션의 업데이트가 블로킹된 뒤에 첫 번째 트랜잭션을 커밋했습니다.
 
-- 只根据订单 ID 更新，两个事务各更新了 1 行，订单上最终保存的是第二位审批人的 ID。
-- 加上轮次和状态，第一个事务更新了 1 行，第二个事务更新了 0 行。等第二个事务拿到锁，订单的状态已经不满足 `status = 'pending'` 这个条件了。
+- 주문 ID만으로 업데이트하면 두 트랜잭션이 각각 1행씩 갱신했고, 주문에 최종 저장된 것은 두 번째 승인자의 ID였습니다.
+- 회차와 상태를 추가하면 첫 번째 트랜잭션은 1행을, 두 번째 트랜잭션은 0행을 갱신했습니다. 두 번째 트랜잭션이 락을 얻었을 때 주문 상태는 이미 `status = 'pending'` 조건을 만족하지 않았기 때문입니다.
 
-只有更新成功才写入审批通过记录的话，两种写法分别会产生 2 条和 1 条记录。假如测试只判断订单最终是不是已通过，两种写法都能通过测试。
+업데이트에 성공했을 때만 승인 통과 기록을 쓴다면, 두 방식은 각각 2건과 1건의 기록을 만들어 냅니다. 테스트가 주문의 최종 상태가 승인 완료인지만 판단한다면 두 방식 모두 테스트를 통과합니다.
 
-为什么还要判断审批轮次呢？订单被退回后重新提交，状态又变成了待审批，这时上一轮的请求就不能再审批这张订单了。
+승인 회차는 왜 판단해야 할까요? 주문이 반려된 뒤 다시 제출되면 상태가 다시 승인 대기로 바뀌는데, 이때 이전 회차의 요청이 이 주문을 승인해서는 안 되기 때문입니다.
 
 :::
 
-### 前端已经做了表单校验，后端还需要校验吗？
+### 프런트엔드에서 이미 폼 검증을 했는데, 백엔드도 검증해야 할까?
 
-当然需要！前端校验可以及时给用户反馈，减少不必要的请求。但后端收到的请求不一定来自咱们写的页面。
+당연히 해야 합니다! 프런트엔드 검증은 사용자에게 즉시 피드백을 주고 불필요한 요청을 줄여 줍니다. 하지만 백엔드가 받는 요청이 반드시 우리가 만든 페이지에서 온 것은 아닙니다.
 
-就拿修改密码来说，前端可以判断两次输入的新密码是否一致、长度是否符合要求。后端同样要校验新密码是否符合要求，还要验证当前用户的身份。
+비밀번호 변경을 예로 들면, 프런트엔드는 두 번 입력한 새 비밀번호가 일치하는지, 길이가 요건에 맞는지 판단할 수 있습니다. 백엔드도 마찬가지로 새 비밀번호가 요건에 맞는지 검증해야 하고, 현재 사용자의 신원도 확인해야 합니다.
 
-关于[前后端数据校验](../system-design/security/data-validation.md)，之前专门写过一篇文章介绍，这里就不多说了。
+[프런트엔드·백엔드 데이터 검증](../system-design/security/data-validation.md)에 대해서는 전에 따로 글을 써 두었으니 여기서는 더 다루지 않겠습니다.
 
-### 前端已经做了按钮权限控制，后端还需要校验权限吗？
+### 프런트엔드에서 이미 버튼 권한을 제어했는데, 백엔드도 권한을 검증해야 할까?
 
-需要。页面打开的时候用户还有权限，过了一会儿管理员把权限收回了，页面没有刷新，按钮还在。
+해야 합니다. 페이지를 열었을 때는 사용자에게 권한이 있었지만, 잠시 뒤 관리자가 권한을 회수했는데 페이지를 새로고침하지 않았다면 버튼은 그대로 남아 있습니다.
 
-另外，**有审批权限就可以审批所有人的申请吗？** 假如规定部门负责人只能审批本部门员工提交的申请，后端除了校验当前用户有没有审批权限，还要判断这份申请是否属于他所管理的部门。
+또한 **승인 권한이 있으면 모든 사람의 신청을 승인할 수 있을까요?** 부서장은 자기 부서 직원이 제출한 신청만 승인할 수 있다고 규정했다면, 백엔드는 현재 사용자에게 승인 권한이 있는지 검증하는 것 외에, 이 신청이 그가 관리하는 부서에 속하는지도 판단해야 합니다.
 
-这也是做[权限校验](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)时比较容易遗漏的地方。只检查了用户能不能调用这个接口，没检查用户能不能操作这条数据。
+이 부분은 [권한 검증](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)을 할 때 놓치기 쉬운 곳이기도 합니다. 사용자가 이 API를 호출할 수 있는지만 확인하고, 사용자가 이 데이터를 조작할 수 있는지는 확인하지 않는 것입니다.
 
-### 文件下载成功了，为什么打开之后是一段错误信息？
+### 파일 다운로드는 성공했는데 열어 보니 오류 메시지가 들어 있는 이유는?
 
-`response.blob()` 可以把响应体读成一个 Blob 对象。后端返回的 CSV 文件可以转成 Blob，返回的 JSON 格式的错误信息同样可以。
+`response.blob()`은 응답 본문을 Blob 객체로 읽어 냅니다. 백엔드가 반환한 CSV 파일도 Blob으로 변환할 수 있고, JSON 형식의 오류 메시지도 마찬가지로 변환할 수 있습니다.
 
-假如接口约定导出成功返回 `text/csv`，超过导出上限返回 JSON，就需要先判断 HTTP 状态码和响应头中的 `Content-Type`。确认返回的是 CSV 文件再保存，否则就应该按照接口约定解析错误信息，提示用户。
+API 명세상 내보내기에 성공하면 `text/csv`를, 내보내기 한도를 넘으면 JSON을 반환한다고 가정하면, 먼저 HTTP 상태 코드와 응답 헤더의 `Content-Type`을 확인해야 합니다. 반환된 것이 CSV 파일임을 확인한 뒤에 저장하고, 그렇지 않으면 API 명세에 따라 오류 메시지를 파싱해 사용자에게 안내해야 합니다.
 
-**Network 中明明能看到 `Content-Disposition`，为什么前端获取不到文件名？**
+**Network에서는 분명히 `Content-Disposition`이 보이는데, 왜 프런트엔드에서 파일명을 가져올 수 없을까?**
 
-跨域请求中，浏览器默认不会把 `Content-Disposition` 这个响应头暴露给 JavaScript。服务端可以通过 [`Access-Control-Expose-Headers`](https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Reference/Headers/Access-Control-Expose-Headers) 显式指定允许前端读取的响应头。
+교차 출처 요청에서는 브라우저가 기본적으로 `Content-Disposition` 응답 헤더를 JavaScript에 노출하지 않습니다. 서버는 [`Access-Control-Expose-Headers`](https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Reference/Headers/Access-Control-Expose-Headers)로 프런트엔드가 읽을 수 있는 응답 헤더를 명시적으로 지정할 수 있습니다.
 
 ```http
 Access-Control-Expose-Headers: Content-Disposition
 ```
 
-## AI 辅助开发
+## AI 보조 개발
 
-### 让 AI 根据后端接口生成前端页面，需要提供哪些信息？
+### AI에게 백엔드 API를 바탕으로 프런트엔드 페이지를 생성하게 하려면 어떤 정보를 제공해야 할까?
 
-假如项目中已经有一个类似的页面，我建议优先让 AI 参考这个页面，尤其是看一下它用到了哪些公共组件、怎么调用后端接口、怎么处理异常。
+프로젝트에 이미 비슷한 페이지가 있다면, AI가 그 페이지를 우선 참고하게 하시길 권합니다. 특히 어떤 공통 컴포넌트를 썼는지, 백엔드 API를 어떻게 호출하는지, 예외를 어떻게 처리하는지 살펴보게 하세요.
 
-除此之外，还有两类信息需要提供给 AI。
+그 밖에 AI에게 제공해야 할 정보는 두 종류입니다.
 
-- **接口是怎么定义的？** 可以提供 OpenAPI 文档、请求和响应示例。如果 AI 能读取后端代码，还可以让它看一下对应的 Controller、DTO 和接口测试。
-- **页面要实现什么功能？** 比如点击导出按钮，是导出当前页、勾选的数据，还是所有符合筛选条件的数据？这几种需求对应的代码差别就挺大的。
+- **API는 어떻게 정의되어 있는가?** OpenAPI 문서와 요청·응답 예시를 제공할 수 있습니다. AI가 백엔드 코드를 읽을 수 있다면 해당 Controller, DTO, API 테스트를 보게 할 수도 있습니다.
+- **페이지가 구현해야 할 기능은 무엇인가?** 예를 들어 내보내기 버튼을 누르면 현재 페이지를 내보내는지, 체크한 데이터를 내보내는지, 필터 조건에 맞는 모든 데이터를 내보내는지에 따라 코드가 상당히 달라집니다.
 
-分页接口的页码从 0 还是从 1 开始，这个问题可以从接口文档或代码里找到答案。切换筛选条件之后，要不要回到第一页，翻遍后端代码也未必找得到答案。
+페이징 API의 페이지 번호가 0부터인지 1부터인지는 API 문서나 코드에서 답을 찾을 수 있습니다. 하지만 필터 조건을 바꾼 뒤 첫 페이지로 돌아가야 하는지는 백엔드 코드를 샅샅이 뒤져도 답을 찾지 못할 수 있습니다.
 
-### 前端页面和 Mock 数据都是 AI 生成的，怎么判断和真实接口是否一致？
+### 프런트엔드 페이지와 Mock 데이터를 모두 AI가 생성했다면, 실제 API와 일치하는지 어떻게 판단할까?
 
-假设 AI 写的页面通过 `res.items` 获取列表数据，生成的 Mock 数据中用的也是 `items`，测试自然没什么问题。
+AI가 작성한 페이지가 `res.items`로 목록 데이터를 가져오고, 생성한 Mock 데이터에서도 `items`를 쓴다면 테스트에는 당연히 문제가 없습니다.
 
-实际联调的时候，后端返回的数据如下。
+실제 연동 시 백엔드가 반환한 데이터는 다음과 같습니다.
 
 ```json
 {
@@ -478,48 +478,48 @@ Access-Control-Expose-Headers: Content-Disposition
 }
 ```
 
-**把 `res.items` 改成 `res.data.records` 就可以了吗？**
+**`res.items`를 `res.data.records`로 바꾸면 될까?**
 
-还得看一下 `res` 是怎么来的。如果项目中的 Axios 响应拦截器已经返回了 `response.data.data`，那么页面拿到的就是 `{"records":[...],"total":1}`，直接通过 `res.records` 就可以获取列表数据了。
+`res`가 어떻게 만들어지는지도 봐야 합니다. 프로젝트의 Axios 응답 인터셉터가 이미 `response.data.data`를 반환하고 있다면, 페이지가 받는 것은 `{"records":[...],"total":1}`이므로 `res.records`로 바로 목록 데이터를 가져올 수 있습니다.
 
-这里有个建议，尽量从后端接口测试或者脱敏后的真实响应中取一份数据作为样本。至于上面这段 JSON 能不能原封不动地拿来用，得看 Mock 的是哪一层。
+제안드리는 것이 하나 있습니다. 가능하면 백엔드 API 테스트나 민감 정보를 제거한 실제 응답에서 데이터를 하나 뽑아 샘플로 삼으세요. 위 JSON을 그대로 가져다 쓸 수 있는지는 Mock하는 계층이 어디인지에 달려 있습니다.
 
-![Mock HTTP 接口时由响应拦截器取出 data 里的 records 和 total，Mock 查询方法时直接把这两个字段交给页面](https://oss.javaguide.cn/github/javaguide/interview-preparation/mock-response-layers.webp)
+![HTTP API를 Mock하면 응답 인터셉터가 data 안의 records와 total을 꺼내고, 조회 메서드를 Mock하면 이 두 필드를 곧바로 페이지에 넘깁니다](../images/oss/github/javaguide/interview-preparation/mock-response-layers.webp)
 
-Mock HTTP 接口时，可以直接用完整的响应体，响应拦截器会帮咱们取出 `data`。假如 Mock 的是页面调用的查询方法，响应拦截器就没机会执行了。再把整段 JSON 返回给页面，`res.records` 拿到的就是 `undefined`。
+HTTP API를 Mock할 때는 완전한 응답 본문을 그대로 써도 됩니다. 응답 인터셉터가 `data`를 대신 꺼내 주기 때문입니다. 반면 페이지가 호출하는 조회 메서드를 Mock하면 응답 인터셉터가 실행될 기회가 없습니다. 이때 JSON 전체를 페이지에 돌려주면 `res.records`로는 `undefined`만 얻게 됩니다.
 
-如果 AI 为了让前端跑通，顺手把后端的 `records` 改成了 `items`，那还得考虑[旧版本的页面能不能正常使用](./spring-dto-compatibility.md)。
+AI가 프런트엔드를 어떻게든 동작시키려고 백엔드의 `records`를 슬쩍 `items`로 바꿔 버렸다면, [이전 버전 페이지가 정상적으로 동작하는지](./spring-dto-compatibility.md)도 함께 따져 봐야 합니다.
 
-### 如何让 AI 帮忙排查前后端联调问题？
+### AI가 프런트엔드·백엔드 연동 문제를 조사하도록 도우려면?
 
-同一个接口，Postman 调用正常，浏览器调用失败。只告诉 AI“接口调不通”，它也只能猜。
+같은 API를 Postman으로 호출하면 정상인데 브라우저로 호출하면 실패한다고 합시다. AI에게 "API가 안 된다"고만 말하면 AI도 추측할 수밖에 없습니다.
 
-可以把两次请求的方法、URL、请求头、参数和响应内容放在一起对比，再结合对应的后端日志来排查。比如，两次都是 POST 请求，一次使用表单提交，另一次传的是 JSON。让 AI 找到对应的 Controller 方法，看看后端是怎么接收参数的，往往就能找到原因。
+두 요청의 메서드, URL, 요청 헤더, 파라미터, 응답 내용을 한데 모아 비교하고, 해당하는 백엔드 로그와 함께 조사할 수 있습니다. 예를 들어 두 요청 모두 POST인데 하나는 폼으로 제출하고 다른 하나는 JSON으로 전송한 경우입니다. AI에게 해당 Controller 메서드를 찾아 백엔드가 파라미터를 어떻게 받는지 보게 하면 원인을 찾을 수 있는 경우가 많습니다.
 
-有一点需要提醒大家，浏览器中复制出来的 cURL 命令可能包含 `Cookie`、`Authorization` 等敏感信息。发给 AI 之前记得脱敏。排查登录问题时，可以保留请求头名称，注明有没有携带 Cookie、Token，具体的值去掉即可。
+한 가지 주의하실 점이 있습니다. 브라우저에서 복사한 cURL 명령에는 `Cookie`, `Authorization` 같은 민감 정보가 포함될 수 있습니다. AI에게 보내기 전에 반드시 마스킹하세요. 로그인 문제를 조사할 때는 요청 헤더 이름은 남기고 Cookie와 Token을 실었는지 여부만 표기한 뒤, 구체적인 값은 지우면 됩니다.
 
-### 怎么判断 AI 把前端的 Bug 改对了？
+### AI가 프런트엔드 Bug를 제대로 고쳤는지 어떻게 판단하나요?
 
-就拿切换筛选条件之后列表为空这个问题来说。假如 AI 给出的解决方案是“查询结果为空就重新查询第 1 页”，原本查不到的 7 条数据确实能看到了。
+필터 조건을 바꾸면 목록이 비는 문제를 예로 들어 보겠습니다. AI가 내놓은 해결 방안이 "조회 결과가 비어 있으면 1페이지를 다시 조회한다"라고 해 보겠습니다. 원래 조회되지 않던 7건의 데이터가 실제로 보이게 됩니다.
 
-**那我要是搜索一个根本不存在的用户名呢？** 第 1 页也是空的，照这个逻辑写下去，页面就有可能一直发请求。
+**그런데 존재하지 않는 사용자 이름을 검색하면 어떻게 될까요?** 1페이지도 비어 있으므로, 이 로직대로 작성하면 페이지가 계속 요청을 보낼 수 있습니다.
 
-我建议大家打开 Network，除了看页面上有没有数据，再看一下发了几次请求，每次请求带的页码是多少。切换筛选条件应该直接查第 1 页，查不到数据就展示空列表。再找一个有多页数据的筛选条件，点一下第 2 页，看看这次请求带的是不是 `page=2`。要是 AI 把所有查询的页码都写死成了 1，只测切换筛选条件还真发现不了。
+Network 탭을 열어 페이지에 데이터가 있는지만 보지 말고, 요청이 몇 번 나갔는지와 요청마다 어떤 페이지 번호가 실렸는지도 확인하시길 권합니다. 필터 조건을 바꾸면 곧바로 1페이지를 조회해야 하고, 조회되는 데이터가 없으면 빈 목록을 보여 주어야 합니다. 그다음 여러 페이지에 걸친 데이터가 있는 필터 조건을 하나 골라 2페이지를 눌러 보고, 이번 요청에 `page=2`가 실렸는지 확인합니다. AI가 모든 조회의 페이지 번호를 1로 고정해 버렸다면, 필터 조건 전환만 테스트해서는 발견할 수 없습니다.
 
-### 如何判断 AI 生成的测试用例是否有效？
+### AI가 생성한 테스트 케이스가 유효한지 어떻게 판단하나요?
 
-举个例子，需求是导出所有符合筛选条件的采购订单。符合条件的订单一共有 23 条，每页展示 10 条，点击导出之后，文件里却只有 10 条。
+예를 들어 요구 사항이 필터 조건에 맞는 모든 구매 주문을 내보내는 것이라고 해 보겠습니다. 조건에 맞는 주문은 모두 23건이고 한 페이지에 10건씩 보여 주는데, 내보내기를 눌렀더니 파일에는 10건뿐입니다.
 
-看一下请求参数，原来 AI 把列表查询的 `page=2` 和 `pageSize=10` 一并传给了导出接口，后端也沿用了分页查询，结果就只导出了第 2 页。如果测试只判断文件有没有下载成功，这个 Bug 就发现不了。
+요청 파라미터를 살펴보니, AI가 목록 조회에 쓰던 `page=2`와 `pageSize=10`을 내보내기 API에 그대로 넘겼고, 백엔드도 페이지 조회 방식을 그대로 써서 2페이지만 내보낸 것이었습니다. 테스트가 파일이 다운로드되었는지만 확인한다면 이 Bug는 발견할 수 없습니다.
 
-**那我判断一下导出的订单是不是有 23 条，总可以了吧？**
+**그럼 내보낸 주문이 23건인지 확인하면 충분하지 않을까요?**
 
-假如少导出了一条本部门的订单，多导出了一条其他部门的订单，数量还是 23 条。
+자기 부서 주문 한 건이 빠지고 다른 부서 주문 한 건이 들어갔는데도 건수는 여전히 23건일 수 있습니다.
 
-可以在测试数据里额外放入 3 条不应该导出的订单，每条只改一个条件。一条状态不符，一条关键词不匹配，还有一条属于其他部门。用只能查看本部门订单的账号，在第 2 页点击导出，读出文件中的订单号，和事先准备好的 23 个订单号分别排序后逐一比较。
+테스트 데이터에 내보내면 안 되는 주문 3건을 추가로 넣어 둘 수 있습니다. 각 주문은 조건 하나만 다르게 합니다. 한 건은 상태가 맞지 않고, 한 건은 키워드가 맞지 않으며, 나머지 한 건은 다른 부서에 속하게 합니다. 자기 부서 주문만 볼 수 있는 계정으로 2페이지에서 내보내기를 누르고, 파일 속 주문 번호를 읽어 미리 준비해 둔 23개 주문 번호와 각각 정렬한 뒤 하나씩 비교합니다.
 
-还有一种验证方法，大家在让 AI 修复 Bug 的时候可以试试。**拿同一份回归测试，分别跑一下修复前后的代码。** 修复前应该能复现问题，修复后测试应该通过。如果修复前就能通过，就得看看这条测试有没有覆盖到出问题的那段代码了。
+AI에게 Bug 수정을 맡길 때 써 볼 만한 검증 방법이 하나 더 있습니다. **같은 회귀 테스트를 수정 전 코드와 수정 후 코드에 각각 돌려 보는 것입니다.** 수정 전에는 문제가 재현되어야 하고, 수정 후에는 테스트가 통과해야 합니다. 수정 전에도 통과한다면, 그 테스트가 문제가 생긴 코드 부분을 실제로 다루고 있는지 살펴봐야 합니다.
 
-感兴趣的朋友可以在浏览器控制台跑一下[核对导出订单号的代码](./ai-generated-tests.md#下载了文件-怎么判断文件里的数据是对的)。`["3", "2", "1"]`、`["1", "2", "4"]` 和 `["1", "2", "2"]` 都有 3 条记录，为什么只有第一组能通过？
+관심 있는 분은 브라우저 콘솔에서 [주문 번호를 대조하는 코드](./ai-generated-tests.md#파일을-다운로드했는데-파일-속-데이터가-맞는지-어떻게-판단할까)를 실행해 보시기 바랍니다. `["3", "2", "1"]`, `["1", "2", "4"]`, `["1", "2", "2"]`는 모두 3개의 레코드인데, 왜 첫 번째 조합만 통과할까요?
 
 <!-- @include: @article-footer.snippet.md -->

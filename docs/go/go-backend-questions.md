@@ -1,31 +1,31 @@
 ---
-title: Go 后端开发常见面试题总结
-description: 结合 Go 后端开发中的实际问题，讲解 Gin 路由和中间件、HTTP 连接复用与超时、数据库连接池和事务、GORM 零值更新、Go Modules、接口测试、pprof 性能排查和优雅停机。
+title: "Go 백엔드 개발 자주 나오는 면접 질문 정리"
+description: "Go 백엔드 개발에서 실제로 마주치는 문제를 바탕으로 Gin 라우팅과 미들웨어, HTTP 연결 재사용과 타임아웃, 데이터베이스 커넥션 풀과 트랜잭션, GORM 제로값 업데이트, Go Modules, 인터페이스 테스트, pprof 성능 분석, 우아한 종료(graceful shutdown)를 설명합니다."
 category: Go
 tag:
-  - Go 后端开发
-  - Go 面试
+  - Go 백엔드 개발
+  - Go 면접
   - Gin
   - GORM
 head:
   - - meta
     - name: keywords
-      content: Go后端面试题,Golang面试题,Gin中间件,HTTP超时,连接池,Go事务,GORM,Go Modules,httptest,pprof,优雅停机
+      content: Go 백엔드 면접 질문,Golang 면접 질문,Gin 미들웨어,HTTP 타임아웃,커넥션 풀,Go 트랜잭션,GORM,Go Modules,httptest,pprof,우아한 종료
 ---
 
-你好，我是小 G。今天咱们来给一家外卖店做个接单开关。老板关掉开关后，顾客再下单，接口就要拒绝这笔订单，返回 503。
+안녕하세요, 샤오 G입니다. 오늘은 배달 음식점에 주문 접수 스위치를 달아 보겠습니다. 사장님이 스위치를 끄면, 그 뒤에 들어오는 주문은 접수하지 않고 503을 반환해야 합니다.
 
-你让 AI 写了个 Gin 中间件，又让它补了个测试。关掉开关，请求 `POST /orders`，返回 503，测试通过。
+AI에게 Gin 미들웨어를 짜 달라고 하고, 테스트도 추가해 달라고 했습니다. 스위치를 끄고 `POST /orders`를 요청하면 503이 반환되고, 테스트는 통과합니다.
 
-**这时候去数据库里查，有没有可能多了一笔订单？**
+**이때 데이터베이스를 조회해 보면, 주문이 하나 더 생겼을 가능성이 있지 않을까요?**
 
-咱们就从这道题开始。这篇文章整理了 **22 道 Go 后端开发面试题**，涉及 Gin、HTTP、数据库、依赖管理、测试和线上排查。示例使用 Go 1.26.4、Gin v1.11.0 和 GORM v1.31.1，省略了包名和导入语句。
+이 질문부터 시작해 보겠습니다. 이 글에는 Gin, HTTP, 데이터베이스, 의존성 관리, 테스트, 운영 환경 장애 분석을 다루는 **Go 백엔드 개발 면접 질문 22개**를 정리했습니다. 예제는 Go 1.26.4, Gin v1.11.0, GORM v1.31.1을 사용하며, 패키지 이름과 import 문은 생략했습니다.
 
-## Gin 框架
+## Gin 프레임워크
 
-### Gin 中间件里已经 return 了，为什么还会执行后面的处理函数？
+### Gin 미들웨어에서 이미 return 했는데, 왜 뒤의 핸들러 함수가 실행될까요?
 
-先看开头那个中间件。为了方便测试，这里注册路由时就把开关的值传进来，实际需要动态切换时，可以在处理请求时读取店铺的接单状态。
+앞에서 본 미들웨어부터 살펴보겠습니다. 테스트하기 쉽도록 여기서는 라우트를 등록할 때 스위치 값을 넘겨 줍니다. 실제로 동적 전환이 필요하다면 요청을 처리할 때 가게의 주문 접수 상태를 읽으면 됩니다.
 
 ```go
 func orderGate(open bool) gin.HandlerFunc {
@@ -39,9 +39,9 @@ func orderGate(open bool) gin.HandlerFunc {
 }
 ```
 
-假如你是面试官，只看到了测试返回的 503，还想让对方验证什么？
+당신이 면접관이라면, 테스트가 503을 반환했다는 것만 보고 지원자에게 무엇을 더 검증해 보라고 하시겠습니까?
 
-我会让他在下单函数里加个计数器。下面这个测试可以直接放在同一个包的 `_test.go` 文件里，先不用连数据库。
+저라면 주문 생성 함수에 카운터를 넣어 보라고 하겠습니다. 아래 테스트는 같은 패키지의 `_test.go` 파일에 그대로 넣으면 되며, 데이터베이스에는 아직 연결하지 않아도 됩니다.
 
 ```go
 func TestOrderGate(t *testing.T) {
@@ -62,28 +62,28 @@ func TestOrderGate(t *testing.T) {
 }
 ```
 
-运行结果是 `status=503, calls=1`。**下单函数执行了一次，只是响应状态码已经写出去了，后面再改成 201 也没用。**
+실행 결과는 `status=503, calls=1`입니다. **주문 생성 함수가 한 번 실행되었습니다. 다만 응답 상태 코드는 이미 내보낸 뒤라서, 뒤에서 201로 바꿔도 소용이 없습니다.**
 
-问题出在哪儿呢？Gin 会把匹配到的中间件和处理函数组成一条调用链。看一下 Gin 的 [handleHTTPRequest](https://github.com/gin-gonic/gin/blob/v1.11.0/gin.go) 方法就知道了，匹配到路由后，Gin 自己就调用了一次 `c.Next()`。这个方法会循环执行调用链里剩下的函数。
+문제는 어디에 있을까요? Gin은 매칭된 미들웨어와 핸들러 함수를 하나의 호출 체인으로 묶습니다. Gin의 [handleHTTPRequest](https://github.com/gin-gonic/gin/blob/v1.11.0/gin.go) 메서드를 보면 알 수 있는데, 라우트가 매칭되면 Gin이 직접 `c.Next()`를 한 번 호출합니다. 이 메서드는 호출 체인에 남은 함수들을 반복문으로 실행합니다.
 
-`return` 退出了当前中间件，外层循环还会继续。把 `if !open` 里面的代码换成下面这两行，测试就能通过了。
+`return`은 현재 미들웨어만 빠져나올 뿐이고, 바깥쪽 반복문은 계속 돕니다. `if !open` 안의 코드를 아래 두 줄로 바꾸면 테스트가 통과합니다.
 
 ```go
 c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"msg": "暂停接单"})
 return
 ```
 
-![同样返回 503，只用 c.JSON 时下单函数执行了 1 次，改用 c.AbortWithStatusJSON 后执行了 0 次](./images/gin-abort.svg)
+![둘 다 503을 반환하지만, c.JSON만 쓰면 주문 생성 함수가 1번 실행되고, c.AbortWithStatusJSON으로 바꾸면 0번 실행됩니다](./images/gin-abort.svg)
 
-两次请求的状态码都是 503，变的是 `calls`。如果像开头那样只检查状态码，两种写法都能通过测试。
+두 요청 모두 상태 코드는 503이고, 달라지는 것은 `calls`입니다. 처음처럼 상태 코드만 검사하면 두 가지 작성 방식 모두 테스트를 통과합니다.
 
-**[`c.Abort()`](https://pkg.go.dev/github.com/gin-gonic/gin#Context.Abort) 阻止后续处理函数执行，`return` 负责结束当前函数。** 只调用 `Abort`，写在它后面的代码照样会执行。`AbortWithStatusJSON` 顺便把状态码和 JSON 响应也写好了。
+**[`c.Abort()`](https://pkg.go.dev/github.com/gin-gonic/gin#Context.Abort)는 뒤따르는 핸들러 함수가 실행되지 않도록 막고, `return`은 현재 함수를 끝냅니다.** `Abort`만 호출하면 그 뒤에 쓴 코드는 그대로 실행됩니다. `AbortWithStatusJSON`은 상태 코드와 JSON 응답까지 함께 써 줍니다.
 
-### c.Next() 有什么用？多个中间件按什么顺序执行？
+### c.Next()는 어디에 쓰나요? 여러 미들웨어는 어떤 순서로 실행되나요?
 
-既然 Gin 自己会执行后面的函数，为什么写中间件时还经常要调一次 `c.Next()`？
+Gin이 알아서 뒤의 함수들을 실행해 주는데, 미들웨어를 쓸 때 왜 `c.Next()`를 직접 호출하는 경우가 많을까요?
 
-假设要统计下单接口的耗时，得在下单之前记下开始时间，等下单结束再算一次时间差。
+주문 생성 API의 소요 시간을 집계한다고 해 보겠습니다. 주문 생성 전에 시작 시각을 기록해 두고, 주문 생성이 끝난 뒤에 시간 차이를 계산해야 합니다.
 
 ```go
 func accessLog(c *gin.Context) {
@@ -93,42 +93,42 @@ func accessLog(c *gin.Context) {
 }
 ```
 
-按 `accessLog`、`orderGate`、下单函数的顺序注册。正常接单时，`accessLog` 调用 `c.Next()`，等后面的中间件和下单函数都执行完，再回来打印日志。
+`accessLog`, `orderGate`, 주문 생성 함수 순서로 등록합니다. 정상적으로 주문을 접수할 때는 `accessLog`가 `c.Next()`를 호출하고, 뒤의 미들웨어와 주문 생성 함수가 모두 끝나면 돌아와서 로그를 출력합니다.
 
-**暂停接单时，`orderGate` 已经调用了 `AbortWithStatusJSON`，这条日志还会打印吗？**
+**주문 접수를 중단한 경우에는 `orderGate`가 이미 `AbortWithStatusJSON`을 호출했는데, 이 로그도 출력될까요?**
 
-![accessLog 先于 orderGate 执行，正常下单记下 201，暂停接单跳过下单函数后仍记下 503](./images/gin-next.svg)
+![accessLog가 orderGate보다 먼저 실행되어, 정상 주문은 201을 기록하고, 주문 접수 중단 시에는 주문 생성 함수를 건너뛰고도 503을 기록합니다](./images/gin-next.svg)
 
-会。`Abort` 跳过了下单函数，已经执行到 `c.Next()` 的 `accessLog` 还会接着往下走，记下这次的 503。如果把 `accessLog` 注册在 `orderGate` 后面，被拒绝的请求就记不到了。
+출력됩니다. `Abort`는 주문 생성 함수를 건너뛰게 할 뿐이고, 이미 `c.Next()`까지 실행된 `accessLog`는 계속 진행해서 이번 503을 기록합니다. 만약 `accessLog`를 `orderGate` 뒤에 등록하면, 거부된 요청은 기록되지 않습니다.
 
-### Gin 的路由是怎么匹配的？和 net/http 有什么关系？
+### Gin의 라우트는 어떻게 매칭되나요? net/http와는 어떤 관계인가요?
 
-`gin.New()` 返回的 `*gin.Engine` 实现了标准库的 `http.Handler` 接口。把它赋给 `http.Server` 的 `Handler` 字段，标准库就会把收到的请求交给 Gin 的 [`ServeHTTP`](https://github.com/gin-gonic/gin/blob/v1.11.0/gin.go#L637-L646) 方法处理。注意这里的星号，`ServeHTTP` 的接收者是指针，`gin.Engine` 值本身没有实现这个接口。
+`gin.New()`가 반환하는 `*gin.Engine`은 표준 라이브러리의 `http.Handler` 인터페이스를 구현합니다. 이를 `http.Server`의 `Handler` 필드에 대입하면, 표준 라이브러리는 받은 요청을 Gin의 [`ServeHTTP`](https://github.com/gin-gonic/gin/blob/v1.11.0/gin.go#L637-L646) 메서드로 넘겨 처리합니다. 여기서 별표에 주의하세요. `ServeHTTP`의 리시버는 포인터이므로, `gin.Engine` 값 자체는 이 인터페이스를 구현하지 않습니다.
 
-Gin 按 HTTP 方法分别维护[路由树](https://gin-gonic.com/en/docs/routing/)，用压缩前缀树（Radix Tree）组织路径。举个例子，注册下面三条路由。
+Gin은 HTTP 메서드별로 [라우트 트리](https://gin-gonic.com/en/docs/routing/)를 따로 관리하고, 경로는 압축 접두사 트리(Radix Tree)로 구성합니다. 예를 들어 아래 세 라우트를 등록했다고 해 보겠습니다.
 
-| 路由                 | 用途         |
-| -------------------- | ------------ |
-| `GET /orders/export` | 导出订单     |
-| `GET /orders/:id`    | 查询订单详情 |
-| `DELETE /orders/:id` | 删除订单     |
+| 라우트               | 용도           |
+| -------------------- | -------------- |
+| `GET /orders/export` | 주문 내보내기  |
+| `GET /orders/:id`    | 주문 상세 조회 |
+| `DELETE /orders/:id` | 주문 삭제      |
 
-收到 `GET /orders/42?detail=true`，Gin 先找 GET 对应的树。前两条路由共用前缀 `/orders/`，接下来的 `42` 匹配到了参数 `:id`。
+`GET /orders/42?detail=true` 요청이 들어오면 Gin은 먼저 GET에 해당하는 트리를 찾습니다. 앞의 두 라우트는 접두사 `/orders/`를 공유하고, 그다음의 `42`는 파라미터 `:id`에 매칭됩니다.
 
-![路径中的 42 匹配 GET 路由树的 :id 分支，查询参数 detail=true 不参与路径匹配](https://oss.javaguide.cn/github/javaguide/go/gin-route-tree.webp)
+![경로의 42는 GET 라우트 트리의 :id 분기에 매칭되고, 쿼리 파라미터 detail=true는 경로 매칭에 참여하지 않습니다](../images/oss/github/javaguide/go/gin-route-tree.webp)
 
-在处理函数里，用 `c.Param("id")` 取到的是 `"42"`。问号后面的 `detail=true` 不参与路径匹配，用 `c.Query("detail")` 可以取到 `"true"`。
+핸들러 함수에서 `c.Param("id")`로 얻는 값은 `"42"`입니다. 물음표 뒤의 `detail=true`는 경로 매칭에 참여하지 않으며, `c.Query("detail")`로 `"true"`를 얻을 수 있습니다.
 
-**如果请求的是 `GET /orders/export`，会把 export 当成订单号吗？** 这里会优先匹配静态路径，执行导出函数。上面记录日志用的 `c.FullPath()` 返回的是匹配到的路由模板。用它统计各接口耗时，查 42 号和 43 号订单都会算到 `/orders/:id` 下面。
+**`GET /orders/export`를 요청하면 export를 주문 번호로 취급할까요?** 여기서는 정적 경로가 우선 매칭되어 내보내기 함수가 실행됩니다. 위에서 로그를 기록할 때 사용한 `c.FullPath()`는 매칭된 라우트 템플릿을 반환합니다. 이를 이용해 API별 소요 시간을 집계하면, 42번 주문을 조회하든 43번 주문을 조회하든 모두 `/orders/:id` 아래로 집계됩니다.
 
-### BindJSON 和 ShouldBindJSON 有什么区别？
+### BindJSON과 ShouldBindJSON은 어떻게 다른가요?
 
-两者都能把 JSON 请求体绑定到 Go 变量上。区别主要在[绑定失败时怎么处理](https://gin-gonic.com/en/docs/binding/binding-and-validation/)。
+둘 다 JSON 요청 본문을 Go 변수에 바인딩할 수 있습니다. 차이는 주로 [바인딩에 실패했을 때 어떻게 처리하느냐](https://gin-gonic.com/en/docs/binding/binding-and-validation/)에 있습니다.
 
-- `BindJSON` 绑定失败时会中止后续处理，并直接写入错误状态码。JSON 格式有误或参数校验失败通常是 400。如果用 `http.MaxBytesReader` 限制了请求体大小，解码时返回了 `*http.MaxBytesError`，[Gin v1.11.0](https://github.com/gin-gonic/gin/blob/v1.11.0/context.go#L790-L804) 会写入 413。此时再想改成 422 就晚了。
-- `ShouldBindJSON` 把错误返回给调用方，适合自己统一处理错误码和响应格式。
+- `BindJSON`은 바인딩에 실패하면 이후 처리를 중단하고 에러 상태 코드를 바로 씁니다. JSON 형식이 잘못되었거나 파라미터 검증에 실패하면 보통 400입니다. `http.MaxBytesReader`로 요청 본문 크기를 제한했고 디코딩할 때 `*http.MaxBytesError`가 반환되었다면, [Gin v1.11.0](https://github.com/gin-gonic/gin/blob/v1.11.0/context.go#L790-L804)은 413을 씁니다. 이때는 422로 바꾸려 해도 이미 늦습니다.
+- `ShouldBindJSON`은 에러를 호출자에게 돌려주므로, 에러 코드와 응답 형식을 직접 일관되게 처리하고 싶을 때 적합합니다.
 
-举个容易出错的例子。商家切换接单状态时，前端必须传 `open`，传 `true` 表示接单，传 `false` 表示暂停接单。下面这个字段定义有问题吗？
+실수하기 쉬운 예를 하나 들어 보겠습니다. 사장님이 주문 접수 상태를 전환할 때 프런트엔드는 반드시 `open`을 보내야 합니다. `true`를 보내면 접수, `false`를 보내면 접수 중단입니다. 아래 필드 정의에 문제가 있을까요?
 
 ```go
 type Settings struct {
@@ -136,35 +136,35 @@ type Settings struct {
 }
 ```
 
-用 `{"open":false}` 请求一下就知道了，校验过不了。对于 `bool` 类型，`false` 是零值，通不过这里的 `required` 校验。
+`{"open":false}`로 요청해 보면 바로 알 수 있습니다. 검증을 통과하지 못합니다. `bool` 타입에서 `false`는 제로값이고, 제로값은 여기의 `required` 검증을 통과하지 못합니다.
 
-把字段类型换成 `*bool`，标签不变。每次请求都用一个新的 `Settings` 变量接收数据，就可以区分下面几种情况了。
+필드 타입을 `*bool`로 바꾸고 태그는 그대로 두겠습니다. 요청마다 새로운 `Settings` 변수로 데이터를 받으면 아래 몇 가지 경우를 구분할 수 있습니다.
 
-| 请求体                  | Open 的值         | 校验结果 |
-| ----------------------- | ----------------- | -------- |
-| `{}` 或 `{"open":null}` | nil               | 失败     |
-| `{"open":false}`        | 指向 false 的指针 | 通过     |
-| `{"open":true}`         | 指向 true 的指针  | 通过     |
+| 요청 본문               | Open의 값          | 검증 결과 |
+| ----------------------- | ------------------ | --------- |
+| `{}` 또는 `{"open":null}` | nil                | 실패      |
+| `{"open":false}`        | false를 가리키는 포인터 | 통과      |
+| `{"open":true}`         | true를 가리키는 포인터  | 통과      |
 
-请求参数校验通过后，把这个 `false` 交给 GORM 更新还有一个坑，后面会讲到。
+요청 파라미터 검증을 통과한 뒤 이 `false`를 GORM에 넘겨 업데이트할 때도 함정이 하나 있는데, 이는 뒤에서 다루겠습니다.
 
-### 能把 gin.Context 直接传给 goroutine 吗？
+### gin.Context를 goroutine에 그대로 넘겨도 되나요?
 
-别把原来的 `*gin.Context` 直接交给异步任务。处理请求的 goroutine 可能还在修改它，等请求处理完，Gin 又会把它放回对象池，下一个请求可能复用这个对象。
+원래의 `*gin.Context`를 비동기 작업에 그대로 넘기지 마세요. 요청을 처리하는 goroutine이 아직 그것을 수정하고 있을 수 있고, 요청 처리가 끝나면 Gin이 이를 객체 풀에 되돌려 놓아 다음 요청이 이 객체를 재사용할 수 있기 때문입니다.
 
-发一条异步访问日志，只需要订单号和请求 ID，提前把这两个字符串取出来传进去就行。确实需要读取 Gin 上下文中的其他信息，可以按 [Gin 官方示例](https://gin-gonic.com/en/docs/middleware/goroutines-inside-a-middleware/)在启动 goroutine **之前**调用 `c.Copy()`，把副本当作只读数据。[Gin 会复制 `Keys` 这个 map](https://github.com/gin-gonic/gin/blob/v1.11.0/context.go#L119-L144)，但如果某个值本身是指针或 map，它指向的数据仍可能被共享。
+비동기 접근 로그를 남기는 데는 주문 번호와 요청 ID만 있으면 되니, 이 두 문자열을 미리 꺼내서 넘겨 주면 됩니다. Gin 컨텍스트의 다른 정보를 꼭 읽어야 한다면, [Gin 공식 예제](https://gin-gonic.com/en/docs/middleware/goroutines-inside-a-middleware/)처럼 goroutine을 시작하기 **전에** `c.Copy()`를 호출하고, 복사본은 읽기 전용 데이터로 취급하세요. [Gin은 `Keys`라는 map을 복사](https://github.com/gin-gonic/gin/blob/v1.11.0/context.go#L119-L144)하지만, 어떤 값 자체가 포인터나 map이라면 그것이 가리키는 데이터는 여전히 공유될 수 있습니다.
 
-**用了 `c.Copy()`，就能在请求结束后继续用原来的请求上下文查数据库吗？** 不能指望它还有效。副本和原对象共用同一个 `Request`。对于 `http.Server` 收到的请求，最外层的 `ServeHTTP` 返回时，标准库会取消[请求上下文](https://pkg.go.dev/net/http#Request.Context)。开头的测试直接调用了 Gin 的 `ServeHTTP`，没经过 `http.Server`，不会自动触发这一步。
+**`c.Copy()`를 썼다면, 요청이 끝난 뒤에도 원래 요청 컨텍스트로 계속 데이터베이스를 조회할 수 있을까요?** 유효하리라고 기대하면 안 됩니다. 복사본과 원본 객체는 같은 `Request`를 공유합니다. `http.Server`가 받은 요청의 경우, 가장 바깥쪽 `ServeHTTP`가 반환될 때 표준 라이브러리가 [요청 컨텍스트](https://pkg.go.dev/net/http#Request.Context)를 취소합니다. 앞의 테스트는 Gin의 `ServeHTTP`를 직접 호출했고 `http.Server`를 거치지 않았기 때문에, 이 단계가 자동으로 발생하지 않습니다.
 
-必须可靠执行的任务，比如下单成功后发放积分，还要考虑进程重启和任务重试，单独起一个 goroutine 解决不了这些问题。
+주문 성공 후 포인트를 지급하는 것처럼 반드시 실행되어야 하는 작업은 프로세스 재시작과 작업 재시도까지 고려해야 하는데, goroutine을 따로 하나 띄우는 것만으로는 이 문제들을 해결할 수 없습니다.
 
 ## net/http
 
-### http.Client.Do 返回的 err 为 nil，说明请求成功了吗？
+### http.Client.Do가 반환한 err가 nil이면 요청이 성공한 것인가요?
 
-假如库存服务返回 503，`client.Do(req)` 完全可能返回 `err == nil`。只要正常拿到了 HTTP 响应，[非 2xx 状态码本身不会导致 Do 返回错误](https://pkg.go.dev/net/http#Client.Do)。
+재고 서비스가 503을 반환하더라도 `client.Do(req)`가 `err == nil`을 반환할 수 있습니다. HTTP 응답을 정상적으로 받기만 했다면 [2xx가 아닌 상태 코드 자체는 Do가 에러를 반환하는 원인이 되지 않습니다](https://pkg.go.dev/net/http#Client.Do).
 
-假设库存接口约定，正常时返回 200，响应体只有一行十进制的库存数量。下面的函数还限制了响应体大小，避免下游意外返回一个很大的页面。
+재고 API가 정상일 때 200을 반환하고, 응답 본문은 10진수 재고 수량 한 줄뿐이라고 약속되어 있다고 가정해 보겠습니다. 아래 함수는 응답 본문의 크기도 제한해서, 하위 서비스가 뜻하지 않게 큰 페이지를 반환하는 상황을 막습니다.
 
 ```go
 func getStock(ctx context.Context, client *http.Client, url string) (int, error) {
@@ -192,56 +192,56 @@ func getStock(ctx context.Context, client *http.Client, url string) (int, error)
 }
 ```
 
-**最多接收 64 字节，为什么要多读一个字节？** 假设两个响应体的前 64 个字节完全一样，一个刚好 64 字节，另一个有 65 字节。把 `LimitReader` 的上限设成 64，读出来的内容就没区别了。
+**최대 64바이트만 받는데, 왜 1바이트를 더 읽을까요?** 두 응답 본문의 앞 64바이트가 완전히 같고, 하나는 딱 64바이트, 다른 하나는 65바이트라고 가정해 보겠습니다. `LimitReader`의 상한을 64로 두면 읽어 낸 내용에는 차이가 없습니다.
 
-![只读前 64 字节无法区分两个响应体，读到第 65 字节就能确认超长](./images/response-byte-limit.svg)
+![앞 64바이트만 읽으면 두 응답 본문을 구분할 수 없지만, 65번째 바이트까지 읽으면 길이 초과를 확인할 수 있습니다](./images/response-byte-limit.svg)
 
-只要读到了第 65 个字节，就能确认响应体超长。反过来，读到 64 个字节就停了，还得先检查 `io.ReadAll` 有没有报错。下游可能已经返回了 200，响应体却只发了一半就断开了连接。
+65번째 바이트를 읽었다면 응답 본문이 너무 길다는 것을 확인할 수 있습니다. 반대로 64바이트를 읽고 멈췄다면, 먼저 `io.ReadAll`이 에러를 냈는지 확인해야 합니다. 하위 서비스가 이미 200을 반환했더라도, 응답 본문을 절반만 보내고 연결이 끊어졌을 수 있습니다.
 
-### 为什么要复用 http.Client？关掉响应体就一定能复用连接吗？
+### 왜 http.Client를 재사용해야 하나요? 응답 본문만 닫으면 연결을 반드시 재사용할 수 있나요?
 
-管理连接池的是 [`http.Transport`](https://pkg.go.dev/net/http#Transport)。`Client` 和 `Transport` 都可以被多个 goroutine 并发使用，通常在初始化时配置好，后续复用。
+연결 풀을 관리하는 것은 [`http.Transport`](https://pkg.go.dev/net/http#Transport)입니다. `Client`와 `Transport`는 모두 여러 goroutine이 동시에 사용할 수 있으며, 보통 초기화할 때 설정해 두고 이후에 재사용합니다.
 
-**每次都写 `client := &http.Client{}`，就一定会新建 TCP 连接吗？**
+**매번 `client := &http.Client{}`라고 쓰면 반드시 새 TCP 연결을 만들까요?**
 
-也不一定。`Transport` 字段为 nil 时，客户端使用共享的 `http.DefaultTransport`。如果每次请求都创建一个新的 `&http.Transport{}`，这些连接池才是分开的。
+꼭 그렇지는 않습니다. `Transport` 필드가 nil이면 클라이언트는 공유되는 `http.DefaultTransport`를 사용합니다. 요청마다 새로운 `&http.Transport{}`를 만들 때만 연결 풀이 따로 나뉩니다.
 
-![两个 Client 使用 DefaultTransport 时共用连接池，各自创建 Transport 时连接池相互独立](https://oss.javaguide.cn/github/javaguide/go/http-transport-pools.webp)
+![두 Client가 DefaultTransport를 쓰면 연결 풀을 공유하고, 각자 Transport를 만들면 연결 풀이 서로 독립적입니다](../images/oss/github/javaguide/go/http-transport-pools.webp)
 
-**共用一个连接池，下次请求就能用上刚才那条连接吗？** 以 HTTP/1.1 为例，上一次的响应体还有一半没读，怎么区分哪些字节是上次留下来的呢？所以想复用连接，一般要把响应体读到 EOF，再关闭它。即使做到了这两点，服务端也可能主动关闭连接。
+**하나의 연결 풀을 공유하면, 다음 요청이 방금 전의 그 연결을 쓸 수 있을까요?** HTTP/1.1을 예로 들면, 지난번 응답 본문을 절반밖에 읽지 않았다면 어떤 바이트가 지난번에 남은 것인지 어떻게 구분할까요? 그래서 연결을 재사용하려면 보통 응답 본문을 EOF까지 읽은 뒤에 닫아야 합니다. 이 두 가지를 모두 지켰더라도 서버가 먼저 연결을 닫을 수 있습니다.
 
-上面的 `getStock` 遇到 503 直接返回，只关闭响应体，可能放弃这条连接的复用。错误页大小未知时，没必要为了保住一条连接把几百 MB 的内容全读完。
+위의 `getStock`은 503을 만나면 바로 반환하고 응답 본문만 닫으므로, 이 연결의 재사용을 포기할 수 있습니다. 에러 페이지의 크기를 알 수 없을 때, 연결 하나를 살리려고 수백 MB의 내용을 전부 읽을 필요는 없습니다.
 
-### http.Client 的 Timeout 包含读取响应体的时间吗？
+### http.Client의 Timeout에는 응답 본문을 읽는 시간도 포함되나요?
 
-**包含。** [`http.Client.Timeout`](https://pkg.go.dev/net/http#Client) 限制的是整次请求的时间，包括建立连接、跟随重定向、读取响应体等。即便 `Do` 已经返回，超时后继续读 `resp.Body` 也可能报错。
+**포함됩니다.** [`http.Client.Timeout`](https://pkg.go.dev/net/http#Client)이 제한하는 것은 요청 전체의 시간이며, 연결 수립, 리다이렉트 따라가기, 응답 본문 읽기 등이 모두 포함됩니다. `Do`가 이미 반환되었더라도, 타임아웃이 지난 뒤에 `resp.Body`를 계속 읽으면 에러가 날 수 있습니다.
 
-如果要单独限制某个阶段，可以配置 `Transport`。下面几个参数的含义容易混淆。
+특정 단계만 따로 제한하려면 `Transport`를 설정하면 됩니다. 아래 몇 가지 파라미터의 의미는 헷갈리기 쉽습니다.
 
-| 参数                    | 限制的时间                                 |
-| ----------------------- | ------------------------------------------ |
-| `net.Dialer.Timeout`    | 使用该 Dialer 建立新连接的时间             |
-| `TLSHandshakeTimeout`   | TLS 握手时间                               |
-| `ResponseHeaderTimeout` | 写完请求（包括请求体）后，等待响应头的时间 |
-| `IdleConnTimeout`       | 空闲连接在连接池中保留的时间               |
+| 파라미터                | 제한하는 시간                                          |
+| ----------------------- | ------------------------------------------------------ |
+| `net.Dialer.Timeout`    | 해당 Dialer로 새 연결을 수립하는 시간                  |
+| `TLSHandshakeTimeout`   | TLS 핸드셰이크 시간                                    |
+| `ResponseHeaderTimeout` | 요청(요청 본문 포함)을 다 쓴 뒤, 응답 헤더를 기다리는 시간 |
+| `IdleConnTimeout`       | 유휴 연결이 연결 풀에 머무르는 시간                    |
 
-假设下游花了 50 ms 就返回响应头，接下来每隔两秒才发一个字节。把 `ResponseHeaderTimeout` 设置成一秒能解决问题吗？不能，等待响应头的阶段早就过去了。
+하위 서비스가 50 ms 만에 응답 헤더를 반환하고, 그 뒤로는 2초에 한 바이트씩만 보낸다고 가정해 보겠습니다. `ResponseHeaderTimeout`을 1초로 설정하면 문제가 해결될까요? 해결되지 않습니다. 응답 헤더를 기다리는 단계는 이미 오래전에 지나갔기 때문입니다.
 
-`http.Client{}` 的 `Timeout` 默认为 0，表示客户端没有设置总超时。用 `http.Get` 也要注意这一点。对于需要长时间读取的流式接口，还要考虑正常的流会持续多久。
+`http.Client{}`의 `Timeout` 기본값은 0이며, 클라이언트에 전체 타임아웃이 설정되어 있지 않다는 뜻입니다. `http.Get`을 쓸 때도 이 점에 주의해야 합니다. 오래 읽어야 하는 스트리밍 API라면, 정상적인 스트림이 얼마나 지속되는지도 함께 고려해야 합니다.
 
-### 接口只允许耗时 800 ms，调用三个下游，超时时间怎么设置？
+### API 응답 시간이 800 ms로 제한되어 있고 하위 서비스 세 곳을 호출한다면, 타임아웃은 어떻게 설정해야 할까요?
 
-一个商品详情接口要查商品、价格和库存。假设前面查商品花了 300 ms，剩下的价格和库存查询可以并行。现在分别给这两个请求设置 800 ms 超时，整个接口还能保证在 800 ms 内返回吗？
+상품 상세 API가 상품, 가격, 재고를 조회한다고 해 봅시다. 앞에서 상품 조회에 300 ms가 걸렸고, 나머지 가격과 재고 조회는 병렬로 처리할 수 있습니다. 이 두 요청에 각각 800 ms 타임아웃을 설정하면, 전체 API가 800 ms 안에 응답하는 것을 보장할 수 있을까요?
 
-很可能不行。后两个请求最晚可能要等到第 1100 ms 才超时。
+그렇지 않을 가능성이 큽니다. 뒤의 두 요청은 최악의 경우 1100 ms 시점에야 타임아웃될 수 있습니다.
 
-假设还要给拼装和写回响应预留 100 ms，三个下游最晚都得在第 700 ms 前返回。这个时间得从商品详情接口收到请求时算起。
+응답을 조립하고 쓰는 데 100 ms를 남겨 둔다면, 하위 서비스 세 곳은 늦어도 700 ms 시점 전에 모두 응답해야 합니다. 이 시간은 상품 상세 API가 요청을 받은 시점부터 계산해야 합니다.
 
-![查商品用掉 300 ms，价格和库存并行查询，共用剩下的 400 ms，最后预留 100 ms 写回响应](./images/timeout-budget.svg)
+![상품 조회에 300 ms를 쓰고, 가격과 재고를 병렬로 조회하며 남은 400 ms를 함께 사용하고, 마지막 100 ms는 응답을 쓰기 위해 남겨 둠](./images/timeout-budget.svg)
 
-查完商品还剩约 400 ms。价格和库存可以同时查，两边都能用这 400 ms，不用再平分成两份。
+상품 조회를 마치면 약 400 ms가 남습니다. 가격과 재고는 동시에 조회할 수 있으므로 두 쪽 모두 이 400 ms를 쓸 수 있고, 반씩 나눌 필요가 없습니다.
 
-在入口用 `context.WithTimeout` 设置好截止时间，把同一个 `ctx` 传给三个查询函数。下面只演示库存查询这一路。
+진입점에서 `context.WithTimeout`으로 마감 시간을 설정하고, 같은 `ctx`를 세 조회 함수에 전달합니다. 아래에서는 재고 조회 한 갈래만 보여 줍니다.
 
 ```go
 func stockHandler(client *http.Client, url string) http.HandlerFunc {
@@ -263,83 +263,83 @@ func stockHandler(client *http.Client, url string) http.HandlerFunc {
 }
 ```
 
-前面的 `getStock` 用 [`http.NewRequestWithContext`](https://pkg.go.dev/net/http#NewRequestWithContext) 把 `ctx` 传给了 HTTP 请求。换成 `client.Get(url)`，刚才设置的截止时间就约束不了这次调用了。如果中间件已经给 `r.Context()` 设置了更早的截止时间，仍然以更早的为准。
+앞의 `getStock`은 [`http.NewRequestWithContext`](https://pkg.go.dev/net/http#NewRequestWithContext)로 `ctx`를 HTTP 요청에 전달했습니다. 이를 `client.Get(url)`로 바꾸면 방금 설정한 마감 시간이 이 호출을 더 이상 제한하지 못합니다. 미들웨어가 이미 `r.Context()`에 더 이른 마감 시간을 설정해 두었다면, 여전히 더 이른 쪽이 적용됩니다.
 
-**所有超时都会走到上面的 504 分支吗？** 不一定。假设请求还剩 400 ms，但 TLS 握手只允许等 100 ms。握手先超时时，Go 1.26.4 标准库返回的错误不匹配 `context.DeadlineExceeded`，这段代码会返回 502。如果也想把这类超时归为 504，可以用 `errors.As` 取出 `net.Error`，再检查它的 `Timeout()` 方法是否返回 `true`。
+**모든 타임아웃이 위의 504 분기로 들어올까요?** 그렇지 않습니다. 요청에 400 ms가 남아 있지만 TLS 핸드셰이크는 100 ms까지만 기다리도록 했다고 가정해 봅시다. 핸드셰이크가 먼저 타임아웃되면 Go 1.26.4 표준 라이브러리가 반환하는 오류는 `context.DeadlineExceeded`와 일치하지 않으므로, 이 코드는 502를 반환합니다. 이런 타임아웃도 504로 분류하고 싶다면 `errors.As`로 `net.Error`를 꺼낸 뒤, `Timeout()` 메서드가 `true`를 반환하는지 확인하면 됩니다.
 
-**下游也能读到这个 700 ms 的截止时间吗？** 标准库不会自动把 Go 上下文里的截止时间写进 HTTP 请求头。下游要知道还剩多长时间，两边得事先约定怎么传递这个信息。即使本地已经停止等待，下游也有可能提交了事务。对于下单这类写操作，超时后能不能重试，还要看[接口是否支持幂等](../high-availability/idempotency.md)。
+**하위 서비스도 이 700 ms 마감 시간을 알 수 있을까요?** 표준 라이브러리는 Go 컨텍스트의 마감 시간을 HTTP 요청 헤더에 자동으로 써 넣지 않습니다. 하위 서비스가 남은 시간을 알아야 한다면, 양쪽이 이 정보를 어떻게 전달할지 미리 약속해야 합니다. 또 로컬에서는 이미 기다리기를 멈췄더라도, 하위 서비스는 트랜잭션을 커밋했을 수 있습니다. 주문 생성 같은 쓰기 작업은 타임아웃 후 재시도해도 되는지가 [API가 멱등성을 지원하는지](../high-availability/idempotency.md)에 달려 있습니다.
 
-### 服务端配置了 WriteTimeout，执行时间过长的处理函数会停下来吗？
+### 서버에 WriteTimeout을 설정했다면, 실행 시간이 너무 긴 핸들러도 멈출까요?
 
-不会。[`http.Server`](https://pkg.go.dev/net/http#Server) 的这几个超时参数主要约束网络读写。
+멈추지 않습니다. [`http.Server`](https://pkg.go.dev/net/http#Server)의 이 타임아웃 매개변수들은 주로 네트워크 읽기·쓰기를 제한합니다.
 
-- `ReadHeaderTimeout` 限制读取请求头的时间。
-- `ReadTimeout` 限制读取整个请求的时间，包括请求体。
-- `WriteTimeout` 限制写响应的时间。以普通 HTTP/1.1 请求为例，读完请求头后就会设置写截止时间，业务处理也会消耗这段时间。
-- `IdleTimeout` 限制长连接等待下一个请求的时间。
+- `ReadHeaderTimeout`은 요청 헤더를 읽는 시간을 제한합니다.
+- `ReadTimeout`은 요청 본문을 포함해 요청 전체를 읽는 시간을 제한합니다.
+- `WriteTimeout`은 응답을 쓰는 시간을 제한합니다. 일반적인 HTTP/1.1 요청을 예로 들면, 요청 헤더를 다 읽은 뒤 쓰기 마감 시간이 설정되며, 업무 처리 시간도 이 시간을 소모합니다.
+- `IdleTimeout`은 keep-alive 연결이 다음 요청을 기다리는 시간을 제한합니다.
 
-假设 `WriteTimeout` 设为两秒，从读完请求头开始计时，下单函数到了第三秒才提交事务。
+`WriteTimeout`을 2초로 설정했고, 요청 헤더를 다 읽은 시점부터 시간을 재는데 주문 함수가 3초째에 트랜잭션을 커밋했다고 가정해 봅시다.
 
-![HTTP/1.1 的写截止时间在第 2 秒到期，下单函数仍可在第 3 秒提交事务](./images/write-timeout.svg)
+![HTTP/1.1의 쓰기 마감 시간은 2초째에 만료되지만, 주문 함수는 3초째에도 트랜잭션을 커밋할 수 있음](./images/write-timeout.svg)
 
-这时客户端可能没收到响应，数据库里却已经有订单了。**`WriteTimeout` 不会给 `r.Context()` 自动设置两秒的截止时间。** 要限制业务等待时间，可以像上面的库存查询一样，用 `context.WithTimeout` 从 `r.Context()` 派生一个带超时的上下文，传给支持取消的数据库查询和 HTTP 调用。
+이 경우 클라이언트는 응답을 받지 못했는데 데이터베이스에는 이미 주문이 생성되어 있을 수 있습니다. **`WriteTimeout`은 `r.Context()`에 2초짜리 마감 시간을 자동으로 설정해 주지 않습니다.** 업무 대기 시간을 제한하려면 위의 재고 조회처럼 `context.WithTimeout`으로 `r.Context()`에서 타임아웃이 있는 컨텍스트를 파생해, 취소를 지원하는 데이터베이스 쿼리와 HTTP 호출에 전달하면 됩니다.
 
-## 数据库操作
+## 데이터베이스 작업
 
-### sql.Open 会立即建立数据库连接吗？每次请求都要调用一次吗？
+### sql.Open은 데이터베이스 연결을 즉시 만들까요? 요청마다 한 번씩 호출해야 할까요?
 
-`sql.Open` 返回的 `*sql.DB` 管理着一个[数据库连接池](https://go.dev/doc/database/manage-connections)，可以被多个 goroutine 共享。通常应用启动时创建，退出时关闭。每次请求都调用一次 `sql.Open`，就可能创建很多个连接池。
+`sql.Open`이 반환하는 `*sql.DB`는 [데이터베이스 연결 풀](https://go.dev/doc/database/manage-connections)을 관리하며, 여러 goroutine이 공유할 수 있습니다. 보통 애플리케이션이 시작할 때 만들고 종료할 때 닫습니다. 요청마다 `sql.Open`을 호출하면 연결 풀이 여러 개 만들어질 수 있습니다.
 
-**`sql.Open` 没报错，能说明数据库的地址、用户名和密码都正确吗？** 不能。它可能只检查了参数，还没有真正建立连接。需要在启动时确认数据库是否可用，可以用带超时的 `db.PingContext(ctx)`。
+**`sql.Open`에서 오류가 나지 않았다면, 데이터베이스 주소와 사용자 이름, 비밀번호가 모두 올바르다는 뜻일까요?** 아닙니다. 매개변수만 검사하고 실제로는 아직 연결을 만들지 않았을 수 있습니다. 시작할 때 데이터베이스를 사용할 수 있는지 확인하려면 타임아웃이 있는 `db.PingContext(ctx)`를 쓰면 됩니다.
 
-面试官问连接池怎么配置，除了最大连接数，下面几个参数也要分清。
+면접관이 연결 풀을 어떻게 설정하느냐고 물으면, 최대 연결 수 외에 아래 매개변수도 구분해서 답해야 합니다.
 
-| 方法                 | 作用                                       |
-| -------------------- | ------------------------------------------ |
-| `SetMaxOpenConns`    | 限制打开的连接总数，包括正在使用的和空闲的 |
-| `SetMaxIdleConns`    | 限制最多保留多少条空闲连接                 |
-| `SetConnMaxIdleTime` | 限制连接空闲的时长                         |
-| `SetConnMaxLifetime` | 限制连接可被复用的最长时间                 |
+| 메서드               | 역할                                                       |
+| -------------------- | ---------------------------------------------------------- |
+| `SetMaxOpenConns`    | 사용 중인 연결과 유휴 연결을 포함해, 열 수 있는 연결의 총수를 제한 |
+| `SetMaxIdleConns`    | 유지할 수 있는 유휴 연결의 최대 개수를 제한                |
+| `SetConnMaxIdleTime` | 연결이 유휴 상태로 있을 수 있는 시간을 제한                |
+| `SetConnMaxLifetime` | 연결을 재사용할 수 있는 최대 시간을 제한                   |
 
-假设数据库能给订单服务分配 200 条连接，服务部署了 10 个实例，每个实例只有一个连接池。每个池子把上限设为 20 条，10 个池子都开满时，刚好把额度用完。滚动发布时，新实例已经启动，旧实例还没退出，连接数就可能超出预期。配置时得把这个余量也算进去。
+데이터베이스가 주문 서비스에 연결 200개를 배정할 수 있고, 서비스가 10개 인스턴스로 배포되어 있으며 인스턴스마다 연결 풀이 하나뿐이라고 가정해 봅시다. 풀마다 상한을 20개로 두면, 10개 풀이 모두 가득 찼을 때 할당량을 딱 맞게 다 씁니다. 롤링 배포 중에는 새 인스턴스가 이미 시작되었는데 이전 인스턴스가 아직 종료되지 않아서, 연결 수가 예상을 넘을 수 있습니다. 설정할 때는 이 여유분도 계산에 넣어야 합니다.
 
-### 导入数据库驱动为什么要写下划线？init 函数什么时候执行？
+### 데이터베이스 드라이버를 import할 때 왜 밑줄을 쓸까요? init 함수는 언제 실행될까요?
 
-用 `database/sql` 连接 MySQL 时，经常能看到一行 `import _ "github.com/go-sql-driver/mysql"`。整个文件里都没用过 `mysql.`，这行能删吗？
+`database/sql`로 MySQL에 연결할 때 `import _ "github.com/go-sql-driver/mysql"` 한 줄을 자주 볼 수 있습니다. 파일 전체에서 `mysql.`을 한 번도 쓰지 않았는데, 이 줄을 지워도 될까요?
 
-假设程序里只有这一处导入了驱动，删掉后再调用 `sql.Open("mysql", dsn)`，就会报 `sql: unknown driver "mysql" (forgotten import?)`。连数据库的地址和密码都还没用上，怎么就报错了？
+프로그램에서 드라이버를 import한 곳이 이 한 군데뿐인데 지우고 나서 `sql.Open("mysql", dsn)`을 호출하면 `sql: unknown driver "mysql" (forgotten import?)` 오류가 납니다. 데이터베이스 주소와 비밀번호를 쓰기도 전에 왜 오류가 날까요?
 
-`sql.Open` 得先拿第一个参数 `"mysql"` 去找驱动。[MySQL 驱动的 `init` 函数](https://github.com/go-sql-driver/mysql/blob/v1.9.3/driver.go#L84-L89)会调用 [`sql.Register`](https://pkg.go.dev/database/sql#Register)，默认用这个名字注册驱动。
+`sql.Open`은 먼저 첫 번째 인자인 `"mysql"`로 드라이버를 찾아야 합니다. [MySQL 드라이버의 `init` 함수](https://github.com/go-sql-driver/mysql/blob/v1.9.3/driver.go#L84-L89)가 [`sql.Register`](https://pkg.go.dev/database/sql#Register)를 호출해, 기본적으로 이 이름으로 드라이버를 등록합니다.
 
-![导入 MySQL 驱动后，init 调用 sql.Register 注册 mysql，sql.Open 才能按名称找到驱动](https://oss.javaguide.cn/github/javaguide/go/mysql-driver-register.webp)
+![MySQL 드라이버를 import하면 init이 sql.Register를 호출해 mysql을 등록하고, 그래야 sql.Open이 이름으로 드라이버를 찾을 수 있음](../images/oss/github/javaguide/go/mysql-driver-register.webp)
 
-咱们只需要导入这个包时完成驱动注册，当前文件里用不到它导出的名字，所以写成 `import _`。如果业务里还要用 `mysql.Config` 构造连接参数，正常导入就行，`init` 照样会执行。
+우리에게 필요한 것은 이 패키지를 import할 때 드라이버 등록이 끝나는 것뿐이고, 현재 파일에서는 이 패키지가 내보내는 이름을 쓰지 않으므로 `import _`로 씁니다. 업무 코드에서 `mysql.Config`로 연결 매개변수를 구성해야 한다면 정상적으로 import하면 되며, 이때도 `init`은 똑같이 실행됩니다.
 
-**两个包都导入了这个驱动，`init` 会执行两次吗？** 不会。按照 Go 的[包初始化规则](https://go.dev/ref/spec#Package_initialization)，依赖包先于导入它的包完成初始化，同一个包只初始化一次。包内先按依赖关系初始化包级变量，再依次调用各个 `init` 函数。所有包初始化完成后，才会调用 `main` 包的 `main` 函数。
+**두 패키지가 모두 이 드라이버를 import하면 `init`이 두 번 실행될까요?** 아닙니다. Go의 [패키지 초기화 규칙](https://go.dev/ref/spec#Package_initialization)에 따르면, 의존하는 패키지가 그것을 import한 패키지보다 먼저 초기화를 마치며, 같은 패키지는 한 번만 초기화됩니다. 패키지 안에서는 의존 관계에 따라 먼저 패키지 수준 변수를 초기화하고, 이어서 각 `init` 함수를 차례로 호출합니다. 모든 패키지의 초기화가 끝난 뒤에야 `main` 패키지의 `main` 함수가 호출됩니다.
 
-### SQL 只执行了 5 ms，为什么 Go 里查一次数据库要 500 ms？
+### SQL은 5 ms 만에 실행되는데, Go에서 데이터베이스를 한 번 조회하는 데 왜 500 ms가 걸릴까요?
 
-从调用 `db.QueryContext` 到读完结果，中间还要从池里取连接、收发数据、把结果读到 Go 变量里。数据库记录的 SQL 执行时间只占其中一部分。
+`db.QueryContext`를 호출해서 결과를 다 읽을 때까지는 풀에서 연결을 가져오고, 데이터를 주고받고, 결과를 Go 변수로 읽어 들이는 과정이 더 있습니다. 데이터베이스가 기록하는 SQL 실행 시간은 이 중 일부일 뿐입니다.
 
-举个例子，连接池上限（`MaxOpenConnections`）是 20。咱们隔一分钟取两次 [`db.Stats()`](https://pkg.go.dev/database/sql#DBStats)，假设拿到下面这组数据。
+예를 들어 연결 풀 상한(`MaxOpenConnections`)이 20이라고 합시다. 1분 간격으로 [`db.Stats()`](https://pkg.go.dev/database/sql#DBStats)를 두 번 가져와서 아래와 같은 데이터를 얻었다고 가정합니다.
 
-![连接池从空闲 2 条变成全部占用，一分钟里累计等待时长增加 40 秒，等待次数增加 100 次](./images/db-pool-wait.svg)
+![연결 풀이 유휴 2개에서 전부 사용 중으로 바뀌고, 1분 동안 누적 대기 시간이 40초, 대기 횟수가 100회 늘어남](./images/db-pool-wait.svg)
 
-10 点整有 18 条连接在使用（`InUse`），还空闲 2 条（`Idle`）。一分钟后 20 条都在使用，第 21 个请求就得等了。光看这两个时刻的连接数，没法知道这一分钟里一共等了多久。
+10시 정각에는 18개 연결이 사용 중(`InUse`)이었고 유휴(`Idle`)가 2개 있었습니다. 1분 뒤에는 20개가 모두 사용 중이어서, 21번째 요청은 기다려야 합니다. 이 두 시점의 연결 수만 봐서는 그 1분 동안 총 얼마나 기다렸는지 알 수 없습니다.
 
-再看右边两个累计值。`WaitDuration` 增加了 40 秒，`WaitCount` 增加了 100 次，平均每次等待约 **400 ms**。
+오른쪽의 두 누적 값을 봅시다. `WaitDuration`은 40초 늘었고 `WaitCount`는 100회 늘었으므로, 평균 대기는 한 번에 약 **400 ms**입니다.
 
-**刚才那次耗时 500 ms 的查询，光等连接就用了 400 ms 吗？** 不能这么算。这是整个连接池的统计，跨越采样时间的等待也会影响计算。想定位具体请求，可以给获取连接、执行查询、读取结果分别计时。比如在排查时用 `db.Conn(ctx)` 单独测获取连接的耗时，后续用拿到的 `conn` 查询，用完调用 `conn.Close()` 归还连接。
+**그렇다면 방금 500 ms 걸린 그 쿼리는 연결을 기다리는 데만 400 ms를 썼을까요?** 그렇게 계산할 수는 없습니다. 이것은 연결 풀 전체의 통계이고, 샘플링 시점에 걸쳐 있는 대기도 계산에 영향을 줍니다. 특정 요청을 찾아내려면 연결 획득, 쿼리 실행, 결과 읽기에 각각 시간을 측정하면 됩니다. 예를 들어 원인을 조사할 때 `db.Conn(ctx)`로 연결 획득 시간만 따로 재고, 이후에는 얻은 `conn`으로 쿼리한 뒤 다 쓰면 `conn.Close()`를 호출해 연결을 반환합니다.
 
-如果等待数持续上涨，先看看慢查询、长事务和没关掉的结果集。直接把连接上限翻倍，可能只是让更多请求一起到数据库里排队。
+대기 횟수가 계속 늘어난다면 먼저 느린 쿼리, 오래 열려 있는 트랜잭션, 닫지 않은 결과 집합이 없는지 살펴보세요. 연결 상한을 그냥 두 배로 늘리면, 더 많은 요청이 한꺼번에 데이터베이스에서 줄을 서게 될 뿐일 수 있습니다.
 
-### QueryRowContext 和 QueryContext 有什么区别？为什么要检查 rows.Err()？
+### QueryRowContext와 QueryContext는 어떻게 다를까요? 왜 rows.Err()를 확인해야 할까요?
 
-只需要一条记录时，可以用 `QueryRowContext`。它返回一个 `*sql.Row`，通常直接在 `Scan` 时检查错误。如果查到了多条记录，`Scan` 只取第一条，不能用这种写法保证数据唯一。
+레코드가 한 건만 필요하다면 `QueryRowContext`를 쓸 수 있습니다. 이 함수는 `*sql.Row`를 반환하며, 보통 `Scan`할 때 바로 오류를 확인합니다. 레코드가 여러 건 조회되더라도 `Scan`은 첫 번째 건만 가져오므로, 이 방식으로는 데이터의 유일성을 보장할 수 없습니다.
 
-**[`row.Err()`](https://pkg.go.dev/database/sql#Row.Err) 返回 nil，能说明查到了记录吗？** 不能。它可以在 `Scan` 前告诉你查询本身有没有出错，比如表不存在。查询成功但没有匹配记录时，`row.Err()` 仍然是 nil，调用 `Scan` 才会得到 `sql.ErrNoRows`。
+**[`row.Err()`](https://pkg.go.dev/database/sql#Row.Err)가 nil이면 레코드를 찾았다는 뜻일까요?** 아닙니다. 이 메서드는 `Scan` 전에 쿼리 자체에 오류가 있었는지, 예를 들어 테이블이 없는지를 알려 줍니다. 쿼리는 성공했지만 일치하는 레코드가 없을 때도 `row.Err()`는 여전히 nil이고, `Scan`을 호출해야 `sql.ErrNoRows`를 얻습니다.
 
-查多条记录用 `QueryContext`。假设要查一家店所有待处理的订单号。
+여러 레코드를 조회할 때는 `QueryContext`를 씁니다. 한 매장의 처리 대기 중인 주문 번호를 모두 조회한다고 해 봅시다.
 
 ```go
 func pendingIDs(ctx context.Context, db *sql.DB, shopID int64) ([]int64, error) {
@@ -366,17 +366,17 @@ func pendingIDs(ctx context.Context, db *sql.DB, shopID int64) ([]int64, error) 
 }
 ```
 
-假设有 100 个待处理的订单。正常读完 100 行，和读完 20 行后连接断了，下一次调用 [`rows.Next()`](https://pkg.go.dev/database/sql#Rows.Next) 都会返回 `false`。
+처리 대기 중인 주문이 100건 있다고 가정합시다. 100행을 정상적으로 다 읽은 경우와, 20행을 읽은 뒤 연결이 끊긴 경우 모두 다음 [`rows.Next()`](https://pkg.go.dev/database/sql#Rows.Next) 호출이 `false`를 반환합니다.
 
-![正常读完时 rows.Err() 为 nil，断线时返回错误，pendingIDs 会丢弃不完整的订单号列表](./images/rows-iteration.svg)
+![정상적으로 다 읽으면 rows.Err()가 nil이고, 연결이 끊기면 오류를 반환하며, pendingIDs는 불완전한 주문 번호 목록을 버림](./images/rows-iteration.svg)
 
-**循环结束了，订单号不一定读全了。** 如果省掉循环后的 `rows.Err()` 检查，直接返回 `ids, nil`，调用方就可能把这 20 个订单当成全部订单去处理。
+**루프가 끝났다고 해서 주문 번호를 전부 읽은 것은 아닙니다.** 루프 뒤의 `rows.Err()` 확인을 생략하고 `ids, nil`을 그대로 반환하면, 호출한 쪽이 이 20건의 주문을 전체 주문으로 착각하고 처리할 수 있습니다.
 
-正常遍历到最后一个结果集的末尾，`Rows` 会自动关闭。这里仍然写了 `defer rows.Close()`，是因为 `Scan` 出错时可能提前返回。
+마지막 결과 집합의 끝까지 정상적으로 순회하면 `Rows`는 자동으로 닫힙니다. 그래도 여기서 `defer rows.Close()`를 쓴 것은, `Scan`에서 오류가 나면 일찍 반환할 수 있기 때문입니다.
 
-### Go 里怎么使用事务？事务里混着用 db 和 tx 有什么问题？
+### Go에서 트랜잭션은 어떻게 사용할까요? 트랜잭션 안에서 db와 tx를 섞어 쓰면 어떤 문제가 있을까요?
 
-假设商家暂停接单，除了更新店铺状态，还要写一条操作记录。两步要么一起成功，要么一起失败。下面假设店铺原本正在接单，SQL 使用 SQLite 和 MySQL 支持的 `?` 占位符。
+상점이 주문 접수를 일시 중지할 때, 상점 상태를 갱신하는 것 외에 작업 기록도 한 건 써야 한다고 해 봅시다. 두 단계는 함께 성공하거나 함께 실패해야 합니다. 아래에서는 상점이 원래 주문을 접수 중이었다고 가정하며, SQL은 SQLite와 MySQL이 지원하는 `?` 플레이스홀더를 사용합니다.
 
 ```go
 func pauseShop(ctx context.Context, db *sql.DB, id int64) error {
@@ -407,19 +407,19 @@ func pauseShop(ctx context.Context, db *sql.DB, id int64) error {
 }
 ```
 
-[`sql.Tx`](https://go.dev/doc/database/execute-transactions) 在整个事务期间占用同一条连接。中途出错，返回时会执行 `Rollback`。如果 `Commit` 已经成功，后续的 `Rollback` 不会撤销提交的修改。
+[`sql.Tx`](https://go.dev/doc/database/execute-transactions)는 트랜잭션이 진행되는 동안 같은 연결 하나를 점유합니다. 중간에 오류가 나서 반환하면 `Rollback`이 실행됩니다. `Commit`이 이미 성공했다면 뒤이은 `Rollback`은 커밋된 변경을 되돌리지 않습니다.
 
-**如果把第二个 `tx.ExecContext` 写成 `db.ExecContext` 呢？** 写操作记录的 SQL 就跑到了当前事务之外。咱们再用 `db.SetMaxOpenConns(1)` 把连接数限制为 1，程序还能执行到最后一行的 `tx.Commit()` 吗？
+**두 번째 `tx.ExecContext`를 `db.ExecContext`로 쓰면 어떻게 될까요?** 작업 기록을 쓰는 SQL이 현재 트랜잭션 밖에서 실행됩니다. 여기에 `db.SetMaxOpenConns(1)`로 연결 수를 1개로 제한하면, 프로그램은 마지막 줄의 `tx.Commit()`까지 실행될 수 있을까요?
 
-![tx 占着唯一的连接，db.ExecContext 等连接，pauseShop 又在等 db.ExecContext 返回](https://oss.javaguide.cn/github/javaguide/go/one-connection.webp)
+![tx가 유일한 연결을 점유하고 있고, db.ExecContext는 연결을 기다리며, pauseShop은 다시 db.ExecContext가 반환되기를 기다림](../images/oss/github/javaguide/go/one-connection.webp)
 
-`BeginTx` 已经拿走了唯一的连接，`db.ExecContext` 还要再拿一条。它不返回，`pauseShop` 就走不到 `Commit`，也执行不了推迟到函数返回时的 `Rollback`。如果没有超时或其他取消操作，这里就可能一直等下去。
+`BeginTx`가 이미 유일한 연결을 가져갔는데, `db.ExecContext`는 연결을 하나 더 가져가려 합니다. 이 호출이 반환되지 않으면 `pauseShop`은 `Commit`에 도달하지 못하고, 함수가 반환될 때로 미뤄 둔 `Rollback`도 실행하지 못합니다. 타임아웃이나 다른 취소 동작이 없다면 여기서 계속 기다릴 수 있습니다.
 
-即使把上限调成 2，顺利写入了操作记录，也还有个问题。万一更新店铺状态的事务回滚了，另一条连接写进去的操作记录可不会跟着回滚。
+상한을 2로 올려서 작업 기록이 순조롭게 쓰이더라도 문제는 남습니다. 상점 상태를 갱신하는 트랜잭션이 롤백되더라도, 다른 연결에서 쓴 작업 기록은 함께 롤백되지 않습니다.
 
-### GORM 更新成功了，为什么数据库里的 true 没改成 false？
+### GORM 업데이트가 성공했는데, 데이터베이스의 true가 왜 false로 바뀌지 않았을까요?
 
-还记得前面那个接单开关吗？前端传了 `{"open":false}`，Gin 也成功解析出了 `false`。假设店铺表只有 `id` 和 `open` 两列，1 号店目前正在接单。
+앞에서 본 주문 접수 스위치를 기억하시나요? 프런트엔드가 `{"open":false}`를 보냈고 Gin도 `false`를 성공적으로 파싱했다고 합시다. 상점 테이블에는 `id`와 `open` 두 열만 있고, 1번 상점은 현재 주문을 접수 중이라고 가정합니다.
 
 ```go
 type Shop struct {
@@ -433,33 +433,33 @@ func updateShop(db *gorm.DB) error {
 }
 ```
 
-用 GORM 的传统 API 调用 [`Updates`](https://gorm.io/docs/update.html) 时，如果传入结构体，默认只更新非零值字段。`false` 被跳过了，剩下的 `ID` 也是零值，最后就没有需要更新的字段了。
+GORM의 전통적인 API인 [`Updates`](https://gorm.io/docs/update.html)에 구조체를 전달하면, 기본적으로 제로 값이 아닌 필드만 갱신합니다. `false`는 건너뛰어지고 남은 `ID`도 제로 값이므로, 결국 갱신할 필드가 하나도 남지 않습니다.
 
-下面三种写法都用同一个模型，分别在 SQLite 中把 1 号店初始化为接单状态，再执行一次更新。
+아래 세 가지 방식은 같은 모델을 사용하며, 각각 SQLite에서 1번 상점을 접수 중 상태로 초기화한 뒤 업데이트를 한 번 실행한 결과입니다.
 
-| 更新方式                                    | Error | RowsAffected | 重新查到的 open |
-| ------------------------------------------- | ----- | -----------: | --------------- |
-| `Updates(Shop{Open: false})`                | nil   |            0 | true            |
-| `Select("Open").Updates(Shop{Open: false})` | nil   |            1 | false           |
-| `Updates(map[string]any{"open": false})`    | nil   |            1 | false           |
+| 업데이트 방식                               | Error | RowsAffected | 다시 조회한 open |
+| ------------------------------------------- | ----- | -----------: | ---------------- |
+| `Updates(Shop{Open: false})`                | nil   |            0 | true             |
+| `Select("Open").Updates(Shop{Open: false})` | nil   |            1 | false            |
+| `Updates(map[string]any{"open": false})`    | nil   |            1 | false            |
 
-只改一个字段，直接用 `Update("open", false)` 也可以。使用 map 更新多个字段时，在服务端明确列出允许修改的字段，别把请求里的所有键值直接交给 GORM。
+필드 하나만 바꾼다면 `Update("open", false)`를 바로 써도 됩니다. map으로 여러 필드를 갱신할 때는 서버에서 수정을 허용할 필드를 명확히 나열하고, 요청에 담긴 모든 키-값을 그대로 GORM에 넘기지 마세요.
 
-**`RowsAffected == 0` 一定代表记录不存在吗？** 这个例子就能说明问题。还要结合实际生成的 SQL、更新条件以及数据库驱动对受影响行数的定义来判断。
+**`RowsAffected == 0`이면 반드시 레코드가 없다는 뜻일까요?** 이 예시가 문제를 잘 보여 줍니다. 실제로 생성된 SQL, 업데이트 조건, 그리고 데이터베이스 드라이버가 영향받은 행 수를 어떻게 정의하는지를 함께 보고 판단해야 합니다.
 
-## Go Modules 和测试
+## Go Modules와 테스트
 
-### go.mod 和 go.sum 有什么区别？同一个依赖有多个版本怎么办？
+### go.mod와 go.sum은 무엇이 다릅니까? 같은 의존성에 여러 버전이 있으면 어떻게 됩니까?
 
-`go.mod` 描述当前模块的路径、Go 版本要求和依赖关系等信息。`go.sum` 记录模块内容和模块 `go.mod` 文件的校验值，用来验证下载的依赖。两个文件都应该随项目一起提交。
+`go.mod`는 현재 모듈의 경로, 요구하는 Go 버전, 의존 관계 등의 정보를 기술합니다. `go.sum`은 모듈 내용과 모듈의 `go.mod` 파일에 대한 체크섬을 기록해 두었다가 내려받은 의존성을 검증하는 데 씁니다. 두 파일 모두 프로젝트와 함께 커밋해야 합니다.
 
-假设订单服务依赖 A 和 B，A 要求模块 C 至少是 v1.2.0，B 要求 C 至少是 v1.5.0。仓库里还有个更新的 v1.8.0，构建时会选哪个？
+주문 서비스가 A와 B에 의존하고, A는 모듈 C가 최소 v1.2.0 이상이어야 하며, B는 C가 최소 v1.5.0 이상이어야 한다고 가정합니다. 저장소에는 더 최신인 v1.8.0도 있습니다. 빌드할 때는 어느 버전이 선택될까요?
 
-![模块 C 的 v1.2.0 满足不了 B，v1.5.0 已经同时满足 A 和 B，无需升级到 v1.8.0](./images/module-selection.svg)
+![모듈 C의 v1.2.0은 B를 만족시키지 못하고, v1.5.0이 A와 B를 모두 만족시키므로 v1.8.0으로 올릴 필요가 없음](./images/module-selection.svg)
 
-如果没有其他约束，Go 会选 **v1.5.0**。这就是[最小版本选择（MVS）](https://go.dev/ref/mod#minimal-version-selection)里“最小”的含义。对于同一模块路径，把依赖图中要求的最低版本放到一起，取其中最高的那个，就能同时满足这些要求。
+다른 제약이 없다면 Go는 **v1.5.0**을 선택합니다. 이것이 [최소 버전 선택(MVS)](https://go.dev/ref/mod#minimal-version-selection)에서 "최소"가 의미하는 바입니다. 같은 모듈 경로에 대해 의존성 그래프가 요구하는 최저 버전들을 모아서 그중 가장 높은 것을 고르면 모든 요구를 동시에 만족시킬 수 있습니다.
 
-**`go.sum` 里同时出现了 C 的两个版本，说明最终程序用了两份吗？** 不能这么判断。解析依赖关系时可能读取过多个版本的 `go.mod`。在项目目录里可以用下面几条命令核对。
+**`go.sum`에 C의 두 버전이 함께 나타나면 최종 프로그램이 두 벌을 사용했다는 뜻입니까?** 그렇게 판단할 수 없습니다. 의존 관계를 해석하는 과정에서 여러 버전의 `go.mod`를 읽었을 수 있기 때문입니다. 프로젝트 디렉터리에서 다음 명령들로 확인할 수 있습니다.
 
 ```bash
 go list -m all
@@ -467,13 +467,13 @@ go mod graph
 go mod why -m github.com/gin-gonic/gin
 ```
 
-第一条查看选中的模块版本，第二条查看模块之间的依赖关系，第三条用 Gin 举例，查看项目为什么依赖这个模块。增删依赖后执行 `go mod tidy`，可以补齐缺失的依赖，移除不再需要的依赖。
+첫 번째 명령은 선택된 모듈 버전을, 두 번째 명령은 모듈 간의 의존 관계를 보여 줍니다. 세 번째 명령은 Gin을 예로 들어 프로젝트가 왜 이 모듈에 의존하는지 보여 줍니다. 의존성을 추가하거나 삭제한 뒤에는 `go mod tidy`를 실행하면 빠진 의존성을 채우고 더 이상 필요 없는 의존성을 제거할 수 있습니다.
 
-### 怎么用 httptest 测试 HTTP 接口？什么时候需要启动一个服务？
+### httptest로 HTTP 인터페이스를 어떻게 테스트합니까? 서버를 실제로 띄워야 하는 경우는 언제입니까?
 
-开头的测试用 [`httptest.NewRecorder`](https://pkg.go.dev/net/http/httptest#NewRecorder) 记录处理函数写入的状态码、响应头和响应体。直接调用 `ServeHTTP` 就能验证 Gin 的路由匹配、中间件是否拦截请求，以及下单函数有没有执行，整个过程不需要监听端口。
+앞서 본 테스트에서는 [`httptest.NewRecorder`](https://pkg.go.dev/net/http/httptest#NewRecorder)로 핸들러가 쓴 상태 코드, 응답 헤더, 응답 본문을 기록했습니다. `ServeHTTP`를 직접 호출하면 Gin의 라우트 매칭, 미들웨어의 요청 차단 여부, 주문 함수의 실행 여부를 포트를 열지 않고도 검증할 수 있습니다.
 
-如果要测试前面的 `getStock`，还要验证客户端收到 503、空响应或者格式错误的库存时怎么处理。用 [`httptest.NewServer`](https://pkg.go.dev/net/http/httptest#NewServer) 可以在本机临时启动一个 HTTP 服务，让真正的客户端去请求它。
+앞에서 다룬 `getStock`을 테스트하면서 클라이언트가 503, 빈 응답, 형식이 잘못된 재고 값을 받았을 때 어떻게 처리하는지도 검증하려면 [`httptest.NewServer`](https://pkg.go.dev/net/http/httptest#NewServer)를 쓸 수 있습니다. 로컬에서 임시 HTTP 서버를 띄우고 실제 클라이언트가 그 서버에 요청하게 하는 방식입니다.
 
 ```go
 func TestGetStock(t *testing.T) {
@@ -484,13 +484,13 @@ func TestGetStock(t *testing.T) {
         want    int
         wantErr bool
     }{
-        {"有货", 200, "12", 12, false},
-        {"售罄", 200, "0", 0, false},
-        {"刚好 64 字节", 200, strings.Repeat("0", 63) + "1", 1, false},
-        {"超出 1 字节", 200, strings.Repeat("0", 64) + "1", 0, true},
-        {"响应为空", 200, "", 0, true},
-        {"格式错误", 200, "unknown", 0, true},
-        {"服务不可用", 503, "0", 0, true},
+        {"재고 있음", 200, "12", 12, false},
+        {"품절", 200, "0", 0, false},
+        {"딱 64바이트", 200, strings.Repeat("0", 63) + "1", 1, false},
+        {"1바이트 초과", 200, strings.Repeat("0", 64) + "1", 0, true},
+        {"응답이 비어 있음", 200, "", 0, true},
+        {"형식 오류", 200, "unknown", 0, true},
+        {"서비스 사용 불가", 503, "0", 0, true},
     }
     for _, tc := range cases {
         t.Run(tc.name, func(t *testing.T) {
@@ -509,74 +509,74 @@ func TestGetStock(t *testing.T) {
 }
 ```
 
-这就是 Go 中常用的**表驱动测试**。注意中间两组数据，给数字 1 补上前导零，刚好凑成 64 和 65 字节。如果误把 `io.LimitReader` 的上限写成 64，65 字节的响应就只剩下前面的 64 个 0，函数会把超长响应当成库存为 0。
+이것이 Go에서 흔히 쓰는 **테이블 기반 테스트**입니다. 가운데 두 데이터에 주목해야 합니다. 숫자 1 앞에 0을 채워서 딱 64바이트와 65바이트를 만든 것입니다. 만약 `io.LimitReader`의 상한을 실수로 64로 써 두면, 65바이트 응답은 앞의 0 64개만 남게 되고 함수는 너무 긴 응답을 재고 0으로 처리해 버립니다.
 
-**为什么最后一组数据让下游故意返回一个合法的数字 `"0"`？**
+**마지막 데이터에서 다운스트림이 일부러 유효한 숫자 `"0"`을 반환하게 한 이유는 무엇입니까?**
 
-如果响应体用的是 `"服务不可用"`，哪怕把 `getStock` 里判断状态码的代码删掉，`strconv.Atoi` 也会报错，测试照样能通过。改用 `"0"`，漏掉状态码检查的代码就会把库存服务故障当作商品售罄。
+응답 본문으로 `"서비스 사용 불가"`를 쓰면 `getStock`에서 상태 코드를 확인하는 코드를 지워도 `strconv.Atoi`가 오류를 내므로 테스트는 그대로 통과합니다. 반면 `"0"`을 쓰면 상태 코드 검사를 빠뜨린 코드가 재고 서비스 장애를 상품 품절로 오인하게 되므로 테스트가 이를 잡아냅니다.
 
-## 性能排查与服务发布
+## 성능 분석과 서비스 배포
 
-### Go 服务 CPU 使用率过高，怎么用 pprof 排查？
+### Go 서비스의 CPU 사용률이 너무 높을 때 pprof로 어떻게 분석합니까?
 
-先找出 CPU 使用率高的实例，确认是哪个时间段、哪些接口的流量或耗时发生了变化。如果高峰还在，采一段 CPU profile，看看 CPU 时间主要花在哪些函数上。
+먼저 CPU 사용률이 높은 인스턴스를 찾고, 어느 시간대에 어떤 API의 트래픽이나 소요 시간이 달라졌는지 확인합니다. 피크가 아직 지속되고 있다면 CPU profile을 한 구간 수집해서 CPU 시간이 주로 어떤 함수에 쓰이는지 살펴봅니다.
 
-假设服务已经在仅供本机访问的 `127.0.0.1:6060` 上单独开启了 [`net/http/pprof`](https://pkg.go.dev/net/http/pprof)，下面的命令采集 30 秒数据。
+서비스가 이미 로컬에서만 접근할 수 있는 `127.0.0.1:6060`에 [`net/http/pprof`](https://pkg.go.dev/net/http/pprof)를 별도로 열어 두었다고 가정하면, 다음 명령으로 30초 동안 데이터를 수집합니다.
 
 ```bash
 go tool pprof 'http://127.0.0.1:6060/debug/pprof/profile?seconds=30'
 ```
 
-进入交互界面后，可以先输入 `top`，再输入 `top -cum`，对比两列数据。
+대화형 화면에 들어가면 먼저 `top`을 입력하고 이어서 `top -cum`을 입력해서 두 열의 데이터를 비교합니다.
 
-- **flat** 统计采样时直接落在这个函数里的 CPU 时间。
-- **cum** 还包括它调用的其他函数消耗的 CPU 时间。
+- **flat**은 샘플링 시점에 이 함수 안에서 직접 소비된 CPU 시간입니다.
+- **cum**은 이 함수가 호출한 다른 함수들이 소비한 CPU 시간까지 포함합니다.
 
-假设订单导出函数的 `flat` 只有 10 ms，`cum` 却有 100 ms。另外 90 ms 花在哪儿了？
+주문 내보내기 함수의 `flat`이 10 ms뿐인데 `cum`은 100 ms라고 가정해 봅시다. 나머지 90 ms는 어디에 쓰였을까요?
 
-![订单导出函数自身占 10 ms，加上 JSON 编码的 60 ms 和压缩的 30 ms，cum 为 100 ms](./images/pprof-flat-cum.svg)
+![주문 내보내기 함수 자체가 10 ms, 여기에 JSON 인코딩 60 ms와 압축 30 ms를 더하면 cum은 100 ms](./images/pprof-flat-cum.svg)
 
-顺着调用关系往下看，JSON 编码占了 60 ms，压缩占了 30 ms。这个例子里，我会先查 JSON 编码，用 `list 函数名` 看看[哪些代码行消耗了 CPU](https://go.dev/blog/pprof)。
+호출 관계를 따라 내려가 보면 JSON 인코딩이 60 ms, 압축이 30 ms를 차지합니다. 이 예에서는 JSON 인코딩부터 조사하겠습니다. `list 함수명`으로 [어느 코드 줄이 CPU를 소비하는지](https://go.dev/blog/pprof) 확인합니다.
 
-**如果接口响应很慢，CPU 却很空闲呢？** 比如，请求在连接池里等了几百毫秒才拿到连接，这段等待在 CPU profile 里并不显眼。可以对照 goroutine 的调用栈、连接池的等待指标和请求链路，看看请求到底卡在哪儿。
+**API 응답은 매우 느린데 CPU는 한가하다면 어떻게 합니까?** 예를 들어 요청이 커넥션 풀에서 연결을 얻기까지 수백 밀리초를 기다렸다면, 이 대기 시간은 CPU profile에서 눈에 띄지 않습니다. goroutine 호출 스택, 커넥션 풀의 대기 지표, 요청 추적 정보를 함께 대조해서 요청이 정확히 어디에서 막혔는지 확인해야 합니다.
 
-### Go 服务内存一直涨，怎么看是分配太多还是对象没释放？
+### Go 서비스의 메모리가 계속 늘어날 때, 할당이 너무 많은 것인지 객체가 해제되지 않는 것인지 어떻게 구분합니까?
 
 ```bash
 go tool pprof -inuse_space 'http://127.0.0.1:6060/debug/pprof/heap'
 go tool pprof -alloc_space 'http://127.0.0.1:6060/debug/pprof/allocs'
 ```
 
-[`inuse_space` 和 `alloc_space`](https://pkg.go.dev/runtime/pprof#hdr-Heap_profile) 都根据采样估算字节数，前者看仍然存活的堆对象占了多少空间，后者看累计分配量，已经被回收的也算在里面。heap profile 通常反映最近一次 GC 完成时的情况，刚分配的对象不一定已经计入。
+[`inuse_space`와 `alloc_space`](https://pkg.go.dev/runtime/pprof#hdr-Heap_profile)는 모두 샘플링을 기반으로 바이트 수를 추정합니다. 전자는 아직 살아 있는 힙 객체가 차지하는 공간을, 후자는 이미 회수된 것까지 포함한 누적 할당량을 봅니다. heap profile은 보통 가장 최근에 완료된 GC 시점의 상황을 반영하므로, 방금 할당된 객체는 아직 포함되지 않았을 수 있습니다.
 
-假设每秒处理 100 个导出请求，每次分配 1 MB 临时缓冲区。持续一分钟，光这部分就累计分配了约 6 GB。如果缓冲区用完就可以被回收，当前存活的对象占用可能远小于 6 GB。**累计分配量一直涨，不能据此判断发生了内存泄漏。**
+초당 100개의 내보내기 요청을 처리하고 요청마다 1 MB의 임시 버퍼를 할당한다고 가정합니다. 1분간 지속되면 이 부분만으로도 누적 할당량이 약 6 GB에 이릅니다. 버퍼를 다 쓰고 나서 회수할 수 있다면, 현재 살아 있는 객체의 점유량은 6 GB보다 훨씬 작을 수 있습니다. **누적 할당량이 계속 증가한다고 해서 메모리 누수가 발생했다고 판단해서는 안 됩니다.**
 
-如果流量已经稳定，经过多轮 GC 后，存活堆的大小仍在持续增长，可以隔一段时间再采一份 heap profile，对比哪些分配点对应的存活对象越来越多。比如[切片只保留了文件头](./go-basic-questions.md#为什么只保留几十个字节-却可能占用几-mb-的内存)，底层数组却一直被缓存引用。pprof 可以帮你找到分配数组的位置，至于谁还持有这个数组，要接着查它被传给了哪些对象、缓存有没有淘汰机制。
+트래픽이 이미 안정된 상태에서 GC를 여러 차례 거치고도 살아 있는 힙의 크기가 계속 증가한다면, 일정 간격을 두고 heap profile을 다시 수집해서 어느 할당 지점에 대응하는 살아 있는 객체가 점점 늘어나는지 비교해 볼 수 있습니다. 예를 들어 [슬라이스가 파일 헤더만 보관하는데](./go-basic-questions.md#수십-바이트만-보관하는데도-수-mb의-메모리를-차지할-수-있는-이유는-무엇입니까) 내부 배열은 캐시가 계속 참조하는 경우가 있습니다. pprof는 배열을 할당한 위치를 찾는 데 도움이 되지만, 누가 그 배열을 계속 붙들고 있는지는 이 배열이 어떤 객체들에 전달되었는지, 캐시에 제거(eviction) 메커니즘이 있는지를 추가로 조사해야 합니다.
 
-### goroutine 数量一直涨，怎么判断有没有泄漏？
+### goroutine 수가 계속 늘어날 때 누수 여부를 어떻게 판단합니까?
 
-假设平时服务里有 200 个 goroutine，压测时涨到了 2000 个，能断定发生了泄漏吗？
+평소에 서비스 안에 goroutine이 200개 있다가 부하 테스트 중 2000개로 늘었다면 누수가 발생했다고 단정할 수 있을까요?
 
-先看压测结束后，等在途请求都处理完了，数量能不能降下来。要是每压一轮就多出几百个，先后采集几次 [goroutine 的调用栈](https://pkg.go.dev/runtime/pprof#Profile.WriteTo)，看看增加的这批 goroutine 都停在了哪里。
+먼저 부하 테스트가 끝나고 처리 중이던 요청이 모두 끝난 뒤에 개수가 줄어드는지 확인합니다. 한 라운드를 돌릴 때마다 수백 개씩 늘어난다면, [goroutine의 호출 스택](https://pkg.go.dev/runtime/pprof#Profile.WriteTo)을 몇 차례에 걸쳐 수집해서 늘어난 goroutine들이 어디에 멈춰 있는지 살펴봅니다.
 
-沿用前面仅供本机访问的 pprof 服务。下面两个命令分别用来查看相同调用栈的数量和每个 goroutine 的等待状态。
+앞에서 쓴 로컬 전용 pprof 서비스를 그대로 이용합니다. 다음 두 명령은 각각 동일한 호출 스택의 개수와 goroutine별 대기 상태를 확인하는 데 씁니다.
 
 ```bash
 go tool pprof -traces 'http://127.0.0.1:6060/debug/pprof/goroutine'
 curl -sS 'http://127.0.0.1:6060/debug/pprof/goroutine?debug=2'
 ```
 
-拿并发篇的[两个副本查价格](./go-concurrency-questions.md#什么是-goroutine-泄漏-只取第一个查询结果-另一个-goroutine-怎么办)举例。假设每次查询都能完成，两个 goroutine 直接往无缓冲的 `out` 发送结果，调用方只收一次就返回。连续请求 100 次，就会留下 100 个 goroutine。
+동시성 편의 [두 복제본에 가격 조회하기](./go-concurrency-questions.md#goroutine-누수란-무엇인가요-첫-번째-조회-결과만-취하면-나머지-goroutine-은-어떻게-되나요) 예제를 가져와 보겠습니다. 매번 조회가 정상적으로 완료되고, 두 goroutine이 버퍼 없는 `out`에 결과를 곧바로 보내며, 호출자는 한 번만 받고 반환한다고 가정합니다. 요청을 연속으로 100번 보내면 goroutine 100개가 남게 됩니다.
 
-我把查询简化成直接返回 99，跑了 100 次。第一份输出里，包含 `runtime.chansend` 和 `main.first.func1` 的调用栈对应的计数正好是 100。再看第二份输出，能找到 100 个处于 `[chan send]` 状态的 goroutine，顺着文件名和行号就能找到卡住的发送语句。
+저는 조회를 단순화해서 99를 바로 반환하게 하고 100번 실행해 보았습니다. 첫 번째 출력에서는 `runtime.chansend`와 `main.first.func1`이 포함된 호출 스택의 카운트가 정확히 100이었습니다. 두 번째 출력에서는 `[chan send]` 상태의 goroutine 100개를 찾을 수 있었고, 파일 이름과 줄 번호를 따라가면 막혀 있는 전송 구문을 찾을 수 있습니다.
 
-**看到很多 goroutine 卡在同一行，就是泄漏吗？** 协程池里等任务的 8 个 goroutine 也可能长期停在同一行。区别在于，有新任务时它们还能继续工作。查价格的例子里，每个请求都有自己的 `out`，请求结束后已经没人会再接收这些结果了。
+**같은 줄에 goroutine이 많이 걸려 있으면 곧 누수입니까?** 워커 풀에서 작업을 기다리는 goroutine 8개도 오랫동안 같은 줄에 멈춰 있을 수 있습니다. 차이점은, 새 작업이 들어오면 이 goroutine들은 계속 일할 수 있다는 것입니다. 가격 조회 예제에서는 요청마다 자기만의 `out`이 있고, 요청이 끝난 뒤에는 이 결과를 다시 받을 사람이 아무도 없습니다.
 
-### Go 服务如何实现优雅停机？调用 Shutdown 后能马上退出吗？
+### Go 서비스에서 graceful shutdown은 어떻게 구현합니까? Shutdown을 호출하면 바로 종료됩니까?
 
-假设正在发布新版本，旧实例还有一笔订单没处理完。直接结束进程，这个请求就可能中断。
+새 버전을 배포하는 중이고 이전 인스턴스에 아직 처리하지 못한 주문이 하나 있다고 가정합니다. 프로세스를 바로 종료하면 이 요청이 중단될 수 있습니다.
 
-对于标准库的 HTTP 服务，可以用 [`signal.NotifyContext`](https://pkg.go.dev/os/signal#NotifyContext) 监听退出信号，在收到信号后调用 [`srv.Shutdown`](https://pkg.go.dev/net/http#Server.Shutdown)。它会关闭监听器和空闲连接，再等待活跃连接变为空闲并关闭。
+표준 라이브러리의 HTTP 서버라면 [`signal.NotifyContext`](https://pkg.go.dev/os/signal#NotifyContext)로 종료 시그널을 감시하고, 시그널을 받은 뒤 [`srv.Shutdown`](https://pkg.go.dev/net/http#Server.Shutdown)을 호출할 수 있습니다. `Shutdown`은 리스너와 유휴 연결을 닫고, 활성 연결이 유휴 상태가 되기를 기다렸다가 닫습니다.
 
 ```go
 func run(srv *http.Server) error {
@@ -601,14 +601,14 @@ func run(srv *http.Server) error {
 }
 ```
 
-假设收到 `SIGTERM` 时，那笔订单还在处理中。主 goroutine 调用 `Shutdown` 后，最多等 10 秒。
+`SIGTERM`을 받았을 때 그 주문이 아직 처리 중이라고 가정합니다. 메인 goroutine이 `Shutdown`을 호출한 뒤 최대 10초까지 기다립니다.
 
-![Shutdown 关闭监听器后等待已有请求完成，等满 10 秒超时返回时，下单请求仍可能在执行](https://oss.javaguide.cn/github/javaguide/go/shutdown-flow.webp)
+![Shutdown이 리스너를 닫은 뒤 기존 요청이 끝나기를 기다리고, 10초를 다 채워 타임아웃으로 반환되면 주문 요청이 여전히 실행 중일 수 있음](../images/oss/github/javaguide/go/shutdown-flow.webp)
 
-**为什么不用刚才的 `ctx` 创建 10 秒的超时上下文？** 收到退出信号后，`ctx` 已经取消了。从它派生的上下文也会立刻取消，根本等不了 10 秒。
+**방금 쓴 `ctx`로 10초짜리 타임아웃 컨텍스트를 만들지 않는 이유는 무엇입니까?** 종료 시그널을 받은 시점에 `ctx`는 이미 취소된 상태입니다. 여기서 파생한 컨텍스트도 즉시 취소되므로 10초를 기다릴 수 없습니다.
 
-**为什么让主 goroutine 等待 `Shutdown` 返回？** 一旦开始关闭，`ListenAndServe` 就会返回 `http.ErrServerClosed`，但已经接收的请求可能还在执行。如果把 `Shutdown` 扔进另一个 goroutine，主函数看到 `ListenAndServe` 返回就直接退出，那笔订单还是可能处理到一半就被中断。
+**메인 goroutine이 `Shutdown`이 반환되기를 기다리게 하는 이유는 무엇입니까?** 종료가 시작되면 `ListenAndServe`는 곧바로 `http.ErrServerClosed`를 반환하지만, 이미 수신한 요청은 아직 실행 중일 수 있습니다. 만약 `Shutdown`을 다른 goroutine에 맡겨 버리면, 메인 함수가 `ListenAndServe`의 반환만 보고 바로 종료해 버려서 그 주문이 처리 도중에 중단될 수 있습니다.
 
-**等满 10 秒，订单还没处理完呢？** `Shutdown` 会超时返回，但它不会主动取消这个请求的 `r.Context()`。下单函数可能还在写数据库，此时要由调用方决定是否用 `srv.Close()` 强制关闭连接。
+**10초를 다 기다렸는데도 주문이 아직 끝나지 않았다면 어떻게 합니까?** `Shutdown`은 타임아웃으로 반환되지만, 이 요청의 `r.Context()`를 스스로 취소하지는 않습니다. 주문 함수는 여전히 데이터베이스에 쓰고 있을 수 있으며, 이때는 호출자가 `srv.Close()`로 연결을 강제로 닫을지 결정해야 합니다.
 
-对于已经被接管的 WebSocket 连接、单独启动的消息消费者和后台任务，还得分别通知它们停止，并等待它们退出。最后再关闭这些任务仍然依赖的数据库连接池。
+이미 인계(hijack)된 WebSocket 연결, 별도로 시작한 메시지 컨슈머, 백그라운드 작업은 각각 중지하도록 알리고 종료를 기다려야 합니다. 마지막으로 이 작업들이 여전히 의존하는 데이터베이스 커넥션 풀을 닫습니다.

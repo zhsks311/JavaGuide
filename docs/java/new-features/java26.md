@@ -1,50 +1,50 @@
 ---
-title: Java 26 新特性概览
-description: 概览 JDK 26 的关键新特性与预览改动，关注 HTTP/3、GC 性能优化、AOT 缓存与语言/平台增强。
+title: Java 26 새로운 기능 개요
+description: JDK 26의 주요 새 기능과 프리뷰 변경 사항을 살펴보며, HTTP/3, GC 성능 최적화, AOT 캐시, 언어/플랫폼 개선에 주목합니다.
 category: Java
 tag:
-  - Java新特性
+  - Java새로운기능
 head:
   - - meta
     - name: keywords
-      content: Java 26,JDK26,HTTP/3,G1 GC,AOT 缓存,延迟常量,结构化并发,向量 API,模式匹配
+      content: Java 26,JDK26,HTTP/3,G1 GC,AOT 캐시,지연 상수,구조적 동시성,벡터 API,패턴 매칭
 ---
 
-JDK 26 于 2026 年 3 月 17 日 发布，这是一个非 LTS（非长期支持版）版本。上一个长期支持版是 **JDK 25**，下一个长期支持版预计是 **JDK 29**。
+JDK 26은 2026년 3월 17일에 출시되었으며, non-LTS(장기 지원이 아닌) 버전입니다. 직전 장기 지원 버전은 **JDK 25**이고, 다음 장기 지원 버전은 **JDK 29**가 될 것으로 예상됩니다.
 
-JDK 26 共有 10 个新特性，这篇文章会挑选其中较为重要的一些新特性进行详细介绍：
+JDK 26에는 총 10개의 새로운 기능이 있으며, 이 글에서는 그중 비교적 중요한 기능을 골라 자세히 소개합니다.
 
-- [JEP 517: HTTP/3 for the HTTP Client API (为 HTTP Client API 引入 HTTP/3 支持)](https://openjdk.org/jeps/517)
-- [JEP 522: G1 GC: Improve Throughput by Reducing Synchronization (G1 GC 吞吐量优化)](https://openjdk.org/jeps/522)
-- [JEP 516: Ahead-of-Time Object Caching with Any GC (AOT 对象缓存支持任意 GC)](https://openjdk.org/jeps/516)
-- [JEP 500: Prepare to Make Final Mean Final (准备让 final 真正不可变)](https://openjdk.org/jeps/500)
-- [JEP 526: Lazy Constants (延迟常量, 第二次预览)](https://openjdk.org/jeps/526)
-- [JEP 525: Structured Concurrency (结构化并发, 第六次预览)](https://openjdk.org/jeps/525)
-- [JEP 530: Primitive Types in Patterns, instanceof, and switch (模式匹配支持基本类型, 第四次预览)](https://openjdk.org/jeps/530)
-- [JEP 524: PEM Encodings of Cryptographic Objects (加密对象 PEM 编码, 第二次预览)](https://openjdk.org/jeps/524)
-- [JEP 529: Vector API (向量 API, 第十一次孵化)](https://openjdk.org/jeps/529)
-- [JEP 504: Remove the Applet API (移除 Applet API)](https://openjdk.org/jeps/504)
+- [JEP 517: HTTP/3 for the HTTP Client API (HTTP Client API에 HTTP/3 지원 도입)](https://openjdk.org/jeps/517)
+- [JEP 522: G1 GC: Improve Throughput by Reducing Synchronization (G1 GC 처리량 최적화)](https://openjdk.org/jeps/522)
+- [JEP 516: Ahead-of-Time Object Caching with Any GC (모든 GC에서 사용할 수 있는 AOT 객체 캐시)](https://openjdk.org/jeps/516)
+- [JEP 500: Prepare to Make Final Mean Final (final을 진정한 불변으로 만들기 위한 준비)](https://openjdk.org/jeps/500)
+- [JEP 526: Lazy Constants (지연 상수, 두 번째 프리뷰)](https://openjdk.org/jeps/526)
+- [JEP 525: Structured Concurrency (구조적 동시성, 여섯 번째 프리뷰)](https://openjdk.org/jeps/525)
+- [JEP 530: Primitive Types in Patterns, instanceof, and switch (패턴 매칭의 원시 타입 지원, 네 번째 프리뷰)](https://openjdk.org/jeps/530)
+- [JEP 524: PEM Encodings of Cryptographic Objects (암호화 객체의 PEM 인코딩, 두 번째 프리뷰)](https://openjdk.org/jeps/524)
+- [JEP 529: Vector API (벡터 API, 열한 번째 인큐베이션)](https://openjdk.org/jeps/529)
+- [JEP 504: Remove the Applet API (Applet API 제거)](https://openjdk.org/jeps/504)
 
-下图是从 JDK 8 到 JDK 25 每个版本的更新带来的新特性数量和更新时间：
+아래 그림은 JDK 8부터 JDK 25까지 각 버전의 업데이트에 포함된 새로운 기능 수와 출시 시점을 보여줍니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/java/new-features/jdk8~jdk24.png)
 
-## JEP 517: 为 HTTP Client API 引入 HTTP/3 支持
+## JEP 517: HTTP Client API에 HTTP/3 지원 도입
 
-JDK 26 为 `java.net.http.HttpClient` API 正式添加了 **HTTP/3** 支持，这是一个期待已久的重要更新。
+JDK 26은 `java.net.http.HttpClient` API에 **HTTP/3** 지원을 정식으로 추가했습니다. 오랫동안 기다려 온 중요한 업데이트입니다.
 
-**HTTP/3 的优势**：
+**HTTP/3의 장점**:
 
-- **基于 QUIC 协议**：HTTP/2 是基于 TCP 协议实现的，HTTP/3 新增了 QUIC（Quick UDP Internet Connections） 协议来实现可靠的传输，提供与 TLS/SSL 相当的安全性，具有较低的连接和传输延迟。你可以将 QUIC 看作是 UDP 的升级版本，在其基础上新增了很多功能比如加密、重传等等。
-- **消除队头阻塞**：HTTP/2 多请求复用一个 TCP 连接，一旦发生丢包，就会阻塞住所有的 HTTP 请求。由于 QUIC 协议的特性，HTTP/3 在一定程度上解决了队头阻塞（Head-of-Line blocking, 简写：HOL blocking）问题，一个连接建立多个不同的数据流，某个数据流发生丢包时，其他数据流不受影响。
-- **更快的连接建立**：HTTP/2 需要经过经典的 TCP 三次握手过程（由于安全的 HTTPS 连接建立还需要 TLS 握手，共需要大约 3 个 RTT）。由于 QUIC 协议的特性（TLS 1.3，TLS 1.3 除了支持 1 个 RTT 的握手，还支持 0 个 RTT 的握手）连接建立仅需 0-RTT 或者 1-RTT。这意味着 QUIC 在最佳情况下不需要任何的额外往返时间就可以建立新连接。
-- **更好的移动端体验**：HTTP/3 支持基于 QUIC 连接迁移。QUIC 使用由端点选择的可变长连接 ID 来标识和路由连接，连接 ID 还可以在连接期间更换；经过路径验证等处理后，网络地址变化（如从 Wi-Fi 切换到移动数据）不必像传统 TCP 四元组变化那样重新建立整条连接。
+- **QUIC 프로토콜 기반**: HTTP/2는 TCP 프로토콜 위에서 구현되지만, HTTP/3는 신뢰할 수 있는 전송을 위해 QUIC(Quick UDP Internet Connections) 프로토콜을 새로 사용하며, TLS/SSL에 필적하는 보안성과 낮은 연결 및 전송 지연을 제공합니다. QUIC는 UDP의 업그레이드 버전으로 볼 수 있으며, UDP 위에 암호화, 재전송 등 많은 기능을 추가했습니다.
+- **헤드 오브 라인 블로킹 제거**: HTTP/2는 여러 요청이 하나의 TCP 연결을 다중화하여 사용하므로, 패킷 손실이 한 번 발생하면 모든 HTTP 요청이 막힙니다. QUIC 프로토콜의 특성 덕분에 HTTP/3는 헤드 오브 라인 블로킹(Head-of-Line blocking, 약칭 HOL blocking) 문제를 어느 정도 해결합니다. 하나의 연결에 서로 다른 여러 데이터 스트림을 만들고, 어떤 스트림에서 패킷 손실이 발생해도 다른 스트림은 영향을 받지 않습니다.
+- **더 빠른 연결 수립**: HTTP/2는 전형적인 TCP 3-way handshake 과정을 거쳐야 합니다(보안이 적용된 HTTPS 연결은 TLS 핸드셰이크도 필요하므로 총 약 3 RTT가 필요합니다). QUIC 프로토콜의 특성(TLS 1.3을 사용하며, TLS 1.3은 1 RTT 핸드셰이크뿐 아니라 0 RTT 핸드셰이크도 지원합니다) 덕분에 연결 수립에는 0-RTT 또는 1-RTT만 필요합니다. 이는 QUIC가 최선의 경우 추가 왕복 시간 없이 새 연결을 수립할 수 있다는 뜻입니다.
+- **더 나은 모바일 환경**: HTTP/3는 QUIC 연결 마이그레이션을 지원합니다. QUIC는 엔드포인트가 선택한 가변 길이 연결 ID로 연결을 식별하고 라우팅하며, 연결 ID는 연결 도중에 교체할 수도 있습니다. 경로 검증 등을 거친 뒤에는 네트워크 주소가 바뀌어도(예: Wi-Fi에서 모바일 데이터로 전환) 기존 TCP의 4-tuple이 바뀔 때처럼 연결 전체를 다시 수립할 필요가 없습니다.
 
-详细介绍可以阅读这篇文章：[计算机网络常见面试题总结（上）](https://javaguide.cn/cs-basics/network/other-network-questions.html)（网络分层模型、常见网路协议总结、HTTP、WebSocket、DNS 等）
+자세한 내용은 이 글을 참고하세요: [컴퓨터 네트워크 단골 면접 질문 정리(상)](../../cs-basics/network/other-network-questions.md)(네트워크 계층 모델, 주요 네트워크 프로토콜 정리, HTTP, WebSocket, DNS 등) (중국어 글)
 
-**使用方式**：
+**사용 방법**:
 
-JDK 26 中 `HttpClient` 的默认协议仍然是 HTTP/2。要使用 HTTP/3，需要在 `HttpClient` 或单个 `HttpRequest` 上显式指定 `HTTP_3`：
+JDK 26에서 `HttpClient`의 기본 프로토콜은 여전히 HTTP/2입니다. HTTP/3를 사용하려면 `HttpClient` 또는 개별 `HttpRequest`에 `HTTP_3`를 명시적으로 지정해야 합니다.
 
 ```java
 HttpClient client = HttpClient.newBuilder()
@@ -55,71 +55,71 @@ HttpRequest request = HttpRequest.newBuilder()
     .uri(URI.create("https://example.com"))
     .build();
 
-// 优先尝试 HTTP/3；服务器不支持时默认回退到 HTTP/2 或 HTTP/1.1
+// HTTP/3를 우선 시도하며, 서버가 지원하지 않으면 기본적으로 HTTP/2 또는 HTTP/1.1로 폴백
 HttpResponse<String> response = client.send(request,
     HttpResponse.BodyHandlers.ofString());
 
 System.out.println(response.body());
 ```
 
-如果需要明确指定使用 HTTP/3，可以通过 `version()` 方法设置：
+HTTP/3 사용을 명확하게 지정하려면 `version()` 메서드로 설정할 수 있습니다.
 
 ```java
-// 所有请求默认优先使用 HTTP/3
+// 모든 요청이 기본적으로 HTTP/3를 우선 사용
 HttpClient client = HttpClient.newBuilder()
-    .version(HttpClient.Version.HTTP_3)  // 明确指定 HTTP/3
+    .version(HttpClient.Version.HTTP_3)  // HTTP/3를 명시적으로 지정
     .build();
 
-// 设置单个HttpRequest对象的首选协议版本
+// 개별 HttpRequest 객체의 선호 프로토콜 버전을 설정
 HttpRequest request = HttpRequest.newBuilder(URI.create("https://javaguide.cn/"))
                          .version(HttpClient.Version.HTTP_3)
                          .GET().build();
 ```
 
-## JEP 522: G1 GC 吞吐量优化
+## JEP 522: G1 GC 처리량 최적화
 
-**从 JDK9 开始，G1 垃圾收集器成为了默认的垃圾收集器。** 它在延迟和吞吐量之间寻求平衡。然而，这种平衡有时会影响应用程序的性能。与面向吞吐量的 Parallel GC 相比，G1 更多地与应用程序并发工作，以减少 GC 暂停时间。但这意味着应用线程必须与 GC 线程共享 CPU 并进行协调，这种同步会降低吞吐量并增加延迟。
+**JDK 9부터 G1 가비지 컬렉터가 기본 가비지 컬렉터가 되었습니다.** G1은 지연 시간과 처리량 사이에서 균형을 찾습니다. 그러나 이 균형이 때때로 애플리케이션 성능에 영향을 줍니다. 처리량 중심의 Parallel GC와 비교하면, G1은 GC 중단 시간을 줄이기 위해 애플리케이션과 더 많이 동시에 작업합니다. 하지만 이는 애플리케이션 스레드가 GC 스레드와 CPU를 공유하고 서로 조율해야 한다는 뜻이며, 이런 동기화가 처리량을 떨어뜨리고 지연을 늘립니다.
 
-JEP 522 引入了**双卡表（Card Table）**机制：
+JEP 522는 **이중 카드 테이블(Card Table)** 메커니즘을 도입합니다.
 
-1. **第一张卡表**：应用线程的写屏障在更新这张卡表时**无需任何同步**，使得写屏障代码更简单、更快速。
-2. **第二张卡表**：优化器线程在后台并行处理这张初始为空的卡表。
+1. **첫 번째 카드 테이블**: 애플리케이션 스레드의 쓰기 배리어가 이 카드 테이블을 갱신할 때 **어떤 동기화도 필요 없으므로**, 쓰기 배리어 코드가 더 단순하고 빨라집니다.
+2. **두 번째 카드 테이블**: 옵티마이저 스레드가 처음에는 비어 있는 이 카드 테이블을 백그라운드에서 병렬로 처리합니다.
 
-当 G1 检测到扫描第一张卡表可能超过暂停时间目标时，它会原子性地交换这两张卡表。应用线程继续更新空的、原先的第二张表，而优化器线程则处理满的、原先的第一张表，无需进一步同步。
+G1은 첫 번째 카드 테이블을 스캔하는 데 걸리는 시간이 중단 시간 목표를 초과할 수 있다고 판단하면 두 카드 테이블을 원자적으로 교환합니다. 애플리케이션 스레드는 비어 있는, 원래 두 번째였던 테이블을 계속 갱신하고, 옵티마이저 스레드는 가득 찬, 원래 첫 번째였던 테이블을 추가 동기화 없이 처리합니다.
 
-**性能提升效果**：
+**성능 향상 효과**:
 
-- 在**频繁修改对象引用字段**的应用中，吞吐量提升 **5-15%**
-- 即使在不频繁修改引用字段的应用中，由于写屏障简化（x64 上从约 50 条指令减少到仅 12 条），吞吐量也能提升高达 **5%**
-- GC 暂停时间也有**轻微下降**
+- **객체 참조 필드를 자주 수정하는** 애플리케이션에서는 처리량이 **5-15%** 향상됩니다.
+- 참조 필드를 자주 수정하지 않는 애플리케이션에서도 쓰기 배리어가 단순해진 덕분에(x64에서 약 50개 명령어에서 12개로 감소) 처리량이 최대 **5%** 향상됩니다.
+- GC 중단 시간도 **소폭 감소**합니다.
 
-**内存开销**：
+**메모리 오버헤드**:
 
-第二张卡表与第一张容量相同，每张卡表需要 Java 堆容量的 0.2%，即每 1GB 堆内存额外使用约 2MB 原生内存。
+두 번째 카드 테이블은 첫 번째와 용량이 같으며, 각 카드 테이블은 Java 힙 용량의 0.2%가 필요합니다. 즉 힙 1GB당 약 2MB의 네이티브 메모리를 추가로 사용합니다.
 
-## JEP 516: AOT 对象缓存支持任意 GC
+## JEP 516: 모든 GC에서 사용할 수 있는 AOT 객체 캐시
 
-这是 **Project Leyden** 的重要里程碑，使得提前（AOT）对象缓存能够与**任意垃圾收集器**配合使用。
+**Project Leyden**의 중요한 이정표로, AOT(Ahead-of-Time) 객체 캐시를 **어떤 가비지 컬렉터와도** 함께 사용할 수 있게 됩니다.
 
-之前在 JDK 24 中引入的 AOT 类数据共享（JEP 483）只支持 G1 垃圾收集器，无法与 ZGC 等其他 GC 配合使用。这是因为 AOT 缓存中存储的对象引用使用的是物理内存地址，而不同 GC 的内存布局和对象移动策略不同。
+이전에 JDK 24에서 도입된 AOT 클래스 데이터 공유(JEP 483)는 G1 가비지 컬렉터만 지원했고, ZGC 같은 다른 GC와는 함께 사용할 수 없었습니다. AOT 캐시에 저장되는 객체 참조가 물리 메모리 주소를 사용하는데, GC마다 메모리 레이아웃과 객체 이동 전략이 다르기 때문입니다.
 
-JEP 516 将对象引用的存储方式从**物理内存地址**改为**逻辑索引**：
+JEP 516은 객체 참조의 저장 방식을 **물리 메모리 주소**에서 **논리 인덱스**로 바꿉니다.
 
-- 使用 GC 无关的流式格式存储缓存
-- 缓存可以在运行时被任意 GC 加载和解析
-- JVM 在加载时将逻辑索引转换为实际的内存地址
+- GC에 독립적인 스트리밍 형식으로 캐시를 저장합니다.
+- 캐시는 런타임에 어떤 GC로든 로드하고 해석할 수 있습니다.
+- JVM이 로드할 때 논리 인덱스를 실제 메모리 주소로 변환합니다.
 
-**性能收益**：
+**성능 이점**:
 
-- **启动时间优化**：显著减少 Java 应用的冷启动时间
-- **支持 ZGC**：低延迟的 ZGC 现在也能享受 AOT 缓存带来的启动加速
-- **云原生友好**：对于微服务和无服务器函数等启动时间敏感的场景特别有价值
+- **시작 시간 최적화**: Java 애플리케이션의 콜드 스타트 시간을 크게 줄입니다.
+- **ZGC 지원**: 저지연 ZGC도 이제 AOT 캐시가 가져다주는 시작 속도 향상을 누릴 수 있습니다.
+- **클라우드 네이티브 친화적**: 마이크로서비스나 서버리스 함수처럼 시작 시간에 민감한 시나리오에서 특히 가치가 큽니다.
 
-## JEP 500: 准备让 final 真正不可变
+## JEP 500: final을 진정한 불변으로 만들기 위한 준비
 
-这个特性为 Java 的完整性优先原则铺平道路，准备让 `final` 字段真正变得不可变。
+이 기능은 Java의 무결성 우선(integrity by default) 원칙으로 가는 길을 닦아, `final` 필드를 진정한 불변으로 만들 준비를 합니다.
 
-从 JDK 5 开始，为支持序列化等场景，反射 API 允许通过**深度反射**修改部分 `final` 字段：
+JDK 5부터는 직렬화 같은 시나리오를 지원하기 위해, 리플렉션 API가 **딥 리플렉션**을 통해 일부 `final` 필드를 수정할 수 있도록 허용해 왔습니다.
 
 ```java
 import java.lang.reflect.Field;
@@ -136,131 +136,131 @@ class Example {
     }
 }
 
-// 通过反射修改 final 字段
+// 리플렉션으로 final 필드를 수정
 Example example = new Example("Original");
 Field field = Example.class.getDeclaredField("name");
 field.setAccessible(true);
-field.set(example, "Modified");  // JDK 26 默认会成功，同时发出非法 final 字段修改警告
-System.out.println(example.getName());  // 输出 "Modified"
+field.set(example, "Modified");  // JDK 26에서는 기본적으로 성공하지만, 허용되지 않는 final 필드 수정 경고가 함께 출력됨
+System.out.println(example.getName());  // "Modified" 출력
 ```
 
-这种能力虽然被一些框架（如序列化库、依赖注入框架、测试工具）使用，但破坏了 `final` 的不可变性保证，也阻碍了编译器优化。
+이 기능은 일부 프레임워크(직렬화 라이브러리, 의존성 주입 프레임워크, 테스트 도구 등)에서 사용되지만, `final`의 불변성 보장을 깨뜨리고 컴파일러 최적화도 방해합니다.
 
-在 JDK 26 中，当通过深度反射修改 `final` 字段时，JVM 会**发出警告**。这是为未来版本中默认禁止此类操作做准备。
+JDK 26에서는 딥 리플렉션으로 `final` 필드를 수정하면 JVM이 **경고를 출력**합니다. 이는 향후 버전에서 이런 작업을 기본적으로 금지하기 위한 준비입니다.
 
-对于确实需要修改 `final` 字段的场景，JDK 26 提供了显式的选择机制，允许开发者在过渡期继续使用此能力，同时为未来的严格模式做好准备。
+`final` 필드를 수정해야 하는 경우를 위해, JDK 26은 명시적인 선택(opt-in) 메커니즘을 제공하여 개발자가 전환 기간 동안에는 이 기능을 계속 사용할 수 있게 하면서 향후의 엄격한 모드에 대비할 수 있게 합니다.
 
-## JEP 526: 延迟常量（第二次预览）
+## JEP 526: 지연 상수(두 번째 프리뷰)
 
-该特性在 JDK 25 中由 [JEP 502: Stable Values（预览）](https://openjdk.org/jeps/502) 首次预览；JDK 26 的 JEP 526 将 API 更名为 Lazy Constants，并进行第二次预览。
+이 기능은 JDK 25에서 [JEP 502: Stable Values(프리뷰)](https://openjdk.org/jeps/502)로 처음 프리뷰되었고, JDK 26의 JEP 526에서 API 이름을 Lazy Constants로 바꾸어 두 번째 프리뷰를 진행합니다.
 
-传统的 `static final` 字段通常在类初始化时就会初始化，这会：
+기존의 `static final` 필드는 보통 클래스가 초기화될 때 함께 초기화되며, 이로 인해 다음과 같은 문제가 생깁니다.
 
-- 增加启动时间。
-- 如果该常量从未被使用，则浪费内存。
-- 需要复杂的延迟初始化模式（如双重检查锁定、Holder 类模式等）。
+- 시작 시간이 늘어납니다.
+- 그 상수가 한 번도 사용되지 않으면 메모리가 낭비됩니다.
+- 복잡한 지연 초기화 패턴(더블 체크 락킹, Holder 클래스 패턴 등)이 필요합니다.
 
-JEP 526 引入了 `LazyConstant<T>`，一种持有不可变数据的对象，JVM 将其视为真正的常量，以获得与声明 `final` 字段相同的性能。
+JEP 526은 불변 데이터를 담는 객체인 `LazyConstant<T>`를 도입합니다. JVM은 이를 진정한 상수로 취급하여 `final` 필드를 선언했을 때와 같은 성능을 냅니다.
 
 ```java
-// 传统方式：类初始化时立即初始化
+// 기존 방식: 클래스 초기화 시 즉시 초기화
 static final ExpensiveObject TRADITIONAL = new ExpensiveObject();
 
-// 新方式：首次访问时才初始化
+// 새로운 방식: 처음 접근할 때 초기화
 static final LazyConstant<ExpensiveObject> LAZY =
     LazyConstant.of(() -> new ExpensiveObject());
 
-// 使用时
-ExpensiveObject obj = LAZY.get();  // 此时才初始化
+// 사용할 때
+ExpensiveObject obj = LAZY.get();  // 이때 초기화됨
 ```
 
-**优势**：
+**장점**:
 
-- **按需初始化**：只在首次访问时初始化，提升启动性能。
-- **线程安全**：内置线程安全保证，无需手动同步。
-- **JVM 优化**：JVM 可以像对待 `final` 字段一样优化延迟常量。
-- **简化代码**：消除双重检查锁定等复杂的延迟初始化模式。
+- **필요할 때 초기화**: 처음 접근할 때만 초기화하므로 시작 성능이 향상됩니다.
+- **스레드 안전**: 스레드 안전성이 내장되어 있어 수동 동기화가 필요 없습니다.
+- **JVM 최적화**: JVM이 지연 상수를 `final` 필드처럼 최적화할 수 있습니다.
+- **코드 단순화**: 더블 체크 락킹 같은 복잡한 지연 초기화 패턴이 필요 없어집니다.
 
-## JEP 525: 结构化并发（第六次预览）
+## JEP 525: 구조적 동시성(여섯 번째 프리뷰)
 
-JDK 19 以孵化器 API 的形式引入了结构化并发。JDK 26 中该 API 处于第六次预览阶段，目的是简化多线程编程，并不是为了取代 `java.util.concurrent`。
+JDK 19에서 구조적 동시성이 인큐베이터 API 형태로 도입되었습니다. JDK 26에서는 이 API가 여섯 번째 프리뷰 단계에 있으며, 멀티스레드 프로그래밍을 단순화하는 것이 목적이고 `java.util.concurrent`를 대체하려는 것은 아닙니다.
 
-结构化并发将不同线程中运行的多个任务视为单个工作单元，从而简化错误处理、提高可靠性并增强可观察性。也就是说，结构化并发保留了单线程代码的可读性、可维护性和可观察性。
+구조적 동시성은 서로 다른 스레드에서 실행되는 여러 작업을 하나의 작업 단위로 취급하여 오류 처리를 단순화하고 신뢰성을 높이며 관측 가능성(observability)을 강화합니다. 즉, 구조적 동시성은 단일 스레드 코드가 가지는 가독성, 유지보수성, 관측 가능성을 그대로 유지합니다.
 
-结构化并发的基本 API 是 `StructuredTaskScope`，它支持将任务拆分为多个并发子任务，在它们自己的线程中执行，并且子任务必须在主/父任务继续之前完成或者子任务随主/父任务失败而取消。
+구조적 동시성의 기본 API는 `StructuredTaskScope`이며, 작업을 여러 개의 동시 하위 작업으로 나누어 각자의 스레드에서 실행하도록 지원합니다. 하위 작업은 메인/부모 작업이 계속 진행되기 전에 완료되어야 하며, 또는 메인/부모 작업이 실패하면 함께 취소됩니다.
 
-`StructuredTaskScope` 的基本用法如下：
+`StructuredTaskScope`의 기본 사용법은 다음과 같습니다.
 
 ```java
     try (var scope = StructuredTaskScope.open()) {
-        // 使用fork方法派生线程来执行子任务
+        // fork 메서드로 스레드를 파생시켜 하위 작업을 실행
         Subtask<Integer> subtask1 = scope.fork(task1);
         Subtask<String> subtask2 = scope.fork(task2);
-        // 等待线程完成
+        // 스레드가 완료될 때까지 대기
         scope.join();
-        // 结果的处理可能包括处理或重新抛出异常
+        // 결과 처리에는 예외를 처리하거나 다시 던지는 작업이 포함될 수 있음
         ... process results/exceptions ...
     } // close
 ```
 
-结构化并发非常适合虚拟线程，虚拟线程是 JDK 实现的轻量级线程。许多虚拟线程共享同一个操作系统线程，从而允许非常多的虚拟线程。
+구조적 동시성은 가상 스레드와 매우 잘 어울립니다. 가상 스레드는 JDK가 구현한 경량 스레드로, 많은 가상 스레드가 하나의 운영체제 스레드를 공유하므로 매우 많은 수의 가상 스레드를 만들 수 있습니다.
 
-**Java 26 的新变动**：
+**Java 26의 새로운 변경 사항**:
 
-- **Joiner 增强**：`Joiner` 接口新增 `onTimeout()` 方法，允许在超时发生时返回特定结果。
-- **返回类型优化**：`allSuccessfulOrThrow()` 现在直接返回结果列表（`List`），而非之前的子任务流。
-- **API 简化**：将 `anySuccessfulResultOrThrow()` 简化更名为 `anySuccessfulOrThrow()`。
+- **Joiner 강화**: `Joiner` 인터페이스에 `onTimeout()` 메서드가 추가되어, 타임아웃이 발생했을 때 특정 결과를 반환할 수 있습니다.
+- **반환 타입 최적화**: `allSuccessfulOrThrow()`가 이제 이전의 하위 작업 스트림 대신 결과 리스트(`List`)를 직접 반환합니다.
+- **API 단순화**: `anySuccessfulResultOrThrow()`를 `anySuccessfulOrThrow()`로 단순하게 이름을 바꿨습니다.
 
-## JEP 530: 模式匹配支持基本类型（第四次预览）
+## JEP 530: 패턴 매칭의 원시 타입 지원(네 번째 프리뷰)
 
-该特性第一次预览是由 [JEP 455](https://openjdk.org/jeps/455 "JEP 455")（JDK 23）提出。
+이 기능은 [JEP 455](https://openjdk.org/jeps/455 "JEP 455")(JDK 23)에서 처음 프리뷰가 제안되었습니다.
 
-模式匹配可以在 `switch` 和 `instanceof` 语句中处理所有的基本数据类型（`int`, `double`, `boolean` 等）
+패턴 매칭은 `switch`와 `instanceof` 문에서 모든 원시 데이터 타입(`int`, `double`, `boolean` 등)을 처리할 수 있습니다.
 
 ```java
 static void test(Object obj) {
     if (obj instanceof int i) {
-        System.out.println("这是一个int类型: " + i);
+        System.out.println("int 타입입니다: " + i);
     }
 }
 ```
 
-JDK 26 对该特性进行了进一步增强：
+JDK 26에서는 이 기능이 한층 강화되었습니다.
 
-- 消除了与基本类型相关的多项限制，使模式匹配、`instanceof` 和 `switch` 更加统一和表达力更强。
-- 增强了无条件精确性的定义。
-- 在 `switch` 构造中应用更严格的支配性检查，使编译器能够识别并减少更广泛的编码错误。
+- 원시 타입과 관련된 여러 제한을 없애, 패턴 매칭, `instanceof`, `switch`가 더 일관되고 표현력이 풍부해졌습니다.
+- 무조건적 정확성(unconditional exactness)의 정의를 강화했습니다.
+- `switch` 구문에서 더 엄격한 지배(dominance) 검사를 적용하여, 컴파일러가 더 다양한 코딩 오류를 식별하고 줄일 수 있게 했습니다.
 
-这样就可以像处理对象类型一样，对基本类型进行更安全、更简洁的类型匹配和转换，进一步消除了 Java 中的模板代码。
+이렇게 하면 객체 타입을 다룰 때처럼 원시 타입에 대해서도 더 안전하고 간결하게 타입 매칭과 변환을 할 수 있어, Java의 보일러플레이트 코드가 한층 줄어듭니다.
 
-## JEP 524: 加密对象 PEM 编码（第二次预览）
+## JEP 524: 암호화 객체의 PEM 인코딩(두 번째 프리뷰)
 
-该特性第一次预览是由 [JEP 518](https://openjdk.org/jeps/518)（JDK 25）提出。
+이 기능은 [JEP 518](https://openjdk.org/jeps/518)(JDK 25)에서 처음 프리뷰가 제안되었습니다.
 
-PEM（Privacy-Enhanced Mail）是一种广泛使用的文本格式，用于存储和传输加密对象，如证书、私钥和公钥。JEP 524 提供了一个新的 API，用于将加密对象编码为 PEM 格式，以及从 PEM 格式解码回加密对象。
+PEM(Privacy-Enhanced Mail)은 인증서, 개인 키, 공개 키 같은 암호화 객체를 저장하고 전송하는 데 널리 쓰이는 텍스트 형식입니다. JEP 524는 암호화 객체를 PEM 형식으로 인코딩하고, PEM 형식에서 다시 암호화 객체로 디코딩하는 새로운 API를 제공합니다.
 
 ```java
-// 将密钥编码为 PEM 格式
+// 키를 PEM 형식으로 인코딩
 KeyPairGenerator kpg = KeyPairGenerator.getInstance("RSA");
 kpg.initialize(2048);
 KeyPair keyPair = kpg.generateKeyPair();
 
-// 编码为 PEM
+// PEM으로 인코딩
 String pemEncoded = PEMEncoder.of().encodeToString(keyPair.getPrivate());
 
-// 从 PEM 解码
+// PEM에서 디코딩
 PrivateKey decodedKey = PEMDecoder.of().decode(pemEncoded, PrivateKey.class);
 ```
 
-这个 API 减少了错误风险，简化了合规性要求，并通过简化企业、云和监管需求的加密设置和集成，增强了安全 Java 应用程序的可移植性和互操作性。
+이 API는 오류 위험을 줄이고 컴플라이언스 요구 사항을 단순화하며, 기업, 클라우드, 규제 요구 사항에 맞춘 암호화 설정과 통합을 간소화하여 보안 Java 애플리케이션의 이식성과 상호 운용성을 높입니다.
 
-## JEP 529: Vector API（向量 API, 第十一次孵化）
+## JEP 529: Vector API(벡터 API, 열한 번째 인큐베이션)
 
-向量计算由对向量的一系列操作组成。向量 API 用来表达向量计算，该计算可以在运行时可靠地编译为支持的 CPU 架构上的最佳向量指令，从而实现优于等效标量计算的性能。
+벡터 연산은 벡터에 대한 일련의 연산으로 구성됩니다. 벡터 API는 벡터 연산을 표현하는 데 사용되며, 이 연산은 런타임에 지원되는 CPU 아키텍처에서 최적의 벡터 명령어로 안정적으로 컴파일되어 동등한 스칼라 연산보다 뛰어난 성능을 냅니다.
 
-向量 API 的目标是为用户提供简洁易用且与平台无关的表达范围广泛的向量计算。
+벡터 API의 목표는 사용자에게 간결하고 사용하기 쉬우며 플랫폼에 독립적인 방식으로 폭넓은 벡터 연산을 표현할 수 있는 수단을 제공하는 것입니다.
 
-这是对数组元素的简单标量计算：
+다음은 배열 요소에 대한 단순한 스칼라 연산입니다.
 
 ```java
 void scalarComputation(float[] a, float[] b, float[] c) {
@@ -270,7 +270,7 @@ void scalarComputation(float[] a, float[] b, float[] c) {
 }
 ```
 
-这是使用 Vector API 进行的等效向量计算：
+다음은 Vector API를 사용한 동등한 벡터 연산입니다.
 
 ```java
 static final VectorSpecies<Float> SPECIES = FloatVector.SPECIES_PREFERRED;
@@ -293,31 +293,31 @@ void vectorComputation(float[] a, float[] b, float[] c) {
 }
 ```
 
-尽管仍在孵化中，但其第十一次迭代足以证明其重要性。它使得 Java 在科学计算、机器学习、AI 推理、大数据处理等性能敏感领域，能够编写出接近甚至媲美 C++ 等本地语言性能的代码。
+아직 인큐베이션 중이지만, 열한 번째 반복에 이르렀다는 사실만으로도 그 중요성을 충분히 보여 줍니다. 이를 통해 Java는 과학 계산, 머신러닝, AI 추론, 빅데이터 처리 같은 성능에 민감한 분야에서 C++ 같은 네이티브 언어에 근접하거나 견줄 만한 성능의 코드를 작성할 수 있습니다.
 
-## JEP 504: 移除 Applet API
+## JEP 504: Applet API 제거
 
-Applet API 在 JDK 9 中被标记为废弃，在 JDK 17 中被标记为即将移除。在 JDK 26 中，Applet API 终于被**完全移除**。大快人心啊！
+Applet API는 JDK 9에서 deprecated로 표시되었고, JDK 17에서 제거 예정(for removal)으로 표시되었습니다. JDK 26에서 마침내 Applet API가 **완전히 제거**되었습니다. 속이 시원한 소식입니다!
 
-这意味着：
+이는 다음을 의미합니다.
 
-- `java.applet.Applet` 类及其相关类已被删除。
-- 减少了 JDK 的安装和源代码体积。
-- 提升了应用程序的性能、稳定性和安全性。
+- `java.applet.Applet` 클래스와 관련 클래스가 삭제되었습니다.
+- JDK의 설치 크기와 소스 코드 크기가 줄어듭니다.
+- 애플리케이션의 성능, 안정성, 보안이 향상됩니다.
 
-Applet 技术早已过时，现代 Web 开发已完全转向其他技术栈。移除这个遗留 API 是 Java 平台现代化的必要步骤。
+Applet 기술은 이미 오래전에 구식이 되었고, 현대 웹 개발은 완전히 다른 기술 스택으로 넘어갔습니다. 이 레거시 API를 제거하는 것은 Java 플랫폼 현대화를 위해 필요한 단계입니다.
 
-## 总结
+## 정리
 
-JDK 26 虽然是一个非 LTS 版本，但包含了一些值得关注的重要特性：
+JDK 26은 non-LTS 버전이지만 주목할 만한 중요한 기능이 몇 가지 포함되어 있습니다.
 
-| 类别     | 特性                                                       |
-| -------- | ---------------------------------------------------------- |
-| **网络** | HTTP/3 支持                                                |
-| **性能** | G1 GC 吞吐量优化、AOT 缓存支持任意 GC                      |
-| **语言** | 模式匹配支持基本类型（第四次预览）、延迟常量（第二次预览） |
-| **并发** | 结构化并发（第六次预览）、向量 API（第十一次孵化）         |
-| **安全** | 让 final 真正不可变、PEM 编码支持                          |
-| **清理** | 移除 Applet API                                            |
+| 분류     | 기능                                                         |
+| -------- | ------------------------------------------------------------ |
+| **네트워크** | HTTP/3 지원                                              |
+| **성능** | G1 GC 처리량 최적화, 모든 GC에서 사용할 수 있는 AOT 캐시     |
+| **언어** | 패턴 매칭의 원시 타입 지원(네 번째 프리뷰), 지연 상수(두 번째 프리뷰) |
+| **동시성** | 구조적 동시성(여섯 번째 프리뷰), 벡터 API(열한 번째 인큐베이션) |
+| **보안** | final을 진정한 불변으로 만들기, PEM 인코딩 지원              |
+| **정리** | Applet API 제거                                              |
 
-Oracle 将提供更新直到 2026 年 9 月，届时将被 Oracle JDK 27 取代。
+Oracle은 2026년 9월까지 업데이트를 제공하며, 그 이후에는 Oracle JDK 27로 대체됩니다.

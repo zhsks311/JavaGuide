@@ -1,60 +1,60 @@
 ---
-title: 从ReentrantLock的实现看AQS的原理及应用
-description: ReentrantLock与AQS原理深度解析：详解ReentrantLock可重入锁实现、公平锁与非公平锁区别、基于AQS的加锁解锁流程、与synchronized性能对比。
+title: ReentrantLock 구현으로 보는 AQS의 원리와 활용
+description: ReentrantLock과 AQS 원리를 깊이 있게 분석합니다. ReentrantLock 재진입 락 구현, 공정 락과 비공정 락의 차이, AQS 기반 락 획득·해제 흐름, synchronized와의 성능 비교를 상세히 설명합니다.
 category: Java
 tag:
-  - Java并发
+  - Java 동시성
 head:
   - - meta
     - name: keywords
-      content: ReentrantLock,AQS,公平锁,非公平锁,可重入锁,lock unlock,ReentrantLock原理,synchronized对比
+      content: ReentrantLock,AQS,공정 락,비공정 락,재진입 락,lock unlock,ReentrantLock 원리,synchronized 비교
 ---
 
-> 本文转载自：<https://tech.meituan.com/2019/12/05/aqs-theory-and-apply.html>
+> 이 글은 다음 글을 옮겨 실은 것입니다: <https://tech.meituan.com/2019/12/05/aqs-theory-and-apply.html> (중국어)
 >
-> 作者：美团技术团队
+> 저자: 메이퇀 기술팀
 
-Java 中的大部分同步类（Semaphore、ReentrantLock 等）都是基于 AbstractQueuedSynchronizer（简称为 AQS）实现的。AQS 是一种提供了原子式管理同步状态、阻塞和唤醒线程功能以及队列模型的简单框架。
+Java의 동기화 클래스 대부분(Semaphore, ReentrantLock 등)은 AbstractQueuedSynchronizer(줄여서 AQS)를 기반으로 구현되어 있습니다. AQS는 동기화 상태를 원자적으로 관리하고, 스레드를 블로킹하고 깨우는 기능과 큐 모델을 제공하는 간단한 프레임워크입니다.
 
-本文会从应用层逐渐深入到原理层，并通过 ReentrantLock 的基本特性和 ReentrantLock 与 AQS 的关联，来深入解读 AQS 相关独占锁的知识点，同时采取问答的模式来帮助大家理解 AQS。由于篇幅原因，本篇文章主要阐述 AQS 中独占锁的逻辑和 Sync Queue，不讲述包含共享锁和 Condition Queue 的部分（本篇文章核心为 AQS 原理剖析，只是简单介绍了 ReentrantLock，感兴趣同学可以阅读一下 ReentrantLock 的源码）。
+이 글에서는 애플리케이션 계층에서 시작해 점차 원리 계층으로 깊이 들어가며, ReentrantLock의 기본 특성과 ReentrantLock이 AQS와 어떻게 연결되는지를 통해 AQS의 배타적 락(exclusive lock) 관련 내용을 깊이 있게 읽어 보겠습니다. 또한 문답 형식을 사용해 AQS를 이해하는 데 도움을 드리려 합니다. 분량 문제로 이 글은 AQS의 배타적 락 로직과 Sync Queue를 중심으로 설명하고, 공유 락과 Condition Queue를 포함한 부분은 다루지 않습니다(이 글의 핵심은 AQS 원리 분석이며 ReentrantLock은 간단히 소개만 합니다. 관심 있는 분은 ReentrantLock의 소스 코드를 읽어 보세요).
 
-> 本文的源码分析基于 JDK 8。AQS 的内部实现后来持续演进：JDK 11 中仍能看到本文涉及的主要字段和方法，JDK 17 及当前版本的节点字段和入队、等待实现则已有较大变化。同步状态、等待队列以及获取/释放资源的核心思路仍可作为理解基础。
+> 이 글의 소스 코드 분석은 JDK 8을 기준으로 합니다. AQS의 내부 구현은 이후에도 계속 발전했습니다. JDK 11에서는 이 글에서 다루는 주요 필드와 메서드를 여전히 볼 수 있지만, JDK 17과 현재 버전에서는 노드 필드와 큐 진입, 대기 구현이 크게 달라졌습니다. 동기화 상태, 대기 큐, 자원 획득/해제라는 핵심 아이디어는 여전히 이해의 기초로 삼을 수 있습니다.
 
 ## 1 ReentrantLock
 
-### 1.1 ReentrantLock 特性概览
+### 1.1 ReentrantLock 특성 개요
 
-ReentrantLock 意思为可重入锁，指的是一个线程能够对一个临界资源重复加锁。为了帮助大家更好地理解 ReentrantLock 的特性，我们先将 ReentrantLock 跟常用的 Synchronized 进行比较，其特性如下（蓝色部分为本篇文章主要剖析的点）：
+ReentrantLock은 재진입 락(reentrant lock)을 뜻하며, 하나의 스레드가 하나의 임계 자원에 반복해서 락을 걸 수 있다는 의미입니다. ReentrantLock의 특성을 더 잘 이해할 수 있도록, 먼저 자주 쓰는 Synchronized와 비교해 보겠습니다. 특성은 다음과 같습니다(파란색 부분이 이 글에서 주로 분석하는 부분입니다).
 
 ![](https://p0.meituan.net/travelcube/412d294ff5535bbcddc0d979b2a339e6102264.png)
 
-下面通过伪代码，进行更加直观的比较：
+아래 의사 코드로 더 직관적으로 비교해 봅시다.
 
 ```java
-// **************************Synchronized的使用方式**************************
-// 1.用于代码块
+// **************************Synchronized 사용 방식**************************
+// 1.코드 블록에 사용
 synchronized (this) {}
-// 2.用于对象
+// 2.객체에 사용
 synchronized (object) {}
-// 3.用于方法
+// 3.메서드에 사용
 public synchronized void test () {}
-// 4.可重入
+// 4.재진입 가능
 for (int i = 0; i < 100; i++) {
   synchronized (this) {}
 }
-// **************************ReentrantLock的使用方式**************************
+// **************************ReentrantLock 사용 방식**************************
 public void test () throws Exception {
-  // 1.初始化选择公平锁、非公平锁
+  // 1.초기화 시 공정 락, 비공정 락 선택
   ReentrantLock lock = new ReentrantLock(true);
-  // 2.可用于代码块
+  // 2.코드 블록에 사용 가능
   lock.lock();
   try {
-    // 3.支持多种加锁方式，比较灵活; 具有可重入特性
+    // 3.여러 가지 락 획득 방식을 지원하여 유연함; 재진입 특성이 있음
     if (lock.tryLock(100, TimeUnit.MILLISECONDS)) {
       try {
-        // 获取第二次锁之后执行的逻辑
+        // 두 번째 락을 획득한 뒤 실행되는 로직
       } finally {
-        // 每次成功加锁都要对应释放一次
+        // 락을 성공적으로 획득할 때마다 한 번씩 해제해야 함
         lock.unlock();
       }
     }
@@ -64,16 +64,16 @@ public void test () throws Exception {
 }
 ```
 
-### 1.2 ReentrantLock 与 AQS 的关联
+### 1.2 ReentrantLock과 AQS의 연관 관계
 
-通过上文我们已经了解，ReentrantLock 支持公平锁和非公平锁（关于公平锁和非公平锁的原理分析，可参考《[不可不说的 Java“锁”事](https://mp.weixin.qq.com/s?__biz=MjM5NjQ5MTI5OA==&mid=2651749434&idx=3&sn=5ffa63ad47fe166f2f1a9f604ed10091&chksm=bd12a5778a652c61509d9e718ab086ff27ad8768586ea9b38c3dcf9e017a8e49bcae3df9bcc8&scene=38#wechat_redirect)》），并且 ReentrantLock 的底层就是由 AQS 来实现的。那么 ReentrantLock 是如何通过公平锁和非公平锁与 AQS 关联起来呢？ 我们着重从这两者的加锁过程来理解一下它们与 AQS 之间的关系（加锁过程中与 AQS 的关联比较明显，解锁流程后续会介绍）。
+앞에서 살펴본 것처럼 ReentrantLock은 공정 락과 비공정 락을 지원하며(공정 락과 비공정 락의 원리 분석은 「[꼭 알아야 할 Java "락" 이야기](https://mp.weixin.qq.com/s?__biz=MjM5NjQ5MTI5OA==&mid=2651749434&idx=3&sn=5ffa63ad47fe166f2f1a9f604ed10091&chksm=bd12a5778a652c61509d9e718ab086ff27ad8768586ea9b38c3dcf9e017a8e49bcae3df9bcc8&scene=38#wechat_redirect)」(중국어 글)를 참고하세요), ReentrantLock의 밑바탕은 AQS로 구현되어 있습니다. 그렇다면 ReentrantLock은 공정 락과 비공정 락을 통해 어떻게 AQS와 연결될까요? 두 락의 락 획득 과정을 중심으로 AQS와의 관계를 이해해 보겠습니다(락 획득 과정에서는 AQS와의 연관이 비교적 뚜렷하며, 락 해제 흐름은 뒤에서 소개합니다).
 
-非公平锁源码中的加锁流程如下：
+비공정 락 소스 코드의 락 획득 흐름은 다음과 같습니다.
 
 ```java
 // java.util.concurrent.locks.ReentrantLock#NonfairSync
 
-// 非公平锁
+// 비공정 락
 static final class NonfairSync extends Sync {
   ...
   final void lock() {
@@ -86,24 +86,24 @@ static final class NonfairSync extends Sync {
 }
 ```
 
-这块代码的含义为：
+이 코드의 의미는 다음과 같습니다.
 
-- 若通过 CAS 设置变量 State（同步状态）成功，也就是获取锁成功，则将当前线程设置为独占线程。
-- 若通过 CAS 设置变量 State（同步状态）失败，也就是获取锁失败，则进入 Acquire 方法进行后续处理。
+- CAS로 변수 State(동기화 상태)를 설정하는 데 성공하면, 즉 락 획득에 성공하면 현재 스레드를 독점 스레드로 설정합니다.
+- CAS로 변수 State(동기화 상태)를 설정하는 데 실패하면, 즉 락 획득에 실패하면 Acquire 메서드로 들어가 후속 처리를 합니다.
 
-第一步很好理解，但第二步获取锁失败后，后续的处理策略是怎么样的呢？这块可能会有以下思考：
+첫 번째 단계는 이해하기 쉽지만, 두 번째 단계에서 락 획득에 실패한 뒤의 처리 전략은 어떨까요? 여기서 다음과 같은 의문이 생길 수 있습니다.
 
-- 某个线程获取锁失败的后续流程是什么呢？有以下两种可能：
+- 어떤 스레드가 락 획득에 실패한 뒤의 흐름은 무엇일까요? 두 가지 가능성이 있습니다.
 
-(1) 将当前线程获锁结果设置为失败，获取锁流程结束。这种设计会极大降低系统的并发度，并不满足我们实际的需求。所以就需要下面这种流程，也就是 AQS 框架的处理流程。
+(1) 현재 스레드의 락 획득 결과를 실패로 설정하고 락 획득 흐름을 끝냅니다. 이런 설계는 시스템의 동시성 수준을 크게 떨어뜨려 실제 요구를 만족하지 못합니다. 그래서 아래와 같은 흐름, 즉 AQS 프레임워크의 처리 흐름이 필요합니다.
 
-(2) 存在某种排队等候机制，线程继续等待，仍然保留获取锁的可能，获取锁流程仍在继续。
+(2) 어떤 대기열 메커니즘이 존재해서 스레드가 계속 기다리며 락을 획득할 가능성을 그대로 유지하고, 락 획득 흐름도 계속 진행됩니다.
 
-- 对于问题 1 的第二种情况，既然说到了排队等候机制，那么就一定会有某种队列形成，这样的队列是什么数据结构呢？
-- 处于排队等候机制中的线程，什么时候可以有机会获取锁呢？
-- 如果处于排队等候机制中的线程一直无法获取锁，还是需要一直等待吗，还是有别的策略来解决这一问题？
+- 질문 1의 두 번째 경우에서, 대기열 메커니즘이 있다면 반드시 어떤 큐가 형성될 텐데, 이 큐는 어떤 자료구조일까요?
+- 대기열 메커니즘에 있는 스레드는 언제 락을 획득할 기회를 얻을까요?
+- 대기열 메커니즘에 있는 스레드가 계속 락을 획득하지 못하면 계속 기다려야 할까요, 아니면 이 문제를 해결하는 다른 전략이 있을까요?
 
-带着非公平锁的这些问题，再看下公平锁源码中获锁的方式：
+비공정 락에 대한 이런 질문을 가지고, 공정 락 소스 코드의 락 획득 방식을 살펴보겠습니다.
 
 ```java
 // java.util.concurrent.locks.ReentrantLock#FairSync
@@ -117,75 +117,75 @@ static final class FairSync extends Sync {
 }
 ```
 
-看到这块代码，我们可能会存在这种疑问：Lock 函数通过 Acquire 方法进行加锁，但是具体是如何加锁的呢？
+이 코드를 보면 이런 의문이 들 수 있습니다. Lock 함수는 Acquire 메서드로 락을 거는데, 구체적으로 어떻게 거는 걸까요?
 
-结合公平锁和非公平锁的加锁流程，虽然流程上有一定的不同，但是都调用了 Acquire 方法，而 Acquire 方法是 FairSync 和 UnfairSync 的父类 AQS 中的核心方法。
+공정 락과 비공정 락의 락 획득 흐름은 조금 다르지만, 둘 다 Acquire 메서드를 호출하며, Acquire 메서드는 FairSync와 UnfairSync의 부모 클래스인 AQS의 핵심 메서드입니다.
 
-对于上边提到的问题，其实在 ReentrantLock 类源码中都无法解答，而这些问题的答案，都是位于 Acquire 方法所在的类 AbstractQueuedSynchronizer 中，也就是本文的核心——AQS。下面我们会对 AQS 以及 ReentrantLock 和 AQS 的关联做详细介绍（相关问题答案会在 2.3.5 小节中解答）。
+위에서 제기한 질문들은 사실 ReentrantLock 클래스의 소스 코드만으로는 답할 수 없습니다. 이 질문들의 답은 모두 Acquire 메서드가 있는 클래스인 AbstractQueuedSynchronizer, 즉 이 글의 핵심인 AQS에 있습니다. 이제 AQS와 ReentrantLock-AQS의 연관 관계를 자세히 소개하겠습니다(관련 질문의 답은 2.3.5절에서 다룹니다).
 
 ## 2 AQS
 
-首先，我们通过下面的架构图来整体了解一下 AQS 框架：
+먼저 아래 아키텍처 다이어그램으로 AQS 프레임워크를 전체적으로 살펴보겠습니다.
 
 ![](https://p1.meituan.net/travelcube/82077ccf14127a87b77cefd1ccf562d3253591.png)
 
-- 上图中有颜色的为 Method，无颜色的为 Attribution。
-- 总的来说，AQS 框架共分为五层，自上而下由浅入深，从 AQS 对外暴露的 API 到底层基础数据。
-- 当有自定义同步器接入时，只需重写第一层所需要的部分方法即可，不需要关注底层具体的实现流程。当自定义同步器进行加锁或者解锁操作时，先经过第一层的 API 进入 AQS 内部方法，然后经过第二层进行锁的获取，接着对于获取锁失败的流程，进入第三层和第四层的等待队列处理，而这些处理方式均依赖于第五层的基础数据提供层。
+- 위 그림에서 색이 있는 것은 Method이고 색이 없는 것은 Attribution입니다.
+- 전체적으로 AQS 프레임워크는 다섯 계층으로 나뉘며, 위에서 아래로 갈수록 깊어집니다. AQS가 외부에 노출하는 API부터 가장 밑바닥의 기초 데이터까지 이어집니다.
+- 사용자 정의 동기화기를 연결할 때는 첫 번째 계층에서 필요한 일부 메서드만 재정의하면 되며, 밑바탕의 구체적인 구현 흐름은 신경 쓰지 않아도 됩니다. 사용자 정의 동기화기가 락을 걸거나 해제할 때는 먼저 첫 번째 계층의 API를 거쳐 AQS 내부 메서드로 들어가고, 두 번째 계층에서 락 획득을 수행합니다. 락 획득에 실패한 흐름은 세 번째와 네 번째 계층의 대기 큐 처리로 들어가며, 이 처리 방식은 모두 다섯 번째 계층인 기초 데이터 제공 계층에 의존합니다.
 
-下面我们会从整体到细节，从流程到方法逐一剖析 AQS 框架，主要分析过程如下：
+이제 전체에서 세부로, 흐름에서 메서드로 AQS 프레임워크를 하나씩 분석해 보겠습니다. 주요 분석 과정은 다음과 같습니다.
 
 ![](https://p1.meituan.net/travelcube/d2f7f7fffdc30d85d17b44266c3ab05323338.png)
 
-### 2.1 原理概览
+### 2.1 원리 개요
 
-AQS 核心思想是，如果被请求的共享资源空闲，那么就将当前请求资源的线程设置为有效的工作线程，将共享资源设置为锁定状态；如果共享资源被占用，就需要一定的阻塞等待唤醒机制来保证锁分配。这个机制主要用的是 CLH 队列的变体实现的，将暂时获取不到锁的线程加入到队列中。
+AQS의 핵심 사상은 다음과 같습니다. 요청된 공유 자원이 비어 있으면 그 자원을 요청한 스레드를 유효한 작업 스레드로 설정하고 공유 자원을 잠금 상태로 설정합니다. 공유 자원이 점유되어 있으면 락 할당을 보장하기 위해 블로킹 대기 및 깨우기 메커니즘이 필요합니다. 이 메커니즘은 주로 CLH 큐의 변형으로 구현되며, 당장 락을 얻지 못하는 스레드를 큐에 추가합니다.
 
-CLH：Craig、Landin and Hagersten 队列，是单向链表，AQS 中的队列是 CLH 变体的虚拟双向队列（FIFO），AQS 是通过将每条请求共享资源的线程封装成一个节点来实现锁的分配。
+CLH: Craig, Landin and Hagersten 큐로, 단방향 연결 리스트입니다. AQS의 큐는 CLH 변형의 가상 양방향 큐(FIFO)이며, AQS는 공유 자원을 요청하는 각 스레드를 하나의 노드로 감싸서 락 할당을 구현합니다.
 
-主要原理图如下：
+주요 원리도는 다음과 같습니다.
 
 ![](https://p0.meituan.net/travelcube/7132e4cef44c26f62835b197b239147b18062.png)
 
-AQS 使用一个 Volatile 的 int 类型的成员变量来表示同步状态，通过内置的 FIFO 队列来完成资源获取的排队工作，通过 CAS 完成对 State 值的修改。
+AQS는 Volatile인 int 타입 멤버 변수로 동기화 상태를 나타내고, 내장 FIFO 큐로 자원 획득의 대기열 작업을 처리하며, CAS로 State 값을 수정합니다.
 
-#### 2.1.1 AQS 数据结构
+#### 2.1.1 AQS 자료구조
 
-先来看下 AQS 中最基本的数据结构——Node，Node 即为上面 CLH 变体队列中的节点。
+먼저 AQS에서 가장 기본적인 자료구조인 Node를 살펴보겠습니다. Node는 위에서 말한 CLH 변형 큐의 노드입니다.
 
 ![](https://p1.meituan.net/travelcube/960271cf2b5c8a185eed23e98b72c75538637.png)
 
-解释一下几个方法和属性值的含义：
+몇 가지 메서드와 속성 값의 의미를 설명하면 다음과 같습니다.
 
-| 方法和属性值 | 含义                                                                                             |
-| :----------- | :----------------------------------------------------------------------------------------------- |
-| waitStatus   | 当前节点在队列中的状态                                                                           |
-| thread       | 表示处于该节点的线程                                                                             |
-| prev         | 前驱指针                                                                                         |
-| predecessor  | 返回前驱节点，没有的话抛出 npe                                                                   |
-| nextWaiter   | 指向下一个处于 CONDITION 状态的节点（由于本篇文章不讲述 Condition Queue 队列，这个指针不多介绍） |
-| next         | 后继指针                                                                                         |
+| 메서드와 속성 값 | 의미                                                                                                       |
+| :--------------- | :--------------------------------------------------------------------------------------------------------- |
+| waitStatus       | 큐에서 현재 노드의 상태                                                                                    |
+| thread           | 해당 노드에 있는 스레드                                                                                    |
+| prev             | 선행 포인터                                                                                                |
+| predecessor      | 선행 노드를 반환하며, 없으면 NPE를 던집니다                                                                |
+| nextWaiter       | CONDITION 상태인 다음 노드를 가리킵니다(이 글에서는 Condition Queue를 다루지 않으므로 이 포인터는 자세히 설명하지 않습니다) |
+| next             | 후속 포인터                                                                                                |
 
-线程两种锁的模式：
+스레드의 두 가지 락 모드:
 
-| 模式      | 含义                           |
-| :-------- | :----------------------------- |
-| SHARED    | 表示线程以共享的模式等待锁     |
-| EXCLUSIVE | 表示线程正在以独占的方式等待锁 |
+| 모드      | 의미                                   |
+| :-------- | :------------------------------------- |
+| SHARED    | 스레드가 공유 모드로 락을 기다림을 나타냄 |
+| EXCLUSIVE | 스레드가 배타적 방식으로 락을 기다리는 중임을 나타냄 |
 
-waitStatus 有下面几个枚举值：
+waitStatus에는 다음과 같은 열거 값이 있습니다.
 
-| 枚举      | 含义                                             |
-| :-------- | :----------------------------------------------- |
-| 0         | 当一个 Node 被初始化的时候的默认值               |
-| CANCELLED | 为 1，表示线程获取锁的请求已经取消了             |
-| CONDITION | 为-2，表示节点在等待队列中，节点线程等待唤醒     |
-| PROPAGATE | 为-3，当前线程处在 SHARED 情况下，该字段才会使用 |
-| SIGNAL    | 为-1，表示线程已经准备好了，就等资源释放了       |
+| 열거      | 의미                                                        |
+| :-------- | :---------------------------------------------------------- |
+| 0         | Node가 초기화될 때의 기본값                                 |
+| CANCELLED | 1이며, 스레드의 락 획득 요청이 취소되었음을 나타냄          |
+| CONDITION | -2이며, 노드가 대기 큐에 있고 노드의 스레드가 깨워지기를 기다림을 나타냄 |
+| PROPAGATE | -3이며, 현재 스레드가 SHARED 상황일 때만 이 필드를 사용함   |
+| SIGNAL    | -1이며, 스레드가 준비를 마치고 자원이 해제되기만 기다리고 있음을 나타냄 |
 
-#### 2.1.2 同步状态 State
+#### 2.1.2 동기화 상태 State
 
-在了解数据结构后，接下来了解一下 AQS 的同步状态——State。AQS 中维护了一个名为 state 的字段，意为同步状态，是由 Volatile 修饰的，用于展示当前临界资源的获锁情况。
+자료구조를 이해했으니, 이제 AQS의 동기화 상태인 State를 알아보겠습니다. AQS는 state라는 이름의 필드를 유지하며, 이는 동기화 상태를 뜻하고 Volatile로 수식되어 있으며 현재 임계 자원의 락 획득 상황을 나타내는 데 쓰입니다.
 
 ```java
 // java.util.concurrent.locks.AbstractQueuedSynchronizer
@@ -193,52 +193,52 @@ waitStatus 有下面几个枚举值：
 private volatile int state;
 ```
 
-下面提供了几个访问这个字段的方法：
+이 필드에 접근하는 메서드는 다음과 같습니다.
 
-| 方法名                                                             | 描述                    |
+| 메서드 이름                                                        | 설명                    |
 | :----------------------------------------------------------------- | :---------------------- |
-| protected final int getState()                                     | 获取 State 的值         |
-| protected final void setState(int newState)                        | 设置 State 的值         |
-| protected final boolean compareAndSetState(int expect, int update) | 使用 CAS 方式更新 State |
+| protected final int getState()                                     | State 값을 가져옴       |
+| protected final void setState(int newState)                        | State 값을 설정함       |
+| protected final boolean compareAndSetState(int expect, int update) | CAS 방식으로 State를 업데이트함 |
 
-这几个方法都是 Final 修饰的，说明子类中无法重写它们。我们可以通过修改 State 字段表示的同步状态来实现多线程的独占模式和共享模式（加锁过程）。
+이 메서드들은 모두 Final로 수식되어 있으므로 하위 클래스에서 재정의할 수 없습니다. State 필드가 나타내는 동기화 상태를 수정함으로써 멀티스레드의 배타 모드와 공유 모드(락 획득 과정)를 구현할 수 있습니다.
 
 ![](https://p0.meituan.net/travelcube/27605d483e8935da683a93be015713f331378.png)
 
 ![](https://p0.meituan.net/travelcube/3f1e1a44f5b7d77000ba4f9476189b2e32806.png)
 
-对于我们自定义的同步工具，需要自定义获取同步状态和释放状态的方式，也就是 AQS 架构图中的第一层：API 层。
+사용자 정의 동기화 도구에서는 동기화 상태를 획득하고 해제하는 방식을 직접 정의해야 하며, 이것이 AQS 아키텍처 다이어그램의 첫 번째 계층인 API 계층입니다.
 
-### 2.2 AQS 重要方法与 ReentrantLock 的关联
+### 2.2 AQS의 주요 메서드와 ReentrantLock의 연관 관계
 
-从架构图中可以得知，AQS 提供了大量用于自定义同步器实现的 Protected 方法。自定义同步器实现的相关方法也只是为了通过修改 State 字段来实现多线程的独占模式或者共享模式。自定义同步器需要实现以下方法（ReentrantLock 需要实现的方法如下，并不是全部）：
+아키텍처 다이어그램에서 알 수 있듯이, AQS는 사용자 정의 동기화기를 구현하기 위한 Protected 메서드를 다수 제공합니다. 사용자 정의 동기화기 구현과 관련된 메서드도 State 필드를 수정해 멀티스레드의 배타 모드나 공유 모드를 구현하기 위한 것일 뿐입니다. 사용자 정의 동기화기는 다음 메서드를 구현해야 합니다(아래는 ReentrantLock이 구현해야 하는 메서드이며, 전체가 아닙니다).
 
-| 方法名                                      | 描述                                                                                                                   |
-| :------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------- |
-| protected boolean isHeldExclusively()       | 该线程是否正在独占资源。只有用到 Condition 才需要去实现它。                                                            |
-| protected boolean tryAcquire(int arg)       | 独占方式。arg 为获取锁的次数，尝试获取资源，成功则返回 True，失败则返回 False。                                        |
-| protected boolean tryRelease(int arg)       | 独占方式。arg 为释放锁的次数，尝试释放资源，成功则返回 True，失败则返回 False。                                        |
-| protected int tryAcquireShared(int arg)     | 共享方式。arg 为获取锁的次数，尝试获取资源。负数表示失败；0 表示成功，但没有剩余可用资源；正数表示成功，且有剩余资源。 |
-| protected boolean tryReleaseShared(int arg) | 共享方式。arg 为释放锁的次数，尝试释放资源，如果释放后允许唤醒后续等待结点返回 True，否则返回 False。                  |
+| 메서드 이름                                 | 설명                                                                                                                                              |
+| :------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------ |
+| protected boolean isHeldExclusively()       | 이 스레드가 자원을 독점하고 있는지 여부. Condition을 사용할 때만 구현하면 됩니다.                                                                  |
+| protected boolean tryAcquire(int arg)       | 배타 방식. arg는 락 획득 횟수이며, 자원 획득을 시도하여 성공하면 True, 실패하면 False를 반환합니다.                                                |
+| protected boolean tryRelease(int arg)       | 배타 방식. arg는 락 해제 횟수이며, 자원 해제를 시도하여 성공하면 True, 실패하면 False를 반환합니다.                                                |
+| protected int tryAcquireShared(int arg)     | 공유 방식. arg는 락 획득 횟수이며, 자원 획득을 시도합니다. 음수는 실패, 0은 성공했지만 남은 가용 자원이 없음, 양수는 성공했고 남은 자원도 있음을 뜻합니다. |
+| protected boolean tryReleaseShared(int arg) | 공유 방식. arg는 락 해제 횟수이며, 자원 해제를 시도하여 해제 후 대기 중인 후속 노드를 깨워도 되면 True, 아니면 False를 반환합니다.                 |
 
-一般来说，自定义同步器要么是独占方式，要么是共享方式，它们也只需实现 tryAcquire-tryRelease、tryAcquireShared-tryReleaseShared 中的一种即可。AQS 也支持自定义同步器同时实现独占和共享两种方式，如 ReentrantReadWriteLock。ReentrantLock 是独占锁，所以实现了 tryAcquire-tryRelease。
+일반적으로 사용자 정의 동기화기는 배타 방식이거나 공유 방식 중 하나이며, tryAcquire-tryRelease, tryAcquireShared-tryReleaseShared 중 한 쌍만 구현하면 됩니다. AQS는 ReentrantReadWriteLock처럼 사용자 정의 동기화기가 배타와 공유 두 방식을 모두 구현하는 것도 지원합니다. ReentrantLock은 배타 락이므로 tryAcquire-tryRelease를 구현합니다.
 
-以非公平锁为例，这里主要阐述一下非公平锁与 AQS 之间方法的关联之处，具体每一处核心方法的作用会在文章后面详细进行阐述。
+비공정 락을 예로 들어, 비공정 락과 AQS 사이의 메서드 연관 지점을 주로 설명하겠습니다. 각 핵심 메서드의 구체적인 역할은 글 뒤쪽에서 자세히 설명합니다.
 
 ![](https://p1.meituan.net/travelcube/b8b53a70984668bc68653efe9531573e78636.png)
 
-> 🐛 修正（参见：[issue#1761](https://github.com/Snailclimb/JavaGuide/issues/1761)）: 图中的一处小错误，(AQS)CAS 修改共享资源 State 成功之后应该是获取锁成功（非公平锁）。
+> 🐛 수정(참고: [issue#1761](https://github.com/Snailclimb/JavaGuide/issues/1761)): 그림의 사소한 오류입니다. (AQS) CAS로 공유 자원 State를 수정하는 데 성공한 뒤에는 락 획득에 성공한 것이어야 합니다(비공정 락).
 >
-> 对应的源码如下：
+> 대응하는 소스 코드는 다음과 같습니다.
 >
 > ```java
 > final boolean nonfairTryAcquire(int acquires) {
->          final Thread current = Thread.currentThread();//获取当前线程
+>          final Thread current = Thread.currentThread();//현재 스레드 가져오기
 >          int c = getState();
 >          if (c == 0) {
->              if (compareAndSetState(0, acquires)) {//CAS抢锁
->                  setExclusiveOwnerThread(current);//设置当前线程为独占线程
->                  return true;//抢锁成功
+>              if (compareAndSetState(0, acquires)) {//CAS로 락 획득
+>                  setExclusiveOwnerThread(current);//현재 스레드를 독점 스레드로 설정
+>                  return true;//락 획득 성공
 >              }
 >          }
 >          else if (current == getExclusiveOwnerThread()) {
@@ -252,33 +252,33 @@ private volatile int state;
 >      }
 > ```
 
-为了帮助大家理解 ReentrantLock 和 AQS 之间方法的交互过程，以非公平锁为例，我们将加锁和解锁的交互流程单独拎出来强调一下，以便于对后续内容的理解。
+ReentrantLock과 AQS 사이의 메서드 상호작용 과정을 이해하기 쉽도록, 비공정 락을 예로 들어 락 획득과 해제의 상호작용 흐름을 따로 떼어 강조하겠습니다. 이후 내용을 이해하는 데 도움이 될 것입니다.
 
 ![](https://p1.meituan.net/travelcube/7aadb272069d871bdee8bf3a218eed8136919.png)
 
-加锁：
+락 획득:
 
-- 通过 ReentrantLock 的加锁方法 Lock 进行加锁操作。
-- 会调用到内部类 Sync 的 Lock 方法，由于 Sync#lock 是抽象方法，根据 ReentrantLock 初始化选择的公平锁和非公平锁，执行相关内部类的 Lock 方法，本质上都会执行 AQS 的 Acquire 方法。
-- AQS 的 Acquire 方法会执行 tryAcquire 方法，但是由于 tryAcquire 需要自定义同步器实现，因此执行了 ReentrantLock 中的 tryAcquire 方法，由于 ReentrantLock 是通过公平锁和非公平锁内部类实现的 tryAcquire 方法，因此会根据锁类型不同，执行不同的 tryAcquire。
-- tryAcquire 是获取锁逻辑，获取失败后，会执行框架 AQS 的后续逻辑，跟 ReentrantLock 自定义同步器无关。
+- ReentrantLock의 락 획득 메서드 Lock으로 락을 겁니다.
+- 내부 클래스 Sync의 Lock 메서드가 호출됩니다. Sync#lock은 추상 메서드이므로, ReentrantLock 초기화 시 선택한 공정 락/비공정 락에 따라 해당 내부 클래스의 Lock 메서드가 실행되며, 본질적으로는 모두 AQS의 Acquire 메서드를 실행합니다.
+- AQS의 Acquire 메서드는 tryAcquire 메서드를 실행하는데, tryAcquire는 사용자 정의 동기화기가 구현해야 하므로 ReentrantLock의 tryAcquire 메서드가 실행됩니다. ReentrantLock은 공정 락과 비공정 락 내부 클래스로 tryAcquire 메서드를 구현하므로, 락 유형에 따라 서로 다른 tryAcquire가 실행됩니다.
+- tryAcquire는 락 획득 로직이며, 획득에 실패하면 프레임워크 AQS의 후속 로직이 실행됩니다. 이는 ReentrantLock이라는 사용자 정의 동기화기와는 무관합니다.
 
-解锁：
+락 해제:
 
-- 通过 ReentrantLock 的解锁方法 Unlock 进行解锁。
-- Unlock 会调用内部类 Sync 的 Release 方法，该方法继承于 AQS。
-- Release 中会调用 tryRelease 方法，tryRelease 需要自定义同步器实现，tryRelease 只在 ReentrantLock 中的 Sync 实现，因此可以看出，释放锁的过程，并不区分是否为公平锁。
-- 释放成功后，所有处理由 AQS 框架完成，与自定义同步器无关。
+- ReentrantLock의 해제 메서드 Unlock으로 락을 해제합니다.
+- Unlock은 내부 클래스 Sync의 Release 메서드를 호출하며, 이 메서드는 AQS로부터 상속받은 것입니다.
+- Release에서 tryRelease 메서드를 호출하는데, tryRelease는 사용자 정의 동기화기가 구현해야 하며 ReentrantLock의 Sync에서만 구현됩니다. 따라서 락을 해제하는 과정은 공정 락인지 여부를 구분하지 않음을 알 수 있습니다.
+- 해제에 성공한 뒤의 모든 처리는 AQS 프레임워크가 수행하며 사용자 정의 동기화기와는 무관합니다.
 
-通过上面的描述，大概可以总结出 ReentrantLock 加锁解锁时 API 层核心方法的映射关系。
+위 설명을 통해 ReentrantLock의 락 획득/해제 시 API 계층 핵심 메서드의 매핑 관계를 대략 정리할 수 있습니다.
 
 ![](https://p0.meituan.net/travelcube/f30c631c8ebbf820d3e8fcb6eee3c0ef18748.png)
 
-## 3 通过 ReentrantLock 理解 AQS
+## 3 ReentrantLock으로 이해하는 AQS
 
-ReentrantLock 中公平锁和非公平锁在底层是相同的，这里以非公平锁为例进行分析。
+ReentrantLock의 공정 락과 비공정 락은 밑바탕이 동일하므로, 여기서는 비공정 락을 예로 들어 분석하겠습니다.
 
-在非公平锁中，有一段这样的代码：
+비공정 락에는 다음과 같은 코드가 있습니다.
 
 ```java
 // java.util.concurrent.locks.ReentrantLock
@@ -295,7 +295,7 @@ static final class NonfairSync extends Sync {
 }
 ```
 
-看一下这个 Acquire 是怎么写的：
+이 Acquire가 어떻게 작성되어 있는지 살펴보겠습니다.
 
 ```java
 // java.util.concurrent.locks.AbstractQueuedSynchronizer
@@ -306,7 +306,7 @@ public final void acquire(int arg) {
 }
 ```
 
-再看一下 tryAcquire 方法：
+다음으로 tryAcquire 메서드를 보겠습니다.
 
 ```java
 // java.util.concurrent.locks.AbstractQueuedSynchronizer
@@ -316,17 +316,17 @@ protected boolean tryAcquire(int arg) {
 }
 ```
 
-可以看出，这里只是 AQS 的简单实现，具体获取锁的实现方法是由各自的公平锁和非公平锁单独实现的（以 ReentrantLock 为例）。如果该方法返回了 True，则说明当前线程获取锁成功，就不用往后执行了；如果获取失败，就需要加入到等待队列中。下面会详细解释线程是何时以及怎样被加入进等待队列中的。
+보시다시피 여기는 AQS의 단순한 구현일 뿐이며, 락을 획득하는 구체적인 구현 메서드는 각각의 공정 락과 비공정 락이 개별적으로 구현합니다(ReentrantLock 기준). 이 메서드가 True를 반환하면 현재 스레드가 락 획득에 성공한 것이므로 뒤쪽을 실행할 필요가 없습니다. 획득에 실패하면 대기 큐에 추가해야 합니다. 스레드가 언제, 어떻게 대기 큐에 추가되는지 아래에서 자세히 설명하겠습니다.
 
-### 3.1 线程加入等待队列
+### 3.1 스레드가 대기 큐에 들어가기
 
-#### 3.1.1 加入队列的时机
+#### 3.1.1 큐에 들어가는 시점
 
-当执行 Acquire(1)时，会通过 tryAcquire 获取锁。在这种情况下，如果获取锁失败，就会调用 addWaiter 加入到等待队列中去。
+Acquire(1)을 실행하면 tryAcquire로 락을 획득합니다. 이때 락 획득에 실패하면 addWaiter를 호출해 대기 큐에 추가합니다.
 
-#### 3.1.2 如何加入队列
+#### 3.1.2 큐에 들어가는 방법
 
-获取锁失败后，会执行 addWaiter(Node.EXCLUSIVE)加入等待队列，具体实现方法如下：
+락 획득에 실패하면 addWaiter(Node.EXCLUSIVE)를 실행해 대기 큐에 추가하며, 구체적인 구현은 다음과 같습니다.
 
 ```java
 // java.util.concurrent.locks.AbstractQueuedSynchronizer
@@ -350,12 +350,12 @@ private final boolean compareAndSetTail(Node expect, Node update) {
 }
 ```
 
-主要的流程如下：
+주요 흐름은 다음과 같습니다.
 
-- 通过当前的线程和锁模式新建一个节点。
-- Pred 指针指向尾节点 Tail。
-- 将 New 中 Node 的 Prev 指针指向 Pred。
-- 通过 compareAndSetTail 方法，完成尾节点的设置。这个方法主要是对 tailOffset 和 Expect 进行比较，如果 tailOffset 的 Node 和 Expect 的 Node 地址是相同的，那么设置 Tail 的值为 Update 的值。
+- 현재 스레드와 락 모드로 새 노드를 만듭니다.
+- Pred 포인터가 꼬리 노드 Tail을 가리키게 합니다.
+- New로 만든 Node의 Prev 포인터가 Pred를 가리키게 합니다.
+- compareAndSetTail 메서드로 꼬리 노드 설정을 완료합니다. 이 메서드는 주로 tailOffset과 Expect를 비교하여, tailOffset의 Node와 Expect의 Node 주소가 같으면 Tail 값을 Update 값으로 설정합니다.
 
 ```java
 // java.util.concurrent.locks.AbstractQueuedSynchronizer
@@ -373,9 +373,9 @@ static {
 }
 ```
 
-从 AQS 的静态代码块可以看出，都是获取一个对象的属性相对于该对象在内存当中的偏移量，这样我们就可以根据这个偏移量在对象内存当中找到这个属性。tailOffset 指的是 tail 对应的偏移量，所以这个时候会将 new 出来的 Node 置为当前队列的尾节点。同时，由于是双向链表，也需要将前一个节点指向尾节点。
+AQS의 static 블록을 보면, 모두 객체의 속성이 그 객체의 메모리 상에서 갖는 오프셋을 얻는 것임을 알 수 있습니다. 이 오프셋이 있으면 객체 메모리에서 해당 속성을 찾을 수 있습니다. tailOffset은 tail에 해당하는 오프셋이므로, 이때 new로 만든 Node를 현재 큐의 꼬리 노드로 설정합니다. 또한 양방향 연결 리스트이므로 이전 노드도 꼬리 노드를 가리키도록 해야 합니다.
 
-- 如果 Pred 指针是 Null（说明等待队列中没有元素），或者当前 Pred 指针和 Tail 指向的位置不同（说明被别的线程已经修改），就需要看一下 Enq 的方法。
+- Pred 포인터가 Null이거나(대기 큐에 요소가 없다는 뜻), 현재 Pred 포인터와 Tail이 가리키는 위치가 다르다면(다른 스레드가 이미 수정했다는 뜻) Enq 메서드를 살펴봐야 합니다.
 
 ```java
 // java.util.concurrent.locks.AbstractQueuedSynchronizer
@@ -397,19 +397,19 @@ private Node enq(final Node node) {
 }
 ```
 
-如果没有被初始化，需要进行初始化一个头结点出来。但请注意，初始化的头结点并不是当前线程节点，而是调用了无参构造函数的节点。如果经历了初始化或者并发导致队列中有元素，则与之前的方法相同。其实，addWaiter 就是一个在双端链表添加尾节点的操作，需要注意的是，双端链表的头结点是一个无参构造函数的头结点。
+초기화되지 않았다면 헤드 노드를 초기화해서 만들어야 합니다. 다만 초기화된 헤드 노드는 현재 스레드의 노드가 아니라 인자 없는 생성자를 호출해 만든 노드라는 점에 유의하세요. 초기화를 거쳤거나 동시성 때문에 큐에 요소가 있는 경우에는 앞의 메서드와 같습니다. 사실 addWaiter는 양방향 연결 리스트의 꼬리에 노드를 추가하는 연산이며, 양방향 연결 리스트의 헤드 노드는 인자 없는 생성자로 만든 노드라는 점에 주의해야 합니다.
 
-总结一下，线程获取锁的时候，过程大体如下：
+정리하면, 스레드가 락을 획득할 때의 과정은 대체로 다음과 같습니다.
 
-1、当没有线程获取到锁时，线程 1 获取锁成功。
+1. 락을 획득한 스레드가 없을 때는 스레드 1이 락 획득에 성공합니다.
 
-2、线程 2 申请锁，但是锁被线程 1 占有。
+2. 스레드 2가 락을 요청하지만 락은 스레드 1이 점유하고 있습니다.
 
 ![img](https://p0.meituan.net/travelcube/e9e385c3c68f62c67c8d62ab0adb613921117.png)
 
-3、如果再有线程要获取锁，依次在队列中往后排队即可。
+3. 락을 획득하려는 스레드가 더 있다면 큐의 뒤쪽에 차례로 줄을 서면 됩니다.
 
-回到上边的代码，hasQueuedPredecessors 是公平锁加锁时判断等待队列中是否存在有效节点的方法。如果返回 False，说明当前线程可以争取共享资源；如果返回 True，说明队列中存在有效节点，当前线程必须加入到等待队列中。
+위의 코드로 돌아가면, hasQueuedPredecessors는 공정 락이 락을 걸 때 대기 큐에 유효한 노드가 있는지 판단하는 메서드입니다. False를 반환하면 현재 스레드가 공유 자원을 두고 경쟁할 수 있다는 뜻이고, True를 반환하면 큐에 유효한 노드가 있으므로 현재 스레드는 반드시 대기 큐에 들어가야 한다는 뜻입니다.
 
 ```java
 // java.util.concurrent.locks.ReentrantLock
@@ -425,9 +425,9 @@ public final boolean hasQueuedPredecessors() {
 }
 ```
 
-看到这里，我们理解一下 h != t && ((s = h.next) == null || s.thread != Thread.currentThread());为什么要判断的头结点的下一个节点？第一个节点储存的数据是什么？
+여기까지 보면 h != t && ((s = h.next) == null || s.thread != Thread.currentThread());에서 왜 헤드 노드의 다음 노드를 판단하는지, 첫 번째 노드에는 어떤 데이터가 저장되어 있는지 이해해 봅시다.
 
-> 双向链表中，第一个节点为虚节点，其实并不存储任何信息，只是占位。真正的第一个有数据的节点，是在第二个节点开始的。当 h != t 时：如果(s = h.next) == null，等待队列正在有线程进行初始化，但只是进行到了 Tail 指向 Head，没有将 Head 指向 Tail，此时队列中有元素，需要返回 True（这块具体见下边代码分析）。 如果(s = h.next) != null，说明此时队列中至少有一个有效节点。如果此时 s.thread == Thread.currentThread()，说明等待队列的第一个有效节点中的线程与当前线程相同，那么当前线程是可以获取资源的；如果 s.thread != Thread.currentThread()，说明等待队列的第一个有效节点线程与当前线程不同，当前线程必须加入进等待队列。
+> 양방향 연결 리스트에서 첫 번째 노드는 더미 노드(dummy node)이며 실제로는 아무 정보도 저장하지 않고 자리만 차지합니다. 데이터가 있는 진짜 첫 번째 노드는 두 번째 노드부터입니다. h != t일 때: (s = h.next) == null이면 대기 큐에서 어떤 스레드가 초기화를 진행 중인데 Tail이 Head를 가리키는 데까지만 진행되었고 Head가 Tail을 가리키게 하지는 못한 상태이며, 이때 큐에 요소가 있으므로 True를 반환해야 합니다(이 부분은 아래 코드 분석을 참고하세요). (s = h.next) != null이면 이 시점에 큐에 최소한 하나의 유효한 노드가 있다는 뜻입니다. 이때 s.thread == Thread.currentThread()라면 대기 큐의 첫 번째 유효 노드의 스레드가 현재 스레드와 같다는 뜻이므로 현재 스레드는 자원을 획득할 수 있습니다. s.thread != Thread.currentThread()라면 대기 큐의 첫 번째 유효 노드 스레드가 현재 스레드와 다르다는 뜻이므로 현재 스레드는 반드시 대기 큐에 들어가야 합니다.
 
 ```java
 // java.util.concurrent.locks.AbstractQueuedSynchronizer#enq
@@ -444,11 +444,11 @@ if (t == null) { // Must initialize
 }
 ```
 
-节点入队不是原子操作，所以会出现短暂的 head != tail，此时 Tail 指向最后一个节点，而且 Tail 指向 Head。如果 Head 没有指向 Tail（可见 5、6、7 行），这种情况下也需要将相关线程加入队列中。所以这块代码是为了解决极端情况下的并发问题。
+노드의 큐 진입은 원자적 연산이 아니므로 일시적으로 head != tail인 상황이 나타날 수 있습니다. 이때 Tail은 마지막 노드를 가리키고, Tail이 Head를 가리킵니다. Head가 Tail을 가리키지 않는 경우(5, 6, 7행 참고)에도 관련 스레드를 큐에 추가해야 합니다. 따라서 이 코드는 극단적인 경우의 동시성 문제를 해결하기 위한 것입니다.
 
-#### 3.1.3 等待队列中线程出队列时机
+#### 3.1.3 대기 큐의 스레드가 큐에서 나가는 시점
 
-回到最初的源码：
+처음의 소스 코드로 돌아가 보겠습니다.
 
 ```java
 // java.util.concurrent.locks.AbstractQueuedSynchronizer
@@ -459,34 +459,34 @@ public final void acquire(int arg) {
 }
 ```
 
-上文解释了 addWaiter 方法，这个方法其实就是把对应的线程以 Node 的数据结构形式加入到双端队列里，返回的是一个包含该线程的 Node。而这个 Node 会作为参数，进入到 acquireQueued 方法中。acquireQueued 方法可以对排队中的线程进行“获锁”操作。
+앞에서 addWaiter 메서드를 설명했는데, 이 메서드는 사실 해당 스레드를 Node 자료구조 형태로 양방향 큐에 추가하고, 그 스레드를 담은 Node를 반환합니다. 이 Node는 인자로 acquireQueued 메서드에 전달됩니다. acquireQueued 메서드는 대기 중인 스레드에 대해 "락 획득" 연산을 수행합니다.
 
-总的来说，一个线程获取锁失败后会被放入等待队列，`acquireQueued` 会让它持续等待并尝试获取锁，直到获取成功。`acquire(int)` 是不可中断的获取方式：等待期间发生中断时会先记录中断状态，在成功获取锁后再通过 `selfInterrupt()` 恢复，而不会因此取消此次获取。
+정리하면, 스레드가 락 획득에 실패하면 대기 큐에 들어가고, `acquireQueued`는 그 스레드가 계속 기다리면서 락을 얻으려 시도하게 하며 획득에 성공할 때까지 이어집니다. `acquire(int)`는 인터럽트되지 않는 획득 방식입니다. 대기 중에 인터럽트가 발생하면 먼저 인터럽트 상태를 기록해 두었다가, 락을 성공적으로 획득한 뒤 `selfInterrupt()`로 복원하며, 이 때문에 이번 획득을 취소하지는 않습니다.
 
-下面我们从“何时出队列？”和“如何出队列？”两个方向来分析一下 acquireQueued 源码：
+이제 "언제 큐에서 나가는가?"와 "어떻게 큐에서 나가는가?"라는 두 방향에서 acquireQueued 소스 코드를 분석해 보겠습니다.
 
 ```java
 // java.util.concurrent.locks.AbstractQueuedSynchronizer
 
 final boolean acquireQueued(final Node node, int arg) {
-  // 标记是否成功拿到资源
+  // 자원을 성공적으로 얻었는지 표시
   boolean failed = true;
   try {
-    // 标记等待过程中是否中断过
+    // 대기 과정에서 인터럽트된 적이 있는지 표시
     boolean interrupted = false;
-    // 开始自旋，要么获取锁，要么中断
+    // 스핀 시작: 락을 얻거나 인터럽트되거나 둘 중 하나
     for (;;) {
-      // 获取当前节点的前驱节点
+      // 현재 노드의 선행 노드를 가져옴
       final Node p = node.predecessor();
-      // 如果p是头结点，说明当前节点在真实数据队列的首部，就尝试获取锁（别忘了头结点是虚节点）
+      // p가 헤드 노드라면 현재 노드는 실제 데이터 큐의 맨 앞에 있다는 뜻이므로 락 획득을 시도(헤드 노드가 더미 노드임을 잊지 마세요)
       if (p == head && tryAcquire(arg)) {
-        // 获取锁成功，头指针移动到当前node
+        // 락 획득 성공, 헤드 포인터를 현재 node로 이동
         setHead(node);
         p.next = null; // help GC
         failed = false;
         return interrupted;
       }
-      // 说明p为头节点且当前没有获取到锁（可能是非公平锁被抢占了）或者是p不为头结点，这个时候就要判断当前node是否要被阻塞（被阻塞条件：前驱节点的waitStatus为-1），防止无限循环浪费资源。具体两个方法下面细细分析
+      // p가 헤드 노드이지만 현재 락을 획득하지 못했거나(비공정 락이 선점당했을 수 있음) p가 헤드 노드가 아닌 경우이므로, 현재 node를 블로킹해야 하는지 판단(블로킹 조건: 선행 노드의 waitStatus가 -1)하여 무한 루프로 자원을 낭비하지 않도록 함. 두 메서드는 아래에서 자세히 분석
       if (shouldParkAfterFailedAcquire(p, node) && parkAndCheckInterrupt())
         interrupted = true;
     }
@@ -497,7 +497,7 @@ final boolean acquireQueued(final Node node, int arg) {
 }
 ```
 
-注：setHead 方法是把当前节点置为虚节点，但并没有修改 waitStatus，因为它是一直需要用的数据。
+참고: setHead 메서드는 현재 노드를 더미 노드로 만들지만 waitStatus는 수정하지 않습니다. 이 데이터는 계속 사용해야 하기 때문입니다.
 
 ```java
 // java.util.concurrent.locks.AbstractQueuedSynchronizer
@@ -510,29 +510,29 @@ private void setHead(Node node) {
 
 // java.util.concurrent.locks.AbstractQueuedSynchronizer
 
-// 靠前驱节点判断当前线程是否应该被阻塞
+// 선행 노드를 기준으로 현재 스레드를 블로킹해야 하는지 판단
 private static boolean shouldParkAfterFailedAcquire(Node pred, Node node) {
-  // 获取前驱结点的节点状态
+  // 선행 노드의 상태를 가져옴
   int ws = pred.waitStatus;
-  // 说明前驱结点处于唤醒状态
+  // 선행 노드가 깨우기 상태임을 의미
   if (ws == Node.SIGNAL)
     return true;
-  // 通过枚举值我们知道waitStatus>0是取消状态
+  // 열거 값에서 보듯 waitStatus>0은 취소 상태
   if (ws > 0) {
     do {
-      // 循环向前查找取消节点，把取消节点从队列中剔除
+      // 앞쪽으로 순회하며 취소된 노드를 찾아 큐에서 제거
       node.prev = pred = pred.prev;
     } while (pred.waitStatus > 0);
     pred.next = node;
   } else {
-    // 设置前任节点等待状态为SIGNAL
+    // 선행 노드의 대기 상태를 SIGNAL로 설정
     compareAndSetWaitStatus(pred, ws, Node.SIGNAL);
   }
   return false;
 }
 ```
 
-parkAndCheckInterrupt 主要用于挂起当前线程，阻塞调用栈，返回当前线程的中断状态。
+parkAndCheckInterrupt는 주로 현재 스레드를 일시 중단하고(콜 스택을 블로킹하고) 현재 스레드의 인터럽트 상태를 반환하는 데 쓰입니다.
 
 ```java
 // java.util.concurrent.locks.AbstractQueuedSynchronizer
@@ -543,22 +543,22 @@ private final boolean parkAndCheckInterrupt() {
 }
 ```
 
-上述方法的流程图如下：
+위 메서드의 흐름도는 다음과 같습니다.
 
 ![](https://p0.meituan.net/travelcube/c124b76dcbefb9bdc778458064703d1135485.png)
 
-从上图可以看出，跳出当前循环的条件是当“前置节点是头结点，且当前线程获取锁成功”。为了防止因死循环导致 CPU 资源被浪费，我们会判断前置节点的状态来决定是否要将当前线程挂起，具体挂起流程用流程图表示如下（shouldParkAfterFailedAcquire 流程）：
+위 그림에서 보듯, 현재 루프를 빠져나오는 조건은 "선행 노드가 헤드 노드이고 현재 스레드가 락 획득에 성공했을 때"입니다. 무한 루프로 CPU 자원이 낭비되는 것을 막기 위해 선행 노드의 상태를 판단해 현재 스레드를 일시 중단할지 결정합니다. 구체적인 일시 중단 흐름은 다음 흐름도로 나타낼 수 있습니다(shouldParkAfterFailedAcquire 흐름).
 
 ![](https://p0.meituan.net/travelcube/9af16e2481ad85f38ca322a225ae737535740.png)
 
-从队列中释放节点的疑虑打消了，那么又有新问题了：
+큐에서 노드가 해제되는 방식에 대한 의문은 풀렸지만, 새로운 의문이 생깁니다.
 
-- shouldParkAfterFailedAcquire 中取消节点是怎么生成的呢？什么时候会把一个节点的 waitStatus 设置为-1？
-- 是在什么时间释放节点通知到被挂起的线程呢？
+- shouldParkAfterFailedAcquire에서 취소 노드는 어떻게 만들어질까요? 언제 노드의 waitStatus를 -1로 설정할까요?
+- 언제 노드를 해제하여 일시 중단된 스레드에 알릴까요?
 
-### 3.2 CANCELLED 状态节点生成
+### 3.2 CANCELLED 상태 노드의 생성
 
-acquireQueued 方法中的 Finally 代码：
+acquireQueued 메서드의 Finally 코드입니다.
 
 ```java
 // java.util.concurrent.locks.AbstractQueuedSynchronizer
@@ -582,40 +582,40 @@ final boolean acquireQueued(final Node node, int arg) {
 }
 ```
 
-通过 cancelAcquire 方法，将 Node 的状态标记为 CANCELLED。接下来，我们逐行来分析这个方法的原理：
+cancelAcquire 메서드로 Node의 상태를 CANCELLED로 표시합니다. 이어서 이 메서드의 원리를 한 줄씩 분석해 보겠습니다.
 
 ```java
 // java.util.concurrent.locks.AbstractQueuedSynchronizer
 
 private void cancelAcquire(Node node) {
-  // 将无效节点过滤
+  // 유효하지 않은 노드는 걸러냄
   if (node == null)
     return;
-  // 设置该节点不关联任何线程，也就是虚节点
+  // 이 노드가 어떤 스레드와도 연결되지 않게 설정, 즉 더미 노드로 만듦
   node.thread = null;
   Node pred = node.prev;
-  // 通过前驱节点，跳过取消状态的node
+  // 선행 노드를 따라가며 취소 상태의 node를 건너뜀
   while (pred.waitStatus > 0)
     node.prev = pred = pred.prev;
-  // 获取过滤后的前驱节点的后继节点
+  // 걸러낸 후의 선행 노드의 후속 노드를 가져옴
   Node predNext = pred.next;
-  // 把当前node的状态设置为CANCELLED
+  // 현재 node의 상태를 CANCELLED로 설정
   node.waitStatus = Node.CANCELLED;
-  // 如果当前节点是尾节点，将从后往前的第一个非取消状态的节点设置为尾节点
-  // 更新失败的话，则进入else，如果更新成功，将tail的后继节点设置为null
+  // 현재 노드가 꼬리 노드라면, 뒤에서부터 첫 번째 비취소 상태 노드를 꼬리 노드로 설정
+  // 업데이트에 실패하면 else로 들어가고, 성공하면 tail의 후속 노드를 null로 설정
   if (node == tail && compareAndSetTail(node, pred)) {
     compareAndSetNext(pred, predNext, null);
   } else {
     int ws;
-    // 如果当前节点不是head的后继节点，1:判断当前节点前驱节点的是否为SIGNAL，2:如果不是，则把前驱节点设置为SIGNAL看是否成功
-    // 如果1和2中有一个为true，再判断当前节点的线程是否为null
-    // 如果上述条件都满足，把当前节点的前驱节点的后继指针指向当前节点的后继节点
+    // 현재 노드가 head의 후속 노드가 아니라면, 1: 현재 노드의 선행 노드가 SIGNAL인지 판단, 2: 아니라면 선행 노드를 SIGNAL로 설정하는 데 성공하는지 확인
+    // 1과 2 중 하나가 true이면 현재 노드의 스레드가 null인지 추가로 판단
+    // 위 조건을 모두 만족하면 현재 노드의 선행 노드의 후속 포인터가 현재 노드의 후속 노드를 가리키게 함
     if (pred != head && ((ws = pred.waitStatus) == Node.SIGNAL || (ws <= 0 && compareAndSetWaitStatus(pred, ws, Node.SIGNAL))) && pred.thread != null) {
       Node next = node.next;
       if (next != null && next.waitStatus <= 0)
         compareAndSetNext(pred, predNext, next);
     } else {
-      // 如果当前节点是head的后继节点，或者上述条件不满足，那就唤醒当前节点的后继节点
+      // 현재 노드가 head의 후속 노드이거나 위 조건을 만족하지 않으면 현재 노드의 후속 노드를 깨움
       unparkSuccessor(node);
     }
     node.next = node; // help GC
@@ -623,34 +623,34 @@ private void cancelAcquire(Node node) {
 }
 ```
 
-当前的流程：
+현재 흐름은 다음과 같습니다.
 
-- 获取当前节点的前驱节点，如果前驱节点的状态是 CANCELLED，那就一直往前遍历，找到第一个 waitStatus <= 0 的节点，将找到的 Pred 节点和当前 Node 关联，将当前 Node 设置为 CANCELLED。
-- 根据当前节点的位置，考虑以下三种情况：
+- 현재 노드의 선행 노드를 가져옵니다. 선행 노드의 상태가 CANCELLED이면 계속 앞쪽으로 순회하여 waitStatus <= 0인 첫 번째 노드를 찾고, 찾은 Pred 노드를 현재 Node와 연결한 뒤 현재 Node를 CANCELLED로 설정합니다.
+- 현재 노드의 위치에 따라 다음 세 가지 경우를 생각해야 합니다.
 
-(1) 当前节点是尾节点。
+(1) 현재 노드가 꼬리 노드인 경우.
 
-(2) 当前节点是 Head 的后继节点。
+(2) 현재 노드가 Head의 후속 노드인 경우.
 
-(3) 当前节点不是 Head 的后继节点，也不是尾节点。
+(3) 현재 노드가 Head의 후속 노드도 아니고 꼬리 노드도 아닌 경우.
 
-根据上述第二条，我们来分析每一种情况的流程。
+위의 두 번째 항목에 따라 각 경우의 흐름을 분석해 보겠습니다.
 
-当前节点是尾节点。
+현재 노드가 꼬리 노드인 경우.
 
 ![](https://p1.meituan.net/travelcube/b845211ced57561c24f79d56194949e822049.png)
 
-当前节点是 Head 的后继节点。
+현재 노드가 Head의 후속 노드인 경우.
 
 ![](https://p1.meituan.net/travelcube/ab89bfec875846e5028a4f8fead32b7117975.png)
 
-当前节点不是 Head 的后继节点，也不是尾节点。
+현재 노드가 Head의 후속 노드도 아니고 꼬리 노드도 아닌 경우.
 
 ![](https://p0.meituan.net/travelcube/45d0d9e4a6897eddadc4397cf53d6cd522452.png)
 
-通过上面的流程，我们对于 CANCELLED 节点状态的产生和变化已经有了大致的了解，但是为什么所有的变化都是对 Next 指针进行了操作，而没有对 Prev 指针进行操作呢？什么情况下会对 Prev 指针进行操作？
+위 흐름을 통해 CANCELLED 노드 상태의 생성과 변화를 대략 이해했습니다. 그런데 왜 모든 변경이 Next 포인터에 대해서만 이루어지고 Prev 포인터는 건드리지 않을까요? 어떤 경우에 Prev 포인터를 조작할까요?
 
-> 执行 cancelAcquire 的时候，当前节点的前置节点可能已经从队列中出去了（已经执行过 Try 代码块中的 shouldParkAfterFailedAcquire 方法了），如果此时修改 Prev 指针，有可能会导致 Prev 指向另一个已经移除队列的 Node，因此这块变化 Prev 指针不安全。 shouldParkAfterFailedAcquire 方法中，会执行下面的代码，其实就是在处理 Prev 指针。shouldParkAfterFailedAcquire 是获取锁失败的情况下才会执行，进入该方法后，说明共享资源已被获取，当前节点之前的节点都不会出现变化，因此这个时候变更 Prev 指针比较安全。
+> cancelAcquire를 실행할 때 현재 노드의 선행 노드는 이미 큐에서 빠져나갔을 수 있습니다(Try 블록에 있는 shouldParkAfterFailedAcquire 메서드가 이미 실행된 경우). 이때 Prev 포인터를 수정하면 Prev가 이미 큐에서 제거된 다른 Node를 가리키게 될 수 있으므로, 여기서 Prev 포인터를 변경하는 것은 안전하지 않습니다. shouldParkAfterFailedAcquire 메서드에서는 아래 코드를 실행하는데, 이것이 바로 Prev 포인터를 처리하는 부분입니다. shouldParkAfterFailedAcquire는 락 획득에 실패한 경우에만 실행되며, 이 메서드에 들어왔다면 공유 자원이 이미 획득된 상태이고 현재 노드 앞의 노드들은 변하지 않으므로, 이때 Prev 포인터를 변경하는 것이 비교적 안전합니다.
 >
 > ```java
 > do {
@@ -658,9 +658,9 @@ private void cancelAcquire(Node node) {
 > } while (pred.waitStatus > 0);
 > ```
 
-### 3.3 如何解锁
+### 3.3 락 해제 방법
 
-我们已经剖析了加锁过程中的基本流程，接下来再对解锁的基本流程进行分析。由于 ReentrantLock 在解锁的时候，并不区分公平锁和非公平锁，所以我们直接看解锁的源码：
+락 획득 과정의 기본 흐름을 분석했으니, 이제 락 해제의 기본 흐름을 분석하겠습니다. ReentrantLock은 락을 해제할 때 공정 락과 비공정 락을 구분하지 않으므로, 바로 해제 소스 코드를 살펴보겠습니다.
 
 ```java
 // java.util.concurrent.locks.ReentrantLock
@@ -670,7 +670,7 @@ public void unlock() {
 }
 ```
 
-可以看到，本质释放锁的地方，是通过框架来完成的。
+보시다시피 락을 실제로 해제하는 부분은 프레임워크를 통해 이루어집니다.
 
 ```java
 // java.util.concurrent.locks.AbstractQueuedSynchronizer
@@ -686,20 +686,20 @@ public final boolean release(int arg) {
 }
 ```
 
-在 ReentrantLock 里面的公平锁和非公平锁的父类 Sync 定义了可重入锁的释放锁机制。
+ReentrantLock에서 공정 락과 비공정 락의 부모 클래스인 Sync가 재진입 락의 해제 메커니즘을 정의합니다.
 
 ```java
 // java.util.concurrent.locks.ReentrantLock.Sync
 
-// 方法返回当前锁是不是没有被线程持有
+// 이 메서드는 현재 락이 어떤 스레드에도 점유되어 있지 않은지를 반환
 protected final boolean tryRelease(int releases) {
-  // 减少可重入次数
+  // 재진입 횟수를 줄임
   int c = getState() - releases;
-  // 当前线程不是持有锁的线程，抛出异常
+  // 현재 스레드가 락을 보유한 스레드가 아니면 예외를 던짐
   if (Thread.currentThread() != getExclusiveOwnerThread())
     throw new IllegalMonitorStateException();
   boolean free = false;
-  // 如果持有线程全部释放，将当前独占锁所有线程设置为null，并更新state
+  // 보유 스레드가 모두 해제했다면, 현재 배타 락의 소유 스레드를 null로 설정하고 state를 갱신
   if (c == 0) {
     free = true;
     setExclusiveOwnerThread(null);
@@ -709,17 +709,17 @@ protected final boolean tryRelease(int releases) {
 }
 ```
 
-我们来解释下述源码：
+아래 소스 코드를 설명해 보겠습니다.
 
 ```java
 // java.util.concurrent.locks.AbstractQueuedSynchronizer
 
 public final boolean release(int arg) {
-  // 上边自定义的tryRelease如果返回true，说明该锁没有被任何线程持有
+  // 위에서 정의한 tryRelease가 true를 반환하면 이 락이 어떤 스레드에도 점유되어 있지 않다는 뜻
   if (tryRelease(arg)) {
-    // 获取头结点
+    // 헤드 노드를 가져옴
     Node h = head;
-    // 头结点不为空并且头结点的waitStatus不是初始化节点情况，解除线程挂起状态
+    // 헤드 노드가 null이 아니고 헤드 노드의 waitStatus가 초기화 노드 상태가 아니면 스레드의 일시 중단 상태를 해제
     if (h != null && h.waitStatus != 0)
       unparkSuccessor(h);
     return true;
@@ -728,43 +728,43 @@ public final boolean release(int arg) {
 }
 ```
 
-这里的判断条件为什么是 h != null && h.waitStatus != 0？
+여기서 판단 조건이 왜 h != null && h.waitStatus != 0일까요?
 
-> h == null Head 还没初始化。初始情况下，head == null，第一个节点入队，Head 会被初始化一个虚拟节点。所以说，这里如果还没来得及入队，就会出现 head == null 的情况。
+> h == null은 Head가 아직 초기화되지 않았다는 뜻입니다. 초기 상태에서는 head == null이고, 첫 번째 노드가 큐에 들어올 때 Head가 더미 노드로 초기화됩니다. 따라서 아직 큐에 들어오기 전이라면 head == null인 경우가 생깁니다.
 >
-> h != null && waitStatus == 0 表明后继节点对应的线程仍在运行中，不需要唤醒。
+> h != null && waitStatus == 0은 후속 노드에 해당하는 스레드가 아직 실행 중이므로 깨울 필요가 없음을 나타냅니다.
 >
-> h != null && waitStatus < 0 表明后继节点可能被阻塞了，需要唤醒。
+> h != null && waitStatus < 0은 후속 노드가 블로킹되어 있을 수 있으므로 깨워야 함을 나타냅니다.
 
-再看一下 unparkSuccessor 方法：
+unparkSuccessor 메서드도 살펴보겠습니다.
 
 ```java
 // java.util.concurrent.locks.AbstractQueuedSynchronizer
 
 private void unparkSuccessor(Node node) {
-  // 获取头结点waitStatus
+  // 헤드 노드의 waitStatus를 가져옴
   int ws = node.waitStatus;
   if (ws < 0)
     compareAndSetWaitStatus(node, ws, 0);
-  // 获取当前节点的下一个节点
+  // 현재 노드의 다음 노드를 가져옴
   Node s = node.next;
-  // 如果下个节点是null或者下个节点被cancelled，就找到队列最开始的非cancelled的节点
+  // 다음 노드가 null이거나 cancelled 상태이면, 큐의 맨 앞에서 가장 가까운 비cancelled 노드를 찾음
   if (s == null || s.waitStatus > 0) {
     s = null;
-    // 就从尾部节点开始找，到队首，找到队列第一个waitStatus<0的节点。
+    // 꼬리 노드에서 시작해 큐의 맨 앞까지 거슬러 올라가며, 큐에서 waitStatus<0인 첫 번째 노드를 찾음
     for (Node t = tail; t != null && t != node; t = t.prev)
       if (t.waitStatus <= 0)
         s = t;
   }
-  // 如果当前节点的下个节点不为空，而且状态<=0，就把当前节点unpark
+  // 현재 노드의 다음 노드가 null이 아니고 상태가 <=0이면 그 노드의 스레드를 unpark
   if (s != null)
     LockSupport.unpark(s.thread);
 }
 ```
 
-为什么要从后往前找第一个非 Cancelled 的节点呢？原因如下。
+왜 뒤에서부터 앞으로 거슬러 올라가며 첫 번째 비Cancelled 노드를 찾아야 할까요? 이유는 다음과 같습니다.
 
-之前的 addWaiter 方法：
+앞서 본 addWaiter 메서드입니다.
 
 ```java
 // java.util.concurrent.locks.AbstractQueuedSynchronizer
@@ -785,13 +785,13 @@ private Node addWaiter(Node mode) {
 }
 ```
 
-我们从这里可以看到，节点入队并不是原子操作，也就是说，node.prev = pred; compareAndSetTail(pred, node) 这两个地方可以看作 Tail 入队的原子操作，但是此时 pred.next = node;还没执行，如果这个时候执行了 unparkSuccessor 方法，就没办法从前往后找了，所以需要从后往前找。还有一点原因，在产生 CANCELLED 状态节点的时候，先断开的是 Next 指针，Prev 指针并未断开，因此也是必须要从后往前遍历才能够遍历完全部的 Node。
+여기서 노드의 큐 진입이 원자적 연산이 아님을 알 수 있습니다. 즉 node.prev = pred; compareAndSetTail(pred, node) 두 부분은 Tail 진입의 원자적 연산으로 볼 수 있지만, 이 시점에는 pred.next = node;가 아직 실행되지 않았습니다. 이때 unparkSuccessor 메서드가 실행되면 앞에서 뒤로 찾을 방법이 없으므로 뒤에서 앞으로 찾아야 합니다. 또 다른 이유도 있습니다. CANCELLED 상태 노드가 생성될 때는 Next 포인터가 먼저 끊어지고 Prev 포인터는 끊어지지 않으므로, 모든 Node를 빠짐없이 순회하려면 역시 뒤에서 앞으로 순회해야 합니다.
 
-综上所述，如果是从前往后找，由于极端情况下入队的非原子操作和 CANCELLED 节点产生过程中断开 Next 指针的操作，可能会导致无法遍历所有的节点。所以，唤醒对应的线程后，对应的线程就会继续往下执行。继续执行 acquireQueued 方法以后，中断如何处理？
+종합하면, 앞에서 뒤로 찾으면 극단적인 경우 큐 진입이 원자적 연산이 아니라는 점과 CANCELLED 노드 생성 과정에서 Next 포인터가 끊어진다는 점 때문에 모든 노드를 순회하지 못할 수 있습니다. 그래서 해당 스레드를 깨운 뒤 그 스레드는 계속 아래로 실행됩니다. acquireQueued 메서드를 계속 실행한 이후 인터럽트는 어떻게 처리될까요?
 
-### 3.4 中断恢复后的执行流程
+### 3.4 인터럽트 복원 이후의 실행 흐름
 
-唤醒后，会执行 return Thread.interrupted();，这个函数返回的是当前执行线程的中断状态，并清除。
+깨어난 뒤에는 return Thread.interrupted();를 실행하는데, 이 함수는 현재 실행 중인 스레드의 인터럽트 상태를 반환하고 그 상태를 지웁니다.
 
 ```java
 // java.util.concurrent.locks.AbstractQueuedSynchronizer
@@ -802,7 +802,7 @@ private final boolean parkAndCheckInterrupt() {
 }
 ```
 
-再回到 acquireQueued 代码，当 parkAndCheckInterrupt 返回 True 或者 False 的时候，interrupted 的值不同，但都会执行下次循环。如果这个时候获取锁成功，就会把当前 interrupted 返回。
+다시 acquireQueued 코드로 돌아가 보면, parkAndCheckInterrupt가 True를 반환하든 False를 반환하든 interrupted의 값이 달라질 뿐 모두 다음 루프를 실행합니다. 이때 락 획득에 성공하면 현재 interrupted를 반환합니다.
 
 ```java
 // java.util.concurrent.locks.AbstractQueuedSynchronizer
@@ -829,7 +829,7 @@ final boolean acquireQueued(final Node node, int arg) {
 }
 ```
 
-如果 acquireQueued 为 True，就会执行 selfInterrupt 方法。
+acquireQueued가 True이면 selfInterrupt 메서드를 실행합니다.
 
 ```java
 // java.util.concurrent.locks.AbstractQueuedSynchronizer
@@ -839,44 +839,44 @@ static void selfInterrupt() {
 }
 ```
 
-该方法其实是为了中断线程。但为什么获取了锁以后还要中断线程呢？这部分属于 Java 提供的协作式中断知识内容，感兴趣同学可以查阅一下。这里简单介绍一下：
+이 메서드는 사실 스레드를 인터럽트하기 위한 것입니다. 그런데 왜 락을 획득한 뒤에 스레드를 인터럽트해야 할까요? 이 부분은 Java가 제공하는 협력적 인터럽트(cooperative interruption)에 관한 내용이므로, 관심 있는 분은 찾아보세요. 여기서는 간단히 소개하겠습니다.
 
-1. 当中断线程被唤醒时，并不知道被唤醒的原因，可能是当前线程在等待中被中断，也可能是释放了锁以后被唤醒。因此我们通过 Thread.interrupted()方法检查中断标记（该方法返回了当前线程的中断状态，并将当前线程的中断标识设置为 False），并记录下来，如果发现该线程被中断过，就再中断一次。
-2. 线程在等待资源的过程中被唤醒，唤醒后还是会不断地去尝试获取锁，直到抢到锁为止。也就是说，在整个流程中，并不响应中断，只是记录中断记录。最后抢到锁返回了，那么如果被中断过的话，就需要补充一次中断。
+1. 인터럽트된 스레드가 깨어날 때는 깨어난 이유를 알 수 없습니다. 대기 중에 현재 스레드가 인터럽트되었을 수도 있고, 락이 해제된 뒤에 깨워졌을 수도 있습니다. 그래서 Thread.interrupted() 메서드로 인터럽트 플래그를 확인하고(이 메서드는 현재 스레드의 인터럽트 상태를 반환하면서 현재 스레드의 인터럽트 플래그를 False로 설정합니다) 기록해 두며, 그 스레드가 인터럽트된 적이 있다고 확인되면 한 번 더 인터럽트합니다.
+2. 스레드는 자원을 기다리는 과정에서 깨어난 뒤에도 락을 얻을 때까지 계속 획득을 시도합니다. 즉 전체 흐름에서 인터럽트에는 반응하지 않고 인터럽트 기록만 남깁니다. 마지막에 락을 얻어 반환했을 때 인터럽트된 적이 있다면 인터럽트를 한 번 보충해야 합니다.
 
-这里的处理方式主要是运用线程池中基本运作单元 Worder 中的 runWorker，通过 Thread.interrupted()进行额外的判断处理，感兴趣的同学可以看下 ThreadPoolExecutor 源码。
+여기서의 처리 방식은 주로 스레드 풀의 기본 작업 단위인 Worker의 runWorker에서 Thread.interrupted()로 추가 판단을 처리하는 방식과 같으며, 관심 있는 분은 ThreadPoolExecutor 소스 코드를 살펴보세요.
 
-### 3.5 小结
+### 3.5 소결
 
-我们在 1.3 小节中提出了一些问题，现在来回答一下。
+1.3절에서 제기한 질문들에 이제 답해 보겠습니다.
 
-> Q：某个线程获取锁失败的后续流程是什么呢？
+> Q: 어떤 스레드가 락 획득에 실패한 뒤의 흐름은 무엇인가요?
 >
-> A：存在某种排队等候机制，线程继续等待，仍然保留获取锁的可能，获取锁流程仍在继续。
+> A: 어떤 대기열 메커니즘이 존재해서 스레드가 계속 기다리며 락을 획득할 가능성을 그대로 유지하고, 락 획득 흐름은 계속 진행됩니다.
 >
-> Q：既然说到了排队等候机制，那么就一定会有某种队列形成，这样的队列是什么数据结构呢？
+> Q: 대기열 메커니즘이 있다면 반드시 어떤 큐가 형성될 텐데, 이 큐는 어떤 자료구조인가요?
 >
-> A：是 CLH 变体的 FIFO 双端队列。
+> A: CLH 변형의 FIFO 양방향 큐입니다.
 >
-> Q：处于排队等候机制中的线程，什么时候可以有机会获取锁呢？
+> Q: 대기열 메커니즘에 있는 스레드는 언제 락을 획득할 기회를 얻나요?
 >
-> A：可以详细看下 2.3.1.3 小节。
+> A: 2.3.1.3절을 자세히 보세요.
 >
-> Q：如果处于排队等候机制中的线程一直无法获取锁，需要一直等待么？还是有别的策略来解决这一问题？
+> Q: 대기열 메커니즘에 있는 스레드가 계속 락을 획득하지 못하면 계속 기다려야 하나요? 아니면 이 문제를 해결하는 다른 전략이 있나요?
 >
-> A：线程所在节点的状态会变成取消状态，取消状态的节点会从队列中释放，具体可见 2.3.2 小节。
+> A: 스레드가 속한 노드의 상태가 취소 상태로 바뀌고, 취소 상태의 노드는 큐에서 해제됩니다. 자세한 내용은 2.3.2절을 보세요.
 >
-> Q：Lock 函数通过 Acquire 方法进行加锁，但是具体是如何加锁的呢？
+> Q: Lock 함수는 Acquire 메서드로 락을 거는데, 구체적으로 어떻게 거나요?
 >
-> A：AQS 的 Acquire 会调用 tryAcquire 方法，tryAcquire 由各个自定义同步器实现，通过 tryAcquire 完成加锁过程。
+> A: AQS의 Acquire는 tryAcquire 메서드를 호출하며, tryAcquire는 각 사용자 정의 동기화기가 구현합니다. 락 획득 과정은 tryAcquire를 통해 완료됩니다.
 
-## 4 AQS 应用
+## 4 AQS 활용
 
-### 4.1 ReentrantLock 的可重入应用
+### 4.1 ReentrantLock의 재진입 활용
 
-ReentrantLock 的可重入性是 AQS 很好的应用之一，在了解完上述知识点以后，我们很容易得知 ReentrantLock 实现可重入的方法。在 ReentrantLock 里面，不管是公平锁还是非公平锁，都有一段逻辑。
+ReentrantLock의 재진입성은 AQS의 훌륭한 활용 사례 중 하나로, 위의 내용을 이해하고 나면 ReentrantLock이 재진입을 구현하는 방법을 쉽게 알 수 있습니다. ReentrantLock에서는 공정 락이든 비공정 락이든 모두 다음과 같은 로직이 있습니다.
 
-公平锁：
+공정 락:
 
 ```java
 // java.util.concurrent.locks.ReentrantLock.FairSync#tryAcquire
@@ -896,7 +896,7 @@ else if (current == getExclusiveOwnerThread()) {
 }
 ```
 
-非公平锁：
+비공정 락:
 
 ```java
 // java.util.concurrent.locks.ReentrantLock.Sync#nonfairTryAcquire
@@ -916,7 +916,7 @@ else if (current == getExclusiveOwnerThread()) {
 }
 ```
 
-从上面这两段都可以看到，有一个同步状态 State 来控制整体可重入的情况。State 是 Volatile 修饰的，用于保证一定的可见性和有序性。
+위 두 코드에서 모두 동기화 상태 State가 전체 재진입 상황을 제어함을 볼 수 있습니다. State는 Volatile로 수식되어 있어 일정 수준의 가시성과 순서성을 보장합니다.
 
 ```java
 // java.util.concurrent.locks.AbstractQueuedSynchronizer
@@ -924,27 +924,27 @@ else if (current == getExclusiveOwnerThread()) {
 private volatile int state;
 ```
 
-接下来看 State 这个字段主要的过程：
+이제 State 필드의 주요 과정을 살펴보겠습니다.
 
-1. State 初始化的时候为 0，表示没有任何线程持有锁。
-2. 当有线程持有该锁时，值就会在原来的基础上+1，同一个线程多次获得锁是，就会多次+1，这里就是可重入的概念。
-3. 解锁也是对这个字段-1，一直到 0，此线程对锁释放。
+1. State는 초기화될 때 0이며, 어떤 스레드도 락을 보유하지 않았음을 나타냅니다.
+2. 어떤 스레드가 이 락을 보유하면 값이 기존 값에서 +1 되고, 같은 스레드가 여러 번 락을 획득하면 여러 번 +1 됩니다. 이것이 재진입의 개념입니다.
+3. 락 해제 때는 이 필드를 -1 하며, 0이 될 때까지 이어지면 이 스레드가 락을 해제한 것입니다.
 
-### 4.2 JUC 中的应用场景
+### 4.2 JUC에서의 활용 시나리오
 
-除了上边 ReentrantLock 的可重入性的应用，AQS 作为并发编程的框架，为很多其他同步工具提供了良好的解决方案。下面列出了 JUC 中的几种同步工具，大体介绍一下 AQS 的应用场景：
+위의 ReentrantLock 재진입성 활용 외에도, AQS는 동시성 프로그래밍 프레임워크로서 다른 많은 동기화 도구에 훌륭한 해법을 제공합니다. 아래는 JUC의 몇 가지 동기화 도구를 나열하여 AQS의 활용 시나리오를 대략 소개한 것입니다.
 
-| 同步工具               | 同步工具与 AQS 的关联                                                                                                                                       |
-| :--------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ReentrantLock          | 使用 AQS 保存锁重复持有的次数。当一个线程获取锁时，ReentrantLock 记录当前获得锁的线程标识，用于检测是否重复获取，以及错误线程试图解锁操作时异常情况的处理。 |
-| Semaphore              | 使用 AQS 同步状态来保存信号量的当前计数。tryRelease 会增加计数，acquireShared 会减少计数。                                                                  |
-| CountDownLatch         | 使用 AQS 同步状态来表示计数。计数为 0 时，所有的 Acquire 操作（CountDownLatch 的 await 方法）才可以通过。                                                   |
-| ReentrantReadWriteLock | 使用 AQS 同步状态中的 16 位保存写锁持有的次数，剩下的 16 位用于保存读锁的持有次数。                                                                         |
-| ThreadPoolExecutor     | Worker 利用 AQS 同步状态实现对独占线程变量的设置（tryAcquire 和 tryRelease）。                                                                              |
+| 동기화 도구            | 동기화 도구와 AQS의 연관 관계                                                                                                                                                    |
+| :--------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ReentrantLock          | AQS를 사용해 락을 중복 보유한 횟수를 저장합니다. 스레드가 락을 획득할 때 ReentrantLock은 현재 락을 획득한 스레드 식별자를 기록하여, 중복 획득 여부를 검사하고 잘못된 스레드가 락 해제를 시도하는 예외 상황을 처리하는 데 사용합니다. |
+| Semaphore              | AQS 동기화 상태를 사용해 세마포어의 현재 카운트를 저장합니다. tryRelease는 카운트를 늘리고 acquireShared는 카운트를 줄입니다.                                                      |
+| CountDownLatch         | AQS 동기화 상태를 사용해 카운트를 나타냅니다. 카운트가 0이 되어야 모든 Acquire 연산(CountDownLatch의 await 메서드)이 통과할 수 있습니다.                                          |
+| ReentrantReadWriteLock | AQS 동기화 상태의 16비트로 쓰기 락의 보유 횟수를 저장하고, 나머지 16비트로 읽기 락의 보유 횟수를 저장합니다.                                                                       |
+| ThreadPoolExecutor     | Worker가 AQS 동기화 상태를 이용해 독점 스레드 변수의 설정(tryAcquire와 tryRelease)을 구현합니다.                                                                                  |
 
-### 4.3 自定义同步工具
+### 4.3 사용자 정의 동기화 도구
 
-了解 AQS 基本原理以后，按照上面所说的 AQS 知识点，自己实现一个同步工具。
+AQS의 기본 원리를 이해했으니, 위에서 설명한 AQS 지식을 바탕으로 직접 동기화 도구를 구현해 보겠습니다.
 
 ```java
 public class LeeLock  {
@@ -987,7 +987,7 @@ public class LeeLock  {
 }
 ```
 
-通过我们自己定义的 Lock 完成一定的同步功能。
+직접 정의한 Lock으로 일정한 동기화 기능을 구현해 보겠습니다.
 
 ```java
 public class LeeMain {
@@ -1024,16 +1024,14 @@ public class LeeMain {
 }
 ```
 
-上述代码每次运行结果都会是 20000。通过简单的几行代码就能实现同步功能，这就是 AQS 的强大之处。
+위 코드는 실행할 때마다 결과가 20000이 됩니다. 몇 줄 안 되는 코드로 동기화 기능을 구현할 수 있다는 점이 AQS의 강력함입니다.
 
-## 5 总结
+## 5 정리
 
-我们日常开发中使用并发的场景太多，但是对并发内部的基本框架原理了解的人却不多。由于篇幅原因，本文仅介绍了可重入锁 ReentrantLock 的原理和 AQS 原理，希望能够成为大家了解 AQS 和 ReentrantLock 等同步器的“敲门砖”。
+일상 개발에서 동시성을 사용하는 시나리오는 매우 많지만, 동시성 내부의 기본 프레임워크 원리를 아는 사람은 많지 않습니다. 분량 문제로 이 글에서는 재진입 락 ReentrantLock의 원리와 AQS 원리만 소개했으며, AQS와 ReentrantLock 등의 동기화기를 이해하는 "입문의 열쇠"가 되기를 바랍니다.
 
-## 参考资料
+## 참고 자료
 
 - Lea D. The java. util. concurrent synchronizer framework\[J]. Science of Computer Programming, 2005, 58(3): 293-309.
-- 《Java 并发编程实战》
-- [不可不说的 Java“锁”事](https://tech.meituan.com/2018/11/15/java-lock.html)
-
-<!-- @include: @article-footer.snippet.md -->
+- 《Java 동시성 프로그래밍 실전》 (중국어 도서)
+- [꼭 알아야 할 Java "락" 이야기](https://tech.meituan.com/2018/11/15/java-lock.html) (중국어 글)

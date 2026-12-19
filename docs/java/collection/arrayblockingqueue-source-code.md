@@ -1,37 +1,37 @@
 ---
-title: ArrayBlockingQueue 源码分析
-description: ArrayBlockingQueue源码深度解析：详解有界阻塞队列实现、生产者消费者模式应用、ReentrantLock+Condition并发控制、线程池工作队列机制。
+title: ArrayBlockingQueue 소스 코드 분석
+description: ArrayBlockingQueue 소스 코드 심층 분석. 크기가 제한된 블로킹 큐의 구현, 생산자-소비자 패턴 활용, ReentrantLock+Condition 동시성 제어, 스레드 풀 작업 큐 메커니즘을 상세히 설명합니다.
 category: Java
 tag:
-  - Java集合
+  - Java 컬렉션
 head:
   - - meta
     - name: keywords
-      content: ArrayBlockingQueue源码,阻塞队列,有界队列,生产者消费者模式,ReentrantLock,Condition,线程池工作队列
+      content: ArrayBlockingQueue 소스 코드,블로킹 큐,유한 큐,생산자-소비자 패턴,ReentrantLock,Condition,스레드 풀 작업 큐
 ---
 
-## 阻塞队列简介
+## 블로킹 큐 소개
 
-### 阻塞队列的历史
+### 블로킹 큐의 역사
 
-Java 阻塞队列的历史可以追溯到 JDK1.5 版本，当时 Java 平台增加了 `java.util.concurrent`，即我们常说的 JUC 包，其中包含了各种并发流程控制工具、并发容器、原子类等。这其中自然也包含了我们这篇文章所讨论的阻塞队列。
+Java 블로킹 큐의 역사는 JDK1.5 버전으로 거슬러 올라갑니다. 당시 Java 플랫폼에 `java.util.concurrent`, 즉 흔히 말하는 JUC 패키지가 추가되었고, 여기에는 각종 동시성 흐름 제어 도구, 동시성 컨테이너, 원자 클래스 등이 들어 있었습니다. 이 글에서 다루는 블로킹 큐 역시 당연히 여기에 포함됩니다.
 
-为了解决高并发场景下多线程之间数据共享的问题，JDK1.5 版本中出现了 `ArrayBlockingQueue` 和 `LinkedBlockingQueue`，它们是带有生产者-消费者模式实现的并发容器。其中，`ArrayBlockingQueue` 是有界队列，即添加的元素达到上限之后，再次添加就会被阻塞或者抛出异常。而 `LinkedBlockingQueue` 则由链表构成的队列，正是因为链表的特性，所以 `LinkedBlockingQueue` 在添加元素上并不会向 `ArrayBlockingQueue` 那样有着较多的约束，所以 `LinkedBlockingQueue` 设置队列是否有界是可选的(注意这里的无界并不是指可以添加任意数量的元素，而是说队列的大小默认为 `Integer.MAX_VALUE`，近乎于无限大)。
+고동시성 시나리오에서 멀티스레드 간 데이터 공유 문제를 해결하기 위해 JDK1.5 버전에 `ArrayBlockingQueue`와 `LinkedBlockingQueue`가 등장했으며, 이들은 생산자-소비자 패턴이 구현된 동시성 컨테이너입니다. 그중 `ArrayBlockingQueue`는 크기가 제한된(bounded) 큐로, 추가한 요소가 상한에 도달한 뒤 다시 추가하면 블로킹되거나 예외가 발생합니다. 반면 `LinkedBlockingQueue`는 연결 리스트로 구성된 큐이며, 연결 리스트의 특성 덕분에 `LinkedBlockingQueue`는 요소를 추가할 때 `ArrayBlockingQueue`처럼 제약이 많지 않습니다. 그래서 `LinkedBlockingQueue`는 큐에 크기 제한을 둘지 여부를 선택할 수 있습니다(여기서 무제한(unbounded)이란 요소를 무한히 추가할 수 있다는 뜻이 아니라, 큐의 크기가 기본적으로 `Integer.MAX_VALUE`여서 거의 무한대에 가깝다는 뜻입니다).
 
-`SynchronousQueue` 和 `DelayQueue` 同样在 JDK 1.5 中引入，JDK 1.7 又增加了支持传输操作的 `TransferQueue` 接口。
+`SynchronousQueue`와 `DelayQueue`도 JDK 1.5에 도입되었고, JDK 1.7에서는 전송(transfer) 연산을 지원하는 `TransferQueue` 인터페이스가 추가되었습니다.
 
-### 阻塞队列的思想
+### 블로킹 큐의 사상
 
-阻塞队列就是典型的生产者-消费者模型，它可以做到以下几点:
+블로킹 큐는 전형적인 생산자-소비자 모델이며, 다음과 같은 일을 할 수 있습니다.
 
-1. 当阻塞队列数据为空时，所有的消费者线程都会被阻塞，等待队列非空。
-2. 当生产者往队列里填充数据后，队列就会通知消费者队列非空，消费者此时就可以进来消费。
-3. 当阻塞队列因为消费者消费过慢或者生产者存放元素过快导致队列填满时无法容纳新元素时，生产者就会被阻塞，等待队列非满时继续存放元素。
-4. 当消费者从队列中消费一个元素之后，队列就会通知生产者队列非满，生产者可以继续填充数据了。
+1. 블로킹 큐의 데이터가 비어 있으면 모든 소비자 스레드가 블로킹되어 큐가 비어 있지 않게 될 때까지 기다립니다.
+2. 생산자가 큐에 데이터를 채우면 큐는 소비자에게 큐가 비어 있지 않다고 알리고, 소비자는 그때 들어와 소비할 수 있습니다.
+3. 소비자의 소비가 너무 느리거나 생산자가 요소를 너무 빨리 넣어서 큐가 가득 차 새 요소를 담을 수 없게 되면 생산자가 블로킹되어, 큐가 가득 차 있지 않을 때까지 기다렸다가 요소를 계속 넣습니다.
+4. 소비자가 큐에서 요소 하나를 소비하면 큐는 생산자에게 큐가 가득 차 있지 않다고 알리고, 생산자는 데이터를 계속 채울 수 있습니다.
 
-总结一下：阻塞队列就说基于非空和非满两个条件实现生产者和消费者之间的交互，尽管这些交互流程和等待通知的机制实现非常复杂，好在 Doug Lea 的操刀之下已将阻塞队列的细节屏蔽，我们只需调用 `put`、`take`、`offer`、`poll` 等 API 即可实现多线程之间的生产和消费。
+정리하면, 블로킹 큐는 비어 있지 않음(non-empty)과 가득 차 있지 않음(non-full)이라는 두 조건을 기반으로 생산자와 소비자 간의 상호작용을 구현합니다. 이러한 상호작용 흐름과 대기-통지 메커니즘의 구현은 매우 복잡하지만, 다행히 Doug Lea가 손수 설계한 덕분에 블로킹 큐의 세부 사항이 감춰져 있어서 우리는 `put`, `take`, `offer`, `poll` 등의 API만 호출하면 멀티스레드 간 생산과 소비를 구현할 수 있습니다.
 
-这也使得阻塞队列在多线程开发中有着广泛的运用，最常见的例子无非是我们的线程池，从源码中我们就能看出当核心线程无法及时处理任务时，这些任务都会扔到 `workQueue` 中。
+이 때문에 블로킹 큐는 멀티스레드 개발에서 폭넓게 쓰이며, 가장 흔한 예가 바로 스레드 풀입니다. 소스 코드를 보면 코어 스레드가 작업을 제때 처리하지 못할 때 이 작업들이 `workQueue`에 던져진다는 것을 알 수 있습니다.
 
 ```java
 public ThreadPoolExecutor(int corePoolSize,
@@ -43,28 +43,28 @@ public ThreadPoolExecutor(int corePoolSize,
                             RejectedExecutionHandler handler) {// ...}
 ```
 
-## ArrayBlockingQueue 常见方法及测试
+## ArrayBlockingQueue 주요 메서드와 테스트
 
-简单了解了阻塞队列的历史之后，我们就开始重点讨论本篇文章所要介绍的并发容器——`ArrayBlockingQueue`。为了后续更加深入的了解 `ArrayBlockingQueue`，我们不妨基于下面几个实例了解以下 `ArrayBlockingQueue` 的使用。
+블로킹 큐의 역사를 간단히 살펴보았으니, 이제 이 글의 핵심 주제인 동시성 컨테이너 `ArrayBlockingQueue`를 본격적으로 다루겠습니다. 이후 `ArrayBlockingQueue`를 더 깊이 이해하기 위해, 아래 몇 가지 예제로 `ArrayBlockingQueue`의 사용법을 먼저 살펴보겠습니다.
 
-先看看第一个例子，我们这里会用两个线程分别模拟生产者和消费者，生产者生产完会使用 `put` 方法生产 10 个元素给消费者进行消费，当队列元素达到我们设置的上限 5 时，`put` 方法就会阻塞。
-同理消费者也会通过 `take` 方法消费元素，当队列为空时，`take` 方法就会阻塞消费者线程。这里笔者为了保证消费者能够在消费完 10 个元素后及时退出。便通过倒计时门闩，来控制消费者结束，生产者在这里只会生产 10 个元素。当消费者将 10 个元素消费完成之后，按下倒计时门闩，所有线程都会停止。
+첫 번째 예제입니다. 여기서는 두 스레드로 생산자와 소비자를 각각 시뮬레이션합니다. 생산자는 `put` 메서드로 소비자가 소비할 요소 10개를 생산하며, 큐의 요소 수가 우리가 설정한 상한인 5에 도달하면 `put` 메서드가 블로킹됩니다.
+마찬가지로 소비자도 `take` 메서드로 요소를 소비하며, 큐가 비어 있으면 `take` 메서드가 소비자 스레드를 블로킹합니다. 여기서 필자는 소비자가 요소 10개를 모두 소비한 뒤 제때 종료되도록, CountDownLatch(카운트다운 래치)로 소비자의 종료를 제어했으며, 생산자는 요소를 10개만 생산합니다. 소비자가 10개 요소를 모두 소비하고 나면 래치를 내리고(countDown) 모든 스레드가 멈춥니다.
 
 ```java
 public class ProducerConsumerExample {
 
     public static void main(String[] args) throws InterruptedException {
 
-        // 创建一个大小为 5 的 ArrayBlockingQueue
+        // 크기가 5인 ArrayBlockingQueue 생성
         ArrayBlockingQueue<Integer> queue = new ArrayBlockingQueue<>(5);
 
-        // 创建生产者线程
+        // 생산자 스레드 생성
         Thread producer = new Thread(() -> {
             try {
                 for (int i = 1; i <= 10; i++) {
-                    // 向队列中添加元素，如果队列已满则阻塞等待
+                    // 큐에 요소를 추가, 큐가 가득 차 있으면 블로킹 대기
                     queue.put(i);
-                    System.out.println("生产者添加元素：" + i);
+                    System.out.println("생산자가 요소 추가: " + i);
                 }
             } catch (InterruptedException e) {
                 e.printStackTrace();
@@ -74,15 +74,15 @@ public class ProducerConsumerExample {
 
         CountDownLatch countDownLatch = new CountDownLatch(1);
 
-        // 创建消费者线程
+        // 소비자 스레드 생성
         Thread consumer = new Thread(() -> {
             try {
                 int count = 0;
                 while (true) {
 
-                    // 从队列中取出元素，如果队列为空则阻塞等待
+                    // 큐에서 요소를 꺼냄, 큐가 비어 있으면 블로킹 대기
                     int element = queue.take();
-                    System.out.println("消费者取出元素：" + element);
+                    System.out.println("소비자가 요소 꺼냄: " + element);
                     ++count;
                     if (count == 10) {
                         break;
@@ -96,11 +96,11 @@ public class ProducerConsumerExample {
 
         });
 
-        // 启动线程
+        // 스레드 시작
         producer.start();
         consumer.start();
 
-        // 等待线程结束
+        // 스레드 종료 대기
         producer.join();
         consumer.join();
 
@@ -113,63 +113,63 @@ public class ProducerConsumerExample {
 }
 ```
 
-代码输出结果如下，可以看到只有生产者往队列中投放元素之后消费者才能消费，这也就意味着当队列中没有数据的时消费者就会阻塞，等待队列非空再继续消费。
+코드 출력 결과는 다음과 같습니다. 생산자가 큐에 요소를 넣은 뒤에야 소비자가 소비할 수 있음을 볼 수 있으며, 이는 큐에 데이터가 없을 때 소비자가 블로킹되어 큐가 비어 있지 않게 될 때까지 기다렸다가 소비를 이어 간다는 뜻입니다.
 
 ```cpp
-生产者添加元素：1
-生产者添加元素：2
-消费者取出元素：1
-消费者取出元素：2
-生产者添加元素：3
-消费者取出元素：3
-生产者添加元素：4
-生产者添加元素：5
-消费者取出元素：4
-生产者添加元素：6
-消费者取出元素：5
-生产者添加元素：7
-生产者添加元素：8
-生产者添加元素：9
-生产者添加元素：10
-消费者取出元素：6
-消费者取出元素：7
-消费者取出元素：8
-消费者取出元素：9
-消费者取出元素：10
+생산자가 요소 추가: 1
+생산자가 요소 추가: 2
+소비자가 요소 꺼냄: 1
+소비자가 요소 꺼냄: 2
+생산자가 요소 추가: 3
+소비자가 요소 꺼냄: 3
+생산자가 요소 추가: 4
+생산자가 요소 추가: 5
+소비자가 요소 꺼냄: 4
+생산자가 요소 추가: 6
+소비자가 요소 꺼냄: 5
+생산자가 요소 추가: 7
+생산자가 요소 추가: 8
+생산자가 요소 추가: 9
+생산자가 요소 추가: 10
+소비자가 요소 꺼냄: 6
+소비자가 요소 꺼냄: 7
+소비자가 요소 꺼냄: 8
+소비자가 요소 꺼냄: 9
+소비자가 요소 꺼냄: 10
 ```
 
-了解了 `put`、`take` 这两个会阻塞的存和取方法之后，我我们再来看看阻塞队列中非阻塞的入队和出队方法 `offer` 和 `poll`。
+블로킹되는 저장/조회 메서드인 `put`, `take`를 알아보았으니, 이번에는 블로킹 큐의 논블로킹 삽입/제거 메서드인 `offer`와 `poll`을 살펴보겠습니다.
 
-如下所示，我们设置了一个大小为 3 的阻塞队列，我们会尝试在队列用 offer 方法存放 4 个元素，然后再从队列中用 `poll` 尝试取 4 次。
+아래와 같이 크기가 3인 블로킹 큐를 만들고, 큐에 offer 메서드로 요소 4개를 넣어 본 다음 `poll`로 큐에서 4번 꺼내 보겠습니다.
 
 ```cpp
 public class OfferPollExample {
 
     public static void main(String[] args) {
-        // 创建一个大小为 3 的 ArrayBlockingQueue
+        // 크기가 3인 ArrayBlockingQueue 생성
         ArrayBlockingQueue<String> queue = new ArrayBlockingQueue<>(3);
 
-        // 向队列中添加元素
+        // 큐에 요소 추가
         System.out.println(queue.offer("A"));
         System.out.println(queue.offer("B"));
         System.out.println(queue.offer("C"));
 
-        // 尝试向队列中添加元素，但队列已满，返回 false
+        // 큐에 요소를 추가하려 하지만 큐가 가득 차 있어 false 반환
         System.out.println(queue.offer("D"));
 
-        // 从队列中取出元素
+        // 큐에서 요소 꺼내기
         System.out.println(queue.poll());
         System.out.println(queue.poll());
         System.out.println(queue.poll());
 
-        // 尝试从队列中取出元素，但队列已空，返回 null
+        // 큐에서 요소를 꺼내려 하지만 큐가 비어 있어 null 반환
         System.out.println(queue.poll());
     }
 
 }
 ```
 
-最终代码的输出结果如下，可以看到因为队列的大小为 3 的缘故，我们前 3 次存放到队列的结果为 true，第 4 次存放时，由于队列已满，所以存放结果返回 false。这也是为什么我们后续的 `poll` 方法只得到了 3 个元素的值。
+최종 코드의 출력 결과는 다음과 같습니다. 큐의 크기가 3이기 때문에 처음 3번은 큐에 저장한 결과가 true이고, 4번째 저장 시에는 큐가 가득 차 있어 저장 결과가 false를 반환합니다. 이것이 이후 `poll` 메서드로 3개 요소의 값만 얻은 이유이기도 합니다.
 
 ```cpp
 true
@@ -182,58 +182,58 @@ C
 null
 ```
 
-了解了阻塞存取和非阻塞存取，我们再来看看阻塞队列的一个比较特殊的操作，某些场景下，我们希望能够一次性将阻塞队列的结果存到列表中再进行批量操作，我们就可以使用阻塞队列的 `drainTo` 方法，这个方法会一次性将队列中所有元素存放到列表，如果队列中有元素，且成功存到 list 中则 `drainTo` 会返回本次转移到 list 中的元素数，反之若队列为空，`drainTo` 则直接返回 0。
+블로킹 저장/조회와 논블로킹 저장/조회를 알아보았으니, 이번에는 블로킹 큐의 조금 특별한 연산을 살펴보겠습니다. 어떤 시나리오에서는 블로킹 큐의 내용을 한 번에 리스트에 담은 뒤 일괄 처리하고 싶을 수 있는데, 이럴 때 블로킹 큐의 `drainTo` 메서드를 사용할 수 있습니다. 이 메서드는 큐의 모든 요소를 한 번에 리스트로 옮기며, 큐에 요소가 있어 list에 성공적으로 옮겼다면 `drainTo`는 이번에 list로 옮겨진 요소 수를 반환하고, 반대로 큐가 비어 있으면 `drainTo`는 바로 0을 반환합니다.
 
 ```java
 public class DrainToExample {
 
     public static void main(String[] args) {
-        // 创建一个大小为 5 的 ArrayBlockingQueue
+        // 크기가 5인 ArrayBlockingQueue 생성
         ArrayBlockingQueue<Integer> queue = new ArrayBlockingQueue<>(5);
 
-        // 向队列中添加元素
+        // 큐에 요소 추가
         queue.add(1);
         queue.add(2);
         queue.add(3);
         queue.add(4);
         queue.add(5);
 
-        // 创建一个 List，用于存储从队列中取出的元素
+        // 큐에서 꺼낸 요소를 저장할 List 생성
         List<Integer> list = new ArrayList<>();
 
-        // 从队列中取出所有元素，并添加到 List 中
+        // 큐의 모든 요소를 꺼내 List에 추가
         queue.drainTo(list);
 
-        // 输出 List 中的元素
+        // List의 요소 출력
         System.out.println(list);
     }
 
 }
 ```
 
-代码输出结果如下
+코드 출력 결과는 다음과 같습니다.
 
 ```cpp
 [1, 2, 3, 4, 5]
 ```
 
-## ArrayBlockingQueue 源码分析
+## ArrayBlockingQueue 소스 코드 분석
 
-自此我们对阻塞队列的使用有了基本的印象，接下来我们就可以进一步了解一下 `ArrayBlockingQueue` 的工作机制了。
+이로써 블로킹 큐의 사용법에 대한 기본적인 인상을 얻었으니, 이제 `ArrayBlockingQueue`의 동작 메커니즘을 더 자세히 알아보겠습니다.
 
-### 整体设计
+### 전체 설계
 
-在了解 `ArrayBlockingQueue` 的具体细节之前，我们先来看看 `ArrayBlockingQueue` 的类图。
+`ArrayBlockingQueue`의 구체적인 세부 사항을 알아보기 전에, 먼저 `ArrayBlockingQueue`의 클래스 다이어그램을 보겠습니다.
 
-![ArrayBlockingQueue 类图](https://oss.javaguide.cn/github/javaguide/java/collection/arrayblockingqueue-class-diagram.png)
+![ArrayBlockingQueue 클래스 다이어그램](https://oss.javaguide.cn/github/javaguide/java/collection/arrayblockingqueue-class-diagram.png)
 
-从图中我们可以看出，`ArrayBlockingQueue` 实现了阻塞队列 `BlockingQueue` 这个接口，不难猜出通过实现 `BlockingQueue` 这个接口之后，`ArrayBlockingQueue` 就拥有了阻塞队列那些常见的操作行为。
+그림에서 `ArrayBlockingQueue`가 블로킹 큐 `BlockingQueue` 인터페이스를 구현하고 있음을 알 수 있으며, `BlockingQueue` 인터페이스를 구현함으로써 `ArrayBlockingQueue`가 블로킹 큐의 일반적인 연산 동작을 갖게 된다고 쉽게 짐작할 수 있습니다.
 
-同时， `ArrayBlockingQueue` 还继承了 `AbstractQueue` 这个抽象类，这个继承了 `AbstractCollection` 和 `Queue` 的抽象类，从抽象类的特定和语义我们也可以猜出，这个继承关系使得 `ArrayBlockingQueue` 拥有了队列的常见操作。
+또한 `ArrayBlockingQueue`는 `AbstractQueue` 추상 클래스도 상속하는데, 이 추상 클래스는 `AbstractCollection`을 상속하고 `Queue`를 구현합니다. 추상 클래스의 특성과 의미로 볼 때, 이 상속 관계 덕분에 `ArrayBlockingQueue`가 큐의 일반적인 연산을 갖게 된다고 짐작할 수 있습니다.
 
-所以我们是否可以得出这样一个结论，通过继承 `AbstractQueue` 获得队列所有的操作模板，其实现的入队和出队操作的整体框架。然后 `ArrayBlockingQueue` 通过实现 `BlockingQueue` 获取到阻塞队列的常见操作并将这些操作实现，填充到 `AbstractQueue` 模板方法的细节中，由此 `ArrayBlockingQueue` 成为一个完整的阻塞队列。
+그렇다면 다음과 같은 결론을 내릴 수 있지 않을까요? `AbstractQueue`를 상속함으로써 큐의 모든 연산 템플릿, 즉 입큐(enqueue)와 출큐(dequeue) 연산이 구현하는 전체 틀을 얻습니다. 그리고 `ArrayBlockingQueue`는 `BlockingQueue`를 구현하여 블로킹 큐의 일반적인 연산을 얻고 이를 구현해 `AbstractQueue` 템플릿 메서드의 세부 사항을 채우며, 이렇게 `ArrayBlockingQueue`는 완전한 블로킹 큐가 됩니다.
 
-为了印证这一点，我们到源码中一探究竟。首先我们先来看看 `AbstractQueue`，从类的继承关系我们可以大致得出，它通过 `AbstractCollection` 获得了集合的常见操作方法，然后通过 `Queue` 接口获得了队列的特性。
+이를 확인하기 위해 소스 코드를 직접 들여다보겠습니다. 먼저 `AbstractQueue`를 보면, 클래스 상속 관계에서 `AbstractCollection`을 통해 컬렉션의 일반적인 연산 메서드를 얻고 `Queue` 인터페이스를 통해 큐의 특성을 얻는다는 것을 대략 알 수 있습니다.
 
 ```java
 public abstract class AbstractQueue<E>
@@ -243,10 +243,10 @@ public abstract class AbstractQueue<E>
 }
 ```
 
-对于集合的操作无非是增删改查，所以我们不妨从添加方法入手，从源码中我们可以看到，它实现了 `AbstractCollection` 的 `add` 方法，其内部逻辑如下:
+컬렉션에 대한 연산은 결국 추가, 삭제, 수정, 조회이므로 추가 메서드부터 살펴보겠습니다. 소스 코드를 보면 `AbstractCollection`의 `add` 메서드를 구현하고 있으며, 내부 로직은 다음과 같습니다.
 
-1. 调用继承 `Queue` 接口得来的 `offer` 方法，如果 `offer` 成功则返回 `true`。
-2. 如果 `offer` 失败，即代表当前元素入队失败直接抛异常。
+1. `Queue` 인터페이스를 상속해 얻은 `offer` 메서드를 호출하고, `offer`가 성공하면 `true`를 반환합니다.
+2. `offer`가 실패하면 현재 요소의 입큐에 실패했다는 뜻이므로 바로 예외를 던집니다.
 
 ```java
 public boolean add(E e) {
@@ -257,57 +257,57 @@ public boolean add(E e) {
 }
 ```
 
-而 `AbstractQueue` 中并没有对 `Queue` 的 `offer` 的实现，很明显这样做的目的是定义好了 `add` 的核心逻辑，将 `offer` 的细节交由其子类即我们的 `ArrayBlockingQueue` 实现。
+그런데 `AbstractQueue`에는 `Queue`의 `offer` 구현이 없습니다. 이는 분명 `add`의 핵심 로직만 정의해 두고, `offer`의 세부 사항은 하위 클래스, 즉 `ArrayBlockingQueue`가 구현하도록 맡기려는 의도입니다.
 
-到此，我们对于抽象类 `AbstractQueue` 的分析就结束了，我们继续看看 `ArrayBlockingQueue` 中实现的另一个重要接口 `BlockingQueue`。
+여기까지로 추상 클래스 `AbstractQueue`에 대한 분석은 끝났고, `ArrayBlockingQueue`가 구현한 또 다른 중요한 인터페이스 `BlockingQueue`를 살펴보겠습니다.
 
-点开 `BlockingQueue` 之后，我们可以看到这个接口同样继承了 `Queue` 接口，这就意味着它也具备了队列所拥有的所有行为。同时，它还定义了自己所需要实现的方法。
+`BlockingQueue`를 열어 보면 이 인터페이스 역시 `Queue` 인터페이스를 상속하고 있으며, 이는 큐가 가진 모든 동작을 갖는다는 뜻입니다. 동시에 자신이 구현해야 할 메서드도 정의합니다.
 
 ```java
 public interface BlockingQueue<E> extends Queue<E> {
 
-     //元素入队成功返回true，反之则会抛出异常IllegalStateException
+     //요소 입큐에 성공하면 true를 반환하고, 그렇지 않으면 IllegalStateException 예외를 던짐
     boolean add(E e);
 
-     //元素入队成功返回true，反之返回false
+     //요소 입큐에 성공하면 true를 반환하고, 그렇지 않으면 false를 반환
     boolean offer(E e);
 
-     //元素入队成功则直接返回，如果队列已满元素不可入队则将线程阻塞，因为阻塞期间可能会被打断，所以这里方法签名抛出了InterruptedException
+     //요소 입큐에 성공하면 바로 반환하고, 큐가 가득 차 요소를 넣을 수 없으면 스레드를 블로킹함. 블로킹 중에 인터럽트될 수 있으므로 메서드 시그니처에 InterruptedException을 선언함
     void put(E e) throws InterruptedException;
 
-   //和上一个方法一样,只不过队列满时只会阻塞单位为unit，时间为timeout的时长，如果在等待时长内没有入队成功则直接返回false。
+   //위 메서드와 같지만, 큐가 가득 찼을 때 단위가 unit이고 시간이 timeout인 만큼만 블로킹하며, 대기 시간 안에 입큐에 성공하지 못하면 바로 false를 반환함.
     boolean offer(E e, long timeout, TimeUnit unit)
         throws InterruptedException;
 
-    //从队头取出一个元素，如果队列为空则阻塞等待，因为会阻塞线程的缘故，所以该方法可能会被打断，所以签名定义了InterruptedException
+    //큐의 머리에서 요소 하나를 꺼냄. 큐가 비어 있으면 블로킹 대기하며, 스레드를 블로킹하기 때문에 이 메서드는 인터럽트될 수 있으므로 시그니처에 InterruptedException을 정의함
     E take() throws InterruptedException;
 
-      //取出队头的元素并返回，如果当前队列为空则阻塞等待timeout且单位为unit的时长，如果这个时间段没有元素则直接返回null。
+      //큐 머리의 요소를 꺼내 반환함. 현재 큐가 비어 있으면 단위가 unit인 timeout만큼 블로킹 대기하고, 그 시간 동안 요소가 없으면 바로 null을 반환함.
     E poll(long timeout, TimeUnit unit)
         throws InterruptedException;
 
-      //获取队列剩余元素个数
+      //큐에 남은 요소 개수를 가져옴
     int remainingCapacity();
 
-     //删除我们指定的对象，如果成功返回true，反之返回false。
+     //지정한 객체를 삭제함. 성공하면 true, 그렇지 않으면 false를 반환함.
     boolean remove(Object o);
 
-    //判断队列中是否包含指定元素
+    //큐에 지정한 요소가 포함되어 있는지 판단
     public boolean contains(Object o);
 
-     //将队列中的元素全部存到指定的集合中
+     //큐의 모든 요소를 지정한 컬렉션에 저장
     int drainTo(Collection<? super E> c);
 
-    //转移maxElements个元素到集合中
+    //maxElements개의 요소를 컬렉션으로 옮김
     int drainTo(Collection<? super E> c, int maxElements);
 }
 ```
 
-了解了 `BlockingQueue` 的常见操作后，我们就知道了 `ArrayBlockingQueue` 通过实现 `BlockingQueue` 的方法并重写后，填充到 `AbstractQueue` 的方法上，由此我们便知道了上文中 `AbstractQueue` 的 `add` 方法的 `offer` 方法是哪里是实现的了。
+`BlockingQueue`의 일반적인 연산을 알았으니, `ArrayBlockingQueue`가 `BlockingQueue`의 메서드를 구현하고 오버라이드해서 `AbstractQueue`의 메서드에 채워 넣는다는 것을 알 수 있습니다. 이로써 앞에서 본 `AbstractQueue`의 `add` 메서드가 호출하는 `offer` 메서드가 어디에서 구현되었는지도 알게 되었습니다.
 
 ```java
 public boolean add(E e) {
-  //AbstractQueue的offer来自下层的ArrayBlockingQueue从BlockingQueue实现并重写的offer方法
+  //AbstractQueue의 offer는 하위의 ArrayBlockingQueue가 BlockingQueue로부터 구현하고 오버라이드한 offer 메서드임
   if (offer(e))
       return true;
   else
@@ -315,29 +315,29 @@ public boolean add(E e) {
 }
 ```
 
-### 初始化
+### 초기화
 
-了解 `ArrayBlockingQueue` 的细节前，我们不妨先看看其构造函数，了解一下其初始化过程。从源码中我们可以看出 `ArrayBlockingQueue` 有 3 个构造方法，而最核心的构造方法就是下方这一个。
+`ArrayBlockingQueue`의 세부 사항을 알아보기 전에, 먼저 생성자를 보면서 초기화 과정을 이해해 보겠습니다. 소스 코드를 보면 `ArrayBlockingQueue`에는 3개의 생성자가 있으며, 가장 핵심적인 생성자는 아래의 것입니다.
 
 ```java
-// capacity 表示队列初始容量，fair 表示 锁的公平性
+// capacity 는 큐의 초기 용량, fair 는 락의 공정성을 나타냄
 public ArrayBlockingQueue(int capacity, boolean fair) {
-  //如果设置的队列大小小于0，则直接抛出IllegalArgumentException
+  //설정한 큐 크기가 0 이하이면 바로 IllegalArgumentException을 던짐
   if (capacity <= 0)
       throw new IllegalArgumentException();
-  //初始化一个数组用于存放队列的元素
+  //큐의 요소를 저장할 배열을 초기화
   this.items = new Object[capacity];
-  //创建阻塞队列流程控制的锁
+  //블로킹 큐의 흐름 제어용 락을 생성
   lock = new ReentrantLock(fair);
-  //用lock锁创建两个条件控制队列生产和消费
+  //lock 락으로 큐의 생산과 소비를 제어하는 두 조건을 생성
   notEmpty = lock.newCondition();
   notFull =  lock.newCondition();
 }
 ```
 
-这个构造方法里面有两个比较核心的成员变量 `notEmpty`（非空） 和 `notFull`（非满），需要我们格外留意，它们是实现生产者和消费者有序工作的关键所在，这一点笔者会在后续的源码解析中详细说明，这里我们只需初步了解一下阻塞队列的构造即可。
+이 생성자에는 특히 눈여겨봐야 할 핵심 멤버 변수 두 개, `notEmpty`(비어 있지 않음)와 `notFull`(가득 차 있지 않음)이 있습니다. 이 둘은 생산자와 소비자가 질서 있게 동작하도록 하는 핵심이며, 이 부분은 이후 소스 코드 분석에서 자세히 설명하겠습니다. 여기서는 블로킹 큐의 생성 과정을 대략 이해하는 정도로 충분합니다.
 
-另外两个构造方法都是基于上述的构造方法，默认情况下，我们会使用下面这个构造方法，该构造方法就意味着 `ArrayBlockingQueue` 用的是非公平锁，即各个生产者或者消费者线程收到通知后，对于锁的争抢是随机的。
+나머지 두 생성자는 모두 위의 생성자를 기반으로 합니다. 기본적으로는 아래 생성자를 사용하는데, 이 생성자는 `ArrayBlockingQueue`가 비공정 락을 사용한다는 뜻이며, 즉 각 생산자 또는 소비자 스레드가 통지를 받은 뒤 락을 두고 경쟁하는 순서는 무작위입니다.
 
 ```java
  public ArrayBlockingQueue(int capacity) {
@@ -345,21 +345,21 @@ public ArrayBlockingQueue(int capacity, boolean fair) {
     }
 ```
 
-还有一个不怎么常用的构造方法，在初始化容量和锁的非公平性之后，它还提供了一个 `Collection` 参数，从源码中不难看出这个构造方法是将外部传入的集合的元素在初始化时直接存放到阻塞队列中。
+잘 쓰이지 않는 생성자도 하나 있는데, 용량과 락의 비공정성을 초기화한 뒤 `Collection` 매개변수를 추가로 받습니다. 소스 코드를 보면 이 생성자는 외부에서 전달된 컬렉션의 요소를 초기화 시점에 바로 블로킹 큐에 저장한다는 것을 쉽게 알 수 있습니다.
 
 ```java
 public ArrayBlockingQueue(int capacity, boolean fair,
                               Collection<? extends E> c) {
-  //初始化容量和锁的公平性
+  //용량과 락의 공정성을 초기화
   this(capacity, fair);
 
   final ReentrantLock lock = this.lock;
-  //上锁并将c中的元素存放到ArrayBlockingQueue底层的数组中
+  //락을 걸고 c의 요소를 ArrayBlockingQueue 내부 배열에 저장
   lock.lock();
   try {
       int i = 0;
       try {
-                //遍历并添加元素到数组中
+                //순회하며 배열에 요소를 추가
           for (E e : c) {
               checkNotNull(e);
               items[i++] = e;
@@ -367,187 +367,187 @@ public ArrayBlockingQueue(int capacity, boolean fair,
       } catch (ArrayIndexOutOfBoundsException ex) {
           throw new IllegalArgumentException();
       }
-      //记录当前队列容量
+      //현재 큐의 요소 수를 기록
       count = i;
-                      //更新下一次put或者offer或用add方法添加到队列底层数组的位置
+                      //다음에 put, offer, add 메서드로 큐 내부 배열에 추가할 위치를 갱신
       putIndex = (i == capacity) ? 0 : i;
   } finally {
-      //完成遍历后释放锁
+      //순회를 마친 뒤 락을 해제
       lock.unlock();
   }
 }
 ```
 
-### 阻塞式获取和新增元素
+### 블로킹 방식의 요소 조회 및 추가
 
-`ArrayBlockingQueue` 阻塞式获取和新增元素对应的就是生产者-消费者模型，虽然它也支持非阻塞式获取和新增元素（例如 `poll()` 和 `offer(E e)` 方法，后文会介绍到），但一般不会使用。
+`ArrayBlockingQueue`의 블로킹 방식 요소 조회와 추가는 생산자-소비자 모델에 해당합니다. 논블로킹 방식의 요소 조회와 추가(예: `poll()`과 `offer(E e)` 메서드, 뒤에서 소개합니다)도 지원하지만 일반적으로는 사용하지 않습니다.
 
-`ArrayBlockingQueue` 阻塞式获取和新增元素的方法为：
+`ArrayBlockingQueue`의 블로킹 방식 요소 조회 및 추가 메서드는 다음과 같습니다.
 
-- `put(E e)`：将元素插入队列中，如果队列已满，则该方法会一直阻塞，直到队列有空间可用或者线程被中断。
-- `take()`：获取并移除队列头部的元素，如果队列为空，则该方法会一直阻塞，直到队列非空或者线程被中断。
+- `put(E e)`: 요소를 큐에 삽입합니다. 큐가 가득 차 있으면 이 메서드는 큐에 여유 공간이 생기거나 스레드가 인터럽트될 때까지 계속 블로킹됩니다.
+- `take()`: 큐의 머리 요소를 가져오면서 제거합니다. 큐가 비어 있으면 이 메서드는 큐가 비어 있지 않게 되거나 스레드가 인터럽트될 때까지 계속 블로킹됩니다.
 
-这两个方法实现的关键就是在于两个条件对象 `notEmpty`（非空） 和 `notFull`（非满），这个我们在上文的构造方法中有提到。
+이 두 메서드 구현의 핵심은 두 조건 객체 `notEmpty`(비어 있지 않음)와 `notFull`(가득 차 있지 않음)에 있으며, 이는 앞서 생성자에서 언급했습니다.
 
-接下来笔者就通过两张图让大家了解一下这两个条件是如何在阻塞队列中运用的。
+이제 두 장의 그림으로 이 두 조건이 블로킹 큐에서 어떻게 활용되는지 알아보겠습니다.
 
-![ArrayBlockingQueue 非空条件](https://oss.javaguide.cn/github/javaguide/java/collection/ArrayBlockingQueue-notEmpty-take.png)
+![ArrayBlockingQueue 비어 있지 않음 조건](../../images/oss/github/javaguide/java/collection/ArrayBlockingQueue-notEmpty-take.png)
 
-假设我们的代码消费者先启动，当它发现队列中没有数据，那么非空条件就会将这个线程挂起，即等待条件非空时挂起。然后 CPU 执行权到达生产者，生产者发现队列中可以存放数据，于是将数据存放进去，通知此时条件非空，此时消费者就会被唤醒到队列中使用 `take` 等方法获取值了。
+코드에서 소비자가 먼저 시작되었다고 가정해 보겠습니다. 소비자가 큐에 데이터가 없는 것을 발견하면 비어 있지 않음 조건이 이 스레드를 중단(suspend)시키며, 즉 조건이 비어 있지 않게 될 때까지 대기하도록 중단합니다. 그다음 CPU 실행 권한이 생산자에게 넘어가고, 생산자는 큐에 데이터를 넣을 수 있음을 확인한 뒤 데이터를 저장하고 조건이 비어 있지 않음이 되었다고 알립니다. 그러면 소비자가 깨어나 큐에서 `take` 등의 메서드로 값을 가져올 수 있게 됩니다.
 
-![ArrayBlockingQueue 非满条件](https://oss.javaguide.cn/github/javaguide/java/collection/ArrayBlockingQueue-notFull-put.png)
+![ArrayBlockingQueue 가득 차 있지 않음 조건](../../images/oss/github/javaguide/java/collection/ArrayBlockingQueue-notFull-put.png)
 
-随后的执行中，生产者生产速度远远大于消费者消费速度，于是生产者将队列塞满后再次尝试将数据存入队列，发现队列已满，于是阻塞队列就将当前线程挂起，等待非满。然后消费者拿着 CPU 执行权进行消费，于是队列可以存放新数据了，发出一个非满的通知，此时挂起的生产者就会等待 CPU 执行权到来时再次尝试将数据存到队列中。
+이후 실행에서 생산자의 생산 속도가 소비자의 소비 속도보다 훨씬 빠르면, 생산자는 큐를 가득 채운 뒤 다시 큐에 데이터를 넣으려다 큐가 가득 찬 것을 발견하고, 블로킹 큐는 현재 스레드를 중단시켜 가득 차 있지 않을 때까지 대기시킵니다. 그다음 소비자가 CPU 실행 권한을 얻어 소비하면 큐에 새 데이터를 넣을 수 있게 되어 가득 차 있지 않음 통지를 보내고, 중단되어 있던 생산자는 CPU 실행 권한이 돌아올 때 다시 큐에 데이터를 저장하려고 시도합니다.
 
-简单了解阻塞队列的基于两个条件的交互流程之后，我们不妨看看 `put` 和 `take` 方法的源码。
+블로킹 큐가 두 조건을 기반으로 상호작용하는 흐름을 간단히 이해했으니, `put`과 `take` 메서드의 소스 코드를 살펴보겠습니다.
 
 ```java
 public void put(E e) throws InterruptedException {
-    //确保插入的元素不为null
+    //삽입하는 요소가 null이 아닌지 확인
     checkNotNull(e);
-    //加锁
+    //락 획득
     final ReentrantLock lock = this.lock;
-    //这里使用lockInterruptibly()方法而不是lock()方法是为了能够响应中断操作，如果在等待获取锁的过程中被打断则该方法会抛出InterruptedException异常。
+    //여기서 lock() 메서드 대신 lockInterruptibly() 메서드를 사용하는 이유는 인터럽트 작업에 응답하기 위함이며, 락을 얻기 위해 대기하는 중에 인터럽트되면 이 메서드는 InterruptedException 예외를 던짐.
     lock.lockInterruptibly();
     try {
-            //如果count等数组长度则说明队列已满，当前线程将被挂起放到AQS队列中，等待队列非满时插入（非满条件）。
-       //在等待期间，锁会被释放，其他线程可以继续对队列进行操作。
+            //count가 배열 길이와 같으면 큐가 가득 찬 것이므로, 현재 스레드는 중단되어 AQS 큐에 들어가 큐가 가득 차 있지 않을 때 삽입하도록 대기함(가득 차 있지 않음 조건).
+       //대기하는 동안 락은 해제되며, 다른 스레드가 큐에 대한 작업을 계속할 수 있음.
         while (count == items.length)
             notFull.await();
-           //如果队列可以存放元素，则调用enqueue将元素入队
+           //큐에 요소를 저장할 수 있으면 enqueue를 호출해 요소를 입큐
         enqueue(e);
     } finally {
-        //释放锁
+        //락 해제
         lock.unlock();
     }
 }
 ```
 
-`put` 方法内部调用了 `enqueue` 方法来实现元素入队，我们继续深入查看一下 `enqueue` 方法的实现细节：
+`put` 메서드는 내부에서 `enqueue` 메서드를 호출해 요소 입큐를 구현합니다. `enqueue` 메서드의 구현 세부 사항을 더 들여다보겠습니다.
 
 ```java
 private void enqueue(E x) {
-   //获取队列底层的数组
+   //큐 내부의 배열을 가져옴
     final Object[] items = this.items;
-    //将putindex位置的值设置为我们传入的x
+    //putindex 위치의 값을 전달받은 x로 설정
     items[putIndex] = x;
-    //更新putindex，如果putindex等于数组长度，则更新为0
+    //putindex 갱신, putindex가 배열 길이와 같아지면 0으로 갱신
     if (++putIndex == items.length)
         putIndex = 0;
-    //队列长度+1
+    //큐 길이 +1
     count++;
-    //通知队列非空，那些因为获取元素而阻塞的线程可以继续工作了
+    //큐가 비어 있지 않음을 알림, 요소를 가져오려다 블로킹된 스레드들이 계속 동작할 수 있음
     notEmpty.signal();
 }
 ```
 
-从源码中可以看到入队操作的逻辑就是在数组中追加一个新元素，整体执行步骤为:
+소스 코드에서 입큐 연산의 로직은 배열에 새 요소를 덧붙이는 것임을 알 수 있으며, 전체 실행 단계는 다음과 같습니다.
 
-1. 获取 `ArrayBlockingQueue` 底层的数组 `items`。
-2. 将元素存到 `putIndex` 位置。
-3. 更新 `putIndex` 到下一个位置，如果 `putIndex` 等于队列长度，则说明 `putIndex` 已经到达数组末尾了，下一次插入则需要 0 开始。(`ArrayBlockingQueue` 用到了循环队列的思想，即从头到尾循环复用一个数组)
-4. 更新 `count` 的值，表示当前队列长度+1。
-5. 调用 `notEmpty.signal()` 通知队列非空，消费者可以从队列中获取值了。
+1. `ArrayBlockingQueue` 내부의 배열 `items`를 가져옵니다.
+2. 요소를 `putIndex` 위치에 저장합니다.
+3. `putIndex`를 다음 위치로 갱신합니다. `putIndex`가 큐 길이와 같으면 `putIndex`가 배열 끝에 도달한 것이므로 다음 삽입은 0부터 시작해야 합니다. (`ArrayBlockingQueue`는 순환 큐(circular queue)의 사상을 사용하며, 즉 처음부터 끝까지 하나의 배열을 순환하며 재사용합니다.)
+4. `count` 값을 갱신하여 현재 큐 길이가 +1되었음을 나타냅니다.
+5. `notEmpty.signal()`을 호출해 큐가 비어 있지 않음을 알리고, 소비자가 큐에서 값을 가져올 수 있게 합니다.
 
-自此我们了解了 `put` 方法的流程，为了更加完整的了解 `ArrayBlockingQueue` 关于生产者-消费者模型的设计，我们继续看看阻塞获取队列元素的 `take` 方法。
+이로써 `put` 메서드의 흐름을 이해했습니다. `ArrayBlockingQueue`의 생산자-소비자 모델 설계를 더 온전히 이해하기 위해, 큐 요소를 블로킹 방식으로 가져오는 `take` 메서드도 살펴보겠습니다.
 
 ```java
 public E take() throws InterruptedException {
-       //获取锁
+       //락 획득
      final ReentrantLock lock = this.lock;
      lock.lockInterruptibly();
      try {
-             //如果队列中元素个数为0，则将当前线程打断并存入AQS队列中，等待队列非空时获取并移除元素（非空条件）
+             //큐의 요소 수가 0이면 현재 스레드를 중단시켜 AQS 큐에 넣고, 큐가 비어 있지 않을 때 요소를 가져와 제거하도록 대기함(비어 있지 않음 조건)
          while (count == 0)
              notEmpty.await();
-            //如果队列不为空则调用dequeue获取元素
+            //큐가 비어 있지 않으면 dequeue를 호출해 요소를 가져옴
          return dequeue();
      } finally {
-          //释放锁
+          //락 해제
          lock.unlock();
      }
 }
 ```
 
-理解了 `put` 方法再看 `take` 方法就很简单了，其核心逻辑和 `put` 方法正好是相反的，比如 `put` 方法在队列满的时候等待队列非满时插入元素（非满条件），而 `take` 方法等待队列非空时获取并移除元素（非空条件）。
+`put` 메서드를 이해했다면 `take` 메서드는 매우 간단합니다. 핵심 로직이 `put` 메서드와 정반대이기 때문입니다. 예를 들어 `put` 메서드는 큐가 가득 찼을 때 큐가 가득 차 있지 않을 때까지 기다렸다가 요소를 삽입하지만(가득 차 있지 않음 조건), `take` 메서드는 큐가 비어 있지 않을 때까지 기다렸다가 요소를 가져와 제거합니다(비어 있지 않음 조건).
 
-`take` 方法内部调用了 `dequeue` 方法来实现元素出队，其核心逻辑和 `enqueue` 方法也是相反的。
+`take` 메서드는 내부에서 `dequeue` 메서드를 호출해 요소 출큐를 구현하며, 그 핵심 로직 역시 `enqueue` 메서드와 반대입니다.
 
 ```java
 private E dequeue() {
-  //获取阻塞队列底层的数组
+  //블로킹 큐 내부의 배열을 가져옴
   final Object[] items = this.items;
   @SuppressWarnings("unchecked")
-  //从队列中获取takeIndex位置的元素
+  //큐에서 takeIndex 위치의 요소를 가져옴
   E x = (E) items[takeIndex];
-  //将takeIndex置空
+  //takeIndex 위치를 비움
   items[takeIndex] = null;
-  //takeIndex向后挪动，如果等于数组长度则更新为0
+  //takeIndex를 뒤로 옮기고, 배열 길이와 같아지면 0으로 갱신
   if (++takeIndex == items.length)
       takeIndex = 0;
-  //队列长度减1
+  //큐 길이 -1
   count--;
   if (itrs != null)
       itrs.elementDequeued();
-  //通知那些被打断的线程当前队列状态非满，可以继续存放元素
+  //인터럽트되어 대기 중이던 스레드들에게 현재 큐가 가득 차 있지 않으므로 계속 요소를 저장해도 된다고 알림
   notFull.signal();
   return x;
 }
 ```
 
-由于 `dequeue` 方法（出队）和上面介绍的 `enqueue` 方法（入队）的步骤大致类似，这里就不重复介绍了。
+`dequeue` 메서드(출큐)는 앞서 소개한 `enqueue` 메서드(입큐)와 단계가 대체로 비슷하므로 여기서는 반복해서 설명하지 않겠습니다.
 
-为了帮助理解，我专门画了一张图来展示 `notEmpty`（非空） 和 `notFull`（非满）这两个条件对象是如何控制 `ArrayBlockingQueue` 的存和取的。
+이해를 돕기 위해, `notEmpty`(비어 있지 않음)와 `notFull`(가득 차 있지 않음)이라는 두 조건 객체가 `ArrayBlockingQueue`의 저장과 조회를 어떻게 제어하는지 보여 주는 그림을 따로 그렸습니다.
 
-![ArrayBlockingQueue 非空非满](https://oss.javaguide.cn/github/javaguide/java/collection/ArrayBlockingQueue-notEmpty-notFull.png)
+![ArrayBlockingQueue 비어 있지 않음, 가득 차 있지 않음](../../images/oss/github/javaguide/java/collection/ArrayBlockingQueue-notEmpty-notFull.png)
 
-- **消费者**：当消费者从队列中 `take` 或者 `poll` 等操作取出一个元素之后，就会通知队列非满，此时那些等待非满的生产者就会被唤醒等待获取 CPU 时间片进行入队操作。
-- **生产者**：当生产者将元素存到队列中后，就会触发通知队列非空，此时消费者就会被唤醒等待 CPU 时间片尝试获取元素。如此往复，两个条件对象就构成一个环路，控制着多线程之间的存和取。
+- **소비자**: 소비자가 큐에서 `take`나 `poll` 등의 연산으로 요소 하나를 꺼내면 큐가 가득 차 있지 않음을 알리고, 가득 차 있지 않음을 기다리던 생산자들이 깨어나 CPU 시간 조각(time slice)을 얻어 입큐 작업을 하기를 기다립니다.
+- **생산자**: 생산자가 요소를 큐에 저장하면 큐가 비어 있지 않음 통지가 발생하고, 소비자가 깨어나 CPU 시간 조각을 기다렸다가 요소를 가져오려고 시도합니다. 이렇게 반복되면서 두 조건 객체가 하나의 순환 고리를 이루어 멀티스레드 간의 저장과 조회를 제어합니다.
 
-### 非阻塞式获取和新增元素
+### 논블로킹 방식의 요소 조회 및 추가
 
-`ArrayBlockingQueue` 非阻塞式获取和新增元素的方法为：
+`ArrayBlockingQueue`의 논블로킹 방식 요소 조회 및 추가 메서드는 다음과 같습니다.
 
-- `offer(E e)`：将元素插入队列尾部。如果队列已满，则该方法会直接返回 false，不会等待并阻塞线程。
-- `poll()`：获取并移除队列头部的元素，如果队列为空，则该方法会直接返回 null，不会等待并阻塞线程。
-- `add(E e)`：将元素插入队列尾部。如果队列已满则会抛出 `IllegalStateException` 异常，底层基于 `offer(E e)` 方法。
-- `remove()`：移除队列头部的元素，如果队列为空则会抛出 `NoSuchElementException` 异常，底层基于 `poll()`。
-- `peek()`：获取但不移除队列头部的元素，如果队列为空，则该方法会直接返回 null，不会等待并阻塞线程。
+- `offer(E e)`: 요소를 큐의 꼬리에 삽입합니다. 큐가 가득 차 있으면 이 메서드는 대기하거나 스레드를 블로킹하지 않고 바로 false를 반환합니다.
+- `poll()`: 큐의 머리 요소를 가져오면서 제거합니다. 큐가 비어 있으면 이 메서드는 대기하거나 스레드를 블로킹하지 않고 바로 null을 반환합니다.
+- `add(E e)`: 요소를 큐의 꼬리에 삽입합니다. 큐가 가득 차 있으면 `IllegalStateException` 예외를 던지며, 내부적으로 `offer(E e)` 메서드를 기반으로 합니다.
+- `remove()`: 큐의 머리 요소를 제거합니다. 큐가 비어 있으면 `NoSuchElementException` 예외를 던지며, 내부적으로 `poll()`을 기반으로 합니다.
+- `peek()`: 큐의 머리 요소를 제거하지 않고 가져옵니다. 큐가 비어 있으면 이 메서드는 대기하거나 스레드를 블로킹하지 않고 바로 null을 반환합니다.
 
-先来看看 `offer` 方法，逻辑和 `put` 差不多，唯一的区别就是入队失败时不会阻塞当前线程，而是直接返回 `false`。
+먼저 `offer` 메서드를 보겠습니다. 로직은 `put`과 거의 비슷하며, 유일한 차이는 입큐에 실패했을 때 현재 스레드를 블로킹하지 않고 바로 `false`를 반환한다는 점입니다.
 
 ```java
 public boolean offer(E e) {
-        //确保插入的元素不为null
+        //삽입하는 요소가 null이 아닌지 확인
         checkNotNull(e);
-        //获取锁
+        //락 획득
         final ReentrantLock lock = this.lock;
         lock.lock();
         try {
-             //队列已满直接返回false
+             //큐가 가득 찼으면 바로 false 반환
             if (count == items.length)
                 return false;
             else {
-                //反之将元素入队并直接返回true
+                //그렇지 않으면 요소를 입큐하고 바로 true 반환
                 enqueue(e);
                 return true;
             }
         } finally {
-            //释放锁
+            //락 해제
             lock.unlock();
         }
     }
 ```
 
-`poll` 方法同理，获取元素失败也是直接返回空，并不会阻塞获取元素的线程。
+`poll` 메서드도 마찬가지로, 요소 조회에 실패하면 바로 null을 반환하며 요소를 가져오려는 스레드를 블로킹하지 않습니다.
 
 ```java
 public E poll() {
         final ReentrantLock lock = this.lock;
-        //上锁
+        //락 걸기
         lock.lock();
         try {
-            //如果队列为空直接返回null，反之出队返回元素值
+            //큐가 비어 있으면 바로 null을 반환하고, 그렇지 않으면 출큐하여 요소 값을 반환
             return (count == 0) ? null : dequeue();
         } finally {
             lock.unlock();
@@ -555,7 +555,7 @@ public E poll() {
     }
 ```
 
-`add` 方法其实就是对于 `offer` 做了一层封装，如下代码所示，可以看到 `add` 会调用没有规定时间的 `offer`，如果入队失败则直接抛异常。
+`add` 메서드는 사실 `offer`를 한 겹 감싼 것입니다. 아래 코드처럼 `add`는 시간 제한이 없는 `offer`를 호출하며, 입큐에 실패하면 바로 예외를 던집니다.
 
 ```java
 public boolean add(E e) {
@@ -564,7 +564,7 @@ public boolean add(E e) {
 
 
 public boolean add(E e) {
-        //调用offer方法如果失败直接抛出异常
+        //offer 메서드를 호출하여 실패하면 바로 예외를 던짐
         if (offer(e))
             return true;
         else
@@ -572,7 +572,7 @@ public boolean add(E e) {
     }
 ```
 
-`remove` 方法同理，调用 `poll`，如果返回 `null` 则说明队列没有元素，直接抛出异常。
+`remove` 메서드도 마찬가지로 `poll`을 호출하며, `null`이 반환되면 큐에 요소가 없다는 뜻이므로 바로 예외를 던집니다.
 
 ```java
 public E remove() {
@@ -584,32 +584,32 @@ public E remove() {
     }
 ```
 
-`peek()` 方法的逻辑也很简单，内部调用了 `itemAt` 方法。
+`peek()` 메서드의 로직도 간단하며, 내부에서 `itemAt` 메서드를 호출합니다.
 
 ```java
 public E peek() {
-        //加锁
+        //락 획득
         final ReentrantLock lock = this.lock;
         lock.lock();
         try {
-            //当队列为空时返回 null
+            //큐가 비어 있으면 null 반환
             return itemAt(takeIndex);
         } finally {
-            //释放锁
+            //락 해제
             lock.unlock();
         }
     }
 
-//返回队列中指定位置的元素
+//큐에서 지정한 위치의 요소를 반환
 @SuppressWarnings("unchecked")
 final E itemAt(int i) {
     return (E) items[i];
 }
 ```
 
-### 指定超时时间内阻塞式获取和新增元素
+### 지정한 타임아웃 시간 내 블로킹 방식의 요소 조회 및 추가
 
-在 `offer(E e)` 和 `poll()` 非阻塞获取和新增元素的基础上，设计者提供了带有等待时间的 `offer(E e, long timeout, TimeUnit unit)` 和 `poll(long timeout, TimeUnit unit)`，用于在指定的超时时间内阻塞式地添加和获取元素。
+`offer(E e)`와 `poll()`의 논블로킹 요소 조회 및 추가를 기반으로, 설계자는 대기 시간이 있는 `offer(E e, long timeout, TimeUnit unit)`와 `poll(long timeout, TimeUnit unit)`을 제공하여 지정한 타임아웃 시간 내에서 블로킹 방식으로 요소를 추가하고 가져올 수 있게 했습니다.
 
 ```java
  public boolean offer(E e, long timeout, TimeUnit unit)
@@ -620,12 +620,12 @@ final E itemAt(int i) {
         final ReentrantLock lock = this.lock;
         lock.lockInterruptibly();
         try {
-        //队列已满，进入循环
+        //큐가 가득 찼으면 루프 진입
             while (count == items.length) {
-            //时间到了队列还是满的，则直接返回false
+            //시간이 다 됐는데도 큐가 여전히 가득 차 있으면 바로 false 반환
                 if (nanos <= 0)
                     return false;
-                 //阻塞nanos时间，等待非满
+                 //nanos 시간 동안 블로킹하며 가득 차 있지 않음을 대기
                 nanos = notFull.awaitNanos(nanos);
             }
             enqueue(e);
@@ -636,7 +636,7 @@ final E itemAt(int i) {
     }
 ```
 
-可以看到，带有超时时间的 `offer` 方法在队列已满的情况下，会等待用户所传的时间段，如果规定时间内还不能存放元素则直接返回 `false`。
+타임아웃이 있는 `offer` 메서드는 큐가 가득 찬 경우 사용자가 전달한 시간만큼 기다리며, 정해진 시간 안에도 요소를 저장할 수 없으면 바로 `false`를 반환합니다.
 
 ```java
 public E poll(long timeout, TimeUnit unit) throws InterruptedException {
@@ -644,7 +644,7 @@ public E poll(long timeout, TimeUnit unit) throws InterruptedException {
         final ReentrantLock lock = this.lock;
         lock.lockInterruptibly();
         try {
-          //队列为空，循环等待，若时间到还是空的，则直接返回null
+          //큐가 비어 있으면 루프를 돌며 대기하고, 시간이 다 됐는데도 비어 있으면 바로 null 반환
             while (count == 0) {
                 if (nanos <= 0)
                     return null;
@@ -657,26 +657,26 @@ public E poll(long timeout, TimeUnit unit) throws InterruptedException {
     }
 ```
 
-同理，带有超时时间的 `poll` 也一样，队列为空则在规定时间内等待，若时间到了还是空的，则直接返回 null。
+마찬가지로 타임아웃이 있는 `poll`도 같아서, 큐가 비어 있으면 정해진 시간 동안 대기하고, 시간이 다 됐는데도 비어 있으면 바로 null을 반환합니다.
 
-### 判断元素是否存在
+### 요소 존재 여부 확인
 
-`ArrayBlockingQueue` 提供了 `contains(Object o)` 来判断指定元素是否存在于队列中。
+`ArrayBlockingQueue`는 지정한 요소가 큐에 존재하는지 판단하는 `contains(Object o)`를 제공합니다.
 
 ```java
 public boolean contains(Object o) {
-    //若目标元素为空，则直接返回 false
+    //대상 요소가 null이면 바로 false 반환
     if (o == null) return false;
-    //获取当前队列的元素数组
+    //현재 큐의 요소 배열을 가져옴
     final Object[] items = this.items;
-    //加锁
+    //락 획득
     final ReentrantLock lock = this.lock;
     lock.lock();
     try {
-        // 如果队列非空
+        // 큐가 비어 있지 않으면
         if (count > 0) {
             final int putIndex = this.putIndex;
-            //从队列头部开始遍历
+            //큐의 머리부터 순회 시작
             int i = takeIndex;
             do {
                 if (o.equals(items[i]))
@@ -687,88 +687,87 @@ public boolean contains(Object o) {
         }
         return false;
     } finally {
-        //释放锁
+        //락 해제
         lock.unlock();
     }
 }
 ```
 
-## ArrayBlockingQueue 获取和新增元素的方法对比
+## ArrayBlockingQueue의 요소 조회 및 추가 메서드 비교
 
-为了帮助理解 `ArrayBlockingQueue`，我们再来对比一下上面提到的这些获取和新增元素的方法。
+`ArrayBlockingQueue`를 이해하는 데 도움이 되도록, 위에서 언급한 요소 조회 및 추가 메서드들을 다시 비교해 보겠습니다.
 
-新增元素：
+요소 추가:
 
-| 方法                                      | 队列满时处理方式                                         | 方法返回值 |
-| ----------------------------------------- | -------------------------------------------------------- | ---------- |
-| `put(E e)`                                | 线程阻塞，直到中断或被唤醒                               | void       |
-| `offer(E e)`                              | 直接返回 false                                           | boolean    |
-| `offer(E e, long timeout, TimeUnit unit)` | 指定超时时间内阻塞，超过规定时间还未添加成功则返回 false | boolean    |
-| `add(E e)`                                | 直接抛出 `IllegalStateException` 异常                    | boolean    |
+| 메서드                                    | 큐가 가득 찼을 때의 처리 방식                                     | 메서드 반환값 |
+| ----------------------------------------- | ----------------------------------------------------------------- | ------------- |
+| `put(E e)`                                | 스레드가 블로킹되며, 인터럽트되거나 깨어날 때까지 대기            | void          |
+| `offer(E e)`                              | 바로 false 반환                                                   | boolean       |
+| `offer(E e, long timeout, TimeUnit unit)` | 지정한 타임아웃 시간 내 블로킹, 정해진 시간이 지나도 추가하지 못하면 false 반환 | boolean       |
+| `add(E e)`                                | 바로 `IllegalStateException` 예외를 던짐                          | boolean       |
 
-获取/移除元素：
+요소 조회/제거:
 
-| 方法                                | 队列空时处理方式                                    | 方法返回值 |
-| ----------------------------------- | --------------------------------------------------- | ---------- |
-| `take()`                            | 线程阻塞，直到中断或被唤醒                          | E          |
-| `poll()`                            | 返回 null                                           | E          |
-| `poll(long timeout, TimeUnit unit)` | 指定超时时间内阻塞，超过规定时间还是空的则返回 null | E          |
-| `peek()`                            | 返回 null                                           | E          |
-| `remove()`                          | 直接抛出 `NoSuchElementException` 异常              | boolean    |
+| 메서드                              | 큐가 비어 있을 때의 처리 방식                                   | 메서드 반환값 |
+| ----------------------------------- | --------------------------------------------------------------- | ------------- |
+| `take()`                            | 스레드가 블로킹되며, 인터럽트되거나 깨어날 때까지 대기          | E             |
+| `poll()`                            | null 반환                                                       | E             |
+| `poll(long timeout, TimeUnit unit)` | 지정한 타임아웃 시간 내 블로킹, 정해진 시간이 지나도 비어 있으면 null 반환 | E             |
+| `peek()`                            | null 반환                                                       | E             |
+| `remove()`                          | 바로 `NoSuchElementException` 예외를 던짐                       | boolean       |
 
 ![](https://oss.javaguide.cn/github/javaguide/java/collection/ArrayBlockingQueue-get-add-element-methods.png)
 
-## ArrayBlockingQueue 相关面试题
+## ArrayBlockingQueue 관련 면접 질문
 
-### ArrayBlockingQueue 是什么？它的特点是什么？
+### ArrayBlockingQueue란 무엇인가요? 특징은 무엇인가요?
 
-`ArrayBlockingQueue` 是 `BlockingQueue` 接口的有界队列实现类，常用于多线程之间的数据共享，底层采用数组实现，从其名字就能看出来了。
+`ArrayBlockingQueue`는 `BlockingQueue` 인터페이스의 유한(bounded) 큐 구현 클래스로, 멀티스레드 간 데이터 공유에 자주 쓰이며 이름에서 알 수 있듯이 내부적으로 배열로 구현되어 있습니다.
 
-`ArrayBlockingQueue` 的容量有限，一旦创建，容量不能改变。
+`ArrayBlockingQueue`의 용량은 제한되어 있으며, 한 번 생성하면 용량을 바꿀 수 없습니다.
 
-为了保证线程安全，`ArrayBlockingQueue` 的并发控制采用可重入锁 `ReentrantLock`，不管是插入操作还是读取操作，都需要获取到锁才能进行操作。并且，它还支持公平和非公平两种方式的锁访问机制，默认是非公平锁。
+스레드 안전성을 보장하기 위해 `ArrayBlockingQueue`의 동시성 제어는 재진입 락 `ReentrantLock`을 사용하며, 삽입 연산이든 조회 연산이든 락을 얻어야만 작업할 수 있습니다. 또한 공정 락과 비공정 락 두 가지 접근 방식을 지원하며, 기본값은 비공정 락입니다.
 
-`ArrayBlockingQueue` 虽名为阻塞队列，但也支持非阻塞获取和新增元素（例如 `poll()` 和 `offer(E e)` 方法）。队列满时，`offer(E e)` 会返回 `false`；队列为空时，`poll()` 会返回 `null`。
+`ArrayBlockingQueue`는 이름이 블로킹 큐이지만 논블로킹 방식의 요소 조회 및 추가(예: `poll()`과 `offer(E e)` 메서드)도 지원합니다. 큐가 가득 차 있을 때 `offer(E e)`는 `false`를 반환하고, 큐가 비어 있을 때 `poll()`은 `null`을 반환합니다.
 
-### ArrayBlockingQueue 和 LinkedBlockingQueue 有什么区别？
+### ArrayBlockingQueue와 LinkedBlockingQueue는 무엇이 다른가요?
 
-`ArrayBlockingQueue` 和 `LinkedBlockingQueue` 是 Java 并发包中常用的两种阻塞队列实现，它们都是线程安全的。不过，不过它们之间也存在下面这些区别：
+`ArrayBlockingQueue`와 `LinkedBlockingQueue`는 Java 동시성 패키지에서 자주 쓰이는 두 가지 블로킹 큐 구현이며, 둘 다 스레드 안전합니다. 그러나 둘 사이에는 다음과 같은 차이가 있습니다.
 
-- 底层实现：`ArrayBlockingQueue` 基于数组实现，而 `LinkedBlockingQueue` 基于链表实现。
-- 是否有界：`ArrayBlockingQueue` 是有界队列，必须在创建时指定容量大小。`LinkedBlockingQueue` 创建时可以不指定容量大小，默认是 `Integer.MAX_VALUE`，也就是无界的。但也可以指定队列大小，从而成为有界的。
-- 锁是否分离： `ArrayBlockingQueue` 中的锁是没有分离的，即生产和消费用的是同一个锁；`LinkedBlockingQueue` 中的锁是分离的，即生产用的是 `putLock`，消费是 `takeLock`，这样可以防止生产者和消费者线程之间的锁争夺。
-- 内存占用：`ArrayBlockingQueue` 需要提前分配数组内存，而 `LinkedBlockingQueue` 则是动态分配链表节点内存。这意味着，`ArrayBlockingQueue` 在创建时就会占用一定的内存空间，且往往申请的内存比实际所用的内存更大，而 `LinkedBlockingQueue` 则是根据元素的增加而逐渐占用内存空间。
+- 내부 구현: `ArrayBlockingQueue`는 배열 기반으로 구현되고, `LinkedBlockingQueue`는 연결 리스트 기반으로 구현됩니다.
+- 크기 제한 여부: `ArrayBlockingQueue`는 유한 큐이므로 생성 시 반드시 용량 크기를 지정해야 합니다. `LinkedBlockingQueue`는 생성 시 용량 크기를 지정하지 않아도 되며 기본값은 `Integer.MAX_VALUE`, 즉 무제한입니다. 하지만 큐 크기를 지정해 유한 큐로 만들 수도 있습니다.
+- 락 분리 여부: `ArrayBlockingQueue`의 락은 분리되어 있지 않아서 생산과 소비가 같은 락을 사용합니다. `LinkedBlockingQueue`의 락은 분리되어 있어서 생산은 `putLock`, 소비는 `takeLock`을 사용하며, 이를 통해 생산자 스레드와 소비자 스레드 간의 락 경쟁을 방지할 수 있습니다.
+- 메모리 사용량: `ArrayBlockingQueue`는 배열 메모리를 미리 할당해야 하지만, `LinkedBlockingQueue`는 연결 리스트 노드 메모리를 동적으로 할당합니다. 즉 `ArrayBlockingQueue`는 생성 시점부터 일정한 메모리 공간을 차지하며 실제 사용량보다 더 큰 메모리를 요청하는 경우가 많은 반면, `LinkedBlockingQueue`는 요소가 늘어남에 따라 점차 메모리 공간을 차지합니다.
 
-### ArrayBlockingQueue 和 ConcurrentLinkedQueue 有什么区别？
+### ArrayBlockingQueue와 ConcurrentLinkedQueue는 무엇이 다른가요?
 
-`ArrayBlockingQueue` 和 `ConcurrentLinkedQueue` 是 Java 并发包中常用的两种队列实现，它们都是线程安全的。不过，不过它们之间也存在下面这些区别：
+`ArrayBlockingQueue`와 `ConcurrentLinkedQueue`는 Java 동시성 패키지에서 자주 쓰이는 두 가지 큐 구현이며, 둘 다 스레드 안전합니다. 그러나 둘 사이에는 다음과 같은 차이가 있습니다.
 
-- 底层实现：`ArrayBlockingQueue` 基于数组实现，而 `ConcurrentLinkedQueue` 基于链表实现。
-- 是否有界：`ArrayBlockingQueue` 是有界队列，必须在创建时指定容量大小，而 `ConcurrentLinkedQueue` 是无界队列，可以动态地增加容量。
-- 是否阻塞：`ArrayBlockingQueue` 支持阻塞和非阻塞两种获取和新增元素的方式（一般只会使用前者）， `ConcurrentLinkedQueue` 是无界的，仅支持非阻塞式获取和新增元素。
+- 내부 구현: `ArrayBlockingQueue`는 배열 기반으로 구현되고, `ConcurrentLinkedQueue`는 연결 리스트 기반으로 구현됩니다.
+- 크기 제한 여부: `ArrayBlockingQueue`는 유한 큐이므로 생성 시 반드시 용량 크기를 지정해야 하는 반면, `ConcurrentLinkedQueue`는 무제한 큐이므로 용량을 동적으로 늘릴 수 있습니다.
+- 블로킹 여부: `ArrayBlockingQueue`는 블로킹과 논블로킹 두 가지 요소 조회 및 추가 방식을 지원하며(보통 전자만 사용), `ConcurrentLinkedQueue`는 무제한이므로 논블로킹 방식의 요소 조회 및 추가만 지원합니다.
 
-### ArrayBlockingQueue 的实现原理是什么？
+### ArrayBlockingQueue의 구현 원리는 무엇인가요?
 
-`ArrayBlockingQueue` 的实现原理主要分为以下几点（这里以阻塞式获取和新增元素为例介绍）：
+`ArrayBlockingQueue`의 구현 원리는 크게 다음과 같습니다(여기서는 블로킹 방식의 요소 조회 및 추가를 예로 설명합니다).
 
-- `ArrayBlockingQueue` 内部维护一个定长的数组用于存储元素。
-- 通过使用 `ReentrantLock` 锁对象对读写操作进行同步，即通过锁机制来实现线程安全。
-- 通过 `Condition` 实现线程间的等待和唤醒操作。
+- `ArrayBlockingQueue`는 내부에 요소를 저장하기 위한 고정 길이 배열을 유지합니다.
+- `ReentrantLock` 락 객체로 읽기/쓰기 연산을 동기화합니다. 즉 락 메커니즘으로 스레드 안전성을 구현합니다.
+- `Condition`으로 스레드 간 대기와 깨우기 연산을 구현합니다.
 
-这里再详细介绍一下线程间的等待和唤醒具体的实现（不需要记具体的方法，面试中回答要点即可）：
+스레드 간 대기와 깨우기의 구체적인 구현을 좀 더 자세히 설명하겠습니다(구체적인 메서드를 외울 필요는 없고, 면접에서는 요점만 답하면 됩니다).
 
-- 当队列已满时，生产者线程会调用 `notFull.await()` 方法让生产者进行等待，等待队列非满时插入（非满条件）。
-- 当队列为空时，消费者线程会调用 `notEmpty.await()` 方法让消费者进行等待，等待队列非空时消费（非空条件）。
-- 当有新的元素被添加时，生产者线程会调用 `notEmpty.signal()` 方法唤醒正在等待消费的消费者线程。
-- 当队列中有元素被取出时，消费者线程会调用 `notFull.signal()` 方法唤醒正在等待插入元素的生产者线程。
+- 큐가 가득 차 있으면 생산자 스레드는 `notFull.await()` 메서드를 호출해 생산자를 대기시키며, 큐가 가득 차 있지 않을 때 삽입하도록 기다립니다(가득 차 있지 않음 조건).
+- 큐가 비어 있으면 소비자 스레드는 `notEmpty.await()` 메서드를 호출해 소비자를 대기시키며, 큐가 비어 있지 않을 때 소비하도록 기다립니다(비어 있지 않음 조건).
+- 새 요소가 추가되면 생산자 스레드는 `notEmpty.signal()` 메서드를 호출해 소비를 기다리고 있는 소비자 스레드를 깨웁니다.
+- 큐에서 요소가 꺼내지면 소비자 스레드는 `notFull.signal()` 메서드를 호출해 요소 삽입을 기다리고 있는 생산자 스레드를 깨웁니다.
 
-关于 `Condition` 接口的补充：
+`Condition` 인터페이스에 대한 보충 설명:
 
-> `Condition` 是 JDK1.5 之后才有的，它具有很好的灵活性，比如可以实现多路通知功能也就是在一个 `Lock` 对象中可以创建多个 `Condition` 实例（即对象监视器），**线程对象可以注册在指定的 `Condition` 中，从而可以有选择性的进行线程通知，在调度线程上更加灵活。 在使用 `notify()/notifyAll()` 方法进行通知时，被通知的线程是由 JVM 选择的，用 `ReentrantLock` 类结合 `Condition` 实例可以实现“选择性通知”**，这个功能非常重要，而且是 `Condition` 接口默认提供的。而 `synchronized` 关键字就相当于整个 `Lock` 对象中只有一个 `Condition` 实例，所有的线程都注册在它一个身上。如果执行 `notifyAll()` 方法的话就会通知所有处于等待状态的线程，这样会造成很大的效率问题。而 `Condition` 实例的 `signalAll()` 方法，只会唤醒注册在该 `Condition` 实例中的所有等待线程。
+> `Condition`은 JDK1.5 이후에 생긴 것으로 유연성이 뛰어납니다. 예를 들어 다중 통지 기능을 구현할 수 있는데, 하나의 `Lock` 객체 안에 여러 `Condition` 인스턴스(즉 객체 모니터)를 만들 수 있고, **스레드 객체를 지정한 `Condition`에 등록하면 선택적으로 스레드에 통지할 수 있어 스레드 스케줄링이 더 유연해집니다. `notify()/notifyAll()` 메서드로 통지할 때는 통지받는 스레드를 JVM이 선택하지만, `ReentrantLock` 클래스와 `Condition` 인스턴스를 결합하면 "선택적 통지"를 구현할 수 있습니다.** 이 기능은 매우 중요하며 `Condition` 인터페이스가 기본으로 제공합니다. 반면 `synchronized` 키워드는 전체 `Lock` 객체에 `Condition` 인스턴스가 하나만 있는 것에 해당하며, 모든 스레드가 그 하나에 등록됩니다. `notifyAll()` 메서드를 실행하면 대기 상태에 있는 모든 스레드에 통지하게 되어 효율 문제가 크게 발생합니다. 반면 `Condition` 인스턴스의 `signalAll()` 메서드는 해당 `Condition` 인스턴스에 등록된 모든 대기 스레드만 깨웁니다.
 
-## 参考文献
+## 참고 문헌
 
-- 深入理解 Java 系列 | BlockingQueue 用法详解：<https://juejin.cn/post/6999798721269465102>
-- 深入浅出阻塞队列 BlockingQueue 及其典型实现 ArrayBlockingQueue：<https://zhuanlan.zhihu.com/p/539619957>
-- 并发编程大扫盲：ArrayBlockingQueue 底层原理和实战：<https://zhuanlan.zhihu.com/p/339662987>
-<!-- @include: @article-footer.snippet.md -->
+- 깊이 이해하는 Java 시리즈 | BlockingQueue 사용법 상세 설명 (중국어 글): <https://juejin.cn/post/6999798721269465102>
+- 쉽게 풀어 쓴 블로킹 큐 BlockingQueue와 대표 구현체 ArrayBlockingQueue (중국어 글): <https://zhuanlan.zhihu.com/p/539619957>
+- 동시성 프로그래밍 대청소: ArrayBlockingQueue 내부 원리와 실전 (중국어 글): <https://zhuanlan.zhihu.com/p/339662987>

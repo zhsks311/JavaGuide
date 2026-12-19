@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="224" viewBox="0 0 720 224" role="img" lang="zh-CN" aria-labelledby="utf8-offsets-title utf8-offsets-desc">
-  <title id="utf8-offsets-title">遍历 Go语言 时，为什么“言”的下标是 5？</title>
-  <desc id="utf8-offsets-desc">字符串 Go语言 的四个码点从字节 0、1、2 和 5 开始。语占用 E8 AF AD 三个字节。s[:3] 只保留了语的首字节，s[:5] 刚好取到完整的 Go语。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="224" viewBox="0 0 720 224" role="img" lang="ko" aria-labelledby="utf8-offsets-title utf8-offsets-desc">
+  <title id="utf8-offsets-title">Go语言을 순회할 때 "言"의 인덱스가 5인 이유는?</title>
+  <desc id="utf8-offsets-desc">문자열 Go语言의 코드 포인트 네 개는 각각 바이트 0, 1, 2, 5에서 시작한다. 语는 E8 AF AD 세 바이트를 차지한다. s[:3]은 语의 첫 바이트만 남기고, s[:5]는 완전한 Go语를 정확히 얻는다.</desc>
   <rect width="720" height="224" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-weight="550" font-size="16" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-weight="550" font-size="16" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="utf8-offsets-header">
       <text x="22" y="32" fill="#315570" font-size="17" font-family="Menlo, Consolas, monospace" font-weight="650" data-text-role="key">s := "Go语言"</text>
-      <text x="698" y="32" text-anchor="end" fill="#536360" font-size="15">UTF-8 · 4 个码点，8 个字节</text>
+      <text x="698" y="32" text-anchor="end" fill="#536360" font-size="13.7">UTF-8 · 코드 포인트 4개, 8바이트</text>
       <path d="M22 47H698" fill="none" stroke="#D3DCD8" stroke-width="1.25"/>
     </g>
     <g id="utf8-offsets-bytes">
@@ -50,9 +50,9 @@
     </g>
     <g id="utf8-offsets-cuts">
       <path d="M22 178H698" fill="none" stroke="#D3DCD8" stroke-width="1.25"/>
-      <text x="22" y="206" fill="#A14330">s[:3] 截断了“语”</text>
-      <text x="360" y="206" text-anchor="middle" fill="#216A53" font-size="15">圆圈标出 range 返回的起始字节下标</text>
-      <text x="698" y="206" text-anchor="end" fill="#216A53">s[:5] 得到“Go语”</text>
+      <text x="22" y="206" fill="#A14330" font-size="14.8">s[:3]은 "语"를 자름</text>
+      <text x="360" y="206" text-anchor="middle" fill="#216A53" font-size="15">원: range가 반환하는 시작 바이트 인덱스</text>
+      <text x="698" y="206" text-anchor="end" fill="#216A53">s[:5]는 "Go语"</text>
     </g>
   </g>
 </svg>

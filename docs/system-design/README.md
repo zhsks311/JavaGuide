@@ -1,110 +1,100 @@
 ---
-title: 系统设计知识体系：设计模式、工程基础、认证授权、数据安全与常用框架
-description: 系统设计面试与知识体系学习路线，涵盖设计模式、RESTful API、软件工程、代码重构、单元测试、认证授权、数据安全、Spring 和实时消息推送。
-category: 系统设计
+title: "시스템 설계 지식 체계: 디자인 패턴, 엔지니어링 기초, 인증·인가, 데이터 보안, 주요 프레임워크"
+description: 시스템 설계 면접과 지식 체계 학습 로드맵으로, 디자인 패턴, RESTful API, 소프트웨어 공학, 코드 리팩터링, 단위 테스트, 인증·인가, 데이터 보안, Spring, 실시간 메시지 푸시를 다룹니다.
+category: 시스템 설계
 tag:
-  - 系统设计
-  - 设计模式
-  - 后端面试
+  - 시스템 설계
+  - 디자인 패턴
+  - 백엔드 면접
 sitemap:
   changefreq: weekly
   priority: 0.95
 head:
   - - meta
     - name: keywords
-      content: 系统设计,系统设计面试题,设计模式,RESTful API,软件工程,代码重构,单元测试,认证授权,JWT,SSO,权限系统,数据安全,Spring,Spring Boot,MyBatis,Netty,定时任务,实时消息推送,后端面试
+      content: 시스템 설계,시스템 설계 면접 질문,디자인 패턴,RESTful API,소프트웨어 공학,코드 리팩터링,단위 테스트,인증·인가,JWT,SSO,권한 시스템,데이터 보안,Spring,Spring Boot,MyBatis,Netty,스케줄링 작업,실시간 메시지 푸시,백엔드 면접
 ---
 
-<!-- @include: @small-advertisement.snippet.md -->
+이 **시스템 설계 지식 체계**는 백엔드 학습, 엔지니어링 실무, 면접 준비를 대상으로 하며, "비즈니스 요구 사항을 안정적이고 유지보수 가능하며 확장 가능한 엔지니어링 방안으로 풀어내는 것"을 중심으로 이 사이트의 시스템 설계 관련 글을 정리했습니다.
 
-这份 **系统设计知识体系** 面向后端学习、工程实践和面试复习，围绕“把业务需求拆成稳定、可维护、可扩展的工程方案”整理本站系统设计相关文章。
+시스템 설계는 선착순 이벤트(Flash Sale), 단축 URL, Feed 스트림 같은 시나리오 문제를 외우는 것만이 아닙니다. 실제 백엔드 개발에서는 API 설계, 코드 품질, 디자인 패턴, 프레임워크 원리, 인증·인가, 데이터 보안, 스케줄링 작업, 실시간 메시지 푸시 같은 기초 역량도 이해해야 합니다.
 
-系统设计不是只背秒杀、短链、Feed 流这类场景题。真正落到后端开发里，还需要理解 API 设计、代码质量、设计模式、框架原理、认证授权、数据安全、定时任务和实时消息推送等基础能力。
+기초를 체계적으로 보완하고 싶다면 아래 읽기 순서대로 진행하세요.
 
-如果你时间有限，建议先看 [系统设计常见面试题总结](./system-design-questions.md)，快速建立高频问题清单；如果想系统补基础，可以按下面的阅读顺序推进。
+## 이런 분께 적합합니다
 
-## 适合谁看
+- 백엔드 시스템 설계를 체계적으로 학습하는 개발자.
+- 신입·경력 백엔드 개발자 채용 면접(중대형 기업 포함)을 준비하는 분.
+- "비즈니스 코드를 작성할 수 있는" 수준에서 "모듈과 방안을 설계할 수 있는" 수준으로 올라서고 싶은 엔지니어.
+- 이미 Spring, MyBatis, 권한 시스템, 스케줄링 작업 등을 접했지만 체계적인 정리가 부족한 독자.
 
-- 正在系统学习后端系统设计的开发者。
-- 准备校招、社招、中大厂后端面试的同学。
-- 想把“会写业务代码”进一步提升到“能设计模块和方案”的工程师。
-- 已经接触 Spring、MyBatis、权限系统、定时任务等技术，但缺少系统化梳理的读者。
+## 학습 포인트
 
-## 学习重点
+- 시스템 설계 면접에서 요구 사항 명확화, 핵심 흐름, 데이터 모델, API 설계, 확장성, 리스크 포인트를 어떻게 조직해 답변할까요?
+- RESTful API, 네이밍, 리팩터링, 단위 테스트 같은 엔지니어링 기초는 장기 유지보수 비용에 어떤 영향을 줄까요?
+- 디자인 패턴은 UML 다이어그램을 외우는 것이 아니라, 흔한 변경 지점을 어떻게 캡슐화하는지 이해하는 것입니다.
+- Spring, MyBatis, Netty 등 프레임워크는 각각 어떤 엔지니어링 복잡도를 해결할까요?
+- 인증·인가, JWT, SSO, 권한 시스템, 데이터 보안은 각각 보안 체인의 어느 부분을 담당할까요?
+- 스케줄링 작업과 실시간 메시지 푸시는 운영 환경에서 어떤 선택지와 안정성 문제가 있을까요?
 
-- 系统设计面试中，如何从需求澄清、核心流程、数据模型、接口设计、扩展性和风险点组织答案？
-- RESTful API、命名、重构、单元测试这些工程基础，如何影响长期维护成本？
-- 设计模式不是背 UML 图，而是理解常见变化点如何被封装。
-- Spring、MyBatis、Netty 等框架分别解决了哪些工程复杂度？
-- 认证授权、JWT、SSO、权限系统和数据安全分别覆盖安全链路的哪些部分？
-- 定时任务和实时消息推送在生产环境里有哪些选型和稳定性问题？
+## 추천 읽기 순서
 
-## 建议阅读顺序
+1. [시스템 설계 기초 주제](./basis/README.md): RESTful API, 소프트웨어 공학, 코드 네이밍, 코드 리팩터링, 단위 테스트를 보완합니다.
+2. [Spring & Spring Boot 주제](./framework/spring/README.md): IoC, AOP, 트랜잭션, 자동 구성, 자주 쓰는 애너테이션, 프레임워크의 디자인 패턴을 익힙니다.
+3. [인증·인가와 데이터 보안 주제](./security/README.md): 인증·인가, JWT, SSO, 권한 시스템, 암호화, 마스킹, 데이터 검증을 체계적으로 이해합니다.
+4. 이후 프로젝트 필요에 따라 [Java 스케줄링 작업 상세 설명](./schedule-task.md)과 [Web 실시간 메시지 푸시 상세 설명](./web-real-time-message-push.md)을 읽습니다.
 
-1. [系统设计常见面试题总结](./system-design-questions.md)：先建立系统设计场景题和高频问题清单。
-2. [系统设计基础专题](./basis/)：补齐 RESTful API、软件工程、代码命名、代码重构和单元测试。
-3. [设计模式常见面试题总结](./design-pattern.md)：理解常见设计模式适合解决哪些变化点。
-4. [Spring & Spring Boot 专题](./framework/spring/)：掌握 IoC、AOP、事务、自动装配、常用注解和框架设计模式。
-5. [认证授权与数据安全专题](./security/)：系统理解认证授权、JWT、SSO、权限系统、加密、脱敏和数据校验。
-6. 再根据项目需要阅读 [Java 定时任务详解](./schedule-task.md) 和 [Web 实时消息推送详解](./web-real-time-message-push.md)。
+## 핵심 글
 
-## 核心文章
+### 시스템 설계와 엔지니어링 기초
 
-### 系统设计与工程基础
+- [시스템 설계 기초 주제](./basis/README.md): RESTful API, 소프트웨어 공학부터 코드 네이밍, 코드 리팩터링, 단위 테스트까지 다룹니다.
+- [RESTful API 간단 튜토리얼](./basis/RESTfulAPI.md): 리소스 모델링, HTTP 메서드, 상태 코드, API 설계 규약을 이해합니다.
+- [코드 리팩터링 가이드](./basis/refactoring.md): 코드 스멜, 리팩터링 원칙, 자주 쓰는 리팩터링 기법을 이해합니다.
+- [단위 테스트란 무엇이며 어떻게 해야 할까?](./basis/unit-test.md): 단위 테스트, Mock, Stub, 테스트 피라미드, JUnit 기초를 이해합니다.
+- [상태 머신과 워크플로 오케스트레이션](./state-machine-and-workflow.md): 조건부 전이, 병렬 합류, 작업 재시도, 멱등성, 워크플로 버전 관리를 이해합니다.
 
-- [系统设计常见面试题总结](./system-design-questions.md)：覆盖短链系统、秒杀系统、海量数据处理等系统设计场景题。
-- [系统设计基础专题](./basis/)：从 RESTful API、软件工程讲到代码命名、代码重构和单元测试。
-- [RestFul API 简明教程](./basis/RESTfulAPI.md)：理解资源建模、HTTP 方法、状态码和接口设计规范。
-- [代码重构指南](./basis/refactoring.md)：理解代码坏味道、重构原则和常见重构手法。
-- [单元测试到底是什么？应该怎么做？](./basis/unit-test.md)：理解单元测试、Mock、Stub、测试金字塔和 JUnit 基础。
-- [设计模式常见面试题总结](./design-pattern.md)：梳理单例、工厂、代理、责任链、策略、观察者等常见设计模式。
-- [状态机与流程编排](./state-machine-and-workflow.md)：理解条件转移、并行汇聚、任务重试、幂等和流程版本管理。
+### 주요 프레임워크
 
-### 常用框架
+- [Spring & Spring Boot 주제](./framework/spring/README.md): Spring, Spring MVC, Spring Boot의 자주 나오는 질문을 하나로 엮었습니다.
+- [Spring 면접 단골 질문 정리](./framework/spring/spring-knowledge-and-questions-summary.md): IoC, AOP, Bean 생명주기, 의존성 주입 등 핵심 질문을 다룹니다.
+- [MyBatis 면접 단골 질문 정리](./framework/mybatis/mybatis-interview.md): `#{}`, `${}`, 동적 SQL, 캐시, 페이징 플러그인, Mapper 매핑을 이해합니다.
 
-- [Spring & Spring Boot 专题](./framework/spring/)：串联 Spring、Spring MVC、Spring Boot 的常见问题。
-- [Spring常见面试题总结](./framework/spring/spring-knowledge-and-questions-summary.md)：覆盖 IoC、AOP、Bean 生命周期、依赖注入等核心问题。
-- [SpringBoot常见面试题总结](./framework/spring/springboot-knowledge-and-questions-summary.md)：覆盖自动配置、Starter、配置加载和 Actuator 等问题。
-- [MyBatis常见面试题总结](./framework/mybatis/mybatis-interview.md)：理解 `#{}`、`${}`、动态 SQL、缓存、分页插件和 Mapper 映射。
-- [Netty常见面试题总结](./framework/netty.md)：了解高性能网络编程、Reactor 模型、事件循环和 ChannelPipeline。
+### 인증·인가와 데이터 보안
 
-### 认证授权与数据安全
+- [인증·인가와 데이터 보안 주제](./security/README.md): 인증·인가, JWT, SSO, 권한 시스템, 암호화, 마스킹, 데이터 검증을 중심으로 전개합니다.
+- [인증·인가 기본 개념 상세 설명](./security/basis-of-authority-certification.md): 인증, 인가, Session, Token, OAuth2 등 기본 개념을 이해합니다.
+- [JWT 기본 개념 상세 설명](./security/jwt-intro.md): JWT의 구성, 서명, 동작 흐름, 로그인 인증 시나리오를 이해합니다.
+- [권한 시스템 설계 상세 설명](./security/design-of-authority-system.md): RBAC 권한 모델과 권한 시스템 설계를 이해합니다.
+- [주요 암호화 알고리즘 정리](./security/encryption-algorithms.md): 대칭 암호화, 비대칭 암호화, 해시 알고리즘과 주요 활용 시나리오를 이해합니다.
+- [데이터 마스킹 방안 정리](./security/data-desensitization.md): 일반적인 민감 데이터 마스킹 규칙과 엔지니어링 구현을 이해합니다.
 
-- [认证授权与数据安全专题](./security/)：围绕认证授权、JWT、SSO、权限系统、加密、脱敏和数据校验展开。
-- [认证授权基础概念详解](./security/basis-of-authority-certification.md)：理解认证、授权、Session、Token、OAuth2 等基础概念。
-- [JWT 基础概念详解](./security/jwt-intro.md)：理解 JWT 组成、签名、工作流程和登录鉴权场景。
-- [权限系统设计详解](./security/design-of-authority-system.md)：理解 RBAC 权限模型和权限系统设计。
-- [常见加密算法总结](./security/encryption-algorithms.md)：理解对称加密、非对称加密、哈希算法和常见应用场景。
-- [数据脱敏方案总结](./security/data-desensitization.md)：理解常见敏感数据脱敏规则和工程实现。
+### 작업 스케줄링과 메시지 푸시
 
-### 任务调度与消息推送
+- [Java 스케줄링 작업 상세 설명](./schedule-task.md): Timer, ScheduledThreadPoolExecutor, DelayQueue, 타이밍 휠, Spring @Scheduled, 분산 작업 스케줄링 프레임워크를 정리합니다.
+- [Web 실시간 메시지 푸시 상세 설명](./web-real-time-message-push.md): 짧은 폴링, 롱 폴링, SSE, WebSocket과 메시지 푸시 방식 선택을 이해합니다.
+- [J2EE 기초 지식](./J2EE基础知识.md): Servlet, 요청 포워드와 리다이렉트, Session과 Cookie 등 Java Web 기초를 복습합니다.
 
-- [Java 定时任务详解](./schedule-task.md)：梳理 Timer、ScheduledThreadPoolExecutor、DelayQueue、时间轮、Spring @Scheduled 和分布式任务调度框架。
-- [Web 实时消息推送详解](./web-real-time-message-push.md)：理解短轮询、长轮询、SSE、WebSocket 和消息推送选型。
-- [J2EE 基础知识](./J2EE基础知识.md)：回顾 Servlet、请求转发与重定向、Session 和 Cookie 等 Java Web 基础。
+## 자주 나오는 질문
 
-## 高频问题
+- 시스템 설계 문제는 어떤 구조로 답변해야 하나요?
+- RESTful API 설계에서 리소스 경로, HTTP 메서드, 상태 코드는 어떻게 사용해야 하나요?
+- 코드 네이밍, 리팩터링, 단위 테스트는 왜 시스템 유지보수성에 영향을 주나요?
+- 흔한 디자인 패턴은 각각 어떤 문제를 해결하나요? Spring에서는 어떻게 활용되나요?
+- 상태 머신과 워크플로 오케스트레이션은 각각 어떤 상황에 적합한가요? 병렬 작업은 어떻게 안정적으로 합류시키나요?
+- Spring IoC, AOP, Bean 생명주기, 트랜잭션 메커니즘은 어떻게 이해해야 하나요?
+- Spring Boot 자동 구성의 핵심 흐름은 무엇인가요?
+- MyBatis의 `#{}`와 `${}`는 어떻게 다른가요? 1차 캐시와 2차 캐시는 어떻게 동작하나요?
+- 인증과 인가는 어떻게 다른가요? Session, Token, JWT, OAuth2는 각각 어떤 상황에 적합한가요?
+- RBAC 권한 시스템은 어떻게 설계해야 하나요?
+- 데이터 마스킹, 데이터 검증, 암호화 알고리즘은 각각 어떤 보안 문제를 해결하나요?
+- 스케줄링 작업 프레임워크는 어떻게 선택해야 하나요? 분산 작업 스케줄링에서는 무엇을 주의해야 하나요?
+- Web 실시간 메시지 푸시에는 어떤 방안이 있나요? 짧은 폴링, SSE, WebSocket은 어떻게 취사선택하나요?
 
-- 系统设计题应该按什么结构回答？
-- RESTful API 设计里，资源路径、HTTP 方法和状态码应该如何使用？
-- 代码命名、重构和单元测试为什么会影响系统可维护性？
-- 常见设计模式分别解决什么问题？在 Spring 里有哪些应用？
-- 状态机与流程编排分别适合什么场景？并行任务如何可靠汇聚？
-- Spring IoC、AOP、Bean 生命周期和事务机制怎么理解？
-- Spring Boot 自动装配的核心流程是什么？
-- MyBatis 的 `#{}` 和 `${}` 有什么区别？一级缓存和二级缓存如何工作？
-- 认证和授权有什么区别？Session、Token、JWT、OAuth2 分别适合什么场景？
-- RBAC 权限系统应该如何设计？
-- 数据脱敏、数据校验和加密算法分别解决什么安全问题？
-- 定时任务框架应该如何选型？分布式任务调度要注意哪些问题？
-- Web 实时消息推送有哪些方案？短轮询、SSE 和 WebSocket 如何取舍？
+## 관련 주제
 
-## 相关专题
-
-- [高性能系统知识体系](../high-performance/)
-- [高可用系统知识体系](../high-availability/)
-- [分布式系统知识体系](../distributed-system/)
-- [数据库](../database/)
-- [计算机网络](../cs-basics/network/other-network-questions.md)
-
-<!-- @include: @article-footer.snippet.md -->
+- [고성능 시스템 지식 체계](../high-performance/README.md)
+- [고가용성 시스템 지식 체계](../high-availability/README.md)
+- [분산 시스템 지식 체계](../distributed-system/README.md)
+- [데이터베이스](../database/README.md)
+- [컴퓨터 네트워크](../cs-basics/network/other-network-questions.md)

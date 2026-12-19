@@ -1,46 +1,46 @@
 ---
-title: Redis 3 种特殊数据类型详解
-description: 详解Redis三种特殊数据类型Bitmap、HyperLogLog、GEO的使用方法和应用场景，包括签到统计、UV统计、附近的人等典型业务场景实现。
-category: 数据库
+title: Redis 3가지 특수 데이터 타입 상세 설명
+description: Redis의 세 가지 특수 데이터 타입인 Bitmap, HyperLogLog, GEO의 사용법과 활용 시나리오를 상세히 설명하며, 출석 체크 통계, UV 집계, 주변 사람 찾기 같은 대표적인 업무 시나리오 구현을 다룹니다.
+category: 데이터베이스
 tag:
   - Redis
 head:
   - - meta
     - name: keywords
-      content: Redis特殊数据类型,Bitmap,HyperLogLog,GEO,位图,基数统计,地理位置,签到统计,UV统计
+      content: Redis 특수 데이터 타입,Bitmap,HyperLogLog,GEO,비트맵,카디널리티 집계,지리 위치,출석 체크 통계,UV 집계
 ---
 
-除了 5 种基本的数据类型之外，Redis 还支持 3 种特殊的数据类型：Bitmap、HyperLogLog、GEO。
+5가지 기본 데이터 타입 외에도 Redis는 Bitmap, HyperLogLog, GEO라는 3가지 특수 데이터 타입을 지원합니다.
 
-## Bitmap （位图）
+## Bitmap(비트맵)
 
-### 介绍
+### 소개
 
-根据官网介绍：
+공식 문서의 설명은 다음과 같습니다.
 
 > Bitmaps are not an actual data type, but a set of bit-oriented operations defined on the String type which is treated like a bit vector. Since strings are binary safe blobs and their maximum length is 512 MB, they are suitable to set up to 2^32 different bits.
 >
-> Bitmap 不是 Redis 中的实际数据类型，而是在 String 类型上定义的一组面向位的操作，将其视为位向量。由于字符串是二进制安全的块，且最大长度为 512 MB，它们适合用于设置最多 2^32 个不同的位。
+> Bitmap은 Redis의 실제 데이터 타입이 아니라, String 타입 위에 정의된 비트 지향 연산의 집합으로, String을 비트 벡터처럼 다룹니다. 문자열은 바이너리 안전한 블록이고 최대 길이가 512 MB이므로, 최대 2^32개의 서로 다른 비트를 설정하는 데 적합합니다.
 
-Bitmap 存储的是连续的二进制数字（0 和 1），通过 Bitmap, 只需要一个 bit 位来表示某个元素对应的值或者状态，key 就是对应元素本身 。我们知道 8 个 bit 可以组成一个 byte，所以 Bitmap 本身会极大的节省储存空间。
+Bitmap은 연속된 이진 숫자(0과 1)를 저장합니다. Bitmap을 사용하면 어떤 요소에 대응하는 값이나 상태를 bit 하나로 표현할 수 있고, key가 곧 해당 요소 자체가 됩니다. 8개의 bit가 1개의 byte를 이루므로 Bitmap 자체가 저장 공간을 크게 절약해 줍니다.
 
-你可以将 Bitmap 看作是一个存储二进制数字（0 和 1）的数组，数组中每个元素的下标叫做 offset（偏移量）。
+Bitmap은 이진 숫자(0과 1)를 저장하는 배열로 볼 수 있으며, 배열 각 요소의 인덱스를 offset(오프셋)이라고 부릅니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/database/redis/image-20220720194154133.png)
 
-### 常用命令
+### 자주 쓰는 명령어
 
-| 命令                                  | 介绍                                                             |
+| 명령어                                | 설명                                                             |
 | ------------------------------------- | ---------------------------------------------------------------- |
-| SETBIT key offset value               | 设置指定 offset 位置的值                                         |
-| GETBIT key offset                     | 获取指定 offset 位置的值                                         |
-| BITCOUNT key start end                | 获取 start 和 end 之间值为 1 的元素个数                          |
-| BITOP operation destkey key1 key2 ... | 对一个或多个 Bitmap 进行运算，可用运算符有 AND, OR, XOR 以及 NOT |
+| SETBIT key offset value               | 지정한 offset 위치의 값을 설정                                   |
+| GETBIT key offset                     | 지정한 offset 위치의 값을 조회                                   |
+| BITCOUNT key start end                | start와 end 사이에서 값이 1인 요소의 개수를 조회                 |
+| BITOP operation destkey key1 key2 ... | 하나 이상의 Bitmap에 대해 연산을 수행하며, 사용 가능한 연산자는 AND, OR, XOR, NOT |
 
-**Bitmap 基本操作演示**：
+**Bitmap 기본 조작 예시**:
 
 ```bash
-# SETBIT 会返回之前位的值（默认是 0）这里会生成 7 个位
+# SETBIT는 이전 비트의 값(기본값은 0)을 반환합니다. 여기서는 7개의 비트가 생성됩니다
 > SETBIT mykey 7 1
 (integer) 0
 > SETBIT mykey 7 0
@@ -51,54 +51,54 @@ Bitmap 存储的是连续的二进制数字（0 和 1），通过 Bitmap, 只需
 (integer) 0
 > SETBIT mykey 8 1
 (integer) 0
-# 通过 bitcount 统计被被设置为 1 的位的数量。
+# bitcount로 1로 설정된 비트의 개수를 집계합니다.
 > BITCOUNT mykey
 (integer) 2
 ```
 
-### 应用场景
+### 활용 시나리오
 
-**需要保存状态信息（0/1 即可表示）的场景**
+**상태 정보(0/1로 표현 가능한 것)를 저장해야 하는 경우**
 
-- 举例：用户签到情况、活跃用户情况、用户行为统计（比如是否点赞过某个视频）。
-- 相关命令：`SETBIT`、`GETBIT`、`BITCOUNT`、`BITOP`。
+- 예시: 사용자 출석 체크 현황, 활성 사용자 현황, 사용자 행동 통계(예: 특정 동영상에 좋아요를 눌렀는지 여부).
+- 관련 명령어: `SETBIT`, `GETBIT`, `BITCOUNT`, `BITOP`.
 
-## HyperLogLog（基数统计）
+## HyperLogLog(카디널리티 집계)
 
-### 介绍
+### 소개
 
-HyperLogLog 是一种有名的基数计数概率算法 ，基于 LogLog Counting(LLC)优化改进得来，并不是 Redis 特有的，Redis 只是实现了这个算法并提供了一些开箱即用的 API。
+HyperLogLog는 유명한 카디널리티 카운팅 확률 알고리즘으로, LogLog Counting(LLC)을 최적화·개선해서 나온 것입니다. Redis에만 있는 것이 아니며, Redis는 이 알고리즘을 구현하고 바로 쓸 수 있는 API를 제공할 뿐입니다.
 
-Redis 提供的 HyperLogLog 占用空间非常非常小，只需要 12k 的空间就能存储接近`2^64`个不同元素。这是真的厉害，这就是数学的魅力么！并且，Redis 对 HyperLogLog 的存储结构做了优化，采用两种方式计数：
+Redis가 제공하는 HyperLogLog는 차지하는 공간이 아주 작아서, 12k의 공간만으로 `2^64`개에 가까운 서로 다른 요소를 저장할 수 있습니다. 정말 대단한데, 이것이 수학의 매력이겠죠! 또한 Redis는 HyperLogLog의 저장 구조를 최적화해서 두 가지 방식으로 카운팅합니다.
 
-- **稀疏矩阵**：计数较少的时候，占用空间很小。
-- **稠密矩阵**：计数达到某个阈值的时候，占用 12k 的空间。
+- **희소 행렬(Sparse)**: 카운트가 적을 때는 차지하는 공간이 아주 작습니다.
+- **밀집 행렬(Dense)**: 카운트가 특정 임계값에 도달하면 12k의 공간을 차지합니다.
 
-Redis 官方文档中有对应的详细说明：
+Redis 공식 문서에 관련 설명이 자세히 나와 있습니다.
 
-![](https://oss.javaguide.cn/github/javaguide/database/redis/image-20220721091424563.png)
+![](../../images/oss/github/javaguide/database/redis/image-20220721091424563.png)
 
-基数计数概率算法为了节省内存并不会直接存储元数据，而是通过一定的概率统计方法预估基数值（集合中包含元素的个数）。因此， HyperLogLog 的计数结果并不是一个精确值，存在一定的误差（标准误差为 `0.81%` ）。
+카디널리티 카운팅 확률 알고리즘은 메모리를 절약하기 위해 원본 데이터를 직접 저장하지 않고, 일정한 확률 통계 방법으로 카디널리티 값(집합에 포함된 요소의 개수)을 추정합니다. 따라서 HyperLogLog의 카운팅 결과는 정확한 값이 아니라 어느 정도 오차가 있습니다(표준 오차는 `0.81%`).
 
 ![](https://oss.javaguide.cn/github/javaguide/database/redis/image-20220720194154133.png)
 
-HyperLogLog 的使用非常简单，但原理非常复杂。HyperLogLog 的原理以及在 Redis 中的实现可以看这篇文章：[HyperLogLog 算法的原理讲解以及 Redis 是如何应用它的](https://juejin.cn/post/6844903785744056333) 。
+HyperLogLog는 사용법은 아주 간단하지만 원리는 매우 복잡합니다. HyperLogLog의 원리와 Redis에서의 구현은 이 글을 참고하세요: [HyperLogLog 알고리즘의 원리 설명과 Redis가 이를 활용하는 방식](https://juejin.cn/post/6844903785744056333) (중국어 글).
 
-再推荐一个可以帮助理解 HyperLogLog 原理的工具：[Sketch of the Day: HyperLogLog — Cornerstone of a Big Data Infrastructure](http://content.research.neustar.biz/blog/hll.html) 。
+HyperLogLog의 원리를 이해하는 데 도움이 되는 도구도 하나 더 추천합니다: [Sketch of the Day: HyperLogLog — Cornerstone of a Big Data Infrastructure](http://content.research.neustar.biz/blog/hll.html) .
 
-除了 HyperLogLog 之外，Redis 还提供了其他的概率数据结构，对应的官方文档地址：<https://redis.io/docs/data-types/probabilistic/> 。
+HyperLogLog 외에도 Redis는 다른 확률적 데이터 구조를 제공하며, 해당 공식 문서 주소는 <https://redis.io/docs/data-types/probabilistic/> 입니다.
 
-### 常用命令
+### 자주 쓰는 명령어
 
-HyperLogLog 相关的命令非常少，最常用的也就 3 个。
+HyperLogLog 관련 명령어는 매우 적으며, 가장 자주 쓰는 것은 3개뿐입니다.
 
-| 命令                                      | 介绍                                                                             |
+| 명령어                                    | 설명                                                                             |
 | ----------------------------------------- | -------------------------------------------------------------------------------- |
-| PFADD key element1 element2 ...           | 添加一个或多个元素到 HyperLogLog 中                                              |
-| PFCOUNT key1 key2                         | 获取一个或者多个 HyperLogLog 的唯一计数。                                        |
-| PFMERGE destkey sourcekey1 sourcekey2 ... | 将多个 HyperLogLog 合并到 destkey 中，destkey 会结合多个源，算出对应的唯一计数。 |
+| PFADD key element1 element2 ...           | 하나 이상의 요소를 HyperLogLog에 추가                                            |
+| PFCOUNT key1 key2                         | 하나 이상의 HyperLogLog의 고유 카운트를 조회                                     |
+| PFMERGE destkey sourcekey1 sourcekey2 ... | 여러 HyperLogLog를 destkey로 병합합니다. destkey는 여러 소스를 결합해 해당 고유 카운트를 계산합니다. |
 
-**HyperLogLog 基本操作演示**：
+**HyperLogLog 기본 조작 예시**:
 
 ```bash
 > PFADD hll foo bar zap
@@ -119,34 +119,34 @@ HyperLogLog 相关的命令非常少，最常用的也就 3 个。
 (integer) 6
 ```
 
-### 应用场景
+### 활용 시나리오
 
-**数量巨大（百万、千万级别以上）的计数场景**
+**규모가 매우 큰(백만, 천만 단위 이상) 카운팅 경우**
 
-- 举例：热门网站每日/每周/每月访问 ip 数统计、热门帖子 uv 统计。
-- 相关命令：`PFADD`、`PFCOUNT` 。
+- 예시: 인기 웹사이트의 일/주/월 방문 IP 수 집계, 인기 게시글의 UV 집계.
+- 관련 명령어: `PFADD`, `PFCOUNT` .
 
-## Geospatial (地理位置)
+## Geospatial(지리 위치)
 
-### 介绍
+### 소개
 
-Geospatial index（地理空间索引，简称 GEO） 主要用于存储地理位置信息，基于 Sorted Set 实现。
+Geospatial index(지리 공간 인덱스, 줄여서 GEO)는 주로 지리 위치 정보를 저장하는 데 쓰이며, Sorted Set을 기반으로 구현됩니다.
 
-通过 GEO 我们可以轻松实现两个位置距离的计算、获取指定位置附近的元素等功能。
+GEO를 이용하면 두 위치 사이의 거리 계산, 지정한 위치 주변의 요소 조회 같은 기능을 쉽게 구현할 수 있습니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/database/redis/image-20220720194359494.png)
 
-### 常用命令
+### 자주 쓰는 명령어
 
-| 命令                                             | 介绍                                                                                                 |
+| 명령어                                           | 설명                                                                                                 |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| GEOADD key longitude1 latitude1 member1 ...      | 添加一个或多个元素对应的经纬度信息到 GEO 中                                                          |
-| GEOPOS key member1 member2 ...                   | 返回给定元素的经纬度信息                                                                             |
-| GEODIST key member1 member2 M/KM/FT/MI           | 返回两个给定元素之间的距离                                                                           |
-| GEORADIUS key longitude latitude radius distance | 获取指定位置附近 distance 范围内的其他元素，支持 ASC(由近到远)、DESC（由远到近）、Count(数量) 等参数 |
-| GEORADIUSBYMEMBER key member radius distance     | 类似于 GEORADIUS 命令，只是参照的中心点是 GEO 中的元素                                               |
+| GEOADD key longitude1 latitude1 member1 ...      | 하나 이상의 요소에 대응하는 위도·경도 정보를 GEO에 추가                                              |
+| GEOPOS key member1 member2 ...                   | 주어진 요소의 위도·경도 정보를 반환                                                                  |
+| GEODIST key member1 member2 M/KM/FT/MI           | 주어진 두 요소 사이의 거리를 반환                                                                    |
+| GEORADIUS key longitude latitude radius distance | 지정한 위치 주변 distance 범위 안의 다른 요소를 조회하며, ASC(가까운 순), DESC(먼 순), Count(개수) 등의 매개변수를 지원 |
+| GEORADIUSBYMEMBER key member radius distance     | GEORADIUS 명령어와 비슷하지만, 기준 중심점이 GEO 안의 요소라는 점이 다릅니다                         |
 
-**基本操作**：
+**기본 조작**:
 
 ```bash
 > GEOADD personLocation 116.33 39.89 user1 116.34 39.90 user2 116.35 39.88 user3
@@ -158,13 +158,13 @@ Geospatial index（地理空间索引，简称 GEO） 主要用于存储地理�
 1.4018
 ```
 
-通过 Redis 可视化工具查看 `personLocation` ，果不其然，底层就是 Sorted Set。
+Redis 시각화 도구로 `personLocation`을 확인해 보면, 예상대로 내부는 Sorted Set입니다.
 
-GEO 中存储的地理位置信息的经纬度数据通过 GeoHash 算法转换成了一个整数，这个整数作为 Sorted Set 的 score(权重参数)使用。
+GEO에 저장된 지리 위치 정보의 위도·경도 데이터는 GeoHash 알고리즘을 통해 하나의 정수로 변환되고, 이 정수가 Sorted Set의 score(가중치 매개변수)로 사용됩니다.
 
-![](https://oss.javaguide.cn/github/javaguide/database/redis/image-20220721201545147.png)
+![](../../images/oss/github/javaguide/database/redis/image-20220721201545147.png)
 
-**获取指定位置范围内的其他元素**：
+**지정한 위치 범위 안의 다른 요소 조회하기**:
 
 ```bash
 > GEORADIUS personLocation 116.33 39.87 3 km
@@ -184,11 +184,11 @@ user1
 user2
 ```
 
-`GEORADIUS` 命令的底层原理解析可以看看阿里的这篇文章：[Redis 到底是怎么实现“附近的人”这个功能的呢？](https://juejin.cn/post/6844903966061363207) 。
+`GEORADIUS` 명령어의 내부 원리 분석은 알리바바의 이 글을 참고하세요: [Redis는 도대체 '주변 사람 찾기' 기능을 어떻게 구현할까?](https://juejin.cn/post/6844903966061363207) (중국어 글).
 
-**移除元素**：
+**요소 제거하기**:
 
-GEO 底层是 Sorted Set ，你可以对 GEO 使用 Sorted Set 相关的命令。
+GEO의 내부는 Sorted Set이므로, GEO에 Sorted Set 관련 명령어를 사용할 수 있습니다.
 
 ```bash
 > ZREM personLocation user1
@@ -200,25 +200,23 @@ user2
 4069879562983946
 ```
 
-### 应用场景
+### 활용 시나리오
 
-**需要管理使用地理空间数据的场景**
+**지리 공간 데이터를 관리하고 사용해야 하는 경우**
 
-- 举例：附近的人。
-- 相关命令: `GEOADD`、`GEORADIUS`、`GEORADIUSBYMEMBER` 。
+- 예시: 주변 사람 찾기.
+- 관련 명령어: `GEOADD`, `GEORADIUS`, `GEORADIUSBYMEMBER` .
 
-## 总结
+## 정리
 
-| 数据类型         | 说明                                                                                                                                                                                                                                                                  |
+| 데이터 타입      | 설명                                                                                                                                                                                                                                                                  |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bitmap           | 你可以将 Bitmap 看作是一个存储二进制数字（0 和 1）的数组，数组中每个元素的下标叫做 offset（偏移量）。通过 Bitmap, 只需要一个 bit 位来表示某个元素对应的值或者状态，key 就是对应元素本身 。我们知道 8 个 bit 可以组成一个 byte，所以 Bitmap 本身会极大的节省储存空间。 |
-| HyperLogLog      | Redis 提供的 HyperLogLog 占用空间非常非常小，只需要 12k 的空间就能存储接近`2^64`个不同元素。不过，HyperLogLog 的计数结果并不是一个精确值，存在一定的误差（标准误差为 `0.81%` ）。                                                                                     |
-| Geospatial index | Geospatial index（地理空间索引，简称 GEO） 主要用于存储地理位置信息，基于 Sorted Set 实现。                                                                                                                                                                           |
+| Bitmap           | Bitmap은 이진 숫자(0과 1)를 저장하는 배열로 볼 수 있으며, 배열 각 요소의 인덱스를 offset(오프셋)이라고 부릅니다. Bitmap을 사용하면 어떤 요소에 대응하는 값이나 상태를 bit 하나로 표현할 수 있고, key가 곧 해당 요소 자체가 됩니다. 8개의 bit가 1개의 byte를 이루므로 Bitmap 자체가 저장 공간을 크게 절약해 줍니다. |
+| HyperLogLog      | Redis가 제공하는 HyperLogLog는 차지하는 공간이 아주 작아서, 12k의 공간만으로 `2^64`개에 가까운 서로 다른 요소를 저장할 수 있습니다. 다만 HyperLogLog의 카운팅 결과는 정확한 값이 아니라 어느 정도 오차가 있습니다(표준 오차는 `0.81%`).                                  |
+| Geospatial index | Geospatial index(지리 공간 인덱스, 줄여서 GEO)는 주로 지리 위치 정보를 저장하는 데 쓰이며, Sorted Set을 기반으로 구현됩니다.                                                                                                                                          |
 
-## 参考
+## 참고
 
-- Redis Data Structures：<https://redis.com/redis-enterprise/data-structures/> 。
-- 《Redis 深度历险：核心原理与应用实践》1.6 四两拨千斤——HyperLogLog
-- 布隆过滤器,位图,HyperLogLog：<https://hogwartsrico.github.io/2020/06/08/BloomFilter-HyperLogLog-BitMap/index.html>
-
-<!-- @include: @article-footer.snippet.md -->
+- Redis Data Structures: <https://redis.com/redis-enterprise/data-structures/> .
+- 《Redis 딥 다이브: 핵심 원리와 응용 실천》 1.6 사량발천근 - HyperLogLog (중국어 도서)
+- 블룸 필터, 비트맵, HyperLogLog (중국어 글): <https://hogwartsrico.github.io/2020/06/08/BloomFilter-HyperLogLog-BitMap/index.html>

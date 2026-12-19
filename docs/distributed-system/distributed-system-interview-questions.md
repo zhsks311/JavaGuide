@@ -1,142 +1,139 @@
 ---
-title: 2026 最新分布式系统面试题总结：CAP、Raft、RPC、分布式锁、事务与 ID
-description: 2026 最新分布式系统面试题和复习路线汇总，覆盖 CAP、BASE、中心化与去中心化、Paxos、Raft、ZAB、Gossip、一致性哈希、RPC、API 网关、分布式 ID、分布式锁、分布式事务、配置中心和 ZooKeeper 等高频考点。
-category: 分布式
+title: "2026 최신 분산 시스템 면접 질문 총정리: CAP, Raft, RPC, 분산 락, 트랜잭션과 ID"
+description: 2026 최신 분산 시스템 면접 질문과 학습 로드맵 모음. CAP, BASE, 중앙화와 탈중앙화, Paxos, Raft, ZAB, Gossip, 일관성 해시, RPC, API 게이트웨이, 분산 ID, 분산 락, 분산 트랜잭션, 설정 센터, ZooKeeper 등 자주 나오는 핵심 주제를 다룹니다.
+category: 분산
 tag:
-  - 分布式
-  - 面试题
-  - 系统设计
+  - 분산
+  - 면접 질문
+  - 시스템 설계
 head:
   - - meta
     - name: keywords
-      content: 分布式面试题,分布式系统面试题,中心化,去中心化,CAP 面试题,BASE 面试题,RPC 面试题,API 网关面试题,分布式锁面试题,分布式事务面试题,分布式 ID 面试题,ZooKeeper 面试题,Raft 面试题,Paxos 面试题
+      content: 분산 면접 질문,분산 시스템 면접 질문,중앙화,탈중앙화,CAP 면접 질문,BASE 면접 질문,RPC 면접 질문,API 게이트웨이 면접 질문,분산 락 면접 질문,분산 트랜잭션 면접 질문,분산 ID 면접 질문,ZooKeeper 면접 질문,Raft 면접 질문,Paxos 면접 질문
 ---
 
-分布式系统面试很少让你单独背一个 CAP 定义。面试官通常会从某个业务问题开始追问：服务为什么要拆到多个节点？网络超时后能不能重试？锁提前过期怎么办？跨服务的数据如何保持一致？
+분산 시스템 면접에서는 CAP 정의 하나만 따로 외우라고 하는 경우가 드뭅니다. 면접관은 보통 어떤 업무 문제에서 출발해 꼬리 질문을 이어 갑니다. 서비스를 왜 여러 노드로 나눠야 하는가? 네트워크 타임아웃이 발생했을 때 재시도해도 되는가? 락이 예상보다 일찍 만료되면 어떻게 하는가? 서비스 간에 걸친 데이터는 어떻게 일관성을 유지하는가?
 
-这篇文章是 JavaGuide 分布式系统专题的复习入口，按分布式理论、RPC 与网关、分布式 ID/锁/事务、配置中心与 ZooKeeper 四部分整理。每部分只列复习时需要抓住的问题，答案和实现细节放在对应专题文章中。
+이 글은 JavaGuide 분산 시스템 주제의 복습 진입점으로, 분산 이론, RPC와 게이트웨이, 분산 ID/락/트랜잭션, 설정 센터와 ZooKeeper의 네 부분으로 정리했습니다. 각 부분에는 복습할 때 짚어야 할 질문만 나열하고, 답변과 구현 세부 사항은 해당 주제의 글에 두었습니다.
 
-时间比较紧的话，可以先看 [分布式系统常见面试题总结](https://interview.javaguide.cn/distributed-system/distributed-system.html)，把不会的问题标出来，再回到本文补原理和工程细节。
 
-## 复习时先抓住哪些问题？
+## 복습할 때 먼저 짚어야 할 질문은?
 
-| 模块         | 需要讲清楚的内容                                         | 常见追问方向                                             |
+| 모듈         | 설명할 수 있어야 하는 내용                                         | 자주 나오는 꼬리 질문 방향                                             |
 | ------------ | -------------------------------------------------------- | -------------------------------------------------------- |
-| 分布式理论   | 节点和网络都不可靠时，系统怎样在一致性与可用性之间取舍   | CAP、BASE、共识算法、Gossip、一致性哈希                  |
-| RPC 与网关   | 请求怎样进入系统，服务之间又怎样完成调用                 | 注册发现、负载均衡、序列化、超时重试、路由和限流         |
-| ID、锁与事务 | 多个节点同时读写数据时，怎样控制唯一性、互斥和业务一致性 | Snowflake、Redis 锁、2PC、TCC、事务消息、Saga            |
-| 配置与协调   | 节点怎样发现配置变化并协同工作                           | 配置推送、版本管理、ZooKeeper 节点、Watcher、Leader 选举 |
+| 분산 이론   | 노드와 네트워크가 모두 신뢰할 수 없을 때 시스템이 일관성과 가용성 사이에서 어떻게 선택하는가   | CAP, BASE, 합의 알고리즘, Gossip, 일관성 해시                  |
+| RPC와 게이트웨이   | 요청이 시스템에 어떻게 들어오고, 서비스끼리는 어떻게 호출을 완료하는가                 | 서비스 등록과 탐색, 로드 밸런싱, 직렬화, 타임아웃과 재시도, 라우팅과 Rate Limiting         |
+| ID, 락, 트랜잭션 | 여러 노드가 동시에 데이터를 읽고 쓸 때 유일성, 상호 배제, 비즈니스 일관성을 어떻게 제어하는가 | Snowflake, Redis 락, 2PC, TCC, 트랜잭션 메시지, Saga            |
+| 설정과 조정   | 노드가 설정 변경을 어떻게 감지하고 협력해서 동작하는가                           | 설정 푸시, 버전 관리, ZooKeeper 노드, Watcher, Leader 선출 |
 
-回答这些问题时，不要停在“方案有哪些”。至少还要说明选型条件、失败时会发生什么，以及项目里准备了哪些兜底措施。
+이런 질문에 답할 때는 "방안에 어떤 것들이 있다"에서 멈추면 안 됩니다. 최소한 선택 조건, 실패했을 때 어떤 일이 벌어지는지, 프로젝트에서 어떤 보완책을 마련했는지까지 설명해야 합니다.
 
-## 分布式理论与算法
+## 분산 이론과 알고리즘
 
-先设想一个最常见的场景：同一份数据存了多个副本，节点可能宕机，节点之间的网络也可能中断。CAP、BASE 和共识算法讨论的，都是这个场景里的选择与约束。
+가장 흔한 상황을 먼저 떠올려 봅시다. 같은 데이터가 여러 복제본에 저장되어 있고, 노드는 다운될 수 있으며, 노드 사이의 네트워크도 끊길 수 있습니다. CAP, BASE, 합의 알고리즘은 모두 이 상황에서의 선택과 제약을 다룹니다.
 
-![分布式系统通信机制：中心化 vs 去中心化](https://oss.javaguide.cn/github/javaguide/distributed-system/protocol/gossip-centralized-vs-decentralized.png)
+![분산 시스템 통신 메커니즘: 중앙화 vs 탈중앙화](../images/oss/github/javaguide/distributed-system/protocol/gossip-centralized-vs-decentralized.png)
 
-相关内容：
+관련 내용:
 
-- [CAP 理论和 BASE 理论解读](https://javaguide.cn/distributed-system/protocol/cap-and-base-theorem.html)
-- [分布式协调详解](https://javaguide.cn/distributed-system/protocol/centralized-and-decentralized.html)
-- [Paxos 算法解读](https://javaguide.cn/distributed-system/protocol/paxos-algorithm.html)
-- [Raft 算法解读](https://javaguide.cn/distributed-system/protocol/raft-algorithm.html)
-- [ZAB 协议详解](https://javaguide.cn/distributed-system/protocol/zab.html)
-- [Gossip 协议详解](https://javaguide.cn/distributed-system/protocol/gossip-protocol.html)
-- [一致性哈希算法详解](https://javaguide.cn/distributed-system/protocol/consistent-hashing.html)
+- [CAP 이론과 BASE 이론 해설](./protocol/cap-and-base-theorem.md)
+- [분산 조정 상세 설명](./protocol/centralized-and-decentralized.md)
+- [Paxos 알고리즘 해설](./protocol/paxos-algorithm.md)
+- [Raft 알고리즘 해설](./protocol/raft-algorithm.md)
+- [ZAB 프로토콜 상세 설명](./protocol/zab.md)
+- [Gossip 프로토콜 상세 설명](./protocol/gossip-protocol.md)
+- [일관성 해시 알고리즘 상세 설명](./protocol/consistent-hashing.md)
 
-常见面试题：
+자주 나오는 면접 질문:
 
-- CAP 是不是“三选二”？为什么说 P 在分布式系统里基本无法回避？
-- BASE 和 ACID 的区别是什么？最终一致性如何落地？
-- 中心化和去中心化有什么区别？Leader 单点、脑裂、多数派、Gossip 分别怎么理解？
-- Paxos、Raft、ZAB 分别解决什么问题？Raft 为什么更容易理解和实现？
-- Gossip 协议为什么适合节点发现和状态传播？
-- 一致性哈希解决了什么问题？虚拟节点有什么作用？
+- CAP는 "셋 중 둘을 고르는" 것인가요? 분산 시스템에서 P를 사실상 피할 수 없다고 하는 이유는 무엇인가요?
+- BASE와 ACID의 차이는 무엇인가요? 최종 일관성은 어떻게 구현하나요?
+- 중앙화와 탈중앙화는 어떻게 다른가요? Leader 단일 장애 지점, 스플릿 브레인, 과반수(Quorum), Gossip은 각각 어떻게 이해해야 하나요?
+- Paxos, Raft, ZAB는 각각 어떤 문제를 해결하나요? Raft가 더 이해하고 구현하기 쉬운 이유는 무엇인가요?
+- Gossip 프로토콜이 노드 탐색과 상태 전파에 적합한 이유는 무엇인가요?
+- 일관성 해시는 어떤 문제를 해결하나요? 가상 노드는 어떤 역할을 하나요?
 
-这一部分要能连起来回答：网络分区发生后，系统还能提供什么能力；多个副本出现分歧时，谁来决定最终结果；节点增减后，数据如何重新分布。只背算法步骤，遇到场景追问时通常不够用。
+이 부분은 하나로 이어서 답할 수 있어야 합니다. 네트워크 파티션이 발생한 뒤 시스템은 어떤 기능을 계속 제공할 수 있는가, 여러 복제본 사이에 의견이 갈리면 누가 최종 결과를 결정하는가, 노드가 늘거나 줄면 데이터는 어떻게 재분배되는가입니다. 알고리즘 단계만 외우면 상황을 가정한 꼬리 질문에서는 보통 부족합니다.
 
-## RPC 与 API 网关
+## RPC와 API 게이트웨이
 
-RPC 处理服务之间的调用，API 网关承接外部请求。复习时可以沿着一次请求往下讲：请求先经过网关完成鉴权、路由或限流，再进入具体服务；服务之间通过 RPC 继续调用，注册发现、负载均衡、序列化和超时控制都在这条链路上发挥作用。
+RPC는 서비스 간 호출을 처리하고, API 게이트웨이는 외부 요청을 받아 줍니다. 복습할 때는 요청 하나를 따라 내려가면서 설명하면 좋습니다. 요청이 먼저 게이트웨이에서 인증, 라우팅, Rate Limiting을 거친 뒤 구체적인 서비스로 들어가고, 서비스끼리는 RPC로 계속 호출하며, 서비스 등록과 탐색, 로드 밸런싱, 직렬화, 타임아웃 제어가 모두 이 경로에서 역할을 합니다.
 
-API 网关示意图如下：
+API 게이트웨이 개념도는 다음과 같습니다.
 
-![网关示意图](https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/api-gateway-overview.png)
+![게이트웨이 개념도](../images/oss/github/javaguide/system-design/distributed-system/api-gateway-overview.png)
 
-RPC 示意图如下：
+RPC 개념도는 다음과 같습니다.
 
-![RPC 概览](https://oss.javaguide.cn/github/javaguide/distributed-system/rpc/rpc-overview.png)
+![RPC 개요](../images/oss/github/javaguide/distributed-system/rpc/rpc-overview.png)
 
-相关内容：
+관련 내용:
 
-- [微服务面试题总结](https://javaguide.cn/distributed-system/microservices-interview-questions.html)
-- [RPC 基础常见面试题总结](https://javaguide.cn/distributed-system/rpc/rpc-intro.html)
-- [Dubbo 常见面试题总结](https://javaguide.cn/distributed-system/rpc/dubbo.html)
-- [HTTP 和 RPC 有什么区别？](https://javaguide.cn/distributed-system/rpc/http&rpc.html)
-- [API 网关基础知识总结](https://javaguide.cn/distributed-system/api-gateway.html)
-- [Spring Cloud Gateway 常见问题总结](https://javaguide.cn/distributed-system/spring-cloud-gateway-questions.html)
+- [마이크로서비스 면접 질문 총정리](./microservices-interview-questions.md)
+- [RPC 기초 자주 묻는 면접 질문 총정리](./rpc/rpc-intro.md)
+- [Dubbo 자주 묻는 면접 질문 총정리](./rpc/dubbo.md)
+- [HTTP와 RPC는 무엇이 다른가요?](../cs-basics/network/http-vs-rpc.md)
+- [API 게이트웨이 기초 지식 총정리](./api-gateway.md)
+- [Spring Cloud Gateway 자주 묻는 질문 총정리](./spring-cloud-gateway-questions.md)
 
-常见面试题：
+자주 나오는 면접 질문:
 
-- RPC 和 HTTP 有什么区别？为什么服务内部调用常用 RPC？
-- 一个 RPC 框架通常包含哪些核心模块？
-- 服务注册与发现、负载均衡、序列化、超时重试分别解决什么问题？
-- API 网关和 Nginx、负载均衡器、BFF 的边界是什么？
-- Spring Cloud Gateway 如何完成路由匹配？过滤器链、限流和熔断分别在哪个环节生效？
+- RPC와 HTTP는 무엇이 다른가요? 서비스 내부 호출에 RPC를 많이 쓰는 이유는 무엇인가요?
+- RPC 프레임워크에는 보통 어떤 핵심 모듈이 있나요?
+- 서비스 등록과 탐색, 로드 밸런싱, 직렬화, 타임아웃과 재시도는 각각 어떤 문제를 해결하나요?
+- API 게이트웨이와 Nginx, 로드 밸런서, BFF의 경계는 무엇인가요?
+- Spring Cloud Gateway는 라우트 매칭을 어떻게 수행하나요? 필터 체인, Rate Limiting, Circuit Breaker는 각각 어느 단계에서 동작하나요?
 
-这组题最好配合调用链路来回答。尤其是超时和重试，不能只说“失败后重试”：读请求和写请求的处理不同，多层重试还可能放大流量，写请求则要先考虑幂等和结果不确定。
+이 질문들은 호출 경로와 함께 답하는 것이 가장 좋습니다. 특히 타임아웃과 재시도는 "실패하면 재시도한다"로 끝내면 안 됩니다. 읽기 요청과 쓰기 요청은 처리 방식이 다르고, 여러 계층에서 재시도하면 트래픽이 증폭될 수 있으며, 쓰기 요청이라면 먼저 멱등성과 결과의 불확실성을 고려해야 합니다.
 
-## 分布式 ID、锁和事务
+## 분산 ID, 락, 트랜잭션
 
-订单号怎么生成、多个实例如何争抢同一资源、一次业务跨越多个服务后怎样处理部分成功，这三个问题分别对应分布式 ID、分布式锁和分布式事务。它们在后端面试中经常结合项目继续追问，需要留出更多复习时间。
+주문 번호를 어떻게 생성할지, 여러 인스턴스가 같은 리소스를 두고 어떻게 경쟁할지, 하나의 업무가 여러 서비스에 걸쳤을 때 부분 성공을 어떻게 처리할지. 이 세 가지 문제가 각각 분산 ID, 분산 락, 분산 트랜잭션에 해당합니다. 백엔드 면접에서 이 주제들은 프로젝트와 엮어 계속 꼬리 질문이 이어지는 경우가 많으므로 복습 시간을 더 확보해야 합니다.
 
-相关内容：
+관련 내용:
 
-- [分布式ID介绍&实现方案总结](https://javaguide.cn/distributed-system/distributed-id.html)
-- [分布式 ID 设计指南](https://javaguide.cn/distributed-system/distributed-id-design.html)
-- [分布式锁介绍](https://javaguide.cn/distributed-system/distributed-lock.html)
-- [分布式锁常见实现方案总结](https://javaguide.cn/distributed-system/distributed-lock-implementations.html)
-- [分布式事务解决方案总结](https://javaguide.cn/distributed-system/distributed-transaction.html)
+- [분산 ID 소개 및 구현 방안 총정리](./distributed-id.md)
+- [분산 ID 설계 가이드](./distributed-id-design.md)
+- [분산 락 소개](./distributed-lock.md)
+- [분산 락 주요 구현 방안 총정리](./distributed-lock-implementations.md)
+- [분산 트랜잭션 해결 방안 총정리](./distributed-transaction.md)
 
-常见面试题：
+자주 나오는 면접 질문:
 
-- 为什么分库分表后不能继续依赖数据库自增 ID？
-- UUID、数据库号段、Redis、Snowflake 各有什么优缺点？
-- Redis 分布式锁为什么要设置过期时间？为什么要用 Lua 保证释放锁的原子性？
-- Redisson 看门狗解决了什么问题？哪些情况下锁仍然可能失效？
-- 2PC、TCC、本地消息表、事务消息、Saga 分别适合什么场景？
+- 샤딩(분할) 이후에는 왜 데이터베이스 자동 증가 ID를 계속 쓸 수 없나요?
+- UUID, 데이터베이스 번호 구간(세그먼트), Redis, Snowflake는 각각 어떤 장단점이 있나요?
+- Redis 분산 락에 왜 만료 시간을 설정해야 하나요? 락 해제의 원자성을 보장하기 위해 왜 Lua를 사용하나요?
+- Redisson 워치독은 어떤 문제를 해결하나요? 어떤 경우에 락이 여전히 무효가 될 수 있나요?
+- 2PC, TCC, 로컬 메시지 테이블, 트랜잭션 메시지, Saga는 각각 어떤 상황에 적합한가요?
 
-准备答案时，把异常情况放进方案里一起讲：时钟回拨会不会影响 ID，锁过期后原持有者是否仍在执行，消息重复投递怎样处理，补偿操作失败后由谁接管。工程方案的差异，往往就藏在这些地方。
+답변을 준비할 때는 예외 상황을 방안 안에 넣어서 함께 설명하세요. 시계 역행이 ID에 영향을 주지 않는지, 락이 만료된 뒤에도 원래 보유자가 계속 실행 중인지, 메시지가 중복 전달되면 어떻게 처리하는지, 보상 작업이 실패하면 누가 이어받는지 같은 것들입니다. 엔지니어링 방안의 차이는 바로 이런 부분에 숨어 있는 경우가 많습니다.
 
-## 配置中心与 ZooKeeper
+## 설정 센터와 ZooKeeper
 
-配置中心通常和配置变更、客户端推拉、版本管理一起问；ZooKeeper 则容易出现在注册发现、分布式协调和 Leader 选举等问题里。
+설정 센터는 보통 설정 변경, 클라이언트의 Push/Pull, 버전 관리와 함께 질문받습니다. ZooKeeper는 서비스 등록과 탐색, 분산 조정, Leader 선출 같은 질문에서 자주 나옵니다.
 
-如果简历和项目没有使用 ZooKeeper，可以降低这部分的复习优先级。只要简历写了 ZooKeeper，就要准备临时节点、顺序节点、Watcher、会话机制以及典型应用，不能只回答“它可以做分布式锁”。
+이력서와 프로젝트에서 ZooKeeper를 사용하지 않았다면 이 부분의 복습 우선순위를 낮춰도 됩니다. 다만 이력서에 ZooKeeper를 적었다면 임시 노드, 순차 노드, Watcher, 세션 메커니즘, 대표적인 활용 사례를 준비해야 하며, "분산 락을 만들 수 있다" 정도로만 답해서는 안 됩니다.
 
-相关内容：
+관련 내용:
 
-- [分布式配置中心面试题总结](https://javaguide.cn/distributed-system/distributed-configuration-center.html)
-- [ZooKeeper相关概念总结(入门)](https://javaguide.cn/distributed-system/distributed-process-coordination/zookeeper/zookeeper-intro.html)
-- [ZooKeeper相关概念总结(进阶)](https://javaguide.cn/distributed-system/distributed-process-coordination/zookeeper/zookeeper-plus.html)
+- [분산 설정 센터 면접 질문 총정리](./distributed-configuration-center.md)
+- [ZooKeeper 관련 개념 총정리(입문)](./distributed-process-coordination/zookeeper/zookeeper-intro.md)
+- [ZooKeeper 관련 개념 총정리(심화)](./distributed-process-coordination/zookeeper/zookeeper-plus.md)
 
-常见面试题：
+자주 나오는 면접 질문:
 
-- 配置中心为什么不能只是一个配置文件仓库？
-- 配置变更如何推送？如何保证客户端拿到的是新配置？
-- ZooKeeper 的临时节点、顺序节点、Watcher 分别能解决什么问题？
-- ZooKeeper 为什么适合做分布式协调？
-- ZooKeeper 和注册中心、配置中心之间是什么关系？
+- 설정 센터가 왜 단순한 설정 파일 저장소여서는 안 되나요?
+- 설정 변경은 어떻게 푸시하나요? 클라이언트가 받은 것이 새 설정임을 어떻게 보장하나요?
+- ZooKeeper의 임시 노드, 순차 노드, Watcher는 각각 어떤 문제를 해결할 수 있나요?
+- ZooKeeper가 분산 조정에 적합한 이유는 무엇인가요?
+- ZooKeeper와 레지스트리(서비스 등록 센터), 설정 센터는 어떤 관계인가요?
 
-## 按准备时间安排复习
+## 준비 시간별 복습 계획
 
-| 剩余时间 | 建议安排                                                                                                                                              | 复习目标                                       |
+| 남은 시간 | 권장 계획                                                                                                                                              | 복습 목표                                       |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| 1～2 天  | 先过一遍 [分布式系统常见面试题总结](https://interview.javaguide.cn/distributed-system/distributed-system.html)，优先补分布式 ID、锁、事务、RPC 和网关 | 高频问题能给出完整回答，知道各方案最主要的限制 |
-| 3～7 天  | 在高频题之外，补 CAP/BASE、Raft、一致性哈希，并画出网关到 RPC 服务的调用链路                                                                          | 能解释方案背后的取舍，遇到追问不会停在定义上   |
-| 1 周以上 | 按本文顺序阅读专题文章，再结合自己的项目整理异常案例和选型依据                                                                                        | 能从业务约束讲到方案、故障处理和扩展方式       |
+| 1~2일  | 먼저 이 글의 질문 목록을 한 번 훑고, 분산 ID, 락, 트랜잭션, RPC와 게이트웨이를 우선 보충 | 자주 나오는 질문에 완결된 답변을 할 수 있고 각 방안의 가장 큰 제약을 안다 |
+| 3~7일  | 자주 나오는 질문 외에 CAP/BASE, Raft, 일관성 해시를 보충하고, 게이트웨이에서 RPC 서비스까지의 호출 경로를 그려 본다                                                                          | 방안 뒤에 있는 트레이드오프를 설명할 수 있고, 꼬리 질문에서 정의만 말하고 멈추지 않는다   |
+| 1주 이상 | 이 글의 순서대로 주제별 글을 읽은 뒤, 자신의 프로젝트와 연결해 예외 사례와 선택 근거를 정리한다                                                                                        | 업무 제약에서 출발해 방안, 장애 처리, 확장 방식까지 설명할 수 있다       |
 
-社招和中高级岗位还要把答案落回自己的项目。面试官问“为什么用 Redis 分布式锁”时，通用优缺点只是开头，接下来往往会问：锁保护了什么资源、并发量有多大、超时和续期怎样处理、释放失败如何发现。没有实际使用过的方案，按学习和调研结果回答即可，不要编造项目数据。
-
-<!-- @include: @article-footer.snippet.md -->
+경력직과 중상급 포지션이라면 답변을 자신의 프로젝트로 연결해야 합니다. 면접관이 "왜 Redis 분산 락을 썼나요?"라고 물을 때, 일반적인 장단점은 시작일 뿐이고 이어서 이런 질문이 나오는 경우가 많습니다. 락이 보호한 리소스는 무엇인지, 동시성 규모는 어느 정도인지, 타임아웃과 갱신은 어떻게 처리했는지, 해제 실패는 어떻게 발견하는지. 실제로 사용해 보지 않은 방안은 학습과 조사 결과를 바탕으로 답하면 되고, 프로젝트 데이터를 지어내서는 안 됩니다.

@@ -1,63 +1,63 @@
 ---
-title: Java内存区域详解（重点）
-description: JVM内存区域详解：深入剖析Java运行时数据区（堆、方法区、虚拟机栈、本地方法栈、程序计数器）、对象创建过程、内存分配策略、对象访问定位方式。
+title: Java 메모리 영역 상세 설명(핵심)
+description: JVM 메모리 영역 상세 설명. Java 런타임 데이터 영역(힙, 메서드 영역, 가상 머신 스택, 네이티브 메서드 스택, 프로그램 카운터), 객체 생성 과정, 메모리 할당 전략, 객체 접근 위치 지정 방식을 깊이 있게 분석합니다.
 category: Java
 tag:
   - JVM
 head:
   - - meta
     - name: keywords
-      content: JVM内存区域,运行时数据区,堆内存,方法区,虚拟机栈,程序计数器,对象创建,Java内存模型
+      content: JVM 메모리 영역,런타임 데이터 영역,힙 메모리,메서드 영역,가상 머신 스택,프로그램 카운터,객체 생성,Java 메모리 모델
 ---
 
-> 如果没有特殊说明，都是针对的是 HotSpot 虚拟机。
+> 별도로 언급하지 않는 한 모두 HotSpot 가상 머신을 기준으로 합니다.
 >
-> 本文基于《深入理解 Java 虚拟机：JVM 高级特性与最佳实践》进行总结补充。
+> 이 글은 《깊이 있게 이해하는 Java 가상 머신: JVM 고급 특성과 모범 사례》(중국어 도서)를 바탕으로 정리하고 보충했습니다.
 >
-> 常见面试题：
+> 자주 나오는 면접 질문:
 >
-> - 介绍下 Java 内存区域（运行时数据区）
-> - Java 对象的创建过程（五步，建议能默写出来并且要知道每一步虚拟机做了什么）
-> - 对象的访问定位的两种方式（句柄和直接指针两种方式）
+> - Java 메모리 영역(런타임 데이터 영역)을 소개해 주세요
+> - Java 객체의 생성 과정(5단계이며, 외워서 쓸 수 있고 각 단계에서 가상 머신이 무엇을 하는지 알아야 합니다)
+> - 객체 접근 위치를 지정하는 두 가지 방식(핸들과 직접 포인터 방식)
 
-## 前言
+## 들어가며
 
-对于 Java 程序员来说，在虚拟机自动内存管理机制下，不再需要像 C/C++程序开发程序员这样为每一个 new 操作去写对应的 delete/free 操作，不容易出现内存泄漏和内存溢出问题。正是因为 Java 程序员把内存控制权利交给 Java 虚拟机，一旦出现内存泄漏和溢出方面的问题，如果不了解虚拟机是怎样使用内存的，那么排查错误将会是一个非常艰巨的任务。
+Java 프로그래머는 가상 머신의 자동 메모리 관리 메커니즘 덕분에 C/C++ 개발자처럼 모든 new 연산마다 대응하는 delete/free 연산을 작성할 필요가 없으며, 메모리 누수와 메모리 오버플로 문제도 잘 발생하지 않습니다. 하지만 Java 프로그래머가 메모리 제어권을 Java 가상 머신에 맡긴 만큼, 메모리 누수나 오버플로 문제가 발생했을 때 가상 머신이 메모리를 어떻게 사용하는지 모르면 오류를 조사하는 일이 매우 어려운 작업이 됩니다.
 
-## 运行时数据区域
+## 런타임 데이터 영역
 
-Java 虚拟机在执行 Java 程序的过程中会把它管理的内存划分成若干个不同的数据区域。
+Java 가상 머신은 Java 프로그램을 실행하는 동안 자신이 관리하는 메모리를 여러 개의 서로 다른 데이터 영역으로 나눕니다.
 
-JDK 1.8 和之前的版本略有不同，我们这里以 JDK 1.7 和 JDK 1.8 这两个版本为例介绍。
+JDK 1.8과 그 이전 버전은 약간 다르므로, 여기서는 JDK 1.7과 JDK 1.8 두 버전을 예로 들어 소개합니다.
 
-**JDK 1.7**：
+**JDK 1.7**:
 
-![Java 运行时数据区域（JDK1.7）](https://oss.javaguide.cn/github/javaguide/java/jvm/java-runtime-data-areas-jdk1.7.png)
+![Java 런타임 데이터 영역(JDK1.7)](../../images/oss/github/javaguide/java/jvm/java-runtime-data-areas-jdk1.7.png)
 
-**JDK 1.8**：
+**JDK 1.8**:
 
-![Java 运行时数据区域（JDK1.8 ）](https://oss.javaguide.cn/github/javaguide/java/jvm/java-runtime-data-areas-jdk1.8.png)
+![Java 런타임 데이터 영역(JDK1.8 )](../../images/oss/github/javaguide/java/jvm/java-runtime-data-areas-jdk1.8.png)
 
-**线程私有的：**
+**스레드 전용 영역:**
 
-- 程序计数器
-- 虚拟机栈
-- 本地方法栈
+- 프로그램 카운터
+- 가상 머신 스택
+- 네이티브 메서드 스택
 
-**线程共享的：**
+**스레드 공유 영역:**
 
-- 堆
-- 方法区
+- 힙
+- 메서드 영역
 
-直接内存经常与这些区域一起讨论，但它不是《Java 虚拟机规范》定义的运行时数据区，也不应被当作规范中的“线程共享运行时数据区”。
+Direct Memory는 이러한 영역과 함께 자주 논의되지만 《Java 가상 머신 사양》이 정의하는 런타임 데이터 영역이 아니며, 사양에서 말하는 "스레드 공유 런타임 데이터 영역"으로 취급해서도 안 됩니다.
 
-Java 虚拟机规范对于运行时数据区域的规定是相当宽松的。以堆为例：堆可以是连续空间，也可以不连续。堆的大小可以固定，也可以在运行时按需扩展。虚拟机实现者可以使用任何垃圾回收算法管理堆，甚至完全不进行垃圾收集也是可以的。
+Java 가상 머신 사양이 런타임 데이터 영역에 대해 정한 규정은 상당히 느슨합니다. 힙을 예로 들면, 힙은 연속된 공간일 수도 있고 연속되지 않을 수도 있습니다. 힙의 크기는 고정일 수도 있고 런타임에 필요에 따라 확장될 수도 있습니다. 가상 머신 구현자는 어떤 가비지 컬렉션 알고리즘으로든 힙을 관리할 수 있으며, 가비지 컬렉션을 전혀 하지 않아도 무방합니다.
 
-### 程序计数器
+### 프로그램 카운터
 
 ```mermaid
 graph LR
-    %% 颜色定义
+    %% 색상 정의
     classDef main fill:#005D7B,color:#fff,rx:10,ry:10;
     classDef feature fill:#00838F,color:#fff,rx:10,ry:10;
     classDef function fill:#4CA497,color:#fff,rx:10,ry:10;
@@ -65,249 +65,249 @@ graph LR
     classDef lifecycle fill:#E4C189,color:#333,rx:10,ry:10;
     classDef warning fill:#C44545,color:#fff,rx:10,ry:10;
 
-    %% 核心节点
-    Root(JVM 程序计数器):::main
+    %% 핵심 노드
+    Root(JVM 프로그램 카운터):::main
 
-    %% 分支1：基本特性
-    Root --> Attr[核心特性]:::feature
-    Attr --> Attr1[线程私有/独立存储]:::feature
-    Attr --> Attr2[较小内存空间]:::feature
+    %% 분기1: 기본 특성
+    Root --> Attr[핵심 특성]:::feature
+    Attr --> Attr1[스레드 전용/독립 저장]:::feature
+    Attr --> Attr2[작은 메모리 공간]:::feature
 
-    %% 分支2：核心功能
-    Root --> Func[主要功能]:::function
-    Func --> Func1[代码流程控制: 分支/循环/异常]:::function
-    Func --> Func2[线程恢复: 记录切换位置]:::function
+    %% 분기2: 핵심 기능
+    Root --> Func[주요 기능]:::function
+    Func --> Func1[코드 흐름 제어: 분기/반복/예외]:::function
+    Func --> Func2[스레드 복구: 전환 위치 기록]:::function
 
-    %% 分支3：执行状态
-    Root --> Run[执行状态]:::state
-    Run --> Run1[Java方法: 记录字节码指令地址]:::state
-    Run --> Run2[Native方法: Undefined]:::state
+    %% 분기3: 실행 상태
+    Root --> Run[실행 상태]:::state
+    Run --> Run1[Java 메서드: 바이트코드 명령어 주소 기록]:::state
+    Run --> Run2[Native 메서드: Undefined]:::state
 
-    %% 分支4：生命周期与异常
-    Root --> Life[生命周期与异常]:::lifecycle
-    Life --> Life1[随线程创建而创建/销毁]:::lifecycle
-    Life --> Life2[唯一不报 OutOfMemoryError 区域]:::warning
+    %% 분기4: 생명주기와 예외
+    Root --> Life[생명주기와 예외]:::lifecycle
+    Life --> Life1[스레드 생성 시 생성/소멸]:::lifecycle
+    Life --> Life2[OutOfMemoryError가 없는 유일한 영역]:::warning
 
-    %% 线条样式
+    %% 선 스타일
     linkStyle default stroke:#005D7B,stroke-width:1.5px,opacity:0.8
 ```
 
-程序计数器是一块较小的内存空间，可以看作是当前线程所执行的字节码的行号指示器。字节码解释器工作时通过改变这个计数器的值来选取下一条需要执行的字节码指令，分支、循环、跳转、异常处理、线程恢复等功能都需要依赖这个计数器来完成。
+프로그램 카운터는 비교적 작은 메모리 공간으로, 현재 스레드가 실행하는 바이트코드의 줄 번호 표시기로 볼 수 있습니다. 바이트코드 인터프리터는 동작할 때 이 카운터의 값을 바꿔서 다음에 실행할 바이트코드 명령어를 선택하며, 분기, 반복, 점프, 예외 처리, 스레드 복구 같은 기능이 모두 이 카운터에 의존합니다.
 
-另外，为了线程切换后能恢复到正确的执行位置，每条线程都需要有一个独立的程序计数器，各线程之间计数器互不影响，独立存储，我们称这类内存区域为“线程私有”的内存。
+또한 스레드가 전환된 뒤 올바른 실행 위치로 복구하려면 각 스레드마다 독립된 프로그램 카운터가 있어야 합니다. 스레드 간 카운터는 서로 영향을 주지 않고 독립적으로 저장되며, 이런 유형의 메모리 영역을 "스레드 전용" 메모리라고 부릅니다.
 
-从上面的介绍中我们知道了程序计数器主要有两个作用：
+위 설명으로 프로그램 카운터에는 주로 두 가지 역할이 있음을 알 수 있습니다.
 
-- 字节码解释器通过改变程序计数器来依次读取指令，从而实现代码的流程控制，如：顺序执行、选择、循环、异常处理。
-- 在多线程的情况下，程序计数器用于记录当前线程执行的位置，从而当线程被切换回来的时候能够知道该线程上次运行到哪儿了。
+- 바이트코드 인터프리터가 프로그램 카운터를 바꿔 가며 명령어를 차례로 읽음으로써 순차 실행, 선택, 반복, 예외 처리 같은 코드 흐름 제어를 구현합니다.
+- 멀티스레드 환경에서 프로그램 카운터는 현재 스레드의 실행 위치를 기록하여, 스레드가 다시 전환되어 돌아왔을 때 그 스레드가 지난번에 어디까지 실행했는지 알 수 있게 합니다.
 
-程序计数器的生命周期与线程完全同步：
+프로그램 카운터의 생명주기는 스레드와 완전히 동기화됩니다.
 
-- **创建**：随着线程的创建而创建。
-- **销毁**：随着线程的结束而销毁。
+- **생성**: 스레드의 생성과 함께 생성됩니다.
+- **소멸**: 스레드의 종료와 함께 소멸됩니다.
 
-在执行 **Java 方法**（非 native）时，程序计数器记录的是 **当前正在执行的 JVM 字节码指令的地址**。当线程执行的是一个 **native 方法**（本地方法）时，程序计数器的值为 **Undefined（未定义）**，因为此时执行的不是 JVM 字节码指令。
+**Java 메서드**(native가 아닌 메서드)를 실행할 때 프로그램 카운터에는 **현재 실행 중인 JVM 바이트코드 명령어의 주소**가 기록됩니다. 스레드가 **native 메서드**(네이티브 메서드)를 실행할 때는 JVM 바이트코드 명령어를 실행하는 것이 아니므로 프로그램 카운터의 값이 **Undefined(정의되지 않음)**입니다.
 
-⚠️ 注意：程序计数器是 JVM 规范中唯一没有规定任何 `OutOfMemoryError` 情况的内存区域。规范只规定了这一结论，并未要求所有实现都采用某种固定大小的具体表示。
+⚠️ 주의: 프로그램 카운터는 JVM 사양에서 어떤 `OutOfMemoryError` 상황도 규정하지 않은 유일한 메모리 영역입니다. 사양은 이 결론만 규정했을 뿐, 모든 구현이 어떤 고정 크기의 구체적인 표현을 사용해야 한다고 요구하지는 않습니다.
 
-### Java 虚拟机栈
+### Java 가상 머신 스택
 
 ```mermaid
 graph LR
-    %% 颜色定义
+    %% 색상 정의
     classDef main fill:#005D7B,color:#fff,rx:10,ry:10;
     classDef compare fill:#00838F,color:#fff,rx:10,ry:10;
     classDef structure fill:#4CA497,color:#fff,rx:10,ry:10;
     classDef error fill:#C44545,color:#fff,rx:10,ry:10;
 
-    %% 核心节点
-    Root(虚拟机栈<br/>Java Stack):::main
+    %% 핵심 노드
+    Root(가상 머신 스택<br/>Java Stack):::main
 
-    %% 分支1：定义与对比
-    Root --> Comp[基本特征]:::compare
-    Comp --> Comp1[线程私有，随线程创建/销毁]:::compare
-    Comp --> Comp2[服务对象: Java 方法]:::compare
-    Comp --> Comp3[栈帧先进后出]:::compare
+    %% 분기1: 정의와 비교
+    Root --> Comp[기본 특징]:::compare
+    Comp --> Comp1[스레드 전용, 스레드 생성/소멸과 함께함]:::compare
+    Comp --> Comp2[서비스 대상: Java 메서드]:::compare
+    Comp --> Comp3[스택 프레임 후입선출]:::compare
 
-    %% 分支2：栈帧结构
-    Root --> Struct[栈帧结构]:::structure
-    Struct --> S1[局部变量表、操作数栈、动态链接、出口信息]:::structure
+    %% 분기2: 스택 프레임 구조
+    Root --> Struct[스택 프레임 구조]:::structure
+    Struct --> S1[지역 변수 테이블, 피연산자 스택, 동적 링크, 반환 정보]:::structure
 
-    %% 分支3：异常情况
-    Root --> Err[异常情况]:::error
-    Err --> Err1[StackOverflowError: 栈深度溢出]:::error
-    Err --> Err2[OutOfMemoryError: 内存扩展失败]:::error
+    %% 분기3: 예외 상황
+    Root --> Err[예외 상황]:::error
+    Err --> Err1[StackOverflowError: 스택 깊이 초과]:::error
+    Err --> Err2[OutOfMemoryError: 메모리 확장 실패]:::error
 
-    %% 线条样式
+    %% 선 스타일
     linkStyle default stroke:#005D7B,stroke-width:1.5px,opacity:0.8
 ```
 
-与程序计数器一样，Java 虚拟机栈（后文简称栈）也是线程私有的，它的生命周期和线程相同，随着线程的创建而创建，随着线程的死亡而死亡。
+프로그램 카운터와 마찬가지로 Java 가상 머신 스택(이하 스택)도 스레드 전용이며, 생명주기가 스레드와 같아서 스레드가 생성될 때 생성되고 스레드가 종료될 때 사라집니다.
 
-栈绝对算的上是 JVM 运行时数据区域的一个核心，除了一些 Native 方法调用是通过本地方法栈实现的（后面会提到），其他所有的 Java 方法调用都是通过栈来实现的（也需要和其他运行时数据区域比如程序计数器配合）。
+스택은 JVM 런타임 데이터 영역의 핵심이라고 할 수 있습니다. 일부 Native 메서드 호출은 네이티브 메서드 스택으로 구현되지만(뒤에서 설명합니다), 그 밖의 모든 Java 메서드 호출은 스택으로 구현됩니다(프로그램 카운터 같은 다른 런타임 데이터 영역과의 협력도 필요합니다).
 
-方法调用的数据需要通过栈进行传递，每一次方法调用都会有一个对应的栈帧被压入栈中，每一个方法调用结束后，都会有一个栈帧被弹出。
+메서드 호출 데이터는 스택을 통해 전달되어야 합니다. 메서드를 한 번 호출할 때마다 대응하는 스택 프레임이 스택에 푸시되고, 메서드 호출이 끝날 때마다 스택 프레임이 하나씩 팝됩니다.
 
-栈由一个个栈帧组成，而每个栈帧中都拥有：局部变量表、操作数栈、动态链接、方法返回地址。和数据结构上的栈类似，两者都是先进后出的数据结构，只支持出栈和入栈两种操作。
+스택은 여러 스택 프레임으로 구성되며, 각 스택 프레임에는 지역 변수 테이블, 피연산자 스택, 동적 링크, 메서드 반환 주소가 있습니다. 자료구조의 스택과 마찬가지로 둘 다 후입선출 자료구조이며 푸시와 팝 두 가지 연산만 지원합니다.
 
-![Java 虚拟机栈](https://oss.javaguide.cn/github/javaguide/java/jvm/stack-area.png)
+![Java 가상 머신 스택](../../images/oss/github/javaguide/java/jvm/stack-area.png)
 
-**局部变量表** 主要存放了编译期可知的各种数据类型（boolean、byte、char、short、int、float、long、double）、对象引用（reference 类型，它不同于对象本身，可能是一个指向对象起始地址的引用指针，也可能是指向一个代表对象的句柄或其他与此对象相关的位置）。
+**지역 변수 테이블**에는 주로 컴파일 시점에 알 수 있는 각종 데이터 타입(boolean, byte, char, short, int, float, long, double)과 객체 참조(reference 타입. 객체 자체와는 다르며, 객체의 시작 주소를 가리키는 참조 포인터일 수도 있고, 객체를 나타내는 핸들이나 이 객체와 관련된 다른 위치를 가리킬 수도 있습니다)가 저장됩니다.
 
-![局部变量表](https://oss.javaguide.cn/github/javaguide/java/jvm/local-variables-table.png)
+![지역 변수 테이블](../../images/oss/github/javaguide/java/jvm/local-variables-table.png)
 
-**操作数栈** 主要作为方法调用的中转站使用，用于存放方法执行过程中产生的中间计算结果。另外，计算过程中产生的临时变量也会放在操作数栈中。
+**피연산자 스택**은 주로 메서드 호출의 중간 경유지로 사용되며, 메서드 실행 중에 생기는 중간 계산 결과를 저장합니다. 또한 계산 과정에서 생기는 임시 변수도 피연산자 스택에 놓입니다.
 
-**动态链接**是栈帧的一项功能。每个栈帧都持有指向当前方法所属类型的运行时常量池的引用，用于把方法代码中的方法符号引用转换为具体的方法引用，并把变量访问转换为对应运行时存储结构中的偏移；解析尚未确定的符号时还可能触发类加载。需要根据接收者实际类型选择虚方法实现的过程属于方法调用指令的动态分派，不能简单等同于这里的动态链接。
+**동적 링크**는 스택 프레임의 한 기능입니다. 각 스택 프레임은 현재 메서드가 속한 타입의 런타임 상수 풀에 대한 참조를 가지고 있으며, 메서드 코드 안의 메서드 심볼릭 참조를 구체적인 메서드 참조로 변환하고 변수 접근을 해당 런타임 저장 구조의 오프셋으로 변환하는 데 사용합니다. 아직 확정되지 않은 심볼을 해석할 때는 클래스 로딩이 트리거될 수도 있습니다. 수신자의 실제 타입에 따라 가상 메서드 구현을 선택하는 과정은 메서드 호출 명령어의 동적 디스패치에 속하며, 여기서 말하는 동적 링크와 단순히 같다고 볼 수 없습니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/jvmimage-20220331175738692.png)
 
-栈空间虽然不是无限的，但一般正常调用的情况下是不会出现问题的。不过，如果函数调用陷入无限递归的话，就会导致栈中被压入太多栈帧而占用太多空间，导致栈空间过深。那么当线程请求栈的深度超过当前 Java 虚拟机栈的最大深度的时候，就抛出 `StackOverflowError` 错误。
+스택 공간은 무한하지 않지만 일반적으로 정상 호출에서는 문제가 생기지 않습니다. 다만 함수 호출이 무한 재귀에 빠지면 스택에 너무 많은 스택 프레임이 푸시되어 공간을 너무 많이 차지하게 되고 스택이 지나치게 깊어집니다. 그러면 스레드가 요청한 스택 깊이가 현재 Java 가상 머신 스택의 최대 깊이를 넘을 때 `StackOverflowError` 오류가 발생합니다.
 
-**Java 方法有两种返回方式**：
+**Java 메서드가 반환되는 방식은 두 가지입니다**:
 
-- **正常返回**：执行 return 语句，返回值传递给调用者。
-- **异常返回**：方法执行过程中抛出异常且未被捕获。
+- **정상 반환**: return 문을 실행하여 반환값을 호출자에게 전달합니다.
+- **예외 반환**: 메서드 실행 중 예외가 발생했는데 잡히지 않은 경우입니다.
 
-不管哪种返回方式，都会导致栈帧被弹出。也就是说， **栈帧随着方法调用而创建，随着方法结束而销毁。无论方法正常完成还是异常完成都算作方法结束。**
+어느 방식으로 반환하든 스택 프레임이 팝됩니다. 즉 **스택 프레임은 메서드 호출과 함께 생성되고 메서드가 끝나면 소멸됩니다. 메서드가 정상 완료되든 예외로 완료되든 모두 메서드 종료로 봅니다.**
 
-除了 `StackOverflowError` 错误之外，栈还可能会出现 `OutOfMemoryError` 错误，这是因为如果栈的内存大小可以动态扩展， 那么当虚拟机在动态扩展栈时无法申请到足够的内存空间，则抛出 `OutOfMemoryError` 异常。
+`StackOverflowError` 외에도 스택에서는 `OutOfMemoryError`가 발생할 수 있습니다. 스택의 메모리 크기를 동적으로 확장할 수 있는 경우, 가상 머신이 스택을 동적으로 확장하다가 충분한 메모리 공간을 확보하지 못하면 `OutOfMemoryError` 예외가 발생하기 때문입니다.
 
-简单总结一下程序运行中栈可能会出现两种错误：
+프로그램 실행 중 스택에서 발생할 수 있는 두 가지 오류를 간단히 정리하면 다음과 같습니다.
 
-- **`StackOverflowError`：** 当线程执行所需的栈空间超过 JVM 允许的大小时，抛出 `StackOverflowError` 错误。
-- **`OutOfMemoryError`：** 如果栈的内存大小可以动态扩展， 那么当虚拟机在动态扩展栈时无法申请到足够的内存空间，则抛出 `OutOfMemoryError` 异常。
+- **`StackOverflowError`:** 스레드 실행에 필요한 스택 공간이 JVM이 허용하는 크기를 넘으면 `StackOverflowError` 오류가 발생합니다.
+- **`OutOfMemoryError`:** 스택의 메모리 크기를 동적으로 확장할 수 있는 경우, 가상 머신이 스택을 동적으로 확장하다가 충분한 메모리 공간을 확보하지 못하면 `OutOfMemoryError` 예외가 발생합니다.
 
-![](https://oss.javaguide.cn/github/javaguide/java/jvm/%E3%80%8A%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3%E8%99%9A%E6%8B%9F%E6%9C%BA%E3%80%8B%E7%AC%AC%E4%B8%89%E7%89%88%E7%9A%84%E7%AC%AC2%E7%AB%A0-%E8%99%9A%E6%8B%9F%E6%9C%BA%E6%A0%88.png)
+![](../../images/oss/_enc/073b2ad666ce.png)
 
-### 本地方法栈
+### 네이티브 메서드 스택
 
 ```mermaid
 graph LR
-    %% 颜色定义
+    %% 색상 정의
     classDef main fill:#005D7B,color:#fff,rx:10,ry:10;
     classDef compare fill:#00838F,color:#fff,rx:10,ry:10;
     classDef structure fill:#4CA497,color:#fff,rx:10,ry:10;
     classDef implement fill:#E99151,color:#fff,rx:10,ry:10;
     classDef error fill:#C44545,color:#fff,rx:10,ry:10;
 
-    %% 核心节点
-    Root(本地方法栈):::main
+    %% 핵심 노드
+    Root(네이티브 메서드 스택):::main
 
-    %% 分支1：定义与对比
-    Root --> Comp[定义与对比]:::compare
-    Comp --> Comp1[作用与虚拟机栈相似]:::compare
-    Comp --> Comp2[服务对象: Native 方法]:::compare
+    %% 분기1: 정의와 비교
+    Root --> Comp[정의와 비교]:::compare
+    Comp --> Comp1[가상 머신 스택과 역할이 유사]:::compare
+    Comp --> Comp2[서비스 대상: Native 메서드]:::compare
 
-    %% 分支2：HotSpot 实现
-    Root --> Imp[虚拟机实现]:::implement
-    Imp --> Imp1[HotSpot 与虚拟机栈合二为一]:::implement
+    %% 분기2: HotSpot 구현
+    Root --> Imp[가상 머신 구현]:::implement
+    Imp --> Imp1[HotSpot은 가상 머신 스택과 하나로 통합]:::implement
 
-    %% 分支3：栈帧结构
-    Root --> Struct[栈帧内容]:::structure
-    Struct --> S1[局部变量表、操作数栈、动态链接]:::structure
+    %% 분기3: 스택 프레임 구조
+    Root --> Struct[스택 프레임 내용]:::structure
+    Struct --> S1[지역 변수 테이블, 피연산자 스택, 동적 링크]:::structure
 
-    %% 分支4：异常情况
-    Root --> Err[异常与内存]:::error
-    Err --> Err1[StackOverflowError: 栈深度溢出]:::error
-    Err --> Err2[OutOfMemoryError: 内存扩展失败]:::error
+    %% 분기4: 예외 상황
+    Root --> Err[예외와 메모리]:::error
+    Err --> Err1[StackOverflowError: 스택 깊이 초과]:::error
+    Err --> Err2[OutOfMemoryError: 메모리 확장 실패]:::error
 
-    %% 线条样式
+    %% 선 스타일
     linkStyle default stroke:#005D7B,stroke-width:1.5px,opacity:0.8
 ```
 
-和虚拟机栈所发挥的作用非常相似，区别是：**虚拟机栈为虚拟机执行 Java 方法（也就是字节码）服务，而本地方法栈则为虚拟机使用到的 Native 方法服务。** 在 HotSpot 虚拟机中和 Java 虚拟机栈合二为一。
+가상 머신 스택이 하는 역할과 매우 비슷하며, 차이점은 다음과 같습니다. **가상 머신 스택은 가상 머신이 Java 메서드(즉 바이트코드)를 실행하는 것을 위해 존재하고, 네이티브 메서드 스택은 가상 머신이 사용하는 Native 메서드를 위해 존재합니다.** HotSpot 가상 머신에서는 Java 가상 머신 스택과 하나로 통합되어 있습니다.
 
-执行本地方法时，虚拟机实现可以使用传统的本地栈（通常称为 C 栈）。《Java 虚拟机规范》没有规定本地方法栈必须采用与 JVM 栈帧相同的局部变量表、操作数栈和动态链接结构。
+네이티브 메서드를 실행할 때 가상 머신 구현은 전통적인 네이티브 스택(보통 C 스택이라고 부릅니다)을 사용할 수 있습니다. 《Java 가상 머신 사양》은 네이티브 메서드 스택이 JVM 스택 프레임과 같은 지역 변수 테이블, 피연산자 스택, 동적 링크 구조를 반드시 사용해야 한다고 규정하지 않습니다.
 
-本地方法执行完毕后，相应的实现相关栈数据会被释放。本地方法栈也可能出现 `StackOverflowError` 和 `OutOfMemoryError` 两种错误。
+네이티브 메서드 실행이 끝나면 그에 해당하는 구현 의존적인 스택 데이터가 해제됩니다. 네이티브 메서드 스택에서도 `StackOverflowError`와 `OutOfMemoryError` 두 가지 오류가 발생할 수 있습니다.
 
-### 堆
+### 힙
 
 ```mermaid
 graph LR
-    %% 颜色定义
+    %% 색상 정의
     classDef main fill:#005D7B,color:#fff,rx:10,ry:10;
     classDef compare fill:#00838F,color:#fff,rx:10,ry:10;
     classDef structure fill:#4CA497,color:#fff,rx:10,ry:10;
     classDef implement fill:#E99151,color:#fff,rx:10,ry:10;
     classDef error fill:#C44545,color:#fff,rx:10,ry:10;
 
-    %% 核心节点
-    Root(Java 堆):::main
+    %% 핵심 노드
+    Root(Java 힙):::main
 
-    %% 分支1：基本定义与地位
-    Root --> Def[定义与地位]:::compare
-    Def --> Def1[JVM 内存中最大区域]:::compare
-    Def --> Def2[所有线程共享]:::compare
-    Def --> Def3[虚拟机启动时创建，生命周期长]:::compare
+    %% 분기1: 기본 정의와 위상
+    Root --> Def[정의와 위상]:::compare
+    Def --> Def1[JVM 메모리에서 가장 큰 영역]:::compare
+    Def --> Def2[모든 스레드가 공유]:::compare
+    Def --> Def3[가상 머신 시작 시 생성, 긴 생명주기]:::compare
 
-    %% 分支2：核心用途
-    Root --> Use[核心用途]:::structure
-    Use --> Use1[存放对象实例（非静态字段）]:::structure
-    Use --> Use2[存放数组数据]:::structure
-    Use --> Use3[对象内存统一管理]:::structure
+    %% 분기2: 핵심 용도
+    Root --> Use[핵심 용도]:::structure
+    Use --> Use1[객체 인스턴스 저장（비정적 필드）]:::structure
+    Use --> Use2[배열 데이터 저장]:::structure
+    Use --> Use3[객체 메모리 통합 관리]:::structure
 
-    %% 分3：分代结构 (GC 堆)
-    Root --> GC[分代结构]:::implement
-    GC --> GC1[新生代：Eden 区 + 两个 Survivor 区]:::implement
-    GC --> GC2[老年代：Old Generation]:::implement
-    GC --> GC3[目的：优化垃圾回收效率]:::implement
+    %% 분기3: 세대 구조 (GC 힙)
+    Root --> GC[세대 구조]:::implement
+    GC --> GC1[Young Generation: Eden 영역 + 두 개의 Survivor 영역]:::implement
+    GC --> GC2[Old Generation]:::implement
+    GC --> GC3[목적: 가비지 컬렉션 효율 최적화]:::implement
 
-    %% 线条样式
+    %% 선 스타일
     linkStyle default stroke:#005D7B,stroke-width:1.5px,opacity:0.8
 ```
 
-Java 虚拟机所管理的内存中最大的一块，Java 堆是所有线程共享的一块内存区域，在虚拟机启动时创建。**此内存区域的唯一目的就是存放对象实例，几乎所有的对象实例以及数组都在这里分配内存。**
+Java 힙은 Java 가상 머신이 관리하는 메모리 중 가장 큰 영역으로, 모든 스레드가 공유하는 메모리 영역이며 가상 머신이 시작될 때 생성됩니다. **이 메모리 영역의 유일한 목적은 객체 인스턴스를 저장하는 것이며, 거의 모든 객체 인스턴스와 배열이 여기에 메모리를 할당합니다.**
 
-Java 世界中“几乎”所有的对象都在堆中分配。不过，JIT 编译器可以基于逃逸分析进行标量替换，从而消除部分对象的实际分配。HotSpot 的这类优化不能简单表述为“对象直接在 Java 虚拟机栈上分配”。
+Java 세계에서 "거의" 모든 객체는 힙에 할당됩니다. 다만 JIT 컴파일러는 Escape Analysis를 기반으로 Scalar Replacement를 수행하여 일부 객체의 실제 할당을 제거할 수 있습니다. HotSpot의 이런 최적화를 "객체가 Java 가상 머신 스택에 직접 할당된다"고 단순하게 표현해서는 안 됩니다.
 
-Java 堆是垃圾收集器管理的主要区域，因此也被称作 **GC 堆（Garbage Collected Heap）**。从垃圾回收的角度，由于现在收集器基本都采用分代垃圾收集算法，所以 Java 堆还可以细分为：新生代和老年代；再细致一点有：Eden、Survivor、Old 等空间。进一步划分的目的是更好地回收内存，或者更快地分配内存。
+Java 힙은 가비지 컬렉터가 관리하는 주요 영역이므로 **GC 힙(Garbage Collected Heap)**이라고도 합니다. 가비지 컬렉션 관점에서 보면, 현재 컬렉터는 대부분 세대별 가비지 컬렉션 알고리즘을 사용하므로 Java 힙은 Young Generation과 Old Generation으로 나눌 수 있고, 더 세분하면 Eden, Survivor, Old 등의 공간이 있습니다. 더 세분하는 목적은 메모리를 더 잘 회수하거나 더 빠르게 할당하기 위해서입니다.
 
-在 JDK 7 及更早版本的 HotSpot 中，GC 通常按下面三部分介绍，其中永久代是方法区的实现，并不属于 Java 堆：
+JDK 7 및 그 이전 버전의 HotSpot에서 GC는 보통 아래 세 부분으로 소개하는데, 이 중 Permanent Generation은 메서드 영역의 구현이며 Java 힙에 속하지 않습니다.
 
-1. 新生代内存(Young Generation)
-2. 老生代(Old Generation)
-3. 永久代(Permanent Generation)
+1. Young Generation 메모리
+2. Old Generation
+3. Permanent Generation
 
-下图所示的 Eden 区、两个 Survivor 区 S0 和 S1 都属于新生代，中间一层属于老年代，最下面一层属于永久代。
+아래 그림에서 Eden 영역과 두 Survivor 영역 S0, S1은 모두 Young Generation에 속하고, 중간 층은 Old Generation, 맨 아래 층은 Permanent Generation에 속합니다.
 
-![堆内存结构](https://oss.javaguide.cn/github/javaguide/java/jvm/hotspot-heap-structure.png)
+![힙 메모리 구조](../../images/oss/github/javaguide/java/jvm/hotspot-heap-structure.png)
 
-**JDK 8 版本之后 PermGen（永久代） 已被 Metaspace（元空间） 取代，元空间使用的是本地内存。**（我会在方法区这部分内容详细介绍到）。
+**JDK 8 버전 이후 PermGen(Permanent Generation)은 Metaspace로 대체되었으며, Metaspace는 네이티브 메모리를 사용합니다.** (메서드 영역 부분에서 자세히 소개하겠습니다.)
 
-大部分情况，对象都会首先在 Eden 区域分配，在一次新生代垃圾回收后，如果对象还存活，则会进入 S0 或者 S1，并且对象的年龄还会加 1（Eden 区->Survivor 区后对象的初始年龄变为 1）。对象达到晋升年龄阈值后会进入老年代，该阈值受收集器、自适应策略和 `-XX:MaxTenuringThreshold` 参数共同影响，并非所有收集器的默认值都是 15。对于采用 4 位年龄字段的经典分代收集器，该参数的上限是 15。
+대부분의 경우 객체는 먼저 Eden 영역에 할당되고, 한 번의 Young Generation 가비지 컬렉션 후에도 객체가 살아 있으면 S0 또는 S1으로 들어가며 객체의 나이가 1 증가합니다(Eden 영역 -> Survivor 영역으로 이동한 후 객체의 초기 나이는 1이 됩니다). 객체가 승격 나이 임계값에 도달하면 Old Generation으로 들어가는데, 이 임계값은 컬렉터, 적응형 정책, `-XX:MaxTenuringThreshold` 파라미터의 영향을 함께 받으며 모든 컬렉터의 기본값이 15인 것은 아닙니다. 4비트 나이 필드를 사용하는 고전적인 세대별 컬렉터에서 이 파라미터의 상한은 15입니다.
 
 ```bash
 MaxTenuringThreshold of 20 is invalid; must be between 0 and 15
 ```
 
-**为什么年龄只能是 0-15?**
+**나이는 왜 0~15만 가능할까요?**
 
-因为记录年龄的区域在对象头中，这个区域的大小通常是 4 位。这 4 位可以表示的最大二进制数字是 1111，即十进制的 15。因此，对象的年龄被限制为 0 到 15。
+나이를 기록하는 영역은 객체 헤더에 있고, 이 영역의 크기는 보통 4비트이기 때문입니다. 이 4비트로 표현할 수 있는 가장 큰 이진수는 1111, 즉 십진수 15입니다. 따라서 객체의 나이는 0에서 15로 제한됩니다.
 
-这里我们简单结合对象布局来详细介绍一下。
+여기서 객체 레이아웃과 연결해 간단히 자세히 설명하겠습니다.
 
-在 HotSpot 虚拟机中，对象在内存中存储的布局可以分为 3 块区域：对象头（Header）、实例数据（Instance Data）和对齐填充（Padding）。其中，对象头包括两部分：标记字段（Mark Word）和类型指针（Klass Word）。关于对象内存布局的详细介绍，后文会介绍到，这里就不重复提了。
+HotSpot 가상 머신에서 객체의 메모리 저장 레이아웃은 객체 헤더(Header), 인스턴스 데이터(Instance Data), 정렬 패딩(Padding)의 3개 영역으로 나뉩니다. 객체 헤더는 다시 마크 필드(Mark Word)와 타입 포인터(Klass Word) 두 부분으로 구성됩니다. 객체 메모리 레이아웃에 대한 자세한 설명은 뒤에서 다루므로 여기서는 반복하지 않겠습니다.
 
-这个年龄信息就是在标记字段中存放的（标记字段还存放了对象自身的其他信息比如哈希码、锁状态信息等等）。下面旧版 HotSpot 源码中的 `markOop.hpp` 展示了当时标记字（Mark Word）的结构；现代 JDK 的对应实现和对象头布局已经发生变化：
+이 나이 정보는 마크 필드에 저장됩니다(마크 필드에는 해시 코드, 락 상태 정보 등 객체 자체의 다른 정보도 저장됩니다). 아래는 구버전 HotSpot 소스 코드의 `markOop.hpp`로, 당시 마크 워드(Mark Word)의 구조를 보여 줍니다. 최신 JDK의 해당 구현과 객체 헤더 레이아웃은 이미 달라졌습니다.
 
-![标记字段结构](https://oss.javaguide.cn/github/javaguide/java/jvm/hotspot-markOop.hpp..png)
+![마크 필드 구조](../../images/oss/github/javaguide/java/jvm/hotspot-markOop.hpp..png)
 
-可以看到对象年龄占用的大小确实是 4 位。
+객체 나이가 차지하는 크기가 실제로 4비트임을 볼 수 있습니다.
 
-> **🐛 修正（参见：[issue552](https://github.com/Snailclimb/JavaGuide/issues/552)）**：“Hotspot 遍历所有对象时，按照年龄从小到大对其所占用的大小进行累加，当累加到某个年龄时，所累加的大小超过了 Survivor 区的一半，则取这个年龄和 `MaxTenuringThreshold` 中更小的一个值，作为新的晋升年龄阈值”。
+> **🐛 정정(참고: [issue552](https://github.com/Snailclimb/JavaGuide/issues/552))**: "HotSpot은 모든 객체를 순회하면서 나이가 작은 순서대로 객체가 차지하는 크기를 누적하는데, 어떤 나이까지 누적했을 때 누적 크기가 Survivor 영역의 절반을 넘으면 이 나이와 `MaxTenuringThreshold` 중 더 작은 값을 새로운 승격 나이 임계값으로 삼는다."
 >
-> **动态年龄计算的代码如下**
+> **동적 나이 계산 코드는 다음과 같습니다**
 >
 > ```c++
 > uint ageTable::compute_tenuring_threshold(size_t survivor_capacity) {
->  //survivor_capacity是survivor空间的大小
-> size_t desired_survivor_size = (size_t)((((double) survivor_capacity)*TargetSurvivorRatio)/100);//TargetSurvivorRatio 为50
+>  //survivor_capacity는 survivor 공간의 크기
+> size_t desired_survivor_size = (size_t)((((double) survivor_capacity)*TargetSurvivorRatio)/100);//TargetSurvivorRatio는 50
 > size_t total = 0;
 > uint age = 1;
 > while (age < table_size) {
-> total += sizes[age];//sizes数组是每个年龄段对象大小
+> total += sizes[age];//sizes 배열은 나이대별 객체 크기
 > if (total > desired_survivor_size) break;
 > age++;
 > }
@@ -316,398 +316,396 @@ MaxTenuringThreshold of 20 is invalid; must be between 0 and 15
 > }
 > ```
 
-堆这里最容易出现的就是 `OutOfMemoryError` 错误，并且出现这种错误之后的表现形式还会有几种，比如：
+힙에서 가장 흔하게 발생하는 것은 `OutOfMemoryError` 오류이며, 이 오류가 발생한 뒤의 표현 형태도 몇 가지가 있습니다. 예를 들면 다음과 같습니다.
 
-1. **`java.lang.OutOfMemoryError: GC Overhead Limit Exceeded`**：当 JVM 花太多时间执行垃圾回收并且只能回收很少的堆空间时，就会发生此错误。
-2. **`java.lang.OutOfMemoryError: Java heap space`** :假如在创建新的对象时, 堆内存中的空间不足以存放新创建的对象, 就会引发此错误。(和配置的最大堆内存有关，且受制于物理内存大小。最大堆内存可通过 `-Xmx` 参数配置，若没有特别配置，将会使用默认值，详见：[Default Java 8 max heap size](https://stackoverflow.com/questions/28272923/default-xmxsize-in-java-8-max-heap-size))
+1. **`java.lang.OutOfMemoryError: GC Overhead Limit Exceeded`**: JVM이 가비지 컬렉션을 수행하는 데 너무 많은 시간을 쓰는데도 힙 공간을 아주 조금밖에 회수하지 못할 때 발생합니다.
+2. **`java.lang.OutOfMemoryError: Java heap space`**: 새 객체를 생성할 때 힙 메모리의 공간이 새로 생성한 객체를 저장하기에 부족하면 이 오류가 발생합니다. (설정한 최대 힙 메모리와 관련 있으며 물리 메모리 크기의 제약도 받습니다. 최대 힙 메모리는 `-Xmx` 파라미터로 설정할 수 있고, 별도로 설정하지 않으면 기본값이 사용됩니다. 자세한 내용은 [Default Java 8 max heap size](https://stackoverflow.com/questions/28272923/default-xmxsize-in-java-8-max-heap-size)를 참고하세요.)
 3. ……
 
-### 方法区
+### 메서드 영역
 
 ```mermaid
 graph LR
-    %% 颜色定义
+    %% 색상 정의
     classDef main fill:#005D7B,color:#fff,rx:10,ry:10;
     classDef compare fill:#00838F,color:#fff,rx:10,ry:10;
     classDef structure fill:#4CA497,color:#fff,rx:10,ry:10;
     classDef implement fill:#E99151,color:#fff,rx:10,ry:10;
     classDef error fill:#C44545,color:#fff,rx:10,ry:10;
 
-    %% 核心节点
-    Root(方法区):::main
+    %% 핵심 노드
+    Root(메서드 영역):::main
 
-    %% 分支1：基本定义与地位
-    Root --> Def[定义与地位]:::compare
-    Def --> Def1[线程共享的内存区域]:::compare
-    Def --> Def2[JVM 规范定义的逻辑区域]:::compare
-    Def --> Def3[具体实现随虚拟机而异]:::compare
+    %% 분기1: 기본 정의와 위상
+    Root --> Def[정의와 위상]:::compare
+    Def --> Def1[스레드가 공유하는 메모리 영역]:::compare
+    Def --> Def2[JVM 사양이 정의한 논리적 영역]:::compare
+    Def --> Def3[구체적인 구현은 가상 머신마다 다름]:::compare
 
-    %% 分支2：核心存储内容
-    Root --> Store[核心存储内容]:::structure
-    Store --> Store1[类的元数据: 结构/字段/方法信息]:::structure
-    Store --> Store2[方法的字节码: 原始指令序列]:::structure
-    Store --> Store3[运行时常量池: 字面量与符号引用]:::structure
+    %% 분기2: 핵심 저장 내용
+    Root --> Store[핵심 저장 내용]:::structure
+    Store --> Store1[클래스 메타데이터: 구조/필드/메서드 정보]:::structure
+    Store --> Store2[메서드 바이트코드: 원시 명령어 시퀀스]:::structure
+    Store --> Store3[런타임 상수 풀: 리터럴과 심볼릭 참조]:::structure
 
-    %% 分支3：HotSpot 位置演变 (JDK 7+)
-    Root --> Change[位置演变与例外]:::implement
-    Change --> Change1[静态变量: 移至 Java 堆（JDK 7）]:::implement
-    Change --> Change2[字符串常量池: 移至 Java 堆（JDK 7）]:::implement
-    Change --> Change3[JIT 代码缓存: 独立 Code Cache 区域]:::implement
+    %% 분기3: HotSpot 위치 변화 (JDK 7+)
+    Root --> Change[위치 변화와 예외]:::implement
+    Change --> Change1[정적 변수: Java 힙으로 이동（JDK 7）]:::implement
+    Change --> Change2[문자열 상수 풀: Java 힙으로 이동（JDK 7）]:::implement
+    Change --> Change3[JIT 코드 캐시: 독립된 Code Cache 영역]:::implement
 
-    %% 线条样式
+    %% 선 스타일
     linkStyle default stroke:#005D7B,stroke-width:1.5px,opacity:0.8
 ```
 
-方法区属于是 JVM 运行时数据区域的一块逻辑区域，是各个线程共享的内存区域。
+메서드 영역은 JVM 런타임 데이터 영역에 속하는 논리적 영역이며, 각 스레드가 공유하는 메모리 영역입니다.
 
-《Java 虚拟机规范》只是规定了有方法区这么个概念和它的作用，方法区到底要如何实现那就是虚拟机自己要考虑的事情了。也就是说，在不同的虚拟机实现上，方法区的实现是不同的。
+《Java 가상 머신 사양》은 메서드 영역이라는 개념과 그 역할만 규정했을 뿐, 메서드 영역을 실제로 어떻게 구현할지는 가상 머신이 스스로 고민해야 할 일입니다. 즉 가상 머신 구현마다 메서드 영역의 구현이 다릅니다.
 
-当虚拟机加载一个类时，它会从 Class 文件中解析出相应的信息，并将这些**元数据**存入方法区。具体来说，方法区主要存储以下核心数据：
+가상 머신이 클래스를 로드할 때는 Class 파일에서 해당 정보를 파싱하여 이 **메타데이터**를 메서드 영역에 저장합니다. 구체적으로 메서드 영역에는 주로 다음과 같은 핵심 데이터가 저장됩니다.
 
-1. **类的元数据**：包括类的完整结构，如类名、父类、实现的接口、访问修饰符，以及字段和方法的详细信息（名称、类型、修饰符等）。
-2. **方法的字节码**：每个方法的原始指令序列。
-3. **运行时常量池**：每个类独有的，由 Class 文件中的常量池转换而来，用于存放编译期生成的各种字面量和对类型、字段、方法的符号引用。
+1. **클래스 메타데이터**: 클래스 이름, 부모 클래스, 구현한 인터페이스, 접근 제어자 같은 클래스의 전체 구조와 필드 및 메서드의 상세 정보(이름, 타입, 제어자 등)를 포함합니다.
+2. **메서드 바이트코드**: 각 메서드의 원시 명령어 시퀀스입니다.
+3. **런타임 상수 풀**: 클래스마다 고유하며 Class 파일의 상수 풀에서 변환된 것으로, 컴파일 시점에 생성된 각종 리터럴과 타입, 필드, 메서드에 대한 심볼릭 참조를 저장합니다.
 
-需要特别注意的是，以下几类数据虽然在逻辑上与类相关，但在 HotSpot 虚拟机中，它们并不存储在方法区内：
+특히 주의할 점은, 다음 몇 가지 데이터는 논리적으로는 클래스와 관련되지만 HotSpot 가상 머신에서는 메서드 영역에 저장되지 않는다는 것입니다.
 
-- **静态变量（Static Variables）**：自 JDK 7 起，类静态变量与对应的 `java.lang.Class` 对象一起存放在 Java 堆中。
-- **字符串常量池（String Pool）**：同样自 JDK 7 起，字符串常量池也**移至 Java 堆中**。
-- **即时编译器编译后的代码缓存（JIT Code Cache）**：JIT 编译器将热点方法的字节码编译成的本地机器码，存放在一个**独立的、名为“Code Cache”的内存区域**，而不是方法区本身。这样做是为了实现更高效的执行和内存管理。
+- **정적 변수(Static Variables)**: JDK 7부터 클래스 정적 변수는 해당 `java.lang.Class` 객체와 함께 Java 힙에 저장됩니다.
+- **문자열 상수 풀(String Pool)**: 마찬가지로 JDK 7부터 문자열 상수 풀도 **Java 힙으로 이동**했습니다.
+- **JIT 컴파일러가 컴파일한 코드 캐시(JIT Code Cache)**: JIT 컴파일러가 핫스팟 메서드의 바이트코드를 컴파일해 만든 네이티브 머신 코드는 메서드 영역 자체가 아니라 **"Code Cache"라는 독립된 메모리 영역**에 저장됩니다. 이는 더 효율적인 실행과 메모리 관리를 위한 것입니다.
 
-![method-area-jdk1.7](https://oss.javaguide.cn/github/javaguide/java/jvm/method-area-jdk1.7.png)
+![method-area-jdk1.7](../../images/oss/github/javaguide/java/jvm/method-area-jdk1.7.png)
 
-**方法区和永久代以及元空间是什么关系呢？** 方法区和永久代以及元空间的关系很像 Java 中接口和类的关系，类实现了接口，这里的类就可以看作是永久代和元空间，接口可以看作是方法区，也就是说永久代以及元空间是 HotSpot 虚拟机对虚拟机规范中方法区的两种实现方式。并且，永久代是 JDK 1.8 之前的方法区实现，JDK 1.8 及以后方法区的实现变成了元空间。
+**메서드 영역과 Permanent Generation, Metaspace는 어떤 관계일까요?** 메서드 영역과 Permanent Generation, Metaspace의 관계는 Java의 인터페이스와 클래스의 관계와 비슷합니다. 클래스가 인터페이스를 구현하는 것처럼, 여기서 클래스는 Permanent Generation과 Metaspace에 해당하고 인터페이스는 메서드 영역에 해당합니다. 즉 Permanent Generation과 Metaspace는 HotSpot 가상 머신이 가상 머신 사양의 메서드 영역을 구현한 두 가지 방식입니다. 그리고 Permanent Generation은 JDK 1.8 이전의 메서드 영역 구현이고, JDK 1.8 이후에는 메서드 영역의 구현이 Metaspace로 바뀌었습니다.
 
-![HotSpot 虚拟机方法区的两种实现](https://oss.javaguide.cn/github/javaguide/java/jvm/method-area-implementation.png)
+![HotSpot 가상 머신 메서드 영역의 두 가지 구현](../../images/oss/github/javaguide/java/jvm/method-area-implementation.png)
 
-**为什么要将永久代 (PermGen) 替换为元空间 (MetaSpace) 呢?**
+**왜 Permanent Generation(PermGen)을 Metaspace(MetaSpace)로 교체했을까요?**
 
-下图来自《深入理解 Java 虚拟机》第 3 版 2.2.5
+아래 그림은 《깊이 있게 이해하는 Java 가상 머신》(중국어 도서) 3판 2.2.5절에서 가져왔습니다.
 
-![](https://oss.javaguide.cn/github/javaguide/java/jvm/20210425134508117.png)
+![](../../images/oss/github/javaguide/java/jvm/20210425134508117.png)
 
-1、永久代的容量受 `-XX:MaxPermSize` 上限约束，这个上限可以配置；元空间改用本地内存，并可通过 `-XX:MaxMetaspaceSize` 限制。两者都可能溢出，实际风险取决于配置和类元数据的增长情况。
+1. Permanent Generation의 용량은 `-XX:MaxPermSize` 상한의 제약을 받으며 이 상한은 설정할 수 있습니다. Metaspace는 네이티브 메모리를 사용하며 `-XX:MaxMetaspaceSize`로 제한할 수 있습니다. 둘 다 넘칠 수 있으며, 실제 위험은 설정과 클래스 메타데이터의 증가 정도에 달려 있습니다.
 
-> 当元空间溢出时会得到如下错误：`java.lang.OutOfMemoryError: Metaspace`
+> Metaspace가 넘치면 다음과 같은 오류가 발생합니다: `java.lang.OutOfMemoryError: Metaspace`
 
-你可以使用 `-XX:MaxMetaspaceSize` 设置最大元空间大小。若不设置，类元数据空间可继续增长，直到受到可用本地内存等条件限制。`-XX:MetaspaceSize` 不是元空间的初始容量，而是触发元数据 GC 的初始高水位阈值，之后 JVM 会动态调整该阈值。
+`-XX:MaxMetaspaceSize`로 최대 Metaspace 크기를 설정할 수 있습니다. 설정하지 않으면 클래스 메타데이터 공간은 사용 가능한 네이티브 메모리 등의 조건에 제한될 때까지 계속 커질 수 있습니다. `-XX:MetaspaceSize`는 Metaspace의 초기 용량이 아니라 메타데이터 GC를 트리거하는 초기 High-Water Mark 임계값이며, 이후 JVM이 이 임계값을 동적으로 조정합니다.
 
-2、元空间里面存放的是类的元数据，这样加载多少类的元数据就不由 `MaxPermSize` 控制了, 而由系统的实际可用空间来控制，这样能加载的类就更多了。
+2. Metaspace에는 클래스 메타데이터가 저장되므로, 얼마나 많은 클래스의 메타데이터를 로드할 수 있는지는 더 이상 `MaxPermSize`가 아니라 시스템의 실제 사용 가능 공간이 결정합니다. 그 덕분에 더 많은 클래스를 로드할 수 있습니다.
 
-3、在 JDK8，合并 HotSpot 和 JRockit 的代码时, JRockit 从来没有一个叫永久代的东西, 合并之后就没有必要额外的设置这么一个永久代的地方了。
+3. JDK 8에서 HotSpot과 JRockit의 코드를 합칠 때, JRockit에는 Permanent Generation이라는 것이 원래 없었습니다. 합친 후에는 Permanent Generation이라는 곳을 따로 설정할 필요가 없어졌습니다.
 
-4、永久代会为 GC 带来不必要的复杂度，并且回收效率偏低。
+4. Permanent Generation은 GC에 불필요한 복잡성을 가져오며 회수 효율도 낮은 편입니다.
 
-**方法区常用参数有哪些？**
+**메서드 영역의 주요 파라미터에는 무엇이 있나요?**
 
-JDK 1.8 之前永久代还没被彻底移除的时候通常通过下面这些参数来调节方法区大小。
-
-```java
--XX:PermSize=N //方法区 (永久代) 初始大小
--XX:MaxPermSize=N //方法区 (永久代) 最大大小,超过这个值将会抛出 OutOfMemoryError 异常:java.lang.OutOfMemoryError: PermGen
-```
-
-相对而言，垃圾收集行为在这个区域是比较少出现的，但并非数据进入方法区后就“永久存在”了。
-
-JDK 1.8 的时候，方法区（HotSpot 的永久代）被彻底移除了（JDK1.7 就已经开始了），取而代之是元空间，元空间使用的是本地内存。下面是一些常用参数：
+JDK 1.8 이전, Permanent Generation이 아직 완전히 제거되지 않았을 때는 보통 다음 파라미터로 메서드 영역 크기를 조절했습니다.
 
 ```java
--XX:MetaspaceSize=N //设置触发元数据 GC 的初始高水位阈值
--XX:MaxMetaspaceSize=N //设置 Metaspace 的最大大小
+-XX:PermSize=N //메서드 영역(Permanent Generation) 초기 크기
+-XX:MaxPermSize=N //메서드 영역(Permanent Generation) 최대 크기. 이 값을 넘으면 OutOfMemoryError 예외가 발생합니다: java.lang.OutOfMemoryError: PermGen
 ```
 
-与永久代很大的不同是，如果不指定 `MaxMetaspaceSize`，元空间没有由该参数设定的固定上限，持续的类元数据增长可能消耗大量本地内存。
+상대적으로 이 영역에서는 가비지 컬렉션이 자주 일어나지 않지만, 데이터가 메서드 영역에 들어갔다고 해서 "영원히 존재"하는 것은 아닙니다.
 
-### 运行时常量池
+JDK 1.8에서 메서드 영역(HotSpot의 Permanent Generation)은 완전히 제거되었고(JDK 1.7부터 이미 시작되었습니다), 그 자리를 Metaspace가 대신하게 되었습니다. Metaspace는 네이티브 메모리를 사용합니다. 다음은 자주 쓰는 파라미터입니다.
+
+```java
+-XX:MetaspaceSize=N //메타데이터 GC를 트리거하는 초기 High-Water Mark 임계값 설정
+-XX:MaxMetaspaceSize=N //Metaspace의 최대 크기 설정
+```
+
+Permanent Generation과의 큰 차이는, `MaxMetaspaceSize`를 지정하지 않으면 Metaspace에는 이 파라미터로 정해지는 고정 상한이 없으며 계속 늘어나는 클래스 메타데이터가 네이티브 메모리를 많이 소비할 수 있다는 점입니다.
+
+### 런타임 상수 풀
 
 ```mermaid
 graph LR
-    %% 颜色定义
+    %% 색상 정의
     classDef main fill:#005D7B,color:#fff,rx:10,ry:10;
     classDef compare fill:#00838F,color:#fff,rx:10,ry:10;
     classDef structure fill:#4CA497,color:#fff,rx:10,ry:10;
     classDef implement fill:#E99151,color:#fff,rx:10,ry:10;
     classDef error fill:#C44545,color:#fff,rx:10,ry:10;
 
-    %% 核心节点
-    Root(运行时常量池):::main
+    %% 핵심 노드
+    Root(런타임 상수 풀):::main
 
-    %% 分支1：来源与地位
-    Root --> Source[定义与地位]:::compare
-    Source --> Source1[源自 Class 文件的常量池表]:::compare
-    Source --> Source2[类加载后存入方法区]:::compare
-    Source --> Source3[功能类似于高级符号表]:::compare
+    %% 분기1: 출처와 위상
+    Root --> Source[정의와 위상]:::compare
+    Source --> Source1[Class 파일의 상수 풀 테이블에서 유래]:::compare
+    Source --> Source2[클래스 로딩 후 메서드 영역에 저장]:::compare
+    Source --> Source3[고급 심볼 테이블과 유사한 기능]:::compare
 
-    %% 分支2：存储内容分类
-    Root --> Content[存储内容]:::structure
-    Content --> Content1[字面量: 文本字符串/常量值等]:::structure
-    Content --> Content2[符号引用: 类/字段/方法的描述]:::structure
+    %% 분기2: 저장 내용 분류
+    Root --> Content[저장 내용]:::structure
+    Content --> Content1[리터럴: 텍스트 문자열/상수 값 등]:::structure
+    Content --> Content2[심볼릭 참조: 클래스/필드/메서드 설명]:::structure
 
-    %% 分支3：异常处理
-    Root --> Error[异常情况]:::error
-    Error --> Error2[无法申请内存时抛出 OutOfMemoryError]:::error
+    %% 분기3: 예외 처리
+    Root --> Error[예외 상황]:::error
+    Error --> Error2[메모리를 확보할 수 없으면 OutOfMemoryError 발생]:::error
 
-    %% 线条样式
+    %% 선 스타일
     linkStyle default stroke:#005D7B,stroke-width:1.5px,opacity:0.8
 ```
 
-Class 文件中除了有类的版本、字段、方法、接口等描述信息外，还有用于存放编译期生成的各种字面量（Literal）和符号引用（Symbolic Reference）的 **常量池表(Constant Pool Table)**。
+Class 파일에는 클래스의 버전, 필드, 메서드, 인터페이스 등의 설명 정보 외에도, 컴파일 시점에 생성된 각종 리터럴(Literal)과 심볼릭 참조(Symbolic Reference)를 저장하는 **상수 풀 테이블(Constant Pool Table)**이 있습니다.
 
-字面量是源代码中的固定值的表示法，即通过字面我们就能知道其值的含义。字面量包括整数、浮点数和字符串字面量。常见的符号引用包括类符号引用、字段符号引用、方法符号引用、接口方法符号。
+리터럴은 소스 코드에서 고정된 값을 표기하는 방식으로, 글자 그대로 그 값의 의미를 알 수 있습니다. 리터럴에는 정수, 부동 소수점 수, 문자열 리터럴이 있습니다. 흔한 심볼릭 참조에는 클래스 심볼릭 참조, 필드 심볼릭 참조, 메서드 심볼릭 참조, 인터페이스 메서드 심볼이 있습니다.
 
-《深入理解 Java 虚拟机》7.34 节第三版对符号引用和直接引用的解释如下：
+《깊이 있게 이해하는 Java 가상 머신》(중국어 도서) 3판 7.34절은 심볼릭 참조와 직접 참조를 다음과 같이 설명합니다.
 
-![符号引用和直接引用](https://oss.javaguide.cn/github/javaguide/java/jvm/symbol-reference-and-direct-reference.png)
+![심볼릭 참조와 직접 참조](../../images/oss/github/javaguide/java/jvm/symbol-reference-and-direct-reference.png)
 
-常量池表会在类加载后存放到方法区的运行时常量池中。
+상수 풀 테이블은 클래스 로딩 후 메서드 영역의 런타임 상수 풀에 저장됩니다.
 
-运行时常量池的功能类似于传统编程语言的符号表，尽管它包含了比典型符号表更广泛的数据。
+런타임 상수 풀의 기능은 전통적인 프로그래밍 언어의 심볼 테이블과 비슷하지만, 일반적인 심볼 테이블보다 더 폭넓은 데이터를 포함합니다.
 
-既然运行时常量池是方法区的一部分，自然受到方法区内存的限制，当常量池无法再申请到内存时会抛出 `OutOfMemoryError` 错误。
+런타임 상수 풀은 메서드 영역의 일부이므로 당연히 메서드 영역 메모리의 제한을 받으며, 상수 풀이 더 이상 메모리를 확보하지 못하면 `OutOfMemoryError` 오류가 발생합니다.
 
-### 字符串常量池
+### 문자열 상수 풀
 
 ```mermaid
 graph LR
-    %% 颜色定义
+    %% 색상 정의
     classDef main fill:#005D7B,color:#fff,rx:10,ry:10;
     classDef compare fill:#00838F,color:#fff,rx:10,ry:10;
     classDef structure fill:#4CA497,color:#fff,rx:10,ry:10;
     classDef implement fill:#E99151,color:#fff,rx:10,ry:10;
     classDef error fill:#C44545,color:#fff,rx:10,ry:10;
 
-    %% 核心节点
-    Root(字符串常量池):::main
+    %% 핵심 노드
+    Root(문자열 상수 풀):::main
 
-    %% 分支1：内存位置演进
-    Root --> History[内存位置演进]:::compare
-    History --> Hist1[JDK 1.6: 存在于永久代 PermGen]:::compare
-    History --> Hist2[JDK 1.7+: 移至堆 Heap 中]:::compare
-    History --> Hist3[目的: 避免永久代 OOM 且方便 GC]:::compare
+    %% 분기1: 메모리 위치 변천
+    Root --> History[메모리 위치 변천]:::compare
+    History --> Hist1[JDK 1.6: Permanent Generation PermGen에 존재]:::compare
+    History --> Hist2[JDK 1.7+: 힙 Heap으로 이동]:::compare
+    History --> Hist3[목적: Permanent Generation OOM 방지 및 GC 용이]:::compare
 
-    %% 分支2：底层实现结构
-    Root --> Impl[底层实现机制]:::structure
-    Impl --> Impl1[现代 HotSpot: ConcurrentHashTable]:::structure
-    Impl --> Impl2[通过弱句柄保存字符串对象]:::structure
-    Impl --> Impl3[支持扩容、重哈希与清理]:::structure
+    %% 분기2: 하위 구현 구조
+    Root --> Impl[하위 구현 메커니즘]:::structure
+    Impl --> Impl1[최신 HotSpot: ConcurrentHashTable]:::structure
+    Impl --> Impl2[약한 핸들로 문자열 객체 보관]:::structure
+    Impl --> Impl3[확장, 리해시, 정리 지원]:::structure
 
-    %% 分支3：风险与调优
-    Root --> Tuning[风险与调优]:::error
-    Tuning --> Risk1[StringTable 过小导致 Hash 冲突严重]:::error
-    Tuning --> Risk2[大量 intern 导致性能下降]:::error
-    Tuning --> Param[-XX:StringTableSize 调优参数]:::error
+    %% 분기3: 위험과 튜닝
+    Root --> Tuning[위험과 튜닝]:::error
+    Tuning --> Risk1[StringTable이 너무 작아 Hash 충돌 심각]:::error
+    Tuning --> Risk2[intern 남용으로 성능 저하]:::error
+    Tuning --> Param[-XX:StringTableSize 튜닝 파라미터]:::error
 
-    %% 线条样式
+    %% 선 스타일
     linkStyle default stroke:#005D7B,stroke-width:1.5px,opacity:0.8
 ```
 
-**字符串常量池** 是 JVM 为了提升性能和减少内存消耗针对字符串（String 类）专门开辟的一块区域，主要目的是为了避免字符串的重复创建。
+**문자열 상수 풀**은 JVM이 성능을 높이고 메모리 소비를 줄이기 위해 문자열(String 클래스) 전용으로 마련한 영역으로, 주 목적은 문자열이 중복 생성되는 것을 피하는 것입니다.
 
 ```java
-// 1.在字符串常量池中查询字符串对象 "ab"，如果没有则创建"ab"并放入字符串常量池
-// 2.将字符串对象 "ab" 的引用赋值给 aa
+// 1. 문자열 상수 풀에서 문자열 객체 "ab"를 조회하고, 없으면 "ab"를 생성해 문자열 상수 풀에 넣음
+// 2. 문자열 객체 "ab"의 참조를 aa에 대입
 String aa = "ab";
-// 直接返回字符串常量池中字符串对象 "ab"，赋值给引用 bb
+// 문자열 상수 풀에 있는 문자열 객체 "ab"를 그대로 반환하여 참조 bb에 대입
 String bb = "ab";
 System.out.println(aa==bb); // true
 ```
 
-HotSpot 虚拟机中字符串常量池的实现可以在 `src/hotspot/share/classfile/stringTable.cpp` 中看到。现代 HotSpot 的本地 `StringTable` 使用并发哈希表，并通过弱句柄保存堆中的字符串对象，支持扩容、重哈希以及清理失效条目；`-XX:StringTableSize` 用于设置初始桶数量。因此，“固定长度数组 + 链表”的说法只适用于部分旧版实现，不能用于概括当前 HotSpot。
+HotSpot 가상 머신의 문자열 상수 풀 구현은 `src/hotspot/share/classfile/stringTable.cpp`에서 볼 수 있습니다. 최신 HotSpot의 네이티브 `StringTable`은 동시 해시 테이블을 사용하며 약한 핸들로 힙의 문자열 객체를 보관하고, 확장, 리해시, 무효 항목 정리를 지원합니다. `-XX:StringTableSize`는 초기 버킷 수를 설정하는 데 사용합니다. 따라서 "고정 길이 배열 + 연결 리스트"라는 설명은 일부 구버전 구현에만 해당하며 현재 HotSpot을 요약하는 데 쓸 수 없습니다.
 
-JDK1.7 之前，字符串常量池存放在永久代。JDK1.7 将字符串常量池和类静态变量移到了 Java 堆中。
+JDK 1.7 이전에는 문자열 상수 풀이 Permanent Generation에 저장되었습니다. JDK 1.7은 문자열 상수 풀과 클래스 정적 변수를 Java 힙으로 옮겼습니다.
 
-![method-area-jdk1.6](https://oss.javaguide.cn/github/javaguide/java/jvm/method-area-jdk1.6.png)
+![method-area-jdk1.6](../../images/oss/github/javaguide/java/jvm/method-area-jdk1.6.png)
 
-![method-area-jdk1.7](https://oss.javaguide.cn/github/javaguide/java/jvm/method-area-jdk1.7.png)
+![method-area-jdk1.7](../../images/oss/github/javaguide/java/jvm/method-area-jdk1.7.png)
 
-**JDK 1.7 为什么要将字符串常量池移动到堆中？**
+**JDK 1.7에서는 왜 문자열 상수 풀을 힙으로 옮겼나요?**
 
-主要是因为永久代（方法区实现）的 GC 回收效率太低，只有在整堆收集 (Full GC)的时候才会被执行 GC。Java 程序中通常会有大量的被创建的字符串等待回收，将字符串常量池放到堆中，能够更高效及时地回收字符串内存。
+주된 이유는 Permanent Generation(메서드 영역 구현)의 GC 회수 효율이 너무 낮아서, 힙 전체 수집(Full GC)을 할 때만 GC가 실행되기 때문입니다. Java 프로그램에서는 보통 회수를 기다리는 문자열이 대량으로 생성되는데, 문자열 상수 풀을 힙에 두면 문자열 메모리를 더 효율적이고 시의적절하게 회수할 수 있습니다.
 
-相关问题：[JVM 常量池中存储的是对象还是引用呢？ - RednaxelaFX - 知乎](https://www.zhihu.com/question/57109429/answer/151717241)
+관련 질문: [JVM 상수 풀에 저장되는 것은 객체일까 참조일까? - RednaxelaFX - 즈후(중국어 글)](https://www.zhihu.com/question/57109429/answer/151717241)
 
-最后再来分享一段周志明老师在[《深入理解 Java 虚拟机（第 3 版）》样例代码&勘误](https://github.com/fenixsoft/jvm_book) GitHub 仓库的 [issue#112](https://github.com/fenixsoft/jvm_book/issues/112) 中说过的话：
+마지막으로 저우즈밍 선생님이 [《깊이 있게 이해하는 Java 가상 머신(3판)》 예제 코드 & 정오표(중국어 도서)](https://github.com/fenixsoft/jvm_book) GitHub 저장소의 [issue#112](https://github.com/fenixsoft/jvm_book/issues/112)에서 하신 말씀을 공유합니다.
 
-> **运行时常量池、方法区、字符串常量池这些都是不随虚拟机实现而改变的逻辑概念，是公共且抽象的，Metaspace、Heap 是与具体某种虚拟机实现相关的物理概念，是私有且具体的。**
+> **런타임 상수 풀, 메서드 영역, 문자열 상수 풀은 모두 가상 머신 구현에 따라 바뀌지 않는 논리적 개념으로 공통적이고 추상적입니다. 반면 Metaspace와 Heap은 특정 가상 머신 구현과 관련된 물리적 개념으로 비공개적이고 구체적입니다.**
 
-### 直接内存
+### Direct Memory
 
 ```mermaid
 graph LR
-    %% 颜色定义
+    %% 색상 정의
     classDef main fill:#005D7B,color:#fff,rx:10,ry:10;
     classDef compare fill:#00838F,color:#fff,rx:10,ry:10;
     classDef structure fill:#4CA497,color:#fff,rx:10,ry:10;
     classDef implement fill:#E99151,color:#fff,rx:10,ry:10;
     classDef error fill:#C44545,color:#fff,rx:10,ry:10;
 
-    %% 核心节点
-    Root(直接内存):::main
+    %% 핵심 노드
+    Root(Direct Memory):::main
 
-    %% 分支1：定义与地位
-    Root --> Source[定义与地位]:::compare
-    Source --> Source1[非运行时数据区的一部分]:::compare
-    Source --> Source2[非 JVM 规范定义的内存区域]:::compare
-    Source --> Source3[在本地内存分配]:::compare
+    %% 분기1: 정의와 위상
+    Root --> Source[정의와 위상]:::compare
+    Source --> Source1[런타임 데이터 영역의 일부가 아님]:::compare
+    Source --> Source2[JVM 사양이 정의한 메모리 영역이 아님]:::compare
+    Source --> Source3[네이티브 메모리에 할당]:::compare
 
-    %% 分支2：核心优势
-    Root --> Advantage[核心优势]:::implement
-    Advantage --> Adv1[某些 I/O 场景可减少中间复制]:::implement
-    Advantage --> Adv2[部分场景可提高 I/O 性能]:::implement
-    Advantage --> Adv3[减少垃圾回收对应用的影响]:::implement
+    %% 분기2: 핵심 장점
+    Root --> Advantage[핵심 장점]:::implement
+    Advantage --> Adv1[일부 I/O 상황에서 중간 복사 감소]:::implement
+    Advantage --> Adv2[일부 상황에서 I/O 성능 향상]:::implement
+    Advantage --> Adv3[가비지 컬렉션이 애플리케이션에 주는 영향 감소]:::implement
 
-    %% 分支3：限制与异常
-    Root --> Error[限制与异常]:::error
-    Error --> Error1[不计入 Java 堆]:::error
-    Error --> Error2[受直接内存上限及本机内存限制]:::error
-    Error --> Error3[内存不足时抛出 OutOfMemoryError]:::error
+    %% 분기3: 제한과 예외
+    Root --> Error[제한과 예외]:::error
+    Error --> Error1[Java 힙에 포함되지 않음]:::error
+    Error --> Error2[Direct Memory 상한 및 호스트 메모리 제한을 받음]:::error
+    Error --> Error3[메모리 부족 시 OutOfMemoryError 발생]:::error
 
-    %% 线条样式
+    %% 선 스타일
     linkStyle default stroke:#005D7B,stroke-width:1.5px,opacity:0.8
 ```
 
-直接内存是一种特殊的内存缓冲区，并不在 Java 堆或方法区中分配，而是在本地内存中分配。具体分配机制属于虚拟机实现细节，并不等同于必须通过 JNI 分配。
+Direct Memory는 특수한 메모리 버퍼로, Java 힙이나 메서드 영역이 아니라 네이티브 메모리에 할당됩니다. 구체적인 할당 메커니즘은 가상 머신 구현의 세부 사항이며, 반드시 JNI를 통해 할당해야 하는 것은 아닙니다.
 
-直接内存并不是虚拟机运行时数据区的一部分，也不是虚拟机规范中定义的内存区域，但是这部分内存也被频繁地使用。而且也可能导致 `OutOfMemoryError` 错误出现。
+Direct Memory는 가상 머신 런타임 데이터 영역의 일부도, 가상 머신 사양이 정의한 메모리 영역도 아니지만 이 메모리도 자주 사용됩니다. 또한 `OutOfMemoryError` 오류를 일으킬 수도 있습니다.
 
-JDK1.4 中新加入的 **NIO（New I/O）**，引入了一种基于**通道（Channel）**与**缓冲区（Buffer）**的 I/O 方式。直接字节缓冲区可以在 Java 堆外分配内容，并通过 Java 堆中的 `DirectByteBuffer` 对象进行操作。JVM 会尽力直接在这种缓冲区上执行本地 I/O，从而在某些场景中减少中间缓冲区的数据复制；NIO 中只有可选择通道与 Selector 等部分提供非阻塞 I/O 能力，不能把整个 NIO 展开为 Non-Blocking I/O。
+JDK 1.4에 새로 추가된 **NIO(New I/O)**는 **채널(Channel)**과 **버퍼(Buffer)** 기반의 I/O 방식을 도입했습니다. Direct Byte Buffer는 Java 힙 밖에 내용을 할당할 수 있으며, Java 힙에 있는 `DirectByteBuffer` 객체를 통해 조작합니다. JVM은 이런 버퍼에서 직접 네이티브 I/O를 수행하려고 최대한 노력하며, 이를 통해 일부 상황에서 중간 버퍼 사이의 데이터 복사를 줄입니다. NIO에서는 선택 가능한 채널과 Selector 등 일부만 논블로킹 I/O 기능을 제공하므로, NIO 전체를 Non-Blocking I/O로 풀이해서는 안 됩니다.
 
-直接内存不计入 Java 堆，但仍会受到本机总内存、处理器寻址空间等条件的限制。对于 NIO 直接缓冲区，还可以通过 [`-XX:MaxDirectMemorySize`](https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html#extra-options-for-java) 限制总分配量。
+Direct Memory는 Java 힙에 포함되지 않지만 호스트의 전체 메모리, 프로세서의 주소 공간 등의 조건에 여전히 제한을 받습니다. NIO Direct Buffer에 대해서는 [`-XX:MaxDirectMemorySize`](https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html#extra-options-for-java)로 총 할당량을 제한할 수도 있습니다.
 
-类似的概念还有 **堆外内存**。在一些文章中将直接内存等价于堆外内存，个人觉得不是特别准确。
+비슷한 개념으로 **오프힙 메모리(Off-Heap Memory)**가 있습니다. 일부 글에서는 Direct Memory를 오프힙 메모리와 동일시하는데, 개인적으로는 그다지 정확하지 않다고 생각합니다.
 
-堆外内存是分配在 Java 堆之外的内存的统称，底层通常使用操作系统提供的本地内存。它是否以及如何受到 JVM 或 JDK 管理，取决于具体的分配方式。例如，在 OpenJDK/HotSpot 中，`DirectByteBuffer` 对应的本地内存会关联 Java 堆中的缓冲区对象，并在对象变为不可达后通过 `Cleaner` 等机制参与清理。由于清理时机不由应用程序直接控制，使用堆外内存可以减少 Java 堆的压力，但仍然需要关注本地内存泄漏和 `OutOfMemoryError`。
+오프힙 메모리는 Java 힙 바깥에 할당된 메모리의 통칭이며, 하위에서는 보통 운영체제가 제공하는 네이티브 메모리를 사용합니다. JVM이나 JDK가 이를 관리하는지, 어떻게 관리하는지는 구체적인 할당 방식에 따라 다릅니다. 예를 들어 OpenJDK/HotSpot에서 `DirectByteBuffer`에 대응하는 네이티브 메모리는 Java 힙의 버퍼 객체와 연결되어 있으며, 객체가 도달 불가 상태가 된 뒤 `Cleaner` 등의 메커니즘을 통해 정리 과정에 참여합니다. 정리 시점을 애플리케이션이 직접 제어할 수 없으므로, 오프힙 메모리를 사용하면 Java 힙의 부담은 줄일 수 있지만 네이티브 메모리 누수와 `OutOfMemoryError`에는 여전히 주의해야 합니다.
 
-## HotSpot 虚拟机对象探秘
+## HotSpot 가상 머신의 객체 파헤치기
 
-通过上面的介绍我们大概知道了虚拟机的内存情况，下面我们来详细的了解一下 HotSpot 虚拟机在 Java 堆中对象分配、布局和访问的全过程。
+지금까지의 설명으로 가상 머신의 메모리 구조를 대략 알게 되었습니다. 이제 HotSpot 가상 머신이 Java 힙에서 객체를 할당하고, 배치하고, 접근하는 전체 과정을 자세히 살펴보겠습니다.
 
-### 对象的创建
+### 객체의 생성
 
-Java 对象的创建过程我建议最好是能默写出来，并且要掌握每一步在做什么。
+Java 객체의 생성 과정은 외워서 쓸 수 있을 정도로 익히고, 각 단계에서 무엇을 하는지 파악해 두기를 권합니다.
 
 ```mermaid
 graph TD
-    %% 颜色定义
+    %% 색상 정의
     classDef root fill:#004D61,color:#fff,rx:10,ry:10;
     classDef step fill:#005D7B,color:#fff,rx:10,ry:10;
     classDef detail fill:#4CA497,color:#fff,rx:10,ry:10;
     classDef logic fill:#E99151,color:#fff,rx:10,ry:10;
 
-    %% 核心流程
-    Start(new 指令触发):::root
+    %% 핵심 흐름
+    Start(new 명령어 발생):::root
 
-    Start --> S1[Step 1: 类加载检查]:::step
-    S1 --> S1_1[检查常量池是否有类符号引用]:::detail
-    S1_1 --> S1_2[检查类是否已加载/解析/初始化]:::detail
+    Start --> S1[Step 1: 클래스 로딩 검사]:::step
+    S1 --> S1_1[상수 풀에 클래스 심볼릭 참조가 있는지 확인]:::detail
+    S1_1 --> S1_2[클래스가 이미 로드/해석/초기화되었는지 확인]:::detail
 
-    S1_2 --> S2[Step 2: 分配内存]:::step
-    S2 --> S2_Method{分配方式}:::logic
-    S2_Method -->|堆内存规整| S2_A[指针碰撞]:::logic
-    S2_Method -->|堆内存交错| S2_B[空闲列表]:::logic
-    S2_A & S2_B --> S2_Safe[并发安全: TLAB 或 CAS 重试]:::detail
+    S1_2 --> S2[Step 2: 메모리 할당]:::step
+    S2 --> S2_Method{할당 방식}:::logic
+    S2_Method -->|힙 메모리가 규칙적| S2_A[Bump the Pointer]:::logic
+    S2_Method -->|힙 메모리가 불규칙| S2_B[Free List]:::logic
+    S2_A & S2_B --> S2_Safe[동시성 안전: TLAB 또는 CAS 재시도]:::detail
 
-    S2_Safe --> S3[Step 3: 初始化零值]:::step
-    S3 --> S3_1[将分配到的内存空间初始化为 0]:::detail
-    S3_1 --> S3_2[保证实例字段不赋初值即可直接使用]:::detail
+    S2_Safe --> S3[Step 3: 제로 값 초기화]:::step
+    S3 --> S3_1[할당받은 메모리 공간을 0으로 초기화]:::detail
+    S3_1 --> S3_2[인스턴스 필드에 초기값을 대입하지 않아도 바로 사용할 수 있도록 보장]:::detail
 
-    S3_2 --> S4[Step 4: 设置对象头]:::step
-    S4 --> S4_1[Mark Word: 哈希码/GC分代年龄/锁状态]:::detail
-    S4_1 --> S4_2[Klass Pointer: 元数据指针指向类]:::detail
+    S3_2 --> S4[Step 4: 객체 헤더 설정]:::step
+    S4 --> S4_1[Mark Word: 해시 코드/GC 세대 나이/락 상태]:::detail
+    S4_1 --> S4_2[Klass Pointer: 클래스를 가리키는 메타데이터 포인터]:::detail
 
-    S4_2 --> S5[Step 5: 执行 init 方法]:::step
-    S5 --> S5_1[按照程序员意愿进行初始化]:::detail
-    S5_1 --> S5_2[执行构造方法]:::detail
+    S4_2 --> S5[Step 5: init 메서드 실행]:::step
+    S5 --> S5_1[프로그래머의 의도대로 초기화]:::detail
+    S5_1 --> S5_2[생성자 실행]:::detail
 
-    S5_2 --> End((对象创建完成)):::root
+    S5_2 --> End((객체 생성 완료)):::root
 
-    %% 线条样式
+    %% 선 스타일
     linkStyle default stroke:#005D7B,stroke-width:1.5px,opacity:0.8
 ```
 
-#### Step1:类加载检查
+#### Step1: 클래스 로딩 검사
 
-虚拟机遇到一条 new 指令时，首先将去检查这个指令的参数是否能在常量池中定位到这个类的符号引用，并且检查这个符号引用代表的类是否已被加载过、解析和初始化过。如果没有，那必须先执行相应的类加载过程。
+가상 머신이 new 명령어를 만나면 먼저 이 명령어의 인자가 상수 풀에서 클래스의 심볼릭 참조를 가리키는지 확인하고, 이 심볼릭 참조가 나타내는 클래스가 이미 로드, 해석, 초기화되었는지 검사합니다. 그렇지 않다면 먼저 해당 클래스 로딩 과정을 실행해야 합니다.
 
-#### Step2:分配内存
+#### Step2: 메모리 할당
 
-在**类加载检查**通过后，接下来虚拟机将为新生对象**分配内存**。对象所需的内存大小在类加载完成后便可确定，为对象分配空间的任务等同于把一块确定大小的内存从 Java 堆中划分出来。**分配方式**有 **“指针碰撞”** 和 **“空闲列表”** 两种，**选择哪种分配方式由 Java 堆是否规整决定，而 Java 堆是否规整又由所采用的垃圾收集器是否带有压缩整理功能决定**。
+**클래스 로딩 검사**를 통과하면 가상 머신은 새 객체에 **메모리를 할당**합니다. 객체에 필요한 메모리 크기는 클래스 로딩이 끝난 뒤에 확정할 수 있으며, 객체에 공간을 할당하는 일은 크기가 정해진 메모리 블록 하나를 Java 힙에서 떼어 내는 일과 같습니다. **할당 방식**에는 **"Bump the Pointer(포인터 충돌)"**와 **"Free List(프리 리스트)"** 두 가지가 있으며, **어떤 할당 방식을 쓸지는 Java 힙이 규칙적인지에 따라 결정되고, Java 힙이 규칙적인지는 사용하는 가비지 컬렉터가 압축 정리 기능을 갖췄는지에 따라 결정됩니다.**
 
-**内存分配的两种方式**（补充内容，需要掌握）：
+**메모리 할당의 두 가지 방식**(보충 내용이며 알아 두어야 합니다):
 
-- 指针碰撞：
-  - 适用场合：堆内存规整（即没有内存碎片）的情况下。
-  - 原理：用过的内存全部整合到一边，没有用过的内存放在另一边，中间有一个分界指针，只需要向着没用过的内存方向将该指针移动对象内存大小位置即可。
-  - 使用该分配方式的 GC 收集器：Serial, ParNew
-- 空闲列表：
-  - 适用场合：堆内存不规整的情况下。
-  - 原理：虚拟机会维护一个列表，该列表中会记录哪些内存块是可用的，在分配的时候，找一块儿足够大的内存块儿来划分给对象实例，最后更新列表记录。
-  - 使用该分配方式的 GC 收集器：CMS
+- Bump the Pointer:
+  - 적용 상황: 힙 메모리가 규칙적인 경우(즉 메모리 단편화가 없는 경우).
+  - 원리: 사용한 메모리는 모두 한쪽으로 모으고 사용하지 않은 메모리는 반대쪽에 두며, 가운데에 경계 포인터가 하나 있습니다. 이 포인터를 사용하지 않은 메모리 방향으로 객체 메모리 크기만큼 옮기기만 하면 됩니다.
+  - 이 할당 방식을 사용하는 GC 컬렉터: Serial, ParNew
+- Free List:
+  - 적용 상황: 힙 메모리가 불규칙한 경우.
+  - 원리: 가상 머신이 리스트를 유지하며, 이 리스트에 사용 가능한 메모리 블록이 어떤 것인지 기록합니다. 할당할 때 충분히 큰 메모리 블록을 찾아 객체 인스턴스에 나눠 주고 마지막에 리스트 기록을 갱신합니다.
+  - 이 할당 방식을 사용하는 GC 컬렉터: CMS
 
-选择以上两种方式中的哪一种，取决于 Java 堆内存是否规整。而 Java 堆内存是否规整，取决于 GC 收集器的算法是“标记-清除”，还是“标记-整理”（也称作“标记-压缩”），值得注意的是，复制算法内存也是规整的。
+위 두 방식 중 무엇을 선택하는지는 Java 힙 메모리가 규칙적인지에 달려 있습니다. 그리고 Java 힙 메모리가 규칙적인지는 GC 컬렉터의 알고리즘이 "Mark-Sweep"인지 "Mark-Compact"(Mark-Compression이라고도 합니다)인지에 달려 있습니다. 참고로 Copying 알고리즘의 메모리도 규칙적입니다.
 
-**内存分配并发问题（补充内容，需要掌握）**
+**메모리 할당의 동시성 문제**(보충 내용이며 알아 두어야 합니다)
 
-在创建对象的时候有一个很重要的问题，就是线程安全，因为在实际开发过程中，创建对象是很频繁的事情，作为虚拟机来说，必须要保证线程是安全的，通常来讲，虚拟机采用两种方式来保证线程安全：
+객체를 생성할 때 매우 중요한 문제 중 하나는 스레드 안전성입니다. 실제 개발에서 객체 생성은 매우 빈번하게 일어나므로, 가상 머신은 스레드 안전성을 반드시 보장해야 합니다. 보통 가상 머신은 두 가지 방식으로 스레드 안전성을 보장합니다.
 
-- **CAS+失败重试：** CAS 是乐观锁的一种实现方式。所谓乐观锁就是，每次不加锁而是假设没有冲突而去完成某项操作，如果因为冲突失败就重试，直到成功为止。**虚拟机采用 CAS 配上失败重试的方式保证更新操作的原子性。**
-- **TLAB：** 为每一个线程预先在 Eden 区分配一块儿内存，JVM 在给线程中的对象分配内存时，首先在 TLAB 分配，当对象大于 TLAB 中的剩余内存或 TLAB 的内存已用尽时，再采用上述的 CAS 进行内存分配
+- **CAS + 실패 시 재시도:** CAS는 낙관적 락의 한 구현 방식입니다. 낙관적 락은 매번 락을 걸지 않고 충돌이 없다고 가정하고 작업을 수행하며, 충돌로 실패하면 성공할 때까지 재시도하는 방식입니다. **가상 머신은 CAS에 실패 시 재시도를 결합하여 갱신 작업의 원자성을 보장합니다.**
+- **TLAB:** 각 스레드마다 Eden 영역에 메모리 블록을 미리 할당해 둡니다. JVM이 스레드 안의 객체에 메모리를 할당할 때 먼저 TLAB에서 할당하고, 객체가 TLAB의 남은 메모리보다 크거나 TLAB의 메모리를 모두 사용했을 때 앞서 말한 CAS로 메모리를 할당합니다.
 
-#### Step3:初始化零值
+#### Step3: 제로 값 초기화
 
-内存分配完成后，虚拟机需要将分配到的内存空间都初始化为零值（不包括对象头），这一步操作保证了对象的实例字段在 Java 代码中可以不赋初始值就直接使用，程序能访问到这些字段的数据类型所对应的零值。
+메모리 할당이 끝나면 가상 머신은 할당받은 메모리 공간을 모두 제로 값으로 초기화해야 합니다(객체 헤더는 제외). 이 단계 덕분에 객체의 인스턴스 필드는 Java 코드에서 초기값을 대입하지 않아도 바로 사용할 수 있고, 프로그램은 이 필드들의 데이터 타입에 해당하는 제로 값에 접근할 수 있습니다.
 
-#### Step4:设置对象头
+#### Step4: 객체 헤더 설정
 
-初始化零值完成之后，**虚拟机要对对象进行必要的设置**，例如这个对象是哪个类的实例、如何才能找到类的元数据信息、对象的哈希码、对象的 GC 分代年龄等信息。 **这些信息存放在对象头中。** 另外，对象头的具体布局与 JDK 版本和虚拟机配置有关；例如偏向锁在 JDK 15 起默认禁用，相关实现后来又被移除。
+제로 값 초기화가 끝나면 **가상 머신은 객체에 필요한 설정을 해야 합니다.** 예를 들어 이 객체가 어느 클래스의 인스턴스인지, 클래스의 메타데이터 정보를 어떻게 찾는지, 객체의 해시 코드, 객체의 GC 세대 나이 등의 정보입니다. **이 정보들은 객체 헤더에 저장됩니다.** 또한 객체 헤더의 구체적인 레이아웃은 JDK 버전과 가상 머신 설정에 따라 다릅니다. 예를 들어 Biased Locking은 JDK 15부터 기본적으로 비활성화되었고 관련 구현은 나중에 제거되었습니다.
 
-#### Step5:执行 init 方法
+#### Step5: init 메서드 실행
 
-在上面工作都完成之后，从虚拟机的视角来看，一个新的对象已经产生了，但从 Java 程序的视角来看，对象创建才刚开始，`<init>` 方法还没有执行，所有的字段都还为零。所以一般来说，执行 new 指令之后会接着执行 `<init>` 方法，把对象按照程序员的意愿进行初始化，这样一个真正可用的对象才算完全产生出来。
+위 작업이 모두 끝나면 가상 머신 관점에서는 새 객체가 이미 만들어진 것이지만, Java 프로그램 관점에서는 객체 생성이 이제 막 시작된 것입니다. `<init>` 메서드가 아직 실행되지 않았고 모든 필드가 여전히 0이기 때문입니다. 그래서 일반적으로 new 명령어를 실행한 다음에는 `<init>` 메서드를 이어서 실행하여 객체를 프로그래머의 의도대로 초기화하며, 이렇게 해야 실제로 사용할 수 있는 객체가 완전히 만들어집니다.
 
-### 对象的内存布局
+### 객체의 메모리 레이아웃
 
-在 Hotspot 虚拟机中，对象在内存中的布局可以分为 3 块区域：**对象头（Header）**、**实例数据（Instance Data）**和**对齐填充（Padding）**。
+HotSpot 가상 머신에서 객체의 메모리 레이아웃은 3개 영역으로 나눌 수 있습니다. **객체 헤더(Header)**, **인스턴스 데이터(Instance Data)**, **정렬 패딩(Padding)**입니다.
 
-对象头包括两部分信息：
+객체 헤더는 두 가지 정보로 구성됩니다.
 
-1. 标记字段（Mark Word）：用于存储对象自身的运行时数据，如哈希码（HashCode）、GC 分代年龄、锁状态等；偏向线程 ID、偏向时间戳只适用于仍实现并启用偏向锁的旧版 HotSpot。
-2. 类型指针（Klass pointer）：对象指向它的类元数据的指针，虚拟机通过这个指针来确定这个对象是哪个类的实例。
+1. 마크 필드(Mark Word): 해시 코드(HashCode), GC 세대 나이, 락 상태 등 객체 자신의 런타임 데이터를 저장합니다. 편향된 스레드 ID와 편향 타임스탬프는 Biased Locking을 여전히 구현하고 활성화한 구버전 HotSpot에만 해당합니다.
+2. 타입 포인터(Klass pointer): 객체가 자신의 클래스 메타데이터를 가리키는 포인터로, 가상 머신은 이 포인터로 이 객체가 어느 클래스의 인스턴스인지 판단합니다.
 
-**实例数据部分是对象真正存储的有效信息**，也是在程序中所定义的各种类型的字段内容。
+**인스턴스 데이터 부분은 객체가 실제로 저장하는 유효한 정보**로, 프로그램에서 정의한 각종 타입의 필드 내용입니다.
 
-**对齐填充部分不是必然存在的，也没有什么特别的含义，仅仅起占位作用。** HotSpot 会按对象对齐边界分配对象，默认对齐通常是 8 字节，也可受 `-XX:ObjectAlignmentInBytes` 等配置影响。因此对象总大小需要补齐到对齐边界；对象头本身并不保证总是 8 字节的整数倍，例如启用压缩类指针时常见的对象头大小是 12 字节。
+**정렬 패딩 부분은 반드시 존재하는 것도 아니고 특별한 의미도 없으며 단순히 자리를 채우는 역할만 합니다.** HotSpot은 객체 정렬 경계에 맞춰 객체를 할당하며, 기본 정렬은 보통 8바이트이고 `-XX:ObjectAlignmentInBytes` 등의 설정에 따라 달라질 수 있습니다. 따라서 객체의 전체 크기는 정렬 경계에 맞게 채워져야 합니다. 객체 헤더 자체가 항상 8바이트의 배수라고 보장되지는 않으며, 예를 들어 압축 클래스 포인터를 활성화하면 흔히 객체 헤더 크기는 12바이트입니다.
 
-### 对象的访问定位
+### 객체 접근 위치 지정
 
-建立对象就是为了使用对象，我们的 Java 程序通过栈上的 reference 数据来操作堆上的具体对象。对象的访问方式由虚拟机实现而定，目前主流的访问方式有：**使用句柄**、**直接指针**。
+객체를 만드는 것은 사용하기 위해서이며, Java 프로그램은 스택에 있는 reference 데이터를 통해 힙의 구체적인 객체를 조작합니다. 객체 접근 방식은 가상 머신 구현에 따라 다르며, 현재 주류 접근 방식은 **핸들 사용**과 **직접 포인터** 두 가지입니다.
 
-#### 句柄
+#### 핸들
 
-如果使用句柄的话，那么 Java 堆中将会划分出一块内存来作为句柄池，reference 中存储的就是对象的句柄地址，而句柄中包含了对象实例数据与对象类型数据各自的具体地址信息。
+핸들을 사용하면 Java 힙에서 메모리 블록 하나를 핸들 풀로 따로 떼어 두고, reference에는 객체의 핸들 주소가 저장됩니다. 핸들에는 객체 인스턴스 데이터와 객체 타입 데이터 각각의 구체적인 주소 정보가 들어 있습니다.
 
-![对象的访问定位-使用句柄](https://oss.javaguide.cn/github/javaguide/java/jvm/access-location-of-object-handle.png)
+![객체 접근 위치 지정 - 핸들 사용](../../images/oss/github/javaguide/java/jvm/access-location-of-object-handle.png)
 
-#### 直接指针
+#### 직접 포인터
 
-如果使用直接指针访问，reference 中存储的直接就是对象的地址。
+직접 포인터로 접근하면 reference에 객체의 주소가 곧바로 저장됩니다.
 
-![对象的访问定位-直接指针](https://oss.javaguide.cn/github/javaguide/java/jvm/access-location-of-object-handle-direct-pointer.png)
+![객체 접근 위치 지정 - 직접 포인터](../../images/oss/github/javaguide/java/jvm/access-location-of-object-handle-direct-pointer.png)
 
-这两种对象访问方式各有优势。使用句柄来访问的最大好处是 reference 中存储的是稳定的句柄地址，在对象被移动时只会改变句柄中的实例数据指针，而 reference 本身不需要修改。使用直接指针访问方式最大的好处就是速度快，它节省了一次指针定位的时间开销。
+이 두 가지 객체 접근 방식은 각각 장점이 있습니다. 핸들로 접근할 때의 가장 큰 장점은 reference에 안정적인 핸들 주소가 저장되므로, 객체가 이동할 때 핸들 안의 인스턴스 데이터 포인터만 바뀌고 reference 자체는 수정할 필요가 없다는 점입니다. 직접 포인터로 접근하는 방식의 가장 큰 장점은 속도가 빠르다는 점으로, 포인터로 위치를 한 번 찾는 시간 비용을 절약합니다.
 
-HotSpot 虚拟机主要使用的就是这种方式来进行对象访问。
+HotSpot 가상 머신이 객체에 접근할 때 주로 사용하는 방식이 바로 이 방식입니다.
 
-## 参考
+## 참고
 
-- 《深入理解 Java 虚拟机：JVM 高级特性与最佳实践（第二版》
-- 《自己动手写 Java 虚拟机》
+- 《깊이 있게 이해하는 Java 가상 머신: JVM 고급 특성과 모범 사례(2판)》(중국어 도서)
+- 《직접 만들어 보는 Java 가상 머신》(중국어 도서)
 - Chapter 2. The Structure of the Java Virtual Machine：<https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-2.html>
-- JVM 栈帧内部结构-动态链接：<https://chenxitag.com/archives/368>
-- Java 中 new String（“字面量”） 中 “字面量” 是何时进入字符串常量池的？ - 木女孩的回答 - 知乎：<https://www.zhihu.com/question/55994121/answer/147296098>
-- JVM 常量池中存储的是对象还是引用呢？ - RednaxelaFX 的回答 - 知乎：<https://www.zhihu.com/question/57109429/answer/151717241>
+- JVM 스택 프레임 내부 구조 - 동적 링크(중국어 글)：<https://chenxitag.com/archives/368>
+- Java에서 new String("리터럴")의 "리터럴"은 언제 문자열 상수 풀에 들어가는가? - 무뉘하이의 답변 - 즈후(중국어 글)：<https://www.zhihu.com/question/55994121/answer/147296098>
+- JVM 상수 풀에 저장되는 것은 객체일까 참조일까? - RednaxelaFX의 답변 - 즈후(중국어 글)：<https://www.zhihu.com/question/57109429/answer/151717241>
 - <http://www.pointsoftware.ch/en/under-the-hood-runtime-data-areas-javas-memory-model/>
 - <https://dzone.com/articles/jvm-permgen-%E2%80%93-where-art-thou>
 - <https://stackoverflow.com/questions/9095748/method-area-and-permgen>
-
-<!-- @include: @article-footer.snippet.md -->

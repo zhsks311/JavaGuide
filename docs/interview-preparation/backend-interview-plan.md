@@ -1,238 +1,238 @@
 ---
-title: 2026 最新版 Java 后端面试通关计划（涵盖后端通用体系）
-description: Java 后端面试复习计划，提供 4 周压缩版和 8 周标准版，覆盖项目与简历、Java 核心、MySQL、Redis、Spring、计算机基础、分布式、高可用与 JVM，并给出各阶段的产出和自测方法。
-category: 面试准备
+title: 2026 최신판 Java 백엔드 면접 합격 계획 (백엔드 공통 체계 포함)
+description: Java 백엔드 면접 준비 계획으로, 4주 압축판과 8주 표준판을 제공합니다. 프로젝트와 이력서, Java 핵심, MySQL, Redis, Spring, 컴퓨터 기초, 분산, 고가용성, JVM을 다루며 단계별 산출물과 자가 점검 방법을 제시합니다.
+category: 면접 준비
 icon: mdi:star-outline
 head:
   - - meta
     - name: keywords
-      content: Java后端面试,面试准备计划,面试指南,八股文,校招,社招,项目经验,Java面试
+      content: Java 백엔드 면접,면접 준비 계획,면접 가이드,면접 단골 지식,신입 공채,경력 채용,프로젝트 경험,Java 면접
 ---
 
-把 JavaGuide 里的面试题从头看到尾，只完成了资料阅读。面试官通常从简历和项目开始问，再顺着里面的 Java、MySQL、Redis、Spring 或消息队列继续追问。只按知识库目录复习，很容易看了很多文章，轮到自己回答时仍然不知道从哪里讲起。
+JavaGuide의 면접 질문을 처음부터 끝까지 읽는 것은 자료를 읽는 일을 마쳤다는 뜻일 뿐입니다. 면접관은 보통 이력서와 프로젝트에서 질문을 시작하고, 그 안에 있는 Java, MySQL, Redis, Spring, 메시지 큐 같은 주제로 꼬리 질문을 이어 갑니다. 지식 베이스 목차 순서대로만 복습하면 글은 많이 읽어도 막상 직접 답할 차례에는 어디서부터 말해야 할지 모르는 일이 쉽게 생깁니다.
 
-这份计划把项目和简历放在前面，技术知识跟着简历与目标岗位展开。计划分为 4 周压缩版和 8 周标准版，时间不够时删掉与岗位无关的扩展内容，不要把每个专题都压成走马观花。
+이 계획은 프로젝트와 이력서를 앞에 두고, 기술 지식은 이력서와 목표 직무에 따라 펼쳐 갑니다. 계획은 4주 압축판과 8주 표준판으로 나뉩니다. 시간이 부족하면 직무와 관련 없는 확장 내용을 덜어내세요. 모든 주제를 대충 훑고 지나가는 식으로 압축하면 안 됩니다.
 
-## 先选 4 周还是 8 周
+## 먼저 4주와 8주 중 선택하기
 
-| 阶段                   | 4 周压缩版                         | 8 周标准版                        |
-| ---------------------- | ---------------------------------- | --------------------------------- |
-| 前期检查               | 第 1～2 天                         | 第 1～2 天                        |
-| 项目与简历             | 第 1 周剩余时间                    | 第 1 周                           |
-| Java、MySQL、Redis     | 第 2 周                            | 第 2～4 周                        |
-| Spring 与系统设计      | 第 3 周前半段                      | 第 5 周                           |
-| 计算机基础与算法       | 每天穿插，按岗位取舍               | 第 6 周集中复习，算法每天保持练习 |
-| 分布式、JVM 与线上排查 | 第 3 周后半段至第 4 周，按简历选择 | 第 7 周                           |
-| 模拟面试与查漏补缺     | 最后 2 天                          | 第 8 周                           |
+| 단계                     | 4주 압축판                                   | 8주 표준판                                  |
+| ------------------------ | -------------------------------------------- | ------------------------------------------- |
+| 사전 점검                | 1~2일차                                      | 1~2일차                                     |
+| 프로젝트와 이력서        | 1주차 남은 기간                              | 1주차                                       |
+| Java, MySQL, Redis       | 2주차                                        | 2~4주차                                     |
+| Spring과 시스템 설계     | 3주차 전반                                   | 5주차                                       |
+| 컴퓨터 기초와 알고리즘   | 매일 틈틈이, 직무에 따라 취사선택            | 6주차에 집중 복습, 알고리즘은 매일 꾸준히 연습 |
+| 분산, JVM, 장애 분석     | 3주차 후반~4주차, 이력서에 맞춰 선택        | 7주차                                       |
+| 모의 면접과 보완         | 마지막 2일                                   | 8주차                                       |
 
-4 周版本适合学过主要知识、现在需要集中复习的人；第一次系统学习 Java 后端知识，8 周也只是一个起点。每天能稳定拿出的时间不到 2 小时，优先选 8 周版本。已经开始投递或面试临近，可以走 4 周版本，但复习范围要跟着简历收缩：简历没有写 Kafka，岗位描述也没有相关要求，就不必在消息队列实现细节上花掉两三天。
+4주판은 주요 지식을 이미 공부했고 지금은 집중적으로 복습해야 하는 사람에게 적합합니다. Java 백엔드 지식을 처음 체계적으로 공부한다면 8주도 출발점일 뿐입니다. 하루에 꾸준히 낼 수 있는 시간이 2시간 미만이면 8주판을 우선 선택하세요. 이미 지원을 시작했거나 면접이 임박했다면 4주판으로 가도 되지만, 복습 범위는 이력서에 맞춰 좁혀야 합니다. 이력서에 Kafka를 쓰지 않았고 채용 공고에도 관련 요구가 없다면 메시지 큐 구현 세부 사항에 이틀, 사흘을 쓸 필요는 없습니다.
 
-算法不要留到最后突击。有笔试或代码题要求的岗位，从第一周开始保持练习；不考算法的岗位，把这部分时间留给项目、数据库和场景题。
+알고리즘은 마지막에 몰아서 벼락치기하지 마세요. 필기 시험이나 코딩 테스트가 있는 직무라면 첫 주부터 꾸준히 연습하세요. 알고리즘을 보지 않는 직무라면 그 시간을 프로젝트, 데이터베이스, 시나리오 문제에 쓰세요.
 
-## 什么程度才算会了
+## 어느 정도면 안다고 할 수 있을까
 
-“看过”和“面试时能答”差得很远。同一个问题至少要经过下面三层：
+"읽어 본 것"과 "면접에서 답할 수 있는 것"은 큰 차이가 있습니다. 같은 질문이라도 최소한 아래 세 단계를 거쳐야 합니다.
 
-| 层级       | 自测方式                                                       |
-| ---------- | -------------------------------------------------------------- |
-| 能回答     | 不看资料，用 30～60 秒说出结论和关键词                         |
-| 能追问     | 继续解释实现原理、适用条件、常见失败方式和替代方案             |
-| 能落到项目 | 说明项目中是否使用、为什么这样选、遇到过什么限制、如何验证结果 |
+| 단계               | 자가 점검 방법                                                        |
+| ------------------ | --------------------------------------------------------------------- |
+| 답할 수 있다       | 자료를 보지 않고 30~60초 안에 결론과 핵심 키워드를 말한다             |
+| 꼬리 질문에 답한다 | 구현 원리, 적용 조건, 흔한 실패 양상, 대안까지 이어서 설명한다        |
+| 프로젝트에 연결한다 | 프로젝트에서 사용했는지, 왜 그렇게 선택했는지, 어떤 제약이 있었는지, 결과를 어떻게 검증했는지 설명한다 |
 
-复习记录不必做得很复杂，保留“问题、资料链接、当前层级、没答好的点”四列即可。当天读完的内容至少做一次脱稿回答；答不上来再回原文查，不要用反复阅读代替回忆。
+복습 기록을 복잡하게 만들 필요는 없습니다. "질문, 자료 링크, 현재 단계, 답하지 못한 부분" 네 개의 열만 남기면 충분합니다. 그날 읽은 내용은 최소 한 번은 자료 없이 소리 내어 답해 보세요. 답이 안 나오면 원문으로 돌아가 확인하되, 반복해서 읽는 것으로 떠올리는 연습을 대신하지 마세요.
 
-## 第 0 阶段：先把范围定下来
+## 0단계: 먼저 범위를 정하기
 
-用 1～2 天完成三件事：确定目标岗位、检查简历、做一次摸底自测。
+1~2일 동안 세 가지를 끝냅니다. 목표 직무를 정하고, 이력서를 점검하고, 현재 실력을 가늠하는 자가 점검을 한 번 해 봅니다.
 
-先找几份准备投递的岗位描述，记录反复出现的技能，再和简历逐项核对。复习范围主要来自两处：岗位明确要求什么，简历主动写了什么。简历上出现“熟悉 Redis”“负责订单模块”“使用 Kafka 处理异步任务”，后面就应该有对应问题和项目细节可以接住。
+먼저 지원할 직무의 채용 공고를 몇 개 모아 반복해서 나오는 기술을 기록하고, 이력서와 하나씩 대조합니다. 복습 범위는 주로 두 곳에서 나옵니다. 공고가 명시적으로 요구하는 것, 그리고 이력서에 스스로 적은 것입니다. 이력서에 "Redis에 능숙", "주문 모듈 담당", "Kafka로 비동기 작업 처리"라고 적었다면, 이후에 그에 대응하는 질문과 프로젝트 세부 내용으로 답할 수 있어야 합니다.
 
-这一阶段至少留下四份材料：
+이 단계에서 최소한 다음 네 가지 자료를 남깁니다.
 
-- 一份可以投递的 PDF 简历。
-- 30～60 秒的自我介绍提纲。
-- 每个项目的一张项目底稿。
-- 一份按优先级排列的待复习问题列表。
+- 바로 지원할 수 있는 PDF 이력서 한 부(지원 플랫폼 양식에 맞춘 이력서도 가능).
+- 30~60초 분량의 자기소개 개요.
+- 프로젝트별 프로젝트 정리본 한 장.
+- 우선순위대로 정렬한 복습 질문 목록.
 
-准备方法可以参考[如何高效准备 Java 面试？](./teach-you-how-to-prepare-for-the-interview-hand-in-hand.md)和[Java 后端面试重点总结](./key-points-of-interview.md)。
+준비 방법은 [Java 면접을 효율적으로 준비하는 방법](./teach-you-how-to-prepare-for-the-interview-hand-in-hand.md)과 [Java 백엔드 면접 핵심 요약](./key-points-of-interview.md)을 참고하세요.
 
-简历还没定稿时，先看[程序员简历编写指南](./resume-guide.md)；不要一边复习一边频繁往简历里增加新技术，否则复习范围会不断扩大。
+이력서가 아직 확정되지 않았다면 먼저 [개발자 이력서 작성 가이드](./resume-guide.md)를 보세요. 복습하면서 이력서에 새 기술을 자꾸 추가하면 복습 범위가 계속 늘어나니 피해야 합니다.
 
-## 第一阶段：项目与简历深挖
+## 1단계: 프로젝트와 이력서 깊이 파기
 
-项目通常是技术追问的入口。项目讲不清，背再多组件原理也很难把回答接回自己的经历。
+프로젝트는 보통 기술 꼬리 질문의 진입점입니다. 프로젝트를 제대로 설명하지 못하면 컴포넌트 원리를 아무리 많이 외워도 답을 자신의 경험으로 이어 가기 어렵습니다.
 
-给每个重点项目整理下面这些内容：
+핵심 프로젝트마다 다음 내용을 정리하세요.
 
-| 内容       | 要回答的问题                                       |
-| ---------- | -------------------------------------------------- |
-| 业务背景   | 项目给谁使用，解决什么问题，核心链路是什么         |
-| 个人职责   | 哪些接口、表、任务或模块由自己负责，参与到什么程度 |
-| 请求链路   | 一次请求经过哪些服务、缓存、数据库和消息队列       |
-| 技术选型   | 为什么采用当前方案，比较过什么，付出了什么代价     |
-| 难点或故障 | 现象是什么，怎样定位、修复和验证                   |
-| 项目指标   | 数据来自生产还是测试，统计口径和对照条件是什么     |
-| 职责范围   | 哪些部分由其他同事或团队负责                       |
+| 내용               | 답해야 할 질문                                                     |
+| ------------------ | ------------------------------------------------------------------ |
+| 비즈니스 배경      | 프로젝트를 누가 사용하는지, 어떤 문제를 해결하는지, 핵심 흐름이 무엇인지 |
+| 개인 역할          | 어떤 API, 테이블, 작업, 모듈을 직접 맡았고 어느 정도까지 참여했는지 |
+| 요청 흐름          | 요청 하나가 어떤 서비스, 캐시, 데이터베이스, 메시지 큐를 거치는지  |
+| 기술 선택          | 왜 현재 방식을 채택했는지, 무엇과 비교했는지, 어떤 대가를 치렀는지 |
+| 난제 또는 장애     | 증상이 무엇이었고, 어떻게 원인을 찾고 수정하고 검증했는지          |
+| 프로젝트 지표      | 수치가 운영 환경에서 나왔는지 테스트에서 나왔는지, 집계 기준과 비교 조건이 무엇인지 |
+| 담당 범위          | 어떤 부분을 다른 동료나 팀이 맡았는지                              |
 
-每个项目准备 30 秒和 3 分钟两个版本。30 秒版本讲业务、职责和一个重点；3 分钟版本补上核心链路、技术选型以及一个可以继续追问的问题。不要背逐字稿，记住顺序和关键词即可。具体写法见[后端项目面试怎么讲？](./backend-project-interview-guide.md)。
+프로젝트마다 30초 버전과 3분 버전을 준비하세요. 30초 버전은 비즈니스, 역할, 핵심 포인트 하나를 말합니다. 3분 버전은 거기에 핵심 흐름, 기술 선택, 그리고 꼬리 질문으로 이어질 만한 문제 하나를 덧붙입니다. 대본을 글자 그대로 외우지 말고, 순서와 키워드만 기억하세요. 구체적인 작성법은 [백엔드 프로젝트 면접에서 어떻게 설명할까?](./backend-project-interview-guide.md)를 보세요.
 
-顺着项目里的每项技术继续列问题。例如使用 Redis 缓存商品信息，至少要准备 Key 设计、过期策略、缓存未命中、数据一致性和 Redis 不可用时的处理；写了线程池，就要能解释任务类型、核心参数、队列、拒绝策略以及下游承载能力。
+프로젝트에 쓰인 기술별로 질문을 계속 뽑아 보세요. 예를 들어 Redis로 상품 정보를 캐시했다면 최소한 Key 설계, 만료 전략, 캐시 미스, 데이터 일관성, Redis를 쓸 수 없을 때의 처리를 준비해야 합니다. 스레드 풀을 썼다고 적었다면 작업 유형, 핵심 파라미터, 큐, 거부 정책, 다운스트림의 처리 능력까지 설명할 수 있어야 합니다.
 
-简历上写了前后端联调，可以从[前后端交互常见面试题](../full-stack/frontend-backend-interaction-interview-questions.md)里挑一个和项目有关的问题，结合一次请求讲清楚排查过程。写了用 AI 独立完成管理后台，还可以试着[找出订单筛选时重复发起查询的两行代码](../full-stack/vue-react-for-backend.md)，再解释[刷新详情页为什么会报 404](../full-stack/frontend-backend-deployment.md)。
+이력서에 프론트엔드와 백엔드 연동을 했다고 적었다면, [프론트엔드·백엔드 연동 자주 나오는 면접 질문](../full-stack/frontend-backend-interaction-interview-questions.md)에서 프로젝트와 관련된 질문 하나를 골라 요청 하나에 비추어 원인을 추적한 과정을 설명해 보세요. AI로 관리자 페이지를 혼자 완성했다고 적었다면, [주문 필터링 시 조회가 중복으로 발생하게 만드는 두 줄의 코드를 찾아](../full-stack/vue-react-for-backend.md) 보고, [상세 페이지를 새로고침하면 왜 404가 나는지](../full-stack/frontend-backend-deployment.md)도 설명해 보세요.
 
-项目结果可以量化，但数字必须有来源。没有生产指标时，可以在测试环境补测，并注明机器配置、数据量、并发模型和测试时长。不要给练手项目编造生产 QPS，也不要把只看过的模块写成自己负责。
+프로젝트 성과는 수치로 나타낼 수 있지만 숫자에는 반드시 출처가 있어야 합니다. 운영 지표가 없다면 테스트 환경에서 추가로 측정하고, 장비 사양, 데이터 규모, 동시성 모델, 테스트 시간을 함께 밝히세요. 연습용 프로젝트에 운영 QPS를 지어내서는 안 되고, 읽어 보기만 한 모듈을 자신이 맡은 것처럼 써서도 안 됩니다.
 
-没有实习或正式项目也可以准备。跟着课程完成的项目、二次开发的开源项目、课程设计和比赛项目都能写，重点是自己做过哪些改动：增加功能、调整表结构、补测试、修复缺陷或比较过不同方案。可以继续阅读[项目经验指南](./project-experience-guide.md)、[校招没有实习经历怎么办？](./internship-experience.md)和[Java 优质开源实战项目](../open-source-project/practical-project.md)。
+인턴이나 정식 프로젝트 경험이 없어도 준비할 수 있습니다. 강의를 따라 만든 프로젝트, 2차 개발한 오픈소스 프로젝트, 수업 과제, 대회 프로젝트도 모두 쓸 수 있습니다. 핵심은 자신이 어떤 변경을 했는가입니다. 기능을 추가했는지, 테이블 구조를 조정했는지, 테스트를 보강했는지, 버그를 고쳤는지, 서로 다른 방안을 비교했는지 등입니다. [프로젝트 경험 가이드](./project-experience-guide.md), [신입 공채에서 인턴 경험이 없다면?](./internship-experience.md), [Java 우수 오픈소스 실전 프로젝트](../open-source-project/practical-project.md)를 이어서 읽어 보세요.
 
-完成这一阶段后，随机挑一个项目，脱稿回答下面四个问题：
+이 단계를 마치면 프로젝트 하나를 무작위로 골라 자료 없이 다음 네 가지 질문에 답해 보세요.
 
-1. 这个项目解决什么问题，你负责什么？
-2. 一条核心请求怎样流转？
-3. 哪个技术选择最值得解释，为什么？
-4. 遇到过什么问题，结论由什么证据支持？
+1. 이 프로젝트는 어떤 문제를 해결하고, 당신은 무엇을 맡았나요?
+2. 핵심 요청 하나는 어떻게 흘러가나요?
+3. 가장 설명할 가치가 있는 기술 선택은 무엇이고, 왜 그랬나요?
+4. 어떤 문제를 겪었고, 결론은 어떤 증거로 뒷받침되나요?
 
-## 第二阶段：Java、MySQL 与 Redis
+## 2단계: Java, MySQL, Redis
 
-这三部分覆盖面很大，不适合平均分配时间。先做一轮随机抽题，哪个专题只能说出定义，就把时间补到哪里；已经能结合项目回答的内容只做复盘。
+이 세 부분은 범위가 매우 넓어서 시간을 균등하게 나누는 것은 적절하지 않습니다. 먼저 무작위로 질문을 뽑아 한 바퀴 돌려 보고, 정의만 말할 수 있는 주제에 시간을 더 투입하세요. 이미 프로젝트와 연결해 답할 수 있는 내용은 복기만 하면 됩니다.
 
-### Java 基础、集合与并发
+### Java 기초, 컬렉션, 동시성
 
-先看 Java 基础、集合和并发这三组文章：
+먼저 Java 기초, 컬렉션, 동시성 세 묶음의 글을 읽으세요.
 
-- [Java 基础常见面试题（上）](../java/basis/java-basic-questions-01.md)、[（中）](../java/basis/java-basic-questions-02.md)、[（下）](../java/basis/java-basic-questions-03.md)
-- [Java 集合常见面试题（上）](../java/collection/java-collection-questions-01.md)、[（下）](../java/collection/java-collection-questions-02.md)
-- [Java 并发常见面试题（上）](../java/concurrent/java-concurrent-questions-01.md)、[（中）](../java/concurrent/java-concurrent-questions-02.md)、[（下）](../java/concurrent/java-concurrent-questions-03.md)
+- [Java 기초 자주 나오는 면접 질문 (상)](../java/basis/java-basic-questions-01.md), [(중)](../java/basis/java-basic-questions-02.md), [(하)](../java/basis/java-basic-questions-03.md)
+- [Java 컬렉션 자주 나오는 면접 질문 (상)](../java/collection/java-collection-questions-01.md), [(하)](../java/collection/java-collection-questions-02.md)
+- [Java 동시성 자주 나오는 면접 질문 (상)](../java/concurrent/java-concurrent-questions-01.md), [(중)](../java/concurrent/java-concurrent-questions-02.md), [(하)](../java/concurrent/java-concurrent-questions-03.md)
 
-基础部分要能解释常见概念和代码行为；集合重点放在选型、扩容、线程安全和常见误用；并发要能把线程状态、锁、JMM、ThreadLocal、线程池和异步任务串起来。简历涉及并发编程时，再深入看 [JMM](../java/concurrent/jmm.md)、[线程池详解](../java/concurrent/java-thread-pool-summary.md)、[ThreadLocal](../java/concurrent/threadlocal.md)、[AQS](../java/concurrent/aqs.md) 和 [CompletableFuture](../java/concurrent/completablefuture-intro.md)。
+기초 부분은 자주 나오는 개념과 코드 동작을 설명할 수 있어야 합니다. 컬렉션은 선택 기준, 확장(Resize), 스레드 안전성, 흔한 오용에 초점을 두세요. 동시성은 스레드 상태, 락, JMM, ThreadLocal, 스레드 풀, 비동기 작업을 하나로 엮어 설명할 수 있어야 합니다. 이력서에 동시성 프로그래밍이 포함되어 있다면 [JMM](../java/concurrent/jmm.md), [스레드 풀 상세 설명](../java/concurrent/java-thread-pool-summary.md), [ThreadLocal](../java/concurrent/threadlocal.md), [AQS](../java/concurrent/aqs.md), [CompletableFuture](../java/concurrent/completablefuture-intro.md)를 더 깊이 보세요.
 
 ### MySQL
 
-[MySQL 常见面试题总结](../database/mysql/mysql-questions-01.md)适合作为主线。读到索引、事务和锁时，再进入专题文章：
+[MySQL 자주 나오는 면접 질문 정리](../database/mysql/mysql-questions-01.md)를 주축으로 삼는 것이 좋습니다. 인덱스, 트랜잭션, 락 부분을 읽을 때 전문 주제 글로 들어가세요.
 
-- [MySQL 索引详解](../database/mysql/mysql-index.md)
-- [MySQL 三大日志](../database/mysql/mysql-logs.md)
-- [事务隔离级别](../database/mysql/transaction-isolation-level.md)
-- [InnoDB 对 MVCC 的实现](../database/mysql/innodb-implementation-of-mvcc.md)
-- [SQL 在 MySQL 中如何执行](../database/mysql/how-sql-executed-in-mysql.md)
-- [MySQL 执行计划分析](../database/mysql/mysql-query-execution-plan.md)
+- [MySQL 인덱스 상세 설명](../database/mysql/mysql-index.md)
+- [MySQL 3대 로그](../database/mysql/mysql-logs.md)
+- [트랜잭션 격리 수준](../database/mysql/transaction-isolation-level.md)
+- [InnoDB의 MVCC 구현](../database/mysql/innodb-implementation-of-mvcc.md)
+- [MySQL에서 SQL은 어떻게 실행되는가](../database/mysql/how-sql-executed-in-mysql.md)
+- [MySQL 실행 계획 분석](../database/mysql/mysql-query-execution-plan.md)
 
-索引题不要停在最左匹配和索引失效。给一条项目 SQL，说明查询条件、数据分布、执行计划、扫描行数以及最终怎样修改。事务题也要能落到代码：事务范围为什么过大、哪些调用不该放在事务里、Spring 事务在哪些情况下会失效。
+인덱스 질문에서 최좌측 일치와 인덱스 무효화에서 멈추지 마세요. 프로젝트의 SQL 한 건을 놓고 조회 조건, 데이터 분포, 실행 계획, 스캔한 행 수, 최종적으로 어떻게 수정했는지 설명하세요. 트랜잭션 질문도 코드로 내려와야 합니다. 트랜잭션 범위가 왜 너무 큰지, 어떤 호출을 트랜잭션 안에 넣으면 안 되는지, Spring 트랜잭션이 어떤 경우에 무효가 되는지를 설명할 수 있어야 합니다.
 
 ### Redis
 
-先读[Redis 常见面试题（上）](../database/redis/redis-questions-01.md)和[（下）](../database/redis/redis-questions-02.md)，再根据项目选择专题：
+먼저 [Redis 자주 나오는 면접 질문 (상)](../database/redis/redis-questions-01.md)과 [(하)](../database/redis/redis-questions-02.md)를 읽고, 이후 프로젝트에 맞춰 전문 주제를 고르세요.
 
-- 数据结构：[5 种基本数据类型](../database/redis/redis-data-structures-01.md)、[3 种特殊数据类型](../database/redis/redis-data-structures-02.md)、[跳表](../database/redis/redis-skiplist.md)
-- 缓存问题：[缓存基础](../database/redis/cache-basics.md)、[常见缓存读写策略](../database/redis/3-commonly-used-cache-read-and-write-strategies.md)
-- 运行与存储：[持久化](../database/redis/redis-persistence.md)、[内存碎片](../database/redis/redis-memory-fragmentation.md)、[常见阻塞原因](../database/redis/redis-common-blocking-problems-summary.md)
-- 业务用法：[Redis 延时任务](../database/redis/redis-delayed-task.md)、[Redis Stream 做消息队列](../database/redis/redis-stream-mq.md)
+- 데이터 구조: [5가지 기본 데이터 타입](../database/redis/redis-data-structures-01.md), [3가지 특수 데이터 타입](../database/redis/redis-data-structures-02.md), [스킵 리스트](../database/redis/redis-skiplist.md)
+- 캐시 문제: [캐시 기초](../database/redis/cache-basics.md), [자주 쓰는 캐시 읽기/쓰기 전략](../database/redis/3-commonly-used-cache-read-and-write-strategies.md)
+- 운영과 저장: [영속화](../database/redis/redis-persistence.md), [메모리 단편화](../database/redis/redis-memory-fragmentation.md), [흔한 블로킹 원인](../database/redis/redis-common-blocking-problems-summary.md)
+- 비즈니스 활용: [Redis 지연 작업](../database/redis/redis-delayed-task.md), [Redis Stream으로 메시지 큐 구현하기](../database/redis/redis-stream-mq.md)
 
-准备 Redis 时，不要只背数据类型。从项目里挑一条真实的缓存链路，试着完整讲一遍：请求如何读取缓存，未命中后从哪里查数据，查到后怎样回填，缓存多久过期，Redis 出故障时业务怎么兜底。
+Redis를 준비할 때 데이터 타입만 외우지 마세요. 프로젝트에서 실제 캐시 흐름 하나를 골라 처음부터 끝까지 설명해 보세요. 요청이 캐시를 어떻게 읽는지, 캐시 미스 후 어디에서 데이터를 조회하는지, 조회한 뒤 어떻게 채워 넣는지, 캐시는 얼마 동안 유지되는지, Redis에 장애가 나면 서비스가 어떻게 대비하는지를 설명하는 것입니다.
 
-复习完后，把 Java、MySQL 和 Redis 混着抽题，每类各抽 5 道。每道题先用一两句话给出结论，然后继续追问两轮：“为什么？”“项目里怎么用？”哪道题卡住，就回到对应文章补那一个知识点，不必整章重读。
+복습을 마친 뒤에는 Java, MySQL, Redis 질문을 섞어서 각 분야에서 5개씩 뽑으세요. 문제마다 먼저 한두 문장으로 결론을 말하고, 이어서 꼬리 질문 두 번에 답합니다. "왜 그런가요?", "프로젝트에서는 어떻게 쓰나요?" 막히는 문제가 있으면 해당 글로 돌아가 그 지식 하나만 보강하세요. 장 전체를 다시 읽을 필요는 없습니다.
 
-## 第三阶段：Spring 与系统设计
+## 3단계: Spring과 시스템 설계
 
-### Spring、Spring Boot 和 MyBatis
+### Spring, Spring Boot, MyBatis
 
-Spring 的准备重点是项目里真实使用的功能。先看[Spring 常见面试题](../system-design/framework/spring/spring-knowledge-and-questions-summary.md)和[Spring Boot 常见面试题](../system-design/framework/spring/springboot-knowledge-and-questions-summary.md)，再补下面这些专题：
+Spring 준비의 핵심은 프로젝트에서 실제로 쓴 기능입니다. 먼저 [Spring 자주 나오는 면접 질문](../system-design/framework/spring/spring-knowledge-and-questions-summary.md)을 읽고, 아래 전문 주제를 보충하세요.
 
-- [IoC 与 AOP](../system-design/framework/spring/ioc-and-aop.md)
-- [Spring 事务](../system-design/framework/spring/spring-transaction.md)
-- [Spring Boot 自动装配](../system-design/framework/spring/spring-boot-auto-assembly-principles.md)
-- [Spring 中使用的设计模式](../system-design/framework/spring/spring-design-patterns-summary.md)
-- [MyBatis 常见面试题](../system-design/framework/mybatis/mybatis-interview.md)
+- [IoC와 AOP](../system-design/framework/spring/ioc-and-aop.md)
+- [Spring 트랜잭션](../system-design/framework/spring/spring-transaction.md)
+- [Spring Boot 자동 구성](../system-design/framework/spring/spring-boot-auto-assembly-principles.md)
+- [Spring에서 사용되는 디자인 패턴](../system-design/framework/spring/spring-design-patterns-summary.md)
+- [MyBatis 자주 나오는 면접 질문](../system-design/framework/mybatis/mybatis-interview.md)
 
-自测时不要只解释注解含义。结合项目说明 Bean 怎样创建、AOP 用在哪里、事务边界如何划分、某个事务为什么会失效，以及 MyBatis 最终执行了什么 SQL。项目没有使用 Netty、响应式编程或复杂扩展点，不必为了覆盖面临时补进简历。
+자가 점검에서 어노테이션의 의미만 설명하지 마세요. 프로젝트와 연결해서 Bean이 어떻게 생성되는지, AOP를 어디에 썼는지, 트랜잭션 경계를 어떻게 나누는지, 어떤 트랜잭션이 왜 무효가 되었는지, MyBatis가 최종적으로 어떤 SQL을 실행했는지를 설명하세요. 프로젝트에서 Netty, 리액티브 프로그래밍, 복잡한 확장 포인트를 쓰지 않았다면, 범위를 넓히려고 급하게 이력서에 끼워 넣을 필요가 없습니다.
 
-### 认证、授权与常见安全问题
+### 인증, 인가, 흔한 보안 문제
 
-简历涉及登录、权限或开放接口时，准备[认证授权基础](../system-design/security/basis-of-authority-certification.md)、[JWT](../system-design/security/jwt-intro.md)、[SSO](../system-design/security/sso-intro.md)和[权限系统设计](../system-design/security/design-of-authority-system.md)。回答时讲清认证信息放在哪里、权限在什么位置校验、Token 如何失效，以及接口怎样防止越权和重复提交。
+이력서에 로그인, 권한, 오픈 API가 있다면 [인증·인가 기초](../system-design/security/basis-of-authority-certification.md), [JWT](../system-design/security/jwt-intro.md), [SSO](../system-design/security/sso-intro.md), [권한 시스템 설계](../system-design/security/design-of-authority-system.md)를 준비하세요. 답변할 때는 인증 정보를 어디에 두는지, 권한을 어느 위치에서 검증하는지, Token을 어떻게 무효화하는지, API에서 권한 우회와 중복 제출을 어떻게 막는지를 분명히 설명해야 합니다.
 
-### 系统设计与场景题
+### 시스템 설계와 시나리오 문제
 
-系统设计题先确认需求和约束，再开始画组件。回答按这条顺序展开：
+시스템 설계 문제는 요구 사항과 제약을 먼저 확인한 뒤에 컴포넌트를 그리기 시작하세요. 다음 순서로 답을 전개합니다.
 
-1. 明确用户规模、请求量、延迟、可用性和一致性要求。
-2. 找出核心业务流程、数据模型和接口。
-3. 给出能工作的基础方案。
-4. 根据瓶颈增加缓存、异步、分片、限流或降级。
-5. 说明失败场景、数据一致性、监控和容量验证。
+1. 사용자 규모, 요청량, 지연 시간, 가용성, 일관성 요구 사항을 명확히 한다.
+2. 핵심 비즈니스 흐름, 데이터 모델, API를 도출한다.
+3. 동작하는 기본 방안을 제시한다.
+4. 병목에 따라 캐시, 비동기, 샤딩, Rate Limiting, 서비스 저하(Fallback)를 추가한다.
+5. 실패 시나리오, 데이터 일관성, 모니터링, 용량 검증을 설명한다.
 
-入门先看[系统设计常见面试题总结](../system-design/system-design-questions.md)、[高性能系统设计面试题](../high-performance/high-performance-system-interview-questions.md)和[高可用系统设计面试题](../high-availability/high-availability-system-interview-questions.md)。短链、秒杀、海量数据处理等完整场景可参考[后端面试高频系统设计与场景题](../zhuanlan/back-end-interview-high-frequency-system-design-and-scenario-questions.md)。
+입문으로는 [고성능 시스템 설계 면접 질문](../high-performance/high-performance-system-interview-questions.md), [고가용성 시스템 설계 면접 질문](../high-availability/high-availability-system-interview-questions.md)을 먼저 보세요.
 
-完成后选择两个题目口述，不看现成架构图。第一次先给基础方案，面试官增加流量、故障或一致性要求后再调整，重点讲清方案为什么变化。
+마친 뒤에는 문제 두 개를 골라 기존 아키텍처 그림을 보지 않고 구두로 설명해 보세요. 처음에는 기본 방안을 제시하고, 면접관이 트래픽, 장애, 일관성 요구를 추가하면 그에 맞춰 조정합니다. 방안이 왜 바뀌는지를 분명히 설명하는 것이 핵심입니다.
 
-## 第四阶段：计算机基础与算法
+## 4단계: 컴퓨터 기초와 알고리즘
 
-计算机基础的复习深度由岗位和面试流程决定。有笔试、算法面或手写代码环节，算法需要从第一周持续练习；岗位更关注业务开发，仍要保证网络、操作系统和常见数据结构能够回答。
+컴퓨터 기초 복습의 깊이는 직무와 면접 절차에 따라 정해집니다. 필기 시험, 알고리즘 면접, 손코딩 단계가 있다면 알고리즘을 첫 주부터 꾸준히 연습해야 합니다. 직무가 비즈니스 개발에 더 무게를 두더라도 네트워크, 운영체제, 흔한 자료구조는 답할 수 있어야 합니다.
 
-### 算法与数据结构
+### 알고리즘과 자료구조
 
-先用[算法专题](../cs-basics/algorithms/)确定范围，再练习[二分查找](../cs-basics/algorithms/binary-search.md)、[双指针与滑动窗口](../cs-basics/algorithms/two-pointers-and-sliding-window.md)、[DFS/BFS](../cs-basics/algorithms/dfs-bfs.md)、[回溯](../cs-basics/algorithms/backtracking.md)、[动态规划](../cs-basics/algorithms/dynamic-programming.md)和 [Top K](../cs-basics/algorithms/top-k.md)。
+먼저 [알고리즘 주제](../cs-basics/algorithms/README.md)로 범위를 정하고, [이진 탐색](../cs-basics/algorithms/binary-search.md), [투 포인터와 슬라이딩 윈도우](../cs-basics/algorithms/two-pointers-and-sliding-window.md), [DFS/BFS](../cs-basics/algorithms/dfs-bfs.md), [백트래킹](../cs-basics/algorithms/backtracking.md), [동적 계획법](../cs-basics/algorithms/dynamic-programming.md), [Top K](../cs-basics/algorithms/top-k.md)를 연습하세요.
 
-刷题时保留错题和边界条件，不追求只记模板。至少能解释时间复杂度，手写常见链表、树遍历、二分、哈希和堆相关题；简历写了某种数据结构，还要能说明它为什么适合当前场景。
+문제를 풀 때는 틀린 문제와 경계 조건을 남기고, 템플릿만 외우려 하지 마세요. 최소한 시간 복잡도를 설명할 수 있어야 하고, 흔한 연결 리스트, 트리 순회, 이진 탐색, 해시, 힙 관련 문제를 손으로 작성할 수 있어야 합니다. 이력서에 어떤 자료구조를 썼다면 그것이 현재 상황에 왜 적합한지도 설명해야 합니다.
 
-### 计算机网络和操作系统
+### 컴퓨터 네트워크와 운영체제
 
-网络先过[计算机网络常见面试题（上）](../cs-basics/network/other-network-questions.md)和[（下）](../cs-basics/network/other-network-questions2.md)，再重点看[从输入 URL 到页面展示的过程](../cs-basics/network/the-whole-process-of-accessing-web-pages.md)、[HTTP 与 HTTPS](../cs-basics/network/http-vs-https.md)、[TCP 三次握手和四次挥手](../cs-basics/network/tcp-connection-and-disconnection.md)以及[TCP 如何保证可靠传输](../cs-basics/network/tcp-reliability-guarantee.md)。
+네트워크는 먼저 [컴퓨터 네트워크 자주 나오는 면접 질문 (상)](../cs-basics/network/other-network-questions.md)과 [(하)](../cs-basics/network/other-network-questions2.md)를 훑고, 이어서 [URL을 입력하고 페이지가 표시되기까지의 과정](../cs-basics/network/the-whole-process-of-accessing-web-pages.md), [HTTP와 HTTPS](../cs-basics/network/http-vs-https.md), [TCP 3-way handshake와 4-way handshake](../cs-basics/network/tcp-connection-and-disconnection.md), [TCP는 어떻게 신뢰성 있는 전송을 보장하는가](../cs-basics/network/tcp-reliability-guarantee.md)를 중점적으로 보세요.
 
-操作系统以[操作系统常见面试题（上）](../cs-basics/operating-system/operating-system-basic-questions-01.md)和[（下）](../cs-basics/operating-system/operating-system-basic-questions-02.md)为主，重点检查进程与线程、虚拟内存、I/O、死锁和系统调用。不要只背定义，尝试把它们和 Java 线程、文件 I/O、网络请求、OOM 以及上下文切换联系起来。
+운영체제는 [운영체제 자주 나오는 면접 질문 (상)](../cs-basics/operating-system/operating-system-basic-questions-01.md)과 [(하)](../cs-basics/operating-system/operating-system-basic-questions-02.md)를 중심으로 하고, 프로세스와 스레드, 가상 메모리, I/O, 데드락, 시스템 콜을 중점 점검하세요. 정의만 외우지 말고, 이것들을 Java 스레드, 파일 I/O, 네트워크 요청, OOM, 컨텍스트 스위칭과 연결해 보세요.
 
-## 第五阶段：分布式、高性能与高可用
+## 5단계: 분산, 고성능, 고가용성
 
-这一阶段跟着简历和岗位走。项目是单体应用，岗位也没有分布式要求，掌握常见问题即可；简历写了微服务、消息队列、分布式锁或分库分表，对应专题就要能扛住追问。
+이 단계는 이력서와 직무를 따라갑니다. 프로젝트가 단일 애플리케이션이고 직무에도 분산 요구가 없다면 흔한 질문을 익혀 두는 정도면 됩니다. 이력서에 마이크로서비스, 메시지 큐, 분산 락, 데이터베이스 샤딩을 적었다면 해당 주제는 꼬리 질문을 버텨 낼 수 있어야 합니다.
 
-| 简历或岗位出现的内容 | 复习入口                                                                                                                                                                                                                       | 至少准备到什么程度                             |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
-| 微服务、RPC          | [微服务面试题](../distributed-system/microservices-interview-questions.md)、[RPC 基础](../distributed-system/rpc/rpc-intro.md)                                                                                                 | 服务如何拆分，调用怎样超时和重试，故障如何隔离 |
-| 网关、配置中心       | [API 网关](../distributed-system/api-gateway.md)、[分布式配置中心](../distributed-system/distributed-configuration-center.md)                                                                                                  | 请求路由、鉴权、限流、配置推送与故障处理       |
-| 分布式 ID、锁、事务  | [分布式 ID](../distributed-system/distributed-id.md)、[分布式锁](../distributed-system/distributed-lock-implementations.md)、[分布式事务](../distributed-system/distributed-transaction.md)                                    | 选型条件、正确性风险、超时与失败恢复           |
-| 消息队列             | [消息队列面试题](../high-performance/message-queue/message-queue-interview-questions.md)                                                                                                                                       | 发送失败、重复消费、顺序、积压和下游容量       |
-| 高并发与数据库优化   | [高性能系统设计](../high-performance/high-performance-system-interview-questions.md)、[SQL 优化](../high-performance/sql-optimization.md)                                                                                      | 瓶颈位置、容量上限、缓存与异步带来的代价       |
-| 稳定性建设           | [高可用系统设计](../high-availability/high-availability-system-design.md)、[超时和重试](../high-availability/timeout-and-retry.md)、[限流](../high-availability/limit-request.md)、[幂等](../high-availability/idempotency.md) | 故障怎样传播，怎样止损，临时措施有什么副作用   |
+| 이력서나 직무에 나오는 내용 | 복습 진입점                                                                                                                                                                                                                    | 최소한 준비할 수준                                     |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| 마이크로서비스, RPC         | [마이크로서비스 면접 질문](../distributed-system/microservices-interview-questions.md), [RPC 기초](../distributed-system/rpc/rpc-intro.md)                                                                                      | 서비스를 어떻게 나누는지, 호출 타임아웃과 재시도는 어떻게 하는지, 장애를 어떻게 격리하는지 |
+| 게이트웨이, 설정 센터       | [API 게이트웨이](../distributed-system/api-gateway.md), [분산 설정 센터](../distributed-system/distributed-configuration-center.md)                                                                                            | 요청 라우팅, 인증, Rate Limiting, 설정 푸시와 장애 처리 |
+| 분산 ID, 락, 트랜잭션       | [분산 ID](../distributed-system/distributed-id.md), [분산 락](../distributed-system/distributed-lock-implementations.md), [분산 트랜잭션](../distributed-system/distributed-transaction.md)                                      | 선택 조건, 정확성 위험, 타임아웃과 실패 복구           |
+| 메시지 큐                   | [메시지 큐 면접 질문](../high-performance/message-queue/message-queue-interview-questions.md)                                                                                                                                  | 발행 실패, 중복 소비, 순서, 적체, 다운스트림 용량      |
+| 고동시성과 데이터베이스 최적화 | [고성능 시스템 설계](../high-performance/high-performance-system-interview-questions.md), [SQL 최적화](../high-performance/sql-optimization.md)                                                                               | 병목 위치, 용량 상한, 캐시와 비동기가 가져오는 비용    |
+| 안정성 구축                 | [고가용성 시스템 설계](../high-availability/high-availability-system-design.md), [타임아웃과 재시도](../high-availability/timeout-and-retry.md), [Rate Limiting](../high-availability/limit-request.md), [멱등성](../high-availability/idempotency.md) | 장애가 어떻게 전파되는지, 어떻게 피해를 막는지, 임시 조치의 부작용은 무엇인지 |
 
-CAP、BASE、一致性哈希、Raft 等理论用来解释具体设计，不必脱离项目背成长篇定义。从项目中挑一个分布式方案，回答为什么需要、为什么这样选、失败时会怎样，以及怎样证明它真的生效。
+CAP, BASE, 일관된 해싱, Raft 같은 이론은 구체적인 설계를 설명하는 데 쓰는 것이며, 프로젝트와 떼어 놓고 긴 정의를 외울 필요는 없습니다. 프로젝트에서 분산 방안 하나를 골라 왜 필요했는지, 왜 이렇게 선택했는지, 실패하면 어떻게 되는지, 정말 효과가 있다는 것을 어떻게 증명하는지를 답해 보세요.
 
-## 第六阶段：JVM 与线上问题排查
+## 6단계: JVM과 운영 중 문제 분석
 
-简历写了 JVM 调优、GC 优化、OOM 排查，或者岗位强调生产问题处理，这一阶段应提前到 Java 并发之后。缺少线上经验的校招生，至少要掌握内存区域、对象回收、类加载和常见诊断思路。
+이력서에 JVM 튜닝, GC 최적화, OOM 분석을 적었거나 직무가 운영 환경 문제 처리를 강조한다면, 이 단계를 Java 동시성 다음으로 앞당겨야 합니다. 운영 경험이 부족한 신입이라면 최소한 메모리 영역, 객체 회수, 클래스 로딩, 흔한 진단 방법은 알고 있어야 합니다.
 
-先用 [JVM 常见面试题总结](../java/jvm/jvm-interview-questions.md)列出需要回答的问题，再补下面这些专题：
+먼저 [JVM 자주 나오는 면접 질문 정리](../java/jvm/jvm-interview-questions.md)로 답해야 할 질문을 나열하고, 아래 전문 주제를 보충하세요.
 
-- [Java 内存区域](../java/jvm/memory-area.md)
-- [JVM 垃圾回收](../java/jvm/jvm-garbage-collection.md)
-- [类加载过程](../java/jvm/class-loading-process.md)和[类加载器](../java/jvm/classloader.md)
-- [JDK 监控和故障处理工具](../java/jvm/jdk-monitoring-and-troubleshooting-tools.md)
-- [Java 后端线上问题排查](../java/jvm/jvm-in-action.md)
+- [Java 메모리 영역](../java/jvm/memory-area.md)
+- [JVM 가비지 컬렉션](../java/jvm/jvm-garbage-collection.md)
+- [클래스 로딩 과정](../java/jvm/class-loading-process.md)과 [클래스 로더](../java/jvm/classloader.md)
+- [JDK 모니터링 및 장애 처리 도구](../java/jvm/jdk-monitoring-and-troubleshooting-tools.md)
+- [Java 백엔드 운영 환경 문제 분석](../java/jvm/jvm-in-action.md)
 
-自测不要停在“堆里放对象、栈里放局部变量”。给自己一个具体告警，例如 CPU 飙高、Full GC 频繁或 OOM，说明先确认哪些指标、怎样保留现场、使用什么工具缩小范围、哪些操作可能扩大故障，以及修复后如何验证。
+자가 점검에서 "힙에는 객체, 스택에는 지역 변수"에서 멈추지 마세요. CPU 급등, 빈번한 Full GC, OOM 같은 구체적인 알림을 스스로 설정하고, 먼저 어떤 지표를 확인하는지, 현장을 어떻게 보존하는지, 어떤 도구로 범위를 좁히는지, 어떤 조작이 장애를 키울 수 있는지, 수정 후 어떻게 검증하는지를 설명해 보세요.
 
-## 一周内怎样安排复习
+## 일주일 복습 일정
 
-每天的时间大致分成三块：一半用来阅读和理解，四分之一脱稿回答，剩余时间练项目表达或算法。当天读了多少页不重要，至少留下一个能复述的问题和一个仍然答不好的点。
+하루 시간은 대략 세 덩어리로 나눕니다. 절반은 읽고 이해하는 데, 4분의 1은 자료 없이 답하는 데, 남은 시간은 프로젝트 표현이나 알고리즘 연습에 씁니다. 그날 몇 페이지를 읽었는지는 중요하지 않습니다. 최소한 다시 말할 수 있는 질문 하나와 여전히 답이 부족한 지점 하나는 남겨야 합니다.
 
-每周安排一次 30～60 分钟的模拟面试。让对方从简历开始问，项目追问后再进入 Java、数据库和场景题。没有同伴时可以录音，也可以使用 AI 模拟追问，但回答结束后仍要回到文章、代码或官方文档核对事实。
+매주 30~60분짜리 모의 면접을 한 번 잡으세요. 상대에게 이력서부터 질문하게 하고, 프로젝트 꼬리 질문이 끝나면 Java, 데이터베이스, 시나리오 문제로 넘어갑니다. 동료가 없다면 녹음을 하거나 AI로 꼬리 질문을 모의할 수도 있지만, 답변이 끝난 뒤에는 반드시 글, 코드, 공식 문서로 돌아가 사실을 확인하세요.
 
-复习过程中不断增加新资料，很容易让计划失控。一个专题保留一份主线资料和少量专题文章即可；同一道题看了三份答案仍然说不出来，应该开始脱稿回答，而不是继续收藏第四份。
+복습 도중 새 자료를 계속 늘리면 계획이 쉽게 통제를 벗어납니다. 주제 하나에는 주축 자료 한 건과 소수의 전문 글만 남기세요. 같은 문제에 대한 답을 세 개나 읽고도 말하지 못한다면, 네 번째를 북마크하는 대신 자료 없이 답하는 연습을 시작해야 합니다.
 
-## 面试前 1～2 天做什么
+## 면접 1~2일 전에 할 일
 
-临近面试不要再开新专题，按简历和错题收口：
+면접이 임박했을 때는 새로운 주제를 시작하지 말고, 이력서와 틀린 문제를 기준으로 마무리하세요.
 
-| 事项       | 怎么做                                                       |
-| ---------- | ------------------------------------------------------------ |
-| 自我介绍   | 讲一遍 30～60 秒版本，确认经历、技术栈和求职方向一致         |
-| 项目       | 每个重点项目讲一遍 30 秒和 3 分钟版本，卡住的位置立即补材料  |
-| 简历技术栈 | 抽查写了“熟悉”或“掌握”的技术，确认能回答原理、限制和项目用法 |
-| 高频错题   | 只复盘自己的错题和薄弱点，不重新刷完整题库                   |
-| 代码与设备 | 线上面试提前检查网络、摄像头、麦克风、共享屏幕和编程环境     |
-| 岗位信息   | 再看一次岗位描述，准备与岗位最相关的项目和问题               |
+| 항목               | 방법                                                                   |
+| ------------------ | ---------------------------------------------------------------------- |
+| 자기소개           | 30~60초 버전을 한 번 말해 보고, 경력, 기술 스택, 지원 방향이 일치하는지 확인 |
+| 프로젝트           | 핵심 프로젝트마다 30초 버전과 3분 버전을 말해 보고, 막힌 부분은 바로 자료를 보강 |
+| 이력서 기술 스택   | "능숙" 또는 "숙달"이라고 쓴 기술을 점검해 원리, 한계, 프로젝트 활용을 답할 수 있는지 확인 |
+| 자주 틀린 문제     | 자신의 오답과 약점만 복기하고, 전체 문제집을 다시 풀지 않는다          |
+| 코드와 장비        | 온라인 면접이라면 네트워크, 카메라, 마이크, 화면 공유, 코딩 환경을 미리 점검 |
+| 직무 정보          | 채용 공고를 한 번 더 보고 직무와 가장 관련 깊은 프로젝트와 질문을 준비 |
 
-紧张会影响发挥时，可以参考[面试太紧张怎么办？](./how-to-handle-interview-nerves.md)。
+긴장해서 실력 발휘가 어려울 때는 [면접이 너무 긴장될 땐 어떻게 해야 할까?](./how-to-handle-interview-nerves.md)를 참고하세요.
 
-## 面试结束后怎么复盘
+## 면접이 끝난 뒤 복기하는 방법
 
-面试结束后尽快记下问题，不必追求完整还原。每道没答好的题记录五项：题目、当时怎么答、缺了什么、正确依据在哪里、下次怎样回答。项目追问卡住时，还要回到项目底稿补职责、代码位置、指标口径或方案限制。
+면접이 끝나면 되도록 빨리 질문을 적으세요. 완전하게 재현하려고 애쓸 필요는 없습니다. 잘 답하지 못한 문제마다 다섯 가지를 기록합니다. 문제, 당시 어떻게 답했는지, 무엇이 부족했는지, 정확한 근거는 어디에 있는지, 다음에는 어떻게 답할지입니다. 프로젝트 꼬리 질문에서 막혔다면 프로젝트 정리본으로 돌아가 역할, 코드 위치, 지표 집계 기준, 방안의 한계도 보강하세요.
 
-下一场面试前只看这份复盘和原来的高优先级问题。连续几场都没有被问到、简历和岗位也没有出现的扩展内容，可以降级；反复出现的问题则进入主清单。复习范围会随着真实面试逐渐收敛。
+다음 면접 전에는 이 복기 기록과 원래의 높은 우선순위 질문만 보세요. 몇 번의 면접 동안 한 번도 나오지 않았고 이력서와 직무에도 등장하지 않은 확장 내용은 우선순위를 낮춰도 됩니다. 반복해서 나오는 질문은 핵심 목록으로 올리세요. 복습 범위는 실제 면접을 거치며 점차 좁혀집니다.
