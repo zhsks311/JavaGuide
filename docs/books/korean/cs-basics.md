@@ -9,15 +9,71 @@ category: 컴퓨터 도서
 - 모든 책은 2026년 12월에 서점·출판사 페이지에서 제목과 출판사를 확인했습니다. 판매 순위나 공식 추천 목록은 아닙니다.
 - 책 링크는 쿠팡 파트너스 링크 또는 교보문고 상품 페이지 링크입니다. 재고와 최신 판은 서점에서 다시 확인하세요.
 
-- **[『혼자 공부하는 컴퓨터 구조+운영체제』](https://link.coupang.com/a/jBRDfxoCRg)**(강민철, 한빛미디어): 컴퓨터 구조와 운영체제를 처음 공부하는 분을 위한 입문서입니다.
-- **[『면접을 위한 CS 전공지식 노트』](https://link.coupang.com/a/jBRDABjb2a)**(주홍철, 길벗): 네트워크, 운영체제, 데이터베이스, 자료구조의 면접 단골 개념을 짧게 정리했습니다.
-- **[『운영체제: 아주 쉬운 세 가지 이야기』](https://link.coupang.com/a/jBRDKCHay4)**(홍릉): 원서는 *Operating Systems: Three Easy Pieces*입니다. 가상화, 병행성, 영속성의 세 주제로 운영체제를 설명합니다.
-- **[『컴퓨터 시스템』](https://product.kyobobook.co.kr/detail/S000001868716)**(퍼스트북): 원서는 *Computer Systems: A Programmer's Perspective*(CSAPP)입니다. 프로그래머 관점에서 컴퓨터가 프로그램을 실행하는 과정을 다룹니다.
-- **[『컴퓨터 네트워킹: 하향식 접근』](https://link.coupang.com/a/jBRDVuUhYy)**(퍼스트북): 응용 계층부터 아래로 내려가며 네트워크를 설명하는 대표 교재입니다.
-- **[『그림으로 배우는 HTTP & Network Basic』](https://link.coupang.com/a/jBRD5xRYce)**(영진닷컴): HTTP와 웹의 기본 구조를 그림으로 빠르게 익힐 수 있습니다.
-- **[『성공과 실패를 결정하는 1%의 네트워크 원리』](https://product.kyobobook.co.kr/detail/S000000559964)**(성안당): 브라우저에 주소를 입력한 뒤 응답이 돌아오기까지의 과정을 따라갑니다.
-- **[『그로킹 알고리즘』](https://product.kyobobook.co.kr/detail/S000215063380)**(한빛미디어): 그림으로 설명하는 알고리즘 입문서입니다.
-- **[『이것이 취업을 위한 코딩 테스트다 with 파이썬』](https://link.coupang.com/a/jBREgRmCTA)**(나동빈, 한빛미디어): 한국 기업의 코딩 테스트 준비에 많이 쓰입니다. 예제는 파이썬으로 설명합니다.
+**[『혼자 공부하는 컴퓨터 구조+운영체제』](https://link.coupang.com/a/jBRDfxoCRg)**(강민철, 한빛미디어)
+
+![『혼자 공부하는 컴퓨터 구조+운영체제』 표지](../../images/books-ko/9791162243091.jpg)
+
+컴퓨터 구조와 운영체제를 처음 공부하는 분을 위한 입문서입니다.
+
+**[『운영체제(10판)』](https://link.coupang.com/a/jB0tBfgQlU)**(에이브러햄 실버샤츠 외, 퍼스트북)
+
+![『운영체제(10판)』 표지](../../images/books-ko/9791185475578.jpg)
+
+원서는 *Operating System Concepts*입니다. 표지 그림 때문에 '공룡책'이라고 불리며, 한국에서 운영체제의 바이블로 꼽히는 교재입니다. 프로세스, 스레드, 동기화, 메모리, 파일 시스템을 체계적으로 다룹니다.
+
+**[『운영체제: 아주 쉬운 세 가지 이야기』](https://link.coupang.com/a/jBRDKCHay4)**(홍릉)
+
+![『운영체제: 아주 쉬운 세 가지 이야기』 표지](../../images/books-ko/9791156007937.jpg)
+
+원서는 *Operating Systems: Three Easy Pieces*입니다. 가상화, 병행성, 영속성의 세 주제로 운영체제를 설명합니다.
+
+**[『컴퓨터 시스템』](https://product.kyobobook.co.kr/detail/S000001868716)**(퍼스트북)
+
+![『컴퓨터 시스템』 표지](../../images/books-ko/9791185475219.jpg)
+
+원서는 *Computer Systems: A Programmer's Perspective*(CSAPP)입니다. 프로그래머 관점에서 컴퓨터가 프로그램을 실행하는 과정을 다룹니다.
+
+**[『컴퓨터 네트워킹: 하향식 접근』](https://link.coupang.com/a/jBRDVuUhYy)**(퍼스트북)
+
+![『컴퓨터 네트워킹: 하향식 접근』 표지](../../images/books-ko/9789813350212.jpg)
+
+응용 계층부터 아래로 내려가며 네트워크를 설명하는 대표 교재입니다.
+
+**[『그림으로 배우는 HTTP & Network Basic』](https://link.coupang.com/a/jBRD5xRYce)**(영진닷컴)
+
+![『그림으로 배우는 HTTP & Network Basic』 표지](../../images/books-ko/9788931447897.jpg)
+
+HTTP와 웹의 기본 구조를 그림으로 빠르게 익힐 수 있습니다.
+
+**[『성공과 실패를 결정하는 1%의 네트워크 원리』](https://product.kyobobook.co.kr/detail/S000000559964)**(성안당)
+
+![『성공과 실패를 결정하는 1%의 네트워크 원리』 표지](../../images/books-ko/9788931556742.jpg)
+
+브라우저에 주소를 입력한 뒤 응답이 돌아오기까지의 과정을 따라갑니다.
+
+**[『그로킹 알고리즘』](https://product.kyobobook.co.kr/detail/S000215063380)**(한빛미디어)
+
+![『그로킹 알고리즘』 표지](../../images/books-ko/9791169213288.jpg)
+
+그림으로 설명하는 알고리즘 입문서입니다.
+
+**[『그림으로 이해하는 알고리즘』](https://link.coupang.com/a/jB0RxZGtxs)**(이시다 모리테루·미야자키 슈이치, 길벗)
+
+![『그림으로 이해하는 알고리즘』 표지](../../images/books-ko/9791140709403.jpg)
+
+정렬, 탐색, 그래프 같은 기본 알고리즘과 자료구조의 동작을 그림으로 단계별로 보여 주는 입문서입니다.
+
+**[『생각하는 프로그래밍』](https://product.kyobobook.co.kr/detail/S000001032984)**(존 벤틀리, 인사이트)
+
+![『생각하는 프로그래밍』 표지](../../images/books-ko/9788966260997.jpg)
+
+원서는 *Programming Pearls*입니다. 짧은 문제를 풀며 알고리즘 설계와 성능을 따져 보는 방법을 다루는 고전입니다.
+
+**[『이것이 취업을 위한 코딩 테스트다 with 파이썬』](https://link.coupang.com/a/jBREgRmCTA)**(나동빈, 한빛미디어)
+
+![『이것이 취업을 위한 코딩 테스트다 with 파이썬』 표지](../../images/books-ko/9791162243077.jpg)
+
+한국 기업의 코딩 테스트 준비에 많이 쓰입니다. 예제는 파이썬으로 설명합니다.
 
 ---
 
