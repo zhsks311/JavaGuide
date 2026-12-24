@@ -91,13 +91,13 @@ console.log(Object.hasOwn(b, "remark")); // false
 
 ![remark가 null인 값을 걸러 내면, 비고 비우기가 기존 비고 유지로 바뀐다](./images/spring-dto-compatibility/remark-update.svg)
 
-이런 문제를 만나면 먼저 브라우저 개발자 도구의 Network 패널을 열어 실제로 전송된 요청 본문을 확인해 보세요. 요청 메서드에 넘긴 값이 `{ remark: undefined }`라면, 별도로 걸러 내지 않았더라도 [`JSON.stringify()`로 JSON으로 변환](./javascript-typescript-for-backend.md#null-和-undefined-有什么区别)하는 순간 `{}`만 남습니다.
+이런 문제를 만나면 먼저 브라우저 개발자 도구의 Network 패널을 열어 실제로 전송된 요청 본문을 확인해 보세요. 요청 메서드에 넘긴 값이 `{ remark: undefined }`라면, 별도로 걸러 내지 않았더라도 [`JSON.stringify()`로 JSON으로 변환](./javascript-typescript-for-backend.md#null과-undefined는-어떻게-다를까요)하는 순간 `{}`만 남습니다.
 
 ## 필드 타입, enum 값, 비즈니스 의미
 
 ### 숫자 타입 ID를 문자열로 바꾸면 어떤 영향이 있을까요?
 
-Java의 `Long`을 프런트엔드로 전달할 때 발생하는 [정밀도 손실](./frontend-backend-interaction-interview-questions.md#java-的-long-传给前端为什么可能丢失精度)을 피하려고, 새 API는 ID를 문자열로 반환하도록 약속할 수 있습니다. 이미 사용 중인 API의 타입을 그대로 바꾸면, ID가 한 자리 숫자라 하더라도 기존 코드에 영향을 줄 수 있습니다.
+Java의 `Long`을 프런트엔드로 전달할 때 발생하는 [정밀도 손실](./frontend-backend-interaction-interview-questions.md#java의-long을-프론트엔드로-전달하면-왜-정밀도를-잃을-수-있나요)을 피하려고, 새 API는 ID를 문자열로 반환하도록 약속할 수 있습니다. 이미 사용 중인 API의 타입을 그대로 바꾸면, ID가 한 자리 숫자라 하더라도 기존 코드에 영향을 줄 수 있습니다.
 
 ```js
 const selectedIds = [1, 2, 3];
@@ -240,7 +240,7 @@ console.log(getDisplayName({ displayName: null })); // null
 
 ![백엔드가 displayName만 반환할 때, 프런트엔드는 v2로 롤백할 수 있지만 v1로 단독 롤백할 수는 없습니다](./images/spring-dto-compatibility/response-rollback.svg)
 
-현재 운영 중인 버전은 `displayName`만 읽는 v3입니다. 프로젝트의 [프런트엔드 롤백 절차](./frontend-backend-deployment.md#前端项目怎么回滚)에 따라 두 필드를 모두 지원하는 v2로 되돌리면 닉네임은 여전히 정상적으로 표시됩니다. 만약 `name`만 읽는 v1로 되돌리는 것까지 지원해야 한다면, 백엔드는 계속 `name`을 반환해야 합니다.
+현재 운영 중인 버전은 `displayName`만 읽는 v3입니다. 프로젝트의 [프런트엔드 롤백 절차](./frontend-backend-deployment.md#프런트엔드-프로젝트는-어떻게-롤백할까요)에 따라 두 필드를 모두 지원하는 v2로 되돌리면 닉네임은 여전히 정상적으로 표시됩니다. 만약 `name`만 읽는 v1로 되돌리는 것까지 지원해야 한다면, 백엔드는 계속 `name`을 반환해야 합니다.
 
 정말로 호환할 수 없는 변경이라면, 새 버전의 인터페이스를 별도로 제공하고 기존 버전도 한동안 유지하는 방법을 고려할 수 있습니다.
 

@@ -354,7 +354,7 @@ git commit -m "[test] add order export tests"
 git commit -m "[review] fix tenant permission check"
 ```
 
-흐름이 매끄럽게 돌아가고 어느 정도 익숙해진 뒤에 **worktree 병렬, [Agent View](./claudecode-agentview.md)** 같은 방식을 고려하세요.
+흐름이 매끄럽게 돌아가고 어느 정도 익숙해진 뒤에 **worktree 병렬, [Agent View](./claudecode-tips.md#다중-인스턴스와-worktree)** 같은 방식을 고려하세요.
 
 ![멀티 Agent 병렬 세션](../../images/oss/github/javaguide/ai/coding/claudecode/multi-agent-parallel-sessions.png)
 

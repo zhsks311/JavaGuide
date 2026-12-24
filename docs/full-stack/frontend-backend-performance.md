@@ -58,7 +58,7 @@ head:
 
 요청이 늦게 시작되었다면 Initiator를 따라 호출한 쪽을 찾아서, 그 코드가 언제서야 실행되기 시작했는지 확인해 보세요. 첫 화면에서 내려받아야 하는 JS 파일이 매우 크고, 그 안에 에디터를 열어야만 쓰이는 코드까지 들어 있다면 그 부분을 분리해서 필요할 때 불러오는 방식을 고려할 수 있습니다.
 
-같은 API가 두 번 나타났다면 먼저 요청 메서드를 봅니다. `OPTIONS` 한 번과 `GET` 한 번이라면, 앞의 것은 [CORS 사전 요청(preflight)](./frontend-backend-interaction-interview-questions.md#브라우저는-왜-먼저-options-요청을-보내나요)일 수 있습니다. `GET`이 두 번이라면 요청 파라미터와 호출 스택을 비교해서, [이벤트 핸들러와 watcher가 각각 한 번씩 호출한 것](./vue-react-for-backend.md#필터를-한-번만-눌렀는데-백엔드는-왜-요청을-두-번-받았을까)은 아닌지 확인합니다.
+같은 API가 두 번 나타났다면 먼저 요청 메서드를 봅니다. `OPTIONS` 한 번과 `GET` 한 번이라면, 앞의 것은 [CORS 사전 요청(preflight)](./frontend-backend-interaction-interview-questions.md#브라우저는-왜-먼저-options-요청을-보내나요)일 수 있습니다. `GET`이 두 번이라면 요청 파라미터와 호출 스택을 비교해서, [이벤트 핸들러와 watcher가 각각 한 번씩 호출한 것](./vue-react-for-backend.md#필터를-한-번만-눌렀는데-왜-백엔드에는-요청이-두-번-들어왔을까)은 아닌지 확인합니다.
 
 ### 요청의 Timing은 어떻게 읽을까?
 
@@ -179,7 +179,7 @@ performance.measure("前端排序", "排序开始");
 | 결재 기록     | 주문 ID         | 상세를 클릭할 때 이미 있음      |
 | 공급업체 정보 | 공급업체 ID     | 주문 조회 API가 반환            |
 
-아래에서는 비동기 함수에서 API를 호출하는 부분만 남겼으며, 세 가지 데이터를 모두 얻은 뒤에 상세를 표시합니다. `id`는 주문 ID이고, `get`은 [프론트엔드-백엔드 연동 편의 `requestJSON`](./frontend-backend-interaction-interview-questions.md#fetch-请求返回-404、500-会进入-catch-吗) (중국어)을 그대로 쓰면 되며, `const get = requestJSON`처럼 작성합니다.
+아래에서는 비동기 함수에서 API를 호출하는 부분만 남겼으며, 세 가지 데이터를 모두 얻은 뒤에 상세를 표시합니다. `id`는 주문 ID이고, `get`은 [프론트엔드-백엔드 연동 편의 `requestJSON`](./frontend-backend-interaction-interview-questions.md#fetch-요청이-404나-500을-반환하면-catch로-들어가나요) (중국어)을 그대로 쓰면 되며, `const get = requestJSON`처럼 작성합니다.
 
 ```js
 const order = await get(`/api/orders/${id}`);

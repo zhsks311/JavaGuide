@@ -201,7 +201,7 @@ const vadInstance = await window.vad.MicVAD.new({
 
 ## 완전한 음성 대화는 어떻게 동작하는가?
 
-캐스케이드(cascade) 방식을 예로 들면, 음성 대화 한 턴은 대략 다음 단계를 거칩니다.
+캐스케이드(cascade) 방식에서는 ASR이 소리를 텍스트로 바꾸고, 애플리케이션이 언제 그 텍스트를 대규모 언어 모델에 넘길지 결정하며, TTS가 모델의 응답을 음성으로 읽어 줍니다. **언제 전사를 시작할지, 언제 제출할지, 언제 재생을 시작할지는 서로 다른 세 가지 결정입니다.** 아래에서는 역할별로 나누어 살펴보며, 실제 실행 시에는 일부 단계가 겹쳐서 진행될 수 있습니다.
 
 1. 오디오 수집: 마이크가 원시 오디오를 수집
 2. 전처리: AEC로 에코 제거, NS로 노이즈 억제, AGC로 게인 조정
@@ -240,21 +240,21 @@ const vadInstance = await window.vad.MicVAD.new({
 | TTS          | 첫 패킷 합성, 긴 문장 분할, 보코더 추론      | 문장 단위 스트리밍 합성, 음색 사전 로딩       |
 | 재생         | 네트워크 지터, 디코딩, 플레이어 버퍼        | 받으면서 재생, 재생 큐와 버퍼 제어 |
 
-예를 들어 아래와 같은 시점들을 기록했다고 해 보겠습니다. 시간은 모두 사용자가 마지막 글자를 말한 시점을 기준으로 계산합니다.
+턴을 자동으로 판단하는 음성 어시스턴트가 사용자의 말이 끝났음을 확인하기 위해 400 밀리초를 기다린다고 가정해 보겠습니다. 아래는 마지막 글자를 말한 시점을 기준으로 한 시간입니다. 이 숫자들은 지연을 계산하는 방법을 보여 주기 위한 것일 뿐이며, 뒤에서 다룰 음성 면접은 수동 제출 방식을 사용합니다.
 
 ```text
-   0 ms   用户说完
- 400 ms   系统判定这一轮语音结束
- 500 ms   拿到最终转写结果，发起模型请求
- 700 ms   收到模型返回的第一个 Token
- 850 ms   凑够第一个短句，提交给 TTS
-1050 ms   客户端收到第一段音频
-1150 ms   播放器开始播放
+   0 ms   사용자가 말을 끝냄
+ 400 ms   시스템이 이번 턴의 음성이 끝났다고 판정
+ 500 ms   최종 전사 결과를 받아 모델 요청 전송
+ 700 ms   모델이 반환한 첫 번째 Token 수신
+ 850 ms   첫 번째 짧은 문장이 완성되어 TTS에 제출
+1050 ms   클라이언트가 첫 번째 오디오 조각 수신
+1150 ms   플레이어가 재생 시작
 ```
 
 모델의 첫 Token 지연은 `700 - 500 = 200` ms이지만, 사용자는 1.15초를 기다린 뒤에야 소리를 듣습니다. 서버가 사용자의 말이 끝났다고 확인한 시점부터 시간을 재면 앞부분의 400 ms가 빠지게 됩니다.
 
-위의 숫자는 이해를 돕기 위한 예시일 뿐입니다. 실제 프로젝트에서는 클라이언트에서 매 턴마다 말이 끝난 뒤 재생이 시작되기까지의 시간을 기록하고, P95와 P99를 집계한 다음 각 단계의 소요 시간과 대조해 어디에서 느려지는지 찾아낼 수 있습니다.
+실제 프로젝트에서는 클라이언트에서 매 턴마다 말이 끝난 뒤 재생이 시작되기까지의 시간을 기록하고, P95와 P99를 집계한 다음 각 단계의 소요 시간과 대조해 어디에서 느려지는지 찾아낼 수 있습니다.
 
 ### 난제 2: 인터럽트 처리는 일시정지 버튼이 아니다
 
@@ -266,7 +266,7 @@ const vadInstance = await window.vad.MicVAD.new({
 4. 이미 재생된 내용, 아직 재생되지 않은 내용, 중단된 내용을 대화 상태에 기록
 5. 새로운 사용자 오디오로 다음 턴의 이해를 시작
 
-interview-guide의 아래 코드는 이미 끼어들기 인터럽트를 지원하는 것처럼 오해하기 쉽습니다.
+음성 면접 프로젝트인 interview-guide는 더 단순한 방법을 택했습니다. 면접관이 말하는 동안에는 페이지가 마이크 오디오 전송을 멈춥니다. 이렇게 하면 에코 간섭은 줄어들지만, 그 시간 동안 서버가 사용자의 끼어들기를 들을 수 없다는 뜻이기도 합니다. 아래는 단순화한 판단 로직입니다.
 
 ```typescript
 // VoiceInterviewPage.tsx
@@ -281,7 +281,7 @@ const handleAudioData = (audioData: string) => {
 };
 ```
 
-자세히 보면 `isAiSpeakingRef.current`가 `true`일 때 메서드가 곧바로 반환됩니다. 이렇게 하면 스피커 에코가 인식에 미치는 영향은 분명히 줄일 수 있지만, 사용자가 이때 한 "잠깐만요"도 서버로 전송되지 않습니다. 백엔드가 취소 메시지를 처리할 수 있더라도, 사용자의 끼어들기를 먼저 감지해 이 메시지를 보내는 곳이 있어야 합니다.
+재생 중에 "잠깐만요"라고 말해 보면 알 수 있습니다. `isAiSpeakingRef.current`가 여전히 `true`인 한, 이 녹음은 서버로 전송되지 않습니다. 끼어들기를 지원하려면 재생 중에도 사용자의 발화를 감지하는 능력을 유지해야 합니다.
 
 ### 난제 3: 소음 환경은 테스트 환경보다 훨씬 복잡하다
 
@@ -328,14 +328,14 @@ const stream = await navigator.mediaDevices.getUserMedia({
 
 예를 들어 사용자가 "아니... 제 말은 지난달 그 주문이요"라고 말하면, 텍스트에서는 정정이라는 점은 보이지만 그가 AI에 끼어든 것인지는 보이지 않습니다. 시스템이 이전 답변이 어디까지 재생되었는지 모르면, 사용자가 어느 문장을 부정하는지 알기 어렵습니다.
 
-interview-guide는 WebSocket 메시지 타입으로 서로 다른 상태를 구분합니다.
+interview-guide를 예로 들면, 프론트엔드는 계속 바뀌는 자막, 사용자가 이미 제출한 답변, 면접관의 응답을 구분해야 합니다. 아래에서는 관련 메시지 필드만 나열합니다.
 
 ```typescript
 // voiceInterview.ts
 export interface WebSocketSubtitleMessage {
   type: "subtitle";
   text: string;
-  isFinal: boolean; // true는 이 구간의 ASR 전사가 끝났거나 안정되었음을 의미할 뿐임
+  isFinal: boolean; // false는 미리보기, true는 이번 턴 제출 후의 사용자 발언
 }
 
 export interface WebSocketAudioResponseMessage {
@@ -344,14 +344,15 @@ export interface WebSocketAudioResponseMessage {
   text: string; // 대응하는 텍스트
 }
 
-export interface WebSocketControlMessage {
+// 브라우저가 백엔드로 보내는 제어 메시지 (간략화)
+interface WebSocketControlMessage {
   type: "control";
-  action: string; // 'submit' | 'cancel' | 'pause'
+  action: "submit" | "start_phase" | "end_interview";
   data?: Record<string, unknown>;
 }
 ```
 
-`isFinal`은 ASR 이벤트 상태이며, 사용자가 이미 "제출"을 클릭했거나 말했다는 뜻은 아닙니다. 제품이 수동 제출 방식을 택한다면 독립적인 `control: submit` 이벤트로 확인해야 합니다. 자동 턴 모드에서는 엔드포인트 검출, ASR 최종 이벤트, 비즈니스 상태가 함께 제출 여부를 결정하며, 하나의 boolean 값으로 두 계층의 의미를 표현해서는 안 됩니다.
+여기에는 혼동하기 쉬운 두 가지 "종료"가 있습니다. ASR이 한 구간의 전사를 확정하면 백엔드는 이를 이번 턴 답변의 초안에 병합하고, 페이지로 보내는 `subtitle.isFinal`은 여전히 `false`입니다. 사용자가 제출을 클릭하고 백엔드가 이 답변을 처리할 때에야 `isFinal=true`로 이번 턴의 사용자 발언 전체를 페이지로 돌려보냅니다.
 
 ### 난제 5: 에코로 인한 오인터럽트
 
@@ -370,35 +371,15 @@ AI가 재생한 소리가 마이크에 수집되면 VAD나 ASR이 이를 사용�
 
 ## interview-guide로 보는 기본형 음성 Agent는 어떻게 구현되는가?
 
-아래에서는 interview-guide 프로젝트를 예로 들어, 기본형 음성 면접 Agent가 어떻게 동작하는지 살펴봅니다.
+이 음성 면접 기능은 지원자가 답변을 언제 마칠지 스스로 결정하도록 합니다. 말하는 동안 자막을 볼 수 있고, 잠시 멈추고 생각해도 꼬리 질문이 바로 나오지 않습니다. "답변 제출"을 누르면 면접관이 이어서 질문합니다.
 
 ### 전체 아키텍처
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                        프런트엔드 (React)                     │
-├─────────────────────────────────────────────────────────────┤
-│  AudioRecorder        WebSocket         VoiceInterviewPage   │
-│  - getUserMedia       - sendAudio       - 상태 관리          │
-│  - AudioWorklet       - sendControl     - 수동 제출          │
-│  - VAD 검출           - 제어 메시지      - 청크 재생          │
-└─────────────────────────────────────────────────────────────┘
-                            │
-                            ▼
-┌─────────────────────────────────────────────────────────────┐
-│                     백엔드 (Spring Boot)                     │
-├─────────────────────────────────────────────────────────────┤
-│  VoiceInterviewWebSocketHandler                             │
-│  - 세션 관리(생성, 일시정지, 재개, 종료)                      │
-│  - ASR ready / reconnect 상태 동기화                         │
-│  - 오디오를 ASR로 라우팅, 수동 submit 후 LLM 트리거           │
-│  - LLM 문장 스트림 출력, TTS가 합성하면서 푸시                │
-├─────────────────────────────────────────────────────────────┤
-│  QwenAsrService          DashscopeLlmService      QwenTtsService │
-│  - qwen3-asr-flash-      - qwen-max / qwen-plus   - qwen-tts-    │
-│    realtime              - 도구 호출 지원           realtime       │
-└─────────────────────────────────────────────────────────────┘
-```
+React 페이지와 Spring Boot 백엔드는 하나의 WebSocket을 함께 사용합니다. 제출 전에는 `VoiceInterviewWebSocketHandler`가 오디오를 `QwenAsrService`로 넘기고, 인식 결과를 자막으로 페이지에 돌려보냅니다. 제출 후에는 백엔드가 답변과 대화 이력을 채팅 모델에 넘기고, 이어서 음성 합성 서비스를 호출합니다. 아래 그림은 스트리밍 응답과 청크 재생을 켠 상태에서의 한 턴 대화를 나타낸 것입니다.
+
+![같은 WebSocket 위에서 제출 전에는 오디오와 미리보기 자막이 오가고, 제출 후에야 모델의 꼬리 질문과 합성 오디오가 오가는 시퀀스 다이어그램](./images/ai-voice/voice-turn-sequence.svg)
+
+이 경계를 직접 확인하려면 브라우저의 Network 패널에서 WebSocket 메시지를 열어 보세요. 답변을 하다가 몇 초 멈추고 `subtitle`이 갱신되는지 확인합니다. 이어서 제출 버튼을 누르고, 전송된 `control` 메시지에서 `action`이 `submit`인지, `data.text`가 제출 시점의 텍스트와 일치하는지 대조해 보세요.
 
 ### 프런트엔드: 오디오 수집과 VAD
 
@@ -457,13 +438,15 @@ gainNode.connect(audioContext.destination);
 
 여기에는 한 가지 설계상의 선택이 있습니다. **왜 VAD가 `onSpeechEnd`를 트리거한 뒤에야 오디오를 보내지 않는가?**
 
-VAD 검출에는 지연이 있어서, 사용자가 말을 끝냈다고 확인할 때까지 기다렸다가 오디오를 보내기 시작하면 무음 확인 시간만큼 더 기다리게 됩니다. 더 합리적인 방법은 계속 청크로 전송하고, VAD의 `onSpeechEnd`는 백엔드에 "이 구간이 끝났을 수 있으니 LLM에 제출할 준비를 해도 된다"고 알려 주는 용도로만 쓰는 것입니다.
+멈춤이 검출된 뒤에야 업로드를 시작하면, 인식 서비스는 사용자가 말을 끝낼 때까지 기다려야 첫 번째 오디오 청크를 처리할 수 있습니다. 계속 전송하면 지원자가 아직 말하는 중에도 화면에 앞부분 문장을 보여 줄 수 있습니다. 프런트엔드의 `onSpeechEnd`는 로컬 콜백일 뿐이며, 사용자를 대신해 답변을 제출하지 않습니다.
 
-다만 interview-guide의 음성 면접은 "무음이 검출되면 자동 제출"하는 방식을 채택하지 않았습니다. 이 프로젝트는 **ASR이 계속 전사하고, 사용자가 직접 제출을 클릭**합니다. 이렇게 하면 지원자가 중간에 잠깐 멈췄을 때 시스템이 말을 가로채는 일을 피할 수 있고, "뒤에 한 말이 앞의 답변을 덮어쓰는" 경험 문제도 해결할 수 있습니다. 프런트엔드는 ASR 결과를 답변 초안으로만 다루고, 다음 면접 턴으로 넘어갈지는 `submit` 제어 메시지가 결정합니다.
+**제출을 누를 때 마지막 반 문장이 아직 인식되지 않았다면 어떻게 될까요?** 페이지는 그 시점에 이미 표시된 비어 있지 않은 답변의 앞뒤 공백을 제거해 `data.text`에 담습니다. 백엔드는 이 텍스트를 받으면 임시 저장해 둔 전사 내용을 이것으로 교체합니다. 이미 표시된 임시 자막도 이번 제출과 함께 전송됩니다. 아직 표시되지 않은 글자는 페이지가 미리 담을 수 없습니다.
+
+![제출을 클릭하면 화면에서 확정된 앞 문장과 아직 인식 중인 뒷 문장이 함께 data.text로 들어갑니다](./images/ai-voice/voice-subtitle-submit.svg)
 
 ### 프런트엔드: 오디오 재생
 
-interview-guide는 두 가지 오디오 재생 모드를 사용합니다.
+백엔드가 완전한 WAV를 한 번에 보내오면 페이지에서 바로 재생하면 됩니다. 문장 단위로 오디오 조각을 보내오면 페이지에서 큐에 쌓아 두고, 앞 문장 재생이 끝난 뒤 다음 문장을 꺼내 재생해야 합니다. 아래에서 두 경로의 핵심 로직을 각각 살펴보겠습니다.
 
 **모드 1: HTMLAudioElement(단순한 시나리오):**
 
@@ -546,35 +529,38 @@ const playNextChunk = () => {
 
 청크 재생의 장점은 완전한 오디오 파일이 로드될 때까지 기다리지 않고 더 빨리 재생을 시작할 수 있다는 점입니다. 대가도 분명합니다. 큐, 순서, 취소, "마지막 패킷"의 의미를 직접 관리해야 합니다.
 
-새 버전 구현에서는 서버가 모든 TTS 조각을 전송한 뒤 `audio_complete` 제어 메시지를 추가로 푸시합니다. 덕분에 프런트엔드는 어떤 오디오 조각이 반드시 `isLast=true`를 달고 와야 하는 데 더 이상 의존하지 않으며, 특정 문장의 TTS 합성이 실패하더라도 이미 성공한 조각의 재생이 끝난 뒤 "면접관이 말하는 중" 상태를 올바르게 종료할 수 있습니다.
+**서버가 전송을 마친 시점과 브라우저가 재생을 마친 시점은 서로 다른 순간입니다.** `audio_complete`를 받으면 프런트엔드는 백엔드가 이번 차례의 조각을 모두 보냈다는 것을 알게 됩니다. 하지만 이때 큐에는 아직 재생되지 않은 소리가 남아 있을 수 있으며, 재생 큐가 비고 현재 조각까지 끝나야 비로소 페이지가 "면접관이 말하는 중" 상태를 종료할 수 있습니다.
 
 > ⚠️ **주의**: 브라우저는 AudioContext를 사용자 상호작용 이후에 생성하거나 재개하도록 요구합니다(autoplay policy). 페이지 로드 시점에 AudioContext를 만들면 대부분의 브라우저는 이를 `suspended` 상태로 둡니다. 사용자가 "면접 시작" 버튼을 클릭할 때 `audioContext.resume()`을 호출해 재생이 정상적으로 되도록 하는 것을 권장합니다.
 
 ### 백엔드: WebSocket 세션 관리
 
-백엔드는 `VoiceInterviewWebSocketHandler`로 세션 생명주기를 관리합니다.
+`VoiceInterviewWebSocketHandler`는 오디오 메시지와 제어 메시지를 따로 처리합니다. 오디오를 받으면 인식 흐름으로 넘기고, `submit`을 받아야 비로소 이번 턴의 답변을 꺼냅니다. 아래는 `handleControl`의 주요 분기만 발췌한 것입니다.
 
 ```java
-// VoiceInterviewWebSocketHandler.java
-public class VoiceInterviewWebSocketHandler {
-    // 세션 상태: idle -> listening -> thinking -> speaking -> completed
-    // 지원: pause(일시정지), resume(재개), end(종료)
-
-    // 클라이언트 오디오 수신
-    public void handleAudioMessage(String sessionId, String audioBase64) {
-        asrService.sendAudio(sessionId, decodeBase64(audioBase64));
-    }
-
-    // 클라이언트 제어 메시지 수신
-    public void handleControlMessage(String sessionId, String action, Map data) {
-        switch (action) {
-            case "submit" -> llmService.triggerResponse(sessionId, data);
-            case "cancel" -> cancelCurrentGeneration(sessionId);
-            case "pause" -> pauseSession(sessionId);
+switch (control.getAction()) {
+    case "submit":
+        if (control.getData() != null) {
+            Object textObj = control.getData().get("text");
+            if (textObj instanceof String text && !text.isBlank()) {
+                SessionState state = sessionStates.get(sessionId);
+                if (state != null) {
+                    state.setMergeBufferDirectly(text);
+                }
+            }
         }
-    }
+        flushMergedUtteranceToLlm(sessionId);
+        break;
+    case "end_interview":
+        interviewService.endSession(sessionId);
+        break;
+    case "start_phase":
+        interviewService.startPhase(sessionId, control.getPhase());
+        break;
 }
 ```
+
+면접 전체를 일시정지하거나 재개하는 것은 HTTP 인터페이스로 처리합니다. 여기 있는 WebSocket 제어 분기에는 `cancel`이 구현되어 있지 않으며, 끼어들기(인터럽트) 설계는 뒤에서 따로 다루겠습니다.
 
 interview-guide의 세션 상태 머신:
 
@@ -584,66 +570,33 @@ interview-guide의 세션 상태 머신:
 | PAUSED      | 일시정지(사용자가 페이지를 떠나거나 직접 일시정지) | IN_PROGRESS       |
 | COMPLETED   | 면접 종료                       | -                 |
 
-일시정지/재개 메커니즘은 매우 유용합니다. 예를 들어 사용자가 전화를 받거나 탭을 전환할 때 면접을 일시정지하고, 돌아온 뒤 끊김 없이 이어갈 수 있습니다.
+원래 세션을 재개하면 이미 제출된 질문과 답변은 이어서 진행할 수 있습니다. 다만 브라우저가 WebSocket을 다시 연결하고, 백엔드가 `asr_ready`를 보내 준 뒤에야 오디오를 계속 전송할 수 있습니다. 아직 갱신 중인 자막 초안을 이미 저장된 답변으로 착각해서는 안 됩니다.
 
 ### 백엔드: ASR 서비스
 
-백엔드의 ASR 서비스는 알리바바 클라우드 DashScope의 인터페이스를 감싸고 있습니다.
+브라우저와 비즈니스 백엔드 사이의 WebSocket이 이미 연결되어 있더라도, 백엔드가 연결한 인식 서비스는 아직 준비되지 않았을 수 있습니다. 페이지가 기다리는 `asr_ready`는 백엔드의 `QwenAsrService`가 준비 완료 콜백을 통해 트리거합니다.
 
 ```java
-// QwenAsrService.java
-public void startTranscription(
-    String sessionId,
-    Consumer<String> onFinal,
-    Consumer<String> onPartial,
-    Runnable onReady,
-    Consumer<Throwable> onError
-) {
-    // 1. 세션을 생성하고 WebSocket 연결을 수립
-    OmniRealtimeConversation conversation = new OmniRealtimeConversation(param, callback);
-    conversation.connect();
-
-    // 2. 설정: 서버 측 VAD 활성화, 400 ms 무음이면 종료로 판정
-    OmniRealtimeConfig config = OmniRealtimeConfig.builder()
-        .enableTurnDetection(true)
-        .turnDetectionSilenceDurationMs(400)
-        .build();
-
-    // 3. 세션 설정을 전송. 여기서 곧바로 로컬 상태를 ready로 바꾸면 안 됨
-    conversation.updateSession(config);
+// QwenAsrService, 설정 조립과 예외 처리는 생략
+conversation.connect();
+// config에는 오디오 포맷, 샘플링 레이트, 서버 측 VAD 파라미터가 포함됨
+conversation.updateSession(config);
+if (sessions.get(sessionId) != asrSession) {
+    return;
 }
-
-// 4. callback이 서버의 session.updated 이벤트를 받은 뒤에야 오디오 업링크를 개방
-public void onSessionUpdated(String sessionId) {
-    AsrSession asrSession = sessions.get(sessionId);
-    asrSession.markReady();
-    asrSession.getOnReady().run(); // 프런트엔드에 asr_ready 통지
-}
-
-public void sendAudio(String sessionId, byte[] audioData) {
-    AsrSession session = sessions.get(sessionId);
-    if (!session.awaitReady(1200)) {
-        throw new IllegalStateException("ASR session not ready");
-    }
-    String audioBase64 = Base64.getEncoder().encodeToString(audioData);
-    session.getConversation().appendAudio(audioBase64);
+asrSession.markReady();
+if (onReady != null) {
+    onReady.run();
 }
 ```
 
-이 단계는 매우 중요합니다. `new OmniRealtimeConversation(...)`은 객체만 생성하고, `connect()`가 비로소 연결을 수립합니다. `updateSession(config)`으로 설정을 보낸 뒤에도 서버의 `session.updated` 이벤트를 기다려야 합니다. 프런트엔드는 백엔드의 `asr_ready`를 받기 전까지 마이크를 비활성화해야 합니다. 준비 타임아웃이 발생하거나 `error`를 받으면 백엔드는 이전 연결을 닫고 세션을 다시 수립하며, 재연결 상태를 프런트엔드에 푸시합니다. 위의 콜백 이름은 설명용 표기이며, 실제 이벤트 타입과 메서드 이름은 프로젝트에서 사용하는 DashScope SDK 버전에 맞춰 구현해야 합니다.
+중간의 조건 판단을 보십시오. 재연결로 인해 인식 연결이 이미 교체되었는데 이전 연결의 초기화가 이제야 끝났다면, 그 이전 연결이 프런트엔드에 "준비 완료"를 알려서는 안 됩니다. 현재 구현은 `updateSession(config)`가 반환되고 세션을 대조한 뒤에 준비 완료로 표시합니다. 인식 서비스의 `session.updated` 이벤트는 로그만 남기므로, `asr_ready`를 이 원격 확인 응답을 받았다는 의미로 이해해서는 안 됩니다.
 
-서버가 인식 결과를 반환하면 Handler가 증분 텍스트를 프런트엔드로 푸시합니다.
-
-```java
-// WebSocket으로 증분 텍스트 푸시
-websocket.sendMessage(new WebSocketSubtitleMessage(
-    "subtitle",
-    transcript,
-    isFinal  // true는 최종 결과임을 의미
-));
-```
+`sendAudio`는 전송 전에 로컬 준비 신호를 최대 1200밀리초 동안 기다립니다. 헷갈리기 쉬운 또 다른 시간 값은 서버 측 VAD의 무음 임계값입니다. 저장소의 `application.yml`에서는 기본값이 2000밀리초로 설정되어 있으며, `APP_VOICE_ASR_SILENCE_MS`로 조정할 수 있습니다. 이 값은 음성 구간 분할에 영향을 주며, **2초간 멈춘다고 해서 답변이 자동으로 제출되지는 않습니다**.
 
 ### 백엔드: TTS 서비스
+
+후속 질문이 긴 경우, 모델이 먼저 첫 문장을 생성하면 음성 서비스가 즉시 합성을 시작하고, 그동안 모델은 다음 문장을 계속 생성하도록 할 수 있습니다. 백엔드는 `InterviewSpeechSynthesizer`를 통해 합성 서비스를 호출합니다. 아래에서는 `QwenTtsService`를 예로 들어 한 번의 합성 과정을 간략히 보여 줍니다.
 
 ```java
 // QwenTtsService.java
@@ -677,7 +630,7 @@ public byte[] synthesize(String text) throws Exception {
 
 예제에서는 오디오 콜백과 비즈니스 예외 매핑을 생략했지만, 타임아웃을 성공으로 취급하지는 않았습니다. 실제 구현에서는 취소 시 연결을 닫고, `InterruptedException`을 잡은 뒤 스레드의 인터럽트 플래그를 복원해야 합니다.
 
-Handler는 PCM 데이터를 받으면 WAV로 변환해 프런트엔드로 푸시합니다.
+문장 단위 합성과 분할 전송을 활성화하면, Handler는 합성된 PCM을 WAV로 감싸 원래의 문장 순서대로 프런트엔드에 전달합니다. 아래 의사 코드에서는 제출과 대기 부분만 남겼습니다.
 
 ```java
 // LLM이 완전한 문장을 하나 출력할 때마다 동시 TTS 큐에 제출
@@ -691,11 +644,15 @@ chunkEmitter.finish();
 chunkEmitter.awaitCompletion();
 ```
 
-여기서 줄이려는 것은 전체 대기 시간입니다. **LLM이 문장을 생성하는 동안 TTS가 합성하고, 프런트엔드는 받으면서 재생합니다.** 백엔드는 `max-concurrent-tts-per-session`으로 세션당 동시 TTS 수를 제어하고, `tts-timeout-seconds`로 특정 문장 하나가 한 턴 전체의 재생을 붙잡는 일을 막습니다. 모든 문장 단위 TTS가 실패하면 전체 텍스트 합성으로 폴백합니다.
+**두 번째 문장이 먼저 합성을 끝내면 먼저 재생할 수 있나요?** 아니요. `OrderedTtsChunkEmitter`는 제출 순서대로 합성 결과를 가져옵니다. 두 번째 문장이 먼저 완료되더라도 첫 번째 문장이 먼저 전송되거나, 첫 번째 문장이 실패 또는 타임아웃된 뒤에야 다음으로 넘어갑니다.
+
+![두 문장의 음성은 병렬로 합성할 수 있으며, 두 번째 문장이 먼저 끝나도 대기해야 하고 브라우저는 원래 문장 순서대로 재생합니다](./images/ai-voice/voice-tts-playback.svg)
+
+백엔드는 `max-concurrent-tts-per-session`으로 세션당 합성 동시 수를 제어하고, `tts-timeout-seconds`로 대기 시간을 제한합니다. 조각이 하나도 전송되지 않았고 연결이 아직 살아 있다면, 백엔드는 전체 응답을 한 번에 합성하는 방식도 시도합니다.
 
 ## 음성 Agent가 인터럽트를 지원하게 하려면?
 
-이제 앞에서 언급한 면접 기능을 개선해, 사용자가 AI가 말하는 도중에도 끼어들 수 있게 하는 방법을 살펴보겠습니다.
+사용자가 재생 도중에 끼어들 수 있게 하려면, 클라이언트가 사용자의 목소리를 들을 수 있어야 하고 기존 오디오를 멈출 수 있어야 하며, 백엔드도 어느 턴의 생성을 취소해야 하는지 알아야 합니다. 마지막으로 사용자가 실제로 들은 내용까지 기록해야 합니다. 아래는 앞서 다룬 음성 면접 기능을 기반으로 한 개선 방안입니다.
 
 ### 인터럽트의 세 가지 층위
 
@@ -828,7 +785,7 @@ WebRTC는 브라우저 실시간 오디오에 매우 적합하지만, 앱이나 
 
 ## 캐스케이드 파이프라인과 네이티브 실시간 모델은 각각 어떤 장단점이 있는가?
 
-이것이 선택 시의 핵심 질문입니다.
+사용자가 전사 결과를 직접 교정해야 하거나 인식·합성 서비스를 따로 교체해야 할 때는 캐스케이드 방식이 더 편리합니다. 어조나 휴지 같은 음성 정보를 보존해야 하거나 사용자가 자주 끼어드는 경우에는, 같은 녹음 데이터로 네이티브 실시간 모델을 평가하여 첫 번째 청취 가능한 응답의 지연 시간과 끼어들기(barge-in) 처리 효과를 비교해 볼 수 있습니다.
 
 ### 방안 1: 캐스케이드형 ASR + LLM + TTS
 
@@ -947,20 +904,9 @@ interview-guide가 현재 채택한 것이 바로 이 접근입니다. LLM이 �
 
 ### 5. 전 구간 관측성
 
-interview-guide는 Redis로 세션 상태를 캐시해, 같은 면접의 컨텍스트를 편하게 조회할 수 있게 합니다.
+사용자가 "말을 끝냈는데 한참 동안 아무도 대답하지 않았다"고 피드백하면, 먼저 제출 시점, 모델이 응답을 시작한 시점, 첫 오디오 구간이 도착한 시점, 브라우저가 재생을 시작한 시점을 서로 맞춰 봐야 합니다. 백엔드는 이미 `app.voice.interview.turn.duration`, `app.voice.interview.tts.duration` 등의 지표를 기록하고 있지만, 플레이어에서 실제로 소리가 나기 시작한 시점은 프런트엔드에서 확인해야 합니다.
 
-```java
-// VoiceInterviewService.java
-private static final String SESSION_CACHE_KEY_PREFIX = "voice:interview:session:";
-
-private void cacheSession(VoiceInterviewSessionEntity session) {
-    String cacheKey = getSessionCacheKey(session.getId());
-    RBucket<VoiceInterviewSessionEntity> bucket = redissonClient.getBucket(cacheKey);
-    bucket.set(session, Duration.ofHours(CACHE_TTL_HOURS));
-}
-```
-
-다만 면접 한 번에는 여러 턴의 질의응답이 있으므로 세션 ID만으로는 부족합니다. 턴마다 `turnId`를 하나씩 할당하고, 이를 이용해 해당 턴의 ASR·LLM·TTS 요청과 클라이언트 재생 기록을 연결하면 아래 지표를 각각 집계할 수 있습니다.
+interview-guide는 Redis로 세션 상태를 캐시합니다. 면접 한 번에는 여러 턴의 질의응답이 있으므로 세션 ID만으로는 부족합니다. 턴마다 `turnId`를 하나씩 할당하고, 이를 이용해 해당 턴의 ASR·LLM·TTS 요청과 클라이언트 재생 기록을 연결하면 아래 지표를 각각 집계할 수 있습니다.
 
 - 업링크 오디오 길이
 - 유효한 사람 목소리 길이

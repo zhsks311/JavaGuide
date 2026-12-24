@@ -190,7 +190,7 @@ API는 `Depends(get_session)`으로 의존성을 선언합니다. FastAPI는 `yi
 
 `return`으로 바꾸면 반환하는 시점에 이미 `async with`를 빠져나옵니다. 공교롭게도 SQLAlchemy의 Session은 기본적으로 닫힌 뒤에도 다시 사용할 수 있어서, 이후의 조회가 그대로 성공할 수도 있습니다. 하지만 이번에 새로 빌려 온 커넥션을, 이미 빠져나온 그 `async with`가 반납해 줄 수 있을까요?
 
-`yield`의 일시 중단 실행과 `with` 종료 시의 정리 로직은 기초편의 [제너레이터](./python-basic-questions.md#⭐️-可迭代对象、迭代器和生成器有什么区别)와 [컨텍스트 매니저](./python-basic-questions.md#with-语句有什么用-什么是上下文管理器)를 복습해 보시기 바랍니다.
+`yield`의 일시 중단 실행과 `with` 종료 시의 정리 로직은 기초편의 [제너레이터](./python-basic-questions.md#이터러블-객체-이터레이터-제너레이터는-어떻게-다릅니까)와 [컨텍스트 매니저](./python-basic-questions.md#with-구문은-어떤-용도입니까-컨텍스트-매니저란-무엇입니까)를 복습해 보시기 바랍니다.
 
 **그러면 `yield`를 쓰면 API 핸들러 함수 실행이 끝나자마자 Session이 닫히나요?**
 
@@ -307,7 +307,7 @@ Uvicorn이 여러 worker를 직접 관리한다면 멀티 프로세스를 위해
 
 **worker 하나는 동시에 요청 하나만 처리할 수 있나요?**
 
-비동기 드라이버를 사용하면 Uvicorn worker 하나가 데이터베이스 결과를 기다리는 동안 다른 요청을 처리할 수 있습니다. 앞의 다운로드 두 건과 로그인 한 건은 worker 하나로도 재현할 수 있습니다. 비동기 API 안에서 동기 메서드를 직접 호출하면 상황이 달라지는데, 자세한 내용은 동시성 편의 [왜 async def로 작성했는데도 API가 블로킹되나요?](./python-concurrency-questions.md#⭐️-为什么写了-async-def-接口还是会阻塞)를 참고하세요.
+비동기 드라이버를 사용하면 Uvicorn worker 하나가 데이터베이스 결과를 기다리는 동안 다른 요청을 처리할 수 있습니다. 앞의 다운로드 두 건과 로그인 한 건은 worker 하나로도 재현할 수 있습니다. 비동기 API 안에서 동기 메서드를 직접 호출하면 상황이 달라지는데, 자세한 내용은 동시성 편의 [왜 async def로 작성했는데도 API가 블로킹되나요?](./python-concurrency-questions.md#async-def를-썼는데도-api가-블로킹되는-이유는-무엇인가요)를 참고하세요.
 
 멀티 코어 서버에서는 여러 worker를 띄워 여러 CPU 코어를 활용할 수 있습니다. Kubernetes로 배포할 때는 [컨테이너마다 Uvicorn 프로세스를 하나만 실행](https://fastapi.tiangolo.com/deployment/server-workers/)하고 Pod 레플리카를 늘려 확장하는 방식도 흔합니다. 두 방식 모두 프로세스당 메모리 사용량과 데이터베이스 연결 수를 고려해야 합니다.
 

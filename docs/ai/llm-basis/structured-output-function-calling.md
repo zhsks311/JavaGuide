@@ -12,7 +12,7 @@ LLM에게 티켓 분류를 시키면서 JSON으로 반환해 달라고 요청했
 
 ## "JSON으로 반환해 주세요"는 왜 믿을 수 없을까?
 
-먼저 매우 흔한 Prompt를 살펴보겠습니다.
+JSON은 파싱할 수 있어도, 그 안의 필드가 Java 프로그램의 요구 사항에 맞는다고 단정할 수는 없습니다. 예를 들어, 모델에게 사용자 피드백 한 건을 분류하게 해 보겠습니다.
 
 ```text
 아래 사용자 피드백이 어떤 유형의 티켓에 속하는지 판단하고 JSON으로 반환하세요.
@@ -63,7 +63,7 @@ System.out.println(Category.valueOf("payment")); // IllegalArgumentException 발
 
 ### 필드 누락
 
-다음과 같이 요구했다고 합시다.
+백엔드는 우선순위에 따라 티켓을 배정하고 신뢰도에 따라 사람에게 넘길지 결정하므로, `priority`와 `confidence` 두 필드가 반드시 있어야 합니다. 모델에게 다음과 같은 객체를 반환하도록 요구했다고 가정해 봅시다.
 
 ```json
 {
@@ -83,7 +83,7 @@ System.out.println(Category.valueOf("payment")); // IllegalArgumentException 발
 }
 ```
 
-이 객체에는 `priority`와 `confidence`가 없습니다. 이 필드들이 필수 항목이라면 서버는 검증 오류를 반환해야 합니다. 나머지 필드가 역직렬화된다고 해서 불완전한 객체를 규칙 엔진이나 DB로 보내서는 안 됩니다.
+이런 결과를 받으면 서버는 어떤 두 필수 필드가 빠졌는지 알려 주고, 배정 흐름에 들어가기 전에 차단해야 합니다.
 
 ### 타입 오류
 
@@ -91,7 +91,7 @@ System.out.println(Category.valueOf("payment")); // IllegalArgumentException 발
 
 ```json
 {
-  "orderId": "1029384756",
+  "orderId": "O202605070001",
   "needManualReview": "false",
   "confidence": "0.87"
 }
@@ -173,23 +173,23 @@ JSON Schema는 JSON 문서의 구조를 기술하는 명세입니다. JSON Schem
         "ACCOUNT",
         "NEED_MORE_INFO"
       ],
-      "description": "工单分类。信息不足时选择 NEED_MORE_INFO。"
+      "description": "티켓 분류. 정보가 부족하면 NEED_MORE_INFO를 선택합니다."
     },
     "priority": {
       "type": "string",
       "enum": ["LOW", "MEDIUM", "HIGH"],
-      "description": "处理优先级。涉及资金损失、无法下单、批量影响时优先级更高。"
+      "description": "처리 우선순위. 금전 손실, 주문 불가, 대량 영향이 있으면 우선순위를 높입니다."
     },
     "confidence": {
       "type": "number",
       "minimum": 0,
       "maximum": 1,
-      "description": "分类置信度，范围为 0 到 1。"
+      "description": "분류 신뢰도. 범위는 0~1입니다."
     },
     "reason": {
       "type": "string",
       "maxLength": 80,
-      "description": "用一句话说明分类依据。"
+      "description": "분류 근거를 한 문장으로 설명합니다."
     }
   },
   "required": ["category", "priority", "confidence", "reason"],
@@ -235,45 +235,41 @@ JSON Mode는 문법을 제약하고, JSON Schema는 계약을 기술하며, Stru
 
 ## Function Calling은 실제로 무엇을 호출할까?
 
-Function Calling이라는 이름은 입문자를 오해하게 만들기 쉽습니다. 많은 사람이 "모델이 함수를 호출한다"고 생각해서, 마치 모델이 여러분의 Java 메서드를 실제로 실행하는 것처럼 여깁니다.
-
-모델은 사용자 질문과 도구 설명을 바탕으로 구조화된 호출 의도를 생성합니다. 도구를 실행하는 것은 여러분의 업무 서비스, Agent Runtime, MCP Host 또는 벤더가 호스팅하는 환경입니다.
+모델은 사용자 질문과 도구 설명을 바탕으로 호출하려는 도구 이름과 파라미터를 제시합니다. 프로그램은 이 파라미터를 검사하고, 해당 메서드를 실행한 뒤, 그 결과를 다시 모델에 전달합니다. 이것이 바로 **Function Calling(함수 호출)**입니다. 도구를 실행하는 것은 여러분의 업무 서비스, Agent Runtime, MCP Host일 수도 있고, 벤더가 호스팅하는 환경일 수도 있습니다.
 
 ### 모델이 생성하는 것은 호출 의도다
 
-전형적인 도구 호출 흐름은 다음과 같습니다.
+모델이 `query_order`와 파라미터를 내놓은 시점에는 주문 서비스가 아직 요청을 받지 못한 상태입니다. 주문이 발송되었는지는 프로그램이 조회를 마친 뒤에야 답할 수 있습니다.
 
 ![Function Calling 전체 호출 흐름: 모델은 호출 의도만 생성하고, 실제로 도구를 실행하는 것은 업무 측이다](../../images/oss/github/javaguide/ai/llm/structured-output-function-calling-function-calling-pipeline.png)
 
-서버는 먼저 `query_order`의 이름, 용도, 파라미터 Schema를 등록합니다. 사용자가 "주문 1029384756이 어디까지 왔는지 조회해 주세요"라고 물으면 모델은 이를 바탕으로 `{"orderId": "1029384756"}`를 생성할 수 있습니다. 여기까지 만들어진 것은 여전히 호출 의도일 뿐이며, 주문 시스템에는 아직 접근하지 않았습니다.
-
-업무 측은 파라미터를 받은 뒤 타입, 필수 항목, 사용자 권한, 주문 소유 관계를 검사합니다. 쓰기 작업이 관련되면 멱등성 키도 처리해야 합니다. 검증을 통과한 뒤에야 주문 시스템, 데이터베이스 또는 HTTP API를 호출합니다. 실행 결과를 모델에게 다시 채워 주면 모델이 이를 바탕으로 최종 답변을 구성합니다.
+서버는 `query_order`의 이름, 용도, 파라미터 Schema를 모델에 전달합니다. 모델이 도구 이름과 파라미터를 내놓으면 서버는 필수 항목, 필드 타입, 사용자가 해당 주문에 접근할 권한이 있는지를 검사하고, 검증을 통과한 뒤에야 주문을 조회하여 결과를 모델에게 다시 보냅니다. 환불 신청 같은 쓰기 작업이라면 실행 전에 멱등성 문제도 처리해야 합니다.
 
 결과를 다시 채울 때는 해당 호출의 식별자도 함께 전달해야 합니다. Anthropic은 `tool_result`로 결과를 전달하며 `tool_use_id`가 원래 호출과 일치해야 합니다. Gemini 3는 `functionCall`마다 고유한 `id`를 생성하며, 결과를 채울 때도 이를 되돌려 보내야 합니다. 여러 주문을 병렬로 조회할 때 이 식별자는 각 결과가 어느 호출에 속하는지 정하는 데 쓰이며, 반환 순서만으로 짝을 맞춰서는 안 됩니다.
 
+![주문 B 조회 결과가 먼저 반환되면 call_8에 따라 B에 매칭합니다. 주문 A의 결과가 나중에 반환되면 call_7에 따라 A에 매칭합니다](../framework/images/langchain/tool-call-matching.svg)
+
 ### 왜 도구 호출 의도가 필요할까?
 
-주문 API에는 확정된 파라미터가 필요하지만, 사용자는 보통 API 필드에 맞춰 요구 사항을 말하지 않습니다.
-
-사용자는 이렇게 말합니다.
+모델은 사용자의 일상적인 표현을 API 파라미터로 바꿀 수 있습니다. 확신할 수 없는 필수 항목은 먼저 신뢰할 수 있는 컨텍스트에서 찾아보고, 근거가 없으면 사용자에게 되물어야 합니다.
 
 ```text
 어제 산 커피머신이 아직 발송이 안 됐는데, 조회 좀 해 주세요.
 ```
 
-백엔드 API가 필요로 하는 것은 다음과 같습니다.
+"아직 발송이 안 됐다"는 말에서 사용자가 물류 정보에 관심이 있다는 것을 알 수 있으므로 `includeLogistics`는 `true`로 채울 수 있습니다. 하지만 "어제 산 커피머신"만으로는 주문번호를 알 수 없습니다. 여기에 주문번호로 조회하는 도구 하나만 있고 대화에서도 주문번호가 언급된 적이 없다고 가정하면, 먼저 사용자에게 "주문번호를 알려 주시겠어요?"라고 물어봐야 합니다.
+
+사용자가 "주문번호는 O202605070001입니다"라고 보충해 준 뒤에야 모델은 아래 파라미터를 만들 만큼 충분한 정보를 갖게 됩니다. `schemaVersion`은 도구 설명에서 약속된 고정값입니다.
 
 ```json
 {
-  "userId": "U10086",
+  "schemaVersion": "query_order_v1",
   "orderId": "O202605070001",
   "includeLogistics": true
 }
 ```
 
-모델이 이 문장에서 조회 의도를 파악해 파라미터를 채워 넣어야 비로소 서버가 API 계약에 따라 항목별로 검증할 기회를 얻습니다. 하지만 모델은 매핑만 담당할 뿐, 권한을 대신 우회해 주거나, 데이터베이스를 조회하거나, 재고를 차감하거나, 문자 메시지를 보내 주지는 않습니다.
-
-도구 호출은 의도와 파라미터의 매핑만 완료합니다. 권한, 리소스 소유 관계, 업무 상태, 부수 효과는 여전히 실행 계층이 판단합니다.
+**왜 `userId`가 없을까요?** 서버는 로그인 정보에서 현재 사용자와 테넌트를 가져온 뒤, [이 사용자에게 해당 주문을 조회할 권한이 있는지 검사합니다](https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html#mitigation). 다른 사람의 주문번호로 바꿔 넣으면 형식이 완벽하게 맞더라도 서버는 권한 없는 조회를 거부합니다.
 
 ## Function Calling, MCP Tool, HTTP API, Agent Skill은 어떤 관계일까?
 
@@ -291,31 +287,26 @@ Function Calling이라는 이름은 입문자를 오해하게 만들기 쉽습�
 
 ### Function Calling은 HTTP API에 어떻게 매핑될까?
 
-일반 HTTP API는 백엔드 시스템의 확정적인 인터페이스입니다. 예를 들면 다음과 같습니다.
-
-```http
-GET /api/orders/O202605070001
-```
-
-Function Calling은 모델이 출력하는 호출 의도입니다. 예를 들면 다음과 같습니다.
+서버는 도구 이름으로 해당 처리 메서드를 찾고, 이 메서드가 파라미터를 HTTP 요청으로 변환합니다. 앞서 본 커피머신 주문을 이어서 살펴보겠습니다. 모델이 내놓는 것은 도구 이름과 파라미터이며, 아래에서는 호출 ID 등의 필드를 생략했습니다.
 
 ```json
 {
   "name": "query_order",
   "arguments": {
+    "schemaVersion": "query_order_v1",
     "orderId": "O202605070001",
     "includeLogistics": true
   }
 }
 ```
 
-둘 사이에는 보통 매핑을 담당하는 도구 실행 계층이 필요합니다.
+서버는 파라미터와 접근 권한을 검사한 뒤, 주문 인터페이스의 규약에 따라 주문 번호는 경로에, 물류 옵션은 쿼리 파라미터에 넣습니다.
 
-```text
-모델의 도구 호출 query_order → 서버가 파라미터 검증 → GET /api/orders/{orderId} 호출
+```http
+GET /api/orders/O202605070001?includeLogistics=true
 ```
 
-따라서 Function Calling은 HTTP API를 감쌀 수 있지만, HTTP API 자체가 Function Calling인 것은 아닙니다.
+주문 서비스가 같은 애플리케이션 안에 있다면 Java 메서드를 직접 호출해도 됩니다. 모델이 보는 도구 정의는 바꿀 필요가 없습니다.
 
 ### MCP Tool은 어느 계층의 표준화를 해결할까?
 
@@ -435,14 +426,11 @@ Schema가 정해졌다면 소비 측과 필드의 의미, 버전 호환, 실패 
 
 ### 4. 필수 필드는 신중하게 정하되, 게으르게 정해서는 안 된다
 
-OpenAI Structured Outputs의 strict 모드를 예로 들면, 흔한 제약으로 `additionalProperties: false`, 선언된 모든 속성이 `required`에 포함되어야 한다는 것, 객체는 `type`을 명시적으로 선언해야 한다는 것, JSON Schema 키워드의 일부만 받아들인다는 것이 있습니다. `pattern`, `format`, `minLength`, `oneOf` 같은 키워드는 모델 버전과 벤더에 따라 지원 정도가 다르므로, 적용 전에 대상 모델의 supported schemas 문서를 확인해야 합니다. 정말로 먼저 확정해야 할 것은 필드가 없을 때의 업무 의미입니다. 업무상 알 수 없음을 허용한다면, 모델이 값을 지어내서 Schema를 채우게 해서는 안 됩니다.
+**필드가 반드시 나타나야 하면, 값도 반드시 알려져 있어야 할까요?** 꼭 그렇지는 않습니다. 선택 필드는 생략할 수 있습니다. 필수 필드는 반드시 나타나야 하며, 업무상 환불 번호를 잠시 알 수 없는 상황이 허용된다면 Schema에서 해당 필드가 `null` 값을 가질 수 있도록 허용하고 `"refundId": null`로 표현하면 됩니다. 티켓 분류도 앞에서 본 것처럼 `category`에 정보 부족을 나타내는 enum 값을 하나 두면 됩니다.
 
-흔한 방법은 두 가지입니다.
+OpenAI Structured Outputs의 strict 모드를 예로 들면, 흔한 제약으로 `additionalProperties: false`, 선언된 모든 속성이 `required`에 포함되어야 한다는 것, 객체는 `type`을 명시적으로 선언해야 한다는 것, JSON Schema 키워드의 일부만 받아들인다는 것이 있습니다. `pattern`, `format`, `minLength`, `oneOf` 같은 키워드는 모델 버전과 벤더에 따라 지원 정도가 다르므로, 적용 전에 대상 모델의 supported schemas 문서를 확인해야 합니다.
 
-- `null`로 알 수 없음을 명확하게 표현합니다. 예: `"refundId": null`.
-- 상태 필드로 정보 부족을 표현합니다. 예: `"status": "NEED_MORE_INFO"`.
-
-필수 필드가 없으면 검증에 실패합니다. 선택 필드는 생략할 수 있습니다. 업무상 "전달하지 않음"과 "전달했지만 값을 알 수 없음"을 구분해야 한다면, Schema에서 `null`을 명시적으로 허용하거나 상태를 나타내는 필드를 추가하면 됩니다.
+**`category`가 반환되지 않았을 때, 이를 곧바로 `NEED_MORE_INFO`로 간주해도 될까요?** 안 됩니다. 사용자가 "내 주문에 문제가 있어요"라고만 말했고 모델이 `NEED_MORE_INFO`를 명시적으로 선택했다면, 고객센터는 어떤 문제인지 되물을 수 있습니다. 반면 모델이 필수 필드인 `category`를 빠뜨렸다면, 처리해야 할 대상은 모델의 출력입니다. 사용자에게 되묻는다고 해서 이 필드가 채워지지는 않습니다.
 
 ### 5. 버전 호환: Schema에도 버전 번호가 필요하다
 
@@ -520,15 +508,17 @@ $.confidence: must be number
 
 Schema는 타입과 구조를 검사할 수 있지만 업무 권한은 검사하지 못합니다.
 
-예를 들어 다음과 같습니다.
+예를 들어 커피머신 주문을 조회할 때, 아래 파라미터는 뒤에서 설명할 Schema 검증을 통과합니다.
 
 ```json
 {
-  "orderId": "O202605070001"
+  "schemaVersion": "query_order_v1",
+  "orderId": "O202605070001",
+  "includeLogistics": true
 }
 ```
 
-문자열 타입이 검증을 통과하더라도 주문 소유 관계, 환불 상태, 상담원 권한은 여전히 검증되지 않았습니다. 이런 정보는 ID 시스템과 주문 시스템에서 오므로 서버가 계속해서 조회하고 판단해야 합니다.
+주문번호 형식은 올바르지만 주문 소유 관계, 환불 상태, 상담원 권한은 여전히 검증되지 않았습니다. 이런 정보는 ID 시스템과 주문 시스템에서 오므로 서버가 계속해서 조회하고 판단해야 합니다.
 
 서버는 최소한 세 계층의 검증을 해야 합니다.
 
@@ -833,6 +823,7 @@ public class ToolCallDispatcher {
 | 주문이 존재하고 현재 사용자에게 조회 권한이 있음 | `OK`                | 예                             |
 | `true`를 문자열 `"true"`로 변경            | `INVALID_ARGUMENTS` | 아니요                         |
 | 주문 번호 맨 앞의 대문자 `O`를 제거        | `INVALID_ARGUMENTS` | 아니요                         |
+| `userId` 필드를 추가로 전달                | `INVALID_ARGUMENTS` | 아니요                         |
 | 해당 주문에 접근 권한이 없는 다른 테넌트의 사용자로 변경 | `FORBIDDEN`         | 아니요                         |
 | 권한 검증은 통과했지만 조회 시점에 주문을 찾을 수 없음 | `ORDER_NOT_FOUND`   | 예                             |
 | 도구 이름을 등록되지 않은 `cancel_order`로 변경 | `UNSUPPORTED_TOOL`  | 아니요                         |

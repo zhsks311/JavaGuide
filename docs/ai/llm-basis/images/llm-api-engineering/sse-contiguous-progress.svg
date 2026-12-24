@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="196" viewBox="0 0 512 196" role="img" lang="ko" aria-labelledby="replay-title replay-desc">
+  <title id="replay-title">14번 이벤트가 먼저 도착하면 애플리케이션의 복구 진행 위치는 어디일까?</title>
+  <desc id="replay-desc">12번은 이미 표시된 상태다. 14번이 먼저 도착하면 임시 보관하고, 13번은 여전히 누락되어 있어 애플리케이션은 12번까지만 확정할 수 있다. 13번을 채운 뒤 13번과 14번을 순서대로 표시하면 연속 진행 위치가 14로 갱신된다.</desc>
+  <rect width="512" height="196" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" fill="#232A2B" text-anchor="middle" font-weight="550" font-size="16" stroke-linecap="round" stroke-linejoin="round">
+    <g id="head" fill="#4C575B" font-size="15">
+      <text x="66" y="27">수신 이벤트</text>
+      <text x="248" y="27">순번별 배열</text>
+      <text x="445" y="27">연속 진행 위치</text>
+      <path d="M16 40H496M16 115H496" stroke="#D8D9D1"/>
+    </g>
+    <g id="gap">
+      <text x="66" y="84" font-size="17">14 선도착</text>
+      <rect x="126" y="51" width="74" height="53" rx="7" fill="#E3F1EB" stroke="#92BCA9"/>
+      <rect x="211" y="51" width="74" height="53" rx="7" fill="#FFF9F1" stroke="#AE6835" stroke-dasharray="5 4" stroke-width="1.5"/>
+      <rect x="296" y="51" width="74" height="53" rx="7" fill="#E8EFF8" stroke="#A2BBD4"/>
+      <g font-size="19" font-weight="650">
+        <text x="163" y="73" fill="#216A53">12</text>
+        <text x="248" y="73" fill="#974814">13</text>
+        <text x="333" y="73" fill="#315570">14</text>
+      </g>
+      <g font-size="15">
+        <text x="163" y="94" fill="#216A53">표시됨</text>
+        <text x="248" y="94" fill="#974814">누락</text>
+        <text x="333" y="94" fill="#315570">보관</text>
+      </g>
+      <text data-text-role="key" x="445" y="86" font-size="25" font-weight="700" fill="#974814">12</text>
+    </g>
+    <g id="complete">
+      <text x="66" y="160" font-size="17">13 보충</text>
+      <g fill="#E3F1EB" stroke="#92BCA9">
+        <rect x="126" y="127" width="74" height="53" rx="7"/>
+        <rect x="211" y="127" width="74" height="53" rx="7"/>
+        <rect x="296" y="127" width="74" height="53" rx="7"/>
+      </g>
+      <g fill="#216A53">
+        <g font-size="19" font-weight="650">
+          <text x="163" y="149">12</text>
+          <text x="248" y="149">13</text>
+          <text x="333" y="149">14</text>
+        </g>
+        <g font-size="15">
+          <text x="163" y="170">표시됨</text>
+          <text x="248" y="170">표시됨</text>
+          <text x="333" y="170">표시됨</text>
+        </g>
+        <text data-text-role="key" x="445" y="162" font-size="25" font-weight="700">14</text>
+      </g>
+    </g>
+  </g>
+</svg>

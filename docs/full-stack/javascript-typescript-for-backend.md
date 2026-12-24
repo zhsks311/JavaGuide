@@ -127,7 +127,7 @@ API를 일괄 호출할 때는 먼저 여러 작업 사이에 선후 순서가 �
 
 **성공 횟수를 셀 때 `fulfilled`가 몇 개인지만 세면 될까요?**
 
-요청 메서드를 어떻게 감쌌는지에 따라 다릅니다. `fetch`를 그대로 쓰면 HTTP 403 응답을 받아도 해당 Promise는 여전히 `fulfilled`일 수 있습니다. [403을 만나면 예외를 던지는 `requestJSON`](./frontend-backend-interaction-interview-questions.md#fetch-请求返回-404、500-会进入-catch-吗)으로 바꾸면 이번 결과는 `rejected`가 됩니다.
+요청 메서드를 어떻게 감쌌는지에 따라 다릅니다. `fetch`를 그대로 쓰면 HTTP 403 응답을 받아도 해당 Promise는 여전히 `fulfilled`일 수 있습니다. [403을 만나면 예외를 던지는 `requestJSON`](./frontend-backend-interaction-interview-questions.md#fetch-요청이-404나-500을-반환하면-catch로-들어가나요)으로 바꾸면 이번 결과는 `rejected`가 됩니다.
 
 ![fetch는 200과 403을 받아도 모두 fulfilled일 수 있고, 200만 ok가 true이다](./images/javascript-typescript-for-backend/settled-http-status.svg)
 
@@ -148,7 +148,7 @@ const ids = ["9007199254740992", "9007199254740993"];
 console.log(Number(ids[0]) === Number(ids[1])); // true
 ```
 
-서로 다른 두 ID가 변환 후에는 같아져 버렸습니다. 이렇게 [정밀도가 손실될 수 있는 Long 타입 ID](./frontend-backend-interaction-interview-questions.md#java-的-long-传给前端为什么可能丢失精度)는 API에서 문자열로 반환하고, 프론트엔드에서도 문자열로 처리하는 것이 좋습니다. 프론트엔드가 JSON 숫자를 `Number`로 파싱한 뒤 다시 문자열로 바꾸면, 이미 손실된 정밀도는 되찾을 수 없습니다.
+서로 다른 두 ID가 변환 후에는 같아져 버렸습니다. 이렇게 [정밀도가 손실될 수 있는 Long 타입 ID](./frontend-backend-interaction-interview-questions.md#java의-long을-프론트엔드로-전달하면-왜-정밀도를-잃을-수-있나요)는 API에서 문자열로 반환하고, 프론트엔드에서도 문자열로 처리하는 것이 좋습니다. 프론트엔드가 JSON 숫자를 `Number`로 파싱한 뒤 다시 문자열로 바꾸면, 이미 손실된 정밀도는 되찾을 수 없습니다.
 
 ### 폼을 수정하고 아직 저장을 누르지 않았는데, 목록의 데이터까지 왜 같이 바뀔까요?
 
@@ -218,7 +218,7 @@ console.log(JSON.stringify([undefined, null])); // '[null,null]'
 
 기본적으로 `JSON.stringify()`는 객체에서 값이 `undefined`인 속성을 무시하고, 값이 `null`인 속성은 유지합니다. 배열의 경우 값이 `undefined`인 요소는 `null`로 변환됩니다.
 
-일부 수정 API는 `nickname`을 보내지 않으면 닉네임을 수정하지 않는다는 뜻으로, `null`을 보내면 닉네임을 비운다는 뜻으로 약속합니다. 이때 `nickname: nickname ?? null`처럼 쓰면 입력하지 않은 닉네임도 비워질 수 있습니다. 반대로 공용 요청 메서드가 `null`을 걸러내 버리면 [수정은 되는데 비우지는 못하는](./spring-dto-compatibility.md#字段可以为-null-和字段可以不返回有什么区别) 문제가 생깁니다.
+일부 수정 API는 `nickname`을 보내지 않으면 닉네임을 수정하지 않는다는 뜻으로, `null`을 보내면 닉네임을 비운다는 뜻으로 약속합니다. 이때 `nickname: nickname ?? null`처럼 쓰면 입력하지 않은 닉네임도 비워질 수 있습니다. 반대로 공용 요청 메서드가 `null`을 걸러내 버리면 [수정은 되는데 비우지는 못하는](./spring-dto-compatibility.md#필드가-null일-수-있는-것과-필드를-반환하지-않을-수-있는-것은-어떻게-다를까요) 문제가 생깁니다.
 
 ## 조회 조건과 API 반환값
 
@@ -282,7 +282,7 @@ API가 `{"code":200,"data":{"records":[{"id":"42"}],"total":1}}`을 반환하는
 - `./http.js`가 export하는 Axios 인스턴스에는 응답 인터셉터가 설정되어 있어 `response.data.data`를 반환하며, `res.records`로 목록을 꺼냅니다.
 - Axios 기본 인스턴스를 직접 import하면 기존 인터셉터를 사용할 수 없습니다. 응답 객체 전체를 받게 되므로 `res.data.data.records`로 목록을 꺼내야 합니다.
 
-화면에 `res.records ?? []`라고 써 두었다면 에러조차 보이지 않습니다. 이런 문제를 만나면 먼저 `import`와 인터셉터를 확인해야 합니다. 테스트에서 [`listUsers`를 직접 Mock](./frontend-backend-interaction-interview-questions.md#前端页面和-mock-数据都是-ai-生成的-怎么判断和真实接口是否一致) 처리하면 이 문제도 발견하지 못합니다.
+화면에 `res.records ?? []`라고 써 두었다면 에러조차 보이지 않습니다. 이런 문제를 만나면 먼저 `import`와 인터셉터를 확인해야 합니다. 테스트에서 [`listUsers`를 직접 Mock](./frontend-backend-interaction-interview-questions.md#프런트엔드-페이지와-mock-데이터를-모두-ai가-생성했다면-실제-api와-일치하는지-어떻게-판단할까) 처리하면 이 문제도 발견하지 못합니다.
 
 ## TypeScript는 어떤 문제를 검사할 수 있을까?
 
@@ -399,6 +399,6 @@ console.log(JSON.stringify(filters)); // {"keyword":"Java","status":"paid"}
 
 등호 왼쪽에 쓴 `...filters`는 `page`와 `pageSize`를 꺼내고 남은 속성들을 새 객체로 모으겠다는 뜻입니다.
 
-2페이지에서 "전체 내보내기"를 다시 한 번 클릭하고, [Network 패널의 요청 파라미터](./frontend-backend-interaction-interview-questions.md#点击导出全部-为什么只导出了第-2-页)와 대조해 `page`와 `pageSize`가 모두 빠지고 `keyword=Java`와 `status=paid`는 남아 있는지 확인해 보시기 바랍니다.
+2페이지에서 "전체 내보내기"를 다시 한 번 클릭하고, [Network 패널의 요청 파라미터](./frontend-backend-interaction-interview-questions.md#전체-내보내기를-눌렀는데-왜-2페이지만-내보내졌을까)와 대조해 `page`와 `pageSize`가 모두 빠지고 `keyword=Java`와 `status=paid`는 남아 있는지 확인해 보시기 바랍니다.
 
 <!-- @include: @article-footer.snippet.md -->

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="480" height="248" viewBox="0 0 480 248" role="img" lang="ko" aria-labelledby="chat-memory-identity-title chat-memory-identity-desc">
   <title id="chat-memory-identity-title">두 고객센터 창이 채팅 기록을 공유할까?</title>
-  <desc id="chat-memory-identity-desc">같은 사용자의 두 창이 사용자 ID를 쓰면 하나의 메모리를 공유하고, 세션 ID를 각각 쓰면 송장 기록과 교환 기록을 따로 보관한다.</desc>
+  <desc id="chat-memory-identity-desc">같은 사용자의 두 창이 사용자 ID를 쓰면 하나의 메모리를 공유하고, 세션 ID를 각각 쓰면 영수증 기록과 교환 기록을 따로 보관한다.</desc>
   <rect width="480" height="248" rx="12" fill="#FAF9F6"/>
   <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="chat-memory-identity-header">
@@ -11,7 +11,7 @@
     <g id="chat-memory-identity-user-id">
       <text x="122" y="73" text-anchor="middle" font-size="17" font-weight="650" fill="#232A2B">사용자ID</text>
       <rect x="16" y="89" width="100" height="36" rx="7" fill="#E3ECF2"/>
-      <text x="66" y="112.6" text-anchor="middle" font-size="16" font-weight="620" fill="#315570">A 송장</text>
+      <text x="66" y="112.6" text-anchor="middle" font-size="16" font-weight="620" fill="#315570">A 영수증</text>
       <rect x="128" y="89" width="100" height="36" rx="7" fill="#E3ECF2"/>
       <text x="178" y="112.6" text-anchor="middle" font-size="16" font-weight="620" fill="#315570">B 교환</text>
       <path d="M66 130V141Q66 147 72 147H172Q178 147 178 141V130" stroke="#815619" stroke-width="1.8" fill="none" data-connector="true"/>
@@ -23,13 +23,13 @@
     <g id="chat-memory-identity-session-id">
       <text x="358" y="73" text-anchor="middle" font-size="17" font-weight="650" fill="#232A2B">세션ID</text>
       <rect x="252" y="89" width="100" height="36" rx="7" fill="#E3ECF2"/>
-      <text x="302" y="112.6" text-anchor="middle" font-size="16" font-weight="620" fill="#315570">A 송장</text>
+      <text x="302" y="112.6" text-anchor="middle" font-size="16" font-weight="620" fill="#315570">A 영수증</text>
       <rect x="364" y="89" width="100" height="36" rx="7" fill="#E3ECF2"/>
       <text x="414" y="112.6" text-anchor="middle" font-size="16" font-weight="620" fill="#315570">B 교환</text>
       <path d="M302 130v36" stroke="#216A53" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M298 161l4 5 4 -5" stroke="#216A53" stroke-width="1.8" fill="none"/>
       <rect x="252" y="173" width="100" height="52" rx="7" fill="#DDEFE5"/>
-      <text x="302" y="205" text-anchor="middle" font-size="18" font-weight="650" fill="#216A53" data-text-role="key">송장 기록</text>
+      <text x="302" y="205" text-anchor="middle" font-size="18" font-weight="650" fill="#216A53" data-text-role="key">영수증 기록</text>
       <path d="M414 130v36" stroke="#216A53" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M410 161l4 5 4 -5" stroke="#216A53" stroke-width="1.8" fill="none"/>
       <rect x="364" y="173" width="100" height="52" rx="7" fill="#DDEFE5"/>

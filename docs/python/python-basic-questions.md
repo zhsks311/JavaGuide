@@ -170,7 +170,7 @@ print(a["messages"])
 
 문자열과 정수는 키로 쓸 수 있고, 리스트와 딕셔너리는 쓸 수 없습니다. 튜플은 안에 든 요소에 따라 다르며, `("A", 123)`은 가능하지만 앞 문제의 `("A", [1, 2])`는 불가능합니다.
 
-이는 Java에서 [`equals()`를 재정의할 때 `hashCode()`도 왜 재정의해야 하는가](../java/basis/java-basic-questions-02.md#为什么重写-equals-时必须重写-hashcode-方法)와 같은 이치입니다. Python에서는 일반 사용자 정의 클래스가 `__eq__()`를 재정의하고 `__hash__()`를 정의하지 않으면, 그 인스턴스는 기본적으로 딕셔너리의 키로 쓸 수 없게 됩니다.
+이는 Java에서 [`equals()`를 재정의할 때 `hashCode()`도 왜 재정의해야 하는가](../java/basis/java-basic-questions-02.md#equals를-재정의할-때-왜-hashcode-메서드도-반드시-재정의해야-하나)와 같은 이치입니다. Python에서는 일반 사용자 정의 클래스가 `__eq__()`를 재정의하고 `__hash__()`를 정의하지 않으면, 그 인스턴스는 기본적으로 딕셔너리의 키로 쓸 수 없게 됩니다.
 
 **`1`, `True`, `1.0`을 차례로 빈 딕셔너리의 키로 쓰면, 최종적으로 키는 몇 개일까요?**
 
@@ -384,7 +384,7 @@ Python은 `try`와 `except`로 예외를 잡아서 처리하며, `else`와 `fina
 
 ![with 블록에 진입한 뒤에는 다 읽었을 때, 중간에 return했을 때, 읽기 오류가 났을 때 모두 파일 닫기가 실행됩니다](./images/python-basic-questions/with-file.svg)
 
-Java를 써 보신 분은 [try-with-resources](../java/basis/java-basic-questions-03.md#如何使用-try-with-resources-代替-try-catch-finally)와 비교해 보면 이해하기 쉽습니다. 다만 빠져나올 때 구체적으로 무엇을 하는지는 컨텍스트 매니저가 어떻게 구현되었는지에 달려 있습니다.
+Java를 써 보신 분은 [try-with-resources](../java/basis/java-basic-questions-03.md#try-with-resources로-try-catch-finally를-대체하려면-어떻게-하나)와 비교해 보면 이해하기 쉽습니다. 다만 빠져나올 때 구체적으로 무엇을 하는지는 컨텍스트 매니저가 어떻게 구현되었는지에 달려 있습니다.
 
 **데이터베이스 연결을 `with` 안에 넣으면, 블록을 벗어난 뒤 연결이 닫힙니까?**
 

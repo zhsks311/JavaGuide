@@ -87,7 +87,7 @@ P0은 우선 정리하고, P1은 후속 주제이며, P2는 주제 비축용입�
 #### P1 기타 Java 프레임워크 종합 글
 
 1. **LangChain4j 핵심 개념과 동작 원리** (`framework/langchain4j.md`). 모델 인터페이스, AI Services, 세션 메모리, 도구, RAG를 소개합니다. Java 인터페이스 메서드 하나를 단서로 삼아, 파라미터가 어떻게 메시지로 구성되는지, 모델 출력이 반환 객체로 어떻게 매핑되는지, 예외가 어떻게 전달되는지 설명합니다. 마지막으로 선언형 인터페이스와 Spring AI `ChatClient`의 트레이드오프를 비교합니다.
-2. **Spring AI Alibaba 핵심 개념과 아키텍처** (`framework/spring-ai-alibaba.md`). Spring AI와의 관계, Agent와 Graph의 역할 분담, 도구와 컨텍스트 관리, 단일 Agent와 멀티 Agent 오케스트레이션을 정리합니다. 상태 병합, 사람에 의한 중단, 재개를 워크플로 소절로 다루고, LangGraph와의 비교는 [기존 API 대조표](./agent/workflow-graph-loop.md#框架概念对照)를 재사용합니다.
+2. **Spring AI Alibaba 핵심 개념과 아키텍처** (`framework/spring-ai-alibaba.md`). Spring AI와의 관계, Agent와 Graph의 역할 분담, 도구와 컨텍스트 관리, 단일 Agent와 멀티 Agent 오케스트레이션을 정리합니다. 상태 병합, 사람에 의한 중단, 재개를 워크플로 소절로 다루고, LangGraph와의 비교는 [기존 API 대조표](./agent/workflow-graph-loop.md#프레임워크-개념-대조)를 재사용합니다.
 
 #### P2 기타 프레임워크 종합 글 비축
 
@@ -98,7 +98,7 @@ P0은 우선 정리하고, P1은 후속 주제이며, P2는 주제 비축용입�
 #### 주제 통합과 독서 진입점
 
 - Python 생태계 입문은 총론과 LangChain 편에 통합하고, 도구 호출 루프는 총론과 각 프레임워크의 실행 메커니즘 소절에 통합합니다. 범용 파라미터 검증은 [구조화된 출력과 Function Calling](./llm-basis/structured-output-function-calling.md)을 재사용합니다.
-- 프레임워크 업그레이드 후의 메시지 순서, 도구 호출 횟수, 취소·재개 동작은 [AI 애플리케이션 평가 체계](./llm-basis/llm-evaluation.md#接入-ci-的自动化回归)의 회귀 테스트 소절에 넣습니다.
+- 프레임워크 업그레이드 후의 메시지 순서, 도구 호출 횟수, 취소·재개 동작은 [AI 애플리케이션 평가 체계](./llm-basis/llm-evaluation.md#ci에-연결하는-자동화-회귀)의 회귀 테스트 소절에 넣습니다.
 - 글이 준비되면 [프레임워크 주제 진입 페이지](./framework/README.md)를 조정합니다. 총론 이후 Java 독자는 Spring AI나 LangChain4j부터, Python 독자는 LangChain부터 시작하면 됩니다. 명시적인 오케스트레이션이 필요해지면 Spring AI Alibaba나 LangGraph를 읽습니다.
 
 ### 기타 주제

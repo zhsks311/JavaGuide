@@ -82,7 +82,7 @@ async function requestJSON(url, options) {
 { "code": 403, "message": "没有审批权限" }
 ```
 
-프로젝트에서 이미 Axios 응답 인터셉터로 `code`를 일괄 판단하고 있다면, 해당 Axios 인스턴스를 그대로 재사용하면 됩니다. [가져오는 요청 메서드가 달라지면](./javascript-typescript-for-backend.md#只改了一行-import-为什么列表就空了) 기존에 작성해 둔 예외 처리 로직을 쓰지 못할 수도 있습니다.
+프로젝트에서 이미 Axios 응답 인터셉터로 `code`를 일괄 판단하고 있다면, 해당 Axios 인스턴스를 그대로 재사용하면 됩니다. [가져오는 요청 메서드가 달라지면](./javascript-typescript-for-backend.md#import-한-줄만-바꿨는데-왜-목록이-비었을까) 기존에 작성해 둔 예외 처리 로직을 쓰지 못할 수도 있습니다.
 
 ### 프론트엔드에서 분명히 파라미터를 보냈는데 백엔드는 왜 받지 못하나요?
 
@@ -95,7 +95,7 @@ async function requestJSON(url, options) {
 
 백엔드가 URL에서만 `name`을 꺼낸다면 두 번째 요청에서는 당연히 값을 얻지 못합니다. 연동 테스트를 할 때는 브라우저에서 실제로 전송된 요청과 백엔드에서 파라미터를 받는 코드를 나란히 놓고 대조해 보시기를 권합니다.
 
-Spring MVC를 예로 들면, 첫 번째 방식은 `@RequestParam("name")`으로 파라미터를 받을 수 있습니다. 두 번째 방식은 보통 [`@RequestBody`로 요청 본문을 받으며](../system-design/framework/spring/spring-common-annotations.md#参数绑定), `@RequestParam`은 JSON 안에서 이 필드를 찾지 않습니다.
+Spring MVC를 예로 들면, 첫 번째 방식은 `@RequestParam("name")`으로 파라미터를 받을 수 있습니다. 두 번째 방식은 보통 [`@RequestBody`로 요청 본문을 받으며](../system-design/framework/spring/spring-common-annotations.md#파라미터-바인딩), `@RequestParam`은 JSON 안에서 이 필드를 찾지 않습니다.
 
 ### Java의 Long을 프론트엔드로 전달하면 왜 정밀도를 잃을 수 있나요?
 
@@ -213,7 +213,7 @@ Access-Control-Allow-Credentials: true
 먼저 401을 반환한 것이 프리플라이트(preflight) 요청인지 비즈니스 요청인지 확인합니다. 전자라면 위에서 설명한 CORS 문제 점검 방법을 따르고, 후자라면 Network 탭에서 Preserve log(로그 유지)를 체크한 뒤 새로고침 전후 두 요청의 `Authorization` 요청 헤더를 비교해 볼 수 있습니다.
 
 - **새로고침 후 Token이 전달되지 않는 경우**, 먼저 프런트엔드가 Token을 어디에서 가져오는지 확인합니다. JavaScript 변수에만 저장된 Token은 페이지를 새로고침하면 사라집니다. 프로젝트에 로그인 상태를 복원하는 로직이 있다면, 요청을 보내는 시점에 복원이 끝났는지도 함께 확인해야 합니다.
-- **새로고침 후 Token이 전달되는 경우**, 백엔드 인증 로그를 바탕으로 토큰이 유효한지 확인하고, 만료된 것으로 확인되면 갱신(renew) 로직을 점검합니다. JWT를 사용한다면 [JWT 토큰 갱신 문제](../system-design/security/advantages-and-disadvantages-of-jwt.md#jwt-的续签问题)를 참고하세요.
+- **새로고침 후 Token이 전달되는 경우**, 백엔드 인증 로그를 바탕으로 토큰이 유효한지 확인하고, 만료된 것으로 확인되면 갱신(renew) 로직을 점검합니다. JWT를 사용한다면 [JWT 토큰 갱신 문제](../system-design/security/advantages-and-disadvantages-of-jwt.md#jwt-갱신-문제)를 참고하세요.
 
 ## 페이지네이션과 검색
 
@@ -246,7 +246,7 @@ loadUsers(params);
 
 ![페이징 컴포넌트에는 1페이지가 표시되지만 실제 요청은 여전히 3페이지](./images/frontend-backend-interaction-interview-questions/page-snapshot.svg)
 
-필터 조건을 바꿀 때는 `{ ...query, status: "active", page: 1 }`로 새 파라미터를 직접 만들고, 페이징 컴포넌트와 요청 메서드 모두 이 파라미터를 사용하게 하면 됩니다. 페이지 번호를 바꿨는데 오히려 요청이 두 번 나가는 이유는 [Vue와 React의 페이징 조회](./vue-react-for-backend.md#필터를-한-번만-눌렀는데-백엔드는-왜-요청을-두-번-받았을까)에서 확인할 수 있습니다.
+필터 조건을 바꿀 때는 `{ ...query, status: "active", page: 1 }`로 새 파라미터를 직접 만들고, 페이징 컴포넌트와 요청 메서드 모두 이 파라미터를 사용하게 하면 됩니다. 페이지 번호를 바꿨는데 오히려 요청이 두 번 나가는 이유는 [Vue와 React의 페이징 조회](./vue-react-for-backend.md#필터를-한-번만-눌렀는데-왜-백엔드에는-요청이-두-번-들어왔을까)에서 확인할 수 있습니다.
 
 `records`에 이미 데이터가 들어 있다면, 프런트엔드가 읽는 필드명과 요청 메서드의 반환값을 확인해 보세요.
 
@@ -374,7 +374,7 @@ GET /api/orders/export?keyword=Java&status=paid&page=2&pageSize=10 HTTP/1.1
 
 여기서 "전체 내보내기"란 필터 조건에 맞는 주문 전체를 내보낸다는 뜻이므로, **페이지네이션 파라미터는 제거하되 필터 조건은 유지해야 합니다**. 수정한 뒤 "전체 내보내기"를 다시 눌러 보고, 요청에 담긴 파라미터를 보며 계속 원인을 찾을 수 있습니다.
 
-- `page`와 `pageSize`가 그대로 남아 있다면, [TypeScript 타입만 수정한 것은 아닌지](./javascript-typescript-for-backend.md#pick-和-omit-可以删除对象中的属性吗) 확인해 보세요.
+- `page`와 `pageSize`가 그대로 남아 있다면, [TypeScript 타입만 수정한 것은 아닌지](./javascript-typescript-for-backend.md#pick과-omit으로-객체의-속성을-삭제할-수-있을까) 확인해 보세요.
 - 파라미터가 하나도 없다면, 원래 선택했던 키워드와 주문 상태도 함께 사라진 것입니다.
 - `keyword=Java&status=paid`만 남았는데도 파일에 여전히 10건뿐이라면, 백엔드에 기본 페이지네이션이 있는지 이어서 확인합니다.
 

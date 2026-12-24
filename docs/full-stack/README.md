@@ -32,6 +32,6 @@ AI의 도움으로 혼자 프로젝트를 만들고 싶다면, AI가 작성한 �
 
 직접 해 보고 싶은 분은 위의 글들을 이어서 읽어 보세요. 주문 목록에서 필터링한 결과가 23건이고, 한 페이지에 10건씩 표시된다고 가정합니다. 2페이지로 넘어가서 "전체 내보내기"를 눌렀는데, 파일에는 10건만 들어 있습니다.
 
-1. [Network에서 목록 요청과 내보내기 요청을 비교](./frontend-backend-interaction-interview-questions.md#点击导出全部-为什么只导出了第-2-页)하면서, 내보내기 요청에 `page=2&pageSize=10`이 포함되어 있는지 확인합니다.
-2. TypeScript에서 `Omit`으로 페이징 필드를 제거했는데도 [요청에 왜 `page`와 `pageSize`가 남아 있는지](./javascript-typescript-for-backend.md#pick-和-omit-可以删除对象中的属性吗) 살펴봅니다.
-3. 파일에서 주문 번호를 읽어 와 [주문 번호를 대조하는 코드](./frontend-backend-interaction-interview-questions.md#点击导出全部-为什么只导出了第-2-页)를 직접 시도해 봅니다. 마지막 항목을 다른 부서의 주문으로 바꿔도 전체 건수는 여전히 23건인데, 테스트가 이 문제를 잡아내는지 확인합니다.
+1. [Network에서 목록 요청과 내보내기 요청을 비교](./frontend-backend-interaction-interview-questions.md#전체-내보내기를-눌렀는데-왜-2페이지만-내보내졌을까)하면서, 내보내기 요청에 `page=2&pageSize=10`이 포함되어 있는지 확인합니다.
+2. TypeScript에서 `Omit`으로 페이징 필드를 제거했는데도 [요청에 왜 `page`와 `pageSize`가 남아 있는지](./javascript-typescript-for-backend.md#pick과-omit으로-객체의-속성을-삭제할-수-있을까) 살펴봅니다.
+3. 파일에서 주문 번호를 읽어 와 [주문 번호를 대조하는 코드](./frontend-backend-interaction-interview-questions.md#전체-내보내기를-눌렀는데-왜-2페이지만-내보내졌을까)를 직접 시도해 봅니다. 마지막 항목을 다른 부서의 주문으로 바꿔도 전체 건수는 여전히 23건인데, 테스트가 이 문제를 잡아내는지 확인합니다.

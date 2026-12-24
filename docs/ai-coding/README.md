@@ -66,7 +66,7 @@ AI가 생성한 코드는 반드시 테스트, 리뷰, 되돌릴 수 있는 커�
 - [AI 코딩 개방형 면접 질문](./practices/ai-ide.md): Cursor, Claude Code 같은 도구를 어떻게 쓰는지, AI가 백엔드 개발에 어떤 영향을 주는지 등의 질문을 한데 모아 설명합니다.
 - [백엔드 개발자가 꼭 알아야 할 프런트엔드·백엔드 연동 면접 질문](../full-stack/frontend-backend-interaction-interview-questions.md)은 크로스 도메인, 로그인, 페이지네이션, 중복 제출 등 자주 나오는 문제를 정리했습니다. 프런트엔드 페이지와 Mock 데이터를 AI가 작성했다면, 실제 API와 일치하는지는 어떻게 알 수 있을까요?
 - [백엔드 개발자는 Vue와 React 프로젝트를 어떻게 읽어야 할까?](../full-stack/vue-react-for-backend.md)에는 필터링 시 중복 조회가 발생하는 문제가 있습니다. Vue 3나 React 코드를 골라 두 번의 요청을 각각 누가 보냈는지 살펴보고, AI가 제안한 디바운스로 문제가 해결되는지 판단해 보세요.
-- [AI가 작성한 회귀 테스트는 어떻게 점검할까?](../roadmap/full-stack-roadmap.md#给-ai-写的代码补几条测试): 테스트를 수정 전 코드에서 한 번 실행해 보고, 원래의 버그를 잡아내는지 확인합니다.
+- [AI가 작성한 회귀 테스트는 어떻게 점검할까?](../roadmap/full-stack-roadmap.md#ai가-작성한-코드에-테스트-몇-개-보태기): 테스트를 수정 전 코드에서 한 번 실행해 보고, 원래의 버그를 잡아내는지 확인합니다.
 - [AI 코딩, CLI와 IDE 중 무엇을 고를까?](./practices/cli-vs-ide.md): Claude Code, Cursor, Kiro, Trae 등을 비교하며 CLI와 IDE가 각각 어떤 작업에 적합한지를 중점적으로 봅니다.
 - [Ghostty 설치, 설정과 자주 쓰는 팁](./practices/ghostty.md): 설치, 폰트와 테마, 화면 분할 단축키부터 Shell Integration까지, Claude Code와 Codex CLI를 위한 터미널 작업 환경을 구축합니다.
 - [Spec Coding 명세 기반 코딩](./practices/spec-coding.md): Vibe Coding과 Spec Coding의 차이를 체계적으로 정리하고, 4단계 도입부터 멀티 에이전트 협업까지 이어지는 완전한 실전 가이드입니다.
@@ -81,12 +81,11 @@ AI가 생성한 코드는 반드시 테스트, 리뷰, 되돌릴 수 있는 커�
 - [강력한 모델 시대에도 AI 코딩 Skills를 설치할 필요가 있을까?](./practices/skill-selection-and-pruning.md): Superpowers와 `grilling`의 실제 사용 경험에서 출발해 어떤 Skill을 남길 만한지, Skill 목록을 어떻게 덜어낼지 논의합니다.
 - [mattpocock/skills 사용 가이드](./practices/mattpocock-skills.md): 지식 베이스 면접, SDK 업그레이드, 주문 내보내기 사례로 요구사항 인터뷰, 자료 검증, 버그 진단, 코드 리뷰를 설명합니다.
 - [drawio-chart Skill 오픈소스 공개](./practices/drawio-chart-skill.md): Agent로 편집 가능한 draw.io 기술 다이어그램을 자동 생성하는 방법을 공유하며, 플로 차트, 아키텍처 다이어그램, 모듈 관계도에 적합합니다.
-- [Gemini와 Antigravity 실용 팁 15가지](./practices/gemini-antigravity-tips.md): 원작자의 예제 프로젝트인 지식 서가의 주문 및 댓글 심사 사례로 설계 리뷰, 코드 주석, 화면 검수를 설명합니다.
-- [DeepSeek Harness 사용법과 원리](./practices/deepseek-harness-guide.md): DSH의 포지셔닝과 장점, 시작을 위한 7가지 팁, "모든 것이 플러그인"이라는 하위 아키텍처와 Cordis 플러그인 메커니즘을 체계적으로 정리합니다.
+- [Gemini와 Antigravity 실용 팁 15가지](./practices/gemini-antigravity-tips.md): 원작자의 예제 프로젝트인 지식 서가의 주문 및 댓글 심사 사례로 설계 리뷰, 코드에 리뷰 의견 달기, 화면 검수를 설명합니다.
+- [DeepSeek Harness 사용법과 원리](./practices/deepseek-harness-guide.md): DSH의 포지셔닝과 장점, 시작을 위한 7가지 팁, "모든 것이 플러그인"이라는 기반 아키텍처와 Cordis 플러그인 메커니즘을 체계적으로 정리합니다.
 - [설치할 만한 DeepSeek Harness 플러그인 10가지](./practices/deepseek-harness-plugins.md): 멀티 백엔드 터미널, 사이드바 작업 공간, 계획 주석, 컨텍스트 분석, 페이슈(Feishu)/위챗 봇을 아우르는 실용성 높은 DSH 플러그인 10가지와 오픈소스 클라이언트를 엄선했습니다.
 - [OpenAI Codex 모범 사례 가이드](./practices/codex-best-practices.md): Codex 클라우드 에이전트와 CLI에서 프롬프트, 도구 권한, 보안 정책을 어떻게 구성하는지 설명합니다.
 - [고급스러운 Claude Code 대안 OMP](./practices/oh-my-pi.md): 이 고급스러운 Claude Code 대안 도구의 Hashline, LSP/DAP, 내장 도구, 멀티 모델 라우팅, 시작 설정을 소개합니다.
-- [Claude Code Agent View 멀티 세션 관리](./practices/claudecode-agentview.md): 멀티 Agent 병렬 작업 시 가장 곤란한 것이 상태와 권한 확인이 뒤엉키는 것인데, 이 글은 주로 그 문제를 해결합니다.
 
 ### Claude Code 원리 심화
 

@@ -93,7 +93,7 @@ CPython은 3.13부터 선택 사항인 [자유 스레딩 빌드](https://docs.py
 
 [`asyncio`](https://docs.python.org/zh-cn/3.14/library/asyncio.html)는 Python 표준 라이브러리의 비동기 프로그래밍 모듈로, 이벤트 루프, 태스크, 비동기 I/O, 락, 큐 등을 제공합니다. 코루틴 함수를 정의하는 `async def`와 비동기 작업의 결과를 기다리는 `await`는 모두 Python 언어 자체가 제공하는 문법입니다.
 
-[기초편의 데코레이터](./python-basic-questions.md#⭐️-python-装饰器是什么-它是怎么实现的)를 다룰 때 이런 문제를 이야기한 적이 있습니다. 주문 조회 코루틴 함수에 소요 시간 통계 데코레이터를 붙였는데, 주문 한 번 조회하는 데 분명 수백 밀리초가 걸리는데도 통계된 시간이 거의 0인 이유는 무엇일까요?
+[기초편의 데코레이터](./python-basic-questions.md#python-데코레이터란-무엇이며-어떻게-구현합니까)를 다룰 때 이런 문제를 이야기한 적이 있습니다. 주문 조회 코루틴 함수에 소요 시간 통계 데코레이터를 붙였는데, 주문 한 번 조회하는 데 분명 수백 밀리초가 걸리는데도 통계된 시간이 거의 0인 이유는 무엇일까요?
 
 코루틴 함수가 `async def query_order()`라면, `query_order()`를 호출해서 얻는 것은 **코루틴 객체**일 뿐입니다. 이 시점에는 함수 본문의 첫 줄조차 실행되지 않았으니, 당연히 조회 시간을 측정할 수 없습니다.
 
@@ -206,7 +206,7 @@ GIL을 해제하면 다른 **스레드**가 Python 코드를 실행할 기회가
 
 ![Task가 조회 코루틴을 구동하고, 코루틴은 Future를 기다리는 동안 일시 중단됩니다. 비동기 라이브러리가 결과를 채우면 이벤트 루프가 Task를 다시 스케줄링하고, 코루틴이 주문 정보를 얻습니다](./images/python-concurrency-questions/task-future.svg)
 
-Java의 [`Future`](../java/concurrent/completablefuture-intro.md#future-介绍)를 써 보신 분은 주의하셔야 합니다. Java에서는 `get()`을 호출하면 현재 스레드가 블로킹될 수 있습니다. `asyncio.Future`는 결과가 아직 준비되지 않았을 때 `result()`를 호출하면 곧바로 `InvalidStateError`가 발생합니다. 결과를 기다리려면 `await`를 사용하세요.
+Java의 [`Future`](../java/concurrent/completablefuture-intro.md#future-소개)를 써 보신 분은 주의하셔야 합니다. Java에서는 `get()`을 호출하면 현재 스레드가 블로킹될 수 있습니다. `asyncio.Future`는 결과가 아직 준비되지 않았을 때 `result()`를 호출하면 곧바로 `InvalidStateError`가 발생합니다. 결과를 기다리려면 `await`를 사용하세요.
 
 **두 곳에서 같은 주문 정보를 써야 하는데, 같은 코루틴 객체를 `await` 두 번 해도 됩니까?**
 
