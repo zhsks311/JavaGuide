@@ -1,86 +1,86 @@
 ---
-title: Java 优质开源 AI 项目
-description: 从模型接入、Agent 与工作流编排、JVM 模型推理三个方向比较 Java AI 开源项目，说明 Spring AI Alibaba 的维护状态，并结合智能面试平台和 PaiAgent 介绍实际用法。
-category: 开源项目
+title: Java 우수 오픈소스 AI 프로젝트
+description: 모델 연동, Agent 및 워크플로 오케스트레이션, JVM 모델 추론의 세 방향에서 Java AI 오픈소스 프로젝트를 비교하고, Spring AI Alibaba의 유지보수 상태를 설명하며, 지능형 면접 플랫폼과 PaiAgent를 통해 실제 사용법을 소개합니다.
+category: 오픈소스 프로젝트
 icon: "mdi:robot-outline"
 ---
 
-给现有的 Spring Boot 应用加一个简历评分接口，后端需要把简历和评分要求发给模型，再把回复转成页面能展示的分数和建议。给知识库做问答，还要从自己的资料里检索证据。要让助手查资料、调用工具、等人工确认后继续执行，就得考虑谁来保存进度、决定下一步。三种需求都用大模型，选框架时要看的能力各不相同。
+기존 Spring Boot 애플리케이션에 이력서 평가 API를 추가한다고 해 봅시다. 백엔드는 이력서와 평가 요구 사항을 모델에 보내고, 모델의 응답을 화면에 표시할 수 있는 점수와 제안으로 변환해야 합니다. 지식 베이스 질의응답을 만들 때는 자체 자료에서 근거도 검색해야 합니다. 어시스턴트가 자료를 찾고, 도구를 호출하고, 사람의 확인을 기다렸다가 다시 실행을 이어 가게 하려면 진행 상황을 누가 저장하고 다음 단계를 누가 결정할지 고민해야 합니다. 세 가지 요구 모두 대규모 언어 모델을 쓰지만, 프레임워크를 고를 때 봐야 할 능력은 각기 다릅니다.
 
-| 你要做什么                                               | 可以先看                                        | 用什么验证                                                 |
-| -------------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------- |
-| 在 Java 服务里接入模型、返回结构化数据或做知识库问答     | Spring AI、LangChain4j                          | 用一份真实输入跑通，检查返回的字段，或核对答案引用的原文。 |
-| 编排多步任务、调用工具、跨步骤保存状态                   | Spring AI Alibaba、LangGraph4j、AgentScope Java | 让任务在中间一步暂停，看恢复后能否接着运行。               |
-| 在自己的 Java 进程中加载模型推理，或用现有数据训练分类器 | DJL、Smile                                      | 用一批已知结果的样本测准确率、延迟和内存占用。             |
+| 하려는 일                                                          | 먼저 볼 만한 것                                 | 검증 방법                                                                            |
+| ------------------------------------------------------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Java 서비스에 모델을 연동해 구조화된 데이터를 반환하거나 지식 베이스 질의응답 수행 | Spring AI, LangChain4j                          | 실제 입력 하나로 끝까지 실행해 반환된 필드를 확인하거나 답변이 인용한 원문을 대조합니다. |
+| 다단계 작업 오케스트레이션, 도구 호출, 단계 간 상태 저장           | Spring AI Alibaba, LangGraph4j, AgentScope Java | 작업을 중간 단계에서 일시 중지한 뒤, 재개했을 때 이어서 실행되는지 확인합니다.       |
+| 자체 Java 프로세스에서 모델 추론을 로드하거나 기존 데이터로 분류기 학습 | DJL, Smile                                      | 결과를 아는 샘플 묶음으로 정확도, 지연 시간, 메모리 사용량을 측정합니다.             |
 
-## 模型接入与知识库问答
+## 모델 연동과 지식 베이스 질의응답
 
 ### Spring AI
 
-[Spring AI](https://spring.io/projects/spring-ai) 是 Spring 官方的 AI 应用框架。如果项目已经使用 Spring Boot，可以从一个现有的 Service 入手。用 `ChatClient` 分别传入评审规则和简历正文，再用 `entity()` 按 Java 类型读取评分。格式校验能检查回复是否符合字段约定，五项明细加起来是否等于总分，还要由业务代码核对。
+[Spring AI](https://spring.io/projects/spring-ai)는 Spring 공식 AI 애플리케이션 프레임워크입니다. 프로젝트에서 이미 Spring Boot를 쓰고 있다면 기존 Service 하나에서 시작할 수 있습니다. `ChatClient`로 심사 규칙과 이력서 본문을 각각 전달하고, `entity()`로 점수를 Java 타입 그대로 읽어 옵니다. 형식 검증으로는 응답이 필드 규약에 맞는지 확인할 수 있지만, 다섯 항목의 세부 점수 합이 총점과 같은지는 비즈니스 코드로 따로 확인해야 합니다.
 
-做知识库问答时，应用可以通过 `VectorStore` 找到与问题相关的文档片段，把片段随问题交给模型。可以在测试手册里写一条专用规则，例如“演练账号的有效期为 9 天”，然后问助手账号多久到期。如果检索结果里没有这段规则，先查文档切分和检索条件。如果已经找到了原文，回答却给出别的天数，再查传给模型的上下文。用同一份材料就能分别检验检索和回答两个环节。
+지식 베이스 질의응답을 만들 때는 애플리케이션이 `VectorStore`로 질문과 관련된 문서 조각을 찾아 질문과 함께 모델에 전달할 수 있습니다. 테스트 매뉴얼에 "연습 계정의 유효 기간은 9일"이라는 전용 규칙을 적어 두고, 어시스턴트에게 계정이 언제 만료되는지 물어볼 수 있습니다. 검색 결과에 이 규칙이 없다면 먼저 문서 분할과 검색 조건을 확인하세요. 원문은 찾았는데 답변이 다른 일수를 내놓는다면 모델에 전달된 컨텍스트를 확인하세요. 같은 자료로 검색과 답변이라는 두 단계를 각각 검증할 수 있습니다.
 
 ### LangChain4j
 
-[LangChain4j](https://docs.langchain4j.dev/) 提供模型接入、工具调用和检索增强生成（RAG）等能力。在普通 Java、Spring Boot 或 Quarkus 项目里，都可以用它的 AI Services 把模型调用声明为 Java 接口。比如把简历评分定义为一个接收正文、返回评分对象的方法，调用方就能像使用其他业务接口一样使用它。
+[LangChain4j](https://docs.langchain4j.dev/)는 모델 연동, 도구 호출, 검색 증강 생성(RAG) 등의 기능을 제공합니다. 일반 Java, Spring Boot, Quarkus 프로젝트 어디서든 AI Services를 사용해 모델 호출을 Java 인터페이스로 선언할 수 있습니다. 예를 들어 이력서 평가를 본문을 받아 평가 객체를 반환하는 메서드로 정의하면, 호출하는 쪽에서는 다른 비즈니스 인터페이스처럼 사용할 수 있습니다.
 
-在 Spring AI 和 LangChain4j 之间选时，可以拿同一个功能试写：团队想直接控制每次请求里的系统消息、用户消息和返回值，可以先看 Spring AI 的 `ChatClient`。希望用接口签名表达一组 AI 服务，可以先看 LangChain4j 的 AI Services。两者都能接多种模型，仍要用计划上线的模型验证工具调用和结构化输出。
+Spring AI와 LangChain4j 중에서 고를 때는 같은 기능을 직접 구현해 보면 됩니다. 팀이 매 요청의 시스템 메시지, 사용자 메시지, 반환값을 직접 제어하고 싶다면 Spring AI의 `ChatClient`를 먼저 살펴보세요. 인터페이스 시그니처로 AI 서비스 묶음을 표현하고 싶다면 LangChain4j의 AI Services를 먼저 살펴보세요. 둘 다 여러 모델을 연동할 수 있지만, 도구 호출과 구조화된 출력은 실제 서비스에 쓸 모델로 검증해야 합니다.
 
-### Solon AI 与 Agents-Flex
+### Solon AI와 Agents-Flex
 
-[Solon AI](https://github.com/opensolon/solon-ai) 可以嵌入已有 Java 应用，提供聊天、文档切分、检索和重排等组件。已有 Solon 服务要给产品手册加问答，可以先用它跑通从导入文档到返回相关片段的过程。
+[Solon AI](https://github.com/opensolon/solon-ai)는 기존 Java 애플리케이션에 내장할 수 있으며, 채팅, 문서 분할, 검색, 재순위화(Rerank) 등의 컴포넌트를 제공합니다. 이미 Solon 서비스를 운영 중이고 제품 매뉴얼에 질의응답을 추가하려 한다면, 문서를 불러오는 것부터 관련 조각을 반환하는 것까지의 과정을 먼저 이 라이브러리로 실행해 볼 수 있습니다.
 
-[Agents-Flex](https://github.com/agents-flex/agents-flex) 的核心模块支持 Java 8，可用于普通 Java 或 Spring Boot 应用。维护旧系统时，先确定需要聊天、Embedding 还是流式输出，再核对相应模块及模型适配器的 JDK 要求。只验证核心包能启动，还不足以判断整套依赖能否接入。
+[Agents-Flex](https://github.com/agents-flex/agents-flex)의 핵심 모듈은 Java 8을 지원하며 일반 Java나 Spring Boot 애플리케이션에서 사용할 수 있습니다. 오래된 시스템을 유지보수할 때는 채팅, Embedding, 스트리밍 출력 중 무엇이 필요한지 먼저 정한 뒤, 해당 모듈과 모델 어댑터의 JDK 요구 사항을 확인하세요. 핵심 패키지가 기동되는 것만 확인해서는 전체 의존성을 연동할 수 있는지 판단하기에 부족합니다.
 
-## Agent 与工作流编排
+## Agent와 워크플로 오케스트레이션
 
-以报告审核为例，提交、审核、发布的顺序由业务规定，退回时还要记住哪一版报告需要修改。这样的流程适合画成带状态的图。审核中如果要查资料，查哪个系统、查完是否还要补证据，可以交给能调用工具的 Agent。一套应用里可以同时用两种方式：把“等待人工批准”写成固定步骤，把“收集证据”交给其中一个节点。
+보고서 심사를 예로 들어 봅시다. 제출, 심사, 게시의 순서는 비즈니스가 정하고, 반려되었을 때는 어떤 버전의 보고서를 수정해야 하는지도 기억해야 합니다. 이런 흐름은 상태가 있는 그래프로 그리는 것이 적합합니다. 심사 중에 자료를 조회해야 한다면, 어느 시스템을 조회할지, 조회한 뒤 증거를 더 보충할지는 도구를 호출할 수 있는 Agent에 맡길 수 있습니다. 하나의 애플리케이션에서 두 방식을 함께 쓸 수 있습니다. "사람의 승인 대기"는 고정 단계로 작성하고, "증거 수집"은 그중 한 노드에 맡기는 식입니다.
 
 ### Spring AI Alibaba
 
-[Spring AI Alibaba](https://github.com/alibaba/spring-ai-alibaba) 建在 Spring AI 之上。项目提供 Graph 和 Agent Framework：前者适合把检索、审核、生成等步骤及其流转条件写成图，后者提供能调用工具的 Agent。以知识库助手为例，业务可以规定“生成答案前必须检索”，也可以把检索注册成工具，让 Agent 根据当前问题决定是否调用。
+[Spring AI Alibaba](https://github.com/alibaba/spring-ai-alibaba)는 알리바바(중국 IT 기업)가 주도하는 오픈소스로, Spring 공식 프로젝트는 아니며 Spring AI 위에 구축되었습니다. 프로젝트는 Graph와 Agent Framework를 제공합니다. 전자는 검색, 심사, 생성 등의 단계와 그 전이 조건을 그래프로 작성하는 데 적합하고, 후자는 도구를 호출할 수 있는 Agent를 제공합니다. 지식 베이스 어시스턴트를 예로 들면, 비즈니스에서 "답변을 생성하기 전에 반드시 검색한다"고 규정할 수도 있고, 검색을 도구로 등록해 Agent가 현재 질문에 따라 호출 여부를 결정하게 할 수도 있습니다.
 
-**维护状态（2026 年 12 月 1 日核对）：主项目仍在发布正式版。** 11 月 27 日发布的 [v2.0.3.0](https://github.com/alibaba/spring-ai-alibaba/releases/tag/v2.0.3.0) 对应 Spring AI 2.0.3。11 月 29 日发布的 [v2.1.0.1](https://github.com/alibaba/spring-ai-alibaba/releases/tag/v2.1.0.1) 对应 Spring AI 2.1.0 和 Spring Boot 4.2.0，还改进了长工作流的恢复能力。确实已经归档的是[旧 Admin 仓库](https://github.com/spring-ai-alibaba/spring-ai-alibaba-admin#readme)，其 README 说明源码已迁入主仓库。跟旧教程接依赖时，先查项目使用的 Spring AI 和 Spring Boot 版本，再对照相应发布说明。
+**유지보수 상태(2026년 12월 1일 확인): 메인 프로젝트는 여전히 정식 버전을 릴리스하고 있습니다.** 11월 27일에 릴리스된 [v2.0.3.0](https://github.com/alibaba/spring-ai-alibaba/releases/tag/v2.0.3.0)은 Spring AI 2.0.3에 대응합니다. 11월 29일에 릴리스된 [v2.1.0.1](https://github.com/alibaba/spring-ai-alibaba/releases/tag/v2.1.0.1)은 Spring AI 2.1.0과 Spring Boot 4.2.0에 대응하며, 긴 워크플로의 복구 능력도 개선했습니다. 실제로 아카이브된 것은 [이전 Admin 저장소](https://github.com/spring-ai-alibaba/spring-ai-alibaba-admin#readme)이며, 해당 README에는 소스 코드가 메인 저장소로 옮겨졌다고 안내되어 있습니다. 오래된 튜토리얼을 따라 의존성을 추가할 때는 먼저 프로젝트가 사용하는 Spring AI와 Spring Boot 버전을 확인한 뒤 해당 릴리스 노트와 대조하세요.
 
-![Spring AI Alibaba 的 Agent 框架、Graph 与底层模型集成](https://oss.javaguide.cn/github/javaguide/open-source-project/ai/springai-alibaba-architecture-new.png)
+![Spring AI Alibaba의 Agent 프레임워크, Graph 및 하위 모델 통합](https://oss.javaguide.cn/github/javaguide/open-source-project/ai/springai-alibaba-architecture-new.png)
 
 ### AgentScope Java
 
-[AgentScope Java](https://github.com/agentscope-ai/agentscope-java) 适合下一步动作取决于工具返回结果的任务。比如排查一次订单延迟，助手先查状态，得知库存已扣减后，再决定查发货记录还是支付回调。`ReActAgent` 可以在模型判断和工具执行之间循环。试用时最好看一次完整的工具调用记录，确认它查了什么、何时结束、遇到需要人工确认的操作会怎样处理。
+[AgentScope Java](https://github.com/agentscope-ai/agentscope-java)는 다음 동작이 도구의 반환 결과에 따라 달라지는 작업에 적합합니다. 예를 들어 주문 지연을 조사할 때 어시스턴트가 먼저 상태를 조회하고, 재고가 이미 차감되었음을 안 뒤에 배송 기록을 볼지 결제 콜백을 볼지 결정합니다. `ReActAgent`는 모델의 판단과 도구 실행 사이를 반복할 수 있습니다. 시험해 볼 때는 도구 호출 기록 전체를 한 번 살펴보며 무엇을 조회했는지, 언제 종료되는지, 사람의 확인이 필요한 작업을 만나면 어떻게 처리하는지 확인하는 것이 좋습니다.
 
-### LangGraph4j 与 Embabel Agent
+### LangGraph4j와 Embabel Agent
 
-[LangGraph4j](https://github.com/langgraph4j/langgraph4j) 用节点、状态和条件边表达任务流程，可搭配 Spring AI 或 LangChain4j。如果团队能画出审核流程，并明确规定“退回补材料后要重新审核”，这条规则就适合写成图上的一条边。
+[LangGraph4j](https://github.com/langgraph4j/langgraph4j)는 노드, 상태, 조건부 엣지로 작업 흐름을 표현하며 Spring AI 또는 LangChain4j와 함께 쓸 수 있습니다. 팀이 심사 흐름을 그릴 수 있고 "반려 후 자료를 보충하면 다시 심사한다"는 규칙이 분명하다면, 이 규칙은 그래프 위의 엣지 하나로 작성하기에 적합합니다.
 
-[Embabel Agent](https://github.com/embabel/embabel-agent) 从另一端入手：开发者声明有哪些动作、各自需要和产生哪些对象，以及最终要得到什么。框架据此规划执行路径。例如，目标是生成一份经过审核的报告，已有初稿和从零开始所需的步骤就可以不同。
+[Embabel Agent](https://github.com/embabel/embabel-agent)는 반대쪽 끝에서 접근합니다. 개발자가 어떤 동작이 있는지, 각 동작이 무엇을 필요로 하고 무엇을 만들어 내는지, 최종적으로 무엇을 얻어야 하는지를 선언하면 프레임워크가 이를 바탕으로 실행 경로를 계획합니다. 예를 들어 목표가 심사를 거친 보고서를 생성하는 것이라면, 이미 초안이 있는 경우와 처음부터 시작하는 경우에 필요한 단계가 다를 수 있습니다.
 
-## JVM 模型推理与机器学习
+## JVM 모델 추론과 머신러닝
 
-### Deep Java Library（DJL）
+### Deep Java Library(DJL)
 
-[DJL](https://github.com/deepjavalibrary/djl) 提供在 Java 中加载、训练和运行深度学习模型的 API。要在服务内部给图片分类，可以先用选定的推理引擎加载模型，跑一张已知标签的图片，再测批量推理。落地时除了看 Java 接口，还要确认模型格式、引擎和部署机器上的本地依赖能配合使用。
+[DJL](https://github.com/deepjavalibrary/djl)은 Java에서 딥러닝 모델을 로드, 학습, 실행하는 API를 제공합니다. 서비스 내부에서 이미지를 분류하려면, 먼저 선택한 추론 엔진으로 모델을 로드하고 레이블을 아는 이미지 한 장을 실행해 본 뒤 배치 추론을 측정하면 됩니다. 실제 적용 시에는 Java 인터페이스뿐 아니라 모델 포맷, 엔진, 배포 머신의 네이티브 의존성이 함께 동작하는지도 확인해야 합니다.
 
 ### Smile
 
-[Smile](https://github.com/haifengl/smile) 提供分类、回归、聚类等机器学习算法。如果已有带标签的表格数据，比如每笔订单的金额、下单频率和风险标签，可以用 Smile 训练分类模型，留出一批样本检验误判率。这类项目的起点是特征、标签和评估数据。
+[Smile](https://github.com/haifengl/smile)은 분류, 회귀, 클러스터링 등의 머신러닝 알고리즘을 제공합니다. 주문별 금액, 주문 빈도, 위험 레이블처럼 레이블이 있는 표 형식 데이터가 이미 있다면, Smile로 분류 모델을 학습하고 일부 샘플을 따로 남겨 오분류율을 검증할 수 있습니다. 이런 프로젝트의 출발점은 특징(Feature), 레이블, 평가 데이터입니다.
 
-## 实战
+## 실전
 
-### 智能面试平台
+### 지능형 면접 플랫폼
 
-[interview-guide](https://github.com/Snailclimb/interview-guide) 用 Spring Boot 和 Spring AI 实现简历评分、模拟面试和知识库问答。读源码可以跟一份首次上传的简历走一遍。后端先提取正文，把原件存入 RustFS，再把正文和对象键写入 PostgreSQL。Redis Stream 投递评分任务后，消费者按简历 ID 取出正文、调用模型，最后保存报告。在同一项目里看知识库问答，还能看到 pgvector 检索文档片段的用途。
+[interview-guide](https://github.com/Snailclimb/interview-guide)는 Spring Boot와 Spring AI로 이력서 평가, 모의 면접, 지식 베이스 질의응답을 구현했습니다. 소스 코드를 읽을 때는 처음 업로드된 이력서 하나를 따라가 보면 됩니다. 백엔드는 먼저 본문을 추출하고, 원본 파일을 RustFS에 저장한 다음, 본문과 오브젝트 키를 PostgreSQL에 기록합니다. Redis Stream으로 평가 작업을 전달하면 컨슈머가 이력서 ID로 본문을 꺼내 모델을 호출하고 마지막으로 보고서를 저장합니다. 같은 프로젝트에서 지식 베이스 질의응답을 보면 pgvector가 문서 조각을 검색하는 용도도 확인할 수 있습니다.
 
-![智能面试平台的前端、后端、模型服务与存储架构](https://oss.javaguide.cn/xingqiu/pratical-project/interview-guide/interview-guide-architecture-diagram.png)
+![지능형 면접 플랫폼의 프런트엔드, 백엔드, 모델 서비스, 스토리지 아키텍처](../images/oss/xingqiu/pratical-project/interview-guide/interview-guide-architecture-diagram.png)
 
-### AI 工作流编排系统
+### AI 워크플로 오케스트레이션 시스템
 
-[PaiAgent](https://github.com/itwanger/PaiAgent) 提供可视化流程编辑器，使用 Spring AI 对接模型，支持自研 DAG 引擎和 LangGraph4j 状态图引擎。可以先在画布上把输入、模型和输出节点连起来，运行后对照节点间传递的数据，再去看执行引擎怎样确定顺序。一张流程图就能把模型调用和任务编排两层代码串起来。
+[PaiAgent](https://github.com/itwanger/PaiAgent)는 시각적 흐름 편집기를 제공하고, Spring AI로 모델과 연동하며, 자체 개발한 DAG 엔진과 LangGraph4j 상태 그래프 엔진을 지원합니다. 먼저 캔버스에서 입력, 모델, 출력 노드를 연결하고 실행한 뒤 노드 간에 전달되는 데이터를 확인하고, 그다음 실행 엔진이 순서를 어떻게 결정하는지 살펴보면 됩니다. 흐름도 하나로 모델 호출과 작업 오케스트레이션이라는 두 계층의 코드를 한꺼번에 이어서 볼 수 있습니다.
 
-![PaiAgent 的可视化编辑器、工作流引擎与模型接入架构](https://oss.javaguide.cn/github/javaguide/open-source-project/ai/paiagent-architecture-diagram.jpg)
+![PaiAgent의 시각적 편집기, 워크플로 엔진, 모델 연동 아키텍처](../images/oss/github/javaguide/open-source-project/ai/paiagent-architecture-diagram.jpg)
 
-## 总结
+## 정리
 
-给已有 Java 服务加简历评分或知识库问答，可以先从 Spring AI 或 LangChain4j 入手，拿一份简历核对评分字段，或拿一条手册规则核对答案出处。等到任务需要跨步骤保存进度，再看编排框架：业务规定的审批顺序适合写进工作流，依赖工具结果的下一步可以交给 Agent。如果手上的任务是用标注数据训练分类器，或在自己的机器上运行模型，则应从 Smile 的算法或 DJL 的推理引擎入手。
+기존 Java 서비스에 이력서 평가나 지식 베이스 질의응답을 추가하려면, 먼저 Spring AI 또는 LangChain4j부터 시작해 이력서 한 장으로 평가 필드를 확인하거나 매뉴얼 규칙 한 건으로 답변의 출처를 확인해 보세요. 작업이 단계 간 진행 상황 저장을 필요로 하게 되면 그때 오케스트레이션 프레임워크를 살펴보세요. 비즈니스가 정한 승인 순서는 워크플로에 작성하기에 적합하고, 도구 결과에 의존하는 다음 단계는 Agent에 맡길 수 있습니다. 손에 쥔 작업이 레이블된 데이터로 분류기를 학습하거나 자체 머신에서 모델을 실행하는 것이라면 Smile의 알고리즘이나 DJL의 추론 엔진부터 시작해야 합니다.
 
-读实战源码也可以沿用这个思路。想弄清模型回复怎样变成业务数据，就在 interview-guide 里跟一份简历走到评分入库。想弄清多个步骤怎样协作，就在 PaiAgent 里跟一份输入走到最后一个节点。选定框架后，再用项目实际的 JDK、Spring Boot 版本和一份能核对结果的样本跑通这条路径。
+실전 소스 코드를 읽을 때도 이런 접근을 그대로 쓸 수 있습니다. 모델 응답이 어떻게 비즈니스 데이터로 바뀌는지 알고 싶다면 interview-guide에서 이력서 한 장을 따라 평가 저장까지 가 보세요. 여러 단계가 어떻게 협력하는지 알고 싶다면 PaiAgent에서 입력 하나를 따라 마지막 노드까지 가 보세요. 프레임워크를 정한 뒤에는 프로젝트가 실제로 쓰는 JDK, Spring Boot 버전과 결과를 대조할 수 있는 샘플 하나로 이 경로를 끝까지 실행해 보세요.

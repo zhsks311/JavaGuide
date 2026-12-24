@@ -1,148 +1,148 @@
 ---
-title: Spring Cloud Gateway 面试题总结：路由、Predicate、Filter、限流熔断与工作原理
-category: 分布式
-description: Spring Cloud Gateway 高频面试题总结，覆盖核心概念、路由匹配、Predicate、GatewayFilter、GlobalFilter、限流熔断、负载均衡、跨域处理和常见生产问题。
+title: "Spring Cloud Gateway 면접 질문 정리: 라우팅, Predicate, Filter, Rate Limiting과 Circuit Breaker, 동작 원리"
+category: 분산
+description: Spring Cloud Gateway의 자주 나오는 면접 질문을 정리했으며, 핵심 개념, 라우트 매칭, Predicate, GatewayFilter, GlobalFilter, Rate Limiting과 Circuit Breaker, 로드 밸런싱, CORS 처리와 흔한 운영 문제를 다룹니다.
 tag:
-  - API 网关
+  - API 게이트웨이
   - Spring Cloud
 head:
   - - meta
     - name: keywords
-      content: Spring Cloud Gateway,Spring Cloud Gateway 面试题,API 网关,Predicate,GatewayFilter,GlobalFilter,网关限流,网关熔断,微服务网关
+      content: Spring Cloud Gateway,Spring Cloud Gateway 면접 질문,API 게이트웨이,Predicate,GatewayFilter,GlobalFilter,게이트웨이 Rate Limiting,게이트웨이 Circuit Breaker,마이크로서비스 게이트웨이
 ---
 
-> 本文重构完善自[6000 字 | 16 图 | 深入理解 Spring Cloud Gateway 的原理 - 悟空聊架构](https://mp.weixin.qq.com/s/XjFYsP1IUqNzWqXZdJn-Aw)这篇文章。
+> 이 글은 [6000자 | 그림 16장 | Spring Cloud Gateway 원리 깊이 이해하기 - 우콩의 아키텍처 이야기](https://mp.weixin.qq.com/s/XjFYsP1IUqNzWqXZdJn-Aw)(중국어 글)를 재구성하고 보완한 것입니다.
 
-这篇文章只展开 Spring Cloud Gateway 的面试高频点。如果你还没搞清楚 API 网关为什么存在、网关和 RPC 的关系、Zuul / Gateway / Kong / APISIX 怎么选，建议先看 [API 网关详解](./api-gateway.md)。
+이 글은 Spring Cloud Gateway의 면접 단골 포인트만 다룹니다. API 게이트웨이가 왜 존재하는지, 게이트웨이와 RPC의 관계는 무엇인지, Zuul / Gateway / Kong / APISIX 중 무엇을 골라야 하는지가 아직 정리되지 않았다면 먼저 [API 게이트웨이 상세 설명](./api-gateway.md)을 보시기 바랍니다.
 
-## 什么是 Spring Cloud Gateway？
+## Spring Cloud Gateway란 무엇인가요?
 
-Spring Cloud Gateway 属于 Spring Cloud 生态系统中的网关，其诞生的目标主要是为了替代 **Zuul 1.x**。Zuul 1.x 基于 Servlet 阻塞 I/O 架构，在高并发场景下性能有限。而 Zuul 2.x 虽然采用了 Netty 非阻塞架构，但 Spring Cloud 官方并未正式集成 Zuul 2.x。Spring Cloud Gateway 起步要比 Zuul 2.x 更早。
+Spring Cloud Gateway는 Spring Cloud 생태계에 속한 게이트웨이로, 주로 **Zuul 1.x**를 대체하려는 목표로 만들어졌습니다. Zuul 1.x는 Servlet 블로킹 I/O 아키텍처 기반이어서 고동시성 시나리오에서 성능에 한계가 있습니다. Zuul 2.x는 Netty 논블로킹 아키텍처를 채택했지만 Spring Cloud 공식에서는 Zuul 2.x를 정식으로 통합하지 않았습니다. Spring Cloud Gateway는 Zuul 2.x보다 먼저 시작되었습니다.
 
-为了提升网关的性能，Spring Cloud Gateway 基于 Spring WebFlux 。Spring WebFlux 使用 Reactor 库来实现响应式编程模型，底层基于 Netty 实现同步非阻塞的 I/O。
+게이트웨이의 성능을 높이기 위해 Spring Cloud Gateway는 Spring WebFlux를 기반으로 합니다. Spring WebFlux는 Reactor 라이브러리로 리액티브 프로그래밍 모델을 구현하며, 하위에서는 Netty를 기반으로 동기 논블로킹 I/O를 구현합니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/api-gateway/springcloud-gateway-%20demo.png)
 
-Spring Cloud Gateway 不仅提供统一的路由方式，并且基于 Filter 链的方式提供了网关基本的功能，例如：安全，监控/指标，限流。
+Spring Cloud Gateway는 통일된 라우팅 방식을 제공할 뿐 아니라, Filter 체인 방식으로 보안, 모니터링/메트릭, Rate Limiting 같은 게이트웨이의 기본 기능을 제공합니다.
 
-Spring Cloud Gateway 和 Zuul 2.x 的差别不大，也是通过过滤器来处理请求。不过，目前更加推荐使用 Spring Cloud Gateway 而非 Zuul，Spring Cloud 生态对其支持更加友好。
+Spring Cloud Gateway와 Zuul 2.x는 큰 차이가 없으며 둘 다 필터로 요청을 처리합니다. 다만 현재는 Zuul보다 Spring Cloud Gateway의 사용을 더 권장하며, Spring Cloud 생태계가 Gateway를 더 친화적으로 지원합니다.
 
-- GitHub 地址： <https://github.com/spring-cloud/spring-cloud-gateway>
-- 官网： <https://spring.io/projects/spring-cloud-gateway>
+- GitHub 주소： <https://github.com/spring-cloud/spring-cloud-gateway>
+- 공식 사이트： <https://spring.io/projects/spring-cloud-gateway>
 
-## Spring Cloud Gateway 的工作流程？
+## Spring Cloud Gateway의 동작 흐름은 어떻게 되나요?
 
-Spring Cloud Gateway 的工作流程如下图所示：
+Spring Cloud Gateway의 동작 흐름은 다음 그림과 같습니다.
 
-![Spring Cloud Gateway 的工作流程](https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/api-gateway/spring-cloud-gateway-workflow.png)
+![Spring Cloud Gateway의 동작 흐름](https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/api-gateway/spring-cloud-gateway-workflow.png)
 
-这是 Spring 官方博客中的一张图，原文地址：<https://spring.io/blog/2022/08/26/creating-a-custom-spring-cloud-gateway-filter>。
+이 그림은 Spring 공식 블로그에 실린 것이며, 원문 주소는 <https://spring.io/blog/2022/08/26/creating-a-custom-spring-cloud-gateway-filter>입니다.
 
-具体的流程分析：
+구체적인 흐름 분석은 다음과 같습니다.
 
-1. **路由判断**：客户端的请求到达网关后，先经过 Gateway Handler Mapping 处理，这里面会做断言（Predicate）判断，看下符合哪个路由规则，这个路由映射后端的某个服务。
-2. **请求过滤**：然后请求到达 Gateway Web Handler，这里面有很多过滤器，组成过滤器链（Filter Chain），这些过滤器可以对请求进行拦截和修改，比如添加请求头、参数校验等等，有点像净化污水。然后将请求转发到实际的后端服务。这些过滤器逻辑上可以称作 Pre-Filters，Pre 可以理解为“在...之前”。
-3. **服务处理**：后端服务会对请求进行处理。
-4. **响应过滤**：后端处理完结果后，返回给 Gateway 的过滤器再次做处理，逻辑上可以称作 Post-Filters，Post 可以理解为“在...之后”。
-5. **响应返回**：响应经过过滤处理后，返回给客户端。
+1. **라우트 판단**: 클라이언트의 요청이 게이트웨이에 도착하면 먼저 Gateway Handler Mapping이 처리합니다. 여기서 Predicate(조건자) 판단을 수행하여 어떤 라우트 규칙에 부합하는지 확인하고, 이 라우트가 백엔드의 특정 서비스로 매핑됩니다.
+2. **요청 필터링**: 이후 요청은 Gateway Web Handler에 도달합니다. 여기에는 많은 필터가 있으며 필터 체인(Filter Chain)을 구성합니다. 이 필터들은 요청을 가로채 수정할 수 있습니다. 예를 들어 요청 헤더 추가, 파라미터 검증 등이 있으며, 오수를 정화하는 것과 약간 비슷합니다. 그런 다음 요청을 실제 백엔드 서비스로 전달합니다. 이러한 필터는 논리적으로 Pre-Filters라고 부를 수 있으며, Pre는 "~이전"으로 이해하면 됩니다.
+3. **서비스 처리**: 백엔드 서비스가 요청을 처리합니다.
+4. **응답 필터링**: 백엔드가 결과를 처리한 뒤 Gateway의 필터로 돌려보내면 필터가 다시 한번 처리하며, 논리적으로 Post-Filters라고 부를 수 있습니다. Post는 "~이후"로 이해하면 됩니다.
+5. **응답 반환**: 응답이 필터 처리를 거친 뒤 클라이언트에 반환됩니다.
 
-总结：客户端的请求先通过匹配规则找到合适的路由，就能映射到具体的服务。然后请求经过过滤器处理后转发给具体的服务，服务处理后，再次经过过滤器处理，最后返回给客户端。
+정리: 클라이언트의 요청은 먼저 매칭 규칙을 통해 적합한 라우트를 찾아 구체적인 서비스로 매핑됩니다. 이후 요청이 필터 처리를 거쳐 구체적인 서비스로 전달되고, 서비스가 처리한 뒤 다시 필터 처리를 거쳐 마지막으로 클라이언트에 반환됩니다.
 
-## Spring Cloud Gateway 的断言是什么？
+## Spring Cloud Gateway의 Predicate(조건자)란 무엇인가요?
 
-断言（Predicate）这个词听起来比较抽象，它可以理解为对请求条件做一次判断：结果为真就匹配当前路由，结果为假就继续匹配其他路由。
+Predicate(조건자)라는 말은 다소 추상적으로 들리지만, 요청 조건을 한 번 판단하는 것으로 이해할 수 있습니다. 결과가 참이면 현재 라우트와 매칭되고, 거짓이면 다른 라우트와의 매칭을 계속합니다.
 
-在 Gateway 中，如果客户端发送的请求满足了断言的条件，则映射到指定的路由器，就能转发到指定的服务上进行处理。
+Gateway에서 클라이언트가 보낸 요청이 Predicate 조건을 만족하면 지정된 라우터에 매핑되어 지정된 서비스로 전달되어 처리됩니다.
 
-断言配置的示例如下，配置了两个路由规则，有一个 predicates 断言配置，当请求 url 中包含 `api/thirdparty`，就匹配到了第一个路由 `route_thirdparty`。
+Predicate 설정 예시는 다음과 같습니다. 두 개의 라우트 규칙이 설정되어 있고 predicates 설정이 하나 있어서, 요청 URL에 `api/thirdparty`가 포함되면 첫 번째 라우트 `route_thirdparty`에 매칭됩니다.
 
-![断言配置示例](https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/api-gateway/spring-cloud-gateway-predicate-example.png)
+![Predicate 설정 예시](../images/oss/github/javaguide/system-design/distributed-system/api-gateway/spring-cloud-gateway-predicate-example.png)
 
-常见的路由断言规则如下图所示：
+흔히 쓰는 라우트 Predicate 규칙은 다음 그림과 같습니다.
 
-![Spring Cloud GateWay 路由断言规则](https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/api-gateway/spring-cloud-gateway-predicate-rules.png)
+![Spring Cloud GateWay 라우트 Predicate 규칙](../images/oss/github/javaguide/system-design/distributed-system/api-gateway/spring-cloud-gateway-predicate-rules.png)
 
-## Spring Cloud Gateway 的路由和断言是什么关系？
+## Spring Cloud Gateway에서 라우트와 Predicate는 어떤 관계인가요?
 
-Route 路由和 Predicate 断言的对应关系如下：：
+Route(라우트)와 Predicate(조건자)의 대응 관계는 다음과 같습니다.
 
-![路由和断言的对应关系](https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/api-gateway/spring-cloud-gateway-predicate-route.png)
+![라우트와 Predicate의 대응 관계](../images/oss/github/javaguide/system-design/distributed-system/api-gateway/spring-cloud-gateway-predicate-route.png)
 
-- **一对多**：一个路由规则可以包含多个断言。如上图中路由 Route1 配置了三个断言 Predicate。
-- **同时满足**：如果一个路由规则中有多个断言，则需要同时满足才能匹配。如上图中路由 Route2 配置了两个断言，客户端发送的请求必须同时满足这两个断言，才能匹配路由 Route2。
-- **第一个匹配成功**：如果一个请求可以匹配多个路由，则映射第一个匹配成功的路由。如上图所示，客户端发送的请求满足 Route3 和 Route4 的断言，但是 Route3 的配置在配置文件中靠前，所以只会匹配 Route3。
+- **일대다**: 하나의 라우트 규칙은 여러 Predicate를 포함할 수 있습니다. 위 그림에서 라우트 Route1에는 Predicate 세 개가 설정되어 있습니다.
+- **동시 만족**: 하나의 라우트 규칙에 Predicate가 여러 개 있으면 모두 동시에 만족해야 매칭됩니다. 위 그림에서 라우트 Route2에는 Predicate 두 개가 설정되어 있으므로, 클라이언트가 보낸 요청은 이 두 Predicate를 동시에 만족해야 라우트 Route2에 매칭됩니다.
+- **처음으로 매칭에 성공한 것**: 하나의 요청이 여러 라우트에 매칭될 수 있다면 처음으로 매칭에 성공한 라우트로 매핑됩니다. 위 그림처럼 클라이언트의 요청이 Route3과 Route4의 Predicate를 모두 만족하더라도, Route3이 설정 파일에서 더 앞에 있으므로 Route3에만 매칭됩니다.
 
-## Spring Cloud Gateway 如何实现动态路由？
+## Spring Cloud Gateway에서 동적 라우팅은 어떻게 구현하나요?
 
-在使用 Spring Cloud Gateway 的时候，官方文档提供的方案总是基于配置文件或代码配置的方式。
+Spring Cloud Gateway를 사용할 때 공식 문서가 제공하는 방안은 늘 설정 파일이나 코드 설정 방식에 기반합니다.
 
-Spring Cloud Gateway 作为微服务的入口，需要尽量避免重启，而现在配置更改需要重启服务不能满足实际生产过程中的动态刷新、实时变更的业务需求，所以我们需要在 Spring Cloud Gateway 运行时动态配置网关。
+Spring Cloud Gateway는 마이크로서비스의 진입점이므로 재시작을 최대한 피해야 하는데, 설정을 바꾸면 서비스를 재시작해야 하는 현재 방식은 실제 운영 과정에서의 동적 갱신과 실시간 변경이라는 비즈니스 요구를 충족하지 못합니다. 그래서 Spring Cloud Gateway가 실행 중인 상태에서 게이트웨이를 동적으로 설정해야 합니다.
 
-实现动态路由的方式有很多种，其中一种推荐的方式是基于 Nacos 注册中心来做。 Spring Cloud Gateway 可以从注册中心获取服务的元数据（例如服务名称、路径等），然后根据这些信息自动生成路由规则。这样，当你添加、移除或更新服务实例时，网关会自动感知并相应地调整路由规则，无需手动维护路由配置。
+동적 라우팅을 구현하는 방법은 여러 가지이며, 그중 권장되는 방법 하나는 Nacos 레지스트리를 기반으로 하는 것입니다. Spring Cloud Gateway는 레지스트리에서 서비스의 메타데이터(예: 서비스 이름, 경로 등)를 가져온 뒤 이 정보를 바탕으로 라우트 규칙을 자동 생성할 수 있습니다. 이렇게 하면 서비스 인스턴스를 추가, 제거, 갱신할 때 게이트웨이가 자동으로 이를 감지해 라우트 규칙을 그에 맞게 조정하므로 라우트 설정을 수동으로 관리할 필요가 없습니다.
 
-其实这些复杂的步骤并不需要我们手动实现，通过 Nacos Server 和 Spring Cloud Alibaba Nacos Config 即可实现配置的动态变更，官方文档地址：<https://github.com/alibaba/spring-cloud-alibaba/wiki/Nacos-config> 。
+사실 이런 복잡한 단계를 직접 구현할 필요는 없으며, Nacos Server와 Spring Cloud Alibaba Nacos Config를 통해 설정의 동적 변경을 구현할 수 있습니다. 공식 문서 주소는 <https://github.com/alibaba/spring-cloud-alibaba/wiki/Nacos-config>입니다.
 
-## Spring Cloud Gateway 的过滤器有哪些？
+## Spring Cloud Gateway의 필터에는 어떤 것이 있나요?
 
-过滤器 Filter 按照请求和响应可以分为两种：
+필터 Filter는 요청과 응답 기준으로 두 가지로 나눌 수 있습니다.
 
-- **Pre 类型**：在请求被转发到微服务之前，对请求进行拦截和修改，例如参数校验、权限校验、流量监控、日志输出以及协议转换等操作。
-- **Post 类型**：微服务处理完请求后，返回响应给网关，网关可以再次进行处理，例如修改响应内容或响应头、日志输出、流量监控等。
+- **Pre 유형**: 요청이 마이크로서비스로 전달되기 전에 요청을 가로채 수정합니다. 예를 들어 파라미터 검증, 권한 검증, 트래픽 모니터링, 로그 출력, 프로토콜 변환 등의 작업이 있습니다.
+- **Post 유형**: 마이크로서비스가 요청을 처리한 뒤 게이트웨이로 응답을 반환하면 게이트웨이가 다시 처리할 수 있습니다. 예를 들어 응답 내용이나 응답 헤더 수정, 로그 출력, 트래픽 모니터링 등이 있습니다.
 
-另外一种分类是按照过滤器 Filter 作用的范围进行划分：
+또 다른 분류는 필터 Filter가 작용하는 범위에 따른 구분입니다.
 
-- **GatewayFilter**：局部过滤器，应用在单个路由或一组路由上的过滤器。标红色表示比较常用的过滤器。
-- **GlobalFilter**：全局过滤器，应用在所有路由上的过滤器。
+- **GatewayFilter**: 로컬 필터로, 단일 라우트 또는 일련의 라우트에 적용되는 필터입니다. 빨간색으로 표시된 것은 비교적 자주 쓰이는 필터입니다.
+- **GlobalFilter**: 전역 필터로, 모든 라우트에 적용되는 필터입니다.
 
-### 局部过滤器
+### 로컬 필터
 
-常见的局部过滤器如下图所示：
+흔히 쓰는 로컬 필터는 다음 그림과 같습니다.
 
-![](https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/api-gateway/spring-cloud-gateway-gatewayfilters.png)
+![](../images/oss/github/javaguide/system-design/distributed-system/api-gateway/spring-cloud-gateway-gatewayfilters.png)
 
-具体怎么用呢？这里有个示例，如果 URL 匹配成功，则去掉 URL 中的 “api”。
+구체적으로 어떻게 쓸까요? 여기 예시가 있습니다. URL이 매칭에 성공하면 URL에서 "api"를 제거합니다.
 
 ```yaml
-filters: #过滤器
-  - RewritePath=/api/(?<segment>.*),/$\{segment} # 将跳转路径中包含的 “api” 替换成空
+filters: #필터
+  - RewritePath=/api/(?<segment>.*),/$\{segment} # 이동 경로에 포함된 "api"를 빈 문자열로 치환
 ```
 
-当然我们也可以自定义过滤器，本篇不做展开。
+물론 필터를 직접 정의할 수도 있지만, 이 글에서는 자세히 다루지 않습니다.
 
-### 全局过滤器
+### 전역 필터
 
-常见的全局过滤器如下图所示：
+흔히 쓰는 전역 필터는 다음 그림과 같습니다.
 
-![](https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/api-gateway/spring-cloud-gateway-globalfilters.png)
+![](../images/oss/github/javaguide/system-design/distributed-system/api-gateway/spring-cloud-gateway-globalfilters.png)
 
-全局过滤器最常见的用法是进行负载均衡。配置如下所示：
+전역 필터의 가장 흔한 용도는 로드 밸런싱입니다. 설정은 다음과 같습니다.
 
 ```yaml
 spring:
   cloud:
     gateway:
       routes:
-        - id: route_member # 第三方微服务路由规则
-          uri: lb://passjava-member # 负载均衡，将请求转发到注册中心注册的 passjava-member 服务
-          predicates: # 断言
-            - Path=/api/member/** # 如果前端请求路径包含 api/member，则应用这条路由规则
-          filters: #过滤器
-            - RewritePath=/api/(?<segment>.*),/$\{segment} # 将跳转路径中包含的api替换成空
+        - id: route_member # 서드파티 마이크로서비스 라우트 규칙
+          uri: lb://passjava-member # 로드 밸런싱, 레지스트리에 등록된 passjava-member 서비스로 요청 전달
+          predicates: # Predicate
+            - Path=/api/member/** # 프론트엔드 요청 경로에 api/member가 포함되면 이 라우트 규칙을 적용
+          filters: #필터
+            - RewritePath=/api/(?<segment>.*),/$\{segment} # 이동 경로에 포함된 api를 빈 문자열로 치환
 ```
 
-这里有个关键字 `lb`，用到了全局过滤器 `LoadBalancerClientFilter`，当匹配到这个路由后，会将请求转发到 passjava-member 服务，且支持负载均衡转发，也就是先将 passjava-member 解析成实际的微服务的 host 和 port，然后再转发给实际的微服务。
+여기에 키워드 `lb`가 있는데, 전역 필터 `LoadBalancerClientFilter`를 사용합니다. 이 라우트에 매칭되면 요청을 passjava-member 서비스로 전달하며 로드 밸런싱 전달도 지원합니다. 즉 먼저 passjava-member를 실제 마이크로서비스의 host와 port로 해석한 다음 실제 마이크로서비스로 전달합니다.
 
-## Spring Cloud Gateway 支持限流吗？
+## Spring Cloud Gateway는 Rate Limiting을 지원하나요?
 
-Spring Cloud Gateway 自带了限流过滤器，对应的接口是 `RateLimiter`，`RateLimiter` 接口只有一个实现类 `RedisRateLimiter` （基于 Redis + Lua 实现的限流），提供的限流功能比较简易且不易使用。
+Spring Cloud Gateway에는 Rate Limiting 필터가 내장되어 있으며, 대응하는 인터페이스는 `RateLimiter`입니다. `RateLimiter` 인터페이스의 구현 클래스는 `RedisRateLimiter`(Redis + Lua 기반 Rate Limiting) 하나뿐이며, 제공하는 Rate Limiting 기능은 비교적 단순하고 사용하기도 쉽지 않습니다.
 
-从 Sentinel 1.6.0 版本开始，Sentinel 引入了 Spring Cloud Gateway 的适配模块，可以提供两种资源维度的限流：route 维度和自定义 API 维度。也就是说，Spring Cloud Gateway 可以结合 Sentinel 实现更强大的网关流量控制。
+Sentinel 1.6.0 버전부터 Sentinel은 Spring Cloud Gateway 어댑터 모듈을 도입하여 두 가지 리소스 차원의 Rate Limiting을 제공합니다. route 차원과 사용자 정의 API 차원입니다. 즉 Spring Cloud Gateway는 Sentinel과 결합해 더 강력한 게이트웨이 트래픽 제어를 할 수 있습니다.
 
-## Spring Cloud Gateway 如何自定义全局异常处理？
+## Spring Cloud Gateway에서 전역 예외 처리는 어떻게 사용자 정의하나요?
 
-在 SpringBoot 项目中，我们捕获全局异常只需要在项目中配置 `@RestControllerAdvice`和 `@ExceptionHandler`就可以了。不过，这种方式在 Spring Cloud Gateway 下不适用。
+SpringBoot 프로젝트에서는 전역 예외를 잡으려면 프로젝트에 `@RestControllerAdvice`와 `@ExceptionHandler`를 설정하면 됩니다. 하지만 이 방식은 Spring Cloud Gateway에서는 적용되지 않습니다.
 
-Spring Cloud Gateway 提供了多种全局处理的方式，比较常用的一种是实现`ErrorWebExceptionHandler`并重写其中的`handle`方法。
+Spring Cloud Gateway는 여러 가지 전역 처리 방식을 제공하며, 비교적 많이 쓰는 방식은 `ErrorWebExceptionHandler`를 구현하고 그 안의 `handle` 메서드를 재정의하는 것입니다.
 
 ```java
 @Order(-1)
@@ -158,10 +158,8 @@ public class GlobalErrorWebExceptionHandler implements ErrorWebExceptionHandler 
 }
 ```
 
-## 参考
+## 참고
 
-- Spring Cloud Gateway 官方文档：<https://cloud.spring.io/spring-cloud-gateway/reference/html/>
+- Spring Cloud Gateway 공식 문서：<https://cloud.spring.io/spring-cloud-gateway/reference/html/>
 - Creating a custom Spring Cloud Gateway Filter：<https://spring.io/blog/2022/08/26/creating-a-custom-spring-cloud-gateway-filter>
-- 全局异常处理: <https://zhuanlan.zhihu.com/p/347028665>
-
-<!-- @include: @article-footer.snippet.md -->
+- 전역 예외 처리 (중국어 글): <https://zhuanlan.zhihu.com/p/347028665>

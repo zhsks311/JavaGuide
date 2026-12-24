@@ -1,38 +1,38 @@
 ---
-title: 后端开发者需要掌握哪些 JavaScript 和 TypeScript 知识？
-description: 从异步回调、批量请求、浅拷贝和闭包，讲到 TypeScript 类型断言、接口数据校验，以及为什么用了 Omit 导出请求里还有分页参数。
-category: 全栈开发实战
+title: "백엔드 개발자가 알아야 할 JavaScript와 TypeScript 지식은 무엇일까요?"
+description: 비동기 콜백, 일괄 요청, 얕은 복사와 클로저부터 TypeScript 타입 단언, 인터페이스 데이터 검증, 그리고 Omit을 썼는데도 내보내기 요청에 페이지네이션 파라미터가 남아 있는 이유까지 설명합니다.
+category: 풀스택 개발 실전
 tag:
   - JavaScript
   - TypeScript
-  - AI 编程
-  - 前后端交互
+  - AI 프로그래밍
+  - 프론트엔드·백엔드 연동
 head:
   - - meta
     - name: keywords
-      content: 后端学前端,JavaScript,TypeScript,异步请求,闭包,浅拷贝,Promise,async await,forEach异步,类型断言,Omit,AI编程
+      content: 백엔드가 프론트엔드 배우기,JavaScript,TypeScript,비동기 요청,클로저,얕은 복사,Promise,async await,forEach 비동기,타입 단언,Omit,AI 프로그래밍
 ---
 
-我把后端开发者读前端代码时经常碰到的 **14 个 JavaScript 和 TypeScript 问题**整理到了一起。咱们结合批量请求、表单编辑和订单导出这几个例子，看看异步调用、对象拷贝和类型检查有哪些容易出错的地方。
+백엔드 개발자가 프론트엔드 코드를 읽을 때 자주 마주치는 **JavaScript와 TypeScript 문제 14가지**를 정리했습니다. 일괄 요청, 폼 편집, 주문 내보내기 같은 예제를 통해 비동기 호출, 객체 복사, 타입 검사에서 실수하기 쉬운 부분을 살펴보겠습니다.
 
-用过 Java Stream 的朋友对 `filter` 应该很熟悉。换成 JavaScript，下面两行代码只差一个 `async`，结果一样吗？
+Java Stream을 써 본 분이라면 `filter`가 익숙할 것입니다. JavaScript에서 아래 두 줄은 `async` 하나만 다른데, 결과가 같을까요?
 
 ```js
 console.log([1, 2, 3].filter((n) => n > 1));
 console.log([1, 2, 3].filter(async (n) => n > 1));
 ```
 
-在浏览器的 Console（控制台）里跑一下，第一行输出 `[2, 3]`，第二行却把 1 也留下来了。
+브라우저의 Console(콘솔)에서 실행해 보면, 첫 번째 줄은 `[2, 3]`을 출력하지만 두 번째 줄은 1까지 남겨 둡니다.
 
-![filter 的回调加上 async 后，1 也保留了下来](https://oss.javaguide.cn/github/javaguide/full-stack/console-async-filter.webp)
+![filter 콜백에 async를 붙이면 1도 그대로 남는다](https://oss.javaguide.cn/github/javaguide/full-stack/console-async-filter.webp)
 
-把这两行代码放到 [TypeScript Playground](https://www.typescriptlang.org/play) 里，开启严格模式，照样能通过类型检查。
+이 두 줄을 [TypeScript Playground](https://www.typescriptlang.org/play)에 넣고 strict 모드를 켜도 타입 검사를 그대로 통과합니다.
 
-## 异步回调和批量请求
+## 비동기 콜백과 일괄 요청
 
-### 为什么 filter 的回调加了 async，一个元素都没过滤掉？
+### filter 콜백에 async를 붙이면 왜 요소가 하나도 걸러지지 않을까요?
 
-先看第一个元素。普通的箭头函数 `(n) => n > 1` 接收 1，返回 `false`。给它加上 `async`，再看一下返回值。
+먼저 첫 번째 요소를 보겠습니다. 일반 화살표 함수 `(n) => n > 1`은 1을 받아 `false`를 반환합니다. 여기에 `async`를 붙이고 반환값을 확인해 보겠습니다.
 
 ```js
 const check = async (n) => n > 1;
@@ -43,18 +43,18 @@ console.log(Boolean(result)); // true
 result.then((value) => console.log(value)); // false
 ```
 
-**调用 `async` 函数，拿到的是一个 Promise。** 和 Java 中的 `CompletableFuture` 类似，拿到这个对象的时候，异步操作可能还没执行完。
+**`async` 함수를 호출하면 Promise가 반환됩니다.** Java의 `CompletableFuture`와 비슷해서, 이 객체를 받은 시점에는 비동기 작업이 아직 끝나지 않았을 수 있습니다.
 
-`filter` 根据回调的返回值决定是否保留当前元素。它不会等 Promise 兑现。哪怕最终的结果是 `false`，Promise 对象本身转成布尔值也是 `true`，所以 3 个元素全都保留了下来。
+`filter`는 콜백의 반환값을 보고 현재 요소를 남길지 결정합니다. Promise가 이행(fulfilled)되기를 기다려 주지 않습니다. 최종 결과가 `false`라고 해도 Promise 객체 자체를 불리언으로 바꾸면 `true`이므로, 3개 요소가 모두 남았습니다.
 
-至于 TypeScript 为什么没报错，点进 `filter` 的类型定义就知道了。以 TypeScript 6.0.3 中普通数组的 `filter` 为例，常用的这个重载允许回调返回 `unknown`，并没有要求一定返回 `boolean`。
+TypeScript가 왜 에러를 내지 않았는지는 `filter`의 타입 정의를 따라가 보면 알 수 있습니다. TypeScript 6.0.3의 일반 배열 `filter`를 예로 들면, 자주 쓰는 오버로드는 콜백이 `unknown`을 반환하는 것을 허용하며 반드시 `boolean`을 반환해야 한다고 요구하지 않습니다.
 
-开头这段代码，去掉 `async` 就行了。确实需要异步判断时，可以先用 `map` 调用异步函数，等 `Promise.all` 拿到所有结果，再用 `filter` 筛选。
+처음 코드는 `async`를 빼면 됩니다. 정말로 비동기 판단이 필요하다면, 먼저 `map`으로 비동기 함수를 호출하고 `Promise.all`로 모든 결과를 받은 뒤 `filter`로 걸러내면 됩니다.
 
 ```js
 async function test() {
   const nums = [1, 2, 3];
-  const check = async (n) => n > 1; // 模拟异步判断
+  const check = async (n) => n > 1; // 비동기 판단을 시뮬레이션
   const flags = await Promise.all(nums.map(check));
 
   console.log(flags); // [false, true, true]
@@ -64,17 +64,17 @@ async function test() {
 test();
 ```
 
-![先用 Promise.all 拿到布尔值，再用 filter 筛选](./images/javascript-typescript-for-backend/async-filter.svg)
+![먼저 Promise.all로 불리언 값을 받고, 그다음 filter로 걸러낸다](./images/javascript-typescript-for-backend/async-filter.svg)
 
-`Promise.all` 返回的结果按传入的顺序排列，和各个异步操作完成的先后顺序无关。`flags[i]` 正好对应 `nums[i]`。
+`Promise.all`이 반환하는 결과는 전달한 순서대로 정렬되며, 각 비동기 작업이 끝나는 순서와는 무관합니다. 그래서 `flags[i]`가 `nums[i]`와 정확히 대응합니다.
 
-还有个容易忽略的区别。Java Stream 的 `filter` 和 `map` 是惰性的中间操作。JavaScript 数组的 `filter` 和 `map` 调用时就会执行，上面这段代码执行完 `nums.map(check)`，`check` 就已经调用了 3 次。
+놓치기 쉬운 차이가 하나 더 있습니다. Java Stream의 `filter`와 `map`은 지연(lazy) 중간 연산입니다. JavaScript 배열의 `filter`와 `map`은 호출하는 즉시 실행되므로, 위 코드에서 `nums.map(check)`가 끝나면 `check`는 이미 3번 호출된 상태입니다.
 
-### forEach 中使用了 await，为什么没等异步操作执行完？
+### forEach 안에서 await를 썼는데 왜 비동기 작업이 끝나기를 기다리지 않을까요?
 
-**`await` 只会暂停当前异步函数的执行。** 写在 `forEach` 的回调里，等的是这一次回调里的异步操作。
+**`await`는 현재 비동기 함수의 실행만 일시 중지합니다.** `forEach`의 콜백 안에 쓰면, 그 콜백 한 번 안에서의 비동기 작업만 기다립니다.
 
-下面让两个回调都等同一个 Promise，直到调用 `resolve()` 才能继续执行。大家可以在支持 `Promise.withResolvers()` 的浏览器控制台试一下。
+아래에서는 두 콜백이 같은 Promise를 기다리게 하고, `resolve()`를 호출해야 계속 진행되도록 했습니다. `Promise.withResolvers()`를 지원하는 브라우저 콘솔에서 직접 실행해 보세요.
 
 ```js
 async function test() {
@@ -87,72 +87,72 @@ async function test() {
 
   console.log(result);
   await result;
-  console.log("执行完毕");
+  console.log("실행 완료");
   resolve();
 }
 
 test();
 ```
 
-输出结果如下。
+출력 결과는 다음과 같습니다.
 
 ```text
 undefined
-执行完毕
+실행 완료
 1
 2
 ```
 
-`forEach` 调用了两次回调，忽略了它们各自返回的 Promise，自己返回的是 `undefined`。所以 `await result` 相当于 `await undefined`，两个回调还在等待，外面就打印了“执行完毕”。
+`forEach`는 콜백을 두 번 호출하고, 각 콜백이 반환한 Promise는 무시하며, 자신은 `undefined`를 반환합니다. 그래서 `await result`는 `await undefined`와 같고, 두 콜백이 아직 기다리고 있는 상태에서 바깥에서는 "실행 완료"가 먼저 출력됩니다.
 
-![forEach 返回时，两个回调都还在等待](./images/javascript-typescript-for-backend/foreach-await.svg)
+![forEach가 반환될 때 두 콜백은 아직 대기 중이다](./images/javascript-typescript-for-backend/foreach-await.svg)
 
-把 `resolve()` 注释掉，“执行完毕”照样能打印出来。还有一点要注意，在 `forEach` 外面包一层 `try...catch`，也捕获不到 `async` 回调返回的 Promise 被拒绝时的异常。
+`resolve()`를 주석 처리해도 "실행 완료"는 그대로 출력됩니다. 또 하나 주의할 점은, `forEach` 바깥을 `try...catch`로 감싸도 `async` 콜백이 반환한 Promise가 거부(rejected)될 때의 예외는 잡을 수 없다는 것입니다.
 
-### for...of、Promise.all 和 Promise.allSettled 如何选择？
+### for...of, Promise.all, Promise.allSettled는 어떻게 선택할까요?
 
-批量调用接口时，先看这几次操作有没有先后顺序，再看其中一次失败了该怎么处理。
+API를 일괄 호출할 때는 먼저 여러 작업 사이에 선후 순서가 있는지 보고, 그다음 그중 하나가 실패하면 어떻게 처리할지 봅니다.
 
-下面的 `disableUser(id)` 返回一个 Promise，停用成功时兑现，失败时拒绝。
+아래의 `disableUser(id)`는 Promise를 반환하며, 사용자 비활성화에 성공하면 이행되고 실패하면 거부됩니다.
 
-| 需求                                   | 写法                                                                         |
-| -------------------------------------- | ---------------------------------------------------------------------------- |
-| 按顺序执行，有一次失败就停止后续调用   | `for (const id of ids) { await disableUser(id); }`                           |
-| 并发执行，全部成功后再提示操作成功     | `await Promise.all(ids.map((id) => disableUser(id)))`                        |
-| 并发执行，等所有操作结束后分别处理结果 | `const results = await Promise.allSettled(ids.map((id) => disableUser(id)))` |
+| 요구 사항                                      | 작성 방식                                                                    |
+| ---------------------------------------------- | ---------------------------------------------------------------------------- |
+| 순서대로 실행하고, 한 번 실패하면 이후 호출 중단 | `for (const id of ids) { await disableUser(id); }`                           |
+| 동시에 실행하고, 모두 성공하면 성공 안내        | `await Promise.all(ids.map((id) => disableUser(id)))`                        |
+| 동시에 실행하고, 모든 작업이 끝난 뒤 결과를 각각 처리 | `const results = await Promise.allSettled(ids.map((id) => disableUser(id)))` |
 
-`Promise.all` 中有一个 Promise 被拒绝，`await` 就会抛出异常，调用方可以用 `try...catch` 捕获。**已经发出去的其他请求不会因此取消。** 有些操作可能已经成功了，重试时要考虑这一点。
+`Promise.all`은 Promise 중 하나라도 거부되면 `await`가 예외를 던지고, 호출 측에서 `try...catch`로 잡을 수 있습니다. **이미 나간 다른 요청이 그 때문에 취소되지는 않습니다.** 일부 작업은 이미 성공했을 수 있으니, 재시도할 때 이 점을 고려해야 합니다.
 
-`Promise.allSettled` 会把每次调用的结果都返回给你。`results[i]` 对应 `ids[i]`，状态为 `fulfilled` 时通过 `value` 获取结果，为 `rejected` 时通过 `reason` 获取失败原因。
+`Promise.allSettled`는 각 호출의 결과를 모두 돌려줍니다. `results[i]`는 `ids[i]`에 대응하며, 상태가 `fulfilled`이면 `value`로 결과를, `rejected`이면 `reason`으로 실패 원인을 얻습니다.
 
-**统计成功次数时，能直接数有几个 `fulfilled` 吗？**
+**성공 횟수를 셀 때 `fulfilled`가 몇 개인지만 세면 될까요?**
 
-得看请求方法是怎么封装的。直接用 `fetch`，收到 HTTP 403 响应，对应的 Promise 依然可以是 `fulfilled`。换成[遇到 403 就抛出异常的 `requestJSON`](./frontend-backend-interaction-interview-questions.md#fetch-请求返回-404、500-会进入-catch-吗)，这一次的结果就是 `rejected` 了。
+요청 메서드를 어떻게 감쌌는지에 따라 다릅니다. `fetch`를 그대로 쓰면 HTTP 403 응답을 받아도 해당 Promise는 여전히 `fulfilled`일 수 있습니다. [403을 만나면 예외를 던지는 `requestJSON`](./frontend-backend-interaction-interview-questions.md#fetch-请求返回-404、500-会进入-catch-吗)으로 바꾸면 이번 결과는 `rejected`가 됩니다.
 
-![fetch 收到 200 和 403 时都可以是 fulfilled，只有 200 的 ok 为 true](./images/javascript-typescript-for-backend/settled-http-status.svg)
+![fetch는 200과 403을 받아도 모두 fulfilled일 수 있고, 200만 ok가 true이다](./images/javascript-typescript-for-backend/settled-http-status.svg)
 
-图中有两个 `status`。`results[i].status` 是 Promise 的状态，拿到响应后，`results[i].value.status` 才是 HTTP 状态码。两次请求收到了响应，只有一次的 `response.ok` 为 `true`。接口还定义了业务状态码的话，记得再判断业务是否执行成功。
+그림에는 `status`가 두 개 있습니다. `results[i].status`는 Promise의 상태이고, 응답을 받은 뒤의 `results[i].value.status`가 HTTP 상태 코드입니다. 두 요청 모두 응답을 받았지만 `response.ok`가 `true`인 것은 하나뿐입니다. 인터페이스에 비즈니스 상태 코드도 정의되어 있다면, 비즈니스 로직이 성공적으로 실행되었는지도 따로 판단해야 합니다.
 
-另外，`Promise.all` 和 `Promise.allSettled` 都不会帮你限制请求的并发数。要一次停用几千个用户，我更建议先看看后端能不能提供批量操作接口。
+또한 `Promise.all`과 `Promise.allSettled` 모두 요청의 동시 실행 수를 제한해 주지 않습니다. 한 번에 수천 명의 사용자를 비활성화해야 한다면, 먼저 백엔드에서 일괄 처리 API를 제공할 수 있는지 확인해 보시길 권합니다.
 
-## 用户列表和编辑表单
+## 사용자 목록과 편집 폼
 
-### 同一个用户，为什么用 ID 找不到他？
+### 같은 사용자인데 왜 ID로 찾을 수 없을까요?
 
-接口返回的 `id` 是数字 `1`，从 URL 查询参数中拿到的却是字符串 `"1"`。用 `users.find((user) => user.id === id)` 就找不到这个用户，因为 `"1" === 1` 的结果是 `false`。
+API가 반환한 `id`는 숫자 `1`인데, URL 쿼리 파라미터에서 가져온 값은 문자열 `"1"`입니다. `users.find((user) => user.id === id)`를 쓰면 이 사용자를 찾지 못합니다. `"1" === 1`의 결과가 `false`이기 때문입니다.
 
-我建议前后端统一 ID 的类型。尤其是后端用 Java 的 `Long` 保存 ID 时，别随手把前端拿到的字符串转成数字。
+프론트엔드와 백엔드가 ID 타입을 통일할 것을 권장합니다. 특히 백엔드가 Java의 `Long`으로 ID를 저장한다면, 프론트엔드에서 받은 문자열을 함부로 숫자로 바꾸지 마세요.
 
 ```js
 const ids = ["9007199254740992", "9007199254740993"];
 console.log(Number(ids[0]) === Number(ids[1])); // true
 ```
 
-两个不同的 ID 转换之后竟然相等了。对于这类可能[丢失精度的 Long 类型 ID](./frontend-backend-interaction-interview-questions.md#java-的-long-传给前端为什么可能丢失精度)，建议接口用字符串返回，前端也按字符串处理。等前端把 JSON 数字解析成 `Number` 再转回字符串，已经丢失的精度就找不回来了。
+서로 다른 두 ID가 변환 후에는 같아져 버렸습니다. 이렇게 [정밀도가 손실될 수 있는 Long 타입 ID](./frontend-backend-interaction-interview-questions.md#java-的-long-传给前端为什么可能丢失精度)는 API에서 문자열로 반환하고, 프론트엔드에서도 문자열로 처리하는 것이 좋습니다. 프론트엔드가 JSON 숫자를 `Number`로 파싱한 뒤 다시 문자열로 바꾸면, 이미 손실된 정밀도는 되찾을 수 없습니다.
 
-### 修改了表单还没点保存，列表里的数据怎么也跟着变了？
+### 폼을 수정하고 아직 저장을 누르지 않았는데, 목록의 데이터까지 왜 같이 바뀔까요?
 
-遇到这种问题，可以先看一下编辑表单是怎么复制列表数据的。下面的写法，修改姓名不会影响原对象，修改城市却会。
+이런 문제를 만나면 먼저 편집 폼이 목록 데이터를 어떻게 복사했는지 살펴보세요. 아래 방식에서는 이름을 수정해도 원본 객체에 영향이 없지만, 도시를 수정하면 영향이 있습니다.
 
 ```js
 const original = { name: "Guide", address: { city: "武汉" } };
@@ -167,11 +167,11 @@ console.log(copy === original); // false
 console.log(copy.address === original.address); // true
 ```
 
-用 `const` 声明 `copy`，和 Java 中用 `final` 修饰一个引用类似，依然可以修改对象的属性。再看最后两行，`===` 比较两个对象时，判断的是它们是不是同一个对象。
+`const`로 `copy`를 선언하는 것은 Java에서 `final`로 참조를 수식하는 것과 비슷해서, 객체의 속성은 여전히 수정할 수 있습니다. 마지막 두 줄을 보면, `===`로 두 객체를 비교할 때는 두 객체가 같은 객체인지를 판단합니다.
 
-![浅拷贝后两个对象共用同一个 address](./images/javascript-typescript-for-backend/shallow-copy.svg)
+![얕은 복사 후 두 객체가 같은 address를 공유한다](./images/javascript-typescript-for-backend/shallow-copy.svg)
 
-`{ ...original }` 只做了一次**浅拷贝**。`copy` 和 `original` 各有一个 `name`，两个 `address` 指向的却是同一个对象。要单独修改城市，把 `address` 也复制一份就可以了。
+`{ ...original }`은 **얕은 복사**를 한 번 했을 뿐입니다. `copy`와 `original`은 각자 `name`을 갖지만, 두 `address`가 가리키는 것은 같은 객체입니다. 도시만 따로 수정하려면 `address`도 복사해 주면 됩니다.
 
 ```js
 const original = { name: "Guide", address: { city: "武汉" } };
@@ -181,34 +181,34 @@ copy.address.city = "长沙";
 console.log(original.address.city); // 武汉
 ```
 
-数组也一样。`[...users]` 和 `users.map((user) => user)` 都会创建新数组，里面的用户对象仍然是原来的对象。
+배열도 마찬가지입니다. `[...users]`와 `users.map((user) => user)`는 모두 새 배열을 만들지만, 안에 있는 사용자 객체는 여전히 원래 객체입니다.
 
-### 确认框里是 1 号和 2 号用户，怎么提交了 3 号？
+### 확인 창에는 1번, 2번 사용자가 있었는데 왜 3번이 제출되었을까요?
 
-批量提交时，打开确认框和点击“确定”是两次操作。下面两种写法，一种在提交时读取选中的 ID，另一种在打开确认框时就把 ID 复制了下来。
+일괄 제출에서 확인 창을 여는 것과 "확인"을 누르는 것은 별개의 두 동작입니다. 아래 두 방식 중 하나는 제출 시점에 선택된 ID를 읽고, 다른 하나는 확인 창을 열 때 ID를 복사해 둡니다.
 
 ```js
 let selected = ["1", "2"];
 
-// 打开确认框
+// 확인 창 열기
 const getSelected = () => selected;
 const ids = [...selected];
 
-// 改选之后点击“确定”
+// 선택을 바꾼 뒤 "확인" 클릭
 selected = ["3"];
 console.log(getSelected()); // ["3"]
 console.log(ids); // ["1", "2"]
 ```
 
-![闭包读取当前选项，复制的数组保留原来的选项](https://oss.javaguide.cn/github/javaguide/full-stack/closure-vs-snapshot.webp)
+![클로저는 현재 선택 항목을 읽고, 복사한 배열은 원래 선택 항목을 유지한다](../images/oss/github/javaguide/full-stack/closure-vs-snapshot.webp)
 
-这里的 `getSelected` 用到了**闭包**。函数能访问外面的 `selected` 变量，创建函数时并没有把它的值复制一份。等到调用 `getSelected()`，这个变量已经指向了另一个数组。
+여기서 `getSelected`가 **클로저**를 사용합니다. 함수는 바깥의 `selected` 변수에 접근할 수 있고, 함수를 만들 때 그 값을 복사해 두지 않습니다. `getSelected()`를 호출하는 시점에는 이 변수가 이미 다른 배열을 가리키고 있습니다.
 
-要保证确认框展示的和提交的用户一致，两处都用打开确认框时复制的 `ids`。这里用 `[...selected]` 是因为直接写 `const ids = selected` 会让两个变量指向同一个数组，执行 `selected.push("3")`，`ids` 里也会多一个 3。
+확인 창에 보여 준 사용자와 제출하는 사용자를 일치시키려면, 두 곳 모두 확인 창을 열 때 복사해 둔 `ids`를 사용해야 합니다. 여기서 `[...selected]`를 쓰는 이유는, `const ids = selected`라고 바로 쓰면 두 변수가 같은 배열을 가리켜서 `selected.push("3")`을 실행할 때 `ids`에도 3이 추가되기 때문입니다.
 
-### null 和 undefined 有什么区别？
+### null과 undefined는 어떻게 다를까요?
 
-提交 JSON 数据时，大家要留意 `undefined` 和 `null` 序列化之后的区别。
+JSON 데이터를 제출할 때는 `undefined`와 `null`이 직렬화된 뒤 어떻게 달라지는지 주의해야 합니다.
 
 ```js
 console.log(JSON.stringify({ nickname: undefined })); // '{}'
@@ -216,13 +216,13 @@ console.log(JSON.stringify({ nickname: null })); // '{"nickname":null}'
 console.log(JSON.stringify([undefined, null])); // '[null,null]'
 ```
 
-默认情况下，`JSON.stringify()` 会忽略对象中值为 `undefined` 的属性，值为 `null` 的属性则会保留。换成数组，值为 `undefined` 的元素会被转换成 `null`。
+기본적으로 `JSON.stringify()`는 객체에서 값이 `undefined`인 속성을 무시하고, 값이 `null`인 속성은 유지합니다. 배열의 경우 값이 `undefined`인 요소는 `null`로 변환됩니다.
 
-有些更新接口约定，不传 `nickname` 表示不修改昵称，传 `null` 表示清空昵称。这时候写成 `nickname: nickname ?? null`，没填的昵称也可能被清空。反过来，公共请求方法把 `null` 过滤掉了，又会导致[能修改却清空不了](./spring-dto-compatibility.md#字段可以为-null-和字段可以不返回有什么区别)。
+일부 수정 API는 `nickname`을 보내지 않으면 닉네임을 수정하지 않는다는 뜻으로, `null`을 보내면 닉네임을 비운다는 뜻으로 약속합니다. 이때 `nickname: nickname ?? null`처럼 쓰면 입력하지 않은 닉네임도 비워질 수 있습니다. 반대로 공용 요청 메서드가 `null`을 걸러내 버리면 [수정은 되는데 비우지는 못하는](./spring-dto-compatibility.md#字段可以为-null-和字段可以不返回有什么区别) 문제가 생깁니다.
 
-## 查询条件和接口返回值
+## 조회 조건과 API 반환값
 
-### 为什么 Boolean("false") 的结果是 true？
+### Boolean("false")의 결과가 왜 true일까요?
 
 ```js
 const params = new URLSearchParams("enabled=false");
@@ -233,9 +233,9 @@ console.log(Boolean(enabled)); // true
 console.log(enabled === "true"); // false
 ```
 
-`"false"` 和 `"0"` 都是非空字符串，转成布尔值都是 `true`。如果约定参数值只有 `"true"` 和 `"false"` 两种，直接和 `"true"` 比较即可。没传参数代表查询全部时，要单独处理 `params.get("enabled")` 返回 `null` 的情况。
+`"false"`와 `"0"`은 모두 비어 있지 않은 문자열이라 불리언으로 바꾸면 `true`입니다. 파라미터 값이 `"true"`와 `"false"` 두 가지뿐이라고 약속했다면, `"true"`와 직접 비교하면 됩니다. 파라미터를 보내지 않는 것이 전체 조회를 뜻한다면, `params.get("enabled")`가 `null`을 반환하는 경우는 따로 처리해야 합니다.
 
-### 明明写了 `page: 1`，怎么查的还是第 3 页？
+### 분명히 `page: 1`이라고 썼는데 왜 여전히 3페이지가 조회될까요?
 
 ```js
 const query = { keyword: "Java", page: 3, pageSize: 10 };
@@ -244,9 +244,9 @@ console.log({ ...query, page: 1 }); // { keyword: "Java", page: 1, pageSize: 10 
 console.log({ page: 1, ...query }); // { page: 3, keyword: "Java", pageSize: 10 }
 ```
 
-这两行都用到了 JavaScript 的**展开语法**。`...query` 把 `query` 自身可枚举的属性复制到了新对象中。**碰到同名属性，后面的值会覆盖前面的值。** 所以要把页码重置为 1，`page: 1` 就得放在 `...query` 后面。
+이 두 줄은 모두 JavaScript의 **전개 구문**을 사용합니다. `...query`는 `query` 자신의 열거 가능한 속성을 새 객체로 복사합니다. **같은 이름의 속성이 있으면 뒤의 값이 앞의 값을 덮어씁니다.** 따라서 페이지 번호를 1로 초기화하려면 `page: 1`을 `...query` 뒤에 두어야 합니다.
 
-### 接口返回的 total 是 0，页面怎么显示 10 条？
+### API가 반환한 total이 0인데 왜 페이지에는 10건이 표시될까요?
 
 ```js
 const res = { data: { total: 0 } };
@@ -255,17 +255,17 @@ console.log(res.data?.total || 10); // 10
 console.log(res.data?.total ?? 10); // 0
 ```
 
-`?.` 是可选链。`res.data` 为 `null` 或 `undefined` 时，`res.data?.total` 返回 `undefined`，直接访问 `res.data.total` 则会报错。
+`?.`는 옵셔널 체이닝입니다. `res.data`가 `null`이나 `undefined`이면 `res.data?.total`은 `undefined`를 반환하지만, `res.data.total`에 직접 접근하면 에러가 납니다.
 
-这里 `total` 的值是 0。`||` 左边的值转成布尔值为 `false` 时，就会使用右边的默认值，`0`、`false` 和空字符串都满足这个条件。换成 `??`，只有左边的值为 `null` 或 `undefined` 时才会用默认值。
+여기서 `total`의 값은 0입니다. `||`는 왼쪽 값을 불리언으로 바꿨을 때 `false`이면 오른쪽의 기본값을 사용하는데, `0`, `false`, 빈 문자열이 모두 이 조건에 해당합니다. `??`로 바꾸면 왼쪽 값이 `null`이나 `undefined`일 때만 기본값을 사용합니다.
 
-![逻辑或与空值合并对 0、false 和空字符串的处理](./images/javascript-typescript-for-backend/default-values.svg)
+![논리 OR과 널 병합 연산자의 0, false, 빈 문자열 처리](./images/javascript-typescript-for-backend/default-values.svg)
 
-**给字段设置默认值之前，还得看它能不能缺。** 分页接口约定一定返回 `total`，前端却写了 `res.data?.total ?? 0`，即使后端漏掉了这个字段，页面也只会显示“共 0 条”。这种情况我宁愿让页面提示数据加载异常，联调时就能发现。
+**필드에 기본값을 설정하기 전에, 그 필드가 빠질 수 있는지부터 따져 봐야 합니다.** 페이지네이션 API가 `total`을 반드시 반환하기로 약속했는데 프론트엔드가 `res.data?.total ?? 0`이라고 썼다면, 백엔드가 이 필드를 빠뜨려도 페이지에는 "총 0건"만 표시됩니다. 이런 경우에는 차라리 페이지에 데이터 로딩 이상을 알려 주는 편이 낫고, 그래야 연동 테스트 단계에서 문제를 발견할 수 있습니다.
 
-### 只改了一行 import，为什么列表就空了？
+### import 한 줄만 바꿨는데 왜 목록이 비었을까?
 
-下面的 `listUsers` 用到了项目里封装好的请求方法。
+아래 `listUsers`는 프로젝트에서 래핑해 둔 요청 메서드를 사용합니다.
 
 ```js
 import http from "./http.js";
@@ -275,18 +275,18 @@ export function listUsers(params) {
 }
 ```
 
-这里只把第一行换成 `import http from "axios"`，就可能改变调用方拿到的数据结构。
+여기서 첫 줄만 `import http from "axios"`로 바꿔도 호출하는 쪽이 받는 데이터 구조가 달라질 수 있습니다.
 
-以接口返回 `{"code":200,"data":{"records":[{"id":"42"}],"total":1}}` 为例，执行 `const res = await listUsers(params)` 后，取用户列表的写法取决于导入的是哪个实例。
+API가 `{"code":200,"data":{"records":[{"id":"42"}],"total":1}}`을 반환하는 경우를 예로 들어 보겠습니다. `const res = await listUsers(params)`를 실행한 뒤 사용자 목록을 꺼내는 방법은 어떤 인스턴스를 import했는지에 따라 달라집니다.
 
-- `./http.js` 导出的 Axios 实例配置了响应拦截器，返回 `response.data.data`，通过 `res.records` 取列表。
-- 直接导入 Axios 默认实例，原来的拦截器就用不上了。拿到的是整个响应对象，得通过 `res.data.data.records` 取列表。
+- `./http.js`가 export하는 Axios 인스턴스에는 응답 인터셉터가 설정되어 있어 `response.data.data`를 반환하며, `res.records`로 목록을 꺼냅니다.
+- Axios 기본 인스턴스를 직접 import하면 기존 인터셉터를 사용할 수 없습니다. 응답 객체 전체를 받게 되므로 `res.data.data.records`로 목록을 꺼내야 합니다.
 
-页面上要是写了 `res.records ?? []`，连个报错都看不到。遇到这种问题，先检查 `import` 和拦截器。测试里[直接 Mock 掉 `listUsers`](./frontend-backend-interaction-interview-questions.md#前端页面和-mock-数据都是-ai-生成的-怎么判断和真实接口是否一致)，也发现不了这个问题。
+화면에 `res.records ?? []`라고 써 두었다면 에러조차 보이지 않습니다. 이런 문제를 만나면 먼저 `import`와 인터셉터를 확인해야 합니다. 테스트에서 [`listUsers`를 직접 Mock](./frontend-backend-interaction-interview-questions.md#前端页面和-mock-数据都是-ai-生成的-怎么判断和真实接口是否一致) 처리하면 이 문제도 발견하지 못합니다.
 
-## TypeScript 能检查出哪些问题？
+## TypeScript는 어떤 문제를 검사할 수 있을까?
 
-### 如何看懂 `Promise<Page<User>>` 这种写法？
+### `Promise<Page<User>>` 같은 표기는 어떻게 읽을까?
 
 ```ts
 interface Page<T> {
@@ -308,19 +308,19 @@ async function test() {
 test();
 ```
 
-![await listUsers() 得到分页对象](https://oss.javaguide.cn/github/javaguide/full-stack/promise-page-user.webp)
+![await listUsers()로 페이지 객체를 얻는 과정](https://oss.javaguide.cn/github/javaguide/full-stack/promise-page-user.webp)
 
-调用 `listUsers()` 拿到的是一个 Promise。等它成功之后，`await` 拿到的就是右边的分页对象，类型为 `Page<User>`。和 Java 的泛型类似，把 `Page<T>` 里的 `T` 换成 `User`，`records` 的类型就是 `User[]`。
+`listUsers()`를 호출하면 Promise를 받습니다. 이 Promise가 성공한 뒤 `await`가 가져오는 것이 오른쪽의 페이지 객체이며, 타입은 `Page<User>`입니다. Java의 제네릭과 비슷하게, `Page<T>`의 `T`를 `User`로 바꾸면 `records`의 타입은 `User[]`가 됩니다.
 
-`nickname?: string | null` 中的 `?` 表示可以省略这个属性，`string | null` 表示昵称可以是字符串，也可以是 `null`。上面这条记录没有 `nickname`，读出来的值是 `undefined`。
+`nickname?: string | null`에서 `?`는 이 속성을 생략할 수 있다는 뜻이고, `string | null`은 닉네임이 문자열일 수도 있고 `null`일 수도 있다는 뜻입니다. 위 레코드에는 `nickname`이 없으므로 읽으면 `undefined`가 나옵니다.
 
-把上面代码中的 `total: 1` 改成 `total: "1"`，TypeScript 可以检查出类型错误。换成 `return JSON.parse('{"records":[],"total":"1"}')`，同样是字符串类型的 `total`，类型检查却能通过，打印的结果也从数字 2 变成了字符串 `"11"`。这又是为什么呢？
+위 코드의 `total: 1`을 `total: "1"`로 바꾸면 TypeScript가 타입 오류를 검사해 냅니다. 반면 `return JSON.parse('{"records":[],"total":"1"}')`로 바꾸면 똑같이 문자열 타입의 `total`인데도 타입 검사는 통과하고, 출력 결과도 숫자 2에서 문자열 `"11"`로 바뀝니다. 왜 이런 일이 생길까요?
 
-### any 和 unknown 有什么区别？
+### any와 unknown은 무엇이 다를까?
 
-TypeScript 中 `JSON.parse` 的返回值类型是 `any`。即使给 `listUsers` 标注了返回值类型，TypeScript 也允许把 `any` 赋给 `Page<User>`。这时候调用 `page.total.toFixed(0)`，类型检查能通过，运行时却会报错，字符串没有 `toFixed` 这个方法。
+TypeScript에서 `JSON.parse`의 반환 타입은 `any`입니다. `listUsers`에 반환 타입을 명시했더라도 TypeScript는 `any`를 `Page<User>`에 대입하는 것을 허용합니다. 이때 `page.total.toFixed(0)`을 호출하면 타입 검사는 통과하지만, 런타임에는 문자열에 `toFixed` 메서드가 없어서 에러가 발생합니다.
 
-用 `unknown` 接收解析后的数据，直接读取 `data.total` 就通不过类型检查了。看 AI 提交的代码时，我建议大家留意一下，它是怎么处理这类报错的。
+파싱한 데이터를 `unknown`으로 받으면 `data.total`을 바로 읽는 코드는 타입 검사를 통과하지 못합니다. AI가 제출한 코드를 볼 때는 이런 에러를 어떻게 처리했는지 눈여겨보시길 권합니다.
 
 ```ts
 const data: unknown = JSON.parse('{"total":"10"}');
@@ -330,9 +330,9 @@ console.log(typeof page.total); // "string"
 console.log(page.total + 1); // "101"
 ```
 
-类型断言在编译成 JavaScript 的时候就被移除了。`as` 可以改变 TypeScript 对这段代码的类型判断，既不会校验接口返回的数据，也不会把字符串 `"10"` 转换成数字 10。
+타입 단언은 JavaScript로 컴파일될 때 제거됩니다. `as`는 TypeScript가 이 코드의 타입을 판단하는 방식을 바꿀 뿐, API 응답 데이터를 검증하지도 않고 문자열 `"10"`을 숫자 10으로 변환하지도 않습니다.
 
-只需要用到总数时，可以先检查 `total` 的类型。
+총 개수만 필요하다면 먼저 `total`의 타입을 검사하면 됩니다.
 
 ```ts
 function getTotal(data: unknown): number {
@@ -344,20 +344,20 @@ function getTotal(data: unknown): number {
   ) {
     return data.total;
   }
-  throw new Error("total 字段缺失或类型错误");
+  throw new Error("total 필드가 없거나 타입이 잘못되었습니다");
 }
 
 console.log(getTotal({ total: 10 }) + 1); // 11
-// getTotal({ total: "10" }); // 抛出异常
+// getTotal({ total: "10" }); // 예외 발생
 ```
 
-这里要单独排除 `null`，因为 `typeof null` 的结果也是 `"object"`，直接执行 `"total" in null` 会报错。
+여기서 `null`을 따로 제외해야 하는 이유는 `typeof null`의 결과도 `"object"`이고, `"total" in null`을 그대로 실행하면 에러가 발생하기 때문입니다.
 
-经过这几个判断，TypeScript 就能确定 `return data.total` 这里的 `data.total` 是数字，这个过程叫做**类型收窄**。要用到用户列表，还得检查 `records` 是不是数组、里面的用户数据是否符合约定。项目里有现成的校验方法，直接复用就好。
+이 판단들을 거치면 TypeScript는 `return data.total`의 `data.total`이 숫자임을 확정할 수 있습니다. 이 과정을 **타입 좁히기(type narrowing)**라고 합니다. 사용자 목록을 쓰려면 `records`가 배열인지, 안의 사용자 데이터가 약속된 형식에 맞는지도 검사해야 합니다. 프로젝트에 이미 만들어 둔 검증 메서드가 있다면 그대로 재사용하면 됩니다.
 
-### Pick 和 Omit 可以删除对象中的属性吗？
+### Pick과 Omit으로 객체의 속성을 삭제할 수 있을까?
 
-列表查询要传 `keyword`、`page` 和 `pageSize`，导出只需要传 `keyword`。下面这段代码用 `Omit` 去掉了类型定义里的两个分页字段。
+목록 조회에는 `keyword`, `page`, `pageSize`를 전달해야 하지만, 내보내기에는 `keyword`만 전달하면 됩니다. 아래 코드는 `Omit`으로 타입 정의에서 두 개의 페이징 필드를 제거했습니다.
 
 ```ts
 type Query = {
@@ -374,21 +374,21 @@ const params: ExportParams = query;
 console.log(JSON.stringify(params));
 ```
 
-实际打印的结果如下。
+실제 출력 결과는 다음과 같습니다.
 
 ```text
 {"keyword":"Java","page":3,"pageSize":10}
 ```
 
-**`Pick` 和 `Omit` 操作的都是类型，运行时并没有删除任何属性。** 换成 `Pick<Query, "keyword">`，得到的类型同样是 `{ keyword: string }`，两个分页参数也都还在。
+**`Pick`과 `Omit`이 다루는 것은 모두 타입이며, 런타임에는 어떤 속성도 삭제되지 않습니다.** `Pick<Query, "keyword">`로 바꿔도 얻는 타입은 마찬가지로 `{ keyword: string }`이고, 두 페이징 파라미터도 그대로 남아 있습니다.
 
-`query` 具备 `ExportParams` 要求的 `keyword` 属性，类型也符合要求，所以可以赋值给 `params`。赋值之后，两个变量指向的还是同一个对象。要只传 `keyword`，可以新建一个对象，写成 `const params: ExportParams = { keyword: query.keyword }`。
+`query`는 `ExportParams`가 요구하는 `keyword` 속성을 갖추고 있고 타입도 맞으므로 `params`에 대입할 수 있습니다. 대입한 뒤에도 두 변수는 같은 객체를 가리킵니다. `keyword`만 전달하려면 새 객체를 만들어 `const params: ExportParams = { keyword: query.keyword }`처럼 작성하면 됩니다.
 
-![只改类型和新建对象的区别](https://oss.javaguide.cn/github/javaguide/full-stack/pick-vs-new-object.webp)
+![타입만 바꾸는 것과 새 객체를 만드는 것의 차이](../images/oss/github/javaguide/full-stack/pick-vs-new-object.webp)
 
-有兴趣的朋友可以把 `query` 右边的对象字面量直接赋给 `const params: ExportParams` 试试。这时 TypeScript 反倒会提示多了 `page` 属性，因为直接赋值一个对象字面量会触发额外属性检查。
+관심 있는 분은 `query` 오른쪽의 객체 리터럴을 `const params: ExportParams`에 직접 대입해 보시기 바랍니다. 이번에는 TypeScript가 오히려 `page` 속성이 초과되었다고 알려 줍니다. 객체 리터럴을 직접 대입하면 초과 속성 검사가 동작하기 때문입니다.
 
-如果导出接口需要保留上一次查询的所有筛选条件，只去掉分页参数，用对象解构更方便。
+내보내기 API에 직전 조회의 모든 필터 조건을 유지하고 페이징 파라미터만 빼야 한다면, 객체 구조 분해를 쓰는 편이 더 편합니다.
 
 ```js
 const applied = { keyword: "Java", status: "paid", page: 2, pageSize: 10 };
@@ -397,8 +397,8 @@ const { page, pageSize, ...filters } = applied;
 console.log(JSON.stringify(filters)); // {"keyword":"Java","status":"paid"}
 ```
 
-`...filters` 写在等号左边，表示把取出 `page` 和 `pageSize` 之后剩下的属性收集到一个新对象里。
+등호 왼쪽에 쓴 `...filters`는 `page`와 `pageSize`를 꺼내고 남은 속성들을 새 객체로 모으겠다는 뜻입니다.
 
-再到第 2 页点一次“导出全部”，对照 [Network 面板里的请求参数](./frontend-backend-interaction-interview-questions.md#点击导出全部-为什么只导出了第-2-页)，确认 `page` 和 `pageSize` 都去掉了，`keyword=Java` 和 `status=paid` 还在。
+2페이지에서 "전체 내보내기"를 다시 한 번 클릭하고, [Network 패널의 요청 파라미터](./frontend-backend-interaction-interview-questions.md#点击导出全部-为什么只导出了第-2-页)와 대조해 `page`와 `pageSize`가 모두 빠지고 `keyword=Java`와 `status=paid`는 남아 있는지 확인해 보시기 바랍니다.
 
 <!-- @include: @article-footer.snippet.md -->

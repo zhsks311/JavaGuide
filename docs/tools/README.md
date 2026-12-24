@@ -1,9 +1,9 @@
 ---
-title: 开发工具知识体系：Maven、Gradle、Git、GitHub、Docker 与 IDEA
-description: 后端开发工具学习路线，涵盖 Maven、Gradle、Git、GitHub、Docker、IDEA、项目构建、依赖管理、版本控制、代码协作和容器化部署。
-category: 开发工具
+title: "개발 도구 지식 체계: Maven, Gradle, Git, GitHub, Docker, IDEA"
+description: 백엔드 개발 도구 학습 로드맵. Maven, Gradle, Git, GitHub, Docker, IDEA, 프로젝트 빌드, 의존성 관리, 버전 관리, 코드 협업, 컨테이너 기반 배포를 다룹니다.
+category: 개발 도구
 tag:
-  - 开发工具
+  - 개발 도구
   - Maven
   - Git
 sitemap:
@@ -12,81 +12,77 @@ sitemap:
 head:
   - - meta
     - name: keywords
-      content: 开发工具,Maven,Gradle,Git,GitHub,Docker,IDEA,依赖管理,项目构建,版本控制,容器化部署,后端开发
+      content: 개발 도구,Maven,Gradle,Git,GitHub,Docker,IDEA,의존성 관리,프로젝트 빌드,버전 관리,컨테이너 기반 배포,백엔드 개발
 ---
 
-<!-- @include: @small-advertisement.snippet.md -->
+이 **개발 도구 지식 체계**는 백엔드 학습과 일상적인 개발을 위해 "프로젝트 빌드 -> 의존성 관리 -> 버전 관리 -> 협업 효율화 -> 컨테이너 기반 전달" 순서로 이 사이트의 개발 도구 관련 글을 정리한 것입니다.
 
-这份 **开发工具知识体系** 面向后端学习和日常开发，围绕“项目构建 -> 依赖管理 -> 版本控制 -> 协作提效 -> 容器化交付”的顺序整理本站开发工具相关文章。
+개발 도구는 명령어 몇 개를 칠 줄 아는 것만으로는 부족합니다. 팀 협업, 엔지니어링 규범, 환경 일관성, 전달 효율에서 도구가 어떤 역할을 하는지 이해하는 것이 더 중요합니다.
 
-开发工具不只是会敲几个命令，更重要的是理解它们在团队协作、工程规范、环境一致性和交付效率中的作用。
+## 이런 분께 추천합니다
 
-## 适合谁看
+- 백엔드 개발을 공부하면서 자주 쓰는 엔지니어링 도구를 보강해야 하는 분.
+- 신입·경력 채용을 준비하며 Maven, Git, Docker 같은 도구 관련 질문에 더 탄탄하게 답하고 싶은 독자.
+- 이미 비즈니스 코드는 작성할 수 있지만 의존성 충돌, Git 브랜치 협업, Docker 이미지와 컨테이너 관리에 익숙하지 않은 개발자.
+- 프로젝트 빌드, 코드 협업, 환경 전달, 일상 개발 효율을 높이고 싶은 엔지니어.
 
-- 正在学习后端开发，需要补齐常用工程工具的同学。
-- 准备校招、社招，想把 Maven、Git、Docker 等工具问题答得更扎实的读者。
-- 已经能写业务代码，但对依赖冲突、Git 分支协作、Docker 镜像和容器管理不够熟的开发者。
-- 想提升项目构建、代码协作、环境交付和日常开发效率的工程师。
+## 학습 포인트
 
-## 学习重点
+- Maven과 Gradle은 프로젝트 빌드, 의존성 관리, 라이프사이클, Wrapper, 플러그인 확장 문제를 해결합니다.
+- Git은 팀 협업의 기본 역량입니다. 명령어를 외우기보다 작업 디렉터리, 스테이징 영역, 커밋, 브랜치, 병합, 충돌 처리를 이해하는 것이 핵심입니다.
+- GitHub은 단순한 코드 호스팅 플랫폼이 아니라 오픈소스 협업, 개인 포트폴리오, 코드 읽기, Actions 자동화, 프로젝트 관리까지 담당합니다.
+- Docker는 주로 환경 일관성, 배포 격리, 이미지 배포, 의존 서비스의 로컬 빠른 구축, 멀티 컨테이너 애플리케이션 오케스트레이션 문제를 해결합니다.
+- 도구 관련 지식은 실제 프로젝트와 함께 연습하는 것이 가장 좋습니다. 개념만 보면 알기만 하고 쓰지는 못하게 되기 쉽습니다.
 
-- Maven 和 Gradle 解决的是项目构建、依赖管理、生命周期、Wrapper 和插件扩展问题。
-- Git 是团队协作的基础能力，重点不是背命令，而是理解工作区、暂存区、提交、分支、合并和冲突处理。
-- GitHub 不只是代码托管平台，也承载开源协作、个人展示、代码阅读、Actions 自动化和项目管理。
-- Docker 主要解决环境一致性、部署隔离、镜像分发、本地快速搭建依赖服务和多容器应用编排的问题。
-- 工具类知识最好结合真实项目练习，单独看概念容易会看不会用。
+## 추천 읽기 순서
 
-## 建议阅读顺序
+1. [Git 핵심 개념 정리](./git/git-intro.md): 먼저 버전 관리, 커밋, 브랜치, 병합, 협업 흐름을 익힙니다.
+2. [Maven 핵심 개념 정리](./maven/maven-core-concepts.md): Java 프로젝트 빌드, POM, 좌표, 저장소, 의존성, 라이프사이클을 이해합니다.
+3. [Maven 모범 사례](./maven/maven-best-practices.md): 의존성 버전 관리, BOM, Maven Wrapper, CI, 일상적인 사용 규범을 보강합니다.
+4. [Docker 핵심 개념 정리](./docker/docker-intro.md): 이미지, 컨테이너, 레지스트리, Docker 엔진에 대한 기본 인식을 세웁니다.
+5. [Docker 실전](./docker/docker-in-action.md): 명령어와 시나리오를 통해 컨테이너 관리, 이미지 빌드, 볼륨, 일반적인 문제 해결을 연습합니다.
+6. [Gradle 핵심 개념 정리](./gradle/gradle-core-concepts.md)와 [GitHub 실용 팁 정리](./git/github-tips.md): 프로젝트에 필요한 만큼 Gradle Wrapper, GitHub Actions, 코드 읽기 팁을 보충합니다.
 
-1. [Git 核心概念总结](./git/git-intro.md)：先掌握版本控制、提交、分支、合并和协作流程。
-2. [Maven 核心概念总结](./maven/maven-core-concepts.md)：理解 Java 项目构建、POM、坐标、仓库、依赖和生命周期。
-3. [Maven 最佳实践](./maven/maven-best-practices.md)：补齐依赖版本管理、BOM、Maven Wrapper、CI 和日常使用规范。
-4. [Docker 核心概念总结](./docker/docker-intro.md)：建立镜像、容器、仓库和 Docker 引擎的基本认知。
-5. [Docker 实战](./docker/docker-in-action.md)：通过命令和场景练习容器管理、镜像构建、数据卷和常见排查。
-6. [Gradle 核心概念总结](./gradle/gradle-core-concepts.md) 和 [GitHub 实用小技巧总结](./git/github-tips.md)：按项目需要补充 Gradle Wrapper、GitHub Actions 与代码阅读技巧。
+## 핵심 글
 
-## 核心文章
+### 프로젝트 빌드와 의존성 관리
 
-### 项目构建与依赖管理
+- [Maven 주제](./maven/README.md): Maven의 핵심 개념과 모범 사례를 정리했으며, Java 백엔드 프로젝트 빌드에서 가장 많이 쓰이는 도구 주제입니다.
+- [Maven 핵심 개념 정리](./maven/maven-core-concepts.md): POM, 좌표, 저장소, 의존성 범위, 라이프사이클, 플러그인, 멀티 모듈 프로젝트를 이해합니다.
+- [Maven 모범 사례](./maven/maven-best-practices.md): 표준 디렉터리 구조, 컴파일 버전, 의존성 관리, Maven Wrapper, CI, 자주 쓰는 실천 권장 사항을 정리했습니다.
+- [Gradle 핵심 개념 정리](./gradle/gradle-core-concepts.md): Gradle, Groovy/Kotlin DSL, Gradle Wrapper, 플러그인, Task 등 핵심 개념을 알아봅니다.
 
-- [Maven 专题](./maven/)：讲清 Maven 核心概念和最佳实践，是 Java 后端项目构建最常用的工具专题。
-- [Maven 核心概念总结](./maven/maven-core-concepts.md)：理解 POM、坐标、仓库、依赖范围、生命周期、插件和多模块项目。
-- [Maven 最佳实践](./maven/maven-best-practices.md)：整理标准目录结构、编译版本、依赖管理、Maven Wrapper、CI 和常用实践建议。
-- [Gradle 核心概念总结](./gradle/gradle-core-concepts.md)：了解 Gradle、Groovy/Kotlin DSL、Gradle Wrapper、插件和 Task 等核心概念。
+### 버전 관리와 코드 협업
 
-### 版本控制与代码协作
+- [Git 주제](./git/README.md): Git 핵심 개념, 워크플로, GitHub 효율화 팁을 중심으로 다룹니다.
+- [Git 핵심 개념 정리](./git/git-intro.md): 버전 관리, 작업 디렉터리, 스테이징 영역, 커밋, 브랜치, 병합, 충돌, 원격 저장소를 이해합니다.
+- [GitHub 실용 팁 정리](./git/github-tips.md): 개인 프로필, 프로젝트 배지, 코드 읽기, Actions, Explore/Trending, 오픈소스 협업 관련 팁을 정리했습니다.
 
-- [Git 专题](./git/)：围绕 Git 核心概念、工作流和 GitHub 提效技巧展开。
-- [Git 核心概念总结](./git/git-intro.md)：理解版本控制、工作区、暂存区、提交、分支、合并、冲突和远程仓库。
-- [GitHub 实用小技巧总结](./git/github-tips.md)：整理个人主页、项目徽章、代码阅读、Actions、Explore/Trending 和开源协作相关技巧。
+### 컨테이너화와 로컬 환경
 
-### 容器化与本地环境
+- [Docker 주제](./docker/README.md): 핵심 개념부터 실전 조작까지 다루며, 컨테이너 기반 전달과 환경 일관성을 이해하도록 돕습니다.
+- [Docker 핵심 개념 정리](./docker/docker-intro.md): 컨테이너, 이미지, 레지스트리, Docker 엔진, 그리고 컨테이너와 가상 머신의 차이를 이해합니다.
+- [Docker 실전](./docker/docker-in-action.md): 이미지, 컨테이너, 네트워크, 볼륨, 로그, 문제 해결 명령어를 통해 Docker 입문 실습을 마칩니다.
 
-- [Docker 专题](./docker/)：从核心概念到实战操作，帮助理解容器化交付和环境一致性。
-- [Docker 核心概念总结](./docker/docker-intro.md)：理解容器、镜像、仓库、Docker 引擎以及容器和虚拟机的区别。
-- [Docker 实战](./docker/docker-in-action.md)：通过镜像、容器、网络、数据卷、日志和排查命令完成 Docker 入门实践。
+### IDE와 생산성 도구
 
-### IDE 与效率工具
+- [IDEA 튜토리얼](https://gitee.com/SnailClimb/awesome-idea-tutorial): IntelliJ IDEA의 자주 쓰는 설정, 플러그인, 단축키, 생산성 팁을 정리했습니다.
 
-- [IDEA 教程](https://gitee.com/SnailClimb/awesome-idea-tutorial)：整理 IntelliJ IDEA 常用配置、插件、快捷键和提效技巧。
+## 자주 묻는 질문
 
-## 高频问题
+- Maven의 POM, 좌표, 저장소, 의존성 범위는 각각 무엇인가요?
+- Maven 라이프사이클과 플러그인은 어떤 관계인가요?
+- Maven 멀티 모듈 프로젝트에서 BOM, `dependencyManagement`, Maven Wrapper로 공통 의존성과 빌드 버전을 어떻게 관리하나요?
+- Gradle과 Maven은 무엇이 다른가요? Gradle은 언제 알아둘 필요가 있나요?
+- Git의 작업 디렉터리, 스테이징 영역, 로컬 저장소, 원격 저장소는 각각 무엇인가요?
+- Git merge와 rebase는 무엇이 다른가요? 충돌은 어떻게 처리해야 하나요?
+- GitHub은 코드 호스팅 외에 Profile README, Actions, Codespaces, Explore/Trending으로 개발자에게 어떤 도움을 줄 수 있나요?
+- Docker 이미지와 컨테이너는 어떤 관계인가요? 컨테이너와 가상 머신은 무엇이 다른가요?
+- Docker는 왜 개발, 테스트, 배포 환경이 일치하지 않는 문제를 해결할 수 있나요? Compose는 어떤 문제를 해결하는 데 적합한가요?
 
-- Maven 的 POM、坐标、仓库、依赖范围分别是什么？
-- Maven 生命周期和插件是什么关系？
-- Maven 多模块项目如何通过 BOM、`dependencyManagement` 和 Maven Wrapper 管理公共依赖与构建版本？
-- Gradle 和 Maven 有什么区别？什么时候需要了解 Gradle？
-- Git 工作区、暂存区、本地仓库和远程仓库分别是什么？
-- Git merge 和 rebase 有什么区别？冲突应该如何处理？
-- GitHub 除了托管代码，还能通过 Profile README、Actions、Codespaces、Explore/Trending 帮开发者做哪些事？
-- Docker 镜像和容器是什么关系？容器和虚拟机有什么区别？
-- Docker 为什么能解决开发、测试、部署环境不一致的问题？Compose 适合解决什么问题？
+## 관련 주제
 
-## 相关专题
-
-- [面试准备](../interview-preparation/)
-- [Java 基础](../java/basis/java-basic-questions-01.md)
-- [Spring&Spring Boot](../system-design/framework/spring/)
-- [开源项目](../open-source-project/)
-
-<!-- @include: @article-footer.snippet.md -->
+- [면접 준비](../interview-preparation/README.md)
+- [Java 기초](../java/basis/java-basic-questions-01.md)
+- [Spring&Spring Boot](../system-design/framework/spring/README.md)
+- [오픈소스 프로젝트](../open-source-project/README.md)

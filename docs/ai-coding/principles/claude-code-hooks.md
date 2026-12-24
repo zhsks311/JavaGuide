@@ -1,101 +1,101 @@
 ---
-title: Claude Code Hooks 详解：生命周期钩子与自动化工作流
-description: 从 Claude Code 生命周期出发，讲清 Hooks 的触发时机、handler 类型、输入输出、安全拦截、自动格式化和通知提醒，帮助你用 Hooks 把提示词里的软约束变成可审计、可复用的自动化动作。
-category: AI 编程原理
+title: "Claude Code Hooks 상세 해설: 라이프사이클 훅과 자동화 워크플로"
+description: Claude Code 라이프사이클에서 출발해 Hooks의 트리거 시점, handler 유형, 입출력, 보안 차단, 자동 포매팅, 알림을 설명하고, 프롬프트 속 느슨한 제약을 감사 가능하고 재사용 가능한 자동화 동작으로 바꾸는 방법을 다룹니다.
+category: AI 코딩 원리
 tag:
   - Claude Code
   - Hooks
   - AI Agent
-  - AI 编程
+  - AI 코딩
 head:
   - - meta
     - name: keywords
-      content: Claude Code,Hooks,生命周期钩子,AI编程,自动化工作流,PreToolUse,PostToolUse,UserPromptSubmit,SessionStart,权限控制
+      content: Claude Code,Hooks,라이프사이클 훅,AI 코딩,자동화 워크플로,PreToolUse,PostToolUse,UserPromptSubmit,SessionStart,권한 제어
 ---
 
-用 Claude Code/ Codex 写代码到一定阶段之后，很多人会遇到同一个问题。
+Claude Code/Codex로 코드를 작성하다 보면 어느 단계부터 많은 사람이 같은 문제에 부딪힙니다.
 
-问题通常不在模型能力上。
+문제는 보통 모델 능력에 있지 않습니다.
 
-恰恰相反，是它太能干了。它能改文件、跑命令、查项目结构、生成脚本，也能一口气处理一串很长的任务。于是你会很自然地开始把更多动作交给它。
+오히려 반대로, 너무 일을 잘한다는 데 있습니다. 파일을 고치고, 명령을 실행하고, 프로젝트 구조를 조회하고, 스크립트를 생성하고, 아주 긴 작업을 한 번에 처리하기도 합니다. 그러다 보니 자연스럽게 더 많은 동작을 맡기게 됩니다.
 
-然后问题就来了：改完文件，它这次会不会忘了格式化？准备跑 Bash 命令时，它会不会不小心带上 `rm -rf`？它会不会顺手改到 `.env`、`.git/` 或生产配置？它卡在权限弹窗时，我能不能不用一直盯着终端？......
+그러면 이런 걱정이 생깁니다. 파일을 고친 뒤 이번에는 포매팅을 깜빡하지 않을까? Bash 명령을 실행하려 할 때 실수로 `rm -rf`를 붙이지 않을까? 슬쩍 `.env`, `.git/`, 운영 설정을 건드리지 않을까? 권한 팝업에서 멈췄을 때 터미널을 계속 지켜보지 않아도 될까? ......
 
-它们都不适合只靠提示词解决，因为提示词约束不够，无法完全保证。
+이런 문제는 모두 프롬프트만으로 해결하기에 적합하지 않습니다. 프롬프트의 제약은 힘이 약해서 완전히 보장할 수 없기 때문입니다.
 
-这个时候就需要用到了 Hooks 了，它解决的就是这些问题，自动触发执行。
+이럴 때 필요한 것이 Hooks입니다. Hooks는 바로 이런 문제를 해결하며, 자동으로 트리거되어 실행됩니다.
 
-这两者的差别，可以先用一张图概括：
+두 방식의 차이는 그림 한 장으로 먼저 정리할 수 있습니다.
 
-![Prompt 提醒依赖上下文和模型记忆，Hooks 卡点通过自动触发、脚本审计和风险阻断保证动作发生](https://oss.javaguide.cn/github/javaguide/ai/coding/claudecode/hooks-vs-prompts-guarantee.webp)
+![Prompt 알림은 컨텍스트와 모델의 기억에 의존하지만, Hooks 검문소는 자동 트리거, 스크립트 감사, 위험 차단을 통해 동작이 반드시 일어나도록 보장한다](../../images/oss/github/javaguide/ai/coding/claudecode/hooks-vs-prompts-guarantee.webp)
 
-我更愿意把 Hooks 理解成 Claude Code 工作流里的固定卡点。会话开始、用户提交 Prompt、工具调用前后、上下文压缩前后，都可以挂上对应的处理动作。
+저는 Hooks를 Claude Code 워크플로에 놓인 고정 검문소로 이해하는 편이 좋다고 생각합니다. 세션 시작, 사용자의 Prompt 제출, 도구 호출 전후, 컨텍스트 압축 전후에 각각 처리 동작을 걸 수 있습니다.
 
-## Hooks 到底是什么
+## Hooks란 무엇인가
 
-Hook 配置主要看事件和 handler。事件决定什么时候触发，handler 接收当时的输入并完成具体动作。
+Hook 설정에서 중요한 것은 이벤트와 handler입니다. 이벤트는 언제 트리거할지를 결정하고, handler는 그 시점의 입력을 받아 구체적인 동작을 수행합니다.
 
-比如把一个 `command` handler 挂到 `PostToolUse`：Claude 成功修改文件后，Claude Code 会把这次工具调用的 JSON 交给脚本，脚本再决定是否运行 formatter。整个过程不需要 Claude 回头读提示词，也可以把脚本拿出来单独测试。
+예를 들어 `command` handler를 `PostToolUse`에 걸어 두면, Claude가 파일을 성공적으로 수정한 뒤 Claude Code가 이번 도구 호출의 JSON을 스크립트에 넘기고, 스크립트가 formatter를 실행할지 결정합니다. 이 과정에서 Claude가 프롬프트를 다시 읽을 필요가 없고, 스크립트를 따로 꺼내 단독으로 테스트할 수도 있습니다.
 
-handler 也不限于 shell command，官方还支持 HTTP endpoint、MCP 工具和 LLM prompt 等形式（见官方文档 [Hooks reference](https://code.claude.com/docs/en/hooks) 中 "Hook handler fields" 一节）。
+handler는 shell command에 국한되지 않습니다. 공식적으로 HTTP endpoint, MCP 도구, LLM prompt 같은 형태도 지원합니다(공식 문서 [Hooks reference](https://code.claude.com/docs/en/hooks)의 "Hook handler fields" 절 참고).
 
-![Claude Code 官方文档 Hooks reference 页面列出的五类 handler：command、http、mcp_tool、prompt 和 agent](https://oss.javaguide.cn/github/javaguide/ai/coding/claudecode/hooks-handler-types-official-docs.png)
+![Claude Code 공식 문서 Hooks reference 페이지에 나열된 다섯 가지 handler: command, http, mcp_tool, prompt, agent](../../images/oss/github/javaguide/ai/coding/claudecode/hooks-handler-types-official-docs.png)
 
-下图标出了常用触发点：
+아래 그림은 자주 쓰는 트리거 지점을 표시한 것입니다.
 
-![Claude Code Hooks 围绕 SessionStart、UserPromptSubmit、PreToolUse、PostToolUse、PermissionRequest 和 PreCompact 等生命周期节点自动执行](https://oss.javaguide.cn/github/javaguide/ai/coding/claudecode/claude-code-hooks-lifecycle-map.webp)
+![Claude Code Hooks는 SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, PermissionRequest, PreCompact 등 라이프사이클 지점을 중심으로 자동 실행된다](../../images/oss/github/javaguide/ai/coding/claudecode/claude-code-hooks-lifecycle-map.webp)
 
-Hook handler 主要有五类：
+Hook handler는 크게 다섯 종류입니다.
 
-| 类型       | 做什么                               | 适合场景                               |
-| ---------- | ------------------------------------ | -------------------------------------- |
-| `command`  | 执行 shell command                   | 格式化、日志、安全拦截、通知           |
-| `http`     | 把事件 JSON POST 到一个 URL          | 团队审计服务、远程通知、集中化策略     |
-| `mcp_tool` | 调用已连接 MCP server 上的工具       | 复用现有 MCP 能力                      |
-| `prompt`   | 用一次模型判断返回 yes/no 风格 JSON  | 轻量判断，比如 Stop 前检查任务是否完成 |
-| `agent`    | 启动带工具访问能力的 subagent 做验证 | 需要读文件、搜代码、跑命令的验证       |
+| 유형       | 하는 일                                  | 적합한 시나리오                                   |
+| ---------- | ---------------------------------------- | ------------------------------------------------- |
+| `command`  | shell command 실행                       | 포매팅, 로그, 보안 차단, 알림                     |
+| `http`     | 이벤트 JSON을 URL로 POST                 | 팀 감사 서비스, 원격 알림, 중앙 집중식 정책       |
+| `mcp_tool` | 연결된 MCP server의 도구 호출            | 기존 MCP 기능 재사용                              |
+| `prompt`   | 모델 판단을 한 번 거쳐 yes/no 스타일 JSON 반환 | 가벼운 판단, 예: Stop 전에 작업 완료 여부 확인 |
+| `agent`    | 도구 접근 권한을 가진 subagent를 띄워 검증 | 파일 읽기, 코드 검색, 명령 실행이 필요한 검증   |
 
-不过，这五类 handler 不是每个事件都能用：
+다만 이 다섯 가지 handler를 모든 이벤트에서 쓸 수 있는 것은 아닙니다.
 
-- `PreToolUse`、`PostToolUse`、`PermissionRequest`、`Stop` 等事件支持全部五种类型；
-- `Notification`、`PreCompact`、`ConfigChange` 等事件不支持 `prompt` 和 `agent`；
-- `SessionStart`、`Setup` 只支持 `command` 和 `mcp_tool`。
+- `PreToolUse`, `PostToolUse`, `PermissionRequest`, `Stop` 등의 이벤트는 다섯 가지 유형을 모두 지원합니다.
+- `Notification`, `PreCompact`, `ConfigChange` 등의 이벤트는 `prompt`와 `agent`를 지원하지 않습니다.
+- `SessionStart`, `Setup`은 `command`와 `mcp_tool`만 지원합니다.
 
-准备使用非 command handler 时，最好先查一下对应事件的兼容范围。
+command가 아닌 handler를 사용할 계획이라면, 먼저 해당 이벤트의 호환 범위를 확인하는 것이 좋습니다.
 
-这一步直接交给 AI 去做就好，你只需要提供我写的这篇文章给你使用的 Coding Agent 或者直接发一下官方的文档链接给它。
+이 단계는 AI에게 맡기면 됩니다. 제가 쓴 이 글이나 공식 문서 링크를 사용 중인 Coding Agent에게 건네주기만 하면 됩니다.
 
-能确定性地写成脚本的规则，优先交给 `command`。脚本可以脱离 Claude Code 单独运行，失败原因也更容易复现。
+확정적으로 스크립트로 작성할 수 있는 규칙은 `command`에 우선적으로 맡기세요. 스크립트는 Claude Code와 분리해서 단독으로 실행할 수 있고, 실패 원인도 재현하기 더 쉽습니다.
 
-只有验证过程需要读代码、运行测试并综合判断时，才需要考虑 `prompt` 或 `agent`。其中 `agent` hooks 在官方文档里仍标注为 experimental，接入前要把额外的调试成本算进去。
+검증 과정에서 코드를 읽고, 테스트를 실행하고, 종합적으로 판단해야 할 때만 `prompt`나 `agent`를 고려하세요. 그중 `agent` hooks는 공식 문서에서 여전히 experimental로 표시되어 있으므로, 도입 전에 추가 디버깅 비용을 계산에 넣어야 합니다.
 
-五类 handler 的关系如下：
+다섯 가지 handler의 관계는 다음과 같습니다.
 
-![Hook handler 包括 command、http、mcp_tool、prompt 和 agent，优先使用稳定可审计的 command 脚本](https://oss.javaguide.cn/github/javaguide/ai/coding/claudecode/hook-handler-types.webp)
+![Hook handler에는 command, http, mcp_tool, prompt, agent가 있으며, 안정적이고 감사 가능한 command 스크립트를 우선 사용한다](../../images/oss/github/javaguide/ai/coding/claudecode/hook-handler-types.webp)
 
-## Hooks 到底解决了什么问题
+## Hooks는 어떤 문제를 해결하는가
 
-假设 `CLAUDE.md` 里写着“改完代码请运行 Prettier”。这条说明会进入上下文，Claude 通常会照做；任务变长、期间插入新要求后，它也可能漏掉。项目规则还没整理清楚时，可以先看 [CLAUDE.md 最佳实践](https://javaguide.cn/ai-coding/practices/claude-md-best-practices.html)。
+`CLAUDE.md`에 "코드를 수정한 뒤 Prettier를 실행해 주세요"라고 적어 두었다고 해 봅시다. 이 설명은 컨텍스트에 들어가고 Claude는 보통 그대로 따르지만, 작업이 길어지거나 그 사이에 새 요구가 끼어들면 빠뜨릴 수도 있습니다. 프로젝트 규칙이 아직 정리되지 않았다면 먼저 [CLAUDE.md 모범 사례](../practices/claude-md-best-practices.md)를 살펴보세요.
 
-“不要修改 `.env`”也有相同问题。自然语言可以说明意图，却无法在每次文件写入前强制检查路径。把规则接到 `PreToolUse` 后，脚本可以读取目标文件并在命中敏感路径时直接阻断；格式化则可以放在 `PostToolUse`，只处理刚修改的文件。
+"`.env`를 수정하지 마라"도 같은 문제가 있습니다. 자연어는 의도를 설명할 수는 있어도 파일을 쓸 때마다 경로를 강제로 검사할 수는 없습니다. 규칙을 `PreToolUse`에 연결하면 스크립트가 대상 파일을 읽고 민감한 경로에 해당할 때 곧바로 차단할 수 있습니다. 포매팅은 `PostToolUse`에 두어 방금 수정한 파일만 처리하게 할 수 있습니다.
 
-这类机制和 pre-commit、CI、lint-staged、CODEOWNERS、branch protection 的作用相近：把格式化、危险命令检查、权限通知等固定动作写进流程，留下可检查的执行结果。Hooks 补上的正是 Claude Code 生命周期中的这一段。
+이런 메커니즘은 pre-commit, CI, lint-staged, CODEOWNERS, branch protection과 역할이 비슷합니다. 포매팅, 위험 명령 검사, 권한 알림 같은 고정된 동작을 프로세스에 넣고, 점검 가능한 실행 결과를 남기는 것입니다. Hooks는 Claude Code 라이프사이클에서 바로 이 부분을 채워 줍니다.
 
-## Hooks 最小配置
+## Hooks 최소 설정
 
-Hook 配在 Claude Code 的 settings 文件里。常用位置有三个：
+Hook은 Claude Code의 settings 파일에 설정합니다. 자주 쓰는 위치는 세 곳입니다.
 
-| 位置                          | 作用范围             | 适合放什么                   |
-| ----------------------------- | -------------------- | ---------------------------- |
-| `~/.claude/settings.json`     | 当前用户所有项目     | 个人通知、个人习惯           |
-| `.claude/settings.json`       | 当前项目，可提交仓库 | 团队共享规则、项目级安全限制 |
-| `.claude/settings.local.json` | 当前项目本机私有     | 不适合提交的个人配置         |
+| 위치                          | 적용 범위                     | 넣기 적합한 것                    |
+| ----------------------------- | ----------------------------- | --------------------------------- |
+| `~/.claude/settings.json`     | 현재 사용자의 모든 프로젝트   | 개인 알림, 개인 습관              |
+| `.claude/settings.json`       | 현재 프로젝트, 저장소에 커밋 가능 | 팀 공유 규칙, 프로젝트 수준 보안 제한 |
+| `.claude/settings.local.json` | 현재 프로젝트, 로컬 머신 전용 | 커밋하기에 적합하지 않은 개인 설정 |
 
-官方还支持 managed policy、插件的 `hooks/hooks.json`，以及 skill 或 agent frontmatter 里的 hooks。
+공식적으로는 managed policy, 플러그인의 `hooks/hooks.json`, skill이나 agent frontmatter 안의 hooks도 지원합니다.
 
-日常写项目，先记住上面三个就够了。
+평소 프로젝트를 작성할 때는 위의 세 가지만 기억하면 충분합니다.
 
-一个最小配置长这样：
+최소 설정은 다음과 같습니다.
 
 ```json
 {
@@ -115,13 +115,13 @@ Hook 配在 Claude Code 的 settings 文件里。常用位置有三个：
 }
 ```
 
-拆开看，其实就是三层：
+풀어 보면 사실 세 계층입니다.
 
-- `PostToolUse` 是事件名，表示工具调用成功之后触发。
-- `matcher` 是过滤条件。这里写 `Edit|Write`，只在 Claude Code 使用 `Edit` 或 `Write` 改文件之后触发。工具名 matcher 可以用 `|` 分隔；从 Claude Code v2.1.191 开始，也可以用 `,` 分隔并在两侧留空格。带连字符的精确 matcher 则需要 v2.1.195 或更高版本，旧版本可以用 `^...$` 限定完整匹配。
-- `hooks` 数组里是真正执行的 handler。这里是一个 `command`，会从 stdin 的 JSON 里取出刚编辑的文件路径，再交给 Prettier。
+- `PostToolUse`는 이벤트 이름으로, 도구 호출이 성공한 뒤에 트리거된다는 뜻입니다.
+- `matcher`는 필터 조건입니다. 여기에 `Edit|Write`라고 쓰면 Claude Code가 `Edit`이나 `Write`로 파일을 수정한 뒤에만 트리거됩니다. 도구 이름 matcher는 `|`로 구분할 수 있고, Claude Code v2.1.191부터는 `,`로 구분하면서 양쪽에 공백을 두는 것도 가능합니다. 하이픈이 들어간 정확한 matcher는 v2.1.195 이상이 필요하며, 이전 버전에서는 `^...$`로 전체 일치를 한정할 수 있습니다.
+- `hooks` 배열 안에 실제로 실행되는 handler가 들어 있습니다. 여기서는 `command` 하나이며, stdin의 JSON에서 방금 편집한 파일 경로를 꺼내 Prettier에 넘깁니다.
 
-示例为了短，把命令直接写进了 JSON。实际项目里，只要命令开始变长，或者要引用项目里的脚本，我更建议写成独立文件，再用 `${CLAUDE_PROJECT_DIR}` 指过去：
+예시는 짧게 보이려고 명령을 JSON에 바로 적었습니다. 실제 프로젝트에서는 명령이 길어지기 시작하거나 프로젝트 안의 스크립트를 참조해야 한다면, 독립된 파일로 작성하고 `${CLAUDE_PROJECT_DIR}`로 가리키는 방식을 더 권장합니다.
 
 ```json
 {
@@ -131,32 +131,32 @@ Hook 配在 Claude Code 的 settings 文件里。常用位置有三个：
 }
 ```
 
-官方文档建议，引用项目路径、插件路径这类占位符时优先用 exec form。每个 `args` 元素都会作为一个独立参数传给脚本，不再经过 shell 分词，因此路径中的空格、括号或特殊字符不会被二次拆分。
+공식 문서는 프로젝트 경로나 플러그인 경로 같은 플레이스홀더를 참조할 때 exec form을 우선 사용하라고 권장합니다. `args`의 각 요소는 독립된 인자 하나로 스크립트에 전달되며 shell의 단어 분리를 거치지 않으므로, 경로에 공백, 괄호, 특수 문자가 있어도 다시 쪼개지지 않습니다.
 
-省略 `matcher`、填写空字符串或使用 `.*`，都会让这个 hook group 匹配对应事件的每一次触发。对格式化任务来说，这可能意味着每次工具调用后都启动 formatter；放在权限事件上，则可能把所有授权弹窗交给同一套自动处理逻辑。
+`matcher`를 생략하거나, 빈 문자열을 쓰거나, `.*`를 쓰면 이 hook group은 해당 이벤트가 트리거될 때마다 모두 일치합니다. 포매팅 작업이라면 도구를 호출할 때마다 formatter가 실행된다는 뜻일 수 있고, 권한 이벤트에 걸면 모든 권한 팝업이 같은 자동 처리 로직으로 넘어갈 수 있습니다.
 
-matcher 应该贴着实际输入写。格式化文件就匹配 `Edit|Write`，检查 shell 风险就匹配 `Bash`，减少无关调用，也便于从日志里定位是哪条规则产生了结果。
+matcher는 실제 입력에 맞춰 쓰는 것이 좋습니다. 파일 포매팅에는 `Edit|Write`를, shell 위험 검사에는 `Bash`를 매칭하면 불필요한 호출이 줄고, 로그에서 어떤 규칙이 결과를 만들었는지 찾아내기도 쉽습니다.
 
-## Hook 输入输出怎么工作
+## Hook 입출력은 어떻게 동작하는가
 
-Hook 触发时，Claude Code 会把事件上下文作为 JSON 传给 handler：
+Hook이 트리거되면 Claude Code는 이벤트 컨텍스트를 JSON으로 handler에 전달합니다.
 
-- 如果是 `command` hook，这段 JSON 走 stdin。
-- 如果是 `http` hook，这段 JSON 会作为 POST body 发给服务端。
+- `command` hook이라면 이 JSON은 stdin으로 들어갑니다.
+- `http` hook이라면 이 JSON이 POST body로 서버에 전송됩니다.
 
-所有事件都会有一些公共字段，比如：
+모든 이벤트에는 다음과 같은 공통 필드가 있습니다.
 
-| 字段              | 含义                       |
-| ----------------- | -------------------------- |
-| `session_id`      | 当前会话 ID                |
-| `transcript_path` | 会话 JSONL 文件路径        |
-| `cwd`             | 触发 hook 时的工作目录     |
-| `permission_mode` | 当前权限模式，部分事件才有 |
-| `hook_event_name` | 触发的事件名               |
+| 필드              | 의미                              |
+| ----------------- | --------------------------------- |
+| `session_id`      | 현재 세션 ID                      |
+| `transcript_path` | 세션 JSONL 파일 경로              |
+| `cwd`             | hook이 트리거된 시점의 작업 디렉터리 |
+| `permission_mode` | 현재 권한 모드, 일부 이벤트에만 있음 |
+| `hook_event_name` | 트리거된 이벤트 이름              |
 
-工具相关事件还会带 `tool_name` 和 `tool_input`。
+도구 관련 이벤트에는 `tool_name`과 `tool_input`도 포함됩니다.
 
-比如 Claude Code 准备执行 `npm test` 时，`PreToolUse` 可能收到这样的输入：
+예를 들어 Claude Code가 `npm test`를 실행하려 할 때, `PreToolUse`는 다음과 같은 입력을 받을 수 있습니다.
 
 ```json
 {
@@ -170,7 +170,7 @@ Hook 触发时，Claude Code 会把事件上下文作为 JSON 传给 handler：
 }
 ```
 
-所以 Hook 脚本里很常见的一段就是：
+그래서 Hook 스크립트에서 매우 흔히 보이는 부분은 다음과 같습니다.
 
 ```bash
 INPUT="$(cat)"
@@ -178,21 +178,21 @@ TOOL_NAME="$(echo "$INPUT" | jq -r '.tool_name // empty')"
 COMMAND="$(echo "$INPUT" | jq -r '.tool_input.command // empty')"
 ```
 
-这里建议用 `jq` 解析 JSON，不要自己用 grep 拼字段。
+JSON은 `jq`로 파싱하시길 권합니다. grep으로 직접 필드를 조합하지 마세요.
 
-这里别按普通脚本的习惯乱写。
+여기서는 일반 스크립트 습관대로 아무렇게나 쓰면 안 됩니다.
 
-Claude Code 会在每个退出码下检查 stdout。如果去掉开头空白后第一个字符是 `{`，就会尝试按 JSON 解析。准备返回结构化决策时，推荐使用 `exit 0`，并且不要往 stdout 里塞调试日志。错误原因和调试信息写 `stderr`。想阻断，大多数事件用 `exit 2`；普通非 0 错误很多时候只是 hook 报错，流程还会继续。
+Claude Code는 모든 종료 코드에서 stdout을 검사합니다. 앞쪽 공백을 제거한 뒤 첫 문자가 `{`이면 JSON으로 파싱을 시도합니다. 구조화된 결정을 반환하려면 `exit 0`을 쓰고 stdout에 디버그 로그를 섞지 않는 것이 좋습니다. 오류 원인과 디버그 정보는 `stderr`에 씁니다. 차단하고 싶다면 대부분의 이벤트에서 `exit 2`를 사용합니다. 일반적인 0이 아닌 오류는 많은 경우 hook 오류일 뿐이고 흐름은 계속됩니다.
 
-最容易踩的坑是 `exit 1`。
+가장 밟기 쉬운 함정은 `exit 1`입니다.
 
-在普通 shell 脚本里，`exit 1` 经常表示失败。但在 Claude Code Hooks 里，如果 stdout 为空、是普通文本，或者 JSON 没通过校验，`exit 1` 对多数 hook event 只是非阻断错误，流程会继续。如果 stdout 是符合事件 schema 的 JSON，采用标准决策模型的事件会忽略这个退出码，按 JSON 里的字段处理结果。
+일반 shell 스크립트에서 `exit 1`은 흔히 실패를 뜻합니다. 하지만 Claude Code Hooks에서는 stdout이 비어 있거나, 일반 텍스트이거나, JSON이 검증을 통과하지 못하면 `exit 1`은 대부분의 hook event에서 차단하지 않는 오류일 뿐이며 흐름이 계속됩니다. stdout이 이벤트 schema에 맞는 JSON이라면, 표준 결정 모델을 쓰는 이벤트는 이 종료 코드를 무시하고 JSON의 필드에 따라 결과를 처리합니다.
 
-再说 JSON 输出。
+이어서 JSON 출력입니다.
 
-如果你想更精细地控制，比如 `PreToolUse` 里返回 `allow`、`deny`、`ask`、`defer`，推荐 `exit 0`，然后 stdout 只输出一个 JSON 对象。
+더 세밀하게 제어하고 싶다면, 예를 들어 `PreToolUse`에서 `allow`, `deny`, `ask`, `defer`를 반환하려면 `exit 0`을 쓰고 stdout에는 JSON 객체 하나만 출력하는 것을 권장합니다.
 
-例如拒绝一次工具调用：
+예를 들어 도구 호출 한 번을 거부하는 경우는 다음과 같습니다.
 
 ```json
 {
@@ -204,7 +204,7 @@ Claude Code 会在每个退出码下检查 stdout。如果去掉开头空白后�
 }
 ```
 
-如果是 `PermissionRequest`，结构又不一样，重点在 `decision.behavior`：
+`PermissionRequest`라면 구조가 또 다르며, 핵심은 `decision.behavior`입니다.
 
 ```json
 {
@@ -217,74 +217,74 @@ Claude Code 会在每个退出码下检查 stdout。如果去掉开头空白后�
 }
 ```
 
-别把 stdout 当日志打。
+stdout을 로그 출력용으로 쓰지 마세요.
 
-如果你要输出 JSON，stdout 就只放 JSON。调试信息写 stderr，或者写到日志文件。否则很容易遇到 `JSON validation failed`，然后盯着配置怀疑人生。
+JSON을 출력할 거라면 stdout에는 JSON만 두세요. 디버그 정보는 stderr나 로그 파일에 씁니다. 그렇지 않으면 `JSON validation failed`를 만나기 쉽고, 설정만 들여다보며 자신을 의심하게 됩니다.
 
-如果脚本 `exit 2`，Claude Code 仍然会读取 stdout 里符合 schema 的 JSON。对支持阻断的事件来说，`exit 2` 的阻断结果不能被 JSON 覆盖；没有有效的 JSON 阻断原因时，Claude Code 才会使用 stderr。`PermissionRequest` 是个例外，它不接受 `exit 2` 阻断，批准或拒绝都要通过 `decision` 对象返回。
+스크립트가 `exit 2`를 반환해도 Claude Code는 stdout에 있는 schema에 맞는 JSON을 여전히 읽습니다. 차단을 지원하는 이벤트에서 `exit 2`의 차단 결과는 JSON으로 덮어쓸 수 없고, 유효한 JSON 차단 사유가 없을 때에야 Claude Code가 stderr를 사용합니다. `PermissionRequest`는 예외로, `exit 2` 차단을 받지 않으며 승인이든 거부든 `decision` 객체로 반환해야 합니다.
 
-同一个事件下，如果有多个 Hook 同时命中，Claude Code 会让它们都跑完再合并结果。一个 Hook 返回 deny，不会阻止旁边那个 Hook 写日志、发 HTTP 请求或改文件；`PreToolUse` 里多个决策合并时，会采用更严格的结果。
+같은 이벤트에서 여러 Hook이 동시에 일치하면 Claude Code는 모두 끝까지 실행한 다음 결과를 병합합니다. 한 Hook이 deny를 반환해도 옆의 다른 Hook이 로그를 쓰거나, HTTP 요청을 보내거나, 파일을 수정하는 것을 막지 못합니다. `PreToolUse`에서 여러 결정을 병합할 때는 더 엄격한 결과를 채택합니다.
 
-所以，只要 Hook 会写日志、发请求、改文件，就应该自己判断要不要执行。不要假设另一个安全 Hook 会先跑、会先拦住风险。
+따라서 Hook이 로그를 쓰거나, 요청을 보내거나, 파일을 수정한다면 실행할지 여부를 스스로 판단해야 합니다. 다른 보안 Hook이 먼저 실행되어 위험을 먼저 막아 주리라고 가정해서는 안 됩니다.
 
-改工具输入也一样要克制。官方文档特别提醒过，**如果多个 Hook 都尝试改同一个工具输入，最后生效的是最后完成的那个；但 Hook 是并行执行的，谁最后完成并不稳定。**
+도구 입력을 수정할 때도 절제가 필요합니다. 공식 문서는 특별히 이렇게 경고합니다. **여러 Hook이 같은 도구 입력을 수정하려 하면 마지막에 완료된 것이 적용되는데, Hook은 병렬로 실행되므로 어느 것이 마지막에 끝날지는 안정적이지 않습니다.**
 
-另外，`command` Hook 会直接以当前用户的权限运行 shell 命令。它能访问、修改甚至删除当前用户有权限操作的文件，所以接入第三方脚本前，一定要先看懂并单独测试。
+또한 `command` Hook은 현재 사용자의 권한으로 shell 명령을 직접 실행합니다. 현재 사용자가 조작할 권한이 있는 파일에 접근하고, 수정하고, 삭제까지 할 수 있으므로, 서드파티 스크립트를 연결하기 전에는 반드시 내용을 이해하고 단독으로 테스트해야 합니다.
 
-![Claude Code 官方文档提醒 command Hook 会以当前用户权限执行 shell 命令，可能访问、修改或删除文件](https://oss.javaguide.cn/github/javaguide/ai/coding/claudecode/hooks-security-warning-official-docs.png)
+![Claude Code 공식 문서는 command Hook이 현재 사용자 권한으로 shell 명령을 실행하며 파일에 접근, 수정, 삭제할 수 있다고 경고한다](https://oss.javaguide.cn/github/javaguide/ai/coding/claudecode/hooks-security-warning-official-docs.png)
 
-## 常用生命周期事件怎么理解
+## 자주 쓰는 라이프사이클 이벤트 이해하기
 
-官方文档里列出的事件不少，从会话、工具、权限、子 agent、任务、配置变化、工作树，到 MCP elicitation 都有。
+공식 문서에 나열된 이벤트는 꽤 많아서 세션, 도구, 권한, 서브 agent, 작업, 설정 변경, 작업 트리, MCP elicitation까지 다양합니다.
 
-事件名很多，但刚开始真正常用的就几类：会话开始、用户提交 Prompt、工具执行前、工具执行后、权限决定、停止响应、上下文压缩。
+이벤트 이름은 많지만 처음에 실제로 자주 쓰는 것은 몇 가지뿐입니다. 세션 시작, 사용자의 Prompt 제출, 도구 실행 전, 도구 실행 후, 권한 결정, 응답 중지, 컨텍스트 압축입니다.
 
-| 事件                | 触发时机                          | 适合做什么                             |
-| ------------------- | --------------------------------- | -------------------------------------- |
-| `SessionStart`      | 会话开始或恢复时                  | 注入动态上下文、加载环境、压缩后补规则 |
-| `UserPromptSubmit`  | 用户提交 Prompt 后，Claude 处理前 | Prompt 审计、轻量拦截、补动态上下文    |
-| `PreToolUse`        | 工具调用执行前                    | 拦危险命令、保护敏感文件、修改工具输入 |
-| `PermissionRequest` | 工具调用需要权限决定时            | 审计权限，或非常窄地自动批准           |
-| `PostToolUse`       | 工具调用成功后                    | 格式化、记录日志、lint、补充上下文     |
-| `Notification`      | Claude Code 发送通知时            | 桌面通知、手机推送                     |
-| `Stop`              | Claude 完成一轮响应时             | 完成通知、质量门禁、提醒继续处理       |
-| `PreCompact`        | 上下文压缩前                      | 备份状态、阻止不合适的压缩             |
-| `PostCompact`       | 上下文压缩后                      | 记录摘要、同步外部状态                 |
+| 이벤트              | 트리거 시점                           | 적합한 용도                                      |
+| ------------------- | ------------------------------------- | ------------------------------------------------ |
+| `SessionStart`      | 세션 시작 또는 재개 시                | 동적 컨텍스트 주입, 환경 로드, 압축 후 규칙 보충 |
+| `UserPromptSubmit`  | 사용자가 Prompt를 제출한 뒤, Claude가 처리하기 전 | Prompt 감사, 가벼운 차단, 동적 컨텍스트 보충 |
+| `PreToolUse`        | 도구 호출 실행 전                     | 위험 명령 차단, 민감 파일 보호, 도구 입력 수정   |
+| `PermissionRequest` | 도구 호출에 권한 결정이 필요할 때     | 권한 감사, 또는 아주 좁은 범위의 자동 승인       |
+| `PostToolUse`       | 도구 호출 성공 후                     | 포매팅, 로그 기록, lint, 컨텍스트 보충           |
+| `Notification`      | Claude Code가 알림을 보낼 때          | 데스크톱 알림, 모바일 푸시                       |
+| `Stop`              | Claude가 한 턴의 응답을 마칠 때       | 완료 알림, 품질 게이트, 계속 처리하도록 알림     |
+| `PreCompact`        | 컨텍스트 압축 전                      | 상태 백업, 부적절한 압축 차단                    |
+| `PostCompact`       | 컨텍스트 압축 후                      | 요약 기록, 외부 상태 동기화                      |
 
-再往下，是一批进阶事件。知道有它们就行，用到时查官方 Reference或者直接问 AI。
+그 아래에는 고급 이벤트들이 있습니다. 존재한다는 것만 알아 두고, 필요할 때 공식 Reference를 찾아보거나 AI에게 바로 물어보면 됩니다.
 
-| 类别              | 事件                                                                                                       |
-| ----------------- | ---------------------------------------------------------------------------------------------------------- |
-| 会话和配置        | `Setup`、`InstructionsLoaded`、`ConfigChange`、`CwdChanged`、`DirectoryAdded`、`FileChanged`、`SessionEnd` |
-| 提示词和展示      | `UserPromptExpansion`、`MessageDisplay`、`TeammateIdle`                                                    |
-| 工具和权限        | `PermissionDenied`、`PostToolUseFailure`、`PostToolBatch`                                                  |
-| 子 agent 和任务   | `SubagentStart`、`SubagentStop`、`TaskCreated`、`TaskCompleted`                                            |
-| 工作树和 MCP 表单 | `WorktreeCreate`、`WorktreeRemove`、`Elicitation`、`ElicitationResult`                                     |
-| 停止补充          | `StopFailure`                                                                                              |
+| 분류                | 이벤트                                                                                                     |
+| ------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 세션과 설정         | `Setup`, `InstructionsLoaded`, `ConfigChange`, `CwdChanged`, `DirectoryAdded`, `FileChanged`, `SessionEnd` |
+| 프롬프트와 표시     | `UserPromptExpansion`, `MessageDisplay`, `TeammateIdle`                                                    |
+| 도구와 권한         | `PermissionDenied`, `PostToolUseFailure`, `PostToolBatch`                                                  |
+| 서브 agent와 작업   | `SubagentStart`, `SubagentStop`, `TaskCreated`, `TaskCompleted`                                            |
+| 작업 트리와 MCP 양식 | `WorktreeCreate`, `WorktreeRemove`, `Elicitation`, `ElicitationResult`                                    |
+| 중지 보충           | `StopFailure`                                                                                              |
 
-几个容易混淆的事件，需要按实际触发顺序区分。
+헷갈리기 쉬운 이벤트 몇 가지는 실제 트리거 순서에 따라 구분해야 합니다.
 
-`PreToolUse` 发生在工具执行之前。Bash 命令检查、`.env` 保护和生产配置写入限制都应该放在这个阶段，脚本才有机会在副作用出现前返回拒绝结果。
+`PreToolUse`는 도구가 실행되기 전에 발생합니다. Bash 명령 검사, `.env` 보호, 운영 설정 쓰기 제한은 모두 이 단계에 두어야 부작용이 생기기 전에 스크립트가 거부 결과를 반환할 기회가 있습니다.
 
-`PostToolUse` 发生在工具成功之后，所以它适合收尾，不适合做第一道安全门。比如格式化可以放这里，但敏感文件保护不能只靠它，因为文件已经被改了。它仍然可以用 JSON 给 Claude 提供反馈，或者替换工具输出，只是无法撤销刚刚发生的工具调用。
+`PostToolUse`는 도구가 성공한 뒤에 발생하므로 마무리 작업에 적합하고, 첫 번째 보안 관문으로는 적합하지 않습니다. 예를 들어 포매팅은 여기에 둘 수 있지만, 민감 파일 보호를 이것에만 맡기면 안 됩니다. 파일이 이미 수정된 뒤이기 때문입니다. 여전히 JSON으로 Claude에게 피드백을 주거나 도구 출력을 교체할 수는 있지만, 방금 일어난 도구 호출을 되돌릴 수는 없습니다.
 
-`PermissionRequest` 在工具调用需要权限决定、Claude Code 准备请求权限时触发，可以批准或拒绝这次请求。交互模式下通常会显示权限确认框；无法显示确认框的后台非交互 subagent 仍会运行这个 Hook，如果没有 Hook 返回决定，工具调用会被拒绝。在 `-p` 非交互模式中，只有 Agent SDK 的 `canUseTool` 回调会提供这套权限请求流程；普通 `claude -p` 应该使用 `PreToolUse` 做自动权限决策。必须稳定执行的风险检查仍然要放在 `PreToolUse`，自动批准也要同时收窄 matcher 和输入条件，避免全局放行。
+`PermissionRequest`는 도구 호출에 권한 결정이 필요해 Claude Code가 권한을 요청하려 할 때 트리거되며, 이번 요청을 승인하거나 거부할 수 있습니다. 인터랙티브 모드에서는 보통 권한 확인 창이 표시됩니다. 확인 창을 표시할 수 없는 백그라운드 비인터랙티브 subagent도 이 Hook을 실행하며, 결정을 반환하는 Hook이 없으면 도구 호출은 거부됩니다. `-p` 비인터랙티브 모드에서는 Agent SDK의 `canUseTool` 콜백만 이 권한 요청 흐름을 제공하므로, 일반적인 `claude -p`는 `PreToolUse`로 자동 권한 결정을 내려야 합니다. 반드시 안정적으로 실행되어야 하는 위험 검사는 여전히 `PreToolUse`에 두어야 하며, 자동 승인도 matcher와 입력 조건을 함께 좁혀서 전역 허용이 되지 않도록 해야 합니다.
 
-`Stop` 不等于“任务完成”，它只是 Claude 准备结束本轮响应时触发。如果你用 Stop hook 做质量门禁，要防止循环。官方提供了 `stop_hook_active` 字段帮助判断当前是否已经由 Stop hook 继续过；连续阻断达到 8 次后，Claude Code 会忽略 Hook 的阻断并结束本轮响应。
+`Stop`은 "작업 완료"와 같지 않습니다. Claude가 이번 턴의 응답을 끝내려 할 때 트리거될 뿐입니다. Stop hook으로 품질 게이트를 만든다면 루프를 방지해야 합니다. 공식적으로 `stop_hook_active` 필드를 제공해, 현재 이미 Stop hook에 의해 계속 진행 중인지 판단할 수 있게 합니다. 연속 차단이 8회에 이르면 Claude Code는 Hook의 차단을 무시하고 이번 턴의 응답을 종료합니다.
 
-`PreCompact` 可以阻止压缩，`PostCompact` 不能改变已经完成的压缩结果。压缩后重新注入规则，更常见的做法是用 `SessionStart` 搭配 `compact` matcher。上下文压缩和规则补回属于 Context Engineering 的一部分，想继续展开可以看 [上下文工程实战指南](https://javaguide.cn/ai/agent/context-engineering.html)。
+`PreCompact`는 압축을 막을 수 있지만, `PostCompact`는 이미 완료된 압축 결과를 바꿀 수 없습니다. 압축 후에 규칙을 다시 주입하는 더 흔한 방법은 `SessionStart`에 `compact` matcher를 조합하는 것입니다. 컨텍스트 압축과 규칙 복원은 Context Engineering의 일부이며, 더 알고 싶다면 [컨텍스트 엔지니어링 실전 가이드](../../ai/agent/context-engineering.md)를 참고하세요.
 
-## 三个最小可用示例
+## 바로 쓸 수 있는 최소 예시 세 가지
 
-真要上手，我建议大家从三个例子开始：一个只负责通知，一个负责改完文件后的收尾，一个放在工具执行前做拦截。
+실제로 시작한다면 세 가지 예시부터 해 보시길 권합니다. 하나는 알림만 담당하고, 하나는 파일 수정 후의 마무리를 담당하며, 하나는 도구 실행 전에 차단하는 역할입니다.
 
-它们刚好覆盖低风险、自动化收益和安全底线三种场景。
+이 예시들은 저위험, 자동화 이익, 보안 마지노선이라는 세 가지 시나리오를 정확히 포괄합니다.
 
-### Notification，Claude 需要你时弹个通知
+### Notification, Claude가 당신을 필요로 할 때 알림 띄우기
 
-这个适合第一个配，因为它几乎不碰代码，风险最低。
+코드를 거의 건드리지 않아 위험이 가장 낮으므로 첫 번째로 설정하기에 적합합니다.
 
-macOS 上可以写到 `~/.claude/settings.json`：
+macOS에서는 `~/.claude/settings.json`에 다음과 같이 쓸 수 있습니다.
 
 ```json
 {
@@ -304,19 +304,19 @@ macOS 上可以写到 `~/.claude/settings.json`：
 }
 ```
 
-这里 `matcher` 写 `permission_prompt`，表示只有 Claude 需要你批准工具调用时才通知。这个通知通常要等权限请求停留大约 6 秒后才触发，不是确认流程一开始就立即发送。如果想所有通知都触发，可以省略 matcher 或写空字符串。官方列出的 Notification matcher 还包括 `idle_prompt`、`auth_success`、`elicitation_dialog` 等。
+여기서 `matcher`에 `permission_prompt`를 쓰면 Claude가 도구 호출 승인을 필요로 할 때만 알림이 갑니다. 이 알림은 보통 권한 요청이 약 6초 동안 대기한 뒤에야 트리거되며, 확인 절차가 시작되자마자 즉시 전송되는 것은 아닙니다. 모든 알림을 트리거하고 싶다면 matcher를 생략하거나 빈 문자열로 쓰면 됩니다. 공식 문서에 나열된 Notification matcher에는 `idle_prompt`, `auth_success`, `elicitation_dialog` 등도 있습니다.
 
-如果 macOS 没弹通知，先在终端手动跑：
+macOS에서 알림이 뜨지 않는다면 먼저 터미널에서 직접 실행해 보세요.
 
 ```bash
 osascript -e 'display notification "test"'
 ```
 
-然后去系统设置里给 Script Editor 打开通知权限。这个坑很常见，Hook 可能已经触发，只是系统没让通知显示。
+그런 다음 시스템 설정에서 Script Editor의 알림 권한을 켜 주세요. 이 함정은 매우 흔합니다. Hook은 이미 트리거되었는데 시스템이 알림을 표시하지 못하게 했을 수 있습니다.
 
-### PostToolUse，改完文件自动格式化
+### PostToolUse, 파일 수정 후 자동 포매팅
 
-前端项目里，最常见的是改完 `Edit` 或 `Write` 后跑 Prettier：
+프런트엔드 프로젝트에서 가장 흔한 것은 `Edit`이나 `Write`로 수정한 뒤 Prettier를 실행하는 것입니다.
 
 ```json
 {
@@ -336,15 +336,15 @@ osascript -e 'display notification "test"'
 }
 ```
 
-这段配置有三个关键信息。
+이 설정에는 세 가지 핵심 정보가 있습니다.
 
-`matcher` 只匹配 `Edit|Write`，所以读文件、跑 Bash、调用 MCP 工具都不会触发格式化。
+`matcher`는 `Edit|Write`만 매칭하므로, 파일 읽기, Bash 실행, MCP 도구 호출은 포매팅을 트리거하지 않습니다.
 
-`command` 从 stdin JSON 里拿 `.tool_input.file_path`，再交给 `npx prettier --write`。
+`command`는 stdin JSON에서 `.tool_input.file_path`를 가져와 `npx prettier --write`에 넘깁니다.
 
-这个 Hook 在 `PostToolUse` 上，所以它是“工具执行后收尾”。formatter 失败时，你可以让错误暴露出来，也可以改成脚本，按文件后缀选择不同 formatter。
+이 Hook은 `PostToolUse`에 있으므로 "도구 실행 후 마무리" 역할을 합니다. formatter가 실패했을 때는 오류가 그대로 드러나게 할 수도 있고, 스크립트로 바꿔 파일 확장자에 따라 다른 formatter를 선택하게 할 수도 있습니다.
 
-比如更稳一点的脚本：
+예를 들어 조금 더 안정적인 스크립트는 다음과 같습니다.
 
 ```bash
 #!/usr/bin/env bash
@@ -359,13 +359,13 @@ case "$file" in
 esac
 ```
 
-Hook 没有魔法。如果你是 Java 项目，应该换成 `spotlessApply`、`google-java-format` 或项目里已有的格式化命令。如果你是 Python 项目，可能是 `ruff format`。先贴着项目现有工具走，不要为了写 Hook 新造一套格式化体系。
+Hook에는 마법이 없습니다. Java 프로젝트라면 `spotlessApply`, `google-java-format` 또는 프로젝트에 이미 있는 포매팅 명령으로 바꿔야 합니다. Python 프로젝트라면 `ruff format`일 수 있습니다. 먼저 프로젝트에 이미 있는 도구에 맞추고, Hook을 쓰겠다고 새로운 포매팅 체계를 만들지 마세요.
 
-### PreToolUse，阻止危险命令和敏感文件
+### PreToolUse, 위험한 명령과 민감한 파일 차단
 
-`PreToolUse` 会在工具执行前提供 `tool_name` 和 `tool_input`。脚本可以先检查命令和文件路径，命中风险时直接拒绝这次调用。
+`PreToolUse`는 도구 실행 전에 `tool_name`과 `tool_input`을 제공합니다. 스크립트가 먼저 명령과 파일 경로를 검사하고, 위험에 해당하면 이번 호출을 곧바로 거부할 수 있습니다.
 
-先写一个脚本，比如 `.claude/hooks/guard.sh`：
+먼저 `.claude/hooks/guard.sh` 같은 스크립트를 작성합니다.
 
 ```bash
 #!/usr/bin/env bash
@@ -393,13 +393,13 @@ fi
 exit 0
 ```
 
-给它执行权限：
+실행 권한을 줍니다.
 
 ```bash
 chmod +x .claude/hooks/guard.sh
 ```
 
-再挂到项目级 `.claude/settings.json`：
+그런 다음 프로젝트 수준 `.claude/settings.json`에 연결합니다.
 
 ```json
 {
@@ -419,152 +419,152 @@ chmod +x .claude/hooks/guard.sh
 }
 ```
 
-这段脚本放在工具执行前，并通过返回值表达处理结果。命中风险后，它把原因写到 stderr 并执行 `exit 2`；Claude Code 会阻止这次工具调用，同时把原因反馈给 Claude。
+이 스크립트는 도구 실행 전에 놓이며, 반환 값으로 처리 결과를 표현합니다. 위험에 해당하면 원인을 stderr에 쓰고 `exit 2`를 실행합니다. Claude Code는 이번 도구 호출을 막고 그 원인을 Claude에게 피드백합니다.
 
-实际项目里，敏感清单要按自己的情况改。生产配置、凭证文件、迁移脚本、锁文件、CI 配置，都可以逐步加进去。
+실제 프로젝트에서는 민감 목록을 자신의 상황에 맞게 고쳐야 합니다. 운영 설정, 자격 증명 파일, 마이그레이션 스크립트, 락 파일, CI 설정을 차근차근 추가해 나갈 수 있습니다.
 
-这里别只靠一条命令黑名单兜底。比如只拦 `rm *`，不代表能拦住 `/bin/rm`、`find -delete` 这类变体。高风险操作最好同时结合路径限制、权限配置、Hooks、Sandbox、CI 和人工 Review。
+여기서 명령 블랙리스트 하나에만 기대서는 안 됩니다. 예를 들어 `rm *`만 막는다고 해서 `/bin/rm`이나 `find -delete` 같은 변형까지 막을 수 있는 것은 아닙니다. 위험도가 높은 작업은 경로 제한, 권한 설정, Hooks, Sandbox, CI, 사람의 Review를 함께 결합하는 것이 좋습니다.
 
-## 非 command Hook 怎么选
+## command가 아닌 Hook은 어떻게 고를까
 
-`command` 适合本机就能完成的确定性任务，前面的格式化、通知和命令拦截都属于这一类。脚本可以独立调试，也容易纳入代码审查。
+`command`는 로컬 머신에서 완결되는 확정적 작업에 적합하며, 앞서 본 포매팅, 알림, 명령 차단이 모두 여기에 속합니다. 스크립트를 독립적으로 디버깅할 수 있고 코드 리뷰 대상에 넣기도 쉽습니다.
 
-团队需要集中收集审计记录或执行远程策略时，可以用 `http`。服务端返回的 JSON body 会按 command hook 的 JSON 输出格式处理。HTTP 状态码本身不负责阻断工具调用；服务端需要返回 2xx，并在 response body 中提供符合 schema 的决策字段。
+팀에서 감사 기록을 중앙에서 수집하거나 원격 정책을 실행해야 한다면 `http`를 쓸 수 있습니다. 서버가 반환하는 JSON body는 command hook의 JSON 출력 형식에 따라 처리됩니다. HTTP 상태 코드 자체는 도구 호출을 차단하지 않습니다. 서버는 2xx를 반환하고 response body에 schema에 맞는 결정 필드를 제공해야 합니다.
 
-`mcp_tool` 用于调用已经连接的 MCP server。它不会触发 OAuth，也不会替你建立连接。`SessionStart`、`Setup` 等事件发生得较早，如果 MCP server 此时尚未就绪，调用会直接失败。
+`mcp_tool`은 이미 연결된 MCP server를 호출하는 데 씁니다. OAuth를 트리거하지 않으며 연결을 대신 만들어 주지도 않습니다. `SessionStart`, `Setup` 같은 이벤트는 비교적 일찍 발생하므로, 이 시점에 MCP server가 아직 준비되지 않았다면 호출은 바로 실패합니다.
 
-`prompt` 根据 Hook 输入做一次模型判断，例如在 Stop 前检查任务是否完成。验证还需要读文件、搜索代码或运行命令时，可以使用 `agent`，但它目前仍是 experimental 功能。
+`prompt`는 Hook 입력을 바탕으로 모델 판단을 한 번 수행하며, 예를 들어 Stop 전에 작업 완료 여부를 확인할 때 씁니다. 검증에 파일 읽기, 코드 검색, 명령 실행이 더 필요하다면 `agent`를 쓸 수 있지만, 현재로서는 여전히 experimental 기능입니다.
 
-选择时先看判断依据放在哪里：规则完全由输入字段和脚本决定，用 `command`；结果需要进入团队服务，用 `http`；已经有可用的 MCP 工具，再选 `mcp_tool`；只有语义判断无法写成确定规则时，才引入 `prompt` 或 `agent`。
+선택할 때는 먼저 판단 근거가 어디에 있는지 보세요. 규칙이 전적으로 입력 필드와 스크립트로 결정된다면 `command`를, 결과가 팀 서비스로 들어가야 한다면 `http`를, 이미 쓸 수 있는 MCP 도구가 있다면 `mcp_tool`을 고릅니다. 의미 기반 판단을 확정적인 규칙으로 쓸 수 없을 때에만 `prompt`나 `agent`를 도입하세요.
 
-## Hooks 和 Skills 到底怎么分
+## Hooks와 Skills는 어떻게 구분하는가
 
-这俩概念也特别容易混。
+이 두 개념도 특히 헷갈리기 쉽습니다.
 
-Skills 通过 `SKILL.md` 扩展 Coding Agent 的能力。Coding Agent 在执行任务时，会主动决定是否使用相关 skill，你也可以用 `/skill-name` 显式调用。
+Skills는 `SKILL.md`를 통해 Coding Agent의 능력을 확장합니다. Coding Agent는 작업을 수행할 때 관련 skill을 쓸지 스스로 결정하며, 사용자가 `/skill-name`으로 명시적으로 호출할 수도 있습니다.
 
-Skill 的正文只有在使用时才加载进上下文（渐进式加载），所以很适合沉淀长流程、检查清单、项目知识、脚本和参考资料。
+Skill의 본문은 사용할 때만 컨텍스트에 로드되므로(점진적 로딩), 긴 절차, 체크리스트, 프로젝트 지식, 스크립트, 참고 자료를 축적하는 데 매우 적합합니다.
 
-![Skill 渐进式披露](https://oss.javaguide.cn/github/javaguide/ai/skills/agent-skills-progressive-disclosure.webp)
+![Skill 점진적 공개](../../images/oss/github/javaguide/ai/skills/agent-skills-progressive-disclosure.webp)
 
-如果想系统理解 Skills 和 Prompt、MCP、Function Calling 的分工，可以看 [Agent Skills 是什么？和 Prompt、MCP 到底差在哪？](https://javaguide.cn/ai/agent/skills.html)。
+Skills와 Prompt, MCP, Function Calling의 역할 분담을 체계적으로 이해하고 싶다면 [Agent Skills란? Prompt, MCP와 정확히 무엇이 다른가?](../../ai/agent/skills.md)를 보세요.
 
-![Agent 执行链路](https://oss.javaguide.cn/github/javaguide/ai/skills/skill-agent-execution-link.webp)
+![Agent 실행 경로](../../images/oss/github/javaguide/ai/skills/skill-agent-execution-link.webp)
 
-Hooks 在生命周期节点上自动执行动作，Skills 则把完成某类任务所需的说明、脚本和参考资料交给 Claude。两者可以按下表区分：
+Hooks는 라이프사이클 지점에서 동작을 자동으로 실행하고, Skills는 특정 유형의 작업을 완수하는 데 필요한 설명, 스크립트, 참고 자료를 Claude에게 건넵니다. 둘은 아래 표처럼 구분할 수 있습니다.
 
-![Hooks 适合自动触发、固定动作和安全阻断，Skills 适合按需加载、上下文判断和复杂流程](https://oss.javaguide.cn/github/javaguide/ai/coding/claudecode/hooks-vs-skills-responsibilities.webp)
+![Hooks는 자동 트리거, 고정 동작, 보안 차단에 적합하고, Skills는 필요 시 로딩, 컨텍스트 판단, 복잡한 절차에 적합하다](../../images/oss/github/javaguide/ai/coding/claudecode/hooks-vs-skills-responsibilities.webp)
 
-| 维度             | Hooks                                                        | Skills                                                   |
-| ---------------- | ------------------------------------------------------------ | -------------------------------------------------------- |
-| 触发方式         | Claude Code 生命周期事件自动触发                             | Claude 判断相关时加载，或用户手动 `/skill-name`          |
-| 核心价值         | 让固定动作稳定发生                                           | 给 Claude 增加某类能力或流程知识                         |
-| 适合场景         | 格式化、危险命令拦截、权限审计、通知、日志、质量门禁         | 代码审查流程、部署 SOP、故障排查、资料检索、复杂任务处理 |
-| 对模型判断的依赖 | 低，尤其是 `command` hook                                    | 更高，Claude 需要理解并执行 skill 指令                   |
-| 是否适合阻断     | 适合，尤其是 `PreToolUse`、`UserPromptSubmit`、`Stop` 等事件 | 不适合作为硬拦截机制                                     |
-| 常见风险         | matcher 写太宽、脚本慢、自动批准过度                         | 描述不清、触发不准、流程太长                             |
+| 항목               | Hooks                                                          | Skills                                                      |
+| ------------------ | -------------------------------------------------------------- | ----------------------------------------------------------- |
+| 트리거 방식        | Claude Code 라이프사이클 이벤트로 자동 트리거                  | Claude가 관련 있다고 판단하면 로드하거나, 사용자가 수동으로 `/skill-name` 호출 |
+| 핵심 가치          | 고정된 동작이 안정적으로 일어나게 함                           | Claude에게 특정 유형의 능력이나 절차 지식을 추가            |
+| 적합한 시나리오    | 포매팅, 위험 명령 차단, 권한 감사, 알림, 로그, 품질 게이트     | 코드 리뷰 절차, 배포 SOP, 장애 분석, 자료 검색, 복잡한 작업 처리 |
+| 모델 판단 의존도   | 낮음, 특히 `command` hook                                      | 더 높음, Claude가 skill 지침을 이해하고 실행해야 함         |
+| 차단에 적합한가    | 적합, 특히 `PreToolUse`, `UserPromptSubmit`, `Stop` 등의 이벤트 | 강제 차단 메커니즘으로는 부적합                            |
+| 흔한 위험          | matcher를 너무 넓게 작성, 스크립트가 느림, 과도한 자동 승인    | 설명이 불명확, 트리거가 부정확, 절차가 너무 김              |
 
-放到实际任务里就好理解了。文件刚被 `Edit` 或 `Write` 修改，可以直接把路径交给 Prettier；工具准备写入 `.env`，也可以在执行前检查路径并拒绝。这些信息都能从事件输入里拿到，脚本不需要猜。
+실제 작업에 대입해 보면 이해하기 쉽습니다. 파일이 `Edit`이나 `Write`로 방금 수정되었다면 경로를 바로 Prettier에 넘기면 됩니다. 도구가 `.env`에 쓰려 한다면 실행 전에 경로를 검사해 거부할 수도 있습니다. 이런 정보는 모두 이벤트 입력에서 얻을 수 있으므로 스크립트가 추측할 필요가 없습니다.
 
-代码审查和接口超时排查就没这么固定了。Claude 要先读代码、日志和任务要求，再决定检查哪些文件、运行哪些命令，这类流程放进 Skill 更合适。
+코드 리뷰나 API 타임아웃 분석은 이만큼 고정적이지 않습니다. Claude가 먼저 코드, 로그, 작업 요구 사항을 읽고 나서 어떤 파일을 점검하고 어떤 명령을 실행할지 결정해야 하므로, 이런 절차는 Skill에 두는 편이 더 적합합니다.
 
-两者也可以接在同一条工作流上：**Skill 规定代码审查要检查什么，Hook 负责在文件修改后运行 formatter、在危险命令执行前拦截，以及在响应结束前检查是否留下测试结果。**
+둘은 같은 워크플로에 이어서 쓸 수도 있습니다. **Skill은 코드 리뷰에서 무엇을 점검할지 규정하고, Hook은 파일 수정 후 formatter를 실행하고, 위험한 명령이 실행되기 전에 차단하며, 응답이 끝나기 전에 테스트 결과가 남아 있는지 확인하는 일을 맡습니다.**
 
-## 实际落地：先把三个 Hook 跑稳
+## 실제 적용: 먼저 세 가지 Hook을 안정적으로 돌리기
 
-第一版不用急着覆盖所有生命周期事件，按 `Notification`、`PostToolUse`、`PreToolUse` 的顺序接入就够了。
+첫 버전부터 모든 라이프사이클 이벤트를 다룰 필요는 없으며, `Notification`, `PostToolUse`, `PreToolUse` 순서로 도입하면 충분합니다.
 
-![Claude Code Hooks 建议按 Notification、PostToolUse、PreToolUse 的顺序渐进接入](https://oss.javaguide.cn/github/javaguide/ai/coding/claudecode/hooks-progressive-rollout.webp)
+![Claude Code Hooks는 Notification, PostToolUse, PreToolUse 순서로 점진적으로 도입하는 것이 좋다](../../images/oss/github/javaguide/ai/coding/claudecode/hooks-progressive-rollout.webp)
 
-Hook 配得越多，出问题时越难定位。比如 Claude 突然不再响应，你得逐个确认：`PreToolUse` 有没有返回 deny，`PermissionRequest` 有没有给出权限决定，`Stop` 是否反复触发，某个 `PostToolUse` 脚本是不是跑超时了。这几种问题表面上很像，排查方式却完全不同。
+Hook을 많이 설정할수록 문제가 생겼을 때 위치를 찾기 어려워집니다. 예를 들어 Claude가 갑자기 응답하지 않는다면, `PreToolUse`가 deny를 반환했는지, `PermissionRequest`가 권한 결정을 내렸는지, `Stop`이 반복해서 트리거되는지, 어떤 `PostToolUse` 스크립트가 시간 초과로 실행되었는지를 하나씩 확인해야 합니다. 이런 문제는 겉보기에는 비슷하지만 분석 방법은 완전히 다릅니다.
 
-先接 `Notification`。前面的示例只在等待授权时发通知，不会修改项目文件。收到通知，至少能确认配置已经加载，事件和 matcher 也成功命中。即使写错了，影响通常也比较小。
+먼저 `Notification`을 연결하세요. 앞의 예시는 권한을 기다릴 때만 알림을 보내며 프로젝트 파일을 수정하지 않습니다. 알림을 받으면 적어도 설정이 로드되었고 이벤트와 matcher가 성공적으로 일치했음을 확인할 수 있습니다. 잘못 썼더라도 영향은 보통 비교적 작습니다.
 
-通知正常后，再把 `PostToolUse` 接到项目已有的格式化工具上。前端项目用 Prettier，Python 项目用 Ruff，Java 项目继续沿用原来的格式化命令。matcher 负责限制工具名，脚本再按文件类型筛选，别让一次无关的 Bash 命令或读取操作也启动 formatter。
+알림이 정상이면 `PostToolUse`를 프로젝트에 이미 있는 포매팅 도구에 연결합니다. 프런트엔드 프로젝트는 Prettier, Python 프로젝트는 Ruff, Java 프로젝트는 기존 포매팅 명령을 그대로 씁니다. matcher는 도구 이름을 제한하고, 스크립트는 다시 파일 유형으로 걸러서, 관련 없는 Bash 명령이나 읽기 작업이 formatter를 실행하지 않게 하세요.
 
-最后再测 `PreToolUse`，因为它会直接阻断工具调用。刚开始只拦几类明确的高风险操作，例如删除命令、递归提权，以及对 `.env`、`.git/`、私钥和生产配置的访问。先从日志里观察拦截结果，再根据误拦记录调整规则。
+마지막으로 `PreToolUse`를 테스트합니다. 도구 호출을 직접 차단하기 때문입니다. 처음에는 삭제 명령, 재귀적 권한 상승, `.env`, `.git/`, 개인 키, 운영 설정에 대한 접근처럼 명확하게 위험한 몇 가지 작업만 막으세요. 먼저 로그로 차단 결과를 관찰한 뒤, 오차단 기록을 바탕으로 규칙을 조정합니다.
 
-命令黑名单只能识别已经写进去的命令形式，换一种写法就可能绕过去。路径限制、权限配置、沙箱和人工 Review 仍然要保留，不能因为加了 `PreToolUse` 就删掉。
+명령 블랙리스트는 이미 적어 둔 명령 형태만 식별할 수 있으므로, 표현을 바꾸면 우회될 수 있습니다. 경로 제한, 권한 설정, 샌드박스, 사람의 Review는 여전히 유지해야 하며, `PreToolUse`를 추가했다고 해서 없애면 안 됩니다.
 
-这三个 Hook 跑稳后，再根据项目里实际发生的问题补事件。上下文压缩后经常丢规则，可以用 `SessionStart` 的 `compact` matcher 重新注入，必要时再通过 `PreCompact` 保存当前状态。需要追踪配置变化时接 `ConfigChange`；工作目录或文件变化会影响环境时，再考虑用 `CwdChanged`、`FileChanged` 配合 `CLAUDE_ENV_FILE`。
+이 세 가지 Hook이 안정적으로 돌아간 뒤에는 프로젝트에서 실제로 발생한 문제에 따라 이벤트를 보충하세요. 컨텍스트 압축 후 규칙이 자주 사라진다면 `SessionStart`의 `compact` matcher로 다시 주입할 수 있고, 필요하면 `PreCompact`로 현재 상태를 저장합니다. 설정 변경을 추적해야 한다면 `ConfigChange`를 연결하고, 작업 디렉터리나 파일 변화가 환경에 영향을 준다면 `CwdChanged`, `FileChanged`를 `CLAUDE_ENV_FILE`과 함께 쓰는 것을 고려하세요.
 
-如果用 `Stop` 做完成检查，脚本里必须同时写好退出条件。否则 Hook 让 Claude 继续处理后，下一轮结束时又会命中同一条规则，来回重复。Claude Code 连续阻断 8 次后会强制结束本轮，但前面的重复处理照样会浪费时间和 token。
+`Stop`으로 완료 점검을 한다면 스크립트에 종료 조건도 반드시 함께 작성해야 합니다. 그렇지 않으면 Hook이 Claude에게 계속 처리하게 한 뒤 다음 턴이 끝날 때 같은 규칙에 다시 걸려 왔다 갔다 반복합니다. Claude Code는 연속으로 8번 차단하면 이번 턴을 강제로 종료하지만, 그 앞의 반복 처리로 시간과 token은 그대로 낭비됩니다.
 
-`PermissionRequest` 也很容易用错。它在工具调用进入权限决策流程时触发，不代表确认框已经显示出来；无法显示确认框的后台非交互 subagent，同样可能运行这个 Hook。
+`PermissionRequest`도 잘못 쓰기 쉽습니다. 이 이벤트는 도구 호출이 권한 결정 흐름에 들어갈 때 트리거되며, 확인 창이 이미 표시되었다는 뜻이 아닙니다. 확인 창을 표시할 수 없는 백그라운드 비인터랙티브 subagent에서도 이 Hook이 실행될 수 있습니다.
 
-普通 `claude -p` 没有这套权限请求流程，需要自动决定权限时，应把规则放到 `PreToolUse`。官方示例只自动批准 `ExitPlanMode`。照搬示例时，matcher 和事件输入也要一起保留，别用一条宽泛的 allow 规则接管所有权限请求。删除文件、操作生产环境、读取凭证或调用外部 API 写数据，继续交给人确认更稳妥。
+일반적인 `claude -p`에는 이 권한 요청 흐름이 없으므로, 자동으로 권한을 결정해야 한다면 규칙을 `PreToolUse`에 두어야 합니다. 공식 예시는 `ExitPlanMode`만 자동 승인합니다. 예시를 그대로 가져올 때는 matcher와 이벤트 입력도 함께 유지해야 하며, 폭넓은 allow 규칙 하나로 모든 권한 요청을 넘겨받게 해서는 안 됩니다. 파일 삭제, 운영 환경 조작, 자격 증명 읽기, 외부 API에 데이터 쓰기는 계속 사람이 확인하게 하는 편이 더 안전합니다.
 
-## Hook 没按预期工作，怎么排查
+## Hook이 예상대로 동작하지 않을 때 어떻게 점검하는가
 
-配置写进去了，Claude Code 却毫无反应；或者 Hook 明明运行了，危险命令还是继续执行。像事件有哪些字段、某个 `handler` 支持哪些事件、`stdout` 会不会进入上下文，这类细节跟版本有关，用到时让 AI 对照当前官方文档查就行。
+설정은 써 넣었는데 Claude Code가 아무 반응이 없거나, Hook이 분명히 실행되었는데도 위험한 명령이 계속 실행되기도 합니다. 이벤트에 어떤 필드가 있는지, 특정 `handler`가 어떤 이벤트를 지원하는지, `stdout`이 컨텍스트에 들어가는지 같은 세부 사항은 버전에 따라 다르므로, 필요할 때 AI에게 현재 공식 문서와 대조해서 확인하게 하면 됩니다.
 
-真遇到问题，我更建议按下面的顺序排查：
+실제로 문제가 생기면 아래 순서로 점검하시길 권합니다.
 
-![Claude Code Hook 没生效时，从配置加载、脚本单独运行到 matcher 逐层排查](https://oss.javaguide.cn/github/javaguide/ai/coding/claudecode/hooks-troubleshooting-flow.webp)
+![Claude Code Hook이 적용되지 않을 때 설정 로드, 스크립트 단독 실행, matcher까지 단계별로 점검한다](../../images/oss/github/javaguide/ai/coding/claudecode/hooks-troubleshooting-flow.webp)
 
-1. 先运行 `/hooks`，确认配置已经加载，并且挂在预期的事件上。如果这里看不到，先检查 settings 文件的位置和 JSON 格式，暂时不用管脚本逻辑。
+1. 먼저 `/hooks`를 실행해 설정이 로드되었고 의도한 이벤트에 걸려 있는지 확인합니다. 여기서 보이지 않으면 스크립트 로직은 잠시 접어 두고 settings 파일의 위치와 JSON 형식부터 확인하세요.
 
-   ![Claude Code 官方文档说明 /hooks 菜单可以查看事件、matcher、handler 详情和配置来源](https://oss.javaguide.cn/github/javaguide/ai/coding/claudecode/hooks-menu-official-docs.png)
+   ![Claude Code 공식 문서는 /hooks 메뉴에서 이벤트, matcher, handler 상세 정보, 설정 출처를 볼 수 있다고 설명한다](https://oss.javaguide.cn/github/javaguide/ai/coding/claudecode/hooks-menu-official-docs.png)
 
-2. 把脚本从 Claude Code 里拿出来单独运行。Hook 脚本会从 `stdin` 读取 JSON，先确认它能读到字段、给出预期的退出码，再接回配置。
+2. 스크립트를 Claude Code에서 꺼내 단독으로 실행합니다. Hook 스크립트는 `stdin`에서 JSON을 읽으므로, 필드를 읽을 수 있고 예상한 종료 코드를 내는지 먼저 확인한 뒤 설정에 다시 연결하세요.
 
    ```bash
    printf '%s\n' '{"tool_name":"Bash","tool_input":{"command":"rm -rf /tmp/demo"}}' \
      | .claude/hooks/guard.sh
 
    echo $?
-   # 预期输出 2
+   # 예상 출력 2
    ```
 
-3. 脚本单独运行正常，再记录 Claude Code 实际传进来的事件数据。调试信息写到 `stderr` 或临时日志，不要混进准备返回 JSON 的 `stdout`。
+3. 스크립트가 단독으로 정상 동작하면, Claude Code가 실제로 전달한 이벤트 데이터를 기록합니다. 디버그 정보는 `stderr`나 임시 로그에 쓰고, JSON을 반환할 `stdout`에는 섞지 마세요.
 
    ```bash
    input="$(cat)"
    printf '%s\n' "$input" >> /tmp/claude-hook-debug.log
    ```
 
-   日志里可能包含文件路径、命令和 Prompt 内容，排查结束后记得删掉，不要提交进仓库。
+   로그에는 파일 경로, 명령, Prompt 내용이 포함될 수 있으므로 점검이 끝나면 삭제하고 저장소에 커밋하지 마세요.
 
-4. 一次只启用一个 Hook。多个 Hook 同时命中时会并行运行，只看最终表现很难判断是哪一条出了问题。单个脚本跑通后，再逐个恢复其他规则。
+4. 한 번에 Hook 하나만 활성화합니다. 여러 Hook이 동시에 일치하면 병렬로 실행되므로, 최종 결과만 봐서는 어느 것이 문제인지 판단하기 어렵습니다. 스크립트 하나가 정상 동작하면 나머지 규칙을 하나씩 복원하세요.
 
-如果已经出现明确症状，可以先查对应这一项：
+이미 뚜렷한 증상이 있다면 아래 항목부터 확인할 수 있습니다.
 
-| 现象                           | 优先检查                                                      |
-| ------------------------------ | ------------------------------------------------------------- |
-| `/hooks` 里看不到配置          | settings 文件位置、JSON 格式                                  |
-| 已注册，但一直没有触发         | 事件是否选对、matcher 是否匹配实际输入                        |
-| 脚本报错了，工具调用仍在继续   | 是否误用了 `exit 1`；安全拦截是否放在 `PreToolUse`            |
-| Claude 不停继续处理，无法结束  | `Stop` Hook 是否缺少退出条件                                  |
-| 每次操作都运行 formatter       | matcher 是否省略或写得太宽                                    |
-| 通知脚本执行了，但没有弹窗     | 先手动运行通知命令，再检查操作系统的通知权限                  |
-| 交互模式正常，`claude -p` 异常 | 不要依赖 `PermissionRequest`，需要自动决策时改用 `PreToolUse` |
+| 증상                                 | 우선 확인할 것                                                          |
+| ------------------------------------ | ----------------------------------------------------------------------- |
+| `/hooks`에 설정이 보이지 않음        | settings 파일 위치, JSON 형식                                           |
+| 등록은 되었지만 계속 트리거되지 않음 | 이벤트를 올바르게 골랐는지, matcher가 실제 입력과 일치하는지            |
+| 스크립트는 오류가 났는데 도구 호출은 계속됨 | `exit 1`을 잘못 사용했는지, 보안 차단이 `PreToolUse`에 있는지      |
+| Claude가 계속 처리하며 끝나지 않음   | `Stop` Hook에 종료 조건이 빠져 있는지                                   |
+| 작업할 때마다 formatter가 실행됨     | matcher를 생략했거나 너무 넓게 썼는지                                   |
+| 알림 스크립트는 실행됐지만 팝업이 안 뜸 | 먼저 알림 명령을 수동으로 실행하고, 운영 체제의 알림 권한 확인       |
+| 인터랙티브 모드는 정상이고 `claude -p`는 이상함 | `PermissionRequest`에 의존하지 말고 자동 결정이 필요하면 `PreToolUse` 사용 |
 
-还定位不出来，可以把 `claude --version` 的输出、Hook 配置、脚本和实际现象一起交给 AI，让它对照当前官方文档检查。粘贴之前，记得删掉密钥、Token 和业务敏感信息。提示词不用写得很复杂：
+그래도 원인을 찾지 못하면 `claude --version` 출력, Hook 설정, 스크립트, 실제 증상을 함께 AI에게 넘겨 현재 공식 문서와 대조해 점검하게 하세요. 붙여 넣기 전에 키, Token, 업무상 민감한 정보는 지우는 것을 잊지 마세요. 프롬프트는 복잡하게 쓸 필요가 없습니다.
 
 ```text
-我在 Claude Code <版本号> 中配置了下面这个 Hook。
+저는 Claude Code <버전 번호>에서 아래 Hook을 설정했습니다.
 
-预期行为：<希望它做什么>
-实际行为：<现在发生了什么>
+예상 동작: <무엇을 하길 바라는지>
+실제 동작: <지금 무슨 일이 일어나는지>
 
-Hook 配置：
-<粘贴配置>
+Hook 설정:
+<설정 붙여넣기>
 
-脚本：
-<粘贴脚本>
+스크립트:
+<스크립트 붙여넣기>
 
-请先查阅 Claude Code 当前版本的官方文档，再依次检查事件、matcher、输入字段、退出码和 JSON 输出格式。
-只指出会导致当前问题的地方，不要扩展其他配置。
+먼저 Claude Code 현재 버전의 공식 문서를 확인한 다음, 이벤트, matcher, 입력 필드, 종료 코드, JSON 출력 형식을 차례로 점검해 주세요.
+현재 문제를 일으키는 부분만 짚어 주고, 다른 설정으로 범위를 넓히지 마세요.
 ```
 
-## 总结
+## 정리
 
-聊到这里，你应该已经能抓住 Hooks 的重点了：它会在 Claude Code 的关键节点自动执行固定动作，例如格式化、危险命令检查、权限通知。
+여기까지 읽으셨다면 Hooks의 핵심을 파악하셨을 겁니다. Hooks는 Claude Code의 핵심 지점에서 고정된 동작을 자동으로 실행합니다. 예를 들면 포매팅, 위험 명령 검사, 권한 알림입니다.
 
-自动格式化放在 `PostToolUse`，危险命令和敏感文件拦截放在 `PreToolUse`，离开电脑时想及时收到提醒，就用 `Notification`。
+자동 포매팅은 `PostToolUse`에, 위험 명령과 민감 파일 차단은 `PreToolUse`에 두고, 컴퓨터를 떠나 있을 때 제때 알림을 받고 싶다면 `Notification`을 사용하세요.
 
-就我个人使用经验来说，不建议大家刚开始就配太多，没太大意义，还容易乱。
+제 개인적인 사용 경험으로는 처음부터 너무 많이 설정하지 않기를 권합니다. 별 의미가 없고 오히려 어지러워지기 쉽습니다.
 
-先把这三个 Hook 跑稳。尤其是安全和权限规则，宁可收紧范围、慢慢补，也别一上来就自动批准所有操作。Hooks 能帮你守住固定流程，但沙箱、权限配置、CI 和人工 Review 还是要保留。
+먼저 이 세 가지 Hook을 안정적으로 돌리세요. 특히 보안과 권한 규칙은 범위를 좁게 잡고 천천히 보충하는 편이 낫고, 처음부터 모든 작업을 자동 승인해서는 안 됩니다. Hooks는 고정된 절차를 지키는 데 도움이 되지만, 샌드박스, 권한 설정, CI, 사람의 Review는 여전히 유지해야 합니다.
 
-还有一个容易混淆的地方：能写成确定脚本的规则交给 Hook；代码审查、故障排查这类需要结合上下文判断的任务，继续放在 Skill 里。按这个思路分工，配置会简单不少，后面排错也更轻松。
+헷갈리기 쉬운 점이 하나 더 있습니다. 확정적인 스크립트로 쓸 수 있는 규칙은 Hook에 맡기고, 코드 리뷰나 장애 분석처럼 컨텍스트를 종합해 판단해야 하는 작업은 계속 Skill에 두세요. 이 사고방식으로 역할을 나누면 설정이 훨씬 단순해지고, 이후 문제를 찾기도 더 쉬워집니다.

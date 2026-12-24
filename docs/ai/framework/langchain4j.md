@@ -1,7 +1,7 @@
 ---
-title: LangChain4j 核心概念与工作原理
-description: 介绍 LangChain4j 和 LangChain 的关系，结合 AI Services 的动态代理机制，讲清 Java 接口如何生成模型请求、解析结构化输出，以及会话记忆、RAG、工具调用和异常处理如何配合。
-category: AI 应用开发
+title: "LangChain4j 핵심 개념과 동작 원리"
+description: LangChain4j와 LangChain의 관계를 소개하고, AI Services의 동적 프록시 메커니즘을 바탕으로 Java 인터페이스가 어떻게 모델 요청을 생성하고 구조화된 출력을 파싱하는지, 그리고 세션 메모리, RAG, 도구 호출, 예외 처리가 어떻게 함께 동작하는지 설명합니다.
+category: AI 애플리케이션 개발
 tag:
   - LangChain4j
   - Java AI
@@ -9,14 +9,14 @@ tag:
 head:
   - - meta
     - name: keywords
-      content: LangChain4j,AI Services,AiServices,ChatModel,Java 动态代理,结构化输出,ChatMemory,MemoryId,RAG,Tool Calling,Spring AI
+      content: LangChain4j,AI Services,AiServices,ChatModel,Java 동적 프록시,구조화된 출력,ChatMemory,MemoryId,RAG,Tool Calling,Spring AI
 ---
 
-**LangChain4j 是 LangChain 官方提供的 Java 版本吗？**
+**LangChain4j는 LangChain에서 공식 제공하는 Java 버전인가요?**
 
-[LangChain4j](https://docs.langchain4j.dev/intro/) 和 [LangChain](./langchain.md) 是两个独立维护的开源项目。两者都提供了调用大模型、管理会话记忆、检索文档和执行工具等能力。LangChain4j 专门为 Java 开发者设计，很多功能都可以通过接口和注解来声明。
+[LangChain4j](https://docs.langchain4j.dev/intro/)와 [LangChain](./langchain.md)은 각각 독립적으로 유지보수되는 오픈소스 프로젝트입니다. 두 프로젝트 모두 대규모 모델 호출, 세션 메모리 관리, 문서 검색, 도구 실행 등의 기능을 제공합니다. LangChain4j는 Java 개발자를 위해 설계되어, 많은 기능을 인터페이스와 어노테이션으로 선언할 수 있습니다.
 
-比如，用 LangChain4j 的 **AI Services** 和大模型对话，可以先定义这样一个接口。
+예를 들어 LangChain4j의 **AI Services**로 대규모 모델과 대화하려면, 먼저 다음과 같은 인터페이스를 정의하면 됩니다.
 
 ```java
 interface Assistant {
@@ -24,33 +24,33 @@ interface Assistant {
 }
 ```
 
-用过 MyBatis 的同学应该对这种写法比较熟悉。给 Mapper 接口的方法配好 SQL，我们就能调用这个方法查询数据库。给 `Assistant` 接口配好大模型，我们就能调用 `chat` 方法和模型对话。两种情况下，我们都不用自己写接口的实现类。
+MyBatis를 써 보셨다면 이런 방식이 익숙할 것입니다. Mapper 인터페이스의 메서드에 SQL을 설정해 두면 그 메서드를 호출해 데이터베이스를 조회할 수 있습니다. `Assistant` 인터페이스에 대규모 모델을 설정해 두면 `chat` 메서드를 호출해 모델과 대화할 수 있습니다. 두 경우 모두 인터페이스의 구현 클래스를 직접 작성할 필요가 없습니다.
 
-## ChatModel 和 AI Services 有什么区别？
+## ChatModel과 AI Services는 어떻게 다른가요?
 
-如果只想把一句话发给模型，直接用 [ChatModel](https://docs.langchain4j.dev/tutorials/chat-and-language-models/) 就可以了。假设 `model` 是已经配置好的 `ChatModel`，`message` 是用户的提问。
+모델에 문장 하나만 보내고 싶다면 [ChatModel](https://docs.langchain4j.dev/tutorials/chat-and-language-models/)을 바로 쓰면 충분합니다. `model`은 이미 설정된 `ChatModel`이고, `message`는 사용자의 질문이라고 가정하겠습니다.
 
 ```java
 String reply = model.chat(message);
 ```
 
-`chat(String)` 用起来很方便，不过如果你还想知道模型为什么停止生成、这次用了多少 Token，光看返回的字符串就不够了。
+`chat(String)`은 편리하지만, 모델이 왜 생성을 멈췄는지, 이번에 토큰을 얼마나 썼는지 알고 싶다면 반환된 문자열만으로는 부족합니다.
 
-用 `chat(ChatRequest)` 这个重载方法，可以把消息列表、可用的工具、期望的输出格式等一起组织成请求。拿到的 `ChatResponse` 里有模型返回的 `AiMessage`，还可以从响应元数据里读取模型厂商提供的 Token 用量、结束原因等信息。
+`chat(ChatRequest)` 오버로드 메서드를 사용하면 메시지 목록, 사용 가능한 도구, 기대하는 출력 형식 등을 하나의 요청으로 묶을 수 있습니다. 받아온 `ChatResponse`에는 모델이 반환한 `AiMessage`가 들어 있고, 응답 메타데이터에서 모델 제공사가 알려 주는 토큰 사용량, 종료 이유 등의 정보도 읽을 수 있습니다.
 
-有了 `model.chat(message)`，我们为什么还要定义一个 `Assistant` 接口呢？
+`model.chat(message)`가 있는데 왜 굳이 `Assistant` 인터페이스를 정의해야 할까요?
 
-如果参数和返回值都是 `String`，确实看不出能省多少事。假如我们希望调用方传入一段文字，拿到一个枚举值或者一个 Java 对象列表呢？这时候就得告诉模型按照什么格式回答，再把模型的回答转换成相应的 Java 类型。
+파라미터와 반환값이 모두 `String`이라면 확실히 얼마나 수고를 덜 수 있는지 잘 보이지 않습니다. 하지만 호출자가 텍스트를 넘기고 열거형 값이나 Java 객체 리스트를 받고 싶다면 어떨까요? 그러면 모델에게 어떤 형식으로 답할지 알려 주고, 모델의 답변을 해당 Java 타입으로 변환해야 합니다.
 
-这些工作可以交给 [AI Services](https://docs.langchain4j.dev/tutorials/ai-services/)。**AI Services 在内部也会调用 ChatModel。** 它会根据 Java 方法的声明和传入的参数组装请求，再把模型的回复转换成方法声明的返回值。
+이런 작업은 [AI Services](https://docs.langchain4j.dev/tutorials/ai-services/)에 맡길 수 있습니다. **AI Services도 내부적으로는 ChatModel을 호출합니다.** Java 메서드의 선언과 전달된 인자를 바탕으로 요청을 조립하고, 모델의 응답을 메서드에 선언된 반환값으로 변환해 줍니다.
 
-![直接调用 ChatModel 时应用可以自己组装请求，AI Services 则把 Java 方法调用转换成模型请求，再把回复解析成方法的返回值](https://oss.javaguide.cn/github/javaguide/ai/framework/chat-model-ai-services.webp)
+![ChatModel을 직접 호출하면 애플리케이션이 요청을 직접 조립할 수 있고, AI Services는 Java 메서드 호출을 모델 요청으로 변환한 뒤 응답을 메서드의 반환값으로 파싱합니다](../../images/oss/github/javaguide/ai/framework/chat-model-ai-services.webp)
 
-左边的 `chat(ChatRequest)` 把 `ChatResponse` 交给调用方处理。右边调用方拿到的可以直接是枚举值或对象列表。
+왼쪽의 `chat(ChatRequest)`는 `ChatResponse`를 호출자가 직접 처리하도록 넘깁니다. 오른쪽에서는 호출자가 받는 값이 곧바로 열거형 값이나 객체 리스트일 수 있습니다.
 
-## 没有写实现类，接口的方法是谁执行的？
+## 구현 클래스를 작성하지 않았는데, 인터페이스의 메서드는 누가 실행하나요?
 
-给 `Assistant` 接口指定前面的 `model`，就可以拿到一个 `Assistant` 对象。
+`Assistant` 인터페이스에 앞에서 만든 `model`을 지정하면 `Assistant` 객체를 얻을 수 있습니다.
 
 ```java
 Assistant assistant = AiServices.builder(Assistant.class)
@@ -60,49 +60,49 @@ Assistant assistant = AiServices.builder(Assistant.class)
 String reply = assistant.chat(message);
 ```
 
-这个 `assistant` 和 MyBatis 里的 Mapper 一样，用到了[动态代理](../../java/basis/proxy.md#_3-1-jdk-动态代理机制)。以 LangChain4j 1.25.0 的默认实现为例，在 [DefaultAiServices](https://github.com/langchain4j/langchain4j/blob/1.25.0/langchain4j/src/main/java/dev/langchain4j/service/DefaultAiServices.java#L227-L258) 里可以看到熟悉的 `Proxy.newProxyInstance`。
+이 `assistant`는 MyBatis의 Mapper와 마찬가지로 [동적 프록시](../../java/basis/proxy.md#_3-1-jdk-动态代理机制)를 사용합니다. LangChain4j 1.25.0의 기본 구현을 예로 들면, [DefaultAiServices](https://github.com/langchain4j/langchain4j/blob/1.25.0/langchain4j/src/main/java/dev/langchain4j/service/DefaultAiServices.java#L227-L258)에서 익숙한 `Proxy.newProxyInstance`를 볼 수 있습니다.
 
-`build()` 返回的就是一个实现了 `Assistant` 接口的代理对象。等你调用 `assistant.chat(message)`，代理的 `InvocationHandler` 就能拿到这次调用对应的 `Method` 和实参数组 `args`。
+`build()`가 반환하는 것은 `Assistant` 인터페이스를 구현한 프록시 객체입니다. `assistant.chat(message)`를 호출하면 프록시의 `InvocationHandler`가 이번 호출에 해당하는 `Method`와 실제 인자 배열 `args`를 받게 됩니다.
 
-- 通过 `Method` 可以拿到方法和参数上的注解，知道提示词里哪些地方要填数据。
-- 通过 `args` 可以拿到用户传进来的消息。
-- 通过 `Method.getGenericReturnType()` 可以拿到返回类型。即使方法返回的是 `List<String>`，也可以读到列表里的元素类型。
+- `Method`를 통해 메서드와 파라미터에 붙은 어노테이션을 얻어, 프롬프트의 어느 위치에 데이터를 채워야 하는지 알 수 있습니다.
+- `args`를 통해 사용자가 전달한 메시지를 얻을 수 있습니다.
+- `Method.getGenericReturnType()`을 통해 반환 타입을 얻을 수 있습니다. 메서드가 `List<String>`을 반환하더라도 리스트의 요소 타입까지 읽을 수 있습니다.
 
-你看，**还没调用大模型，代理就已经知道最后要给调用方返回什么类型了**。它当然可以在准备请求时就用上这个信息。
+보시다시피 **아직 대규모 모델을 호출하기도 전에 프록시는 최종적으로 호출자에게 어떤 타입을 돌려줘야 하는지 이미 알고 있습니다**. 그러니 요청을 준비할 때 이 정보를 활용할 수 있는 것은 당연합니다.
 
-## Java 方法的参数怎么变成消息？
+## Java 메서드의 파라미터는 어떻게 메시지가 되나요?
 
-`Assistant.chat` 只有一个字符串参数，直接拿来当用户消息就行。给工单分类时，每次都要告诉模型按什么规则分。我们可以把这条固定指令写在接口上，调用时只传用户的留言。
+`Assistant.chat`에는 문자열 파라미터가 하나뿐이므로, 그대로 사용자 메시지로 쓰면 됩니다. 티켓을 분류할 때는 매번 모델에게 어떤 규칙으로 분류할지 알려 줘야 합니다. 이 고정된 지시문은 인터페이스에 써 두고, 호출할 때는 사용자의 메시지만 넘기면 됩니다.
 
 ```java
 interface TicketRouter {
 
-    @SystemMessage("判断用户的主要诉求。")
-    @UserMessage("用户留言：{{text}}")
+    @SystemMessage("사용자의 주요 요구 사항을 판단하세요.")
+    @UserMessage("사용자 문의: {{text}}")
     String classify(@V("text") String text);
 }
 ```
 
-`@SystemMessage` 给出模型要遵循的要求。`@UserMessage` 定义用户消息的模板。参数上的 `@V("text")` 把这个参数和模板里的 `{{text}}` 对应起来。
+`@SystemMessage`는 모델이 따라야 할 요구 사항을 제시합니다. `@UserMessage`는 사용자 메시지의 템플릿을 정의합니다. 파라미터의 `@V("text")`는 이 파라미터를 템플릿의 `{{text}}`와 대응시킵니다.
 
-和创建 `Assistant` 一样，把 `TicketRouter.class` 和 `model` 交给 `AiServices` 就能得到代理对象 `router`。调用 `router.classify("发票抬头写错了，能重开吗？")` 时，代理替换完变量，模型就能收到下面两条消息。
+`Assistant`를 만들 때와 마찬가지로 `TicketRouter.class`와 `model`을 `AiServices`에 넘기면 프록시 객체 `router`를 얻을 수 있습니다. `router.classify("发票抬头写错了，能重开吗？")`를 호출하면 프록시가 변수를 치환한 뒤 모델은 다음 두 메시지를 받습니다.
 
-| 消息类型      | 消息内容                             |
-| ------------- | ------------------------------------ |
-| SystemMessage | 判断用户的主要诉求。                 |
-| UserMessage   | 用户留言：发票抬头写错了，能重开吗？ |
+| 메시지 유형   | 메시지 내용                              |
+| ------------- | ---------------------------------------- |
+| SystemMessage | 사용자의 주요 요구 사항을 판단하세요.     |
+| UserMessage   | 사용자 문의: 发票抬头写错了，能重开吗？  |
 
-如果直接把方法参数当作用户消息，不需要再加“用户留言”这几个字，`@UserMessage` 也可以标在参数上。
+메서드 파라미터를 그대로 사용자 메시지로 쓰는 경우에는 "사용자 문의"라는 글자를 따로 붙일 필요가 없으며, `@UserMessage`를 파라미터에 붙일 수도 있습니다.
 
-有个容易弄混的地方。Java 代码里带 `@` 的 `@UserMessage` 是 `dev.langchain4j.service` 包里的注解。最后放进请求的 `UserMessage` 是 `dev.langchain4j.data.message` 包里的消息对象。前者告诉代理怎么组装后者。
+헷갈리기 쉬운 부분이 있습니다. Java 코드에서 `@`가 붙은 `@UserMessage`는 `dev.langchain4j.service` 패키지의 어노테이션입니다. 최종적으로 요청에 들어가는 `UserMessage`는 `dev.langchain4j.data.message` 패키지의 메시지 객체입니다. 전자는 프록시에게 후자를 어떻게 조립할지 알려 주는 역할을 합니다.
 
-如果方法里还有一个会话 ID，要不要也把它填进提示词里？这个参数是给框架找对话记录用的，可以用后面要介绍的 `@MemoryId` 单独标记。
+메서드에 세션 ID도 있다면, 이것도 프롬프트에 채워 넣어야 할까요? 이 파라미터는 프레임워크가 대화 기록을 찾는 데 쓰는 것이므로, 뒤에서 소개할 `@MemoryId`로 따로 표시하면 됩니다.
 
-## 改了返回类型，模型请求为什么也跟着变了？
+## 반환 타입을 바꿨는데 모델 요청도 함께 바뀌는 이유는 무엇인가요?
 
-`classify` 返回的是字符串。假如模型有时回答“发票”，有时回答“发票问题”，还有一次回答“建议转给负责发票的同事”，你一看就知道该转给谁，写 `switch` 的同学可就犯难了。
+`classify`는 문자열을 반환합니다. 모델이 어떤 때는 "영수증(发票)"이라고 답하고, 어떤 때는 "영수증 문제"라고 답하고, 한 번은 "영수증 담당 동료에게 넘기는 것을 권장합니다"라고 답했다고 해 보겠습니다. 사람은 누구에게 넘겨야 하는지 바로 알지만, `switch`를 작성하는 개발자는 난감합니다.
 
-既然分类是固定的，干脆定义一个枚举，把 `TicketRouter` 里 `classify` 的返回类型从 `String` 改成 `Category`。
+분류가 고정되어 있으니 아예 열거형을 정의하고, `TicketRouter`의 `classify` 반환 타입을 `String`에서 `Category`로 바꿔 보겠습니다.
 
 ```java
 enum Category {
@@ -110,7 +110,7 @@ enum Category {
 }
 ```
 
-这时，调用方拿到的就是一个枚举值。
+이렇게 하면 호출자는 열거형 값을 받게 됩니다.
 
 ```java
 TicketRouter router = AiServices.builder(TicketRouter.class)
@@ -120,81 +120,81 @@ TicketRouter router = AiServices.builder(TicketRouter.class)
 Category category = router.classify("发票抬头写错了，能重开吗？");
 ```
 
-方法上的注解没改，传进去的用户留言也没改。大模型又看不到 Java 接口，光改个返回类型，它怎么知道只能从这三个分类里选呢？
+메서드의 어노테이션도, 전달한 사용자 메시지도 바뀌지 않았습니다. 대규모 모델은 Java 인터페이스를 볼 수 없는데, 반환 타입만 바꿨다고 해서 이 세 가지 분류 중에서만 골라야 한다는 것을 어떻게 알 수 있을까요?
 
-代理拿到 `Method` 时就能读到返回类型 `Category`。发送请求前，它可以告诉模型有哪些分类可选。等回复回来，还得用这个类型把结果转成枚举值。
+프록시는 `Method`를 받는 시점에 반환 타입 `Category`를 읽을 수 있습니다. 요청을 보내기 전에 모델에게 선택 가능한 분류가 무엇인지 알려 줄 수 있고, 응답이 돌아오면 이 타입으로 결과를 열거형 값으로 변환해야 합니다.
 
-![代理用注解和实参构造消息，用 Category 指定回答格式，再把模型返回的文本解析为枚举值](./images/langchain4j/ai-services-proxy.svg)
+![프록시는 어노테이션과 실제 인자로 메시지를 구성하고, Category로 응답 형식을 지정하며, 모델이 반환한 텍스트를 열거형 값으로 파싱합니다](./images/langchain4j/ai-services-proxy.svg)
 
-我们用一个模拟的 `ChatModel` 接收代理构造的 `ChatRequest`，对比一下修改前后的请求。下面都以同步、非流式调用为例。
+모의 `ChatModel`로 프록시가 구성한 `ChatRequest`를 받아서, 수정 전후의 요청을 비교해 보겠습니다. 아래는 모두 동기 방식, 비스트리밍 호출을 기준으로 합니다.
 
-### 模型怎么知道可以选哪些分类？
+### 모델은 어떤 분류를 고를 수 있는지 어떻게 알까요?
 
-先让模拟模型不声明支持 JSON Schema。
+먼저 모의 모델이 JSON Schema를 지원한다고 선언하지 않은 상태로 두겠습니다.
 
-返回类型为 `String` 时，收到的是上面那两条消息。改成 `Category` 以后，系统消息没变，用户消息末尾却多了一段格式要求。把这段话翻译成中文，大意如下。
+반환 타입이 `String`일 때는 위의 두 메시지를 받습니다. `Category`로 바꾸면 시스템 메시지는 그대로이지만 사용자 메시지 끝에 형식 요구 사항이 추가됩니다. 이 문구를 한국어로 옮기면 대략 다음과 같습니다.
 
 ```text
-用户留言：发票抬头写错了，能重开吗？
+사용자 문의: 发票抬头写错了，能重开吗？
 
-请严格从下面的枚举值中选择一个回答。
+반드시 아래 열거형 값 중에서 하나를 골라 답하세요.
 AFTER_SALES
 INVOICE
 OTHER
 ```
 
-这段要求是 [EnumOutputParser](https://github.com/langchain4j/langchain4j/blob/1.25.0/langchain4j/src/main/java/dev/langchain4j/service/output/EnumOutputParser.java#L28-L78) 根据枚举类型生成的。以后业务上要把物流问题单独分出去，多加一个 `SHIPPING`，这份候选列表也会跟着变。
+이 요구 사항은 [EnumOutputParser](https://github.com/langchain4j/langchain4j/blob/1.25.0/langchain4j/src/main/java/dev/langchain4j/service/output/EnumOutputParser.java#L28-L78)가 열거형 타입을 바탕으로 생성한 것입니다. 나중에 비즈니스에서 물류 문제를 따로 분리해야 해서 `SHIPPING`을 추가하면 이 후보 목록도 함께 바뀝니다.
 
-不过，模型光看枚举名能分清“快递把耳机摔坏了，帮我换一副”该找谁吗？物流和售后都沾点边。如果商城按用户希望解决的问题分流，要求换货就归售后，这条分类规则还得告诉模型。
+그런데 모델이 열거형 이름만 보고 "택배 때문에 이어폰이 부서졌어요, 새것으로 교환해 주세요"가 어디에 해당하는지 구분할 수 있을까요? 물류와 A/S 모두 조금씩 걸쳐 있습니다. 쇼핑몰이 사용자가 해결하고 싶은 문제를 기준으로 분류한다면, 교환 요청은 A/S로 가야 합니다. 이런 분류 규칙은 모델에게 따로 알려 줘야 합니다.
 
-### 支持 JSON Schema 的模型也要追加这段提示词吗？
+### JSON Schema를 지원하는 모델도 이 프롬프트를 추가해야 하나요?
 
-不一定。假设我们把模型的 JSON Schema 能力打开，还是调用同一个返回 `Category` 的方法。这次再检查 `UserMessage`，刚才那几个枚举值不见了。
+꼭 그렇지는 않습니다. 모델의 JSON Schema 기능을 켠 뒤, 똑같이 `Category`를 반환하는 메서드를 호출했다고 가정해 보겠습니다. 이번에 `UserMessage`를 확인해 보면 앞에서 본 열거형 값들이 사라져 있습니다.
 
-这次格式要求放在了 `ChatRequest` 的 `responseFormat` 里。在这个例子里，LangChain4j 生成了一个 JSON 对象的 Schema，其中有个必填字段 `value`，可选值就是上面的三个枚举常量。符合这个要求的一份回答如下。
+이번에는 형식 요구 사항이 `ChatRequest`의 `responseFormat`에 들어갑니다. 이 예에서 LangChain4j는 JSON 객체 Schema를 생성했고, 그 안에 필수 필드 `value`가 있으며 선택 가능한 값은 위의 세 열거형 상수입니다. 이 요구 사항을 만족하는 응답 예시는 다음과 같습니다.
 
 ```json
 { "value": "INVOICE" }
 ```
 
-LangChain4j 会根据模型声明的能力和方法的返回类型[决定怎样构造请求](https://github.com/langchain4j/langchain4j/blob/1.25.0/langchain4j/src/main/java/dev/langchain4j/service/DefaultAiServices.java#L430-L448)。模型支持并启用了这项能力，框架也能为返回类型生成相应的 Schema，就可以把格式要求单独放进请求参数。否则，像上面的枚举，就可以通过提示词告诉模型怎么回答。
+LangChain4j는 모델이 선언한 기능과 메서드의 반환 타입을 바탕으로 [요청을 어떻게 구성할지 결정](https://github.com/langchain4j/langchain4j/blob/1.25.0/langchain4j/src/main/java/dev/langchain4j/service/DefaultAiServices.java#L430-L448)합니다. 모델이 이 기능을 지원하고 활성화되어 있으며, 프레임워크가 반환 타입에 맞는 Schema를 생성할 수 있다면 형식 요구 사항을 요청 파라미터에 따로 넣을 수 있습니다. 그렇지 않으면 위의 열거형처럼 프롬프트를 통해 모델에게 답변 방식을 알려 줄 수 있습니다.
 
-![JSON 语法、字段类型和生成时的约束分别起什么作用](https://oss.javaguide.cn/github/javaguide/ai/llm/structured-output-function-calling-three-layer-constraint.webp)
+![JSON 문법, 필드 타입, 생성 시 제약이 각각 어떤 역할을 하는지](../../images/oss/github/javaguide/ai/llm/structured-output-function-calling-three-layer-constraint.webp)
 
-能返回合法的 JSON，和一定能返回包含 `value` 的对象，还有一段距离。具体可以看[《结构化输出与 Function Calling》](../llm-basis/structured-output-function-calling.md#生成阶段的三层约束对比)。
+유효한 JSON을 반환하는 것과 반드시 `value`가 포함된 객체를 반환하는 것 사이에는 아직 간극이 있습니다. 자세한 내용은 [《구조화된 출력과 Function Calling》](../llm-basis/structured-output-function-calling.md#生成阶段的三层约束对比)을 참고하세요.
 
-### 模型回答“发票”，能转换成 INVOICE 吗？
+### 모델이 "发票"라고 답하면 INVOICE로 변환되나요?
 
-我们让模拟模型返回几种不同的内容，看看同一个 `classify` 方法能拿到什么。前几行采用文本方式，最后一行采用上面的 JSON Schema。
+모의 모델이 몇 가지 서로 다른 내용을 반환하도록 해서 같은 `classify` 메서드가 어떤 결과를 얻는지 살펴보겠습니다. 앞의 몇 행은 텍스트 방식이고, 마지막 행은 위의 JSON Schema 방식입니다.
 
-| 模型返回的内容        | 解析结果  |
-| --------------------- | --------- |
-| `INVOICE`             | `INVOICE` |
-| `invoice`             | `INVOICE` |
-| 发票                  | 解析失败  |
-| 应该转到 INVOICE      | 解析失败  |
-| `OTHER`               | `OTHER`   |
-| `{"value":"INVOICE"}` | `INVOICE` |
+| 모델이 반환한 내용    | 파싱 결과   |
+| --------------------- | ----------- |
+| `INVOICE`             | `INVOICE`   |
+| `invoice`             | `INVOICE`   |
+| 发票                  | 파싱 실패   |
+| 应该转到 INVOICE      | 파싱 실패   |
+| `OTHER`               | `OTHER`     |
+| `{"value":"INVOICE"}` | `INVOICE`   |
 
-LangChain4j 的枚举解析器按枚举常量名匹配，比较时忽略大小写。所以，小写 `invoice` 在这里能通过。如果我们直接用 `Category.valueOf("invoice")` 做转换，Java 则会抛出 `IllegalArgumentException`。
+LangChain4j의 열거형 파서는 열거형 상수 이름으로 매칭하며, 비교할 때 대소문자를 무시합니다. 그래서 소문자 `invoice`도 여기서는 통과합니다. 직접 `Category.valueOf("invoice")`로 변환하면 Java는 `IllegalArgumentException`을 던집니다.
 
-**那“发票”为什么连 `OTHER` 都没匹配上？**
+**그렇다면 "发票"는 왜 `OTHER`로조차 매칭되지 않았을까요?**
 
-`OTHER` 也是一个得由模型明确选出来的分类。解析器找不到匹配的常量时，会抛出 `OutputParsingException`。如果调用方把这个异常统一处理成 `OTHER`，以后看到“其他”类别的工单突然多了，就很难分辨是用户问了很多新问题，还是模型换了一种回答格式。
+`OTHER`도 모델이 명시적으로 골라야 하는 하나의 분류이기 때문입니다. 파서가 일치하는 상수를 찾지 못하면 `OutputParsingException`을 던집니다. 호출자가 이 예외를 일괄적으로 `OTHER`로 처리해 버리면, 나중에 "기타" 분류의 티켓이 갑자기 늘어났을 때 사용자가 새로운 질문을 많이 한 것인지, 모델이 답변 형식을 바꾼 것인지 구분하기 어려워집니다.
 
-**那模型返回了合法的枚举值，工单就一定分对了吗？** 比如用户说“耳机左边没声音了，能换吗？另外，发票抬头也写错了，怎么改？”
+**그렇다면 모델이 유효한 열거형 값을 반환하기만 하면 티켓이 제대로 분류된 걸까요?** 예를 들어 사용자가 "이어폰 왼쪽에서 소리가 안 나요, 교환되나요? 그리고 영수증 抬头(수신인 명칭)도 잘못 적혔는데 어떻게 고치나요?"라고 말한 경우입니다.
 
-模型返回 `AFTER_SALES`，解析能通过，换货也确实归售后管。可 `Category classify(String text)` 只允许返回一个分类，发票问题就漏掉了。两件事都得处理时，还得考虑让接口返回多个分类，以及[拿到多个诉求后怎么安排后续任务](./spring-ai-alibaba.md#多个-agent-是怎么协作的)。
+모델이 `AFTER_SALES`를 반환하면 파싱은 통과하고, 교환도 실제로 A/S 소관입니다. 하지만 `Category classify(String text)`는 분류를 하나만 반환할 수 있으므로 세금계산서 문제는 누락됩니다. 두 가지 일을 모두 처리해야 한다면 인터페이스가 여러 분류를 반환하도록 하는 것과, [여러 요구 사항을 받은 뒤 후속 작업을 어떻게 배치할지](./spring-ai-alibaba.md#多个-agent-是怎么协作的)도 고려해야 합니다.
 
-## AI Services 怎么记住前面的对话？
+## AI Services는 앞선 대화를 어떻게 기억하나요?
 
-用户问完订单 A 的发票怎么改，接着问“那另一单呢？”
+사용자가 주문 A의 세금계산서를 어떻게 고치는지 묻고 나서 이어서 "그럼 다른 주문은요?"라고 묻는다고 해 보겠습니다.
 
-如果前面只提过 A，把全部聊天记录发给模型，它也不知道“另一单”是哪一单。用户先前说过“我有两笔订单 A 和 B”，这段历史才帮得上忙。
+앞에서 A만 언급했다면, 전체 채팅 기록을 모델에게 보내더라도 "다른 주문"이 어느 주문인지 모델은 알 수 없습니다. 사용자가 앞서 "주문이 A와 B 두 건 있어요"라고 말했어야 이 기록이 도움이 됩니다.
 
-### 每个会话都要创建一个 AI Service 吗？
+### 세션마다 AI Service를 만들어야 하나요?
 
-不用。假设我们给客服定义了下面这个接口。
+그렇지 않습니다. 고객 서비스용으로 다음과 같은 인터페이스를 정의했다고 가정해 보겠습니다.
 
 ```java
 interface Support {
@@ -206,7 +206,7 @@ interface Support {
 }
 ```
 
-和前面的 `@V` 不同，`@MemoryId` 标记的参数可以用来找这次对话的记忆。配置 `chatMemoryProvider` 以后，第一次遇到某个 ID，框架可以通过它创建一份 `ChatMemory`。后续再用这个 ID 调用方法，就能取回相应的记忆。
+앞의 `@V`와 달리, `@MemoryId`로 표시한 파라미터는 이번 대화의 메모리를 찾는 데 사용할 수 있습니다. `chatMemoryProvider`를 설정하면, 어떤 ID를 처음 만났을 때 프레임워크가 이를 통해 `ChatMemory`를 만들 수 있습니다. 이후 같은 ID로 메서드를 호출하면 해당 메모리를 다시 가져옵니다.
 
 ```java
 Support support = AiServices.builder(Support.class)
@@ -216,111 +216,111 @@ Support support = AiServices.builder(Support.class)
     .build();
 ```
 
-假设同一个用户同时开了两个客服窗口，左边在问订单 A 的发票，右边在问订单 B 的换货。你会直接把用户 ID 当成这里的 `id` 吗？
+같은 사용자가 동시에 두 개의 고객 서비스 창을 열어서, 왼쪽에서는 주문 A의 세금계산서를 묻고 오른쪽에서는 주문 B의 교환을 묻고 있다고 가정해 보겠습니다. 여기서 사용자 ID를 그대로 `id`로 쓰시겠습니까?
 
-如果这么做，两个窗口就会共用一份记忆。右边刚问完换货，左边接着问“那需要提供什么材料”，模型完全有可能告诉他要上传耳机的故障照片。想让两个窗口各聊各的，可以给每次会话分配独立的 ID，并在服务端校验这个会话归谁所有。
+그렇게 하면 두 창이 하나의 메모리를 공유하게 됩니다. 오른쪽에서 교환을 막 물은 뒤 왼쪽에서 "그럼 어떤 서류를 제출해야 하나요?"라고 이어서 물으면, 모델이 이어폰 고장 사진을 올리라고 안내할 가능성이 충분히 있습니다. 두 창이 각자 독립적으로 대화하게 하려면 매 세션마다 독립적인 ID를 부여하고, 서버 측에서 이 세션이 누구의 것인지 검증하면 됩니다.
 
-![同一用户的两个窗口用用户 ID 时共用一份记忆，分别用会话 ID 时各自保留发票和换货记录](./images/langchain4j/chat-memory-identity.svg)
+![같은 사용자의 두 창에서 사용자 ID를 쓰면 메모리를 공유하고, 각각 세션 ID를 쓰면 세금계산서 기록과 교환 기록이 따로 유지됩니다](./images/langchain4j/chat-memory-identity.svg)
 
-还有两个细节值得注意。
+주의할 만한 세부 사항이 두 가지 더 있습니다.
 
-- 给 `chatMemory(...)` 直接传一个记忆实例，使用的是一份共享记忆。配置了 `chatMemoryProvider`，方法却没用 `@MemoryId` 指定 ID，默认会用 `"default"`。同一个方法的不同调用仍然可能共用记忆。
-- 给不同会话分配 ID 解决了记忆隔离问题。同一个会话里，用户上一条消息还没处理完，又发来一条，AI Services [不会自动把两次调用排好队](https://github.com/langchain4j/langchain4j/blob/1.25.0/langchain4j/src/main/java/dev/langchain4j/service/AiServices.java#L87-L110)。假如后一条消息依赖上一条的回答，应用可以按会话串行处理。
+- `chatMemory(...)`에 메모리 인스턴스를 직접 전달하면 공유 메모리 하나를 쓰는 것입니다. `chatMemoryProvider`를 설정했는데 메서드에서 `@MemoryId`로 ID를 지정하지 않으면 기본적으로 `"default"`가 사용됩니다. 같은 메서드의 서로 다른 호출이 여전히 메모리를 공유할 수 있습니다.
+- 세션마다 ID를 부여하면 메모리 격리 문제는 해결됩니다. 하지만 같은 세션에서 사용자의 이전 메시지가 아직 처리되지 않았는데 또 메시지를 보내는 경우, AI Services는 [두 호출을 자동으로 순서대로 줄 세우지 않습니다](https://github.com/langchain4j/langchain4j/blob/1.25.0/langchain4j/src/main/java/dev/langchain4j/service/AiServices.java#L87-L110). 뒤의 메시지가 앞선 답변에 의존한다면 애플리케이션이 세션별로 직렬 처리할 수 있습니다.
 
-### 最多保留 12 条消息，能记住 6 轮问答吗？
+### 최대 12개 메시지를 유지하면 6번의 문답을 기억할 수 있나요?
 
-先不算系统消息。假如用户问一句，模型直接答一句，一轮占两条消息，12 条刚好能放 6 轮。要是每次回答前都得查一次订单呢？
+시스템 메시지는 일단 계산하지 않겠습니다. 사용자가 한 번 묻고 모델이 바로 한 번 답한다면 한 번의 문답이 메시지 두 개를 차지하므로, 12개면 딱 6번의 문답을 담을 수 있습니다. 그런데 답변하기 전에 매번 주문을 조회해야 한다면 어떻게 될까요?
 
-![暂不计系统消息，普通问答每轮占 2 条消息，每轮查一次订单还要记录工具请求和结果，12 条消息只能放下 3 轮这样的问答](https://oss.javaguide.cn/projects/shared/message-window-tool-rounds.webp)
+![시스템 메시지를 제외하면 일반 문답은 한 번에 메시지 2개를 차지하고, 한 번 문답마다 주문을 조회하면 도구 요청과 결과까지 기록해야 하므로 12개 메시지로는 이런 문답을 3번만 담을 수 있습니다](../../images/oss/projects/shared/message-window-tool-rounds.webp)
 
-用户在聊天窗口里看到的还是一问一答。翻一下会话记忆，提问和回答之间还多了两条消息。一条是模型发出的查单请求，另一条是工具返回的查询结果。这样一轮就占了 4 条消息，**12 条只能放下 3 轮**。如果窗口里还有系统消息，它也要占位置。
+사용자가 채팅 창에서 보는 것은 여전히 한 번 묻고 한 번 답하는 모습입니다. 세션 메모리를 열어 보면 질문과 답변 사이에 메시지가 두 개 더 있습니다. 하나는 모델이 보낸 주문 조회 요청이고, 다른 하나는 도구가 반환한 조회 결과입니다. 이렇게 되면 한 번의 문답이 메시지 4개를 차지하므로 **12개로는 3번만 담을 수 있습니다**. 창에 시스템 메시지가 있다면 그것도 자리를 차지합니다.
 
-[MessageWindowChatMemory](https://docs.langchain4j.dev/tutorials/chat-memory/) 按消息条数管理窗口，超出限制就要淘汰旧消息。如果某条模型消息因为窗口限制被移除了，和它配对的工具结果也得一起处理。否则，模型只看到工具返回“已开票”，连当时查的是哪笔订单都不知道了。
+[MessageWindowChatMemory](https://docs.langchain4j.dev/tutorials/chat-memory/)는 메시지 개수로 윈도우를 관리하며, 제한을 넘으면 오래된 메시지를 제거해야 합니다. 어떤 모델 메시지가 윈도우 제한 때문에 제거되었다면, 그와 짝을 이루는 도구 결과도 함께 처리해야 합니다. 그렇지 않으면 모델은 도구가 "발행 완료"를 반환했다는 것만 보고, 당시 어떤 주문을 조회했는지조차 알 수 없게 됩니다.
 
-一条消息里可以只有“好的”，也可以有好几页发票说明。如果更关心这些内容占用多少 Token，可以用 `TokenWindowChatMemory`，配合 Token 估算器管理窗口。要让用户在页面上翻到几个月前的对话，还得另外保留[聊天记录](../agent/agent-memory.md)。
+메시지 하나에는 "네"라는 한마디만 있을 수도, 세금계산서 설명이 여러 페이지 있을 수도 있습니다. 이런 내용이 차지하는 토큰 양이 더 신경 쓰인다면 `TokenWindowChatMemory`를 사용해 토큰 추정기와 함께 윈도우를 관리할 수 있습니다. 사용자가 페이지에서 몇 달 전 대화까지 넘겨 보게 하려면 [채팅 기록](../agent/agent-memory.md)을 별도로 보관해야 합니다.
 
-## RAG 和工具调用是怎么配合的？
+## RAG와 도구 호출은 어떻게 함께 동작하나요?
 
-还是订单 A 的发票。电子发票和纸质发票的更正流程不同，客服得从知识库查更正规定，再从发票服务查出 A 开的是哪种发票。我们看看这两份信息分别在什么时候交给模型。
+다시 주문 A의 세금계산서 이야기로 돌아가 보겠습니다. 전자 세금계산서와 종이 세금계산서는 정정 절차가 다르므로, 고객 서비스는 지식베이스에서 정정 규정을 찾고, 세금계산서 서비스에서 A가 어떤 종류로 발행되었는지 조회해야 합니다. 이 두 가지 정보를 각각 언제 모델에게 전달하는지 살펴보겠습니다.
 
-### 检索到的文档放在哪里？
+### 검색된 문서는 어디에 저장될까?
 
-给 AI Service 配置 `ContentRetriever`，就可以根据问题检索相关资料。要是还需要根据历史消息改写问题、从多个知识库检索、对结果重新排序，可以进一步配置 [RetrievalAugmentor](https://docs.langchain4j.dev/tutorials/rag/)。
+AI Service에 `ContentRetriever`를 설정하면 질문에 맞는 관련 자료를 검색할 수 있습니다. 대화 기록을 바탕으로 질문을 재작성하거나, 여러 지식베이스에서 검색하거나, 결과를 재정렬해야 한다면 [RetrievalAugmentor](https://docs.langchain4j.dev/tutorials/rag/)를 추가로 설정하면 됩니다.
 
-假设检索到了两种发票的更正规定。采用默认的内容注入方式，用户消息里就会多出这两段材料。到了第一次调用模型的时候，模型已经能看到商城的规定了。
+두 종류의 발행 송장에 대한 정정 규정이 검색되었다고 가정해 보겠습니다. 기본 콘텐츠 주입 방식을 쓰면 사용자 메시지에 이 두 단락의 자료가 덧붙습니다. 모델을 처음 호출하는 시점에 모델은 이미 쇼핑몰의 규정을 볼 수 있습니다.
 
-**用户下一次问“那另一单呢”，上次查到的规定还在吗？**
+**사용자가 다음에 "그럼 다른 주문은요?"라고 물으면, 지난번에 조회한 규정은 아직 남아 있을까요?**
 
-如果同时配了会话记忆，LangChain4j 1.25.0 的 AI Services 默认会把增强后的用户消息存进记忆。只要这条消息还在窗口里，再次调用时就可能把上次检索到的材料也带上。
+세션 메모리도 함께 설정했다면, LangChain4j 1.25.0의 AI Services는 기본적으로 증강된 사용자 메시지를 메모리에 저장합니다. 이 메시지가 윈도우 안에 남아 있는 한, 다시 호출할 때 지난번에 검색된 자료가 함께 전달될 수 있습니다.
 
-假设上一轮查到的发票更正规定是 V1，后来商城把规定更新到了 V2。这次明明检索到了 V2，模型怎么还在引用 V1？
+지난 턴에 조회한 송장 정정 규정이 V1이었고, 이후 쇼핑몰이 규정을 V2로 갱신했다고 가정해 보겠습니다. 이번에는 분명히 V2가 검색되었는데, 모델은 왜 여전히 V1을 인용할까요?
 
-![知识库更新为 V2 后，上一轮用户消息仍可能保留 V1，本次调用模型时两个版本可能一起出现](https://oss.javaguide.cn/github/javaguide/ai/framework/retrieved-content-in-memory.webp)
+![지식베이스가 V2로 갱신된 뒤에도 지난 턴의 사용자 메시지에 V1이 남아 있을 수 있어, 이번 모델 호출 시 두 버전이 함께 나타날 수 있다](../../images/oss/github/javaguide/ai/framework/retrieved-content-in-memory.webp)
 
-第一次提问后，图里蓝色的 V1 就有了两份。知识库里的那份换成了 V2，会话记忆里的那份还在。排查时可以翻一翻上一轮的 `UserMessage`，看看旧规定是不是跟着历史消息一起发给了模型。
+첫 번째 질문 이후 그림의 파란색 V1은 두 벌이 됩니다. 지식베이스의 사본은 V2로 바뀌었지만, 세션 메모리의 사본은 그대로 남아 있습니다. 문제를 추적할 때는 지난 턴의 `UserMessage`를 열어 보고, 옛 규정이 히스토리 메시지와 함께 모델에 전달되었는지 확인해 보면 됩니다.
 
-把 [`storeRetrievedContentInChatMemory`](https://github.com/langchain4j/langchain4j/blob/1.25.0/langchain4j/src/main/java/dev/langchain4j/service/AiServices.java#L1699-L1718) 设成 `false`，当前请求仍然能用上检索结果，写入记忆的则是原来的用户消息。这个开关只影响之后写进去的消息。已经存下来的 V1 还可能出现在旧的用户消息或模型回答里。用 Spring AI 的同学可以对照一下[检索和会话记忆的执行顺序](./spring-ai.md#把检索移到工具循环外-旧规定怎么也跟着回来了)。
+[`storeRetrievedContentInChatMemory`](https://github.com/langchain4j/langchain4j/blob/1.25.0/langchain4j/src/main/java/dev/langchain4j/service/AiServices.java#L1699-L1718)를 `false`로 설정하면, 현재 요청은 여전히 검색 결과를 사용할 수 있고 메모리에는 원래의 사용자 메시지가 기록됩니다. 이 스위치는 이후에 기록되는 메시지에만 영향을 줍니다. 이미 저장된 V1은 예전 사용자 메시지나 모델의 답변에 여전히 남아 있을 수 있습니다. Spring AI를 사용하는 분은 [검색과 세션 메모리의 실행 순서](./spring-ai.md#把检索移到工具循环外-旧规定怎么也跟着回来了)를 비교해 보시기 바랍니다.
 
-### 工具执行完，还要再检索一次吗？
+### 도구 실행이 끝나면 다시 검색해야 할까?
 
-把查询发票的 Java 方法标上 `@Tool`，再把包含这个方法的对象注册给 AI Services，框架就能把工具的名称、用途和参数要求交给模型。
+송장을 조회하는 Java 메서드에 `@Tool`을 붙이고, 이 메서드가 들어 있는 객체를 AI Services에 등록하면 프레임워크가 도구의 이름, 용도, 파라미터 요구 사항을 모델에 전달합니다.
 
-假设模型在第一轮要求查订单 A 的发票，工具查到的是电子发票，第二轮模型直接回答。我们把这次 `reply` 调用拆开来看。
+모델이 첫 번째 라운드에서 주문 A의 송장 조회를 요청하고, 도구가 전자 송장임을 확인한 뒤, 두 번째 라운드에서 모델이 바로 답변한다고 가정해 보겠습니다. 이 `reply` 호출을 단계별로 나누어 보겠습니다.
 
-| 执行阶段       | 发生了什么？                         |
-| -------------- | ------------------------------------ |
-| 检索增强       | 把两类发票的更正规定补充到用户消息里 |
-| 第一次调用模型 | 模型要求查询订单 A 的发票类型        |
-| 执行工具       | 程序校验权限，查到 A 开的是电子发票  |
-| 第二次调用模型 | 模型根据电子发票的更正规定回答用户   |
+| 실행 단계          | 무슨 일이 일어나는가?                                |
+| ------------------ | ---------------------------------------------------- |
+| 검색 증강          | 두 종류 송장의 정정 규정을 사용자 메시지에 보충한다  |
+| 첫 번째 모델 호출  | 모델이 주문 A의 송장 유형 조회를 요청한다            |
+| 도구 실행          | 프로그램이 권한을 검증하고, A가 전자 송장임을 조회한다 |
+| 두 번째 모델 호출  | 모델이 전자 송장의 정정 규정에 따라 사용자에게 답한다 |
 
-这次我们只调用了 1 次 `support.reply`，**检索增强执行了 1 次，模型调用了 2 次**。
+이번에는 `support.reply`를 1번만 호출했고, **검색 증강은 1번 실행되었으며 모델은 2번 호출되었습니다**.
 
-看一下同步调用的顺序就明白了。代理先对用户消息做[检索增强](https://github.com/langchain4j/langchain4j/blob/1.25.0/langchain4j/src/main/java/dev/langchain4j/service/DefaultAiServices.java#L812-L863)，再进入[工具调用循环](https://docs.langchain4j.dev/tutorials/tools/)。
+동기 호출의 순서를 보면 바로 이해됩니다. 프록시는 먼저 사용자 메시지에 [검색 증강](https://github.com/langchain4j/langchain4j/blob/1.25.0/langchain4j/src/main/java/dev/langchain4j/service/DefaultAiServices.java#L812-L863)을 수행한 다음 [도구 호출 루프](https://docs.langchain4j.dev/tutorials/tools/)로 진입합니다.
 
-模型返回的 `AiMessage` 里包含一个 `ToolExecutionRequest`，说明要调哪个工具、查哪笔订单。程序查到结果以后，把它包装成 `ToolExecutionResultMessage`。把这两条消息追加到原来的消息列表里，就可以继续调用模型了。第一轮检索到的材料还在。
+모델이 반환한 `AiMessage`에는 `ToolExecutionRequest`가 하나 들어 있어, 어떤 도구를 호출하고 어떤 주문을 조회할지 알려 줍니다. 프로그램이 결과를 조회하면 이를 `ToolExecutionResultMessage`로 감쌉니다. 이 두 메시지를 기존 메시지 목록 뒤에 추가하면 모델을 계속 호출할 수 있습니다. 첫 번째 라운드에서 검색된 자료는 그대로 남아 있습니다.
 
-假设第一次检索只找到了纸质发票的规定，等查完订单才知道用户开的是电子发票，怎么办？可以把按发票类型查询规定也做成工具，让模型接着查。如果每次都必须根据票种查对应的规定，直接由程序先查票种，再按票种检索就行了。
+첫 번째 검색에서 종이 송장 규정만 찾았고, 주문을 조회하고 나서야 사용자가 전자 송장을 발행했음을 알았다면 어떻게 해야 할까요? 송장 유형별 규정 조회도 도구로 만들어 모델이 이어서 조회하게 할 수 있습니다. 매번 송장 유형에 맞는 규정을 반드시 조회해야 한다면, 프로그램이 먼저 송장 유형을 조회한 다음 유형별로 검색하는 편이 간단합니다.
 
-这里说的一次检索增强，内部完全可能查询多个知识库。排查耗时时，`RetrievalAugmentor` 执行了几次和检索接口收到了几次请求，要分开统计。
+여기서 말하는 검색 증강 1회는 내부적으로 여러 지식베이스를 조회할 수도 있습니다. 소요 시간을 점검할 때는 `RetrievalAugmentor`의 실행 횟수와 검색 인터페이스가 받은 요청 수를 따로 집계해야 합니다.
 
-再看 [Spring AI 里两次检索的例子](./spring-ai.md#为什么用户只问了一次-向量库却查了两次)。同样是调两次模型、执行一次工具，那里的检索 Advisor 默认在工具循环里，每次调用模型前都要经过它。这里的检索增强在进入循环前就做完了。
+[Spring AI에서 검색이 두 번 일어나는 예](./spring-ai.md#为什么用户只问了一次-向量库却查了两次)도 살펴보겠습니다. 모델을 두 번 호출하고 도구를 한 번 실행하는 것은 같지만, 그쪽의 검색 Advisor는 기본적으로 도구 루프 안에 있어 모델을 호출할 때마다 거쳐야 합니다. 여기서는 검색 증강이 루프에 들어가기 전에 끝납니다.
 
-## 接口调用抛异常，工具执行成功了吗？
+## 인터페이스 호출에서 예외가 발생하면, 도구는 실행에 성공한 걸까?
 
-如果客服只返回一个 `String`，调用方能看到回答，却不容易知道它参考了哪些资料、查了哪些订单。把前面的返回类型换成 `Result<String>`，就可以在一次成功的调用里拿到更多信息。
+고객 응대가 `String`만 반환하면, 호출자는 답변은 볼 수 있어도 어떤 자료를 참고했고 어떤 주문을 조회했는지 알기 어렵습니다. 앞의 반환 타입을 `Result<String>`으로 바꾸면, 성공한 호출 한 번에서 더 많은 정보를 얻을 수 있습니다.
 
-- `content()` 是最终回答。
-- `sources()` 可以查看这次检索增强返回的资料。
-- `toolExecutions()` 可以查看工具调用及执行结果。
-- `tokenUsage()` 可以查看模型返回的 Token 用量统计。
+- `content()`는 최종 답변입니다.
+- `sources()`로 이번 검색 증강이 반환한 자료를 확인할 수 있습니다.
+- `toolExecutions()`로 도구 호출과 실행 결과를 확인할 수 있습니다.
+- `tokenUsage()`로 모델이 반환한 Token 사용량 통계를 확인할 수 있습니다.
 
-`sources()` 里同时有电子发票和纸质发票的规定，模型仍然可能套错条款。要判断回答有没有依据，还得把结论和原文逐条核对。这一点和 [LlamaIndex 的 `source_nodes`](./llamaindex.md#拿到-source-nodes-就能证明回答有依据吗) 很像。
+`sources()`에 전자 송장과 종이 송장의 규정이 모두 들어 있더라도, 모델이 조항을 잘못 적용할 수 있습니다. 답변에 근거가 있는지 판단하려면 결론과 원문을 항목별로 대조해야 합니다. 이 점은 [LlamaIndex의 `source_nodes`](./llamaindex.md#拿到-source-nodes-就能证明回答有依据吗)와 매우 비슷합니다.
 
-**如果把分类方法改成返回 `Result<Category>`，模型回答“发票”，能不能先拿到 Result，再看看哪里出错了？**
+**분류 메서드를 `Result<Category>`를 반환하도록 바꿨는데 모델이 "발행"이라고 답했다면, 먼저 Result를 받아 어디서 오류가 났는지 볼 수 있을까요?**
 
-拿不到。看一下[封装返回值的代码](https://github.com/langchain4j/langchain4j/blob/1.25.0/langchain4j/src/main/java/dev/langchain4j/service/DefaultAiServices.java#L2045-L2058)，代理先把最终回复解析成 `Category`，再把它和工具记录等信息一起放到 `Result` 里。第一步就抛了 `OutputParsingException`，调用方收不到这个返回对象。
+받을 수 없습니다. [반환값을 감싸는 코드](https://github.com/langchain4j/langchain4j/blob/1.25.0/langchain4j/src/main/java/dev/langchain4j/service/DefaultAiServices.java#L2045-L2058)를 보면, 프록시는 먼저 최종 응답을 `Category`로 파싱한 뒤 도구 기록 등의 정보와 함께 `Result`에 담습니다. 첫 단계에서 `OutputParsingException`이 던져지면 호출자는 이 반환 객체를 받지 못합니다.
 
-给返回 `Result<Category>` 的分类接口注册一个查单工具，用模拟模型做个简单的验证。第一轮让它要求查订单，第二轮固定回答“发票”。调用方捕获到解析异常时，查询方法上的计数器已经是 1 了。
+`Result<Category>`를 반환하는 분류 인터페이스에 주문 조회 도구를 등록하고, 모의 모델로 간단히 검증해 보겠습니다. 첫 번째 라운드에서는 주문 조회를 요청하게 하고, 두 번째 라운드에서는 "발행"이라고 고정 답변하게 합니다. 호출자가 파싱 예외를 잡았을 때, 조회 메서드의 카운터는 이미 1이 되어 있습니다.
 
-这里还得分清几种失败。
+여기서는 몇 가지 실패 유형을 구분해야 합니다.
 
-- 调用模型时请求超时，重试后仍然失败，调用方要处理模型调用异常。
-- 工具里的 Java 方法抛出异常，可以通过 `toolExecutionErrorHandler` 决定是让调用失败，还是把处理过的错误信息交给模型继续回答。比如发票服务暂时不可用，就不能返回“未开票”。
-- 模型正常返回了内容，最后转换成 Java 对象时失败，得检查原始回复和返回类型的要求。
+- 모델 호출 시 요청 타임아웃이 발생하고 재시도 후에도 실패하면, 호출자는 모델 호출 예외를 처리해야 합니다.
+- 도구 안의 Java 메서드가 예외를 던지면, `toolExecutionErrorHandler`로 호출을 실패시킬지, 처리한 오류 정보를 모델에 넘겨 계속 답변하게 할지 정할 수 있습니다. 예를 들어 송장 서비스가 일시적으로 사용 불가일 때 "미발행"을 반환해서는 안 됩니다.
+- 모델이 정상적으로 내용을 반환했지만 마지막에 Java 객체로 변환하다 실패했다면, 원본 응답과 반환 타입의 요구 사항을 점검해야 합니다.
 
-如果工具只是查订单，重调一次会多查一遍。假如另一个 AI Service 用工具提交发票重开申请，再把模型的回答转换成 Java 对象，解析异常发生时，申请可能已经提交成功了。直接重试整个方法，就有可能多提交一份申请。可以先用业务申请编号核对处理结果，并由发票服务保证重复提交时不会多建一张单。
+도구가 주문만 조회한다면 다시 호출해도 한 번 더 조회하는 것에 그칩니다. 하지만 다른 AI Service가 도구로 송장 재발행 신청을 제출하고 모델의 답변을 Java 객체로 변환한다면, 파싱 예외가 발생한 시점에 신청은 이미 성공적으로 제출되었을 수 있습니다. 메서드 전체를 그대로 재시도하면 신청이 한 건 더 제출될 수 있습니다. 먼저 업무 신청 번호로 처리 결과를 확인하고, 중복 제출 시에도 송장 서비스가 단을 추가로 만들지 않도록 보장해야 합니다.
 
-## LangChain4j 和 Spring AI 怎么选？
+## LangChain4j와 Spring AI, 어떻게 고를까?
 
-假设项目里有好几个地方要给客服留言分类，我希望调用方只需要关心 `Category classify(String text)`，提示词和输出转换都放在这个接口背后。这样的需求，LangChain4j 的 AI Services 用起来很方便。
+프로젝트 여러 곳에서 고객 문의를 분류해야 하고, 호출자는 `Category classify(String text)`만 신경 쓰고 프롬프트와 출력 변환은 모두 이 인터페이스 뒤에 두고 싶다고 해 보겠습니다. 이런 요구에는 LangChain4j의 AI Services가 쓰기 편합니다.
 
-如果项目本来就在用 Spring Boot，每次请求要根据入口选择不同的模型、工具和检索策略，我会看看 [Spring AI 的 ChatClient](./spring-ai.md#chatclient-和-chatmodel-有什么区别)。借助它的链式 API 和 Advisor，可以在组织请求时决定这次加上哪些处理。
+프로젝트가 이미 Spring Boot를 쓰고 있고, 요청마다 진입점에 따라 다른 모델, 도구, 검색 전략을 선택해야 한다면 [Spring AI의 ChatClient](./spring-ai.md#chatclient-和-chatmodel-有什么区别)를 살펴보겠습니다. 체이닝 API와 Advisor를 이용하면 요청을 구성하는 시점에 이번에 어떤 처리를 추가할지 정할 수 있습니다.
 
-LangChain4j 也能在 Spring Boot 里用，Spring AI 的 `ChatClient` 同样可以封装到一个 Java 服务里。比较这两种写法时，可以拿一个已有的业务方法试试。哪些信息在声明接口时就能确定，哪些信息每次请求都要变？再看看用哪种写法更容易读懂、排查问题。
+LangChain4j도 Spring Boot에서 쓸 수 있고, Spring AI의 `ChatClient`도 Java 서비스 하나로 감쌀 수 있습니다. 두 방식을 비교할 때는 기존 업무 메서드 하나로 직접 시험해 보면 됩니다. 인터페이스를 선언할 때 확정할 수 있는 정보는 무엇이고, 요청마다 바뀌어야 하는 정보는 무엇일까요? 그리고 어느 쪽이 더 읽기 쉽고 문제를 추적하기 쉬운지 살펴보면 됩니다.
 
-## 总结
+## 정리
 
-同一个 `classify` 方法，返回类型从 `String` 换成 `Category`，模型收到的请求也跟着变了。原因在于 **AI Services 的代理在调用模型之前就能读到方法声明**。它根据注解和实参组装消息，用返回类型约束输出，最后再把回复解析成 Java 对象。
+같은 `classify` 메서드라도 반환 타입을 `String`에서 `Category`로 바꾸면 모델이 받는 요청도 함께 바뀝니다. 이유는 **AI Services의 프록시가 모델을 호출하기 전에 이미 메서드 선언을 읽을 수 있기 때문**입니다. 프록시는 어노테이션과 실제 인자에 따라 메시지를 구성하고, 반환 타입으로 출력을 제약하며, 마지막에 응답을 Java 객체로 파싱합니다.
 
-一次接口调用里还可能发生检索和工具调用。遇到 `OutputParsingException`，能确定的是最后的回复没能按要求解析。要不要重试整个方法，得先弄清楚前面的工具执行到了哪一步。
+한 번의 인터페이스 호출 안에서 검색과 도구 호출이 일어날 수도 있습니다. `OutputParsingException`이 발생했을 때 확실히 말할 수 있는 것은 마지막 응답을 요구대로 파싱하지 못했다는 점뿐입니다. 메서드 전체를 재시도할지는 앞선 도구 실행이 어디까지 진행되었는지부터 파악해야 판단할 수 있습니다.

@@ -1,166 +1,166 @@
 ---
-title: Java基础常见面试题总结(上)
+title: Java 기초 면접 단골 질문 정리(상)
 category: Java
-description: Java基础常见面试题总结：包含Java语言特点、JVM/JDK/JRE区别、字节码详解、基本数据类型、自动装箱拆箱、方法重载与重写等核心知识点，助力Java开发者面试通关。
+description: Java 기초 면접 단골 질문 정리：Java 언어의 특징, JVM/JDK/JRE의 차이, 바이트코드 상세 설명, 기본 데이터 타입, 오토박싱/언박싱, 메서드 오버로딩과 오버라이딩 등 핵심 지식을 다루어 Java 개발자의 면접 합격을 돕습니다.
 tag:
-  - Java基础
+  - Java 기초
 head:
   - - meta
     - name: keywords
-      content: Java基础,JVM,JDK,JRE,Java SE,字节码,Java编译,自动装箱,基本数据类型,方法重载,Java面试题
+      content: Java 기초,JVM,JDK,JRE,Java SE,바이트코드,Java 컴파일,오토박싱,기본 데이터 타입,메서드 오버로딩,Java 면접 질문
 ---
 
-## 基础概念与常识
+## 기본 개념과 상식
 
-### Java 语言有哪些特点？
+### Java 언어에는 어떤 특징이 있나요?
 
-1. 简单易学（语法简单，上手容易）；
-2. 面向对象（封装，继承，多态）；
-3. 平台无关性（Java 虚拟机实现平台无关性）；
-4. 支持多线程（C++ 语言没有内置的多线程机制，因此必须调用操作系统的多线程功能来进行多线程程序设计，而 Java 语言却提供了多线程支持）；
-5. 可靠性（具备异常处理和自动内存管理机制）；
-6. 安全性（Java 语言本身的设计就提供了多重安全防护机制如访问权限修饰符、限制程序直接访问操作系统资源）；
-7. 高效性（通过 Just In Time 编译器等技术的优化，Java 语言的运行效率还是非常不错的）；
-8. 支持网络编程并且很方便；
-9. 编译与解释并存；
+1. 배우기 쉽다(문법이 단순하고 시작하기 쉽습니다);
+2. 객체 지향(캡슐화, 상속, 다형성);
+3. 플랫폼 독립성(Java 가상 머신이 플랫폼 독립성을 구현합니다);
+4. 멀티스레드 지원(C++ 언어에는 내장 멀티스레드 메커니즘이 없어서 멀티스레드 프로그램을 설계하려면 운영 체제의 멀티스레드 기능을 호출해야 하지만, Java 언어는 멀티스레드를 자체적으로 지원합니다);
+5. 안정성(예외 처리와 자동 메모리 관리 메커니즘을 갖추고 있습니다);
+6. 보안성(Java 언어 자체의 설계가 접근 제어 수정자, 프로그램이 운영 체제 자원에 직접 접근하는 것을 제한하는 것 등 여러 겹의 보안 방어 메커니즘을 제공합니다);
+7. 높은 효율(Just In Time 컴파일러 등 기술의 최적화를 통해 Java 언어의 실행 효율은 매우 훌륭합니다);
+8. 네트워크 프로그래밍을 지원하며 매우 편리합니다;
+9. 컴파일과 인터프리트가 공존합니다;
 10. ……
 
-> **🐛 修正（参见：[issue#544](https://github.com/Snailclimb/JavaGuide/issues/544)）**：C++11 开始（2011 年的时候），C++ 就引入了多线程库，在 Windows、Linux、macOS 都可以使用 `std::thread` 和 `std::async` 来创建线程。参考链接：<http://www.cplusplus.com/reference/thread/thread/?kw=thread>
+> **🐛 수정(참고: [issue#544](https://github.com/Snailclimb/JavaGuide/issues/544))**：C++11부터(2011년), C++은 멀티스레드 라이브러리를 도입했으며, Windows, Linux, macOS 어디서든 `std::thread`와 `std::async`로 스레드를 만들 수 있습니다. 참고 링크: <http://www.cplusplus.com/reference/thread/thread/?kw=thread>
 
-🌈 拓展一下：
+🌈 덧붙여 말씀드리면:
 
-“Write Once, Run Anywhere（一次编写，随处运行）”这句宣传口号，真心经典，流传了好多年！以至于，直到今天，依然有很多人觉得跨平台是 Java 语言最大的优势。实际上，跨平台已经不是 Java 最大的卖点了，各种 JDK 新特性也不是。目前市面上虚拟化技术已经非常成熟，比如你通过 Docker 就很容易实现跨平台了。在我看来，Java 强大的生态才是！
+“Write Once, Run Anywhere(한 번 작성하면 어디서나 실행)”라는 홍보 문구는 정말 고전이고 수년간 널리 회자되었습니다! 그래서 오늘날까지도 크로스 플랫폼이 Java 언어의 가장 큰 장점이라고 생각하는 사람이 많습니다. 하지만 실제로는 크로스 플랫폼은 더 이상 Java의 가장 큰 셀링 포인트가 아니고, 각종 JDK 신기능도 마찬가지입니다. 지금은 가상화 기술이 매우 성숙해서, 예를 들어 Docker만 써도 크로스 플랫폼을 쉽게 구현할 수 있습니다. 제 생각에는 Java의 강력한 생태계가 진짜 장점입니다!
 
 ### Java SE vs Java EE
 
-- Java SE（Java Platform, Standard Edition）: Java 平台标准版，Java 编程语言的基础，它包含了支持 Java 应用程序开发和运行的核心类库以及虚拟机等核心组件。Java SE 可以用于构建桌面应用程序或简单的服务器应用程序。
-- Java EE（Java Platform, Enterprise Edition）：Java 平台企业版，建立在 Java SE 的基础上，包含了支持企业级应用程序开发和部署的标准和规范（比如 Servlet、JSP、EJB、JDBC、JPA、JTA、JavaMail、JMS）。 Java EE 可以用于构建分布式、可移植、健壮、可伸缩和安全的服务端 Java 应用程序，例如 Web 应用程序。
+- Java SE(Java Platform, Standard Edition): Java 플랫폼 표준판으로, Java 프로그래밍 언어의 기반입니다. Java 애플리케이션의 개발과 실행을 지원하는 핵심 클래스 라이브러리와 가상 머신 등의 핵심 컴포넌트를 포함합니다. Java SE는 데스크톱 애플리케이션이나 간단한 서버 애플리케이션을 만드는 데 쓸 수 있습니다.
+- Java EE(Java Platform, Enterprise Edition)：Java 플랫폼 엔터프라이즈판으로, Java SE를 기반으로 하며 엔터프라이즈급 애플리케이션 개발과 배포를 지원하는 표준과 규격(예: Servlet, JSP, EJB, JDBC, JPA, JTA, JavaMail, JMS)을 포함합니다. Java EE는 분산, 이식 가능, 견고하고 확장 가능하며 안전한 서버 측 Java 애플리케이션(예: Web 애플리케이션)을 만드는 데 쓸 수 있습니다.
 
-简单来说，Java SE 是 Java 的基础版本，Java EE 是 Java 的高级版本。Java SE 更适合开发桌面应用程序或简单的服务器应用程序，Java EE 更适合开发复杂的企业级应用程序或 Web 应用程序。
+간단히 말해 Java SE는 Java의 기본 버전이고 Java EE는 Java의 고급 버전입니다. Java SE는 데스크톱 애플리케이션이나 간단한 서버 애플리케이션 개발에 더 적합하고, Java EE는 복잡한 엔터프라이즈급 애플리케이션이나 Web 애플리케이션 개발에 더 적합합니다.
 
-除了 Java SE 和 Java EE，还有一个 Java ME（Java Platform，Micro Edition）。Java ME 是 Java 的微型版本，主要用于开发嵌入式消费电子设备的应用程序，例如手机、PDA、机顶盒、冰箱、空调等。Java ME 无需重点关注，知道有这个东西就好了，现在已经用不上了。
+Java SE와 Java EE 외에 Java ME(Java Platform, Micro Edition)도 있습니다. Java ME는 Java의 마이크로 버전으로, 휴대폰, PDA, 셋톱박스, 냉장고, 에어컨 같은 임베디드 가전 기기용 애플리케이션을 개발하는 데 주로 쓰입니다. Java ME는 따로 신경 쓸 필요 없이 이런 것이 있다는 정도만 알면 되고, 지금은 거의 쓰이지 않습니다.
 
 ### ⭐️ JVM vs JDK vs JRE
 
 #### JVM
 
-Java 虚拟机（Java Virtual Machine, JVM）是运行 Java 字节码的虚拟机。JVM 有针对不同系统的特定实现（Windows，Linux，macOS），目的是使用相同的字节码，它们都会给出相同的结果。字节码和不同系统的 JVM 实现是 Java 语言“一次编译，随处可以运行”的关键所在。
+Java 가상 머신(Java Virtual Machine, JVM)은 Java 바이트코드를 실행하는 가상 머신입니다. JVM에는 시스템별(Windows, Linux, macOS) 구현체가 있으며, 같은 바이트코드를 사용하면 어느 JVM이든 같은 결과를 내도록 하는 것이 목적입니다. 바이트코드와 시스템별 JVM 구현이 Java 언어의 “한 번 컴파일하면 어디서나 실행”을 가능하게 하는 핵심입니다.
 
-如下图所示，不同编程语言（Java、Groovy、Kotlin、JRuby、Clojure ...）通过各自的编译器编译成 `.class` 文件，并最终通过 JVM 在不同平台（Windows、Mac、Linux）上运行。
+아래 그림과 같이, 서로 다른 프로그래밍 언어(Java, Groovy, Kotlin, JRuby, Clojure ...)는 각자의 컴파일러로 `.class` 파일로 컴파일되고, 최종적으로 JVM을 통해 여러 플랫폼(Windows, Mac, Linux)에서 실행됩니다.
 
-![运行在 Java 虚拟机之上的编程语言](https://oss.javaguide.cn/github/javaguide/java/basis/java-virtual-machine-program-language-os.png)
+![Java 가상 머신 위에서 실행되는 프로그래밍 언어](../../images/oss/github/javaguide/java/basis/java-virtual-machine-program-language-os.png)
 
-**JVM 并不是只有一种！只要满足 JVM 规范，每个公司、组织或者个人都可以开发自己的专属 JVM。** 也就是说我们平时接触到的 HotSpot VM 仅仅是 JVM 规范的一种实现而已。
+**JVM은 한 가지만 있는 것이 아닙니다! JVM 규격만 만족하면 어떤 회사, 조직, 개인이든 자신만의 JVM을 개발할 수 있습니다.** 즉, 우리가 평소 접하는 HotSpot VM은 JVM 규격의 구현체 중 하나일 뿐입니다.
 
-除了我们平时最常用的 HotSpot VM 外，还有 J9 VM、Zing VM、JRockit VM 等 JVM。维基百科上就有常见 JVM 的对比：[Comparison of Java virtual machines](https://en.wikipedia.org/wiki/Comparison_of_Java_virtual_machines)，感兴趣的可以去看看。并且，你可以在 [Java SE Specifications](https://docs.oracle.com/javase/specs/index.html) 上找到各个版本的 JDK 对应的 JVM 规范。
+평소 가장 많이 쓰는 HotSpot VM 외에도 J9 VM, Zing VM, JRockit VM 등 여러 JVM이 있습니다. 위키백과에 주요 JVM의 비교 표가 있으니 관심 있으면 보세요: [Comparison of Java virtual machines](https://en.wikipedia.org/wiki/Comparison_of_Java_virtual_machines). 또한 [Java SE Specifications](https://docs.oracle.com/javase/specs/index.html)에서 각 JDK 버전에 대응하는 JVM 규격을 찾을 수 있습니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/java/basis/JavaSeSpecifications.jpg)
 
-#### JDK 和 JRE
+#### JDK와 JRE
 
-JDK（Java Development Kit）是一个功能齐全的 Java 开发工具包，供开发者使用，用于创建和编译 Java 程序。它包含了 JRE（Java Runtime Environment），以及编译器 javac 和其他工具，如 javadoc（文档生成器）、jdb（调试器）、jconsole（监控工具）、javap（反编译工具）等。
+JDK(Java Development Kit)는 기능이 완비된 Java 개발 도구 키트로, 개발자가 Java 프로그램을 만들고 컴파일하는 데 사용합니다. JRE(Java Runtime Environment)를 포함하며, 컴파일러 javac와 javadoc(문서 생성기), jdb(디버거), jconsole(모니터링 도구), javap(디컴파일 도구) 등 기타 도구도 포함합니다.
 
-JRE 是运行已编译 Java 程序所需的环境，主要包含以下两个部分：
+JRE는 컴파일된 Java 프로그램을 실행하는 데 필요한 환경으로, 주로 다음 두 부분으로 구성됩니다.
 
-1. **JVM** : 也就是我们上面提到的 Java 虚拟机。
-2. **Java 基础类库（Class Library）**：一组标准的类库，提供常用的功能和 API（如 I/O 操作、网络通信、数据结构等）。
+1. **JVM** : 위에서 언급한 Java 가상 머신입니다.
+2. **Java 기본 클래스 라이브러리(Class Library)**：I/O 작업, 네트워크 통신, 자료 구조 등 자주 쓰는 기능과 API를 제공하는 표준 클래스 라이브러리 모음입니다.
 
-简单来说，JRE 只包含运行 Java 程序所需的环境和类库，而 JDK 不仅包含 JRE，还包括用于开发和调试 Java 程序的工具。
+간단히 말해 JRE는 Java 프로그램을 실행하는 데 필요한 환경과 클래스 라이브러리만 포함하고, JDK는 JRE뿐 아니라 Java 프로그램을 개발하고 디버깅하는 도구까지 포함합니다.
 
-如果需要编写、编译 Java 程序或使用 JDK 附带的开发工具，就需要安装 JDK。某些会在运行时编译 Java 源码的应用程序（如 JSP 转换为 Servlet）也可能需要 JDK。Java 核心反射 API 属于运行时类库，使用反射本身并不要求安装完整 JDK。
+Java 프로그램을 작성하고 컴파일하거나 JDK에 포함된 개발 도구를 사용하려면 JDK를 설치해야 합니다. 실행 시점에 Java 소스 코드를 컴파일하는 일부 애플리케이션(예: JSP를 Servlet으로 변환)도 JDK가 필요할 수 있습니다. Java 핵심 리플렉션 API는 런타임 클래스 라이브러리에 속하므로, 리플렉션 자체를 사용하는 데 완전한 JDK가 필요한 것은 아닙니다.
 
-下图清晰展示了 JDK、JRE 和 JVM 的关系。
+아래 그림은 JDK, JRE, JVM의 관계를 명확하게 보여줍니다.
 
-![jdk-include-jre](https://oss.javaguide.cn/github/javaguide/java/basis/jdk-include-jre.png)
+![jdk-include-jre](../../images/oss/github/javaguide/java/basis/jdk-include-jre.png)
 
-不过，从 JDK 9 开始，就不需要区分 JDK 和 JRE 的关系了，取而代之的是模块系统（JDK 被重新组织成 94 个模块）+ [jlink](http://openjdk.java.net/jeps/282) 工具（随 Java 9 一起发布的新命令行工具，用于生成自定义 Java 运行时映像，该映像仅包含给定应用程序所需的模块）。并且，从 JDK 11 开始，Oracle 不再提供单独的 JRE 下载。
+그런데 JDK 9부터는 JDK와 JRE의 관계를 구분할 필요가 없어졌고, 그 대신 모듈 시스템(JDK가 94개 모듈로 재구성됨) + [jlink](http://openjdk.java.net/jeps/282) 도구(Java 9와 함께 발표된 새 커맨드라인 도구로, 주어진 애플리케이션에 필요한 모듈만 포함하는 커스텀 Java 런타임 이미지를 생성합니다)가 이를 대신합니다. 또한 JDK 11부터 Oracle은 별도의 JRE 다운로드를 더 이상 제공하지 않습니다.
 
-在 [Java 9 新特性概览](https://javaguide.cn/java/new-features/java9.html)这篇文章中，我在介绍模块化系统的时候提到：
+[Java 9 새 기능 개요](../new-features/java9.md)라는 글에서 모듈 시스템을 소개할 때 저는 이렇게 말했습니다.
 
-> 在引入了模块系统之后，JDK 被重新组织成 94 个模块。Java 应用可以通过新增的 jlink 工具，创建出只包含所依赖的 JDK 模块的自定义运行时镜像。这样可以极大的减少 Java 运行时环境的大小。
+> 모듈 시스템이 도입된 후 JDK는 94개 모듈로 재구성되었습니다. Java 애플리케이션은 새로 추가된 jlink 도구로, 의존하는 JDK 모듈만 포함하는 커스텀 런타임 이미지를 만들 수 있습니다. 이렇게 하면 Java 런타임 환경의 크기를 크게 줄일 수 있습니다.
 
-也就是说，可以用 jlink 根据自己的需求，创建一个更小的 runtime（运行时），而不是不管什么应用，都是同样的 JRE。
+즉, 어떤 애플리케이션이든 똑같은 JRE를 쓰는 대신, jlink로 필요에 맞게 더 작은 runtime(런타임)을 만들 수 있다는 뜻입니다.
 
-定制的、模块化的 Java 运行时映像有助于简化 Java 应用的部署和节省内存并增强安全性和可维护性。这对于满足现代应用程序架构的需求，如虚拟化、容器化、微服务和云原生开发，是非常重要的。
+맞춤형 모듈식 Java 런타임 이미지는 Java 애플리케이션 배포를 단순화하고 메모리를 절약하며 보안성과 유지보수성을 높이는 데 도움이 됩니다. 이는 가상화, 컨테이너화, 마이크로서비스, 클라우드 네이티브 개발 같은 현대 애플리케이션 아키텍처의 요구를 충족하는 데 매우 중요합니다.
 
-### ⭐️ 什么是字节码？采用字节码的好处是什么？
+### ⭐️ 바이트코드란 무엇인가요? 바이트코드를 사용하면 어떤 장점이 있나요?
 
-在 Java 中，JVM 可以理解的代码就叫做字节码（即扩展名为 `.class` 的文件），它不面向任何特定的处理器，只面向虚拟机。Java 语言通过字节码的方式，在一定程度上解决了传统解释型语言执行效率低的问题，同时又保留了解释型语言可移植的特点。所以， Java 程序运行时相对来说还是高效的（不过，和 C、 C++，Rust，Go 等语言还是有一定差距的），而且，由于字节码并不针对一种特定的机器，因此，Java 程序无须重新编译便可在多种不同操作系统的计算机上运行。
+Java에서 JVM이 이해할 수 있는 코드를 바이트코드(확장자가 `.class`인 파일)라고 하며, 바이트코드는 특정 프로세서를 대상으로 하지 않고 가상 머신만을 대상으로 합니다. Java 언어는 바이트코드 방식을 통해 전통적인 인터프리터 언어의 낮은 실행 효율 문제를 어느 정도 해결하면서도 인터프리터 언어의 이식성이라는 특징은 유지합니다. 그래서 Java 프로그램은 실행 시 상대적으로 효율적이며(다만 C, C++, Rust, Go 등의 언어와는 여전히 어느 정도 차이가 있습니다), 바이트코드는 특정 기계를 대상으로 하지 않으므로 Java 프로그램은 다시 컴파일하지 않고도 여러 운영 체제의 컴퓨터에서 실행할 수 있습니다.
 
-**Java 程序从源代码到运行的过程如下图所示**：
+**Java 프로그램이 소스 코드에서 실행되기까지의 과정은 아래 그림과 같습니다**：
 
-![Java程序转变为机器代码的过程](https://oss.javaguide.cn/github/javaguide/java/basis/java-code-to-machine-code.png)
+![Java 프로그램이 기계어 코드로 변환되는 과정](../../images/oss/github/javaguide/java/basis/java-code-to-machine-code.png)
 
-我们需要格外注意的是 `.class->机器码` 这一步。以 HotSpot 为例，JVM 加载字节码后可以先解释执行，并识别经常调用的方法和代码块（即热点代码），再由 **JIT（Just in Time Compilation）** 编译器将热点字节码编译为机器码。在当前 JVM 进程后续执行这些代码时，可以直接使用已编译的机器码。这也解释了我们为什么经常会说 **Java 是编译与解释共存的语言**。不过，JVM 规范并不要求具体实现必须包含解释器或 JIT 编译器。
+특히 주의해야 할 부분은 `.class->기계어 코드` 단계입니다. HotSpot을 예로 들면, JVM은 바이트코드를 로드한 뒤 먼저 인터프리트 방식으로 실행하면서 자주 호출되는 메서드와 코드 블록(즉 핫스팟 코드)을 식별하고, 이후 **JIT(Just in Time Compilation)** 컴파일러가 핫스팟 바이트코드를 기계어 코드로 컴파일합니다. 현재 JVM 프로세스가 이후 이 코드들을 실행할 때는 이미 컴파일된 기계어 코드를 바로 사용할 수 있습니다. 이것이 우리가 흔히 **Java는 컴파일과 인터프리트가 공존하는 언어**라고 말하는 이유입니다. 다만 JVM 규격은 구현체가 반드시 인터프리터나 JIT 컴파일러를 포함해야 한다고 요구하지는 않습니다.
 
-> 🌈 拓展阅读：
+> 🌈 더 읽어볼 글:
 >
-> - [基本功 | Java 即时编译器原理解析及实践 - 美团技术团队](https://mp.weixin.qq.com/s/7PH8o1tbjLsM4-nOnjbwLw)
-> - [基于静态编译构建微服务应用 - 阿里巴巴中间件](https://mp.weixin.qq.com/s/4haTyXUmh8m-dBQaEzwDJw)
+> - [기본기 | Java 즉시 컴파일러 원리 분석과 실전 - 메이퇀 기술팀(중국어 글)](https://mp.weixin.qq.com/s/7PH8o1tbjLsM4-nOnjbwLw)
+> - [정적 컴파일 기반 마이크로서비스 애플리케이션 구축 - 알리바바 미들웨어(중국어 글)](https://mp.weixin.qq.com/s/4haTyXUmh8m-dBQaEzwDJw)
 
-![Java程序转变为机器代码的过程](https://oss.javaguide.cn/github/javaguide/java/basis/java-code-to-machine-code-with-jit.png)
+![Java 프로그램이 기계어 코드로 변환되는 과정](../../images/oss/github/javaguide/java/basis/java-code-to-machine-code-with-jit.png)
 
-> HotSpot 采用了惰性评估(Lazy Evaluation)的做法，根据二八定律，消耗大部分系统资源的只有那一小部分的代码（热点代码），而这也就是 JIT 所需要编译的部分。JVM 会根据代码每次被执行的情况收集信息并相应地做出一些优化，因此执行的次数越多，它的速度就越快。
+> HotSpot은 지연 평가(Lazy Evaluation) 방식을 사용합니다. 80/20 법칙에 따라 시스템 자원의 대부분을 소모하는 것은 전체 코드 중 일부(핫스팟 코드)뿐이며, 이것이 바로 JIT가 컴파일해야 할 부분입니다. JVM은 코드가 매번 실행되는 상황에 따라 정보를 수집하고 그에 맞춰 일부 최적화를 수행하므로, 실행 횟수가 많을수록 속도가 더 빨라집니다.
 
-JDK、JRE、JVM、JIT 这四者的关系如下图所示。
+JDK, JRE, JVM, JIT 네 가지의 관계는 아래 그림과 같습니다.
 
-![JDK、JRE、JVM、JIT 这四者的关系](https://oss.javaguide.cn/github/javaguide/java/basis/jdk-jre-jvm-jit.png)
+![JDK, JRE, JVM, JIT 네 가지의 관계](https://oss.javaguide.cn/github/javaguide/java/basis/jdk-jre-jvm-jit.png)
 
-下面这张图是 JVM 的大致结构模型。
+아래 그림은 JVM의 대략적인 구조 모델입니다.
 
-![JVM 的大致结构模型](https://oss.javaguide.cn/github/javaguide/java/basis/jvm-rough-structure-model.png)
+![JVM의 대략적인 구조 모델](https://oss.javaguide.cn/github/javaguide/java/basis/jvm-rough-structure-model.png)
 
-### ⭐️ 为什么说 Java 语言“编译与解释并存”？
+### ⭐️ 왜 Java 언어를 “컴파일과 인터프리트가 공존한다”고 하나요?
 
-其实这个问题我们讲字节码的时候已经提到过，因为比较重要，所以我们这里再提一下。
+사실 이 질문은 바이트코드를 설명할 때 이미 언급했지만, 중요하기 때문에 여기서 다시 짚고 넘어가겠습니다.
 
-我们可以将高级编程语言按照程序的执行方式分为两种：
+고급 프로그래밍 언어는 프로그램 실행 방식에 따라 두 가지로 나눌 수 있습니다.
 
-- **编译型**：[编译型语言](https://zh.wikipedia.org/wiki/%E7%B7%A8%E8%AD%AF%E8%AA%9E%E8%A8%80) 会通过[编译器](https://zh.wikipedia.org/wiki/%E7%B7%A8%E8%AD%AF%E5%99%A8)将源代码一次性翻译成可被该平台执行的机器码。一般情况下，编译语言的执行速度比较快，开发效率比较低。常见的编译性语言有 C、C++、Go、Rust 等等。
-- **解释型**：[解释型语言](https://zh.wikipedia.org/wiki/%E7%9B%B4%E8%AD%AF%E8%AA%9E%E8%A8%80)会通过[解释器](https://zh.wikipedia.org/wiki/直譯器)一句一句的将代码解释（interpret）为机器代码后再执行。解释型语言开发效率比较快，执行速度比较慢。常见的解释性语言有 Python、JavaScript、PHP 等等。
+- **컴파일형**：[컴파일 언어](https://zh.wikipedia.org/wiki/%E7%B7%A8%E8%AD%AF%E8%AA%9E%E8%A8%80) (중국어)는 [컴파일러](https://zh.wikipedia.org/wiki/%E7%B7%A8%E8%AD%AF%E5%99%A8) (중국어)를 통해 소스 코드를 해당 플랫폼에서 실행 가능한 기계어 코드로 한 번에 번역합니다. 일반적으로 컴파일 언어는 실행 속도가 빠르고 개발 효율은 낮은 편입니다. 대표적인 컴파일형 언어로는 C, C++, Go, Rust 등이 있습니다.
+- **인터프리트형**：[인터프리터 언어](https://zh.wikipedia.org/wiki/%E7%9B%B4%E8%AD%AF%E8%AA%9E%E8%A8%80) (중국어)는 [인터프리터](https://zh.wikipedia.org/wiki/直譯器) (중국어)를 통해 코드를 한 줄씩 기계어 코드로 해석(interpret)한 뒤 실행합니다. 인터프리터 언어는 개발 효율이 높고 실행 속도는 느린 편입니다. 대표적인 인터프리트형 언어로는 Python, JavaScript, PHP 등이 있습니다.
 
-![编译型语言和解释型语言](https://oss.javaguide.cn/github/javaguide/java/basis/compiled-and-interpreted-languages.png)
+![컴파일형 언어와 인터프리트형 언어](../../images/oss/github/javaguide/java/basis/compiled-and-interpreted-languages.png)
 
-根据维基百科介绍：
+위키백과의 설명에 따르면:
 
-> 为了改善解释语言的效率而发展出的[即时编译](https://zh.wikipedia.org/wiki/即時編譯)技术，已经缩小了这两种语言间的差距。这种技术混合了编译语言与解释型语言的优点，它像编译语言一样，先把程序源代码编译成[字节码](https://zh.wikipedia.org/wiki/字节码)。到执行期时，再将字节码直译，之后执行。[Java](https://zh.wikipedia.org/wiki/Java)与[LLVM](https://zh.wikipedia.org/wiki/LLVM)是这种技术的代表产物。
+> 인터프리터 언어의 효율을 개선하기 위해 발전한 [즉시 컴파일](https://zh.wikipedia.org/wiki/即時編譯) (중국어) 기술은 이 두 종류의 언어 사이의 격차를 좁혔습니다. 이 기술은 컴파일 언어와 인터프리터 언어의 장점을 섞은 것으로, 컴파일 언어처럼 먼저 프로그램 소스 코드를 [바이트코드](https://zh.wikipedia.org/wiki/字节码) (중국어)로 컴파일합니다. 그리고 실행 시점에 바이트코드를 직접 해석한 뒤 실행합니다. [Java](https://zh.wikipedia.org/wiki/Java) (중국어)와 [LLVM](https://zh.wikipedia.org/wiki/LLVM) (중국어)이 이 기술의 대표적인 산물입니다.
 >
-> 相关阅读：[基本功 | Java 即时编译器原理解析及实践](https://mp.weixin.qq.com/s/7PH8o1tbjLsM4-nOnjbwLw)
+> 관련 글: [기본기 | Java 즉시 컴파일러 원리 분석과 실전(중국어 글)](https://mp.weixin.qq.com/s/7PH8o1tbjLsM4-nOnjbwLw)
 
-**为什么说 Java 语言“编译与解释并存”？**
+**왜 Java 언어를 “컴파일과 인터프리트가 공존한다”고 할까요?**
 
-这是因为常见的 Java 实现同时使用编译和解释技术：Java 源码先由编译器生成字节码（`.class` 文件），字节码可由 JVM 解释执行，也可在运行时由 JIT 编译为机器码。字节码并非必须由解释器执行，具体执行策略由 JVM 实现决定。
+흔히 쓰이는 Java 구현체가 컴파일과 인터프리트 기술을 함께 사용하기 때문입니다. Java 소스 코드는 먼저 컴파일러가 바이트코드(`.class` 파일)로 만들고, 바이트코드는 JVM이 인터프리트 방식으로 실행할 수도 있고 런타임에 JIT가 기계어 코드로 컴파일할 수도 있습니다. 바이트코드를 반드시 인터프리터가 실행해야 하는 것은 아니며, 구체적인 실행 전략은 JVM 구현체가 결정합니다.
 
-### AOT 有什么优点？为什么不全部使用 AOT 呢？
+### AOT의 장점은 무엇인가요? 왜 전부 AOT로 하지 않나요?
 
-JDK 9 曾通过 JEP 295 引入实验性的 AOT（Ahead of Time Compilation）工具 `jaotc`，但该工具已在 JDK 17 中移除。因此，JDK 17 及之后的标准 JDK 不再包含这套内置 AOT 编译器；下文讨论的是一般意义上的 AOT，以及 GraalVM Native Image 等独立工具链（Native Image 是 GraalVM 提供的一项 AOT 技术，后文会进一步介绍 GraalVM）。和 JIT 不同，AOT 会在程序执行前将代码编译为机器码，能够减少运行时预热开销并改善启动速度，但具体的内存占用、峰值性能和适用场景取决于所使用的 AOT 实现与应用负载。
+JDK 9는 JEP 295를 통해 실험적인 AOT(Ahead of Time Compilation) 도구 `jaotc`를 도입했지만, 이 도구는 JDK 17에서 제거되었습니다. 따라서 JDK 17 이후의 표준 JDK에는 이 내장 AOT 컴파일러가 더 이상 포함되지 않습니다. 아래에서 다루는 내용은 일반적인 의미의 AOT와 GraalVM Native Image 같은 독립 툴체인입니다(Native Image는 GraalVM이 제공하는 AOT 기술이며, 뒤에서 GraalVM을 더 소개합니다). JIT와 달리 AOT는 프로그램을 실행하기 전에 코드를 기계어 코드로 컴파일하므로 런타임 워밍업 비용을 줄이고 시작 속도를 개선할 수 있지만, 구체적인 메모리 사용량, 최대 성능, 적합한 시나리오는 사용하는 AOT 구현과 애플리케이션 부하에 따라 달라집니다.
 
-下面的对比以常见的 HotSpot JIT 和 GraalVM Native Image 为例。不同 AOT 工具的实现方式并不完全相同，实际表现还会受到构建参数、应用负载，以及是否使用 PGO（Profile-Guided Optimization，即利用程序实际运行时收集的性能信息辅助优化）等因素影响。
+아래 비교는 흔히 쓰이는 HotSpot JIT와 GraalVM Native Image를 예로 든 것입니다. AOT 도구마다 구현 방식이 완전히 같지는 않으며, 실제 성능은 빌드 옵션, 애플리케이션 부하, 그리고 PGO(Profile-Guided Optimization, 프로그램이 실제로 실행되는 동안 수집한 성능 정보를 최적화에 활용하는 기법) 사용 여부 같은 요소의 영향도 받습니다.
 
-| 对比维度         | JIT（即时编译）                          | AOT（提前编译）                                    |
-| ---------------- | ---------------------------------------- | -------------------------------------------------- |
-| **编译时机**     | 运行时根据代码执行情况编译               | 构建阶段提前编译                                   |
-| **启动与预热**   | 启动后通常需要解释执行和编译热点代码     | 通常启动更快，不需要等待 JIT 预热                  |
-| **长期运行性能** | 可以利用运行时采集的信息持续优化热点代码 | 缺少完整的运行时信息，具体表现取决于实现和构建配置 |
-| **运行时内存**   | 需要保存编译器、性能数据和生成的机器码   | Native Image 等实现通常占用更少的运行时内存        |
-| **运行依赖**     | 需要 JVM 和相应运行时                    | Native Image 可以生成独立的本地可执行文件          |
-| **动态特性**     | 支持运行时加载、反射和字节码生成         | 闭世界分析工具通常需要元数据或构建期处理           |
-| **常见场景**     | 长时间运行、重视持续吞吐量的服务         | CLI、Serverless、弹性扩缩容和冷启动敏感的服务      |
+| 비교 항목          | JIT(즉시 컴파일)                                  | AOT(사전 컴파일)                                          |
+| ------------------ | ------------------------------------------------- | --------------------------------------------------------- |
+| **컴파일 시점**    | 런타임에 코드 실행 상황에 따라 컴파일             | 빌드 단계에서 미리 컴파일                                 |
+| **시작과 워밍업**  | 시작 후 보통 인터프리트 실행과 핫스팟 코드 컴파일이 필요 | 보통 시작이 더 빠르고 JIT 워밍업을 기다릴 필요 없음 |
+| **장기 실행 성능** | 런타임에 수집한 정보로 핫스팟 코드를 계속 최적화 가능 | 완전한 런타임 정보가 없어 구체적인 성능은 구현과 빌드 설정에 따라 다름 |
+| **런타임 메모리**  | 컴파일러, 성능 데이터, 생성된 기계어 코드를 보관해야 함 | Native Image 등의 구현은 보통 런타임 메모리를 더 적게 사용 |
+| **실행 의존성**    | JVM과 해당 런타임 필요                            | Native Image는 독립적인 네이티브 실행 파일을 생성 가능    |
+| **동적 기능**      | 런타임 로딩, 리플렉션, 바이트코드 생성 지원       | 폐쇄 세계 분석 도구는 보통 메타데이터나 빌드 시점 처리가 필요 |
+| **주요 시나리오**  | 오래 실행되며 지속적인 처리량이 중요한 서비스     | CLI, Serverless, 탄력적 확장, 콜드 스타트에 민감한 서비스 |
 
 <img src="https://oss.javaguide.cn/github/javaguide/java/basis/jit-vs-aot.png" alt="JIT vs AOT" style="zoom: 25%;" />
 
-AOT 的优势主要体现在启动速度和运行时内存占用，比较适合冷启动频繁、实例生命周期较短或者需要快速扩容的应用。JIT 则能根据程序运行时收集到的信息优化热点代码，长时间运行的服务通常更容易发挥这方面的优势。二者的吞吐量和延迟表现不能只由编译方式直接下结论，还需要结合具体工具链和实际负载测试。
+AOT의 장점은 주로 시작 속도와 런타임 메모리 사용량에서 나타나며, 콜드 스타트가 잦거나 인스턴스 생명 주기가 짧거나 빠른 확장이 필요한 애플리케이션에 적합합니다. 반면 JIT는 프로그램이 실행되는 동안 수집한 정보로 핫스팟 코드를 최적화할 수 있어서, 오래 실행되는 서비스에서 이 장점이 더 잘 드러나는 경우가 많습니다. 둘의 처리량과 지연 시간 성능은 컴파일 방식만으로 결론을 내릴 수 없고, 구체적인 툴체인과 실제 부하 테스트를 함께 봐야 합니다.
 
-提到 AOT 就不得不提 [GraalVM](https://www.graalvm.org/) 了！GraalVM 是一种高性能的 JDK（完整的 JDK 发行版本），它可以运行 Java 和其他 JVM 语言，以及 JavaScript、Python 等非 JVM 语言。 GraalVM 不仅能提供 AOT 编译，还能提供 JIT 编译。感兴趣的同学，可以去看看 GraalVM 的官方文档：<https://www.graalvm.org/latest/docs/>。如果觉得官方文档看着比较难理解的话，也可以找一些文章来看看，比如：
+AOT를 이야기하면 [GraalVM](https://www.graalvm.org/)을 빼놓을 수 없습니다! GraalVM은 고성능 JDK(완전한 JDK 배포판)로, Java와 기타 JVM 언어는 물론 JavaScript, Python 등 비 JVM 언어도 실행할 수 있습니다. GraalVM은 AOT 컴파일뿐 아니라 JIT 컴파일도 제공합니다. 관심 있는 분은 GraalVM 공식 문서를 살펴보세요: <https://www.graalvm.org/latest/docs/>. 공식 문서가 어렵게 느껴진다면 다음과 같은 글을 찾아보셔도 좋습니다.
 
-- [基于静态编译构建微服务应用](https://mp.weixin.qq.com/s/4haTyXUmh8m-dBQaEzwDJw)
-- [走向 Native 化：Spring&Dubbo AOT 技术示例与原理讲解](https://cn.dubbo.apache.org/zh-cn/blog/2023/06/28/%e8%b5%b0%e5%90%91-native-%e5%8c%96springdubbo-aot-%e6%8a%80%e6%9c%af%e7%a4%ba%e4%be%8b%e4%b8%8e%e5%8e%9f%e7%90%86%e8%ae%b2%e8%a7%a3/)
+- [정적 컴파일 기반 마이크로서비스 애플리케이션 구축(중국어 글)](https://mp.weixin.qq.com/s/4haTyXUmh8m-dBQaEzwDJw)
+- [Native화를 향해: Spring&Dubbo AOT 기술 예제와 원리 설명(중국어 글)](https://cn.dubbo.apache.org/zh-cn/blog/2023/06/28/%e8%b5%b0%e5%90%91-native-%e5%8c%96springdubbo-aot-%e6%8a%80%e6%9c%af%e7%a4%ba%e4%be%8b%e4%b8%8e%e5%8e%9f%e7%90%86%e8%ae%b2%e8%a7%a3/)
 
-**既然 AOT 这么多优点，那为什么不全部使用这种编译方式呢？**
+**AOT에 이렇게 장점이 많은데, 왜 전부 이 컴파일 방식을 쓰지 않을까요?**
 
-以 GraalVM Native Image 为例，它在构建本地可执行文件时会进行闭世界分析：构建器从程序入口出发，分析哪些类、方法和字段可能在运行时被访问，只把可达代码和必要的元数据放进最终产物。程序依旧可以接收动态输入和创建对象；构建阶段完全未知的代码则不会自动进入分析结果。
+GraalVM Native Image를 예로 들면, 네이티브 실행 파일을 빌드할 때 폐쇄 세계 분석(closed-world analysis)을 수행합니다. 빌더는 프로그램 진입점에서 출발해 런타임에 접근될 가능성이 있는 클래스, 메서드, 필드를 분석하고, 도달 가능한 코드와 필요한 메타데이터만 최종 산출물에 넣습니다. 프로그램은 여전히 동적 입력을 받고 객체를 생성할 수 있지만, 빌드 단계에서 전혀 알 수 없는 코드는 분석 결과에 자동으로 포함되지 않습니다.
 
-下面这段代码中的类名来自运行时参数，构建器无法仅靠静态调用关系确定要保留哪些类：
+아래 코드의 클래스 이름은 런타임 인자에서 오기 때문에, 빌더는 정적 호출 관계만으로는 어떤 클래스를 유지해야 하는지 판단할 수 없습니다.
 
 ```java
 String className = args[0];
@@ -168,167 +168,167 @@ Class<?> clazz = Class.forName(className);
 Object instance = clazz.getDeclaredConstructor().newInstance();
 ```
 
-反射、动态代理和 JNI 在 Native Image 中仍然可以使用。对于静态分析无法推断的动态访问，通常需要[可达性元数据](https://www.graalvm.org/latest/reference-manual/native-image/metadata/)，提前声明运行时可能访问的类、方法、字段、代理接口和 JNI 元素。运行时动态加载未知类、生成并加载新字节码的限制会更严格，因为相关代码在构建阶段并不存在。
+리플렉션, 동적 프록시, JNI는 Native Image에서도 여전히 사용할 수 있습니다. 정적 분석으로 추론할 수 없는 동적 접근에 대해서는 보통 [도달 가능성 메타데이터](https://www.graalvm.org/latest/reference-manual/native-image/metadata/)가 필요하며, 런타임에 접근할 수 있는 클래스, 메서드, 필드, 프록시 인터페이스, JNI 요소를 미리 선언해야 합니다. 런타임에 알 수 없는 클래스를 동적으로 로드하거나 새 바이트코드를 생성해 로드하는 것은 해당 코드가 빌드 단계에 존재하지 않으므로 제약이 더 엄격합니다.
 
-Spring 使用 AOT 处理来适配这种执行方式。它会在构建阶段分析应用上下文，生成 Java 源码、代理字节码以及反射、资源和代理所需的 `RuntimeHints`。CGLIB 通常借助 ASM 在运行时生成代理类；到了 Native Image 场景，这类工作可以提前到构建阶段完成。框架或应用提供相应的构建期适配后，Spring、CGLIB 和 ASM 仍可参与 AOT 应用的构建与运行。具体机制可以参考 [Spring AOT 官方文档](https://docs.spring.io/spring-framework/reference/core/aot.html)。
+Spring은 AOT 처리를 통해 이런 실행 방식에 적응합니다. 빌드 단계에서 애플리케이션 컨텍스트를 분석해 Java 소스 코드, 프록시 바이트코드, 그리고 리플렉션, 리소스, 프록시에 필요한 `RuntimeHints`를 생성합니다. CGLIB는 보통 ASM을 이용해 런타임에 프록시 클래스를 생성하는데, Native Image 환경에서는 이런 작업을 빌드 단계로 앞당겨 완료할 수 있습니다. 프레임워크나 애플리케이션이 그에 맞는 빌드 시점 적응을 제공하면 Spring, CGLIB, ASM도 AOT 애플리케이션의 빌드와 실행에 참여할 수 있습니다. 구체적인 메커니즘은 [Spring AOT 공식 문서](https://docs.spring.io/spring-framework/reference/core/aot.html)를 참고하세요.
 
-AOT 把一部分运行时工作和信息搬到了构建阶段，同时增加了构建时间、元数据维护和兼容性适配成本。对于依赖运行时动态加载、Java Agent 或大量动态字节码生成的应用，JIT 模式通常更省事；对于冷启动和内存占用敏感的应用，AOT 更有吸引力。
+AOT는 런타임에 하던 작업과 정보 일부를 빌드 단계로 옮기는 대신 빌드 시간, 메타데이터 관리, 호환성 적응 비용을 늘립니다. 런타임 동적 로딩, Java Agent, 대량의 동적 바이트코드 생성에 의존하는 애플리케이션이라면 JIT 모드가 보통 더 편하고, 콜드 스타트와 메모리 사용량에 민감한 애플리케이션이라면 AOT가 더 매력적입니다.
 
 ### Oracle JDK vs OpenJDK
 
-可能在看这个问题之前很多人和我一样并没有接触和使用过 OpenJDK。那么 Oracle JDK 和 OpenJDK 之间是否存在重大差异？下面我通过收集到的一些资料，为你解答这个被很多人忽视的问题。
+이 질문을 보기 전까지는 많은 분이 저처럼 OpenJDK를 접하거나 사용해 본 적이 없을 수 있습니다. 그렇다면 Oracle JDK와 OpenJDK 사이에 큰 차이가 있을까요? 제가 수집한 자료를 바탕으로, 많은 사람이 간과하는 이 문제에 답해 보겠습니다.
 
-首先，2006 年 SUN 公司将 Java 开源，也就有了 OpenJDK。2009 年 Oracle 收购了 Sun 公司，于是自己在 OpenJDK 的基础上搞了一个 Oracle JDK。Oracle JDK 是不开源的，并且刚开始的几个版本（Java8 ~ Java11）还会相比于 OpenJDK 添加一些特有的功能和工具。
+우선, 2006년에 SUN이 Java를 오픈 소스로 공개하면서 OpenJDK가 생겼습니다. 2009년 Oracle이 Sun을 인수했고, OpenJDK를 기반으로 Oracle JDK를 만들었습니다. Oracle JDK는 오픈 소스가 아니며, 초기 몇몇 버전(Java 8 ~ Java 11)에는 OpenJDK에 없는 고유 기능과 도구가 추가되어 있었습니다.
 
-其次，对于 Java 7 而言，OpenJDK 和 Oracle JDK 是十分接近的。 Oracle JDK 是基于 OpenJDK 7 构建的，只添加了一些小功能，由 Oracle 工程师参与维护。
+다음으로, Java 7의 경우 OpenJDK와 Oracle JDK는 매우 비슷했습니다. Oracle JDK는 OpenJDK 7을 기반으로 빌드되었고 작은 기능 몇 가지만 추가되었으며, Oracle 엔지니어가 유지보수에 참여했습니다.
 
-下面这段话摘自 Oracle 官方在 2012 年发表的一个博客：
+아래 글은 Oracle 공식이 2012년에 발표한 블로그에서 발췌한 것입니다.
 
-> 问：OpenJDK 存储库中的源代码与用于构建 Oracle JDK 的代码之间有什么区别？
+> 질문: OpenJDK 저장소의 소스 코드와 Oracle JDK를 빌드하는 데 사용된 코드 사이에는 어떤 차이가 있나요?
 >
-> 答：非常接近 - 我们的 Oracle JDK 版本构建过程基于 OpenJDK 7 构建，只添加了几个部分，例如部署代码，其中包括 Oracle 的 Java 插件和 Java WebStart 的实现，以及一些闭源的第三方组件，如图形光栅化器，一些开源的第三方组件，如 Rhino，以及一些零碎的东西，如附加文档或第三方字体。展望未来，我们的目的是开源 Oracle JDK 的所有部分，除了我们考虑商业功能的部分。
+> 답변: 매우 가깝습니다. Oracle JDK 릴리스 빌드 과정은 OpenJDK 7을 기반으로 하며, Oracle의 Java 플러그인과 Java WebStart 구현을 포함한 배포 코드, 그래픽 래스터라이저 같은 일부 비공개 소스 서드파티 컴포넌트, Rhino 같은 일부 오픈 소스 서드파티 컴포넌트, 추가 문서나 서드파티 폰트 같은 잡다한 것들만 더해졌습니다. 앞으로는 상용 기능으로 간주하는 부분을 제외하고 Oracle JDK의 모든 부분을 오픈 소스로 만드는 것이 우리의 목표입니다.
 
-最后，简单总结一下 Oracle JDK 和 OpenJDK 的区别：
+마지막으로 Oracle JDK와 OpenJDK의 차이를 간단히 정리하겠습니다.
 
-1. **是否开源**：OpenJDK 是一个参考模型并且是完全开源的，而 Oracle JDK 是基于 OpenJDK 实现的，并不是完全开源的（个人观点：众所周知，JDK 原来是 SUN 公司开发的，后来 SUN 公司又卖给了 Oracle 公司，Oracle 公司以 Oracle 数据库而著名，而 Oracle 数据库又是闭源的，这个时候 Oracle 公司就不想完全开源了，但是原来的 SUN 公司又把 JDK 给开源了，如果这个时候 Oracle 收购回来之后就把他给闭源，必然会引起很多 Java 开发者的不满，导致大家对 Java 失去信心，那 Oracle 公司收购回来不就把 Java 烂在手里了吗！然后，Oracle 公司就想了个骚操作，这样吧，我把一部分核心代码开源出来给你们玩，并且我要和你们自己搞的 JDK 区分下，你们叫 OpenJDK，我叫 Oracle JDK，我发布我的，你们继续玩你们的，要是你们搞出来什么好玩的东西，我后续发布 Oracle JDK 也会拿来用一下，一举两得！）OpenJDK 开源项目：[https://github.com/openjdk/jdk](https://github.com/openjdk/jdk)。
-2. **许可与费用**：Oracle 发布的 OpenJDK 构建采用 GPLv2 + Classpath Exception，可免费用于商业生产。使用 Oracle JDK 时，要结合**具体的更新版本和使用场景**判断是否需要付费。
-3. **功能性**：Oracle JDK 在 OpenJDK 的基础上添加了一些特有的功能和工具，比如 Java Flight Recorder（JFR，一种监控工具）、Java Mission Control（JMC，一种监控工具）等工具。不过，在 Java 11 之后，OracleJDK 和 OpenJDK 的功能基本一致，之前 OracleJDK 中的私有组件大多数也已经被捐赠给开源组织。
-4. **长期支持**：OpenJDK 项目本身不承诺商业 LTS 服务；Oracle 以及多家 OpenJDK 发行版厂商会为特定版本提供长期支持。Java 8、11、17、21、25 是 Oracle LTS 版本，Oracle 计划未来每两年发布一个 LTS 版本。
+1. **오픈 소스 여부**：OpenJDK는 참조 모델이며 완전한 오픈 소스인 반면, Oracle JDK는 OpenJDK를 기반으로 구현되었고 완전한 오픈 소스는 아닙니다(개인 의견: 다들 아시다시피 JDK는 원래 SUN이 개발했고, 나중에 SUN이 Oracle에 팔렸습니다. Oracle은 Oracle 데이터베이스로 유명한데 Oracle 데이터베이스는 비공개 소스입니다. 이때 Oracle은 완전한 오픈 소스를 원하지 않았지만, 원래 SUN이 JDK를 오픈 소스로 공개해 둔 상태에서 Oracle이 인수한 뒤 이를 비공개로 돌리면 많은 Java 개발자의 불만을 사고 Java에 대한 신뢰를 잃게 만들 테니, 그러면 Oracle이 인수하고도 Java를 망쳐 버린 셈이 되지 않겠습니까! 그래서 Oracle은 꼼수를 하나 생각해 냈습니다. 핵심 코드 일부를 오픈 소스로 공개해서 여러분이 가지고 놀게 하되, 여러분이 만드는 JDK와 구분하기 위해 여러분은 OpenJDK, 저는 Oracle JDK라고 부르자, 저는 제 걸 릴리스하고 여러분은 계속 놀아라, 여러분이 재미있는 걸 만들어 내면 나중에 Oracle JDK를 릴리스할 때 가져다 쓰겠다, 일거양득이다! 라고요.) OpenJDK 오픈 소스 프로젝트: [https://github.com/openjdk/jdk](https://github.com/openjdk/jdk).
+2. **라이선스와 비용**：Oracle이 배포하는 OpenJDK 빌드는 GPLv2 + Classpath Exception을 사용하며, 상업적 프로덕션 환경에서도 무료로 사용할 수 있습니다. Oracle JDK를 사용할 때는 **구체적인 업데이트 버전과 사용 시나리오**에 따라 비용을 내야 하는지 판단해야 합니다.
+3. **기능성**：Oracle JDK는 OpenJDK를 기반으로 Java Flight Recorder(JFR, 모니터링 도구), Java Mission Control(JMC, 모니터링 도구) 같은 고유 기능과 도구를 추가했습니다. 다만 Java 11 이후에는 OracleJDK와 OpenJDK의 기능이 거의 같고, 이전에 OracleJDK에 있던 비공개 컴포넌트 대부분도 오픈 소스 조직에 기부되었습니다.
+4. **장기 지원**：OpenJDK 프로젝트 자체는 상용 LTS 서비스를 약속하지 않습니다. Oracle과 여러 OpenJDK 배포판 벤더가 특정 버전에 대해 장기 지원을 제공합니다. Java 8, 11, 17, 21, 25가 Oracle LTS 버전이며, Oracle은 앞으로 2년마다 LTS 버전을 릴리스할 계획입니다.
 
-> 既然 Oracle JDK 这么好，那为什么还要有 OpenJDK？
+> Oracle JDK가 이렇게 좋은데 왜 OpenJDK도 있어야 할까요?
 >
-> 答：
+> 답변:
 >
-> 1. OpenJDK 是开源的，开源意味着你可以对它根据你自己的需要进行修改、优化，比如 Alibaba 基于 OpenJDK 开发了 Dragonwell8：[https://github.com/alibaba/dragonwell8](https://github.com/alibaba/dragonwell8)
-> 2. 多家厂商提供可免费用于生产环境的 OpenJDK 发行版，企业也可以按需购买技术支持。
-> 3. OpenJDK 与 Oracle JDK 的特性版本都遵循六个月发布节奏；各发行版的更新与支持周期则可能不同。
+> 1. OpenJDK는 오픈 소스이므로 자신의 필요에 따라 수정하고 최적화할 수 있습니다. 예를 들어 Alibaba는 OpenJDK를 기반으로 Dragonwell8을 개발했습니다: [https://github.com/alibaba/dragonwell8](https://github.com/alibaba/dragonwell8)
+> 2. 여러 벤더가 프로덕션 환경에서 무료로 사용할 수 있는 OpenJDK 배포판을 제공하며, 기업은 필요에 따라 기술 지원을 구매할 수도 있습니다.
+> 3. OpenJDK와 Oracle JDK의 기능 버전은 모두 6개월 릴리스 주기를 따릅니다. 각 배포판의 업데이트와 지원 주기는 다를 수 있습니다.
 >
-> 基于以上这些原因，OpenJDK 还是有存在的必要的！
+> 이러한 이유들로 OpenJDK는 존재할 필요가 있습니다!
 
 ![oracle jdk release cadence](https://oss.javaguide.cn/github/javaguide/java/basis/oracle-jdk-release-cadence.jpg)
 
-**Oracle JDK 和 OpenJDK 如何选择？**
+**Oracle JDK와 OpenJDK 중 무엇을 선택해야 할까요?**
 
-建议选择 OpenJDK 或者基于 OpenJDK 的发行版，比如 AWS 的 Amazon Corretto，阿里巴巴的 Alibaba Dragonwell。
+OpenJDK 또는 OpenJDK 기반 배포판, 예를 들어 AWS의 Amazon Corretto나 알리바바의 Alibaba Dragonwell을 선택하시길 권합니다.
 
-**同样是 Oracle JDK 21，升级补丁后还能免费用于生产吗？**
+**같은 Oracle JDK 21이라도 패치를 업그레이드한 뒤에도 프로덕션에서 무료로 사용할 수 있을까요?**
 
-以 Oracle 官网公开下载的版本为例，21.0.12 采用 NFTC，21.0.13 起改用 OTN。**后续更新的许可发生变化，不会改变已取得版本的许可条款。** 如果准备把生产环境从 21.0.12 升级到 21.0.13，就要重新核对授权。
+Oracle 공식 사이트에서 공개 다운로드할 수 있는 버전을 예로 들면, 21.0.12는 NFTC를 사용하고 21.0.13부터는 OTN으로 바뀝니다. **이후 업데이트의 라이선스가 바뀌더라도 이미 취득한 버전의 라이선스 조건은 바뀌지 않습니다.** 프로덕션 환경을 21.0.12에서 21.0.13으로 업그레이드할 계획이라면 라이선스를 다시 확인해야 합니다.
 
-- [NFTC（Oracle No-Fee Terms and Conditions）](https://www.oracle.com/downloads/licenses/no-fee-license.html) 允许在遵守条款的前提下免费用于企业内部生产环境。
-- [OTN（Oracle Technology Network License Agreement for Java SE）](https://www.oracle.com/downloads/licenses/javase-license1.html) 允许个人在规定范围内免费使用，也允许企业免费用于开发、测试等场景。企业用它运行一般生产业务，通常需要另行取得商业授权。
+- [NFTC(Oracle No-Fee Terms and Conditions)](https://www.oracle.com/downloads/licenses/no-fee-license.html)는 약관을 준수하는 전제하에 기업 내부 프로덕션 환경에서 무료로 사용하는 것을 허용합니다.
+- [OTN(Oracle Technology Network License Agreement for Java SE)](https://www.oracle.com/downloads/licenses/javase-license1.html)은 개인이 정해진 범위 내에서 무료로 사용하는 것을 허용하며, 기업이 개발, 테스트 등의 용도로 무료로 사용하는 것도 허용합니다. 기업이 일반 프로덕션 업무를 운영하는 데 사용하려면 보통 별도로 상용 라이선스를 취득해야 합니다.
 
-下表列出了 Oracle JDK 常见长期支持版本的公开下载许可。
+아래 표는 Oracle JDK의 대표적인 장기 지원 버전별 공개 다운로드 라이선스를 정리한 것입니다.
 
-| Oracle JDK | 许可条款                                                                                                                                     |
+| Oracle JDK | 라이선스 조건                                                                                                                                |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| 8          | [8u152 等早期版本](https://www.oracle.com/java/technologies/javase/javase8-archive-downloads.html)采用 BCL，从 8u211 起采用 OTN              |
+| 8          | [8u152 등 초기 버전](https://www.oracle.com/java/technologies/javase/javase8-archive-downloads.html)은 BCL을 사용하고, 8u211부터 OTN을 사용합니다 |
 | 11         | OTN                                                                                                                                          |
-| 17         | 17.0.12 及之前采用 NFTC，从 17.0.13 起采用 OTN                                                                                               |
-| 21         | 21.0.13 之前采用 NFTC（含 [21.0.12.1](https://www.oracle.com/java/technologies/javase/jdk21-archive-downloads.html)），从 21.0.13 起采用 OTN |
-| 25         | Oracle 计划对截至 2028 年 9 月发布的更新采用 NFTC                                                                                            |
+| 17         | 17.0.12 이전까지는 NFTC를 사용하고, 17.0.13부터 OTN을 사용합니다                                                                             |
+| 21         | 21.0.13 이전까지는 NFTC를 사용하며([21.0.12.1](https://www.oracle.com/java/technologies/javase/jdk21-archive-downloads.html) 포함), 21.0.13부터 OTN을 사용합니다 |
+| 25         | Oracle은 2028년 9월까지 릴리스되는 업데이트에 NFTC를 적용할 계획입니다                                                                       |
 
-选型或升级时，可以先查 [Oracle JDK 许可对照表](https://www.oracle.com/java/technologies/javase/jdk-faqs.html)，再核对安装包随附的许可和企业已有的授权。
+버전을 선택하거나 업그레이드할 때는 먼저 [Oracle JDK 라이선스 대조표](https://www.oracle.com/java/technologies/javase/jdk-faqs.html)를 확인한 다음, 설치 패키지에 포함된 라이선스와 기업이 이미 보유한 라이선스를 대조해 보시기 바랍니다.
 
-### Java 和 C++ 的区别？
+### Java와 C++의 차이점은?
 
-我知道很多人没学过 C++，但是面试官就是没事喜欢拿咱们 Java 和 C++ 比呀！没办法！！！就算没学过 C++，也要记下来。
+C++을 배운 적이 없는 분이 많다는 건 알지만, 면접관은 Java와 C++을 비교하기를 좋아합니다! 어쩔 수 없습니다!!! C++을 배우지 않았더라도 외워 두세요.
 
-虽然，Java 和 C++ 都是面向对象的语言，都支持封装、继承和多态，但是，它们还是有挺多不相同的地方：
+Java와 C++ 모두 객체 지향 언어이고 캡슐화, 상속, 다형성을 지원하지만, 서로 다른 점도 꽤 많습니다.
 
-- Java 不提供指针来直接访问内存，程序内存更加安全
-- Java 的类是单继承的，C++ 支持多重继承；虽然 Java 的类不可以多继承，但是接口可以多继承。
-- Java 有自动内存管理垃圾回收机制(GC)，不需要程序员手动释放无用内存。
-- C ++同时支持方法重载和操作符重载，但是 Java 只支持方法重载（操作符重载增加了复杂性，这与 Java 最初的设计思想不符）。
+- Java는 메모리에 직접 접근하는 포인터를 제공하지 않아 프로그램 메모리가 더 안전합니다
+- Java의 클래스는 단일 상속이고 C++은 다중 상속을 지원합니다. Java 클래스는 다중 상속이 불가능하지만 인터페이스는 다중 상속이 가능합니다.
+- Java에는 자동 메모리 관리 가비지 컬렉션 메커니즘(GC)이 있어서 프로그래머가 쓸모없는 메모리를 직접 해제할 필요가 없습니다.
+- C++은 메서드 오버로딩과 연산자 오버로딩을 모두 지원하지만 Java는 메서드 오버로딩만 지원합니다(연산자 오버로딩은 복잡성을 높이므로 Java의 초기 설계 사상에 맞지 않습니다).
 - ……
 
-## 基本语法
+## 기본 문법
 
-### 注释有哪几种形式？
+### 주석에는 어떤 형태가 있나요?
 
-Java 中的注释有三种：
+Java의 주석은 세 가지입니다.
 
-1. **单行注释**：通常用于解释方法内某单行代码的作用。
+1. **한 줄 주석**：보통 메서드 안의 특정 한 줄 코드의 역할을 설명하는 데 사용합니다.
 
-2. **多行注释**：通常用于解释一段代码的作用。
+2. **여러 줄 주석**：보통 한 덩어리 코드의 역할을 설명하는 데 사용합니다.
 
-3. **文档注释**：通常用于生成 Java 开发文档。
+3. **문서 주석**：보통 Java 개발 문서를 생성하는 데 사용합니다.
 
-用的比较多的还是单行注释和文档注释，多行注释在实际开发中使用的相对较少。
+한 줄 주석과 문서 주석이 더 많이 쓰이고, 여러 줄 주석은 실제 개발에서 상대적으로 적게 쓰입니다.
 
-![](https://oss.javaguide.cn/github/javaguide/java/basis/image-20220714112336911.png)
+![](../../images/oss/github/javaguide/java/basis/image-20220714112336911.png)
 
-在我们编写代码的时候，如果代码量比较少，我们自己或者团队其他成员还可以很轻易地看懂代码，但是当项目结构一旦复杂起来，我们就需要用到注释了。注释并不会执行（编译器在编译代码之前会把代码中的所有注释抹掉，字节码中不保留注释），是我们程序员写给自己看的，注释是你的代码说明书，能够帮助看代码的人快速地理清代码之间的逻辑关系。因此，在写程序的时候随手加上注释是一个非常好的习惯。
+코드를 작성할 때 코드양이 적으면 본인이나 팀의 다른 구성원이 코드를 쉽게 이해할 수 있지만, 프로젝트 구조가 복잡해지면 주석이 필요해집니다. 주석은 실행되지 않으며(컴파일러는 코드를 컴파일하기 전에 코드 안의 모든 주석을 지우고, 바이트코드에는 주석이 남지 않습니다), 프로그래머가 자신을 위해 적어 두는 것입니다. 주석은 코드의 설명서이며, 코드를 읽는 사람이 코드 간의 논리 관계를 빠르게 파악하도록 도와줍니다. 따라서 프로그램을 작성할 때 틈틈이 주석을 다는 것은 아주 좋은 습관입니다.
 
-《Clean Code》这本书明确指出：
+《Clean Code》라는 책은 다음과 같이 분명하게 말합니다.
 
-> **代码的注释不是越详细越好。实际上好的代码本身就是注释，我们要尽量规范和美化自己的代码来减少不必要的注释。**
+> **코드의 주석은 자세할수록 좋은 것이 아닙니다. 사실 좋은 코드는 그 자체가 주석이며, 불필요한 주석을 줄이도록 코드를 최대한 규범에 맞게 다듬어야 합니다.**
 >
-> **若编程语言足够有表达力，就不需要注释，尽量通过代码来阐述。**
+> **프로그래밍 언어의 표현력이 충분하다면 주석이 필요 없으며, 가능한 한 코드로 설명해야 합니다.**
 >
-> 举个例子：
+> 예를 들어:
 >
-> 去掉下面复杂的注释，只需要创建一个与注释所言同一事物的函数即可
+> 아래의 복잡한 주석을 없애고, 주석이 말하는 것과 같은 일을 하는 함수를 만들기만 하면 됩니다
 >
 > ```java
 > // check to see if the employee is eligible for full benefits
 > if ((employee.flags & HOURLY_FLAG) && (employee.age > 65))
 > ```
 >
-> 应替换为
+> 다음과 같이 바꿔야 합니다
 >
 > ```java
 > if (employee.isEligibleForFullBenefits())
 > ```
 
-### 标识符和关键字的区别是什么？
+### 식별자와 키워드의 차이는 무엇인가요?
 
-在我们编写程序的时候，需要大量地为程序、类、变量、方法等取名字，于是就有了 **标识符**。简单来说， **标识符就是一个名字**。
+프로그램을 작성할 때는 프로그램, 클래스, 변수, 메서드 등에 많은 이름을 붙여야 하는데, 여기서 **식별자**가 생겼습니다. 간단히 말해 **식별자는 하나의 이름**입니다.
 
-有一些标识符，Java 语言已经赋予了其特殊的含义，只能用于特定的地方，这些特殊的标识符就是 **关键字**。简单来说，**关键字是被赋予特殊含义的标识符**。比如，在我们的日常生活中，如果我们想要开一家店，则要给这个店起一个名字，起的这个“名字”就叫标识符。但是我们店的名字不能叫“警察局”，因为“警察局”这个名字已经被赋予了特殊的含义，而“警察局”就是我们日常生活中的关键字。
+일부 식별자는 Java 언어가 이미 특별한 의미를 부여해 두어 특정한 곳에서만 쓸 수 있는데, 이런 특별한 식별자가 **키워드**입니다. 간단히 말해 **키워드는 특별한 의미가 부여된 식별자**입니다. 예를 들어 일상생활에서 가게를 열려면 가게에 이름을 붙여야 하는데, 이 “이름”이 식별자입니다. 하지만 가게 이름을 “경찰서”라고 지을 수는 없습니다. “경찰서”라는 이름에는 이미 특별한 의미가 부여되어 있기 때문이고, “경찰서”가 바로 일상생활에서의 키워드입니다.
 
-### Java 语言关键字有哪些？
+### Java 언어의 키워드에는 어떤 것이 있나요?
 
-| 分类                 | 关键字   |            |          |              |            |           |        |
-| :------------------- | -------- | ---------- | -------- | ------------ | ---------- | --------- | ------ |
-| 访问控制             | private  | protected  | public   |              |            |           |        |
-| 类，方法和变量修饰符 | abstract | class      | extends  | final        | implements | interface | native |
-|                      | new      | static     | strictfp | synchronized | transient  | volatile  | enum   |
-| 程序控制             | break    | continue   | return   | do           | while      | if        | else   |
-|                      | for      | instanceof | switch   | case         | default    | assert    |        |
-| 错误处理             | try      | catch      | throw    | throws       | finally    |           |        |
-| 包相关               | import   | package    |          |              |            |           |        |
-| 基本类型             | boolean  | byte       | char     | double       | float      | int       | long   |
-|                      | short    |            |          |              |            |           |        |
-| 变量引用             | super    | this       | void     |              |            |           |        |
-| 保留字               | goto     | const      |          |              |            |           |        |
+| 분류                         | 키워드   |            |          |              |            |           |        |
+| :--------------------------- | -------- | ---------- | -------- | ------------ | ---------- | --------- | ------ |
+| 접근 제어                    | private  | protected  | public   |              |            |           |        |
+| 클래스, 메서드, 변수 수정자  | abstract | class      | extends  | final        | implements | interface | native |
+|                              | new      | static     | strictfp | synchronized | transient  | volatile  | enum   |
+| 프로그램 제어                | break    | continue   | return   | do           | while      | if        | else   |
+|                              | for      | instanceof | switch   | case         | default    | assert    |        |
+| 오류 처리                    | try      | catch      | throw    | throws       | finally    |           |        |
+| 패키지 관련                  | import   | package    |          |              |            |           |        |
+| 기본 타입                    | boolean  | byte       | char     | double       | float      | int       | long   |
+|                              | short    |            |          |              |            |           |        |
+| 변수 참조                    | super    | this       | void     |              |            |           |        |
+| 예약어                       | goto     | const      |          |              |            |           |        |
 
-> Tips：所有的关键字都是小写的，在 IDE 中会以特殊颜色显示。
+> Tips：모든 키워드는 소문자이며, IDE에서 특별한 색으로 표시됩니다.
 >
-> `default` 这个关键字很特殊，既属于程序控制，也属于类，方法和变量修饰符，还属于访问控制。
+> `default` 키워드는 매우 특별해서 프로그램 제어에도, 클래스·메서드·변수 수정자에도, 접근 제어에도 속합니다.
 >
-> - 在程序控制中，当在 `switch` 中匹配不到任何情况时，可以使用 `default` 来编写默认匹配的情况。
-> - 在类，方法和变量修饰符中，从 JDK8 开始引入了默认方法，可以使用 `default` 关键字来定义一个方法的默认实现。
-> - 在访问控制中，如果一个方法前没有任何修饰符，则默认会有一个修饰符 `default`，但是这个修饰符加上了就会报错。
+> - 프로그램 제어에서는 `switch`에서 어떤 경우와도 일치하지 않을 때 `default`로 기본 매칭 경우를 작성할 수 있습니다.
+> - 클래스, 메서드, 변수 수정자에서는 JDK8부터 기본 메서드가 도입되어 `default` 키워드로 메서드의 기본 구현을 정의할 수 있습니다.
+> - 접근 제어에서는 메서드 앞에 아무 수정자도 없으면 기본적으로 `default`라는 수정자가 있는 것으로 보지만, 이 수정자를 직접 붙이면 오류가 발생합니다.
 
-⚠️ 注意：虽然 `true`, `false`, 和 `null` 看起来像关键字但实际上他们是字面值，同时你也不可以作为标识符来使用。
+⚠️ 주의: `true`, `false`, `null`은 키워드처럼 보이지만 실제로는 리터럴 값이며, 식별자로도 사용할 수 없습니다.
 
-官方文档：[https://docs.oracle.com/javase/tutorial/java/nutsandbolts/\_keywords.html](https://docs.oracle.com/javase/tutorial/java/nutsandbolts/_keywords.html)
+공식 문서: [https://docs.oracle.com/javase/tutorial/java/nutsandbolts/\_keywords.html](https://docs.oracle.com/javase/tutorial/java/nutsandbolts/_keywords.html)
 
-### ⭐️ 自增自减运算符
+### ⭐️ 증감 연산자
 
-在写代码的过程中，常见的一种情况是需要某个整数类型变量增加 1 或减少 1。Java 提供了自增运算符 (`++`) 和自减运算符 (`--`) 来简化这种操作。
+코드를 작성하다 보면 어떤 정수 타입 변수를 1 증가시키거나 1 감소시켜야 하는 경우가 흔합니다. Java는 이런 작업을 단순화하기 위해 증가 연산자(`++`)와 감소 연산자(`--`)를 제공합니다.
 
-`++` 和 `--` 运算符可以放在变量之前，也可以放在变量之后：
+`++`와 `--` 연산자는 변수 앞에도, 뒤에도 놓을 수 있습니다.
 
-- **前缀形式**（例如 `++a` 或 `--a`）：先自增/自减变量的值，然后再使用该变量，例如，`b = ++a` 先将 `a` 增加 1，然后把增加后的值赋给 `b`。
-- **后缀形式**（例如 `a++` 或 `a--`）：先使用变量的当前值，然后再自增/自减变量的值。例如，`b = a++` 先将 `a` 的当前值赋给 `b`，然后再将 `a` 增加 1。
+- **전위 형태**(예: `++a` 또는 `--a`)：변수의 값을 먼저 증가/감소시킨 다음 그 변수를 사용합니다. 예를 들어 `b = ++a`는 먼저 `a`를 1 증가시키고, 증가된 값을 `b`에 대입합니다.
+- **후위 형태**(예: `a++` 또는 `a--`)：변수의 현재 값을 먼저 사용한 다음 변수의 값을 증가/감소시킵니다. 예를 들어 `b = a++`는 먼저 `a`의 현재 값을 `b`에 대입하고, 그런 다음 `a`를 1 증가시킵니다.
 
-为了方便记忆，可以使用下面的口诀：**符号在前就先加/减，符号在后就后加/减**。
+외우기 쉽도록 다음 요령을 쓸 수 있습니다: **기호가 앞에 있으면 먼저 증가/감소, 기호가 뒤에 있으면 나중에 증가/감소**.
 
-![初始 a 为 9，前缀自增把 10 赋给 b，后缀自增把 9 赋给 b，两者都让 a 变为 10](./images/java-basic-questions-01/prefix-postfix.svg)
+![초기 a는 9이며, 전위 증가는 10을 b에 대입하고 후위 증가는 9를 b에 대입하며, 두 경우 모두 a는 10이 됩니다](./images/java-basic-questions-01/prefix-postfix.svg)
 
-下面来看一个考察自增自减运算符的高频笔试题：执行下面的代码后，`a`、`b`、 `c`、`d` 和 `e` 的值是？
+이제 증감 연산자를 묻는 빈출 필기 시험 문제를 하나 보겠습니다. 아래 코드를 실행한 후 `a`, `b`, `c`, `d`, `e`의 값은 얼마일까요?
 
 ```java
 int a = 9;
@@ -338,108 +338,108 @@ int d = c--;
 int e = --d;
 ```
 
-答案：`a = 11`、`b = 9`、 `c = 10`、 `d = 10`、 `e = 10`。
+정답: `a = 11`, `b = 9`, `c = 10`, `d = 10`, `e = 10`.
 
-### ⭐️ 移位运算符
+### ⭐️ 시프트 연산자
 
-移位运算符是最基本的运算符之一，几乎每种编程语言都包含这一运算符。移位操作中，被操作的数据被视为二进制数，移位就是将其向左或向右移动若干位的运算。
+시프트 연산자는 가장 기본적인 연산자 중 하나로, 거의 모든 프로그래밍 언어에 이 연산자가 있습니다. 시프트 연산에서는 대상 데이터를 이진수로 간주하고, 이를 왼쪽 또는 오른쪽으로 몇 비트 이동시킵니다.
 
-移位运算符在各种框架以及 JDK 自身的源码中使用还是挺广泛的，`HashMap`（JDK1.8） 中的 `hash` 方法的源码就用到了移位运算符：
+시프트 연산자는 각종 프레임워크와 JDK 자체 소스 코드에서도 꽤 널리 쓰입니다. `HashMap`(JDK1.8)의 `hash` 메서드 소스 코드에도 시프트 연산자가 쓰입니다.
 
 ```java
 static final int hash(Object key) {
     int h;
-    // key.hashCode()：返回散列值也就是hashcode
-    // ^：按位异或
-    // >>>:无符号右移，忽略符号位，空位都以0补齐
+    // key.hashCode()：해시 값, 즉 hashcode를 반환
+    // ^：비트 XOR
+    // >>>:부호 없는 오른쪽 시프트, 부호 비트를 무시하고 빈 자리는 모두 0으로 채움
     return (key == null) ? 0 : (h = key.hashCode()) ^ (h >>> 16);
   }
 
 ```
 
-**使用移位运算符的主要原因**：
+**시프트 연산자를 사용하는 주된 이유**:
 
-1. **高效**：移位运算符直接对应于处理器的移位指令。现代处理器具有专门的硬件指令来执行这些移位操作，这些指令通常在一个时钟周期内完成。相比之下，乘法和除法等算术运算在硬件层面上需要更多的时钟周期来完成。
-2. **节省内存**：通过移位操作，可以使用一个整数（如 `int` 或 `long`）来存储多个布尔值或标志位，从而节省内存。
+1. **효율성**：시프트 연산자는 프로세서의 시프트 명령에 직접 대응합니다. 현대 프로세서에는 이런 시프트 연산을 수행하는 전용 하드웨어 명령이 있고, 이 명령은 보통 한 클록 사이클 안에 완료됩니다. 반면 곱셈이나 나눗셈 같은 산술 연산은 하드웨어 수준에서 더 많은 클록 사이클이 필요합니다.
+2. **메모리 절약**：시프트 연산을 통해 정수 하나(예: `int` 또는 `long`)에 여러 개의 boolean 값이나 플래그 비트를 저장할 수 있어 메모리를 절약할 수 있습니다.
 
-移位运算符最常用于快速乘以或除以 2 的幂次方。除此之外，它还在以下方面发挥着重要作用：
+시프트 연산자는 2의 거듭제곱을 빠르게 곱하거나 나눌 때 가장 흔히 쓰입니다. 그 밖에도 다음과 같은 분야에서 중요한 역할을 합니다.
 
-- **位字段管理**：例如存储和操作多个布尔值。
-- **哈希算法和加密解密**：通过移位和与、或等操作来混淆数据。
-- **数据压缩**：例如霍夫曼编码通过移位运算符可以快速处理和操作二进制数据，以生成紧凑的压缩格式。
-- **数据校验**：例如 CRC（循环冗余校验）通过移位和多项式除法生成和校验数据完整性。
-- **内存对齐**：通过移位操作，可以轻松计算和调整数据的对齐地址。
+- **비트 필드 관리**：예를 들어 여러 boolean 값을 저장하고 조작하는 경우.
+- **해시 알고리즘과 암호화/복호화**：시프트와 AND, OR 등의 연산으로 데이터를 뒤섞습니다.
+- **데이터 압축**：예를 들어 허프만 부호화는 시프트 연산자로 이진 데이터를 빠르게 처리하고 조작하여 간결한 압축 형식을 생성합니다.
+- **데이터 검증**：예를 들어 CRC(순환 중복 검사)는 시프트와 다항식 나눗셈으로 데이터 무결성을 생성하고 검증합니다.
+- **메모리 정렬**：시프트 연산으로 데이터의 정렬 주소를 쉽게 계산하고 조정할 수 있습니다.
 
-掌握最基本的移位运算符知识还是很有必要的，这不光可以帮助我们在代码中使用，还可以帮助我们理解源码中涉及到移位运算符的代码。
+가장 기본적인 시프트 연산자 지식은 익혀 둘 필요가 있습니다. 코드에서 사용하는 데 도움이 될 뿐 아니라, 소스 코드에서 시프트 연산자가 나오는 부분을 이해하는 데도 도움이 됩니다.
 
-![int 左移低位补 0，带符号右移高位补符号位，无符号右移高位补 0](./images/java-basic-questions-01/int-bit-shifts.svg)
+![int 왼쪽 시프트는 하위 비트를 0으로 채우고, 부호 있는 오른쪽 시프트는 상위 비트를 부호 비트로 채우며, 부호 없는 오른쪽 시프트는 상위 비트를 0으로 채웁니다](./images/java-basic-questions-01/int-bit-shifts.svg)
 
-Java 中有三种移位运算符：
+Java에는 세 가지 시프트 연산자가 있습니다.
 
-- `<<` :左移运算符，向左移若干位，高位丢弃，低位补零。`x << n`，相当于 x 乘以 2 的 n 次方（不溢出的情况下）。
-- `>>` :带符号右移，向右移若干位，高位补符号位，低位丢弃。正数高位补 0，负数高位补 1。`x >> n`，相当于 x 除以 2 的 n 次方。
-- `>>>` :无符号右移，忽略符号位，空位都以 0 补齐。
+- `<<` :왼쪽 시프트 연산자로, 왼쪽으로 몇 비트 이동하며 상위 비트는 버리고 하위 비트는 0으로 채웁니다. `x << n`은 (오버플로가 없다면) x에 2의 n제곱을 곱한 것과 같습니다.
+- `>>` :부호 있는 오른쪽 시프트로, 오른쪽으로 몇 비트 이동하며 상위 비트는 부호 비트로 채우고 하위 비트는 버립니다. 양수는 상위 비트를 0으로, 음수는 1로 채웁니다. `x >> n`은 x를 2의 n제곱으로 나눈 것과 같습니다.
+- `>>>` :부호 없는 오른쪽 시프트로, 부호 비트를 무시하고 빈 자리를 모두 0으로 채웁니다.
 
-虽然移位运算本质上可以分为左移和右移，但在实际应用中，右移操作需要考虑符号位的处理方式。
+시프트 연산은 본질적으로 왼쪽 시프트와 오른쪽 시프트로 나눌 수 있지만, 실제 응용에서 오른쪽 시프트는 부호 비트를 어떻게 처리하는지 고려해야 합니다.
 
-由于 `double`，`float` 在二进制中的表现比较特殊，因此不能来进行移位操作。
+`double`, `float`는 이진수 표현이 특수하기 때문에 시프트 연산을 할 수 없습니다.
 
-移位操作符实际上支持的类型只有 `int` 和 `long`，编译器在对 `short`、`byte`、`char` 类型进行移位前，都会将其转换为 `int` 类型再操作。
+시프트 연산자가 실제로 지원하는 타입은 `int`와 `long`뿐이며, 컴파일러는 `short`, `byte`, `char` 타입을 시프트하기 전에 먼저 `int` 타입으로 변환한 뒤 연산합니다.
 
-**如果移位的位数超过数值所占有的位数会怎样？**
+**시프트하는 비트 수가 값이 차지하는 비트 수를 넘으면 어떻게 되나요?**
 
-当 int 类型左移/右移位数大于等于 32 位操作时，会先求余（%）后再进行左移/右移操作。也就是说左移/右移 32 位相当于不进行移位操作（32%32=0），左移/右移 42 位相当于左移/右移 10 位（42%32=10）。当 long 类型进行左移/右移操作时，由于 long 对应的二进制是 64 位，因此求余操作的基数也变成了 64。
+int 타입을 32비트 이상 왼쪽/오른쪽 시프트하면 먼저 나머지(%)를 구한 뒤 왼쪽/오른쪽 시프트 연산을 수행합니다. 즉 32비트 왼쪽/오른쪽 시프트는 시프트하지 않는 것과 같고(32%32=0), 42비트 왼쪽/오른쪽 시프트는 10비트 왼쪽/오른쪽 시프트와 같습니다(42%32=10). long 타입을 왼쪽/오른쪽 시프트할 때는 long에 해당하는 이진수가 64비트이므로 나머지 연산의 기준이 64가 됩니다.
 
-也就是说：`x<<42` 等同于 `x<<10`，`x>>42` 等同于 `x>>10`，`x >>>42` 等同于 `x >>> 10`。
+다시 말해 `x<<42`는 `x<<10`과 같고, `x>>42`는 `x>>10`과 같고, `x >>>42`는 `x >>> 10`과 같습니다.
 
-**左移运算符代码示例**：
+**왼쪽 시프트 연산자 코드 예시**:
 
 ```java
 int i = -1;
-System.out.println("初始数据：" + i);
-System.out.println("初始数据对应的二进制字符串：" + Integer.toBinaryString(i));
+System.out.println("초기 데이터：" + i);
+System.out.println("초기 데이터에 대응하는 이진 문자열：" + Integer.toBinaryString(i));
 i <<= 10;
-System.out.println("左移 10 位后的数据 " + i);
-System.out.println("左移 10 位后的数据对应的二进制字符 " + Integer.toBinaryString(i));
+System.out.println("10비트 왼쪽 시프트 후의 데이터 " + i);
+System.out.println("10비트 왼쪽 시프트 후의 데이터에 대응하는 이진 문자열 " + Integer.toBinaryString(i));
 ```
 
-输出：
+출력:
 
 ```plain
-初始数据：-1
-初始数据对应的二进制字符串：11111111111111111111111111111111
-左移 10 位后的数据 -1024
-左移 10 位后的数据对应的二进制字符 11111111111111111111110000000000
+초기 데이터：-1
+초기 데이터에 대응하는 이진 문자열：11111111111111111111111111111111
+10비트 왼쪽 시프트 후의 데이터 -1024
+10비트 왼쪽 시프트 후의 데이터에 대응하는 이진 문자열 11111111111111111111110000000000
 ```
 
-由于左移位数大于等于 32 位操作时，会先求余（%）后再进行左移操作，所以下面的代码左移 42 位相当于左移 10 位（42%32=10），输出结果和前面的代码一样。
+왼쪽 시프트 비트 수가 32 이상이면 먼저 나머지(%)를 구한 뒤 왼쪽 시프트를 수행하므로, 아래 코드의 42비트 왼쪽 시프트는 10비트 왼쪽 시프트(42%32=10)와 같고 출력 결과도 앞의 코드와 같습니다.
 
 ```java
 int i = -1;
-System.out.println("初始数据：" + i);
-System.out.println("初始数据对应的二进制字符串：" + Integer.toBinaryString(i));
+System.out.println("초기 데이터：" + i);
+System.out.println("초기 데이터에 대응하는 이진 문자열：" + Integer.toBinaryString(i));
 i <<= 42;
-System.out.println("左移 10 位后的数据 " + i);
-System.out.println("左移 10 位后的数据对应的二进制字符 " + Integer.toBinaryString(i));
+System.out.println("10비트 왼쪽 시프트 후의 데이터 " + i);
+System.out.println("10비트 왼쪽 시프트 후의 데이터에 대응하는 이진 문자열 " + Integer.toBinaryString(i));
 ```
 
-右移运算符使用类似，篇幅问题，这里就不做演示了。
+오른쪽 시프트 연산자도 사용법이 비슷하므로 지면 관계상 여기서는 시연하지 않겠습니다.
 
-### continue、break 和 return 的区别是什么？
+### continue, break, return의 차이는 무엇인가요?
 
-在循环结构中，当循环条件不满足或者循环次数达到要求时，循环会正常结束。但是，有时候可能需要在循环的过程中，当发生了某种条件之后，提前终止循环，这就需要用到下面几个关键词：
+반복문에서는 반복 조건이 만족되지 않거나 반복 횟수가 요구에 도달하면 반복이 정상적으로 끝납니다. 하지만 때로는 반복 도중 어떤 조건이 발생했을 때 반복을 일찍 끝내야 할 수 있는데, 이때 아래 키워드들이 필요합니다.
 
-1. `continue`：指跳出当前的这一次循环，继续下一次循环。
-2. `break`：指跳出整个循环体，继续执行循环下面的语句。
+1. `continue`：현재 이번 반복만 건너뛰고 다음 반복을 계속합니다.
+2. `break`：반복문 전체를 빠져나와 반복문 다음의 문장을 계속 실행합니다.
 
-`return` 用于跳出所在方法，结束该方法的运行。return 一般有两种用法：
+`return`은 해당 메서드를 빠져나가 그 메서드의 실행을 끝냅니다. return에는 보통 두 가지 용법이 있습니다.
 
-1. `return;`：直接使用 return 结束方法执行，用于没有返回值函数的方法
-2. `return value;`：return 一个特定值，用于有返回值函数的方法
+1. `return;`：return만 사용해 메서드 실행을 끝내며, 반환 값이 없는 메서드에 사용합니다
+2. `return value;`：특정 값을 return하며, 반환 값이 있는 메서드에 사용합니다
 
-![for 循环中 continue 跳到更新表达式，break 转到循环后的代码，return 直接退出当前方法](./images/java-basic-questions-01/loop-control.svg)
+![for 반복문에서 continue는 갱신 표현식으로 이동하고, break는 반복문 이후의 코드로 이동하며, return은 현재 메서드를 바로 종료합니다](./images/java-basic-questions-01/loop-control.svg)
 
-思考一下：下列语句的运行结果是什么？
+생각해 보세요: 아래 문장들의 실행 결과는 무엇일까요?
 
 ```java
 public static void main(String[] args) {
@@ -469,7 +469,7 @@ public static void main(String[] args) {
 }
 ```
 
-运行结果：
+실행 결과:
 
 ```plain
 0
@@ -481,86 +481,86 @@ xixi
 haha
 ```
 
-## ⭐️ 基本数据类型
+## ⭐️ 기본 데이터 타입
 
-### Java 中的几种基本数据类型了解么？
+### Java의 기본 데이터 타입에는 어떤 것이 있는지 아시나요?
 
-Java 中有 8 种基本数据类型，分别为：
+Java에는 8가지 기본 데이터 타입이 있으며, 다음과 같습니다.
 
-- 6 种数字类型：
-  - 4 种整数型：`byte`、`short`、`int`、`long`
-  - 2 种浮点型：`float`、`double`
-- 1 种字符类型：`char`
-- 1 种布尔型：`boolean`。
+- 6가지 숫자 타입:
+  - 4가지 정수형: `byte`, `short`, `int`, `long`
+  - 2가지 부동 소수점형: `float`, `double`
+- 1가지 문자 타입: `char`
+- 1가지 불리언 타입: `boolean`.
 
-![Java 八种基本类型中，整数占 8 到 64 位，浮点数占 32 或 64 位，char 占 16 位，boolean 存储位数未规定](./images/java-basic-questions-01/primitive-type-widths.svg)
+![Java 8가지 기본 타입 중 정수는 8~64비트, 부동 소수점은 32 또는 64비트, char는 16비트를 차지하며 boolean의 저장 비트 수는 규정되어 있지 않습니다](./images/java-basic-questions-01/primitive-type-widths.svg)
 
-这 8 种基本数据类型的默认值以及所占空间的大小如下：
+이 8가지 기본 데이터 타입의 기본값과 차지하는 공간의 크기는 다음과 같습니다.
 
-| 基本类型  | 位数   | 字节   | 默认值   | 取值范围                                                                                       |
-| :-------- | :----- | :----- | :------- | ---------------------------------------------------------------------------------------------- |
-| `byte`    | 8      | 1      | 0        | -128 ~ 127                                                                                     |
-| `short`   | 16     | 2      | 0        | -32768（-2^15） ~ 32767（2^15 - 1）                                                            |
-| `int`     | 32     | 4      | 0        | -2147483648 ~ 2147483647                                                                       |
-| `long`    | 64     | 8      | 0L       | -9223372036854775808（-2^63） ~ 9223372036854775807（2^63 -1）                                 |
-| `char`    | 16     | 2      | '\u0000' | 0 ~ 65535（2^16 - 1）                                                                          |
-| `float`   | 32     | 4      | 0f       | 约 -3.4028235E38 ~ 3.4028235E38，最小正非零值约 1.4E-45，另含 ±0、±∞、NaN                      |
-| `double`  | 64     | 8      | 0d       | 约 -1.7976931348623157E308 ~ 1.7976931348623157E308，最小正非零值约 4.9E-324，另含 ±0、±∞、NaN |
-| `boolean` | 未规定 | 未规定 | false    | true、false                                                                                    |
+| 기본 타입 | 비트 수 | 바이트 | 기본값   | 값의 범위                                                                                      |
+| :-------- | :------ | :----- | :------- | ---------------------------------------------------------------------------------------------- |
+| `byte`    | 8       | 1      | 0        | -128 ~ 127                                                                                     |
+| `short`   | 16      | 2      | 0        | -32768（-2^15） ~ 32767（2^15 - 1）                                                            |
+| `int`     | 32      | 4      | 0        | -2147483648 ~ 2147483647                                                                       |
+| `long`    | 64      | 8      | 0L       | -9223372036854775808（-2^63） ~ 9223372036854775807（2^63 -1）                                 |
+| `char`    | 16      | 2      | '\u0000' | 0 ~ 65535（2^16 - 1）                                                                          |
+| `float`   | 32      | 4      | 0f       | 약 -3.4028235E38 ~ 3.4028235E38, 최소 양의 0이 아닌 값은 약 1.4E-45, ±0, ±∞, NaN도 포함         |
+| `double`  | 64      | 8      | 0d       | 약 -1.7976931348623157E308 ~ 1.7976931348623157E308, 최소 양의 0이 아닌 값은 약 4.9E-324, ±0, ±∞, NaN도 포함 |
+| `boolean` | 규정 없음 | 규정 없음 | false  | true, false                                                                                    |
 
-可以看到，像 `byte`、`short`、`int`、`long` 能表示的最大正数都减 1 了。这是为什么呢？这是因为在二进制补码表示法中，最高位是用来表示符号的（0 表示正数，1 表示负数），其余位表示数值部分。所以，如果我们要表示最大的正数，我们需要把除了最高位之外的所有位都设为 1。如果我们再加 1，就会导致溢出，变成一个负数。
+보다시피 `byte`, `short`, `int`, `long`이 나타낼 수 있는 최대 양수는 모두 1을 뺀 값입니다. 왜 그럴까요? 2의 보수 표현에서는 최상위 비트가 부호를 나타내고(0은 양수, 1은 음수), 나머지 비트가 수치 부분을 나타내기 때문입니다. 따라서 가장 큰 양수를 표현하려면 최상위 비트를 제외한 모든 비트를 1로 설정해야 합니다. 여기에 1을 더하면 오버플로가 발생해 음수가 됩니다.
 
-对于 `boolean`，官方文档未明确定义，它依赖于 JVM 厂商的具体实现。逻辑上理解是占用 1 位，但是实际中会考虑计算机高效存储因素。
+`boolean`에 대해서는 공식 문서가 명확하게 정의하지 않았으며, JVM 벤더의 구체적인 구현에 달려 있습니다. 논리적으로는 1비트를 차지한다고 이해할 수 있지만, 실제로는 컴퓨터의 효율적인 저장 요소를 고려합니다.
 
-另外，Java 的每种基本类型所占存储空间的大小不会像其他大多数语言那样随机器硬件架构的变化而变化。这种所占存储空间大小的不变性是 Java 程序比用其他大多数语言编写的程序更具可移植性的原因之一（《Java 编程思想》2.2 节有提到）。
+또한 Java의 각 기본 타입이 차지하는 저장 공간의 크기는 다른 대부분의 언어처럼 머신 하드웨어 아키텍처에 따라 달라지지 않습니다. 이렇게 저장 공간 크기가 변하지 않는다는 점은 Java 프로그램이 다른 대부분의 언어로 작성한 프로그램보다 이식성이 높은 이유 중 하나입니다(《Java 프로그래밍 사상》(중국어 도서) 2.2절에서 언급합니다).
 
-**注意：**
+**주의:**
 
-1. 整数字面量默认按 `int` 解析；超出 `int` 范围或需要显式写成 `long` 字面量时，应在数值后加 **L**。能通过赋值转换表示的 `int` 字面量可以直接赋给 `long`，例如 `long n = 1;`。
-2. 带小数点或指数的浮点字面量默认是 `double`，赋给 `float` 时通常需要加 **f 或 F**；整数字面量在可转换时可直接赋给 `float`，例如 `float n = 1;`。
-3. `char a = 'h'`char :单引号，`String a = "hello"` :双引号。
+1. 정수 리터럴은 기본적으로 `int`로 해석됩니다. `int` 범위를 벗어나거나 명시적으로 `long` 리터럴로 쓰고 싶다면 숫자 뒤에 **L**을 붙여야 합니다. 대입 변환으로 표현할 수 있는 `int` 리터럴은 `long`에 바로 대입할 수 있습니다. 예: `long n = 1;`.
+2. 소수점이나 지수가 있는 부동 소수점 리터럴은 기본적으로 `double`이며, `float`에 대입할 때는 보통 **f 또는 F**를 붙여야 합니다. 정수 리터럴은 변환 가능한 경우 `float`에 바로 대입할 수 있습니다. 예: `float n = 1;`.
+3. `char a = 'h'`char :작은따옴표, `String a = "hello"` :큰따옴표.
 
-这八种基本类型都有对应的包装类分别为：`Byte`、`Short`、`Integer`、`Long`、`Float`、`Double`、`Character`、`Boolean`。
+이 8가지 기본 타입에는 각각 대응하는 래퍼 클래스가 있으며 `Byte`, `Short`, `Integer`, `Long`, `Float`, `Double`, `Character`, `Boolean`입니다.
 
-### 基本类型和包装类型的区别？
+### 기본 타입과 래퍼 타입의 차이는?
 
-- **用途**：除了定义一些常量和局部变量之外，我们在其他地方比如方法参数、对象属性中很少会使用基本类型来定义变量。并且，包装类型可用于泛型，而基本类型不可以。
-- **存储方式**：基本数据类型的局部变量保存在当前栈帧的局部变量表中，基本数据类型的实例字段属于对象状态。包装类型属于对象类型，其实例通常分配在堆中，但 JIT 可能通过逃逸分析和标量替换消除实际分配。
-- **占用空间**：相比于包装类型（对象类型）， 基本数据类型占用的空间往往非常小。
-- **默认值**：成员变量包装类型不赋值就是 `null`，而基本类型有默认值且不是 `null`。
-- **比较方式**：对于基本数据类型来说，`==` 比较的是值。对于包装数据类型来说，`==` 比较两个引用是否指向同一个对象（或都为 `null`）。比较包装对象表示的数值通常使用 `equals()` 或相应的 `compare()`/`compareTo()` 方法。
+- **용도**：상수와 지역 변수를 정의하는 경우를 제외하면, 메서드 매개변수나 객체 속성처럼 다른 곳에서는 기본 타입으로 변수를 정의하는 일이 드뭅니다. 또한 래퍼 타입은 제네릭에 사용할 수 있지만 기본 타입은 불가능합니다.
+- **저장 방식**：기본 데이터 타입의 지역 변수는 현재 스택 프레임의 지역 변수 테이블에 저장되고, 기본 데이터 타입의 인스턴스 필드는 객체 상태의 일부입니다. 래퍼 타입은 객체 타입이며 그 인스턴스는 보통 힙에 할당되지만, JIT가 탈출 분석(escape analysis)과 스칼라 치환(scalar replacement)을 통해 실제 할당을 없앨 수도 있습니다.
+- **차지하는 공간**：래퍼 타입(객체 타입)에 비해 기본 데이터 타입이 차지하는 공간은 대체로 매우 작습니다.
+- **기본값**：멤버 변수의 래퍼 타입은 값을 대입하지 않으면 `null`이지만, 기본 타입에는 `null`이 아닌 기본값이 있습니다.
+- **비교 방식**：기본 데이터 타입에서 `==`는 값을 비교합니다. 래퍼 데이터 타입에서 `==`는 두 참조가 같은 객체를 가리키는지(또는 둘 다 `null`인지)를 비교합니다. 래퍼 객체가 나타내는 수치를 비교할 때는 보통 `equals()` 또는 해당하는 `compare()`/`compareTo()` 메서드를 사용합니다.
 
-**为什么说对象实例通常存在于堆中呢？** JVM 规范将堆定义为分配类实例和数组的运行时数据区。不过，JIT 可以通过逃逸分析和标量替换消除某些对象的实际分配，这不等同于必须把完整对象分配到栈上。
+**왜 객체 인스턴스가 보통 힙에 존재한다고 하나요?** JVM 규격은 힙을 클래스 인스턴스와 배열이 할당되는 런타임 데이터 영역으로 정의합니다. 다만 JIT는 탈출 분석과 스칼라 치환을 통해 일부 객체의 실제 할당을 없앨 수 있으며, 이는 완전한 객체를 반드시 스택에 할당한다는 뜻과는 다릅니다.
 
-⚠️ 注意：**基本数据类型存放在栈中是一个常见的误区！** 基本数据类型的存储位置取决于变量种类：局部变量保存在栈帧的局部变量表中，实例字段属于堆中对象的一部分；静态字段属于类，具体存储方式由 JVM 实现决定，不能笼统地说在方法区或元空间中。
+⚠️ 주의: **기본 데이터 타입이 스택에 저장된다는 것은 흔한 오해입니다!** 기본 데이터 타입의 저장 위치는 변수의 종류에 따라 다릅니다. 지역 변수는 스택 프레임의 지역 변수 테이블에 저장되고, 인스턴스 필드는 힙에 있는 객체의 일부입니다. 정적 필드는 클래스에 속하며 구체적인 저장 방식은 JVM 구현이 결정하므로, 메서드 영역이나 메타스페이스에 있다고 뭉뚱그려 말해서는 안 됩니다.
 
 ```java
 public class Test {
-    // 成员变量，存放在堆中
+    // 멤버 변수, 힙에 저장됨
     int a = 10;
-    // 静态字段的存储属于 JVM 实现细节；在 JDK 8 及之后的 HotSpot 中位于 Java 堆。
-    // 变量属于类，不属于对象。
+    // 정적 필드의 저장 방식은 JVM 구현 세부 사항입니다. JDK 8 이후의 HotSpot에서는 Java 힙에 위치합니다.
+    // 변수는 클래스에 속하며 객체에 속하지 않습니다.
     static int b = 20;
 
     public void method() {
-        // 局部变量，存放在栈中
+        // 지역 변수, 스택에 저장됨
         int c = 30;
-        static int d = 40; // 编译错误，不能在方法中使用 static 修饰局部变量
+        static int d = 40; // 컴파일 오류, 메서드 안에서 지역 변수를 static으로 수식할 수 없음
     }
 }
 ```
 
-### 包装类型的缓存机制了解么？
+### 래퍼 타입의 캐시 메커니즘을 아시나요?
 
-Java 基本数据类型的包装类型的大部分都用到了缓存机制来提升性能。
+Java 기본 데이터 타입의 래퍼 타입 대부분은 성능 향상을 위해 캐시 메커니즘을 사용합니다.
 
-`Byte`,`Short`,`Integer`,`Long` 这 4 种包装类默认创建了数值 **[-128，127]** 的相应类型的缓存数据，`Character` 创建了数值在 **[0,127]** 范围的缓存数据，`Boolean` 直接返回 `TRUE` or `FALSE`。
+`Byte`, `Short`, `Integer`, `Long` 이 4가지 래퍼 클래스는 기본적으로 값이 **[-128, 127]**인 해당 타입의 캐시 데이터를 생성해 둡니다. `Character`는 값이 **[0,127]** 범위인 캐시 데이터를 생성하며, `Boolean`은 `TRUE` 또는 `FALSE`를 바로 반환합니다.
 
-对于 `Integer`，可以通过 JVM 参数 `-XX:AutoBoxCacheMax=<size>` 修改缓存上限，但不能修改下限 -128。实际使用时，并不建议设置过大的值，避免浪费内存，甚至是 OOM。
+`Integer`의 경우 JVM 매개변수 `-XX:AutoBoxCacheMax=<size>`로 캐시 상한을 수정할 수 있지만, 하한 -128은 수정할 수 없습니다. 실제로 사용할 때는 너무 큰 값을 설정하는 것은 권장하지 않으며, 메모리 낭비나 심지어 OOM을 피해야 합니다.
 
-对于 `Byte`,`Short`,`Long` ,`Character` 没有类似 `-XX:AutoBoxCacheMax` 参数可以修改，因此缓存范围是固定的，无法通过 JVM 参数调整。`Boolean` 则直接返回预定义的 `TRUE` 和 `FALSE` 实例，没有缓存范围的概念。
+`Byte`, `Short`, `Long`, `Character`에는 `-XX:AutoBoxCacheMax` 같은 매개변수가 없어 캐시 범위가 고정되어 있으며 JVM 매개변수로 조정할 수 없습니다. `Boolean`은 미리 정의된 `TRUE`와 `FALSE` 인스턴스를 바로 반환하므로 캐시 범위라는 개념이 없습니다.
 
-**Integer 缓存源码：**
+**Integer 캐시 소스 코드:**
 
 ```java
 public static Integer valueOf(int i) {
@@ -578,7 +578,7 @@ private static class IntegerCache {
 }
 ```
 
-**`Character` 缓存源码:**
+**`Character` 캐시 소스 코드:**
 
 ```java
 public static Character valueOf(char c) {
@@ -599,7 +599,7 @@ private static class CharacterCache {
 }
 ```
 
-**`Boolean` 缓存源码：**
+**`Boolean` 캐시 소스 코드:**
 
 ```java
 public static Boolean valueOf(boolean b) {
@@ -607,25 +607,25 @@ public static Boolean valueOf(boolean b) {
 }
 ```
 
-如果超出对应范围仍然会去创建新的对象，缓存的范围区间的大小只是在性能和资源之间的权衡。
+해당 범위를 벗어나면 여전히 새 객체를 생성하며, 캐시 범위 구간의 크기는 성능과 자원 사이의 절충일 뿐입니다.
 
-两种浮点数类型的包装类 `Float`,`Double` 并没有实现缓存机制。
+두 가지 부동 소수점 타입의 래퍼 클래스인 `Float`, `Double`에는 캐시 메커니즘이 구현되어 있지 않습니다.
 
 ```java
 Integer i1 = 33;
 Integer i2 = 33;
-System.out.println(i1 == i2);// 输出 true
+System.out.println(i1 == i2);// true 출력
 
 Float i11 = 333f;
 Float i22 = 333f;
-System.out.println(i11 == i22);// 输出 false
+System.out.println(i11 == i22);// false 출력
 
 Double i3 = 1.2;
 Double i4 = 1.2;
-System.out.println(i3 == i4);// 输出 false
+System.out.println(i3 == i4);// false 출력
 ```
 
-下面我们来看一个问题：下面的代码的输出结果是 `true` 还是 `false` 呢？
+이제 문제를 하나 보겠습니다. 아래 코드의 출력 결과는 `true`일까요, `false`일까요?
 
 ```java
 Integer i1 = 40;
@@ -633,31 +633,31 @@ Integer i2 = new Integer(40);
 System.out.println(i1==i2);
 ```
 
-`Integer i1=40` 这一行代码会发生装箱，也就是说这行代码等价于 `Integer i1=Integer.valueOf(40)`。因此，`i1` 直接使用的是缓存中的对象。而 `Integer i2 = new Integer(40)` 会直接创建新的对象。
+`Integer i1=40` 이 줄의 코드에서는 박싱이 일어납니다. 즉 이 코드는 `Integer i1=Integer.valueOf(40)`과 같습니다. 따라서 `i1`은 캐시에 있는 객체를 그대로 사용합니다. 반면 `Integer i2 = new Integer(40)`은 새 객체를 직접 생성합니다.
 
-因此，答案是 `false`。你答对了吗？
+따라서 정답은 `false`입니다. 맞히셨나요?
 
-记住：**所有整型包装类对象之间值的比较，全部使用 equals 方法比较**。
+기억하세요: **모든 정수형 래퍼 클래스 객체 간의 값 비교는 전부 equals 메서드로 해야 합니다**.
 
-![](https://oss.javaguide.cn/github/javaguide/up-1ae0425ce8646adfb768b5374951eeb820d.png)
+![](../../images/oss/github/javaguide/up-1ae0425ce8646adfb768b5374951eeb820d.png)
 
-### 自动装箱与拆箱了解吗？原理是什么？
+### 오토박싱과 언박싱을 아시나요? 원리는 무엇인가요?
 
-**什么是自动拆装箱？**
+**오토박싱/언박싱이란 무엇인가요?**
 
-- **装箱（Boxing）**：将基本类型用它们对应的引用类型包装起来；
-- **拆箱（Unboxing）**：将包装类型转换为基本数据类型；
+- **박싱(Boxing)**：기본 타입을 그에 대응하는 참조 타입으로 감싸는 것;
+- **언박싱(Unboxing)**：래퍼 타입을 기본 데이터 타입으로 변환하는 것;
 
-![自动装箱通过 Integer.valueOf(10) 得到 Integer 对象，自动拆箱调用 i.intValue() 取出 int 值 10](./images/java-basic-questions-01/integer-boxing.svg)
+![오토박싱은 Integer.valueOf(10)을 통해 Integer 객체를 얻고, 오토 언박싱은 i.intValue()를 호출해 int 값 10을 꺼냅니다](./images/java-basic-questions-01/integer-boxing.svg)
 
-举例：
+예시:
 
 ```java
-Integer i = 10;  //装箱
-int n = i;   //拆箱
+Integer i = 10;  //박싱
+int n = i;   //언박싱
 ```
 
-上面这两行代码对应的字节码为：
+위 두 줄 코드에 대응하는 바이트코드는 다음과 같습니다.
 
 ```java
    L1
@@ -689,18 +689,18 @@ int n = i;   //拆箱
     RETURN
 ```
 
-从字节码中，我们发现装箱其实就是调用了 包装类的 `valueOf()` 方法，拆箱其实就是调用了 `xxxValue()` 方法。
+바이트코드를 보면 박싱은 사실 래퍼 클래스의 `valueOf()` 메서드를 호출하는 것이고, 언박싱은 `xxxValue()` 메서드를 호출하는 것임을 알 수 있습니다.
 
-因此，
+따라서,
 
-- `Integer i = 10` 等价于 `Integer i = Integer.valueOf(10)`
-- `int n = i` 等价于 `int n = i.intValue()`;
+- `Integer i = 10`은 `Integer i = Integer.valueOf(10)`과 같습니다
+- `int n = i`는 `int n = i.intValue()`와 같습니다;
 
-注意：**如果频繁拆装箱的话，也会严重影响系统的性能。我们应该尽量避免不必要的拆装箱操作。**
+주의: **박싱/언박싱을 빈번하게 하면 시스템 성능에 심각한 영향을 줄 수도 있습니다. 불필요한 박싱/언박싱 작업은 최대한 피해야 합니다.**
 
 ```java
 private static long sum() {
-    // 应该使用 long 而不是 Long
+    // Long이 아니라 long을 사용해야 합니다
     Long sum = 0L;
     for (long i = 0; i <= Integer.MAX_VALUE; i++)
         sum += i;
@@ -708,9 +708,9 @@ private static long sum() {
 }
 ```
 
-### 为什么浮点数运算的时候会有精度丢失的风险？
+### 부동 소수점 연산에서 왜 정밀도 손실 위험이 있나요?
 
-浮点数运算精度丢失代码演示：
+부동 소수점 연산 정밀도 손실 코드 시연:
 
 ```java
 float a = 2.0f - 1.9f;
@@ -720,28 +720,28 @@ System.out.println(b);// 0.099999905
 System.out.println(a == b);// false
 ```
 
-**为什么会出现这个问题呢？**
+**왜 이런 문제가 생길까요?**
 
-这个和计算机保存浮点数的机制有很大关系。计算机使用有限位宽的二进制格式表示 `float` 和 `double`，许多十进制小数转换为二进制后会无限循环，只能舍入为有限位数，因此存在精度损失的风险。不过，像 0.5、0.25 这样能够表示为有限二进制小数的值可以被精确表示。
+이는 컴퓨터가 부동 소수점 수를 저장하는 메커니즘과 큰 관련이 있습니다. 컴퓨터는 유한한 비트 폭의 이진 형식으로 `float`와 `double`을 표현하는데, 많은 십진 소수는 이진수로 변환하면 무한히 순환하므로 유한한 자릿수로 반올림될 수밖에 없고, 그래서 정밀도 손실 위험이 있습니다. 다만 0.5, 0.25처럼 유한한 이진 소수로 표현할 수 있는 값은 정확하게 표현할 수 있습니다.
 
-就比如说十进制下的 0.2 就没办法精确转换成二进制小数：
+예를 들어 십진수 0.2는 이진 소수로 정확하게 변환할 방법이 없습니다.
 
 ```java
-// 0.2 转换为二进制数的过程为，不断乘以 2，直到不存在小数为止，
-// 在这个计算过程中，得到的整数部分从上到下排列就是二进制的结果。
+// 0.2를 이진수로 변환하는 과정은 소수 부분이 없어질 때까지 계속 2를 곱하는 것이며,
+// 이 계산 과정에서 얻은 정수 부분을 위에서 아래로 나열한 것이 이진수 결과입니다.
 0.2 * 2 = 0.4 -> 0
 0.4 * 2 = 0.8 -> 0
 0.8 * 2 = 1.6 -> 1
 0.6 * 2 = 1.2 -> 1
-0.2 * 2 = 0.4 -> 0（发生循环）
+0.2 * 2 = 0.4 -> 0（순환 발생）
 ...
 ```
 
-关于浮点数的更多内容，建议看一下[计算机系统基础（四）浮点数](http://kaito-kidd.com/2018/08/08/computer-system-float-point/)这篇文章。
+부동 소수점 수에 대한 더 많은 내용은 [컴퓨터 시스템 기초(4) 부동 소수점(중국어 글)](http://kaito-kidd.com/2018/08/08/computer-system-float-point/)이라는 글을 참고하시길 권합니다.
 
-### 如何解决浮点数运算的精度丢失问题？
+### 부동 소수점 연산의 정밀도 손실 문제는 어떻게 해결하나요?
 
-`BigDecimal` 可以精确表示十进制数，并提供可显式指定精度和舍入规则的运算。使用有限精度、舍入除法或转换为 `float`、`double` 时仍可能发生舍入。通常情况下，大部分需要十进制精确运算结果的业务场景（比如涉及到钱的场景）都会使用 `BigDecimal`。
+`BigDecimal`은 십진수를 정확하게 표현할 수 있고, 정밀도와 반올림 규칙을 명시적으로 지정할 수 있는 연산을 제공합니다. 유한 정밀도를 사용하거나, 나눗셈에서 반올림하거나, `float`, `double`로 변환하면 여전히 반올림이 발생할 수 있습니다. 보통 십진수의 정확한 연산 결과가 필요한 대부분의 비즈니스 시나리오(예: 돈과 관련된 시나리오)에서는 `BigDecimal`을 사용합니다.
 
 ```java
 BigDecimal a = new BigDecimal("1.0");
@@ -753,19 +753,19 @@ BigDecimal y = b.subtract(c);
 
 System.out.println(x); /* 0.2 */
 System.out.println(y); /* 0.20 */
-// 比较内容，不是比较值
+// 내용을 비교하는 것이지 값을 비교하는 것이 아님
 System.out.println(Objects.equals(x, y)); /* false */
-// 比较值相等用相等compareTo，相等返回0
+// 값이 같은지 비교하려면 compareTo를 사용하며, 같으면 0을 반환
 System.out.println(0 == x.compareTo(y)); /* true */
 ```
 
-关于 `BigDecimal` 的详细介绍，可以看看我写的这篇文章：[BigDecimal 详解](https://javaguide.cn/java/basis/bigdecimal.html)。
+`BigDecimal`에 대한 자세한 소개는 제가 쓴 이 글을 참고하세요: [BigDecimal 상세 설명](./bigdecimal.md).
 
-### 超过 long 整型的数据应该如何表示？
+### long 정수형을 넘어서는 데이터는 어떻게 표현해야 하나요?
 
-基本数值类型都有一个表达范围，如果超过这个范围就会有数值溢出的风险。
+기본 숫자 타입에는 모두 표현 범위가 있으며, 이 범위를 넘으면 값 오버플로 위험이 있습니다.
 
-在 Java 中，64 位 long 整型是最大的整数类型。
+Java에서 64비트 long 정수형이 가장 큰 정수 타입입니다.
 
 ```java
 long l = Long.MAX_VALUE;
@@ -773,71 +773,71 @@ System.out.println(l + 1); // -9223372036854775808
 System.out.println(l + 1 == Long.MIN_VALUE); // true
 ```
 
-`BigInteger` 内部使用 `int[]` 数组来存储任意大小的整形数据。
+`BigInteger`는 내부적으로 `int[]` 배열을 사용해 임의 크기의 정수 데이터를 저장합니다.
 
-相对于常规整数类型的运算来说，`BigInteger` 运算的效率会相对较低。
+일반 정수 타입의 연산에 비해 `BigInteger` 연산의 효율은 상대적으로 낮습니다.
 
-## 变量
+## 변수
 
-### ⭐️ 成员变量与局部变量的区别？
+### ⭐️ 멤버 변수와 지역 변수의 차이는?
 
-| 对比维度 | 成员变量（字段）                                                                | 局部变量                                                 |
-| -------- | ------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| 定义位置 | 定义在类中，方法之外；分为实例变量和静态变量                                    | 定义在方法、构造方法或代码块中                           |
-| 修饰符   | 可以使用访问控制修饰符、`static`、`final` 等                                    | 不能使用访问控制修饰符和 `static`，可以使用 `final`      |
-| 存储方式 | 实例字段属于对象状态；静态字段属于类，具体存储由 JVM 实现决定                   | 在 JVM 的执行模型中保存在栈帧的局部变量表中              |
-| 生存时间 | 实例变量随对象存在；静态变量随类存在，直到类卸载                                | 与所在代码块的执行及作用域有关，方法结束后对应栈帧被销毁 |
-| 默认值   | 有类型对应的默认值，如 `0`、`false`、`null`；`final` 字段还必须满足明确赋值规则 | 没有默认值；可以先声明不赋值，但读取前必须明确赋值       |
+| 비교 항목 | 멤버 변수(필드)                                                                 | 지역 변수                                                |
+| --------- | ------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| 정의 위치 | 클래스 안, 메서드 밖에 정의. 인스턴스 변수와 정적 변수로 나뉨                   | 메서드, 생성자 또는 코드 블록 안에 정의                  |
+| 수정자    | 접근 제어 수정자, `static`, `final` 등 사용 가능                                | 접근 제어 수정자와 `static`은 사용 불가, `final`은 사용 가능 |
+| 저장 방식 | 인스턴스 필드는 객체 상태에 속함. 정적 필드는 클래스에 속하며 구체적인 저장은 JVM 구현이 결정 | JVM의 실행 모델에서 스택 프레임의 지역 변수 테이블에 저장 |
+| 생존 시간 | 인스턴스 변수는 객체와 함께 존재, 정적 변수는 클래스 언로드 전까지 클래스와 함께 존재 | 속한 코드 블록의 실행 및 스코프와 관련되며, 메서드가 끝나면 해당 스택 프레임이 소멸 |
+| 기본값    | 타입에 대응하는 기본값(`0`, `false`, `null` 등)이 있음. `final` 필드는 명확한 대입 규칙도 만족해야 함 | 기본값 없음. 먼저 선언만 하고 대입하지 않아도 되지만, 읽기 전에 반드시 명확하게 대입해야 함 |
 
-方法参数和构造方法参数在 JLS 中属于单独的变量类别，调用时由实参初始化，不能把它们和方法体内尚未赋值的局部变量混为一谈。另外，局部引用变量和它指向的对象也要区分：引用保存在局部变量表中，对象通常分配在堆中。JIT 优化可能消除部分实际存储。
+메서드 매개변수와 생성자 매개변수는 JLS에서 별도의 변수 범주에 속하며, 호출 시 실제 인자로 초기화됩니다. 따라서 메서드 본문 안에서 아직 값이 대입되지 않은 지역 변수와 혼동해서는 안 됩니다. 또한 지역 참조 변수와 그것이 가리키는 객체도 구분해야 합니다. 참조는 지역 변수 테이블에 저장되고, 객체는 보통 힙에 할당됩니다. JIT 최적화로 일부 실제 저장이 없어질 수도 있습니다.
 
-**为什么成员变量有默认值？**
+**멤버 변수에는 왜 기본값이 있나요?**
 
-JLS 规定，类变量、实例变量和数组元素在创建时会被初始化为各自类型的默认值，例如数值类型为 0、`boolean` 为 `false`、引用类型为 `null`。局部变量不进行默认初始化，并受“明确赋值”（definite assignment）规则约束：在读取局部变量前，编译器必须能够确定它已经被赋值。这里是语言规范直接规定的两套初始化规则，并不是因为编译器无法预测成员变量何时赋值。
+JLS는 클래스 변수, 인스턴스 변수, 배열 요소가 생성될 때 각 타입의 기본값으로 초기화된다고 규정합니다. 예를 들어 숫자 타입은 0, `boolean`은 `false`, 참조 타입은 `null`입니다. 지역 변수는 기본 초기화를 하지 않으며 “명확한 대입”(definite assignment) 규칙의 제약을 받습니다. 지역 변수를 읽기 전에 컴파일러가 그 변수에 값이 대입되었음을 확인할 수 있어야 합니다. 이는 언어 규격이 직접 규정한 두 가지 초기화 규칙이며, 컴파일러가 멤버 변수에 언제 값이 대입될지 예측하지 못해서가 아닙니다.
 
-**`final` 成员变量并不是默认初始化的例外。** 默认初始化与编译器的明确赋值检查是两回事：`final` 字段仍然必须由程序完成一次明确赋值，可以在声明时初始化；未在声明时初始化的实例 `final` 字段必须在每个构造方法正常结束前完成赋值（也可通过实例初始化块完成），静态 `final` 字段则必须在静态初始化块中完成赋值。
+**`final` 멤버 변수는 기본 초기화의 예외가 아닙니다.** 기본 초기화와 컴파일러의 명확한 대입 검사는 별개의 문제입니다. `final` 필드도 프로그램이 한 번은 명확하게 값을 대입해야 하며, 선언할 때 초기화할 수 있습니다. 선언 시 초기화하지 않은 인스턴스 `final` 필드는 모든 생성자가 정상적으로 끝나기 전에 대입을 완료해야 하고(인스턴스 초기화 블록으로 완료해도 됩니다), 정적 `final` 필드는 정적 초기화 블록에서 대입을 완료해야 합니다.
 
-局部变量可以先声明，再赋值，也可以一直不读取：
+지역 변수는 먼저 선언한 뒤 대입해도 되고, 끝까지 읽지 않아도 됩니다.
 
 ```java
-int unused; // 合法：只声明、不读取，不要求赋值
+int unused; // 합법: 선언만 하고 읽지 않으므로 대입이 요구되지 않음
 int count;
-// System.out.println(count); // 编译错误：读取前没有明确赋值
+// System.out.println(count); // 컴파일 오류: 읽기 전에 명확한 대입이 없음
 count = 10;
-System.out.println(count); // 合法
+System.out.println(count); // 합법
 ```
 
-参考：[JLS §4.12.5 变量的初始值](https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.12.5)、[JLS §8.3.1.2 final 字段](https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.3.1.2)。
+참고: [JLS §4.12.5 변수의 초기값](https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.12.5), [JLS §8.3.1.2 final 필드](https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.3.1.2).
 
-成员变量与局部变量代码示例：
+멤버 변수와 지역 변수 코드 예시:
 
 ```java
 public class VariableExample {
 
-    // 成员变量
+    // 멤버 변수
     private String name;
     private int age;
 
-    // 方法中的局部变量
+    // 메서드 안의 지역 변수
     public void method() {
-        int num1 = 10; // 栈中分配的局部变量
-        String str = "Hello, world!"; // 栈中分配的局部变量
+        int num1 = 10; // 스택에 할당되는 지역 변수
+        String str = "Hello, world!"; // 스택에 할당되는 지역 변수
         System.out.println(num1);
         System.out.println(str);
     }
 
-    // 带参数的方法中的局部变量
+    // 매개변수가 있는 메서드 안의 지역 변수
     public void method2(int num2) {
-        int sum = num2 + 10; // 栈中分配的局部变量
+        int sum = num2 + 10; // 스택에 할당되는 지역 변수
         System.out.println(sum);
     }
 
-    // 构造方法中的局部变量
+    // 생성자 안의 지역 변수
     public VariableExample(String name, int age) {
-        this.name = name; // 对成员变量进行赋值
-        this.age = age; // 对成员变量进行赋值
-        int num3 = 20; // 栈中分配的局部变量
-        String str2 = "Hello, " + this.name + "!"; // 栈中分配的局部变量
+        this.name = name; // 멤버 변수에 값을 대입
+        this.age = age; // 멤버 변수에 값을 대입
+        int num3 = 20; // 스택에 할당되는 지역 변수
+        String str2 = "Hello, " + this.name + "!"; // 스택에 할당되는 지역 변수
         System.out.println(num3);
         System.out.println(str2);
     }
@@ -845,86 +845,86 @@ public class VariableExample {
 
 ```
 
-### 静态变量有什么作用？
+### 정적 변수는 어떤 역할을 하나요?
 
-静态变量也就是被 `static` 关键字修饰的变量。它可以被类的所有实例共享，无论一个类创建了多少个对象，它们都共享同一份静态变量。也就是说，静态变量只会被分配一次内存，即使创建多个对象，这样可以节省内存。
+정적 변수는 `static` 키워드로 수식된 변수입니다. 클래스의 모든 인스턴스가 공유할 수 있으며, 한 클래스가 객체를 몇 개 만들든 모두 같은 정적 변수 하나를 공유합니다. 즉 정적 변수는 메모리가 한 번만 할당되므로 여러 객체를 만들어도 메모리를 절약할 수 있습니다.
 
-![](https://oss.javaguide.cn/github/javaguide/java/basis/java-basis-variables-static-variable.png)
+![](../../images/oss/github/javaguide/java/basis/java-basis-variables-static-variable.png)
 
-静态变量是通过类名来访问的，例如 `StaticVariableExample.staticVar`（如果被 `private` 关键字修饰就无法这样访问了）。
+정적 변수는 클래스 이름으로 접근합니다. 예를 들어 `StaticVariableExample.staticVar`처럼 접근합니다(`private` 키워드로 수식되어 있으면 이렇게 접근할 수 없습니다).
 
 ```java
 public class StaticVariableExample {
-    // 静态变量
+    // 정적 변수
     public static int staticVar = 0;
 }
 ```
 
-通常情况下，静态变量会被 `final` 关键字修饰成为常量。
+보통 정적 변수는 `final` 키워드로 수식해 상수로 만듭니다.
 
 ```java
 public class ConstantVariableExample {
-    // 常量
+    // 상수
     public static final int constantVar = 0;
 }
 ```
 
-### 字符型常量和字符串常量的区别？
+### 문자 상수와 문자열 상수의 차이는?
 
-- **形式** : 字符常量是单引号引起的一个字符，字符串常量是双引号引起的 0 个或若干个字符。
-- **含义** : 字符常量是一个 `char` 值，表示 UTF-16 代码单元，可以参与数值运算；字符串常量是对 `String` 对象的引用，不是语言层面暴露的内存地址。
-- **占用空间**：`char` 值是 16 位无符号整数。`String` 对象的内存占用属于 JVM 实现细节，不能通过字符串编码后的字节数直接得出。
+- **형태** : 문자 상수는 작은따옴표로 감싼 문자 하나이고, 문자열 상수는 큰따옴표로 감싼 0개 또는 여러 개의 문자입니다.
+- **의미** : 문자 상수는 UTF-16 코드 단위를 나타내는 `char` 값이며 수치 연산에 참여할 수 있습니다. 문자열 상수는 `String` 객체에 대한 참조이며, 언어 차원에서 노출되는 메모리 주소가 아닙니다.
+- **차지하는 공간**：`char` 값은 16비트 부호 없는 정수입니다. `String` 객체의 메모리 사용량은 JVM 구현 세부 사항이며, 문자열을 인코딩한 후의 바이트 수로 바로 알 수는 없습니다.
 
-⚠️ 注意 `char` 在 Java 中占两个字节。
+⚠️ 주의: `char`는 Java에서 2바이트를 차지합니다.
 
-字符型常量和字符串常量代码示例：
+문자 상수와 문자열 상수 코드 예시:
 
 ```java
 public class StringExample {
-    // 字符型常量
+    // 문자 상수
     public static final char LETTER_A = 'A';
 
-    // 字符串常量
+    // 문자열 상수
     public static final String GREETING_MESSAGE = "Hello, world!";
     public static void main(String[] args) {
-        System.out.println("字符型常量占用的字节数为："+Character.BYTES);
-        System.out.println("字符串使用 UTF-8 编码后的字节数为："+GREETING_MESSAGE.getBytes(java.nio.charset.StandardCharsets.UTF_8).length);
+        System.out.println("문자 상수가 차지하는 바이트 수："+Character.BYTES);
+        System.out.println("문자열을 UTF-8로 인코딩한 후의 바이트 수："+GREETING_MESSAGE.getBytes(java.nio.charset.StandardCharsets.UTF_8).length);
     }
 }
 ```
 
-输出：
+출력:
 
 ```plain
-字符型常量占用的字节数为：2
-字符串使用 UTF-8 编码后的字节数为：13
+문자 상수가 차지하는 바이트 수：2
+문자열을 UTF-8로 인코딩한 후의 바이트 수：13
 ```
 
-## 方法
+## 메서드
 
-### 什么是方法的返回值？方法有哪几种类型？
+### 메서드의 반환 값이란 무엇인가요? 메서드에는 어떤 종류가 있나요?
 
-**方法的返回值** 是指我们获取到的某个方法体中的代码执行后产生的结果！（前提是该方法可能产生结果）。返回值的作用是接收出结果，使得它可以用于其他的操作！
+**메서드의 반환 값**은 어떤 메서드 본문의 코드를 실행한 뒤 얻게 되는 결과를 말합니다!(해당 메서드가 결과를 만들 수 있는 경우에 한합니다.) 반환 값의 역할은 결과를 받아서 다른 작업에 사용할 수 있게 하는 것입니다!
 
-我们可以按照方法的返回值和参数类型将方法分为下面这几种：
+메서드는 반환 값과 매개변수 타입에 따라 다음과 같은 종류로 나눌 수 있습니다.
 
-**1、无参数无返回值的方法**
+**1. 매개변수 없고 반환 값 없는 메서드**
 
 ```java
 public void f1() {
     //......
 }
-// 下面这个方法也没有返回值，虽然用到了 return
+// 아래 메서드도 반환 값이 없습니다. return을 사용하고 있지만요
 public void f(int a) {
     if (...) {
-        // 表示结束方法的执行，下方的输出语句不会执行
+        // 메서드 실행을 끝낸다는 뜻이며, 아래의 출력 문장은 실행되지 않습니다
         return;
     }
     System.out.println(a);
 }
 ```
 
-**2、有参数无返回值的方法**
+**2. 매개변수 있고 반환 값 없는 메서드**
 
 ```java
 public void f2(Parameter 1, ..., Parameter n) {
@@ -932,7 +932,7 @@ public void f2(Parameter 1, ..., Parameter n) {
 }
 ```
 
-**3、有返回值无参数的方法**
+**3. 반환 값 있고 매개변수 없는 메서드**
 
 ```java
 public int f3() {
@@ -941,7 +941,7 @@ public int f3() {
 }
 ```
 
-**4、有返回值有参数的方法**
+**4. 반환 값 있고 매개변수 있는 메서드**
 
 ```java
 public int f4(int a, int b) {
@@ -949,37 +949,37 @@ public int f4(int a, int b) {
 }
 ```
 
-### 静态方法为什么不能调用非静态成员？
+### 정적 메서드는 왜 비정적 멤버를 호출할 수 없나요?
 
-静态方法在静态上下文中执行，没有隐式的当前实例 `this`，因此不能直接访问实例成员。静态方法仍然可以通过一个显式的对象引用访问该对象的实例成员，这与类加载或成员是否已经“分配内存”无关。
+정적 메서드는 정적 컨텍스트에서 실행되며 암묵적인 현재 인스턴스 `this`가 없으므로 인스턴스 멤버에 직접 접근할 수 없습니다. 정적 메서드도 명시적인 객체 참조를 통해 그 객체의 인스턴스 멤버에 접근할 수는 있으며, 이는 클래스 로딩이나 멤버에 “메모리가 할당되었는지”와는 무관합니다.
 
 ```java
 public class Example {
-    // 定义一个字符型常量
+    // 문자 상수 정의
     public static final char LETTER_A = 'A';
 
-    // 定义一个字符串常量
+    // 문자열 상수 정의
     public static final String GREETING_MESSAGE = "Hello, world!";
 
     public static void main(String[] args) {
-        // 输出字符型常量的值
-        System.out.println("字符型常量的值为：" + LETTER_A);
+        // 문자 상수의 값 출력
+        System.out.println("문자 상수의 값：" + LETTER_A);
 
-        // 输出字符串常量的值
-        System.out.println("字符串常量的值为：" + GREETING_MESSAGE);
+        // 문자열 상수의 값 출력
+        System.out.println("문자열 상수의 값：" + GREETING_MESSAGE);
     }
 }
 ```
 
-### ⭐️ 静态方法和实例方法有何不同？
+### ⭐️ 정적 메서드와 인스턴스 메서드는 어떻게 다른가요?
 
-**1、调用方式**
+**1. 호출 방식**
 
-在外部调用静态方法时，可以使用 `类名.方法名` 的方式，也可以使用 `对象.方法名` 的方式，而实例方法只有后面这种方式。也就是说，**调用静态方法可以无需创建对象**。
+외부에서 정적 메서드를 호출할 때는 `클래스명.메서드명` 방식을 쓸 수도 있고 `객체.메서드명` 방식을 쓸 수도 있으며, 인스턴스 메서드는 후자만 가능합니다. 즉 **정적 메서드는 객체를 만들지 않고도 호출할 수 있습니다**.
 
-不过，需要注意的是一般不建议使用 `对象.方法名` 的方式来调用静态方法。这种方式非常容易造成混淆，静态方法不属于类的某个对象而是属于这个类。
+다만 정적 메서드를 `객체.메서드명` 방식으로 호출하는 것은 일반적으로 권장하지 않습니다. 이런 방식은 혼동을 일으키기 매우 쉬운데, 정적 메서드는 클래스의 특정 객체에 속하는 것이 아니라 그 클래스에 속하기 때문입니다.
 
-因此，一般建议使用 `类名.方法名` 的方式来调用静态方法。
+따라서 보통은 `클래스명.메서드명` 방식으로 정적 메서드를 호출하길 권장합니다.
 
 ```java
 public class Person {
@@ -992,81 +992,81 @@ public class Person {
     }
     public static void main(String[] args) {
         Person person = new Person();
-        // 调用实例方法
+        // 인스턴스 메서드 호출
         person.method();
-        // 调用静态方法
+        // 정적 메서드 호출
         Person.staicMethod()
     }
 }
 ```
 
-**2、访问类成员是否存在限制**
+**2. 클래스 멤버 접근에 제약이 있는지**
 
-静态方法在访问本类的成员时，只允许访问静态成员（即静态成员变量和静态方法），不允许访问实例成员（即实例成员变量和实例方法），而实例方法不存在这个限制。
+정적 메서드가 해당 클래스의 멤버에 접근할 때는 정적 멤버(즉 정적 멤버 변수와 정적 메서드)만 접근할 수 있고, 인스턴스 멤버(즉 인스턴스 멤버 변수와 인스턴스 메서드)에는 접근할 수 없습니다. 인스턴스 메서드에는 이런 제약이 없습니다.
 
-### ⭐️ 重载和重写有什么区别？
+### ⭐️ 오버로딩과 오버라이딩은 어떻게 다른가요?
 
-> 重载就是同样的一个方法能够根据输入数据的不同，做出不同的处理
+> 오버로딩은 같은 메서드가 입력 데이터에 따라 서로 다른 처리를 할 수 있게 하는 것입니다
 >
-> 重写就是当子类继承自父类的相同方法，输入数据一样，但要做出有别于父类的响应时，你就要覆盖父类方法
+> 오버라이딩은 자식 클래스가 부모 클래스로부터 같은 메서드를 상속받았는데, 입력 데이터는 같지만 부모 클래스와 다르게 응답해야 할 때 부모 클래스의 메서드를 덮어쓰는 것입니다
 
-#### 重载
+#### 오버로딩
 
-发生在同一个类中（或者父类和子类之间），方法名必须相同，参数类型不同、个数不同、顺序不同，方法返回值和访问修饰符可以不同。
+같은 클래스 안(또는 부모 클래스와 자식 클래스 사이)에서 발생하며, 메서드 이름은 반드시 같아야 하고 매개변수의 타입, 개수, 순서가 달라야 합니다. 메서드 반환 값과 접근 수정자는 달라도 됩니다.
 
-《Java 核心技术》这本书是这样介绍重载的：
+《Java 핵심 기술》(중국어 도서)라는 책은 오버로딩을 이렇게 소개합니다.
 
-> 如果多个方法(比如 `StringBuilder` 的构造方法)有相同的名字、不同的参数， 便产生了重载。
+> 여러 메서드(예: `StringBuilder`의 생성자)가 이름은 같고 매개변수가 다르면 오버로딩이 발생합니다.
 >
 > ```java
 > StringBuilder sb = new StringBuilder();
 > StringBuilder sb2 = new StringBuilder("HelloWorld");
 > ```
 >
-> 编译器必须挑选出具体执行哪个方法，它通过用各个方法给出的参数类型与特定方法调用所使用的值类型进行匹配来挑选出相应的方法。 如果编译器找不到匹配的参数， 就会产生编译时错误， 因为根本不存在匹配， 或者没有一个比其他的更好(这个过程被称为重载解析(overloading resolution))。
+> 컴파일러는 구체적으로 어떤 메서드를 실행할지 골라내야 하는데, 각 메서드가 제시하는 매개변수 타입과 특정 메서드 호출에 사용된 값의 타입을 대조해 해당하는 메서드를 고릅니다. 컴파일러가 일치하는 매개변수를 찾지 못하면, 일치하는 것이 아예 없거나 다른 것보다 더 나은 것이 하나도 없기 때문에 컴파일 타임 오류가 발생합니다(이 과정을 오버로딩 해결(overloading resolution)이라고 합니다).
 >
-> Java 允许重载任何方法， 而不只是构造器方法。
+> Java는 생성자뿐 아니라 모든 메서드를 오버로딩할 수 있습니다.
 
-综上：重载就是同一个类中多个同名方法根据不同的传参来执行不同的逻辑处理。
+정리하면, 오버로딩은 같은 클래스 안의 같은 이름을 가진 여러 메서드가 전달되는 인자에 따라 서로 다른 논리를 처리하는 것입니다.
 
-#### 重写
+#### 오버라이딩
 
-重写是子类实例方法与父类可访问实例方法之间的声明关系，由编译器按规则检查；运行期发生的是对重写方法的动态分派。
+오버라이딩은 자식 클래스의 인스턴스 메서드와 부모 클래스의 접근 가능한 인스턴스 메서드 사이의 선언 관계이며 컴파일러가 규칙에 따라 검사합니다. 런타임에 일어나는 것은 오버라이딩된 메서드에 대한 동적 디스패치입니다.
 
-1. 方法名、参数列表必须相同，子类方法返回值类型应比父类方法返回值类型更小或相等，抛出的异常范围小于等于父类，访问修饰符范围大于等于父类。
-2. 如果父类方法访问修饰符为 `private/final/static` 则子类就不能重写该方法，但是被 `static` 修饰的方法能够被再次声明。
-3. 构造方法无法被重写
+1. 메서드 이름과 매개변수 목록이 같아야 하고, 자식 클래스 메서드의 반환 타입은 부모 클래스 메서드의 반환 타입보다 작거나 같아야 하며, 던지는 예외의 범위는 부모 클래스보다 작거나 같아야 하고, 접근 수정자의 범위는 부모 클래스보다 크거나 같아야 합니다.
+2. 부모 클래스 메서드의 접근 수정자가 `private/final/static`이면 자식 클래스는 그 메서드를 오버라이딩할 수 없습니다. 다만 `static`으로 수식된 메서드는 다시 선언할 수 있습니다.
+3. 생성자는 오버라이딩할 수 없습니다
 
-#### 总结
+#### 정리
 
-综上：**重写就是子类对父类方法的重新改造，外部样子不能改变，内部逻辑可以改变。**
+정리하면: **오버라이딩은 자식 클래스가 부모 클래스의 메서드를 다시 개조하는 것으로, 겉모양은 바꿀 수 없고 내부 로직은 바꿀 수 있습니다.**
 
-| 区别点         | 重载 (Overloading)                                                                   | 重写 (Overriding)                                                                            |
+| 구분           | 오버로딩 (Overloading)                                                               | 오버라이딩 (Overriding)                                                                      |
 | -------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| **发生范围**   | 同一个类中。                                                                         | 父类与子类之间（存在继承关系）。                                                             |
-| **方法签名**   | 方法名**必须相同**，但**参数列表必须不同**（参数的类型、个数或顺序至少有一项不同）。 | 方法名、参数列表**必须完全相同**。                                                           |
-| **返回类型**   | 与返回值类型**无关**，可以任意修改。                                                 | 子类方法的返回类型必须与父类方法的返回类型**相同**，或者是其**子类**。                       |
-| **访问修饰符** | 与访问修饰符**无关**，可以任意修改。                                                 | 子类方法的访问权限**不能低于**父类方法的访问权限。（public > protected > default > private） |
-| **绑定时期**   | 编译时绑定或称静态绑定                                                               | 运行时绑定 (Run-time Binding) 或称动态绑定                                                   |
+| **발생 범위**  | 같은 클래스 안.                                                                      | 부모 클래스와 자식 클래스 사이(상속 관계가 존재).                                            |
+| **메서드 시그니처** | 메서드 이름이 **반드시 같아야** 하고, **매개변수 목록은 반드시 달라야** 합니다(매개변수의 타입, 개수, 순서 중 적어도 하나가 다름). | 메서드 이름과 매개변수 목록이 **완전히 같아야** 합니다. |
+| **반환 타입**  | 반환 값 타입과 **무관**하며 자유롭게 바꿀 수 있습니다.                               | 자식 클래스 메서드의 반환 타입은 부모 클래스 메서드의 반환 타입과 **같거나** 그 **하위 클래스**여야 합니다. |
+| **접근 수정자** | 접근 수정자와 **무관**하며 자유롭게 바꿀 수 있습니다.                               | 자식 클래스 메서드의 접근 권한은 부모 클래스 메서드의 접근 권한보다 **낮을 수 없습니다**.(public > protected > default > private) |
+| **바인딩 시기** | 컴파일 타임 바인딩 또는 정적 바인딩                                                 | 런타임 바인딩(Run-time Binding) 또는 동적 바인딩                                             |
 
-**方法的重写要遵循“两同两小一大”**（以下内容摘录自《疯狂 Java 讲义》，[issue#892](https://github.com/Snailclimb/JavaGuide/issues/892)）：
+**메서드 오버라이딩은 “두 가지는 같게, 두 가지는 작게, 한 가지는 크게” 원칙을 따라야 합니다**(아래 내용은 《미친 Java 강의》(중국어 도서)에서 발췌했습니다. [issue#892](https://github.com/Snailclimb/JavaGuide/issues/892)):
 
-- “两同”即方法名相同、形参列表相同；
-- “两小”指的是子类方法返回值类型应比父类方法返回值类型更小或相等，子类方法声明抛出的异常类应比父类方法声明抛出的异常类更小或相等；
-- “一大”指的是子类方法的访问权限应比父类方法的访问权限更大或相等。
+- “두 가지는 같게”란 메서드 이름이 같고 매개변수 목록이 같다는 것입니다;
+- “두 가지는 작게”란 자식 클래스 메서드의 반환 타입이 부모 클래스 메서드의 반환 타입보다 작거나 같아야 하고, 자식 클래스 메서드가 선언한 던지는 예외 클래스가 부모 클래스 메서드가 선언한 예외 클래스보다 작거나 같아야 한다는 것입니다;
+- “한 가지는 크게”란 자식 클래스 메서드의 접근 권한이 부모 클래스 메서드의 접근 권한보다 크거나 같아야 한다는 것입니다.
 
-⭐️ 关于 **重写的返回值类型** 这里需要额外多说明一下，上面的表述不太清晰准确：如果方法的返回类型是 void 和基本数据类型，则返回值重写时不可修改。但是如果方法的返回值是引用类型，重写时是可以返回该引用类型的子类的。
+⭐️ **오버라이딩의 반환 타입**에 대해서는 위의 설명이 다소 명확하고 정확하지 않으므로 추가 설명이 필요합니다. 메서드의 반환 타입이 void나 기본 데이터 타입이면 오버라이딩할 때 반환 타입을 수정할 수 없습니다. 하지만 메서드의 반환 타입이 참조 타입이면 오버라이딩할 때 그 참조 타입의 하위 클래스를 반환할 수 있습니다.
 
 ```java
 public class Hero {
     public String name() {
-        return "超级英雄";
+        return "슈퍼 히어로";
     }
 }
 public class SuperMan extends Hero{
     @Override
     public String name() {
-        return "超人";
+        return "슈퍼맨";
     }
     public Hero hero() {
         return new Hero();
@@ -1076,7 +1076,7 @@ public class SuperMan extends Hero{
 public class SuperSuperMan extends SuperMan {
     @Override
     public String name() {
-        return "超级超级英雄";
+        return "슈퍼 슈퍼 히어로";
     }
 
     @Override
@@ -1086,9 +1086,9 @@ public class SuperSuperMan extends SuperMan {
 }
 ```
 
-### 什么是可变长参数？
+### 가변 길이 매개변수란 무엇인가요?
 
-从 Java5 开始，Java 支持定义可变长参数，所谓可变长参数就是允许在调用方法时传入不定长度的参数。就比如下面这个方法就可以接受 0 个或者多个参数。
+Java 5부터 Java는 가변 길이 매개변수 정의를 지원합니다. 가변 길이 매개변수란 메서드를 호출할 때 길이가 정해지지 않은 매개변수를 전달할 수 있게 하는 것입니다. 예를 들어 아래 메서드는 매개변수를 0개 또는 여러 개 받을 수 있습니다.
 
 ```java
 public static void method1(String... args) {
@@ -1096,7 +1096,7 @@ public static void method1(String... args) {
 }
 ```
 
-另外，可变参数只能作为函数的最后一个参数，但其前面可以有也可以没有任何其他参数。
+또한 가변 매개변수는 함수의 마지막 매개변수로만 사용할 수 있지만, 그 앞에 다른 매개변수가 있어도 되고 없어도 됩니다.
 
 ```java
 public static void method2(String arg1, String... args) {
@@ -1104,17 +1104,15 @@ public static void method2(String arg1, String... args) {
 }
 ```
 
-**遇到方法重载的情况怎么办呢？会优先匹配固定参数还是可变参数的方法呢？**
+**메서드 오버로딩 상황을 만나면 어떻게 될까요? 고정 매개변수 메서드와 가변 매개변수 메서드 중 어느 쪽이 우선 매칭될까요?**
 
-答案是会优先匹配固定参数的方法，因为固定参数的方法匹配度更高。
+정답은 고정 매개변수 메서드가 우선 매칭된다는 것입니다. 고정 매개변수 메서드의 매칭 정도가 더 높기 때문입니다.
 
-我们通过下面这个例子来证明一下。
+아래 예제로 증명해 보겠습니다.
 
 ```java
 /**
- * 微信搜 JavaGuide 回复"面试突击"即可免费领取个人原创的 Java 面试手册
- *
- * @author Guide哥
+ * @author Guide 형
  * @date 2021/12/13 16:52
  **/
 public class VariableLengthArgument {
@@ -1136,7 +1134,7 @@ public class VariableLengthArgument {
 }
 ```
 
-输出：
+출력:
 
 ```plain
 ab
@@ -1146,7 +1144,7 @@ c
 d
 ```
 
-另外，Java 的可变参数编译后实际会被转换成一个数组，我们看编译后生成的 `class` 文件就可以看出来了。
+또한 Java의 가변 매개변수는 컴파일 후 실제로는 배열로 변환됩니다. 컴파일 후 생성된 `class` 파일을 보면 알 수 있습니다.
 
 ```java
 public class VariableLengthArgument {
@@ -1165,11 +1163,9 @@ public class VariableLengthArgument {
 }
 ```
 
-## 参考
+## 참고 자료
 
 - What is the difference between JDK and JRE?：<https://stackoverflow.com/questions/1906445/what-is-the-difference-between-jdk-and-jre>
 - Oracle vs OpenJDK：<https://www.educba.com/oracle-vs-openjdk/>
 - Differences between Oracle JDK and OpenJDK：<https://stackoverflow.com/questions/22358071/differences-between-oracle-jdk-and-openjdk>
-- 彻底弄懂 Java 的移位操作符：<https://juejin.cn/post/6844904025880526861>
-
-<!-- @include: @article-footer.snippet.md -->
+- Java 시프트 연산자 완전 정복(중국어 글)：<https://juejin.cn/post/6844904025880526861>

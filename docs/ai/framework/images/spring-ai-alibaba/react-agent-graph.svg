@@ -1,41 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="480" height="273" viewBox="0 0 480 273" role="img" lang="zh-CN" aria-labelledby="react-agent-graph-title react-agent-graph-desc">
-  <title id="react-agent-graph-title">ReactAgent 如何在两个节点间循环？</title>
-  <desc id="react-agent-graph-desc">模型节点提出工具请求，图调度工具节点执行，查单结果写入消息后交回同一个模型节点，得到最终答复后结束。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="273" viewBox="0 0 480 273" role="img" lang="ko" aria-labelledby="react-agent-graph-title react-agent-graph-desc">
+  <title id="react-agent-graph-title">ReactAgent는 두 노드 사이를 어떻게 순환하는가?</title>
+  <desc id="react-agent-graph-desc">모델 노드가 도구 요청을 내면 그래프가 도구 노드를 호출해 실행하고, 주문 조회 결과가 메시지에 기록된 뒤 같은 모델 노드로 되돌아가며, 최종 답변을 얻으면 종료된다.</desc>
   <rect width="480" height="273" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="react-agent-graph-header">
       <text x="18" y="30" text-anchor="start" font-size="17" font-weight="650" fill="#232A2B">ReactAgent</text>
-      <text x="462" y="30" text-anchor="end" font-size="15" font-weight="500" fill="#535E60">Graph Core 执行节点</text>
+      <text x="462" y="30" text-anchor="end" font-size="15" font-weight="500" fill="#535E60">Graph Core 실행 노드</text>
       <path d="M18 45H462" stroke="#D8D9D1" stroke-width="1.3" fill="none"/>
     </g>
     <g id="react-agent-graph-model">
       <rect x="18" y="75" width="65" height="36" rx="7" fill="#EFEFEA"/>
-      <text x="50.5" y="98.6" text-anchor="middle" font-size="16" font-weight="620" fill="#232A2B">开始</text>
+      <text x="50.5" y="98.6" text-anchor="middle" font-size="16" font-weight="620" fill="#232A2B">시작</text>
       <path d="M88 93H131" stroke="#315570" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M126 89.4L131 93L126 96.6" stroke="#315570" stroke-width="1.9" fill="none"/>
       <rect x="136" y="60" width="177" height="66" rx="7" fill="#E3ECF2"/>
       <text x="224.5" y="89" text-anchor="middle" font-size="17" font-weight="650" fill="#315570">AgentLlmNode</text>
-      <text x="224.5" y="111" text-anchor="middle" font-size="15" font-weight="500" fill="#232A2B">调用模型</text>
+      <text x="224.5" y="111" text-anchor="middle" font-size="15" font-weight="500" fill="#232A2B">모델 호출</text>
       <path d="M318 93H390" stroke="#216A53" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M385 89.4L390 93L385 96.6" stroke="#216A53" stroke-width="1.9" fill="none"/>
-      <text x="354" y="80" text-anchor="middle" font-size="15" font-weight="600" fill="#216A53">最终答复</text>
+      <text x="354" y="80" text-anchor="middle" font-size="15" font-weight="600" fill="#216A53">최종 답변</text>
       <rect x="395" y="75" width="67" height="36" rx="7" fill="#DDEFE5"/>
-      <text x="428.5" y="98.6" text-anchor="middle" font-size="16" font-weight="620" fill="#216A53">结束</text>
+      <text x="428.5" y="98.6" text-anchor="middle" font-size="16" font-weight="620" fill="#216A53">종료</text>
     </g>
     <g id="react-agent-graph-tool">
       <path d="M172 132V197" stroke="#315570" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M168 192l4 5 4 -5" stroke="#315570" stroke-width="1.8" fill="none"/>
-      <text x="152" y="160" text-anchor="end" font-size="16" font-weight="600" fill="#315570">查订单 A</text>
-      <text x="154" y="182" text-anchor="end" font-size="15" font-weight="500" fill="#535E60">工具请求</text>
+      <text x="152" y="160" text-anchor="end" font-size="16" font-weight="600" fill="#315570">주문A조회</text>
+      <text x="154" y="182" text-anchor="end" font-size="15" font-weight="500" fill="#535E60">도구 요청</text>
       <rect x="136" y="202" width="177" height="56" rx="7" fill="#DDEFE5"/>
       <text x="224.5" y="226" text-anchor="middle" font-size="17" font-weight="650" fill="#216A53">AgentToolNode</text>
-      <text x="224.5" y="248" text-anchor="middle" font-size="15" font-weight="500" fill="#232A2B">执行工具</text>
+      <text x="224.5" y="248" text-anchor="middle" font-size="15" font-weight="500" fill="#232A2B">도구 실행</text>
     </g>
     <g id="react-agent-graph-return">
       <path d="M319 230H425Q435 230 435 220V162Q435 152 425 152H280V132" stroke="#216A53" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M276 137l4 -5 4 5" stroke="#216A53" stroke-width="1.8" fill="none"/>
-      <text x="351" y="180" text-anchor="middle" font-size="18" font-weight="650" fill="#216A53" data-text-role="key">签收时间</text>
-      <text x="351" y="200" text-anchor="middle" font-size="15" font-weight="500" fill="#535E60">写入工具消息</text>
+      <text x="351" y="180" text-anchor="middle" font-size="18" font-weight="650" fill="#216A53" data-text-role="key">수령 시간</text>
+      <text x="351" y="200" text-anchor="middle" font-size="14.1" font-weight="500" fill="#535E60">도구메시지기록</text>
     </g>
   </g>
 </svg>

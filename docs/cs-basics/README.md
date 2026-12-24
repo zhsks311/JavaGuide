@@ -1,6 +1,6 @@
 ---
-title: 计算机基础知识体系：计算机网络、操作系统、数据结构与算法
-description: 计算机基础面试与学习路线，涵盖计算机网络、操作系统、数据结构、算法、Linux、TCP/IP、HTTP、DNS 等内容，适合校招和社招复习。
+title: "컴퓨터 기초 지식 체계: 컴퓨터 네트워크, 운영체제, 자료구조와 알고리즘"
+description: 컴퓨터 기초 면접 및 학습 로드맵입니다. 컴퓨터 네트워크, 운영체제, 자료구조, 알고리즘, Linux, TCP/IP, HTTP, DNS 등의 내용을 다루며, 신입 공채와 경력 채용 대비에 적합합니다.
 icon: "mdi:desktop-classic"
 sitemap:
   changefreq: weekly
@@ -8,124 +8,120 @@ sitemap:
 head:
   - - meta
     - name: keywords
-      content: 计算机基础,计算机基础知识总结,计算机基础面试题,计算机网络,计算机网络面试题,操作系统,操作系统面试题,数据结构,数据结构面试题,算法,算法面试题,Linux,TCP/IP,HTTP,DNS,后端面试,Java面试,八股文
+      content: 컴퓨터 기초,컴퓨터 기초 지식 정리,컴퓨터 기초 면접 질문,컴퓨터 네트워크,컴퓨터 네트워크 면접 질문,운영체제,운영체제 면접 질문,자료구조,자료구조 면접 질문,알고리즘,알고리즘 면접 질문,Linux,TCP/IP,HTTP,DNS,백엔드 면접,Java 면접,면접 단골 지식
   - - meta
     - property: og:title
-      content: 计算机基础知识体系：计算机网络、操作系统、数据结构与算法
+      content: "컴퓨터 기초 지식 체계: 컴퓨터 네트워크, 운영체제, 자료구조와 알고리즘"
   - - meta
     - property: og:description
-      content: 梳理计算机网络、操作系统、数据结构与算法等计算机基础知识，适合后端开发者校招、社招复习。
+      content: 컴퓨터 네트워크, 운영체제, 자료구조와 알고리즘 등 컴퓨터 기초 지식을 정리했습니다. 백엔드 개발자의 신입 공채와 경력 채용 대비에 적합합니다.
 ---
 
-<!-- @include: @small-advertisement.snippet.md -->
+이 **컴퓨터 기초 지식 체계**는 백엔드 학습과 면접 복습을 위해, 이 사이트의 컴퓨터 기초 관련 글을 "컴퓨터 네트워크 -> 운영체제 -> 자료구조 -> 알고리즘" 순서로 정리한 것입니다.
 
-这份 **计算机基础知识体系** 面向后端学习和面试复习，按“计算机网络 -> 操作系统 -> 数据结构 -> 算法”的顺序整理本站计算机基础相关文章。
+시간이 부족하다면 먼저 [컴퓨터 네트워크 자주 나오는 면접 질문 정리](./network/other-network-questions.md)와 [운영체제 자주 나오는 면접 질문 정리](./operating-system/operating-system-basic-questions-01.md)를 보고 빈출 질문 목록을 빠르게 만들어 두는 것을 권합니다. 기초를 체계적으로 보충하고 싶다면 아래 주제 순서대로 진행하면 됩니다.
 
-如果你时间有限，建议先看 [计算机网络常见面试题总结](./network/other-network-questions.md) 和 [操作系统常见面试题总结](./operating-system/operating-system-basic-questions-01.md)，快速建立高频问题清单；如果你想系统补基础，可以按下面的专题顺序推进。
+원본 사이트(javaguide.cn)는 **300장 이상의 기술 그림**으로 추상적인 개념을 명확히 풀어 줍니다. 건조한 글의 나열이 아닙니다.
 
-整站配有 **300+ 张技术配图**，用图解的方式把抽象概念讲清楚，不是干巴巴的文字堆砌。
+![컴퓨터 기초 지식 정리 내용 개요](../images/oss/github/javaguide/cs-basics/network/cs-basics-overview.png)
 
-![计算机基础知识总结内容概览](https://oss.javaguide.cn/github/javaguide/cs-basics/network/cs-basics-overview.png)
+## 이런 분에게 적합합니다
 
-## 适合谁看
+- 컴퓨터 기초를 체계적으로 보충하고 있는 백엔드 개발자.
+- 신입 공채, 경력 채용, 대형·중견 IT 기업의 백엔드 면접을 준비하는 분.
+- 네트워크, 운영체제, 자료구조, 알고리즘을 하나의 완전한 지식 체계로 엮고 싶은 독자.
+- 이미 비즈니스 코드를 작성해 본 적은 있지만 TCP/IP, HTTP, 프로세스와 스레드, 메모리 관리, 트리와 그래프, 정렬 등의 기초가 탄탄하지 않은 엔지니어.
 
-- 正在系统补齐计算机基础的后端开发者。
-- 准备校招、社招、中大厂后端面试的同学。
-- 想把网络、操作系统、数据结构和算法串成完整知识体系的读者。
-- 已经写过业务代码，但对 TCP/IP、HTTP、进程线程、内存管理、树图、排序等基础不够扎实的工程师。
+## 학습 포인트
 
-## 学习重点
+- 컴퓨터 네트워크는 계층 모델, TCP/UDP, HTTP/HTTPS, DNS, ARP, NAT, 그리고 흔한 네트워크 보안 문제를 중점적으로 이해합니다.
+- 운영체제는 프로세스와 스레드, 락과 동기화, 메모리 관리, 가상 메모리, Zero-Copy, I/O 멀티플렉싱, 파일 시스템, Linux 기초와 Shell 사용법을 중점적으로 이해합니다.
+- 자료구조는 배열, 연결 리스트, 스택, 큐, 해시 테이블, 트리, 그래프, 힙, Trie, Union-Find, 스킵 리스트, 레드-블랙 트리, 블룸 필터, LRU의 특징과 적용 상황을 중점적으로 이해합니다.
+- 알고리즘은 복잡도 분석, 이진 탐색, 투 포인터, 슬라이딩 윈도우, DFS/BFS, 백트래킹, 동적 계획법, 탐욕법, Top K, 정렬, 문자열, 연결 리스트, 그리고 LeetCode 빈출 문제를 중점적으로 이해합니다.
+- 면접에서는 "개념 -> 원리 -> 비교 -> 상황 -> 자주 나오는 문제"를 하나의 완결된 답변으로 엮을 수 있어야 합니다.
 
-- 计算机网络重点理解分层模型、TCP/UDP、HTTP/HTTPS、DNS、ARP、NAT 和常见网络安全问题。
-- 操作系统重点理解进程线程、锁与同步、内存管理、虚拟内存、零拷贝、I/O 多路复用、文件系统、Linux 基础和 Shell 使用。
-- 数据结构重点理解数组、链表、栈、队列、哈希表、树、图、堆、Trie、并查集、跳表、红黑树、布隆过滤器和 LRU 的特点与适用场景。
-- 算法重点理解复杂度分析、二分、双指针、滑动窗口、DFS/BFS、回溯、动态规划、贪心、Top K、排序、字符串、链表和 LeetCode 高频题。
-- 面试中要能把“概念 -> 原理 -> 对比 -> 场景 -> 常见问题”串成完整回答。
+## 권장 읽기 순서
 
-## 建议阅读顺序
+1. [컴퓨터 네트워크 주제](./network/README.md): 계층 모델, HTTP, TCP, DNS와 자주 나오는 네트워크 면접 질문부터 시작해 네트워크 통신에 대한 전체적인 인식을 세웁니다.
+2. [운영체제 주제](./operating-system/README.md): 프로세스와 스레드, 메모리, 파일 시스템, Linux와 Shell을 이해하여 동시성 프로그래밍, JVM, 데이터베이스의 기반을 다집니다.
+3. [자료구조 주제](./data-structure/README.md): 선형 리스트, 해시 테이블, 트리, 그래프, 힙, Trie, Union-Find, 스킵 리스트, 레드-블랙 트리, 블룸 필터, LRU 등 흔히 쓰이는 구조를 익힙니다.
+4. [알고리즘 주제](./algorithms/README.md): 복잡도 분석, 핵심 알고리즘 템플릿, LeetCode 빈출 문제와 함께 연습합니다.
+5. 면접 질문으로 돌아가 부족한 부분을 보완합니다. 네트워크와 운영체제의 빈출 질문을 중점적으로 복기한 뒤, 자료구조와 알고리즘 문제를 유형별로 한 번 풀어 봅니다.
 
-1. [计算机网络专题](./network/)：先从分层模型、HTTP、TCP、DNS 和常见网络面试题入手，建立网络通信的整体认知。
-2. [操作系统专题](./operating-system/)：理解进程线程、内存、文件系统、Linux 和 Shell，为并发编程、JVM、数据库打基础。
-3. [数据结构专题](./data-structure/)：掌握线性表、哈希表、树、图、堆、Trie、并查集、跳表、红黑树、布隆过滤器、LRU 等常见结构。
-4. [算法专题](./algorithms/)：结合复杂度分析、核心算法模板和 LeetCode 高频题进行练习。
-5. 回到面试题做查缺补漏：重点复盘网络和操作系统高频问题，再把数据结构与算法题按类型刷一遍。
+목표 회사가 알고리즘을 중시한다면 3단계와 4단계를 합쳐서 복습하는 것을 권합니다. 자료구조 하나를 본 뒤 해당 유형의 문제를 바로 푸는 식입니다. 예를 들어 [해시 테이블](./data-structure/hash-table.md)을 본 뒤에는 Two Sum과 누적 합 문제를, [힙](./data-structure/heap.md)을 본 뒤에는 [Top K](./algorithms/top-k.md)를, [트리](./data-structure/tree.md)와 [그래프](./data-structure/graph.md)를 본 뒤에는 [DFS와 BFS](./algorithms/dfs-bfs.md), [백트래킹](./algorithms/backtracking.md), [동적 계획법](./algorithms/dynamic-programming.md)을 집중적으로 연습합니다.
 
-如果你的目标公司比较重算法，建议把第 3 步和第 4 步合在一起复习：先看一个数据结构，再刷对应题型。例如，看完 [哈希表](./data-structure/hash-table.md) 就刷两数之和、前缀和；看完 [堆](./data-structure/heap.md) 就刷 [Top K](./algorithms/top-k.md)；看完 [树](./data-structure/tree.md) 和 [图](./data-structure/graph.md) 后，再集中练 [DFS 与 BFS](./algorithms/dfs-bfs.md)、[回溯](./algorithms/backtracking.md) 和 [动态规划](./algorithms/dynamic-programming.md)。
+## 핵심 글
 
-## 核心文章
+### 컴퓨터 네트워크
 
-### 计算机网络
+- [컴퓨터 네트워크 주제](./network/README.md): 프로토콜 계층별로 컴퓨터 네트워크 핵심 지식과 빈출 면접 질문을 정리했습니다.
+- [컴퓨터 네트워크 자주 나오는 면접 질문 정리(상)](./network/other-network-questions.md): OSI/TCP-IP 모델, HTTP, HTTPS, DNS 등 기초 질문을 다룹니다.
+- [컴퓨터 네트워크 자주 나오는 면접 질문 정리(하)](./network/other-network-questions2.md): TCP, UDP, 네트워크 보안, Socket 등 자주 나오는 질문을 이어서 보충합니다.
+- [OSI 7계층 모델과 TCP/IP 4계층 모델 상세 설명](./network/osi-and-tcp-ip-model.md): 네트워크 계층과 프로토콜 역할에 대한 인식을 세웁니다.
+- [URL을 입력하고 페이지가 표시되기까지 도대체 무슨 일이 일어날까?](./network/the-whole-process-of-accessing-web-pages.md): 하나의 완전한 요청으로 DNS, TCP, HTTP, 브라우저 렌더링 등의 지식 포인트를 연결합니다.
+- [HTTP vs HTTPS](./network/http-vs-https.md), [HTTP 1.0 vs HTTP 1.1](./network/http1.0-vs-http1.1.md), [HTTP 상태 코드 정리](./network/http-status-codes.md): HTTP 관련 빈출 시험 포인트를 한데 모아 이해합니다.
+- [TCP 3-way Handshake와 4-way Handshake](./network/tcp-connection-and-disconnection.md), [TCP 전송 신뢰성 보장](./network/tcp-reliability-guarantee.md): TCP의 가장 핵심적인 연결 관리와 신뢰성 있는 전송 메커니즘을 익힙니다.
 
-- [计算机网络专题](./network/)：按协议层梳理计算机网络核心知识和面试高频题。
-- [计算机网络常见面试题总结（上）](./network/other-network-questions.md)：覆盖 OSI/TCP-IP 模型、HTTP、HTTPS、DNS 等基础问题。
-- [计算机网络常见面试题总结（下）](./network/other-network-questions2.md)：继续补充 TCP、UDP、网络安全、Socket 等常见问题。
-- [OSI 七层模型与 TCP/IP 四层模型详解](./network/osi-and-tcp-ip-model.md)：建立网络分层和协议职责认知。
-- [从输入 URL 到页面展示到底发生了什么？](./network/the-whole-process-of-accessing-web-pages.md)：用一次完整请求串联 DNS、TCP、HTTP、浏览器渲染等知识点。
-- [HTTP vs HTTPS](./network/http-vs-https.md)、[HTTP 1.0 vs HTTP 1.1](./network/http1.0-vs-http1.1.md)、[HTTP 常见状态码总结](./network/http-status-codes.md)：集中理解 HTTP 相关高频考点。
-- [TCP 三次握手和四次挥手](./network/tcp-connection-and-disconnection.md)、[TCP 传输可靠性保障](./network/tcp-reliability-guarantee.md)：掌握 TCP 最核心的连接管理和可靠传输机制。
+### 운영체제
 
-### 操作系统
+- [운영체제 주제](./operating-system/README.md): 운영체제 기초부터 Linux 관련 자주 나오는 문제까지 다룹니다.
+- [운영체제 자주 나오는 면접 질문 정리(상)](./operating-system/operating-system-basic-questions-01.md): 운영체제 기초, 프로세스와 스레드, 데드락, 메모리 관리 등의 질문을 다룹니다.
+- [운영체제 자주 나오는 면접 질문 정리(하)](./operating-system/operating-system-basic-questions-02.md): 파일 시스템, I/O, Linux 등 면접 시험 포인트를 이어서 정리합니다.
+- [프로세스와 스레드 상세 설명: 차이, 상태, 통신, Context Switch, 가상 스레드](./operating-system/process-and-thread.md): 프로세스와 스레드의 자원 경계, 상태 전이, Context Switch, Java 가상 스레드를 명확히 설명합니다.
+- [프로세스 간 통신(IPC) 상세 설명: 파이프, 메시지 큐, 공유 메모리, Socket, Binder](./operating-system/ipc.md): 파이프, 메시지 큐, 공유 메모리, Socket, Binder 등의 IPC 메커니즘을 비교합니다.
+- [운영체제 락과 동기화 메커니즘 상세 설명: mutex, semaphore, condition variable, spinlock, futex](./operating-system/os-lock-and-sync.md): 임계 구역, 뮤텍스, 세마포어, 조건 변수, 스핀락, futex를 명확히 설명합니다.
+- [운영체제 메모리 관리 상세 설명: 페이징, 세그멘테이션, 페이지 교체, Swap, OOM](./operating-system/memory-management.md): 메모리 할당, 메모리 단편화, 페이지 테이블, TLB, 페이지 교체, Swap, OOM을 명확히 설명합니다.
+- [가상 메모리 상세 설명: 주소 변환, TLB, 페이지 폴트, 페이지 교체](./operating-system/virtual-memory.md): 페이징, 페이지 테이블, TLB, 페이지 폴트, 페이지 교체를 명확히 설명합니다.
+- [운영체제 파일 시스템 상세 설명: inode, VFS, Page Cache, 저널링 메커니즘](./operating-system/file-system.md): inode, dentry, 파일 디스크립터, VFS, Page Cache, 저널링 메커니즘을 명확히 설명합니다.
+- [I/O 멀티플렉싱 상세 설명: select, poll, epoll의 원리와 차이](./operating-system/io-multiplexing.md): select, poll, epoll의 구현 원리, 성능 차이, 적용 상황을 명확히 설명합니다.
+- [Zero-Copy 상세 설명: mmap, sendfile, splice](./operating-system/zero-copy.md): 기존 I/O, mmap, sendfile, splice의 복사 경로와 엔지니어링 적용을 명확히 설명합니다.
+- [Linux 기초 지식 정리](./operating-system/linux-intro.md): Linux 디렉터리, 파일 권한, 자주 쓰는 명령어와 시스템 기초를 익힙니다.
+- [Shell 프로그래밍 기초 지식 정리](./operating-system/shell-intro.md): 스크립트 작성, 변수, 흐름 제어, 자주 쓰는 명령어 능력을 보충합니다.
 
-- [操作系统专题](./operating-system/)：从操作系统基础讲到 Linux 常见问题。
-- [操作系统常见面试题总结（上）](./operating-system/operating-system-basic-questions-01.md)：覆盖操作系统基础、进程线程、死锁、内存管理等问题。
-- [操作系统常见面试题总结（下）](./operating-system/operating-system-basic-questions-02.md)：继续整理文件系统、I/O、Linux 等面试考点。
-- [进程与线程详解：区别、状态、通信、上下文切换与虚拟线程](./operating-system/process-and-thread.md)：讲清进程和线程的资源边界、状态转换、上下文切换和 Java 虚拟线程。
-- [进程间通信（IPC）详解：管道、消息队列、共享内存、Socket 与 Binder](./operating-system/ipc.md)：对比管道、消息队列、共享内存、Socket、Binder 等 IPC 机制。
-- [操作系统锁与同步机制详解：mutex、semaphore、condition variable、spinlock 与 futex](./operating-system/os-lock-and-sync.md)：讲清临界区、互斥锁、信号量、条件变量、自旋锁和 futex。
-- [操作系统内存管理详解：分页、分段、页面置换、Swap 与 OOM](./operating-system/memory-management.md)：讲清内存分配、内存碎片、页表、TLB、页面置换、Swap 和 OOM。
-- [虚拟内存详解：地址转换、TLB、缺页异常与页面置换](./operating-system/virtual-memory.md)：讲清分页、页表、TLB、缺页异常和页面置换。
-- [操作系统文件系统详解：inode、VFS、Page Cache 与日志机制](./operating-system/file-system.md)：讲清 inode、dentry、文件描述符、VFS、Page Cache 和日志机制。
-- [I/O 多路复用详解：select、poll、epoll 原理与区别](./operating-system/io-multiplexing.md)：讲清 select、poll、epoll 的实现原理、性能差异和适用场景。
-- [零拷贝详解：mmap、sendfile 与 splice](./operating-system/zero-copy.md)：讲清传统 I/O、mmap、sendfile、splice 的拷贝路径和工程应用。
-- [Linux 基础知识总结](./operating-system/linux-intro.md)：掌握 Linux 目录、文件权限、常用命令和系统基础。
-- [Shell 编程基础知识总结](./operating-system/shell-intro.md)：补齐脚本编写、变量、流程控制和常用命令能力。
+### 자료구조
 
-### 数据结构
+- [자료구조 주제](./data-structure/README.md): 구조 유형별로 흔히 쓰는 자료구조와 그림 설명을 정리했습니다.
+- [선형 자료구조 상세 설명](./data-structure/linear-data-structure.md): 배열, 연결 리스트, 스택, 큐의 저장 특성과 연산 복잡도를 이해합니다.
+- [해시 테이블 면접 질문 정리](./data-structure/hash-table.md): 해시 함수, 해시 충돌, 확장(resize), 그리고 Java `HashMap`과의 관계를 이해합니다.
+- [트리 구조 상세 설명](./data-structure/tree.md): 이진 트리, 이진 탐색 트리, AVL, B 트리, B+ 트리 등 흔한 트리 구조를 익힙니다.
+- [그래프 상세 설명](./data-structure/graph.md): 그래프의 표현, DFS, BFS, 최단 경로 등 기초 알고리즘을 이해합니다.
+- [힙 상세 설명](./data-structure/heap.md), [레드-블랙 트리 상세 설명](./data-structure/red-black-tree.md), [블룸 필터 상세 설명](./data-structure/bloom-filter.md): 자주 쓰이는 엔지니어링 구조와 면접 시험 포인트를 보충합니다.
+- [Trie(접두사 트리) 면접 질문 정리](./data-structure/trie.md), [Union-Find 면접 질문 정리](./data-structure/union-find.md), [스킵 리스트 면접 질문 정리](./data-structure/skip-list.md), [LRU 캐시 면접 질문 정리](./data-structure/lru-cache.md): 문자열 집합, 연결성, Redis ZSet, 캐시 교체 등 빈출 상황을 보충합니다.
 
-- [数据结构专题](./data-structure/)：按结构类型整理常见数据结构及图解。
-- [线性数据结构详解](./data-structure/linear-data-structure.md)：理解数组、链表、栈、队列的存储特点和操作复杂度。
-- [哈希表面试题总结](./data-structure/hash-table.md)：理解哈希函数、哈希冲突、扩容和 Java `HashMap` 关联。
-- [树结构详解](./data-structure/tree.md)：掌握二叉树、二叉搜索树、AVL、B 树、B+ 树等常见树结构。
-- [图详解](./data-structure/graph.md)：理解图的表示、DFS、BFS 和最短路径等基础算法。
-- [堆详解](./data-structure/heap.md)、[红黑树详解](./data-structure/red-black-tree.md)、[布隆过滤器详解](./data-structure/bloom-filter.md)：补齐高频工程结构和面试考点。
-- [Trie 前缀树面试题总结](./data-structure/trie.md)、[并查集面试题总结](./data-structure/union-find.md)、[跳表面试题总结](./data-structure/skip-list.md)、[LRU 缓存面试题总结](./data-structure/lru-cache.md)：补齐字符串集合、连通性、Redis ZSet 和缓存淘汰等高频场景。
+자료구조를 복습할 때는 Java와 데이터베이스 주제도 함께 돌아보세요. 배열/연결 리스트/해시 테이블은 [Java 컬렉션](../java/collection/README.md)에, B+ 트리는 [MySQL 인덱스](../database/mysql/mysql-index.md)에, 스킵 리스트는 [Redis 스킵 리스트](../database/redis/redis-skiplist.md)에, LRU와 블룸 필터는 캐시 상황에 대응합니다.
 
-复习数据结构时，可以同步回看 Java 和数据库专题：数组/链表/哈希表对应 [Java 集合](../java/collection/)，B+ 树对应 [MySQL 索引](../database/mysql/mysql-index.md)，跳表对应 [Redis 跳表](../database/redis/redis-skiplist.md)，LRU 和布隆过滤器对应缓存场景。
+### 알고리즘
 
-### 算法
+- [알고리즘 주제](./algorithms/README.md): 흔한 알고리즘 사상, LeetCode 빈출 문제, 고전 정렬을 정리했습니다.
+- [시간 복잡도와 공간 복잡도 면접 가이드](./algorithms/complexity-analysis.md): Big O, 재귀 복잡도, 흔한 복잡도 오판을 익힙니다.
+- [이진 탐색 면접 질문 정리](./algorithms/binary-search.md), [투 포인터와 슬라이딩 윈도우 면접 질문 정리](./algorithms/two-pointers-and-sliding-window.md): 배열, 문자열, 연결 리스트 문제에서 가장 흔한 손코딩 템플릿을 익힙니다.
+- [DFS와 BFS 면접 질문 정리](./algorithms/dfs-bfs.md), [백트래킹 알고리즘 면접 질문 정리](./algorithms/backtracking.md): 트리, 그래프, 행렬 탐색, 순열·조합, 경로 열거를 익힙니다.
+- [동적 계획법 면접 질문 정리](./algorithms/dynamic-programming.md), [탐욕 알고리즘 면접 질문 정리](./algorithms/greedy.md), [Top K 문제 면접 질문 정리](./algorithms/top-k.md): 최적값, 구간 탐욕, 힙, 데이터 스트림 관련 유형을 보충합니다.
+- [고전 알고리즘 사상 정리](./algorithms/classical-algorithm-problems-recommendations.md): 이진 탐색, 투 포인터, 슬라이딩 윈도우, 백트래킹, 동적 계획법 등 흔한 사상을 다룹니다.
+- [흔한 자료구조별 고전 LeetCode 문제 추천](./algorithms/common-data-structures-leetcode-recommendations.md): 자료구조 유형별로 문제 풀이 로드맵을 정리했습니다.
+- [흔한 문자열 알고리즘 문제 몇 가지](./algorithms/string-algorithm-problems.md), [흔한 연결 리스트 알고리즘 문제 몇 가지](./algorithms/linkedlist-algorithm-problems.md): 빈출 문제 유형을 집중적으로 연습합니다.
+- [검지 Offer(중국어 도서) 일부 코딩 문제](./algorithms/the-sword-refers-to-offer.md), [10대 고전 정렬 알고리즘 정리](./algorithms/10-classical-sorting-algorithms.md): 면접 전에 복기하기에 적합합니다.
 
-- [算法专题](./algorithms/)：整理常见算法思想、LeetCode 高频题和经典排序。
-- [时间复杂度和空间复杂度面试指南](./algorithms/complexity-analysis.md)：掌握 Big O、递归复杂度和常见复杂度误判。
-- [二分查找面试题总结](./algorithms/binary-search.md)、[双指针与滑动窗口面试题总结](./algorithms/two-pointers-and-sliding-window.md)：掌握数组、字符串、链表题里最常见的手写模板。
-- [DFS 与 BFS 面试题总结](./algorithms/dfs-bfs.md)、[回溯算法面试题总结](./algorithms/backtracking.md)：掌握树、图、矩阵搜索、排列组合和路径枚举。
-- [动态规划面试题总结](./algorithms/dynamic-programming.md)、[贪心算法面试题总结](./algorithms/greedy.md)、[Top K 问题面试题总结](./algorithms/top-k.md)：补齐最优值、区间贪心、堆和数据流相关题型。
-- [经典算法思想总结](./algorithms/classical-algorithm-problems-recommendations.md)：覆盖二分、双指针、滑动窗口、回溯、动态规划等常见思想。
-- [常见数据结构经典 LeetCode 题目推荐](./algorithms/common-data-structures-leetcode-recommendations.md)：按数据结构类型整理刷题路线。
-- [几道常见的字符串算法题](./algorithms/string-algorithm-problems.md)、[几道常见的链表算法题](./algorithms/linkedlist-algorithm-problems.md)：集中练习高频题型。
-- [剑指 Offer 部分编程题](./algorithms/the-sword-refers-to-offer.md)、[十大经典排序算法总结](./algorithms/10-classical-sorting-algorithms.md)：适合面试前复盘。
+알고리즘 문제 풀이는 먼저 유형별 템플릿을 확실히 쓸 수 있게 만든 뒤 문제 목록을 푸는 것을 권합니다. [고전 알고리즘 사상 정리](./algorithms/classical-algorithm-problems-recommendations.md)는 유형별로 풀기에, [흔한 자료구조별 고전 LeetCode 문제 추천](./algorithms/common-data-structures-leetcode-recommendations.md)은 자료구조별로 풀기에 적합합니다.
 
-算法刷题建议先把每类模板写稳，再做题单：[经典算法思想总结](./algorithms/classical-algorithm-problems-recommendations.md) 适合按题型刷，[常见数据结构经典 LeetCode 题目推荐](./algorithms/common-data-structures-leetcode-recommendations.md) 适合按结构刷。
+## 빈출 질문
 
-## 高频问题
+- OSI 7계층 모델과 TCP/IP 4계층 모델은 각각 무엇인가요? 각 계층은 어떤 문제를 해결하나요?
+- URL을 입력하고 페이지가 표시되기까지 어떤 단계를 거치나요?
+- HTTP와 HTTPS는 어떻게 다른가요? HTTPS는 왜 더 안전한가요?
+- TCP 3-way Handshake와 4-way Handshake는 각각 어떤 문제를 해결하나요? TIME_WAIT는 왜 존재하나요?
+- TCP는 어떻게 신뢰성 있는 전송을 보장하나요? TCP와 UDP는 어떻게 선택하나요?
+- 프로세스와 스레드는 어떻게 다른가요? 데드락이란 무엇이고 어떻게 피하나요?
+- 운영체제의 메모리 관리, 가상 메모리, 페이징과 세그멘테이션은 각각 무엇인가요?
+- 배열, 연결 리스트, 스택, 큐, 트리, 그래프, 힙은 각각 어떤 상황에 적합한가요?
+- 해시 테이블, 레드-블랙 트리, B+ 트리, 스킵 리스트, 블룸 필터, LRU는 실무에서 주로 어디에 쓰이나요?
+- 알고리즘 문제를 풀 때 유형별로 풀이 템플릿을 어떻게 세우나요?
 
-- OSI 七层模型和 TCP/IP 四层模型分别是什么？每层解决什么问题？
-- 从输入 URL 到页面展示，中间经历了哪些步骤？
-- HTTP 和 HTTPS 有什么区别？HTTPS 为什么更安全？
-- TCP 三次握手、四次挥手分别解决什么问题？TIME_WAIT 为什么存在？
-- TCP 如何保证可靠传输？TCP 和 UDP 如何选型？
-- 进程和线程有什么区别？什么是死锁，如何避免？
-- 操作系统内存管理、虚拟内存、分页和分段分别是什么？
-- 数组、链表、栈、队列、树、图、堆分别适合什么场景？
-- 哈希表、红黑树、B+ 树、跳表、布隆过滤器、LRU 在工程中常用在哪里？
-- 刷算法题时如何按题型建立解题模板？
+## 관련 주제
 
-## 相关专题
-
-- [Java 知识体系](../java/)
-- [数据库知识体系](../database/)
-- [分布式系统知识体系](../distributed-system/)
-- [高性能系统知识体系](../high-performance/)
-- [系统设计](../system-design/)
-- [计算机基础书籍推荐](../books/cs-basics.md)
-
-<!-- @include: @article-footer.snippet.md -->
+- [Java 지식 체계](../java/README.md)
+- [데이터베이스 지식 체계](../database/README.md)
+- [분산 시스템 지식 체계](../distributed-system/README.md)
+- [고성능 시스템 지식 체계](../high-performance/README.md)
+- [시스템 설계](../system-design/README.md)
+- [컴퓨터 기초 도서 추천](../books/korean/cs-basics.md)

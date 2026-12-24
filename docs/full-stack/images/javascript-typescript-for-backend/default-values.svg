@@ -1,18 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="442" viewBox="0 0 480 312" role="img" lang="zh-CN" aria-labelledby="jg-default-values-title jg-default-values-desc">
-  <title id="jg-default-values-title">哪些值会被默认值 10 替换？</title>
-  <desc id="jg-default-values-desc">从中间的输入 x 向两侧看。x 为 0、false 或空字符串时，x || 10 返回 10，x ?? 10 保留原值。x 为 null 或 undefined 时，两种写法都返回 10。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="442" viewBox="0 0 480 312" role="img" lang="ko" aria-labelledby="jg-default-values-title jg-default-values-desc">
+  <title id="jg-default-values-title">어떤 값이 기본값 10으로 대체될까?</title>
+  <desc id="jg-default-values-desc">가운데 입력 x에서 양쪽으로 살펴본다. x가 0, false 또는 빈 문자열이면 x || 10은 10을 반환하고, x ?? 10은 원래 값을 유지한다. x가 null 또는 undefined이면 두 방식 모두 10을 반환한다.</desc>
   <rect width="480" height="312" rx="14" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="jg-default-values-heading">
       <g transform="translate(24 15)" fill="none" stroke="#315570" stroke-width="2.3">
         <path d="M13 6v6Q13 17 8 17H0m5-5-5 5 5 5m8-10q0 5 5 5h8m-5-5 5 5-5 5"/>
         <circle cx="13" cy="4" r="3.5" fill="#E1EBF2"/>
       </g>
-      <text x="64" y="37" font-size="22" font-weight="650">哪些值会被默认值 10 替换？</text>
+      <text x="64" y="37" font-size="19.4" font-weight="650">어떤 값이 기본값 10으로 대체될까?</text>
     </g>
     <g id="jg-default-values-columns" font-size="21" font-weight="650" text-anchor="middle">
       <rect x="159" y="54" width="162" height="242" rx="10" fill="#E4EEF5"/>
-      <text x="240" y="81" fill="#315570">原值 x</text>
+      <text x="240" y="81" fill="#315570">기존 x</text>
       <g font-family="Menlo, Consolas, monospace" data-text-role="key">
         <text x="79" y="81">x || 10</text>
         <text x="401" y="81">x ?? 10</text>

@@ -1,44 +1,42 @@
 ---
-title: LinkedList 源码分析
-description: LinkedList源码深度解析：剖析双向链表结构、Deque接口实现、头尾插入删除O(1)时间复杂度、与ArrayList性能对比及适用场景。
+title: LinkedList 소스 코드 분석
+description: LinkedList 소스 코드 심층 분석 - 이중 연결 리스트 구조, Deque 인터페이스 구현, 머리/꼬리 삽입·삭제의 O(1) 시간 복잡도, ArrayList와의 성능 비교 및 적합한 사용 시나리오를 분석합니다.
 category: Java
 tag:
-  - Java集合
+  - Java 컬렉션
 head:
   - - meta
     - name: keywords
-      content: LinkedList源码,双向链表,Deque接口,LinkedList与ArrayList区别,插入删除性能,链表实现
+      content: LinkedList 소스 코드,이중 연결 리스트,Deque 인터페이스,LinkedList와 ArrayList의 차이,삽입 삭제 성능,연결 리스트 구현
 ---
 
-<!-- @include: @article-header.snippet.md -->
+## LinkedList 소개
 
-## LinkedList 简介
+`LinkedList`는 이중 연결 리스트(doubly linked list)를 기반으로 구현된 컬렉션 클래스로, `ArrayList`와 자주 비교됩니다. `LinkedList`와 `ArrayList`의 자세한 비교는 [Java 컬렉션 면접 질문 총정리 (상)](./java-collection-questions-01.md)에서 자세히 다루었습니다.
 
-`LinkedList` 是一个基于双向链表实现的集合类，经常被拿来和 `ArrayList` 做比较。关于 `LinkedList` 和 `ArrayList` 的详细对比，我们 [Java 集合常见面试题总结(上)](./java-collection-questions-01.md)有详细介绍到。
+![이중 연결 리스트](../../images/oss/github/javaguide/cs-basics/data-structure/bidirectional-linkedlist.png)
 
-![双向链表](https://oss.javaguide.cn/github/javaguide/cs-basics/data-structure/bidirectional-linkedlist.png)
+다만 프로젝트에서 `LinkedList`를 사용하는 경우는 보통 거의 없습니다. `LinkedList`가 필요한 상황은 대부분 `ArrayList`로 대체할 수 있고, 성능도 대체로 더 좋습니다! `LinkedList`의 저자인 조슈아 블로크(Josh Bloch) 본인도 `LinkedList`를 한 번도 써 본 적이 없다고 말했습니다.
 
-不过，我们在项目中一般是不会使用到 `LinkedList` 的，需要用到 `LinkedList` 的场景几乎都可以使用 `ArrayList` 来代替，并且，性能通常会更好！就连 `LinkedList` 的作者约书亚 · 布洛克（Josh Bloch）自己都说从来不会使用 `LinkedList`。
+![](../../images/oss/github/javaguide/redisimage-20220412110853807.png)
 
-![](https://oss.javaguide.cn/github/javaguide/redisimage-20220412110853807.png)
+또한 `LinkedList`가 연결 리스트라서 요소 추가/삭제 시나리오에 가장 적합할 것이라고 무의식적으로 생각해서는 안 됩니다. 위에서도 말했듯이 `LinkedList`는 머리나 꼬리에서 요소를 삽입하거나 삭제할 때만 시간 복잡도가 O(1)에 가깝고, 그 외의 경우 요소 추가/삭제의 평균 시간 복잡도는 O(n)입니다.
 
-另外，不要下意识地认为 `LinkedList` 作为链表就最适合元素增删的场景。我在上面也说了，`LinkedList` 仅仅在头尾插入或者删除元素的时候时间复杂度近似 O(1)，其他情况增删元素的平均时间复杂度都是 O(n)。
+### LinkedList의 요소 삽입과 삭제 시간 복잡도는?
 
-### LinkedList 插入和删除元素的时间复杂度？
+- 머리 삽입/삭제: 헤드 노드의 포인터만 수정하면 삽입/삭제가 완료되므로 시간 복잡도는 O(1)입니다.
+- 꼬리 삽입/삭제: 테일 노드의 포인터만 수정하면 삽입/삭제가 완료되므로 시간 복잡도는 O(1)입니다.
+- 지정 위치 삽입/삭제: 먼저 지정한 위치까지 이동한 다음 해당 노드의 포인터를 수정해 삽입/삭제를 완료해야 합니다. 다만 머리와 꼬리 포인터가 모두 있으므로 더 가까운 포인터에서 출발할 수 있어 평균 n/4개의 요소를 순회해야 하며, 시간 복잡도는 O(n)입니다.
 
-- 头部插入/删除：只需要修改头结点的指针即可完成插入/删除操作，因此时间复杂度为 O(1)。
-- 尾部插入/删除：只需要修改尾结点的指针即可完成插入/删除操作，因此时间复杂度为 O(1)。
-- 指定位置插入/删除：需要先移动到指定位置，再修改指定节点的指针完成插入/删除，不过由于有头尾指针，可以从较近的指针出发，因此需要遍历平均 n/4 个元素，时间复杂度为 O(n)。
+### LinkedList는 왜 RandomAccess 인터페이스를 구현하지 않을까요?
 
-### LinkedList 为什么不能实现 RandomAccess 接口？
+`RandomAccess`는 이 인터페이스를 구현한 클래스가 임의 접근(즉 인덱스로 요소에 빠르게 접근하는 것)을 지원함을 나타내는 마커 인터페이스입니다. `LinkedList`의 내부 데이터 구조는 연결 리스트이고 메모리 주소가 연속적이지 않아 포인터로만 위치를 찾을 수 있으며 임의의 빠른 접근을 지원하지 않기 때문에 `RandomAccess` 인터페이스를 구현할 수 없습니다.
 
-`RandomAccess` 是一个标记接口，用来表明实现该接口的类支持随机访问（即可以通过索引快速访问元素）。由于 `LinkedList` 底层数据结构是链表，内存地址不连续，只能通过指针来定位，不支持随机快速访问，所以不能实现 `RandomAccess` 接口。
+## LinkedList 소스 코드 분석
 
-## LinkedList 源码分析
+여기서는 JDK1.8을 예로 들어 `LinkedList`의 핵심 내부 소스 코드를 분석합니다.
 
-这里以 JDK1.8 为例，分析一下 `LinkedList` 的底层核心源码。
-
-`LinkedList` 的类定义如下：
+`LinkedList`의 클래스 정의는 다음과 같습니다.
 
 ```java
 public class LinkedList<E>
@@ -49,28 +47,28 @@ public class LinkedList<E>
 }
 ```
 
-`LinkedList` 继承了 `AbstractSequentialList`，而 `AbstractSequentialList` 又继承于 `AbstractList`。
+`LinkedList`는 `AbstractSequentialList`를 상속하고, `AbstractSequentialList`는 다시 `AbstractList`를 상속합니다.
 
-阅读过 `ArrayList` 的源码我们就知道，`ArrayList` 同样继承了 `AbstractList`， 所以 `LinkedList` 会有大部分方法和 `ArrayList` 相似。
+`ArrayList`의 소스 코드를 읽어 보았다면 알겠지만 `ArrayList`도 `AbstractList`를 상속하므로, `LinkedList`의 대부분의 메서드는 `ArrayList`와 비슷합니다.
 
-`LinkedList` 实现了以下接口：
+`LinkedList`는 다음 인터페이스를 구현합니다.
 
-- `List` : 表明它是一个列表，支持添加、删除、查找等操作，并且可以通过下标进行访问。
-- `Deque`：继承自 `Queue` 接口，具有双端队列的特性，支持从两端插入和删除元素，方便实现栈和队列等数据结构。需要注意，`Deque` 的发音为 "deck" [dɛk]，这个大部分人都会读错。
-- `Cloneable`：表明它具有拷贝能力，可以进行深拷贝或浅拷贝操作。
-- `Serializable` : 表明它可以进行序列化操作，也就是可以将对象转换为字节流进行持久化存储或网络传输，非常方便。
+- `List`: 리스트임을 나타내며, 추가, 삭제, 검색 등의 연산을 지원하고 인덱스로 접근할 수 있습니다.
+- `Deque`: `Queue` 인터페이스를 상속하며 양방향 큐(double-ended queue)의 특성을 가지고 있어 양쪽 끝에서 요소를 삽입하고 삭제할 수 있으므로 스택과 큐 같은 자료구조를 구현하기 편리합니다. `Deque`의 발음은 "deck" [dɛk]이며, 대부분의 사람들이 잘못 읽는다는 점에 주의하세요.
+- `Cloneable`: 복사 능력이 있음을 나타내며 깊은 복사 또는 얕은 복사를 수행할 수 있습니다.
+- `Serializable`: 직렬화할 수 있음을 나타냅니다. 즉 객체를 바이트 스트림으로 변환해 영구 저장하거나 네트워크로 전송할 수 있어 매우 편리합니다.
 
-![LinkedList 类图](https://oss.javaguide.cn/github/javaguide/java/collection/linkedlist--class-diagram.png)
+![LinkedList 클래스 다이어그램](https://oss.javaguide.cn/github/javaguide/java/collection/linkedlist--class-diagram.png)
 
-`LinkedList` 中的元素是通过 `Node` 定义的：
+`LinkedList`의 요소는 `Node`로 정의됩니다.
 
 ```java
 private static class Node<E> {
-    E item;// 节点值
-    Node<E> next; // 指向的下一个节点（后继节点）
-    Node<E> prev; // 指向的前一个节点（前驱结点）
+    E item;// 노드 값
+    Node<E> next; // 가리키는 다음 노드(후속 노드)
+    Node<E> prev; // 가리키는 이전 노드(선행 노드)
 
-    // 初始化参数顺序分别是：前驱结点、本身节点值、后继节点
+    // 초기화 인자 순서: 선행 노드, 노드 자신의 값, 후속 노드
     Node(Node<E> prev, E element, Node<E> next) {
         this.item = element;
         this.next = next;
@@ -79,105 +77,105 @@ private static class Node<E> {
 }
 ```
 
-### 初始化
+### 초기화
 
-`LinkedList` 中有一个无参构造函数和一个有参构造函数。
+`LinkedList`에는 인자 없는 생성자 하나와 인자가 있는 생성자 하나가 있습니다.
 
 ```java
-// 创建一个空的链表对象
+// 빈 연결 리스트 객체 생성
 public LinkedList() {
 }
 
-// 接收一个集合类型作为参数，会创建一个与传入集合相同元素的链表对象
+// 컬렉션 타입을 인자로 받아, 전달된 컬렉션과 같은 요소를 가진 연결 리스트 객체를 생성
 public LinkedList(Collection<? extends E> c) {
     this();
     addAll(c);
 }
 ```
 
-### 插入元素
+### 요소 삽입
 
-`LinkedList` 除了实现了 `List` 接口相关方法，还实现了 `Deque` 接口的很多方法，所以我们有很多种方式插入元素。
+`LinkedList`는 `List` 인터페이스 관련 메서드뿐 아니라 `Deque` 인터페이스의 많은 메서드도 구현하므로 요소를 삽입하는 방법이 다양합니다.
 
-我们这里以 `List` 接口中相关的插入方法为例进行源码讲解，对应的是 `add()` 方法。
+여기서는 `List` 인터페이스의 삽입 메서드인 `add()` 메서드를 예로 소스 코드를 설명합니다.
 
-`add()` 方法有两个版本：
+`add()` 메서드에는 두 가지 버전이 있습니다.
 
-- `add(E e)`：用于在 `LinkedList` 的尾部插入元素，即将新元素作为链表的最后一个元素，时间复杂度为 O(1)。
-- `add(int index, E element)`:用于在指定位置插入元素。这种插入方式需要先移动到指定位置，再修改指定节点的指针完成插入/删除，因此需要移动平均 n/4 个元素，时间复杂度为 O(n)。
+- `add(E e)`: `LinkedList`의 꼬리에 요소를 삽입합니다. 즉 새 요소를 연결 리스트의 마지막 요소로 만들며 시간 복잡도는 O(1)입니다.
+- `add(int index, E element)`: 지정한 위치에 요소를 삽입합니다. 이 방식은 먼저 지정한 위치까지 이동한 다음 해당 노드의 포인터를 수정해 삽입/삭제를 완료해야 하므로 평균 n/4개의 요소를 이동해야 하며 시간 복잡도는 O(n)입니다.
 
 ```java
-// 在链表尾部插入元素
+// 연결 리스트 꼬리에 요소 삽입
 public boolean add(E e) {
     linkLast(e);
     return true;
 }
 
-// 在链表指定位置插入元素
+// 연결 리스트의 지정 위치에 요소 삽입
 public void add(int index, E element) {
-    // 下标越界检查
+    // 인덱스 범위 검사
     checkPositionIndex(index);
 
-    // 判断 index 是不是链表尾部位置
+    // index가 연결 리스트의 꼬리 위치인지 판단
     if (index == size)
-        // 如果是就直接调用 linkLast 方法将元素节点插入链表尾部即可
+        // 꼬리 위치이면 linkLast 메서드를 바로 호출해 요소 노드를 연결 리스트 꼬리에 삽입
         linkLast(element);
     else
-        // 如果不是则调用 linkBefore 方法将其插入指定元素之前
+        // 아니면 linkBefore 메서드를 호출해 지정한 요소 앞에 삽입
         linkBefore(element, node(index));
 }
 
-// 将元素节点插入到链表尾部
+// 요소 노드를 연결 리스트 꼬리에 삽입
 void linkLast(E e) {
-    // 将最后一个元素赋值（引用传递）给节点 l
+    // 마지막 요소를 노드 l에 대입(참조 전달)
     final Node<E> l = last;
-    // 创建节点，并指定节点前驱为链表尾节点 last，后继引用为空
+    // 노드를 생성하고, 노드의 선행 노드는 연결 리스트의 꼬리 노드 last, 후속 참조는 null로 지정
     final Node<E> newNode = new Node<>(l, e, null);
-    // 将 last 引用指向新节点
+    // last 참조가 새 노드를 가리키게 함
     last = newNode;
-    // 判断尾节点是否为空
-    // 如果 l 是null 意味着这是第一次添加元素
+    // 꼬리 노드가 비어 있는지 판단
+    // l이 null이면 처음으로 요소를 추가하는 것
     if (l == null)
-        // 如果是第一次添加，将first赋值为新节点，此时链表只有一个元素
+        // 처음 추가하는 경우 first를 새 노드로 대입하며, 이때 연결 리스트에는 요소가 하나뿐
         first = newNode;
     else
-        // 如果不是第一次添加，将新节点赋值给l（添加前的最后一个元素）的next
+        // 처음 추가하는 것이 아니면 새 노드를 l(추가 전의 마지막 요소)의 next에 대입
         l.next = newNode;
     size++;
     modCount++;
 }
 
-// 在指定元素之前插入元素
+// 지정한 요소 앞에 요소 삽입
 void linkBefore(E e, Node<E> succ) {
-    // assert succ != null;断言 succ不为 null
-    // 定义一个节点元素保存 succ 的 prev 引用，也就是它的前一节点信息
+    // assert succ != null; succ가 null이 아님을 단언
+    // succ의 prev 참조, 즉 앞 노드 정보를 저장할 노드 변수 정의
     final Node<E> pred = succ.prev;
-    // 初始化节点，并指明前驱和后继节点
+    // 노드를 초기화하고 선행 노드와 후속 노드를 지정
     final Node<E> newNode = new Node<>(pred, e, succ);
-    // 将 succ 节点前驱引用 prev 指向新节点
+    // succ 노드의 선행 참조 prev가 새 노드를 가리키게 함
     succ.prev = newNode;
-    // 判断前驱节点是否为空，为空表示 succ 是第一个节点
+    // 선행 노드가 비어 있는지 판단하며, 비어 있으면 succ가 첫 번째 노드라는 뜻
     if (pred == null)
-        // 新节点成为第一个节点
+        // 새 노드가 첫 번째 노드가 됨
         first = newNode;
     else
-        // succ 节点前驱的后继引用指向新节点
+        // succ 노드의 선행 노드의 후속 참조가 새 노드를 가리키게 함
         pred.next = newNode;
     size++;
     modCount++;
 }
 ```
 
-### 获取元素
+### 요소 조회
 
-`LinkedList` 获取元素相关的方法一共有 3 个：
+`LinkedList`에서 요소를 가져오는 메서드는 모두 3개입니다.
 
-1. `getFirst()`：获取链表的第一个元素。
-2. `getLast()`：获取链表的最后一个元素。
-3. `get(int index)`：获取链表指定位置的元素。
+1. `getFirst()`: 연결 리스트의 첫 번째 요소를 가져옵니다.
+2. `getLast()`: 연결 리스트의 마지막 요소를 가져옵니다.
+3. `get(int index)`: 연결 리스트의 지정한 위치의 요소를 가져옵니다.
 
 ```java
-// 获取链表的第一个元素
+// 연결 리스트의 첫 번째 요소 가져오기
 public E getFirst() {
     final Node<E> f = first;
     if (f == null)
@@ -185,7 +183,7 @@ public E getFirst() {
     return f.item;
 }
 
-// 获取链表的最后一个元素
+// 연결 리스트의 마지막 요소 가져오기
 public E getLast() {
     final Node<E> l = last;
     if (l == null)
@@ -193,26 +191,26 @@ public E getLast() {
     return l.item;
 }
 
-// 获取链表指定位置的元素
+// 연결 리스트의 지정 위치 요소 가져오기
 public E get(int index) {
-  // 下标越界检查，如果越界就抛异常
+  // 인덱스 범위 검사, 범위를 벗어나면 예외 발생
   checkElementIndex(index);
-  // 返回链表中对应下标的元素
+  // 연결 리스트에서 해당 인덱스의 요소 반환
   return node(index).item;
 }
 ```
 
-这里的核心在于 `node(int index)` 这个方法：
+여기서 핵심은 `node(int index)` 메서드입니다.
 
 ```java
-// 返回指定下标的非空节点
+// 지정한 인덱스의 null이 아닌 노드를 반환
 Node<E> node(int index) {
-    // 断言下标未越界
+    // 인덱스가 범위를 벗어나지 않았음을 단언
     // assert isElementIndex(index);
-    // 如果index小于size的二分之一  从前开始查找（向后查找）  反之向前查找
+    // index가 size의 절반보다 작으면 앞에서부터 탐색(뒤쪽 방향), 아니면 뒤에서부터 탐색
     if (index < (size >> 1)) {
         Node<E> x = first;
-        // 遍历，循环向后查找，直至 i == index
+        // 순회하며 뒤쪽으로 탐색, i == index가 될 때까지
         for (int i = 0; i < index; i++)
             x = x.next;
         return x;
@@ -225,22 +223,22 @@ Node<E> node(int index) {
 }
 ```
 
-`get(int index)` 或 `remove(int index)` 等方法内部都调用了该方法来获取对应的节点。
+`get(int index)`나 `remove(int index)` 같은 메서드는 내부에서 이 메서드를 호출해 해당 노드를 가져옵니다.
 
-从这个方法的源码可以看出，该方法通过比较索引值与链表 size 的一半大小来确定从链表头还是尾开始遍历。如果索引值小于 size 的一半，就从链表头开始遍历，反之从链表尾开始遍历。这样可以在较短的时间内找到目标节点，充分利用了双向链表的特性来提高效率。
+이 메서드의 소스 코드를 보면, 인덱스 값과 연결 리스트 size의 절반을 비교해 연결 리스트의 머리와 꼬리 중 어느 쪽에서 순회를 시작할지 결정합니다. 인덱스 값이 size의 절반보다 작으면 머리부터, 그렇지 않으면 꼬리부터 순회합니다. 이렇게 하면 비교적 짧은 시간에 대상 노드를 찾을 수 있으며, 이중 연결 리스트의 특성을 충분히 활용해 효율을 높입니다.
 
-### 删除元素
+### 요소 삭제
 
-`LinkedList` 删除元素相关的方法一共有 5 个：
+`LinkedList`에서 요소를 삭제하는 메서드는 모두 5개입니다.
 
-1. `removeFirst()`：删除并返回链表的第一个元素。
-2. `removeLast()`：删除并返回链表的最后一个元素。
-3. `remove(E e)`：删除链表中首次出现的指定元素，如果不存在该元素则返回 false。
-4. `remove(int index)`：删除指定索引处的元素，并返回该元素的值。
-5. `void clear()`：移除此链表中的所有元素。
+1. `removeFirst()`: 연결 리스트의 첫 번째 요소를 삭제하고 반환합니다.
+2. `removeLast()`: 연결 리스트의 마지막 요소를 삭제하고 반환합니다.
+3. `remove(E e)`: 연결 리스트에서 처음 나타나는 지정 요소를 삭제하며, 해당 요소가 없으면 false를 반환합니다.
+4. `remove(int index)`: 지정한 인덱스의 요소를 삭제하고 그 요소의 값을 반환합니다.
+5. `void clear()`: 이 연결 리스트의 모든 요소를 제거합니다.
 
 ```java
-// 删除并返回链表的第一个元素
+// 연결 리스트의 첫 번째 요소를 삭제하고 반환
 public E removeFirst() {
     final Node<E> f = first;
     if (f == null)
@@ -248,7 +246,7 @@ public E removeFirst() {
     return unlinkFirst(f);
 }
 
-// 删除并返回链表的最后一个元素
+// 연결 리스트의 마지막 요소를 삭제하고 반환
 public E removeLast() {
     final Node<E> l = last;
     if (l == null)
@@ -256,9 +254,9 @@ public E removeLast() {
     return unlinkLast(l);
 }
 
-// 删除链表中首次出现的指定元素，如果不存在该元素则返回 false
+// 연결 리스트에서 처음 나타나는 지정 요소를 삭제, 해당 요소가 없으면 false 반환
 public boolean remove(Object o) {
-    // 如果指定元素为 null，遍历链表找到第一个为 null 的元素进行删除
+    // 지정한 요소가 null이면 연결 리스트를 순회해 처음 나타나는 null 요소를 찾아 삭제
     if (o == null) {
         for (Node<E> x = first; x != null; x = x.next) {
             if (x.item == null) {
@@ -267,7 +265,7 @@ public boolean remove(Object o) {
             }
         }
     } else {
-        // 如果不为 null ,遍历链表找到要删除的节点
+        // null이 아니면 연결 리스트를 순회해 삭제할 노드를 찾음
         for (Node<E> x = first; x != null; x = x.next) {
             if (o.equals(x.item)) {
                 unlink(x);
@@ -278,50 +276,50 @@ public boolean remove(Object o) {
     return false;
 }
 
-// 删除链表指定位置的元素
+// 연결 리스트의 지정 위치 요소 삭제
 public E remove(int index) {
-    // 下标越界检查，如果越界就抛异常
+    // 인덱스 범위 검사, 범위를 벗어나면 예외 발생
     checkElementIndex(index);
     return unlink(node(index));
 }
 ```
 
-这里的核心在于 `unlink(Node<E> x)` 这个方法：
+여기서 핵심은 `unlink(Node<E> x)` 메서드입니다.
 
 ```java
 E unlink(Node<E> x) {
-    // 断言 x 不为 null
+    // x가 null이 아님을 단언
     // assert x != null;
-    // 获取当前节点（也就是待删除节点）的元素
+    // 현재 노드(삭제할 노드)의 요소 가져오기
     final E element = x.item;
-    // 获取当前节点的下一个节点
+    // 현재 노드의 다음 노드 가져오기
     final Node<E> next = x.next;
-    // 获取当前节点的前一个节点
+    // 현재 노드의 이전 노드 가져오기
     final Node<E> prev = x.prev;
 
-    // 如果前一个节点为空，则说明当前节点是头节点
+    // 이전 노드가 null이면 현재 노드가 헤드 노드라는 뜻
     if (prev == null) {
-        // 直接让链表头指向当前节点的下一个节点
+        // 연결 리스트의 헤드가 현재 노드의 다음 노드를 가리키게 함
         first = next;
-    } else { // 如果前一个节点不为空
-        // 将前一个节点的 next 指针指向当前节点的下一个节点
+    } else { // 이전 노드가 null이 아니면
+        // 이전 노드의 next 포인터가 현재 노드의 다음 노드를 가리키게 함
         prev.next = next;
-        // 将当前节点的 prev 指针置为 null，方便 GC 回收
+        // 현재 노드의 prev 포인터를 null로 설정하여 GC가 회수하기 쉽게 함
         x.prev = null;
     }
 
-    // 如果下一个节点为空，则说明当前节点是尾节点
+    // 다음 노드가 null이면 현재 노드가 테일 노드라는 뜻
     if (next == null) {
-        // 直接让链表尾指向当前节点的前一个节点
+        // 연결 리스트의 꼬리가 현재 노드의 이전 노드를 가리키게 함
         last = prev;
-    } else { // 如果下一个节点不为空
-        // 将下一个节点的 prev 指针指向当前节点的前一个节点
+    } else { // 다음 노드가 null이 아니면
+        // 다음 노드의 prev 포인터가 현재 노드의 이전 노드를 가리키게 함
         next.prev = prev;
-        // 将当前节点的 next 指针置为 null，方便 GC 回收
+        // 현재 노드의 next 포인터를 null로 설정하여 GC가 회수하기 쉽게 함
         x.next = null;
     }
 
-    // 将当前节点元素置为 null，方便 GC 回收
+    // 현재 노드의 요소를 null로 설정하여 GC가 회수하기 쉽게 함
     x.item = null;
     size--;
     modCount++;
@@ -329,24 +327,24 @@ E unlink(Node<E> x) {
 }
 ```
 
-`unlink()` 方法的逻辑如下：
+`unlink()` 메서드의 로직은 다음과 같습니다.
 
-1. 首先获取待删除节点 x 的前驱和后继节点；
-2. 判断待删除节点是否为头节点或尾节点：
-   - 如果 x 是头节点，则将 first 指向 x 的后继节点 next
-   - 如果 x 是尾节点，则将 last 指向 x 的前驱节点 prev
-   - 如果 x 不是头节点也不是尾节点，执行下一步操作
-3. 将待删除节点 x 的前驱的后继指向待删除节点的后继 next，断开 x 和 x.prev 之间的链接；
-4. 将待删除节点 x 的后继的前驱指向待删除节点的前驱 prev，断开 x 和 x.next 之间的链接；
-5. 将待删除节点 x 的元素置空，修改链表长度。
+1. 먼저 삭제할 노드 x의 선행 노드와 후속 노드를 가져옵니다.
+2. 삭제할 노드가 헤드 노드인지 테일 노드인지 판단합니다.
+   - x가 헤드 노드이면 first가 x의 후속 노드 next를 가리키게 합니다.
+   - x가 테일 노드이면 last가 x의 선행 노드 prev를 가리키게 합니다.
+   - x가 헤드 노드도 테일 노드도 아니면 다음 단계를 수행합니다.
+3. 삭제할 노드 x의 선행 노드의 후속 포인터가 삭제할 노드의 후속 노드 next를 가리키게 하고, x와 x.prev 사이의 연결을 끊습니다.
+4. 삭제할 노드 x의 후속 노드의 선행 포인터가 삭제할 노드의 선행 노드 prev를 가리키게 하고, x와 x.next 사이의 연결을 끊습니다.
+5. 삭제할 노드 x의 요소를 비우고 연결 리스트의 길이를 수정합니다.
 
-可以参考下图理解（图源：[LinkedList 源码分析(JDK 1.8)](https://www.tianxiaobo.com/2018/01/31/LinkedList-%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90-JDK-1-8/)）：
+아래 그림을 참고하면 이해하기 쉽습니다(그림 출처: [LinkedList 소스 코드 분석(JDK 1.8)(중국어 글)](https://www.tianxiaobo.com/2018/01/31/LinkedList-%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90-JDK-1-8/)).
 
-![unlink 方法逻辑](https://oss.javaguide.cn/github/javaguide/java/collection/linkedlist-unlink.jpg)
+![unlink 메서드 로직](../../images/oss/github/javaguide/java/collection/linkedlist-unlink.jpg)
 
-### 遍历链表
+### 연결 리스트 순회
 
-推荐使用 `for-each` 循环来遍历 `LinkedList` 中的元素， `for-each` 循环最终会转换成迭代器形式。
+`LinkedList`의 요소를 순회할 때는 `for-each` 루프를 사용하는 것이 좋습니다. `for-each` 루프는 최종적으로 이터레이터 형태로 변환됩니다.
 
 ```java
 LinkedList<String> list = new LinkedList<>();
@@ -359,72 +357,72 @@ for (String fruit : list) {
 }
 ```
 
-`LinkedList` 的遍历的核心就是它的迭代器的实现。
+`LinkedList` 순회의 핵심은 이터레이터 구현입니다.
 
 ```java
-// 双向迭代器
+// 양방향 이터레이터
 private class ListItr implements ListIterator<E> {
-    // 表示上一次调用 next() 或 previous() 方法时经过的节点；
+    // 마지막으로 next() 또는 previous() 메서드를 호출했을 때 지나간 노드를 나타냄
     private Node<E> lastReturned;
-    // 表示下一个要遍历的节点；
+    // 다음에 순회할 노드를 나타냄
     private Node<E> next;
-    // 表示下一个要遍历的节点的下标，也就是当前节点的后继节点的下标；
+    // 다음에 순회할 노드의 인덱스, 즉 현재 노드의 후속 노드의 인덱스를 나타냄
     private int nextIndex;
-    // 表示当前遍历期望的修改计数值，用于和 LinkedList 的 modCount 比较，判断链表是否被其他线程修改过。
+    // 현재 순회에서 기대하는 수정 횟수 값으로, LinkedList의 modCount와 비교해 다른 스레드가 연결 리스트를 수정했는지 판단하는 데 사용
     private int expectedModCount = modCount;
     …………
 }
 ```
 
-下面我们对迭代器 `ListItr` 中的核心方法进行详细介绍。
+이제 이터레이터 `ListItr`의 핵심 메서드를 자세히 살펴보겠습니다.
 
-我们先来看下从头到尾方向的迭代：
+먼저 머리에서 꼬리 방향의 순회를 보겠습니다.
 
 ```java
-// 判断还有没有下一个节点
+// 다음 노드가 있는지 판단
 public boolean hasNext() {
-    // 判断下一个节点的下标是否小于链表的大小，如果是则表示还有下一个元素可以遍历
+    // 다음 노드의 인덱스가 연결 리스트의 크기보다 작은지 판단하며, 그렇다면 순회할 다음 요소가 더 있다는 뜻
     return nextIndex < size;
 }
-// 获取下一个节点
+// 다음 노드 가져오기
 public E next() {
-    // 检查在迭代过程中链表是否被修改过
+    // 순회 도중 연결 리스트가 수정되었는지 검사
     checkForComodification();
-    // 判断是否还有下一个节点可以遍历，如果没有则抛出 NoSuchElementException 异常
+    // 순회할 다음 노드가 더 있는지 판단하고, 없으면 NoSuchElementException 예외 발생
     if (!hasNext())
         throw new NoSuchElementException();
-    // 将 lastReturned 指向当前节点
+    // lastReturned가 현재 노드를 가리키게 함
     lastReturned = next;
-    // 将 next 指向下一个节点
+    // next가 다음 노드를 가리키게 함
     next = next.next;
     nextIndex++;
     return lastReturned.item;
 }
 ```
 
-再来看一下从尾到头方向的迭代：
+다음으로 꼬리에서 머리 방향의 순회를 보겠습니다.
 
 ```java
-// 判断是否还有前一个节点
+// 이전 노드가 더 있는지 판단
 public boolean hasPrevious() {
     return nextIndex > 0;
 }
 
-// 获取前一个节点
+// 이전 노드 가져오기
 public E previous() {
-    // 检查是否在迭代过程中链表被修改
+    // 순회 도중 연결 리스트가 수정되었는지 검사
     checkForComodification();
-    // 如果没有前一个节点，则抛出异常
+    // 이전 노드가 없으면 예외 발생
     if (!hasPrevious())
         throw new NoSuchElementException();
-    // 将 lastReturned 和 next 指针指向上一个节点
+    // lastReturned와 next 포인터가 이전 노드를 가리키게 함
     lastReturned = next = (next == null) ? last : next.prev;
     nextIndex--;
     return lastReturned.item;
 }
 ```
 
-如果需要删除或插入元素，也可以使用迭代器进行操作。
+요소를 삭제하거나 삽입해야 한다면 이터레이터로 처리할 수도 있습니다.
 
 ```java
 LinkedList<String> list = new LinkedList<>();
@@ -432,7 +430,7 @@ list.add("apple");
 list.add(null);
 list.add("banana");
 
-//  Collection 接口的 removeIf 方法底层依然是基于迭代器
+//  Collection 인터페이스의 removeIf 메서드도 내부적으로는 이터레이터를 기반으로 함
 list.removeIf(Objects::isNull);
 
 for (String fruit : list) {
@@ -440,86 +438,84 @@ for (String fruit : list) {
 }
 ```
 
-迭代器对应的移除元素的方法如下：
+이터레이터의 요소 제거 메서드는 다음과 같습니다.
 
 ```java
-// 从列表中删除上次被返回的元素
+// 리스트에서 마지막으로 반환된 요소를 삭제
 public void remove() {
-    // 检查是否在迭代过程中链表被修改
+    // 순회 도중 연결 리스트가 수정되었는지 검사
     checkForComodification();
-    // 如果上次返回的节点为空，则抛出异常
+    // 마지막으로 반환된 노드가 null이면 예외 발생
     if (lastReturned == null)
         throw new IllegalStateException();
 
-    // 获取当前节点的下一个节点
+    // 현재 노드의 다음 노드 가져오기
     Node<E> lastNext = lastReturned.next;
-    // 从链表中删除上次返回的节点
+    // 연결 리스트에서 마지막으로 반환된 노드를 삭제
     unlink(lastReturned);
-    // 修改指针
+    // 포인터 수정
     if (next == lastReturned)
         next = lastNext;
     else
         nextIndex--;
-    // 将上次返回的节点引用置为 null，方便 GC 回收
+    // 마지막으로 반환된 노드의 참조를 null로 설정하여 GC가 회수하기 쉽게 함
     lastReturned = null;
     expectedModCount++;
 }
 ```
 
-## LinkedList 常用方法测试
+## LinkedList 주요 메서드 테스트
 
-代码：
+코드:
 
 ```java
-// 创建 LinkedList 对象
+// LinkedList 객체 생성
 LinkedList<String> list = new LinkedList<>();
 
-// 添加元素到链表末尾
+// 연결 리스트 끝에 요소 추가
 list.add("apple");
 list.add("banana");
 list.add("pear");
-System.out.println("链表内容：" + list);
+System.out.println("연결 리스트 내용：" + list);
 
-// 在指定位置插入元素
+// 지정한 위치에 요소 삽입
 list.add(1, "orange");
-System.out.println("链表内容：" + list);
+System.out.println("연결 리스트 내용：" + list);
 
-// 获取指定位置的元素
+// 지정한 위치의 요소 가져오기
 String fruit = list.get(2);
-System.out.println("索引为 2 的元素：" + fruit);
+System.out.println("인덱스 2의 요소：" + fruit);
 
-// 修改指定位置的元素
+// 지정한 위치의 요소 수정
 list.set(3, "grape");
-System.out.println("链表内容：" + list);
+System.out.println("연결 리스트 내용：" + list);
 
-// 删除指定位置的元素
+// 지정한 위치의 요소 삭제
 list.remove(0);
-System.out.println("链表内容：" + list);
+System.out.println("연결 리스트 내용：" + list);
 
-// 删除第一个出现的指定元素
+// 처음 나타나는 지정 요소 삭제
 list.remove("banana");
-System.out.println("链表内容：" + list);
+System.out.println("연결 리스트 내용：" + list);
 
-// 获取链表的长度
+// 연결 리스트의 길이 가져오기
 int size = list.size();
-System.out.println("链表长度：" + size);
+System.out.println("연결 리스트 길이：" + size);
 
-// 清空链表
+// 연결 리스트 비우기
 list.clear();
-System.out.println("清空后的链表：" + list);
+System.out.println("비운 후의 연결 리스트：" + list);
 ```
 
-输出：
+출력:
 
 ```plain
-链表内容：[apple, banana, pear]
-链表内容：[apple, orange, banana, pear]
-索引为 2 的元素：banana
-链表内容：[apple, orange, banana, grape]
-链表内容：[orange, banana, grape]
-链表内容：[orange, grape]
-链表长度：2
-清空后的链表：[]
+연결 리스트 내용：[apple, banana, pear]
+연결 리스트 내용：[apple, orange, banana, pear]
+인덱스 2의 요소：banana
+연결 리스트 내용：[apple, orange, banana, grape]
+연결 리스트 내용：[orange, banana, grape]
+연결 리스트 내용：[orange, grape]
+연결 리스트 길이：2
+비운 후의 연결 리스트：[]
 ```
-
-<!-- @include: @article-footer.snippet.md -->

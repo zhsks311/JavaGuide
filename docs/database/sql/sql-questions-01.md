@@ -1,25 +1,25 @@
 ---
-title: SQL常见面试题总结（1）
-description: SQL常见面试题总结第一篇，涵盖SELECT检索数据、WHERE条件过滤、ORDER BY排序、DISTINCT去重、LIMIT分页等基础查询操作及牛客真题解析。
-category: 数据库
+title: SQL 면접 단골 문제 정리 (1)
+description: SQL 면접 단골 문제 정리 첫 번째 글입니다. SELECT 데이터 조회, WHERE 조건 필터링, ORDER BY 정렬, DISTINCT 중복 제거, LIMIT 페이징 등 기본 조회 연산과 Nowcoder 실전 문제 풀이를 다룹니다.
+category: 데이터베이스
 tag:
-  - 数据库基础
+  - 데이터베이스 기초
   - SQL
 head:
   - - meta
     - name: keywords
-      content: SQL面试题,SELECT查询,WHERE条件,ORDER BY排序,DISTINCT去重,LIMIT分页,SQL基础
+      content: SQL 면접 문제,SELECT 조회,WHERE 조건,ORDER BY 정렬,DISTINCT 중복 제거,LIMIT 페이징,SQL 기초
 ---
 
-> 题目来源于：[牛客题霸 - SQL 必知必会](https://www.nowcoder.com/exam/oj?page=1&tab=SQL%E7%AF%87&topicId=298)
+> 문제 출처: [Nowcoder - SQL 필수 지식](https://www.nowcoder.com/exam/oj?page=1&tab=SQL%E7%AF%87&topicId=298) (중국어)
 
-## 检索数据
+## 데이터 조회
 
-`SELECT` 用于从数据库中查询数据。
+`SELECT`는 데이터베이스에서 데이터를 조회할 때 사용합니다.
 
-### 从 Customers 表中检索所有的 ID
+### Customers 테이블에서 모든 ID 조회하기
 
-现有表 `Customers` 如下：
+다음과 같은 `Customers` 테이블이 있습니다.
 
 | cust_id |
 | ------- |
@@ -27,18 +27,18 @@ head:
 | B       |
 | C       |
 
-编写 SQL 语句，从 `Customers` 表中检索所有的 `cust_id`。
+SQL 문을 작성하여 `Customers` 테이블에서 모든 `cust_id`를 조회하세요.
 
-答案：
+정답:
 
 ```sql
 SELECT cust_id
 FROM Customers
 ```
 
-### 检索并列出已订购产品的清单
+### 주문된 상품 목록 조회하기
 
-表 `OrderItems` 含有非空的列 `prod_id` 代表商品 id，包含了所有已订购的商品（有些已被订购多次）。
+`OrderItems` 테이블에는 NULL이 아닌 `prod_id` 열이 있으며, 이는 상품 ID를 나타냅니다. 이 테이블에는 주문된 모든 상품이 들어 있습니다(일부 상품은 여러 번 주문되었습니다).
 
 | prod_id |
 | ------- |
@@ -50,20 +50,20 @@ FROM Customers
 | a6      |
 | a7      |
 
-编写 SQL 语句，检索并列出所有已订购商品（`prod_id`）的去重后的清单。
+SQL 문을 작성하여 주문된 모든 상품(`prod_id`)의 중복을 제거한 목록을 조회하세요.
 
-答案：
+정답:
 
 ```sql
 SELECT DISTINCT prod_id
 FROM OrderItems
 ```
 
-知识点：`DISTINCT` 用于返回列中的唯一不同值。
+핵심 개념: `DISTINCT`는 열에서 서로 다른 고유한 값만 반환할 때 사용합니다.
 
-### 检索所有列
+### 모든 열 조회하기
 
-现在有 `Customers` 表（表中含有列 `cust_id` 代表客户 id，`cust_name` 代表客户姓名）
+`Customers` 테이블이 있습니다(테이블에는 고객 ID를 나타내는 `cust_id` 열과 고객 이름을 나타내는 `cust_name` 열이 있습니다).
 
 | cust_id | cust_name |
 | ------- | --------- |
@@ -75,22 +75,22 @@ FROM OrderItems
 | a6      | lee       |
 | a7      | hex       |
 
-需要编写 SQL 语句，检索所有列。
+SQL 문을 작성하여 모든 열을 조회하세요.
 
-答案：
+정답:
 
 ```sql
 SELECT cust_id, cust_name
 FROM Customers
 ```
 
-## 排序检索数据
+## 조회 데이터 정렬
 
-`ORDER BY` 用于对结果集按照一个列或者多个列进行排序。默认按照升序对记录进行排序，如果需要按照降序对记录进行排序，可以使用 `DESC` 关键字。
+`ORDER BY`는 결과 집합을 하나 이상의 열을 기준으로 정렬할 때 사용합니다. 기본적으로 오름차순으로 정렬하며, 내림차순으로 정렬하려면 `DESC` 키워드를 사용합니다.
 
-### 检索顾客名称并且排序
+### 고객 이름 조회 후 정렬하기
 
-有表 `Customers`，`cust_id` 代表客户 id，`cust_name` 代表客户姓名。
+`Customers` 테이블이 있습니다. `cust_id`는 고객 ID, `cust_name`은 고객 이름을 나타냅니다.
 
 | cust_id | cust_name |
 | ------- | --------- |
@@ -102,9 +102,9 @@ FROM Customers
 | a6      | lee       |
 | a7      | hex       |
 
-从 `Customers` 中检索所有的顾客名称（`cust_name`），并按从 Z 到 A 的顺序显示结果。
+`Customers`에서 모든 고객 이름(`cust_name`)을 조회하고, Z에서 A 순서로 결과를 표시하세요.
 
-答案：
+정답:
 
 ```sql
 SELECT cust_name
@@ -112,9 +112,9 @@ FROM Customers
 ORDER BY cust_name DESC
 ```
 
-### 对顾客 ID 和日期排序
+### 고객 ID와 날짜로 정렬하기
 
-有 `Orders` 表：
+`Orders` 테이블이 있습니다.
 
 | cust_id | order_num | order_date          |
 | ------- | --------- | ------------------- |
@@ -123,23 +123,23 @@ ORDER BY cust_name DESC
 | bob     | cccc      | 2021-01-10 12:00:00 |
 | dick    | dddd      | 2021-01-11 00:00:00 |
 
-编写 SQL 语句，从 `Orders` 表中检索顾客 ID（`cust_id`）和订单号（`order_num`），并先按顾客 ID 对结果进行排序，再按订单日期倒序排列。
+SQL 문을 작성하여 `Orders` 테이블에서 고객 ID(`cust_id`)와 주문 번호(`order_num`)를 조회하세요. 결과는 먼저 고객 ID로 정렬하고, 그다음 주문 날짜의 역순으로 정렬합니다.
 
-答案：
+정답:
 
 ```sql
-# 根据列名排序
-# 注意：是 order_date 降序，而不是 order_num
+# 열 이름으로 정렬
+# 주의: order_num이 아니라 order_date를 내림차순으로 정렬해야 합니다
 SELECT cust_id, order_num
 FROM Orders
 ORDER BY cust_id,order_date DESC
 ```
 
-知识点：`order by` 对多列排序的时候，先排序的列放前面，后排序的列放后面。并且，不同的列可以有不同的排序规则。
+핵심 개념: `order by`로 여러 열을 정렬할 때는 먼저 정렬할 열을 앞에, 나중에 정렬할 열을 뒤에 둡니다. 또한 열마다 서로 다른 정렬 방식을 지정할 수 있습니다.
 
-### 按照数量和价格排序
+### 수량과 가격으로 정렬하기
 
-假设有一个 `OrderItems` 表：
+`OrderItems` 테이블이 있다고 가정합니다.
 
 | quantity | item_price |
 | -------- | ---------- |
@@ -147,9 +147,9 @@ ORDER BY cust_id,order_date DESC
 | 10       | 1003       |
 | 2        | 500        |
 
-编写 SQL 语句，显示 `OrderItems` 表中的数量（`quantity`）和价格（`item_price`），并按数量由多到少、价格由高到低排序。
+SQL 문을 작성하여 `OrderItems` 테이블의 수량(`quantity`)과 가격(`item_price`)을 표시하세요. 수량이 많은 순, 가격이 높은 순으로 정렬합니다.
 
-答案：
+정답:
 
 ```sql
 SELECT quantity, item_price
@@ -157,17 +157,17 @@ FROM OrderItems
 ORDER BY quantity DESC,item_price DESC
 ```
 
-### 检查 SQL 语句
+### SQL 문 점검하기
 
-有 `Vendors` 表：
+`Vendors` 테이블이 있습니다.
 
 | vend_name |
 | --------- |
-| 海底捞    |
-| 小龙坎    |
-| 大龙燚    |
+| 하이디라오    |
+| 샤오룽칸    |
+| 다룽이    |
 
-下面的 SQL 语句有问题吗？尝试将它改正确，使之能够正确运行，并且返回结果根据`vend_name` 逆序排列。
+아래 SQL 문에 문제가 있을까요? 올바르게 실행되도록 고치고, 결과가 `vend_name` 기준 역순으로 반환되게 하세요.
 
 ```sql
 SELECT vend_name,
@@ -175,7 +175,7 @@ FROM Vendors
 ORDER vend_name DESC
 ```
 
-改正后：
+수정 후:
 
 ```sql
 SELECT vend_name
@@ -183,32 +183,32 @@ FROM Vendors
 ORDER BY vend_name DESC
 ```
 
-知识点：
+핵심 개념:
 
-- 逗号作用是用来隔开列与列之间的。
-- ORDER BY 是有 BY 的，需要撰写完整，且位置正确。
+- 쉼표는 열과 열을 구분하는 데 사용합니다.
+- ORDER BY에는 BY가 있으므로 완전하게 작성해야 하며, 위치도 올바르게 지정해야 합니다.
 
-## 过滤数据
+## 데이터 필터링
 
-`WHERE` 可以过滤返回的数据。
+`WHERE`로 반환되는 데이터를 필터링할 수 있습니다.
 
-下面的运算符可以在 `WHERE` 子句中使用：
+다음 연산자를 `WHERE` 절에서 사용할 수 있습니다.
 
-| 运算符  | 描述                                                         |
+| 연산자  | 설명                                                         |
 | :------ | :----------------------------------------------------------- |
-| =       | 等于                                                         |
-| <>      | 不等于。 **注释：** 在 SQL 的一些版本中，该操作符可被写成 != |
-| >       | 大于                                                         |
-| <       | 小于                                                         |
-| >=      | 大于等于                                                     |
-| <=      | 小于等于                                                     |
-| BETWEEN | 在某个范围内                                                 |
-| LIKE    | 搜索某种模式                                                 |
-| IN      | 指定针对某个列的多个可能值                                   |
+| =       | 같음                                                         |
+| <>      | 같지 않음. **참고:** 일부 SQL 버전에서는 이 연산자를 != 로 쓸 수 있습니다 |
+| >       | 큼                                                           |
+| <       | 작음                                                         |
+| >=      | 크거나 같음                                                  |
+| <=      | 작거나 같음                                                  |
+| BETWEEN | 특정 범위 내                                                 |
+| LIKE    | 특정 패턴 검색                                               |
+| IN      | 특정 열에 대해 가능한 여러 값을 지정                         |
 
-### 返回固定价格的产品
+### 고정 가격의 상품 반환하기
 
-有表 `Products`：
+`Products` 테이블이 있습니다.
 
 | prod_id | prod_name      | prod_price |
 | ------- | -------------- | ---------- |
@@ -216,9 +216,9 @@ ORDER BY vend_name DESC
 | a0019   | iphone13       | 600        |
 | b0018   | gucci t-shirts | 1000       |
 
-【问题】从 `Products` 表中检索产品 ID（`prod_id`）和产品名称（`prod_name`），只返回价格为 9.49 美元的产品。
+【문제】`Products` 테이블에서 상품 ID(`prod_id`)와 상품 이름(`prod_name`)을 조회하되, 가격이 9.49달러인 상품만 반환하세요.
 
-答案：
+정답:
 
 ```sql
 SELECT prod_id, prod_name
@@ -226,9 +226,9 @@ FROM Products
 WHERE prod_price = 9.49
 ```
 
-### 返回更高价格的产品
+### 더 높은 가격의 상품 반환하기
 
-有表 `Products`：
+`Products` 테이블이 있습니다.
 
 | prod_id | prod_name      | prod_price |
 | ------- | -------------- | ---------- |
@@ -236,9 +236,9 @@ WHERE prod_price = 9.49
 | a0019   | iphone13       | 600        |
 | b0019   | gucci t-shirts | 1000       |
 
-【问题】编写 SQL 语句，从 `Products` 表中检索产品 ID（`prod_id`）和产品名称（`prod_name`），只返回价格为 9 美元或更高的产品。
+【문제】SQL 문을 작성하여 `Products` 테이블에서 상품 ID(`prod_id`)와 상품 이름(`prod_name`)을 조회하되, 가격이 9달러 이상인 상품만 반환하세요.
 
-答案：
+정답:
 
 ```sql
 SELECT prod_id, prod_name
@@ -246,9 +246,9 @@ FROM Products
 WHERE prod_price >= 9
 ```
 
-### 返回产品并且按照价格排序
+### 상품을 반환하고 가격순으로 정렬하기
 
-有表 `Products`：
+`Products` 테이블이 있습니다.
 
 | prod_id | prod_name | prod_price |
 | ------- | --------- | ---------- |
@@ -256,9 +256,9 @@ WHERE prod_price >= 9
 | a0019   | sockets   | 4          |
 | b0019   | coffee    | 15         |
 
-【问题】编写 SQL 语句，返回 `Products` 表中所有价格在 3 美元到 6 美元之间的产品的名称（`prod_name`）和价格（`prod_price`），然后按价格对结果进行排序。
+【문제】SQL 문을 작성하여 `Products` 테이블에서 가격이 3달러에서 6달러 사이인 모든 상품의 이름(`prod_name`)과 가격(`prod_price`)을 반환하고, 결과를 가격순으로 정렬하세요.
 
-答案：
+정답:
 
 ```sql
 SELECT prod_name, prod_price
@@ -266,16 +266,16 @@ FROM Products
 WHERE prod_price BETWEEN 3 AND 6
 ORDER BY prod_price
 
-# 或者
+# 또는
 SELECT prod_name, prod_price
 FROM Products
 WHERE prod_price >= 3 AND prod_price <= 6
 ORDER BY prod_price
 ```
 
-### 返回更多的产品
+### 더 많은 상품 반환하기
 
-`OrderItems` 表含有：订单号 `order_num`，`quantity`产品数量
+`OrderItems` 테이블에는 주문 번호 `order_num`과 상품 수량 `quantity`가 들어 있습니다.
 
 | order_num | quantity |
 | --------- | -------- |
@@ -287,9 +287,9 @@ ORDER BY prod_price
 | a2        | 19       |
 | a7        | 5        |
 
-【问题】从 `OrderItems` 表中检索出所有不同且不重复的订单号（`order_num`），其中每个订单都要包含 100 个或更多的产品。
+【문제】`OrderItems` 테이블에서 서로 다르고 중복되지 않는 주문 번호(`order_num`)를 조회하세요. 단, 각 주문에는 상품이 100개 이상 포함되어야 합니다.
 
-答案：
+정답:
 
 ```sql
 SELECT order_num
@@ -298,13 +298,13 @@ GROUP BY order_num
 HAVING SUM(quantity) >= 100
 ```
 
-## 高级数据过滤
+## 고급 데이터 필터링
 
-`AND` 和 `OR` 运算符用于基于一个以上的条件对记录进行过滤，两者可以结合使用。`AND` 必须 2 个条件都成立，`OR`只要 2 个条件中的一个成立即可。
+`AND`와 `OR` 연산자는 둘 이상의 조건으로 레코드를 필터링할 때 사용하며, 둘을 함께 사용할 수도 있습니다. `AND`는 두 조건이 모두 성립해야 하고, `OR`는 두 조건 중 하나만 성립하면 됩니다.
 
-### 检索供应商名称
+### 공급업체 이름 조회하기
 
-`Vendors` 表有字段供应商名称（`vend_name`）、供应商国家（`vend_country`）、供应商州（`vend_state`）
+`Vendors` 테이블에는 공급업체 이름(`vend_name`), 공급업체 국가(`vend_country`), 공급업체 주(`vend_state`) 필드가 있습니다.
 
 | vend_name | vend_country | vend_state |
 | --------- | ------------ | ---------- |
@@ -312,9 +312,9 @@ HAVING SUM(quantity) >= 100
 | vivo      | CNA          | shenzhen   |
 | huawei    | CNA          | xian       |
 
-【问题】编写 SQL 语句，从 `Vendors` 表中检索供应商名称（`vend_name`），仅返回加利福尼亚州的供应商（这需要按国家[USA]和州[CA]进行过滤，没准其他国家也存在一个 CA）
+【문제】SQL 문을 작성하여 `Vendors` 테이블에서 공급업체 이름(`vend_name`)을 조회하되, 캘리포니아주의 공급업체만 반환하세요(국가[USA]와 주[CA]로 함께 필터링해야 합니다. 다른 나라에도 CA가 있을 수 있기 때문입니다).
 
-答案：
+정답:
 
 ```sql
 SELECT vend_name
@@ -322,9 +322,9 @@ FROM Vendors
 WHERE vend_country = 'USA' AND vend_state = 'CA'
 ```
 
-### 检索并列出已订购产品的清单
+### 주문된 상품 목록 조회하기
 
-`OrderItems` 表包含了所有已订购的产品（有些已被订购多次）。
+`OrderItems` 테이블에는 주문된 모든 상품이 들어 있습니다(일부 상품은 여러 번 주문되었습니다).
 
 | prod_id | order_num | quantity |
 | ------- | --------- | -------- |
@@ -336,9 +336,9 @@ WHERE vend_country = 'USA' AND vend_state = 'CA'
 | BR02    | a2        | 19       |
 | BR017   | a7        | 5        |
 
-【问题】编写 SQL 语句，查找所有订购了数量至少 100 个的 `BR01`、`BR02` 或 `BR03` 的订单。你需要返回 `OrderItems` 表的订单号（`order_num`）、产品 ID（`prod_id`）和数量（`quantity`），并按产品 ID 和数量进行过滤。
+【문제】SQL 문을 작성하여 `BR01`, `BR02`, `BR03`을 최소 100개 이상 주문한 모든 주문을 찾으세요. `OrderItems` 테이블의 주문 번호(`order_num`), 상품 ID(`prod_id`), 수량(`quantity`)을 반환해야 하며, 상품 ID와 수량으로 필터링합니다.
 
-答案：
+정답:
 
 ```sql
 SELECT order_num, prod_id, quantity
@@ -346,9 +346,9 @@ FROM OrderItems
 WHERE prod_id IN ('BR01', 'BR02', 'BR03') AND quantity >= 100
 ```
 
-### 返回所有价格在 3 美元到 6 美元之间的产品的名称和价格
+### 가격이 3달러에서 6달러 사이인 모든 상품의 이름과 가격 반환하기
 
-有表 `Products`：
+`Products` 테이블이 있습니다.
 
 | prod_id | prod_name | prod_price |
 | ------- | --------- | ---------- |
@@ -356,9 +356,9 @@ WHERE prod_id IN ('BR01', 'BR02', 'BR03') AND quantity >= 100
 | a0019   | sockets   | 4          |
 | b0019   | coffee    | 15         |
 
-【问题】编写 SQL 语句，返回所有价格在 3 美元到 6 美元之间的产品的名称（`prod_name`）和价格（`prod_price`），使用 AND 操作符，然后按价格对结果进行升序排序。
+【문제】SQL 문을 작성하여 가격이 3달러에서 6달러 사이인 모든 상품의 이름(`prod_name`)과 가격(`prod_price`)을 반환하세요. AND 연산자를 사용하고, 결과를 가격 기준 오름차순으로 정렬합니다.
 
-答案：
+정답:
 
 ```sql
 SELECT prod_name, prod_price
@@ -367,9 +367,9 @@ WHERE prod_price >= 3 and prod_price <= 6
 ORDER BY prod_price
 ```
 
-### 检查 SQL 语句
+### SQL 문 점검하기
 
-供应商表 `Vendors` 有字段供应商名称 `vend_name`、供应商国家 `vend_country`、供应商省份 `vend_state`
+공급업체 테이블 `Vendors`에는 공급업체 이름 `vend_name`, 공급업체 국가 `vend_country`, 공급업체 지역(주/성) `vend_state` 필드가 있습니다.
 
 | vend_name | vend_country | vend_state |
 | --------- | ------------ | ---------- |
@@ -377,7 +377,7 @@ ORDER BY prod_price
 | vivo      | CNA          | shenzhen   |
 | huawei    | CNA          | xian       |
 
-【问题】修改正确下面 sql，使之正确返回。
+【문제】아래 SQL을 올바르게 수정하여 정상적으로 결과가 반환되도록 하세요.
 
 ```sql
 SELECT vend_name
@@ -386,7 +386,7 @@ ORDER BY vend_name
 WHERE vend_country = 'USA' AND vend_state = 'CA';
 ```
 
-修改后：
+수정 후:
 
 ```sql
 SELECT vend_name
@@ -395,24 +395,24 @@ WHERE vend_country = 'USA' AND vend_state = 'CA'
 ORDER BY vend_name
 ```
 
-`ORDER BY` 语句必须放在 `WHERE` 之后。
+`ORDER BY` 절은 반드시 `WHERE` 뒤에 와야 합니다.
 
-## 用通配符进行过滤
+## 와일드카드를 이용한 필터링
 
-SQL 通配符必须与 `LIKE` 运算符一起使用
+SQL 와일드카드는 반드시 `LIKE` 연산자와 함께 사용해야 합니다.
 
-在 SQL 中，可使用以下通配符：
+SQL에서는 다음 와일드카드를 사용할 수 있습니다.
 
-| 通配符                           | 描述                       |
-| :------------------------------- | :------------------------- |
-| `%`                              | 代表零个或多个字符         |
-| `_`                              | 仅替代一个字符             |
-| `[charlist]`                     | 字符列中的任何单一字符     |
-| `[^charlist]` 或者 `[!charlist]` | 不在字符列中的任何单一字符 |
+| 와일드카드                       | 설명                              |
+| :------------------------------- | :-------------------------------- |
+| `%`                              | 0개 이상의 문자를 대체            |
+| `_`                              | 정확히 한 문자를 대체             |
+| `[charlist]`                     | 문자 목록 중 임의의 한 문자       |
+| `[^charlist]` 또는 `[!charlist]` | 문자 목록에 없는 임의의 한 문자   |
 
-### 检索产品名称和描述（一）
+### 상품 이름과 설명 조회하기 (1)
 
-`Products` 表如下：
+`Products` 테이블은 다음과 같습니다.
 
 | prod_name | prod_desc      |
 | --------- | -------------- |
@@ -422,9 +422,9 @@ SQL 通配符必须与 `LIKE` 运算符一起使用
 | c0019     | gucci toy      |
 | d0019     | lego toy       |
 
-【问题】编写 SQL 语句，从 `Products` 表中检索产品名称（`prod_name`）和描述（`prod_desc`），仅返回描述中包含 `toy` 一词的产品名称。
+【문제】SQL 문을 작성하여 `Products` 테이블에서 상품 이름(`prod_name`)과 설명(`prod_desc`)을 조회하되, 설명에 `toy`라는 단어가 포함된 상품만 반환하세요.
 
-答案：
+정답:
 
 ```sql
 SELECT prod_name, prod_desc
@@ -432,9 +432,9 @@ FROM Products
 WHERE prod_desc LIKE '%toy%'
 ```
 
-### 检索产品名称和描述（二）
+### 상품 이름과 설명 조회하기 (2)
 
-`Products` 表如下：
+`Products` 테이블은 다음과 같습니다.
 
 | prod_name | prod_desc      |
 | --------- | -------------- |
@@ -444,9 +444,9 @@ WHERE prod_desc LIKE '%toy%'
 | c0019     | gucci toy      |
 | d0019     | lego toy       |
 
-【问题】编写 SQL 语句，从 `Products` 表中检索产品名称（`prod_name`）和描述（`prod_desc`），仅返回描述中未出现 `toy` 一词的产品，最后按”产品名称“对结果进行排序。
+【문제】SQL 문을 작성하여 `Products` 테이블에서 상품 이름(`prod_name`)과 설명(`prod_desc`)을 조회하되, 설명에 `toy`라는 단어가 나타나지 않는 상품만 반환하고, 마지막으로 "상품 이름" 기준으로 결과를 정렬하세요.
 
-答案：
+정답:
 
 ```sql
 SELECT prod_name, prod_desc
@@ -455,9 +455,9 @@ WHERE prod_desc NOT LIKE '%toy%'
 ORDER BY prod_name
 ```
 
-### 检索产品名称和描述（三）
+### 상품 이름과 설명 조회하기 (3)
 
-`Products` 表如下：
+`Products` 테이블은 다음과 같습니다.
 
 | prod_name | prod_desc        |
 | --------- | ---------------- |
@@ -467,9 +467,9 @@ ORDER BY prod_name
 | c0019     | gucci toy        |
 | d0019     | lego carrots toy |
 
-【问题】编写 SQL 语句，从 `Products` 表中检索产品名称（`prod_name`）和描述（`prod_desc`），仅返回描述中同时出现 `toy` 和 `carrots` 的产品。有好几种方法可以执行此操作，但对于这个挑战题，请使用 `AND` 和两个 `LIKE` 比较。
+【문제】SQL 문을 작성하여 `Products` 테이블에서 상품 이름(`prod_name`)과 설명(`prod_desc`)을 조회하되, 설명에 `toy`와 `carrots`가 모두 나타나는 상품만 반환하세요. 이를 수행하는 방법은 여러 가지지만, 이번 문제에서는 `AND`와 두 개의 `LIKE` 비교를 사용하세요.
 
-答案：
+정답:
 
 ```sql
 SELECT prod_name, prod_desc
@@ -477,9 +477,9 @@ FROM Products
 WHERE prod_desc LIKE '%toy%' AND prod_desc LIKE "%carrots%"
 ```
 
-### 检索产品名称和描述（四）
+### 상품 이름과 설명 조회하기 (4)
 
-`Products` 表如下：
+`Products` 테이블은 다음과 같습니다.
 
 | prod_name | prod_desc        |
 | --------- | ---------------- |
@@ -489,9 +489,9 @@ WHERE prod_desc LIKE '%toy%' AND prod_desc LIKE "%carrots%"
 | c0019     | gucci toy        |
 | d0019     | lego toy carrots |
 
-【问题】编写 SQL 语句，从 Products 表中检索产品名称（prod_name）和描述（prod_desc），仅返回在描述中以**先后顺序**同时出现 toy 和 carrots 的产品。提示：只需要用带有三个 `%` 符号的 `LIKE` 即可。
+【문제】SQL 문을 작성하여 Products 테이블에서 상품 이름(prod_name)과 설명(prod_desc)을 조회하되, 설명에 toy와 carrots가 **이 순서대로** 함께 나타나는 상품만 반환하세요. 힌트: `%` 기호가 세 개 들어간 `LIKE`만 사용하면 됩니다.
 
-答案：
+정답:
 
 ```sql
 SELECT prod_name, prod_desc
@@ -499,11 +499,11 @@ FROM Products
 WHERE prod_desc LIKE '%toy%carrots%'
 ```
 
-## 创建计算字段
+## 계산 필드 만들기
 
-### 别名
+### 별칭
 
-别名的常见用法是在检索出的结果中重命名表的列字段（为了符合特定的报表要求或客户需求）。有表 `Vendors` 代表供应商信息，`vend_id` 供应商 id、`vend_name` 供应商名称、`vend_address` 供应商地址、`vend_city` 供应商城市。
+별칭은 보통 조회 결과에서 테이블의 열 이름을 바꿔서 보여줄 때(특정 보고서 요구 사항이나 고객 요구에 맞추기 위해) 사용합니다. 공급업체 정보를 나타내는 `Vendors` 테이블이 있고, `vend_id`는 공급업체 ID, `vend_name`은 공급업체 이름, `vend_address`는 공급업체 주소, `vend_city`는 공급업체 도시입니다.
 
 | vend_id | vend_name     | vend_address | vend_city |
 | ------- | ------------- | ------------ | --------- |
@@ -512,42 +512,42 @@ WHERE prod_desc LIKE '%toy%carrots%'
 | a003    | aliyun cloud  | address3     | hangzhou  |
 | a003    | netease cloud | address4     | guangzhou |
 
-【问题】编写 SQL 语句，从 `Vendors` 表中检索 `vend_id`、`vend_name`、`vend_address` 和 `vend_city`，将 `vend_name` 重命名为 `vname`，将 `vend_city` 重命名为 `vcity`，将 `vend_address` 重命名为 `vaddress`，按供应商名称对结果进行升序排序。
+【문제】SQL 문을 작성하여 `Vendors` 테이블에서 `vend_id`, `vend_name`, `vend_address`, `vend_city`를 조회하세요. 이때 `vend_name`은 `vname`으로, `vend_city`는 `vcity`로, `vend_address`는 `vaddress`로 이름을 바꾸고, 공급업체 이름 기준 오름차순으로 결과를 정렬합니다.
 
-答案：
+정답:
 
 ```sql
 SELECT vend_id, vend_name AS vname, vend_address AS vaddress, vend_city AS vcity
 FROM Vendors
 ORDER BY vname
-# as 可以省略
+# as는 생략할 수 있습니다
 SELECT vend_id, vend_name vname, vend_address vaddress, vend_city vcity
 FROM Vendors
 ORDER BY vname
 ```
 
-### 打折
+### 할인
 
-我们的示例商店正在进行打折促销，所有产品均降价 10%。`Products` 表包含 `prod_id` 产品 id、`prod_price` 产品价格。
+예시 상점에서 할인 프로모션을 진행하고 있으며, 모든 상품 가격이 10% 인하되었습니다. `Products` 테이블에는 상품 ID `prod_id`와 상품 가격 `prod_price`가 들어 있습니다.
 
-【问题】编写 SQL 语句，从 `Products` 表中返回 `prod_id`、`prod_price` 和 `sale_price`。`sale_price` 是一个包含促销价格的计算字段。提示：可以乘以 0.9，得到原价的 90%（即 10%的折扣）。
+【문제】SQL 문을 작성하여 `Products` 테이블에서 `prod_id`, `prod_price`, `sale_price`를 반환하세요. `sale_price`는 할인 가격을 담은 계산 필드입니다. 힌트: 0.9를 곱하면 원래 가격의 90%(즉 10% 할인)를 구할 수 있습니다.
 
-答案：
+정답:
 
 ```sql
 SELECT prod_id, prod_price, prod_price * 0.9 AS sale_price
 FROM Products
 ```
 
-注意：`sale_price` 是对计算结果的命名，而不是原有的列名。
+주의: `sale_price`는 계산 결과에 붙인 이름이며, 원래 있던 열 이름이 아닙니다.
 
-## 使用函数处理数据
+## 함수를 이용한 데이터 처리
 
-### 顾客登录名
+### 고객 로그인 이름
 
-我们的商店已经上线了，正在创建顾客账户。所有用户都需要登录名，默认登录名是其名称和所在城市的组合。
+우리 상점이 오픈하여 고객 계정을 만들고 있습니다. 모든 사용자에게는 로그인 이름이 필요하며, 기본 로그인 이름은 이름과 거주 도시를 조합한 값입니다.
 
-给出 `Customers` 表 如下：
+`Customers` 테이블은 다음과 같습니다.
 
 | cust_id | cust_name | cust_contact | cust_city |
 | ------- | --------- | ------------ | --------- |
@@ -559,25 +559,25 @@ FROM Products
 | a6      | Lee Chen  | Lee Chen     | Oak Park  |
 | a7      | Hex Liu   | Hex Liu      | Oak Park  |
 
-【问题】编写 SQL 语句，返回顾客 ID（`cust_id`）、顾客名称（`cust_name`）和登录名（`user_login`），其中登录名全部为大写字母，并由顾客联系人的前两个字符（`cust_contact`）和其所在城市的前三个字符（`cust_city`）组成。提示：需要使用函数、拼接和别名。
+【문제】SQL 문을 작성하여 고객 ID(`cust_id`), 고객 이름(`cust_name`), 로그인 이름(`user_login`)을 반환하세요. 로그인 이름은 모두 대문자이며, 고객 담당자(`cust_contact`)의 앞 두 글자와 거주 도시(`cust_city`)의 앞 세 글자로 구성됩니다. 힌트: 함수, 문자열 결합, 별칭을 사용해야 합니다.
 
-答案：
+정답:
 
 ```sql
 SELECT cust_id, cust_name, UPPER(CONCAT(SUBSTRING(cust_contact, 1, 2), SUBSTRING(cust_city, 1, 3))) AS user_login
 FROM Customers
 ```
 
-知识点：
+핵심 개념:
 
-- 截取函数`SUBSTRING()`：截取字符串，`substring(str ,n ,m)`（n 表示起始截取位置，m 表示要截取的字符个数）表示返回字符串 str 从第 n 个字符开始截取 m 个字符；
-- 拼接函数`CONCAT()`：将两个或多个字符串连接成一个字符串，select concat(A,B)：连接字符串 A 和 B。
+- 문자열 추출 함수 `SUBSTRING()`: 문자열을 잘라냅니다. `substring(str ,n ,m)`(n은 추출 시작 위치, m은 추출할 문자 수)은 문자열 str의 n번째 문자부터 m개의 문자를 잘라 반환합니다.
+- 문자열 결합 함수 `CONCAT()`: 둘 이상의 문자열을 하나의 문자열로 연결합니다. select concat(A,B)는 문자열 A와 B를 연결합니다.
 
-- 大写函数 `UPPER()`：将指定字符串转换为大写。
+- 대문자 변환 함수 `UPPER()`: 지정한 문자열을 대문자로 변환합니다.
 
-### 返回 2020 年 1 月的所有订单的订单号和订单日期
+### 2020년 1월의 모든 주문의 주문 번호와 주문 날짜 반환하기
 
-`Orders` 订单表如下：
+`Orders` 주문 테이블은 다음과 같습니다.
 
 | order_num | order_date          |
 | --------- | ------------------- |
@@ -587,9 +587,9 @@ FROM Customers
 | a0004     | 2020-02-01 00:00:00 |
 | a0005     | 2020-03-01 00:00:00 |
 
-【问题】编写 SQL 语句，返回 2020 年 1 月的所有订单的订单号（`order_num`）和订单日期（`order_date`），并按订单日期升序排序
+【문제】SQL 문을 작성하여 2020년 1월의 모든 주문의 주문 번호(`order_num`)와 주문 날짜(`order_date`)를 반환하고, 주문 날짜 기준 오름차순으로 정렬하세요.
 
-答案：
+정답:
 
 ```sql
 SELECT order_num, order_date
@@ -598,7 +598,7 @@ WHERE month(order_date) = '01' AND YEAR(order_date) = '2020'
 ORDER BY order_date
 ```
 
-也可以用通配符来做：
+와일드카드를 사용해서도 구현할 수 있습니다.
 
 ```sql
 SELECT order_num, order_date
@@ -607,47 +607,47 @@ WHERE order_date LIKE '2020-01%'
 ORDER BY order_date
 ```
 
-知识点：
+핵심 개념:
 
-- 日期格式：`YYYY-MM-DD`
-- 时间格式：`HH:MM:SS`
+- 날짜 형식: `YYYY-MM-DD`
+- 시간 형식: `HH:MM:SS`
 
-日期和时间处理相关的常用函数：
+날짜와 시간 처리에 자주 쓰는 함수:
 
-| 函 数           | 说 明                          |
-| --------------- | ------------------------------ |
-| `ADDDATE()`     | 增加一个日期（天、周等）       |
-| `ADDTIME()`     | 增加一个时间（时、分等）       |
-| `CURDATE()`     | 返回当前日期                   |
-| `CURTIME()`     | 返回当前时间                   |
-| `DATE()`        | 返回日期时间的日期部分         |
-| `DATEDIFF`      | 计算两个日期之差               |
-| `DATE_FORMAT()` | 返回一个格式化的日期或时间串   |
-| `DAY()`         | 返回一个日期的天数部分         |
-| `DAYOFWEEK()`   | 对于一个日期，返回对应的星期几 |
-| `HOUR()`        | 返回一个时间的小时部分         |
-| `MINUTE()`      | 返回一个时间的分钟部分         |
-| `MONTH()`       | 返回一个日期的月份部分         |
-| `NOW()`         | 返回当前日期和时间             |
-| `SECOND()`      | 返回一个时间的秒部分           |
-| `TIME()`        | 返回一个日期时间的时间部分     |
-| `YEAR()`        | 返回一个日期的年份部分         |
+| 함수            | 설명                                   |
+| --------------- | -------------------------------------- |
+| `ADDDATE()`     | 날짜(일, 주 등)를 더함                 |
+| `ADDTIME()`     | 시간(시, 분 등)을 더함                 |
+| `CURDATE()`     | 현재 날짜를 반환                       |
+| `CURTIME()`     | 현재 시간을 반환                       |
+| `DATE()`        | 날짜 시간 값에서 날짜 부분을 반환      |
+| `DATEDIFF`      | 두 날짜의 차이를 계산                  |
+| `DATE_FORMAT()` | 형식화된 날짜 또는 시간 문자열을 반환  |
+| `DAY()`         | 날짜에서 일(day) 부분을 반환           |
+| `DAYOFWEEK()`   | 날짜에 해당하는 요일을 반환            |
+| `HOUR()`        | 시간에서 시(hour) 부분을 반환          |
+| `MINUTE()`      | 시간에서 분(minute) 부분을 반환        |
+| `MONTH()`       | 날짜에서 월(month) 부분을 반환         |
+| `NOW()`         | 현재 날짜와 시간을 반환                |
+| `SECOND()`      | 시간에서 초(second) 부분을 반환        |
+| `TIME()`        | 날짜 시간 값에서 시간 부분을 반환      |
+| `YEAR()`        | 날짜에서 연도(year) 부분을 반환        |
 
-## 汇总数据
+## 데이터 집계
 
-汇总数据相关的函数：
+데이터 집계와 관련된 함수:
 
-| 函 数     | 说 明            |
-| --------- | ---------------- |
-| `AVG()`   | 返回某列的平均值 |
-| `COUNT()` | 返回某列的行数   |
-| `MAX()`   | 返回某列的最大值 |
-| `MIN()`   | 返回某列的最小值 |
-| `SUM()`   | 返回某列值之和   |
+| 함수      | 설명                |
+| --------- | ------------------- |
+| `AVG()`   | 열의 평균값을 반환  |
+| `COUNT()` | 열의 행 수를 반환   |
+| `MAX()`   | 열의 최댓값을 반환  |
+| `MIN()`   | 열의 최솟값을 반환  |
+| `SUM()`   | 열 값의 합계를 반환 |
 
-### 确定已售出产品的总数
+### 판매된 상품의 총 수량 구하기
 
-`OrderItems` 表代表售出的产品，`quantity` 代表售出商品数量。
+`OrderItems` 테이블은 판매된 상품을 나타내며, `quantity`는 판매된 상품 수량입니다.
 
 | quantity |
 | -------- |
@@ -658,18 +658,18 @@ ORDER BY order_date
 | 2        |
 | 15       |
 
-【问题】编写 SQL 语句，确定已售出产品的总数。
+【문제】SQL 문을 작성하여 판매된 상품의 총 수량을 구하세요.
 
-答案：
+정답:
 
 ```sql
 SELECT Sum(quantity) AS items_ordered
 FROM OrderItems
 ```
 
-### 确定已售出产品项 BR01 的总数
+### 판매된 상품 항목 BR01의 총 수량 구하기
 
-`OrderItems` 表代表售出的产品，`quantity` 代表售出商品数量，产品项为 `prod_id`。
+`OrderItems` 테이블은 판매된 상품을 나타내며, `quantity`는 판매된 상품 수량, 상품 항목은 `prod_id`입니다.
 
 | quantity | prod_id |
 | -------- | ------- |
@@ -678,9 +678,9 @@ FROM OrderItems
 | 1000     | BR01    |
 | 10001    | BR010   |
 
-【问题】修改创建的语句，确定已售出产品项（`prod_id`）为"BR01"的总数。
+【문제】앞서 작성한 문장을 수정하여, 판매된 상품 항목(`prod_id`)이 "BR01"인 상품의 총 수량을 구하세요.
 
-答案：
+정답:
 
 ```sql
 SELECT Sum(quantity) AS items_ordered
@@ -688,9 +688,9 @@ FROM OrderItems
 WHERE prod_id = 'BR01'
 ```
 
-### 确定 Products 表中价格不超过 10 美元的最贵产品的价格
+### Products 테이블에서 가격이 10달러를 넘지 않는 가장 비싼 상품의 가격 구하기
 
-`Products` 表如下，`prod_price` 代表商品的价格。
+`Products` 테이블은 다음과 같으며, `prod_price`는 상품 가격을 나타냅니다.
 
 | prod_price |
 | ---------- |
@@ -698,9 +698,9 @@ WHERE prod_id = 'BR01'
 | 600        |
 | 1000       |
 
-【问题】编写 SQL 语句，确定 `Products` 表中价格不超过 10 美元的最贵产品的价格（`prod_price`）。将计算所得的字段命名为 `max_price`。
+【문제】SQL 문을 작성하여 `Products` 테이블에서 가격이 10달러를 넘지 않는 가장 비싼 상품의 가격(`prod_price`)을 구하세요. 계산된 필드의 이름은 `max_price`로 지정합니다.
 
-答案：
+정답:
 
 ```sql
 SELECT Max(prod_price) AS max_price
@@ -708,30 +708,30 @@ FROM Products
 WHERE prod_price <= 10
 ```
 
-## 分组数据
+## 데이터 그룹화
 
-`GROUP BY`：
+`GROUP BY`:
 
-- `GROUP BY` 子句将记录分组到汇总行中。
-- `GROUP BY` 为每个组返回一个记录。
-- `GROUP BY` 通常还涉及聚合`COUNT`，`MAX`，`SUM`，`AVG` 等。
-- `GROUP BY` 可以按一列或多列进行分组。
-- `GROUP BY` 按分组字段进行排序后，`ORDER BY` 可以以汇总字段来进行排序。
+- `GROUP BY` 절은 레코드를 그룹으로 묶어 요약 행으로 만듭니다.
+- `GROUP BY`는 그룹마다 하나의 레코드를 반환합니다.
+- `GROUP BY`는 보통 `COUNT`, `MAX`, `SUM`, `AVG` 같은 집계와 함께 사용합니다.
+- `GROUP BY`는 하나 이상의 열을 기준으로 그룹화할 수 있습니다.
+- `GROUP BY`로 그룹 필드 기준 정렬이 이루어진 뒤, `ORDER BY`는 집계 필드를 기준으로 정렬할 수 있습니다.
 
-`HAVING`：
+`HAVING`:
 
-- `HAVING` 用于对汇总的 `GROUP BY` 结果进行过滤。
-- `HAVING` 必须要与 `GROUP BY` 连用。
-- `WHERE` 和 `HAVING` 可以在相同的查询中。
+- `HAVING`은 `GROUP BY`로 집계한 결과를 필터링하는 데 사용합니다.
+- `HAVING`은 반드시 `GROUP BY`와 함께 사용해야 합니다.
+- `WHERE`와 `HAVING`은 같은 쿼리에서 함께 사용할 수 있습니다.
 
-`HAVING` vs `WHERE`：
+`HAVING` vs `WHERE`:
 
-- `WHERE`：过滤指定的行，后面不能加聚合函数（分组函数）。
-- `HAVING`：过滤分组，必须要与 `GROUP BY` 连用，不能单独使用。
+- `WHERE`: 지정한 행을 필터링하며, 뒤에 집계 함수(그룹 함수)를 쓸 수 없습니다.
+- `HAVING`: 그룹을 필터링하며, 반드시 `GROUP BY`와 함께 사용해야 하고 단독으로 사용할 수 없습니다.
 
-### 返回每个订单号各有多少行数
+### 주문 번호별 행 수 반환하기
 
-`OrderItems` 表包含每个订单的每个产品
+`OrderItems` 테이블에는 각 주문의 각 상품이 들어 있습니다.
 
 | order_num |
 | --------- |
@@ -741,9 +741,9 @@ WHERE prod_price <= 10
 | a004      |
 | a007      |
 
-【问题】编写 SQL 语句，返回每个订单号（`order_num`）各有多少行数（`order_lines`），并按 `order_lines` 对结果进行升序排序。
+【문제】SQL 문을 작성하여 주문 번호(`order_num`)별로 행이 몇 개(`order_lines`)인지 반환하고, `order_lines` 기준 오름차순으로 결과를 정렬하세요.
 
-答案：
+정답:
 
 ```sql
 SELECT order_num, Count(order_num) AS order_lines
@@ -752,15 +752,15 @@ GROUP BY order_num
 ORDER BY order_lines
 ```
 
-知识点：
+핵심 개념:
 
-1. `count(*)`,`count(列名)`都可以，区别在于，`count(列名)`是统计非 NULL 的行数；
-2. `order by` 最后执行，所以可以使用列别名；
-3. 分组聚合一定不要忘记加上 `group by` ,不然只会有一行结果。
+1. `count(*)`와 `count(열 이름)` 모두 사용할 수 있습니다. 차이점은 `count(열 이름)`은 NULL이 아닌 행의 수만 센다는 것입니다.
+2. `order by`는 가장 마지막에 실행되므로 열 별칭을 사용할 수 있습니다.
+3. 그룹 집계를 할 때는 반드시 `group by`를 잊지 마세요. 그렇지 않으면 결과가 한 행만 나옵니다.
 
-### 每个供应商成本最低的产品
+### 공급업체별 최저 비용 상품
 
-有 `Products` 表，含有字段 `prod_price` 代表产品价格，`vend_id` 代表供应商 id
+`Products` 테이블에는 상품 가격을 나타내는 `prod_price` 필드와 공급업체 ID를 나타내는 `vend_id` 필드가 있습니다.
 
 | vend_id | prod_price |
 | ------- | ---------- |
@@ -770,9 +770,9 @@ ORDER BY order_lines
 | b0019   | 6980       |
 | b0019   | 20         |
 
-【问题】编写 SQL 语句，返回名为 `cheapest_item` 的字段，该字段包含每个供应商成本最低的产品（使用 `Products` 表中的 `prod_price`），然后从最低成本到最高成本对结果进行升序排序。
+【문제】SQL 문을 작성하여 `cheapest_item`이라는 필드를 반환하세요. 이 필드에는 공급업체별로 비용이 가장 낮은 상품(`Products` 테이블의 `prod_price` 사용)이 들어 있어야 하며, 결과는 최저 비용부터 최고 비용 순으로 오름차순 정렬합니다.
 
-答案：
+정답:
 
 ```sql
 SELECT vend_id, Min(prod_price) AS cheapest_item
@@ -781,9 +781,9 @@ GROUP BY vend_id
 ORDER BY cheapest_item
 ```
 
-### 返回订单数量总和不小于 100 的所有订单的订单号
+### 주문 수량 합계가 100 이상인 모든 주문의 주문 번호 반환하기
 
-`OrderItems` 代表订单商品表，包括：订单号 `order_num` 和订单数量 `quantity`。
+`OrderItems`는 주문 상품 테이블이며, 주문 번호 `order_num`과 주문 수량 `quantity`를 포함합니다.
 
 | order_num | quantity |
 | --------- | -------- |
@@ -795,19 +795,19 @@ ORDER BY cheapest_item
 | a2        | 19       |
 | a7        | 5        |
 
-【问题】请编写 SQL 语句，返回订单数量总和不小于 100 的所有订单号，最后结果按照订单号升序排序。
+【문제】SQL 문을 작성하여 주문 수량의 합계가 100 이상인 모든 주문 번호를 반환하고, 최종 결과는 주문 번호 기준 오름차순으로 정렬하세요.
 
-答案：
+정답:
 
 ```sql
-# 直接聚合
+# 직접 집계
 SELECT order_num
 FROM OrderItems
 GROUP BY order_num
 HAVING Sum(quantity) >= 100
 ORDER BY order_num
 
-# 子查询
+# 서브쿼리
 SELECT a.order_num
 FROM (SELECT order_num, Sum(quantity) AS sum_num
     FROM OrderItems
@@ -816,14 +816,14 @@ FROM (SELECT order_num, Sum(quantity) AS sum_num
 ORDER BY a.order_num
 ```
 
-知识点：
+핵심 개념:
 
-- `where`：过滤过滤指定的行，后面不能加聚合函数（分组函数）。
-- `having`：过滤分组，与 `group by` 连用，不能单独使用。
+- `where`: 지정한 행을 필터링하며, 뒤에 집계 함수(그룹 함수)를 쓸 수 없습니다.
+- `having`: 그룹을 필터링하며, `group by`와 함께 사용해야 하고 단독으로 사용할 수 없습니다.
 
-### 计算总和
+### 합계 계산하기
 
-`OrderItems` 表代表订单信息，包括字段：订单号 `order_num` 和 `item_price` 商品售出价格、`quantity` 商品数量。
+`OrderItems` 테이블은 주문 정보를 나타내며, 주문 번호 `order_num`, 상품 판매 가격 `item_price`, 상품 수량 `quantity` 필드가 있습니다.
 
 | order_num | item_price | quantity |
 | --------- | ---------- | -------- |
@@ -835,11 +835,11 @@ ORDER BY a.order_num
 | a2        | 1          | 19       |
 | a7        | 7          | 5        |
 
-【问题】编写 SQL 语句，根据订单号聚合，返回订单总价不小于 1000 的所有订单号，最后的结果按订单号进行升序排序。
+【문제】SQL 문을 작성하여 주문 번호별로 집계한 뒤, 주문 총액이 1000 이상인 모든 주문 번호를 반환하고, 최종 결과는 주문 번호 기준 오름차순으로 정렬하세요.
 
-提示：总价 = item_price 乘以 quantity
+힌트: 총액 = item_price × quantity
 
-答案：
+정답:
 
 ```sql
 SELECT order_num, Sum(item_price * quantity) AS total_price
@@ -849,9 +849,9 @@ HAVING total_price >= 1000
 ORDER BY order_num
 ```
 
-### 检查 SQL 语句
+### SQL 문 점검하기
 
-`OrderItems` 表含有 `order_num` 订单号
+`OrderItems` 테이블에는 주문 번호 `order_num`이 들어 있습니다.
 
 | order_num |
 | --------- |
@@ -861,7 +861,7 @@ ORDER BY order_num
 | a004      |
 | a007      |
 
-【问题】将下面代码修改正确后执行
+【문제】아래 코드를 올바르게 수정한 뒤 실행하세요.
 
 ```sql
 SELECT order_num, COUNT(*) AS items
@@ -871,7 +871,7 @@ HAVING COUNT(*) >= 3
 ORDER BY items, order_num;
 ```
 
-修改后：
+수정 후:
 
 ```sql
 SELECT order_num, COUNT(*) AS items
@@ -881,20 +881,20 @@ HAVING items >= 3
 ORDER BY items, order_num;
 ```
 
-## 使用子查询
+## 서브쿼리 사용하기
 
-子查询是嵌套在较大查询中的 SQL 查询，也称内部查询或内部选择，包含子查询的语句也称为外部查询或外部选择。简单来说，子查询就是指将一个 `SELECT` 查询（子查询）的结果作为另一个 SQL 语句（主查询）的数据来源或者判断条件。
+서브쿼리는 더 큰 쿼리 안에 중첩된 SQL 쿼리이며, 내부 쿼리(inner query) 또는 내부 SELECT라고도 합니다. 서브쿼리를 포함하는 문장은 외부 쿼리 또는 외부 SELECT라고 합니다. 간단히 말해, 서브쿼리는 하나의 `SELECT` 쿼리(서브쿼리)의 결과를 다른 SQL 문(메인 쿼리)의 데이터 소스나 판단 조건으로 사용하는 것을 말합니다.
 
-子查询可以嵌入 `SELECT`、`INSERT`、`UPDATE` 和 `DELETE` 语句中，也可以和 `=`、`<`、`>`、`IN`、`BETWEEN`、`EXISTS` 等运算符一起使用。
+서브쿼리는 `SELECT`, `INSERT`, `UPDATE`, `DELETE` 문 안에 넣을 수 있고, `=`, `<`, `>`, `IN`, `BETWEEN`, `EXISTS` 같은 연산자와 함께 사용할 수도 있습니다.
 
-子查询常用在 `WHERE` 子句和 `FROM` 子句后边：
+서브쿼리는 주로 `WHERE` 절과 `FROM` 절 뒤에서 사용합니다.
 
-- 当用于 `WHERE` 子句时，根据不同的运算符，子查询可以返回单行单列、多行单列、单行多列数据。子查询就是要返回能够作为 WHERE 子句查询条件的值。
-- 当用于 `FROM` 子句时，一般返回多行多列数据，相当于返回一张临时表，这样才符合 `FROM` 后面是表的规则。这种做法能够实现多表联合查询。
+- `WHERE` 절에서 사용할 때는 연산자에 따라 서브쿼리가 단일 행 단일 열, 다중 행 단일 열, 단일 행 다중 열 데이터를 반환할 수 있습니다. 서브쿼리는 WHERE 절의 조회 조건으로 쓸 수 있는 값을 반환해야 합니다.
+- `FROM` 절에서 사용할 때는 일반적으로 다중 행 다중 열 데이터를 반환하며, 이는 임시 테이블을 반환하는 것과 같습니다. `FROM` 뒤에는 테이블이 와야 한다는 규칙에 맞추기 위한 것입니다. 이 방식으로 여러 테이블을 결합해 조회할 수 있습니다.
 
-> 注意：MySQL 数据库从 4.1 版本才开始支持子查询，早期版本是不支持的。
+> 주의: MySQL은 4.1 버전부터 서브쿼리를 지원하며, 이전 버전에서는 지원하지 않습니다.
 
-用于 `WHERE` 子句的子查询的基本语法如下：
+`WHERE` 절에서 사용하는 서브쿼리의 기본 문법은 다음과 같습니다.
 
 ```sql
 SELECT column_name [, column_name ]
@@ -905,10 +905,10 @@ FROM table1 [, table2 ]
 [WHERE])
 ```
 
-- 子查询需要放在括号`( )`内。
-- `operator` 表示用于 `WHERE` 子句的运算符，可以是比较运算符（如 `=`, `<`, `>`, `<>` 等）或逻辑运算符（如 `IN`, `NOT IN`, `EXISTS`, `NOT EXISTS` 等），具体根据需求来确定。
+- 서브쿼리는 괄호 `( )` 안에 넣어야 합니다.
+- `operator`는 `WHERE` 절에서 사용하는 연산자를 의미하며, 비교 연산자(`=`, `<`, `>`, `<>` 등) 또는 논리 연산자(`IN`, `NOT IN`, `EXISTS`, `NOT EXISTS` 등)가 될 수 있고, 구체적인 연산자는 요구 사항에 따라 정합니다.
 
-用于 `FROM` 子句的子查询的基本语法如下：
+`FROM` 절에서 사용하는 서브쿼리의 기본 문법은 다음과 같습니다.
 
 ```sql
 SELECT column_name [, column_name ]
@@ -919,15 +919,15 @@ FROM (SELECT column_name [, column_name ]
 WHERE condition;
 ```
 
-- 用于 `FROM` 的子查询返回的结果相当于一张临时表，所以需要使用 AS 关键字为该临时表起一个名字。
-- 子查询需要放在括号 `( )` 内。
-- 可以指定多个临时表名，并使用 `JOIN` 语句连接这些表。
+- `FROM`에서 사용하는 서브쿼리가 반환하는 결과는 임시 테이블과 같으므로, AS 키워드로 해당 임시 테이블에 이름을 지정해야 합니다.
+- 서브쿼리는 괄호 `( )` 안에 넣어야 합니다.
+- 여러 임시 테이블 이름을 지정할 수 있으며, `JOIN` 문으로 이 테이블들을 연결할 수 있습니다.
 
-### 返回购买价格为 10 美元或以上产品的顾客列表
+### 가격이 10달러 이상인 상품을 구매한 고객 목록 반환하기
 
-`OrderItems` 表示订单商品表，含有字段订单号：`order_num`、订单价格：`item_price`；`Orders` 表代表订单信息表，含有顾客 `id：cust_id` 和订单号：`order_num`
+`OrderItems`는 주문 상품 테이블이며 주문 번호 `order_num`, 주문 가격 `item_price` 필드가 있습니다. `Orders` 테이블은 주문 정보 테이블이며 고객 ID `cust_id`와 주문 번호 `order_num`이 있습니다.
 
-`OrderItems` 表:
+`OrderItems` 테이블:
 
 | order_num | item_price |
 | --------- | ---------- |
@@ -939,7 +939,7 @@ WHERE condition;
 | a2        | 1          |
 | a7        | 7          |
 
-`Orders` 表：
+`Orders` 테이블:
 
 | order_num | cust_id |
 | --------- | ------- |
@@ -951,9 +951,9 @@ WHERE condition;
 | a2        | cust1   |
 | a7        | cust7   |
 
-【问题】使用子查询，返回购买价格为 10 美元或以上产品的顾客列表，结果无需排序。
+【문제】서브쿼리를 사용하여 가격이 10달러 이상인 상품을 구매한 고객 목록을 반환하세요. 결과는 정렬하지 않아도 됩니다.
 
-答案：
+정답:
 
 ```sql
 SELECT cust_id
@@ -963,11 +963,11 @@ WHERE order_num IN (SELECT DISTINCT order_num
     where item_price >= 10)
 ```
 
-### 确定哪些订单购买了 prod_id 为 BR01 的产品（一）
+### prod_id가 BR01인 상품을 구매한 주문 찾기 (1)
 
-表 `OrderItems` 代表订单商品信息表，`prod_id` 为产品 id；`Orders` 表代表订单表有 `cust_id` 代表顾客 id 和订单日期 `order_date`
+`OrderItems` 테이블은 주문 상품 정보 테이블이며 `prod_id`는 상품 ID입니다. `Orders` 테이블은 주문 테이블이며 고객 ID를 나타내는 `cust_id`와 주문 날짜 `order_date`가 있습니다.
 
-`OrderItems` 表：
+`OrderItems` 테이블:
 
 | prod_id | order_num |
 | ------- | --------- |
@@ -976,7 +976,7 @@ WHERE order_num IN (SELECT DISTINCT order_num
 | BR02    | a0003     |
 | BR02    | a0013     |
 
-`Orders` 表：
+`Orders` 테이블:
 
 | order_num | cust_id | order_date          |
 | --------- | ------- | ------------------- |
@@ -985,14 +985,14 @@ WHERE order_num IN (SELECT DISTINCT order_num
 | a0003     | cust1   | 2022-01-02 00:00:00 |
 | a0013     | cust2   | 2022-01-01 00:20:00 |
 
-【问题】
+【문제】
 
-编写 SQL 语句，使用子查询来确定哪些订单（在 `OrderItems` 中）购买了 `prod_id` 为 "BR01" 的产品，然后从 `Orders` 表中返回每个产品对应的顾客 ID（`cust_id`）和订单日期（`order_date`），按订购日期对结果进行升序排序。
+SQL 문을 작성하여 서브쿼리로 어떤 주문(`OrderItems` 기준)이 `prod_id`가 "BR01"인 상품을 구매했는지 확인한 다음, `Orders` 테이블에서 해당 주문의 고객 ID(`cust_id`)와 주문 날짜(`order_date`)를 반환하고, 주문 날짜 기준 오름차순으로 결과를 정렬하세요.
 
-答案：
+정답:
 
 ```sql
-# 写法 1：子查询
+# 방법 1: 서브쿼리
 SELECT cust_id,order_date
 FROM Orders
 WHERE order_num IN
@@ -1001,18 +1001,18 @@ WHERE order_num IN
      WHERE prod_id = 'BR01' )
 ORDER BY order_date;
 
-# 写法 2: 连接表
+# 방법 2: 테이블 조인
 SELECT b.cust_id, b.order_date
 FROM OrderItems a,Orders b
 WHERE a.order_num = b.order_num AND a.prod_id = 'BR01'
 ORDER BY order_date
 ```
 
-### 返回购买 prod_id 为 BR01 的产品的所有顾客的电子邮件（一）
+### prod_id가 BR01인 상품을 구매한 모든 고객의 이메일 반환하기 (1)
 
-你想知道订购 BR01 产品的日期，有表 `OrderItems` 代表订单商品信息表，`prod_id` 为产品 id；`Orders` 表代表订单表有 `cust_id` 代表顾客 id 和订单日期 `order_date`；`Customers` 表含有 `cust_email` 顾客邮件和 `cust_id` 顾客 id
+BR01 상품을 주문한 날짜를 알고 싶다고 합시다. `OrderItems` 테이블은 주문 상품 정보 테이블이며 `prod_id`는 상품 ID입니다. `Orders` 테이블은 주문 테이블이며 고객 ID를 나타내는 `cust_id`와 주문 날짜 `order_date`가 있습니다. `Customers` 테이블에는 고객 이메일 `cust_email`과 고객 ID `cust_id`가 있습니다.
 
-`OrderItems` 表：
+`OrderItems` 테이블:
 
 | prod_id | order_num |
 | ------- | --------- |
@@ -1021,7 +1021,7 @@ ORDER BY order_date
 | BR02    | a0003     |
 | BR02    | a0013     |
 
-`Orders` 表：
+`Orders` 테이블:
 
 | order_num | cust_id | order_date          |
 | --------- | ------- | ------------------- |
@@ -1030,7 +1030,7 @@ ORDER BY order_date
 | a0003     | cust1   | 2022-01-02 00:00:00 |
 | a0013     | cust2   | 2022-01-01 00:20:00 |
 
-`Customers` 表代表顾客信息，`cust_id` 为顾客 id，`cust_email` 为顾客 email
+`Customers` 테이블은 고객 정보를 나타내며, `cust_id`는 고객 ID, `cust_email`은 고객 이메일입니다.
 
 | cust_id | cust_email        |
 | ------- | ----------------- |
@@ -1038,14 +1038,14 @@ ORDER BY order_date
 | cust1   | <cust1@cust.com>  |
 | cust2   | <cust2@cust.com>  |
 
-【问题】返回购买 `prod_id` 为 `BR01` 的产品的所有顾客的电子邮件（`Customers` 表中的 `cust_email`），结果无需排序。
+【문제】`prod_id`가 `BR01`인 상품을 구매한 모든 고객의 이메일(`Customers` 테이블의 `cust_email`)을 반환하세요. 결과는 정렬하지 않아도 됩니다.
 
-提示：这涉及 `SELECT` 语句，最内层的从 `OrderItems` 表返回 `order_num`，中间的从 `Customers` 表返回 `cust_id`。
+힌트: `SELECT` 문이 여러 겹 필요합니다. 가장 안쪽에서는 `OrderItems` 테이블에서 `order_num`을 반환하고, 중간에서는 `Customers` 테이블에서 `cust_id`를 반환합니다.
 
-答案：
+정답:
 
 ```sql
-# 写法 1：子查询
+# 방법 1: 서브쿼리
 SELECT cust_email
 FROM Customers
 WHERE cust_id IN (SELECT cust_id
@@ -1054,12 +1054,12 @@ WHERE cust_id IN (SELECT cust_id
         FROM OrderItems
         WHERE prod_id = 'BR01'))
 
-# 写法 2: 连接表（inner join）
+# 방법 2: 테이블 조인(inner join)
 SELECT c.cust_email
 FROM OrderItems a,Orders b,Customers c
 WHERE a.order_num = b.order_num AND b.cust_id = c.cust_id AND a.prod_id = 'BR01'
 
-# 写法 3：连接表（left join）
+# 방법 3: 테이블 조인(left join)
 SELECT c.cust_email
 FROM Orders a LEFT JOIN
   OrderItems b ON a.order_num = b.order_num LEFT JOIN
@@ -1067,11 +1067,11 @@ FROM Orders a LEFT JOIN
 WHERE b.prod_id = 'BR01'
 ```
 
-### 返回每个顾客不同订单的总金额
+### 고객별 서로 다른 주문의 총 금액 반환하기
 
-我们需要一个顾客 ID 列表，其中包含他们已订购的总金额。
+고객 ID 목록과 함께, 각 고객이 주문한 총 금액이 필요합니다.
 
-`OrderItems` 表代表订单信息，`OrderItems` 表有订单号：`order_num` 和商品售出价格：`item_price`、商品数量：`quantity`。
+`OrderItems` 테이블은 주문 정보를 나타내며, 주문 번호 `order_num`, 상품 판매 가격 `item_price`, 상품 수량 `quantity`가 있습니다.
 
 | order_num | item_price | quantity |
 | --------- | ---------- | -------- |
@@ -1083,7 +1083,7 @@ WHERE b.prod_id = 'BR01'
 | a0003     | 1          | 19       |
 | a0003     | 7          | 5        |
 
-`Orders` 表订单号：`order_num`、顾客 id：`cust_id`
+`Orders` 테이블에는 주문 번호 `order_num`, 고객 ID `cust_id`가 있습니다.
 
 | order_num | cust_id |
 | --------- | ------- |
@@ -1092,14 +1092,14 @@ WHERE b.prod_id = 'BR01'
 | a0003     | cust1   |
 | a0013     | cust2   |
 
-【问题】
+【문제】
 
-编写 SQL 语句，返回顾客 ID（`Orders` 表中的 `cust_id`），并使用子查询返回 `total_ordered` 以便返回每个顾客的订单总数，将结果按金额从大到小排序。
+SQL 문을 작성하여 고객 ID(`Orders` 테이블의 `cust_id`)를 반환하고, 서브쿼리를 사용해 `total_ordered`를 반환함으로써 각 고객의 주문 총액을 구하세요. 결과는 금액이 큰 순서대로 정렬합니다.
 
-答案：
+정답:
 
 ```sql
-# 写法 1：子查询
+# 방법 1: 서브쿼리
 SELECT o.cust_id, SUM(tb.total_ordered) AS `total_ordered`
 FROM (SELECT order_num, SUM(item_price * quantity) AS total_ordered
     FROM OrderItems
@@ -1109,7 +1109,7 @@ WHERE tb.order_num = o.order_num
 GROUP BY o.cust_id
 ORDER BY total_ordered DESC;
 
-# 写法 2：连接表
+# 방법 2: 테이블 조인
 SELECT b.cust_id, Sum(a.quantity * a.item_price) AS total_ordered
 FROM OrderItems a,Orders b
 WHERE a.order_num = b.order_num
@@ -1117,11 +1117,11 @@ GROUP BY cust_id
 ORDER BY total_ordered DESC
 ```
 
-关于写法一详细介绍可以参考： [issue#2402：写法 1 存在的错误以及修改方法](https://github.com/Snailclimb/JavaGuide/issues/2402)。
+방법 1에 대한 자세한 설명은 [issue#2402: 방법 1의 오류와 수정 방법](https://github.com/Snailclimb/JavaGuide/issues/2402)을 참고하세요.
 
-### 从 Products 表中检索所有的产品名称以及对应的销售总数
+### Products 테이블에서 모든 상품 이름과 해당 판매 총 수량 조회하기
 
-`Products` 表中检索所有的产品名称：`prod_name`、产品 id：`prod_id`
+`Products` 테이블에는 상품 이름 `prod_name`과 상품 ID `prod_id`가 있습니다.
 
 | prod_id | prod_name |
 | ------- | --------- |
@@ -1130,7 +1130,7 @@ ORDER BY total_ordered DESC
 | a0013   | coffee    |
 | a0003   | cola      |
 
-`OrderItems` 代表订单商品表，订单产品：`prod_id`、售出数量：`quantity`
+`OrderItems`는 주문 상품 테이블이며, 주문 상품 `prod_id`와 판매 수량 `quantity`가 있습니다.
 
 | prod_id | quantity |
 | ------- | -------- |
@@ -1142,14 +1142,14 @@ ORDER BY total_ordered DESC
 | a0003   | 19       |
 | a0003   | 5        |
 
-【问题】
+【문제】
 
-编写 SQL 语句，从 `Products` 表中检索所有的产品名称（`prod_name`），以及名为 `quant_sold` 的计算列，其中包含所售产品的总数（在 `OrderItems` 表上使用子查询和 `SUM(quantity)` 检索）。
+SQL 문을 작성하여 `Products` 테이블에서 모든 상품 이름(`prod_name`)과, 판매된 상품의 총 수량을 담은 `quant_sold`라는 계산 열을 조회하세요(`OrderItems` 테이블에 대한 서브쿼리와 `SUM(quantity)`를 사용해 조회합니다).
 
-答案：
+정답:
 
 ```sql
-# 写法 1：子查询
+# 방법 1: 서브쿼리
 SELECT p.prod_name, tb.quant_sold
 FROM (SELECT prod_id, Sum(quantity) AS quant_sold
     FROM OrderItems
@@ -1157,21 +1157,21 @@ FROM (SELECT prod_id, Sum(quantity) AS quant_sold
   Products p
 WHERE tb.prod_id = p.prod_id
 
-# 写法 2：连接表
+# 방법 2: 테이블 조인
 SELECT p.prod_name, Sum(o.quantity) AS quant_sold
 FROM Products p,
   OrderItems o
 WHERE p.prod_id = o.prod_id
-GROUP BY p.prod_name（这里不能用 p.prod_id，会报错）
+GROUP BY p.prod_name（여기서는 p.prod_id를 쓸 수 없으며, 오류가 발생합니다）
 ```
 
-## 连接表
+## 테이블 조인
 
-JOIN 是“连接”的意思，顾名思义，SQL JOIN 子句用于将两个或者多个表联合起来进行查询。
+JOIN은 "연결"이라는 뜻으로, 이름 그대로 SQL JOIN 절은 둘 이상의 테이블을 결합하여 조회할 때 사용합니다.
 
-连接表时需要在每个表中选择一个字段，并对这些字段的值进行比较，值相同的两条记录将合并为一条。**连接表的本质就是将不同表的记录合并起来，形成一张新表。当然，这张新表只是临时的，它仅存在于本次查询期间**。
+테이블을 조인할 때는 각 테이블에서 필드를 하나씩 선택하고 해당 필드 값을 비교하여, 값이 같은 두 레코드를 하나로 합칩니다. **테이블 조인의 본질은 서로 다른 테이블의 레코드를 합쳐서 새로운 테이블을 만드는 것입니다. 물론 이 새 테이블은 임시 테이블이며 이번 쿼리가 진행되는 동안에만 존재합니다**.
 
-使用 `JOIN` 连接两个表的基本语法如下：
+`JOIN`으로 두 테이블을 연결하는 기본 문법은 다음과 같습니다.
 
 ```sql
 SELECT table1.column1, table2.column2...
@@ -1180,11 +1180,11 @@ JOIN table2
 ON table1.common_column1 = table2.common_column2;
 ```
 
-`table1.common_column1 = table2.common_column2` 是连接条件，只有满足此条件的记录才会合并为一行。您可以使用多个运算符来连接表，例如 =、>、<、<>、<=、>=、!=、`between`、`like` 或者 `not`，但是最常见的是使用 =。
+`table1.common_column1 = table2.common_column2`는 조인 조건이며, 이 조건을 만족하는 레코드만 한 행으로 합쳐집니다. 여러 연산자를 사용해 테이블을 조인할 수 있습니다. 예를 들어 =, >, <, <>, <=, >=, !=, `between`, `like`, `not` 등이 있지만 가장 흔하게 쓰는 것은 =입니다.
 
-当两个表中有同名的字段时，为了帮助数据库引擎区分是哪个表的字段，在书写同名字段名时需要加上表名。当然，如果书写的字段名在两个表中是唯一的，也可以不使用以上格式，只写字段名即可。
+두 테이블에 같은 이름의 필드가 있을 때는, 데이터베이스 엔진이 어느 테이블의 필드인지 구분할 수 있도록 같은 이름의 필드를 쓸 때 테이블 이름을 붙여야 합니다. 물론 필드 이름이 두 테이블에서 유일하다면 위 형식을 쓰지 않고 필드 이름만 써도 됩니다.
 
-另外，如果两张表的关联字段名相同，也可以使用 `USING`子句来代替 `ON`，举个例子：
+또한 두 테이블의 연결 필드 이름이 같다면 `ON` 대신 `USING` 절을 사용할 수도 있습니다. 예를 들면 다음과 같습니다.
 
 ```sql
 # join....on
@@ -1194,7 +1194,7 @@ INNER JOIN Orders o
 ON c.cust_id = o.cust_id
 ORDER BY c.cust_name
 
-# 如果两张表的关联字段名相同，也可以使用USING子句：JOIN....USING()
+# 두 테이블의 연결 필드 이름이 같다면 USING 절도 사용할 수 있습니다: JOIN....USING()
 SELECT c.cust_name, o.order_num
 FROM Customers c
 INNER JOIN Orders o
@@ -1202,40 +1202,40 @@ USING(cust_id)
 ORDER BY c.cust_name
 ```
 
-**`ON` 和 `WHERE` 的区别**：
+**`ON`과 `WHERE`의 차이**:
 
-- 连接表时，SQL 会根据连接条件生成一张新的临时表。`ON` 就是连接条件，它决定临时表的生成。
-- `WHERE` 是在临时表生成以后，再对临时表中的数据进行过滤，生成最终的结果集，这个时候已经没有 JOIN-ON 了。
+- 테이블을 조인할 때 SQL은 조인 조건에 따라 새로운 임시 테이블을 생성합니다. `ON`이 바로 조인 조건이며, 임시 테이블의 생성을 결정합니다.
+- `WHERE`는 임시 테이블이 생성된 이후에 임시 테이블의 데이터를 필터링하여 최종 결과 집합을 만듭니다. 이 시점에는 이미 JOIN-ON이 없습니다.
 
-所以总结来说就是：**SQL 先根据 ON 生成一张临时表，然后再根据 WHERE 对临时表进行筛选**。
+정리하면, **SQL은 먼저 ON에 따라 임시 테이블을 생성하고, 그다음 WHERE로 임시 테이블을 걸러냅니다**.
 
-SQL 允许在 `JOIN` 左边加上一些修饰性的关键词，从而形成不同类型的连接，如下表所示：
+SQL에서는 `JOIN` 앞에 몇 가지 수식 키워드를 붙여 서로 다른 유형의 조인을 만들 수 있으며, 다음 표와 같습니다.
 
-| 连接类型                                 | 说明                                                                                          |
+| 조인 유형                                | 설명                                                                                          |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------- |
-| INNER JOIN 内连接                        | （默认连接方式）只有当两个表都存在满足条件的记录时才会返回行。                                |
-| LEFT JOIN / LEFT OUTER JOIN 左(外)连接   | 返回左表中的所有行，即使右表中没有满足条件的行也是如此。                                      |
-| RIGHT JOIN / RIGHT OUTER JOIN 右(外)连接 | 返回右表中的所有行，即使左表中没有满足条件的行也是如此。                                      |
-| FULL JOIN / FULL OUTER JOIN 全(外)连接   | 只要其中有一个表存在满足条件的记录，就返回行。                                                |
-| SELF JOIN                                | 将一个表连接到自身，就像该表是两个表一样。为了区分两个表，在 SQL 语句中需要至少重命名一个表。 |
-| CROSS JOIN                               | 交叉连接，从两个或者多个连接表中返回记录集的笛卡尔积。                                        |
+| INNER JOIN 내부 조인                     | (기본 조인 방식) 두 테이블 모두에 조건을 만족하는 레코드가 있을 때만 행을 반환합니다.         |
+| LEFT JOIN / LEFT OUTER JOIN 왼쪽(외부) 조인   | 오른쪽 테이블에 조건을 만족하는 행이 없더라도 왼쪽 테이블의 모든 행을 반환합니다.             |
+| RIGHT JOIN / RIGHT OUTER JOIN 오른쪽(외부) 조인 | 왼쪽 테이블에 조건을 만족하는 행이 없더라도 오른쪽 테이블의 모든 행을 반환합니다.             |
+| FULL JOIN / FULL OUTER JOIN 전체(외부) 조인   | 두 테이블 중 어느 한쪽에라도 조건을 만족하는 레코드가 있으면 행을 반환합니다.                 |
+| SELF JOIN                                | 테이블을 자기 자신과 조인하여 마치 두 개의 테이블인 것처럼 다룹니다. 두 테이블을 구분하기 위해 SQL 문에서 적어도 하나의 테이블 이름을 바꿔야 합니다. |
+| CROSS JOIN                               | 교차 조인으로, 둘 이상의 조인 테이블에서 레코드 집합의 데카르트 곱을 반환합니다.              |
 
-下图展示了 LEFT JOIN、RIGHT JOIN、INNER JOIN、OUTER JOIN 相关的 7 种用法。
+아래 그림은 LEFT JOIN, RIGHT JOIN, INNER JOIN, OUTER JOIN과 관련된 7가지 사용법을 보여줍니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/csdn/d1794312b448516831369f869814ab39.png)
 
-如果不加任何修饰词，只写 `JOIN`，那么默认为 `INNER JOIN`
+수식어 없이 `JOIN`만 쓰면 기본적으로 `INNER JOIN`입니다.
 
-对于 `INNER JOIN` 来说，还有一种隐式的写法，称为 “**隐式内连接**”，也就是没有 `INNER JOIN` 关键字，使用 `WHERE` 语句实现内连接的功能
+`INNER JOIN`에는 "**암시적 내부 조인**"이라고 하는 암시적 표기법도 있습니다. `INNER JOIN` 키워드 없이 `WHERE` 문으로 내부 조인의 기능을 구현하는 방식입니다.
 
 ```sql
-# 隐式内连接
+# 암시적 내부 조인
 SELECT c.cust_name, o.order_num
 FROM Customers c,Orders o
 WHERE c.cust_id = o.cust_id
 ORDER BY c.cust_name
 
-# 显式内连接
+# 명시적 내부 조인
 SELECT c.cust_name, o.order_num
 FROM Customers c
 INNER JOIN Orders o
@@ -1243,9 +1243,9 @@ USING(cust_id)
 ORDER BY c.cust_name;
 ```
 
-### 返回顾客名称和相关订单号
+### 고객 이름과 관련 주문 번호 반환하기
 
-`Customers` 表有字段顾客名称 `cust_name`、顾客 id `cust_id`
+`Customers` 테이블에는 고객 이름 `cust_name`, 고객 ID `cust_id` 필드가 있습니다.
 
 | cust_id  | cust_name |
 | -------- | --------- |
@@ -1256,7 +1256,7 @@ ORDER BY c.cust_name;
 | cust221  | an        |
 | cust2217 | hex       |
 
-`Orders` 订单信息表，含有字段 `order_num` 订单号、`cust_id` 顾客 id
+`Orders`는 주문 정보 테이블이며 주문 번호 `order_num`, 고객 ID `cust_id` 필드가 있습니다.
 
 | order_num | cust_id  |
 | --------- | -------- |
@@ -1267,18 +1267,18 @@ ORDER BY c.cust_name;
 | a5        | cust221  |
 | a7        | cust2217 |
 
-【问题】编写 SQL 语句，返回 `Customers` 表中的顾客名称（`cust_name`）和 `Orders` 表中的相关订单号（`order_num`），并按顾客名称再按订单号对结果进行升序排序。你可以尝试用两个不同的写法，一个使用简单的等连接语法，另外一个使用 INNER JOIN。
+【문제】SQL 문을 작성하여 `Customers` 테이블의 고객 이름(`cust_name`)과 `Orders` 테이블의 관련 주문 번호(`order_num`)를 반환하고, 고객 이름 순, 그다음 주문 번호 순으로 오름차순 정렬하세요. 서로 다른 두 가지 방식으로 작성해 보세요. 하나는 단순 등가 조인 문법을, 다른 하나는 INNER JOIN을 사용합니다.
 
-答案：
+정답:
 
 ```sql
-# 隐式内连接
+# 암시적 내부 조인
 SELECT c.cust_name, o.order_num
 FROM Customers c,Orders o
 WHERE c.cust_id = o.cust_id
 ORDER BY c.cust_name,o.order_num
 
-# 显式内连接
+# 명시적 내부 조인
 SELECT c.cust_name, o.order_num
 FROM Customers c
 INNER JOIN Orders o
@@ -1286,9 +1286,9 @@ USING(cust_id)
 ORDER BY c.cust_name,o.order_num;
 ```
 
-### 返回顾客名称和相关订单号以及每个订单的总价
+### 고객 이름, 관련 주문 번호, 각 주문의 총액 반환하기
 
-`Customers` 表有字段，顾客名称：`cust_name`、顾客 id：`cust_id`
+`Customers` 테이블에는 고객 이름 `cust_name`, 고객 ID `cust_id` 필드가 있습니다.
 
 | cust_id  | cust_name |
 | -------- | --------- |
@@ -1299,7 +1299,7 @@ ORDER BY c.cust_name,o.order_num;
 | cust221  | an        |
 | cust2217 | hex       |
 
-`Orders` 订单信息表，含有字段，订单号：`order_num`、顾客 id：`cust_id`
+`Orders`는 주문 정보 테이블이며 주문 번호 `order_num`, 고객 ID `cust_id` 필드가 있습니다.
 
 | order_num | cust_id  |
 | --------- | -------- |
@@ -1310,7 +1310,7 @@ ORDER BY c.cust_name,o.order_num;
 | a5        | cust221  |
 | a7        | cust2217 |
 
-`OrderItems` 表有字段，商品订单号：`order_num`、商品数量：`quantity`、商品价格：`item_price`
+`OrderItems` 테이블에는 상품 주문 번호 `order_num`, 상품 수량 `quantity`, 상품 가격 `item_price` 필드가 있습니다.
 
 | order_num | quantity | item_price |
 | --------- | -------- | ---------- |
@@ -1321,10 +1321,10 @@ ORDER BY c.cust_name,o.order_num;
 | a5        | 15       | 25         |
 | a7        | 7        | 7          |
 
-【问题】除了返回顾客名称和订单号，返回 `Customers` 表中的顾客名称（`cust_name`）和 `Orders` 表中的相关订单号（`order_num`），添加第三列 `OrderTotal`，其中包含每个订单的总价，并按顾客名称再按订单号对结果进行升序排序。
+【문제】고객 이름과 주문 번호를 반환하는 것에 더해, `Customers` 테이블의 고객 이름(`cust_name`)과 `Orders` 테이블의 관련 주문 번호(`order_num`)를 반환하고 세 번째 열 `OrderTotal`을 추가하세요. 이 열에는 각 주문의 총액이 들어가야 하며, 결과는 고객 이름 순, 그다음 주문 번호 순으로 오름차순 정렬합니다.
 
 ```sql
-# 简单的等连接语法
+# 단순 등가 조인 문법
 SELECT c.cust_name, o.order_num, SUM(quantity * item_price) AS OrderTotal
 FROM Customers c,Orders o,OrderItems oi
 WHERE c.cust_id = o.cust_id AND o.order_num = oi.order_num
@@ -1332,7 +1332,7 @@ GROUP BY c.cust_name, o.order_num
 ORDER BY c.cust_name, o.order_num
 ```
 
-注意，可能有小伙伴会这样写：
+주의할 점으로, 다음과 같이 작성하는 분들이 있을 수 있습니다.
 
 ```sql
 SELECT c.cust_name, o.order_num, SUM(quantity * item_price) AS OrderTotal
@@ -1342,17 +1342,17 @@ GROUP BY c.cust_name
 ORDER BY c.cust_name,o.order_num
 ```
 
-这是错误的！只对 `cust_name` 进行聚类确实符合题意，但是不符合 `GROUP BY` 的语法。
+이것은 틀린 쿼리입니다! `cust_name`만으로 그룹화하는 것이 문제의 의도에는 맞지만, `GROUP BY`의 문법에는 맞지 않습니다.
 
-select 语句中，如果没有 `GROUP BY` 语句，那么 `cust_name`、`order_num` 会返回若干个值，而 `sum(quantity * item_price)` 只返回一个值，通过 `group by` `cust_name` 可以让 `cust_name` 和 `sum(quantity * item_price)` 一一对应起来，或者说**聚类**，所以同样的，也要对 `order_num` 进行聚类。
+select 문에서 `GROUP BY` 문이 없다면 `cust_name`, `order_num`은 여러 개의 값을 반환하고 `sum(quantity * item_price)`는 하나의 값만 반환합니다. `group by` `cust_name`을 하면 `cust_name`과 `sum(quantity * item_price)`가 일대일로 대응되는데, 이것을 **그룹화**라고 합니다. 따라서 마찬가지로 `order_num`도 그룹화해야 합니다.
 
-> **一句话，select 中的字段要么都聚类，要么都不聚类**
+> **한마디로, select에 있는 필드는 모두 그룹화하거나, 모두 그룹화하지 않아야 합니다**
 
-### 确定哪些订单购买了 prod_id 为 BR01 的产品（二）
+### prod_id가 BR01인 상품을 구매한 주문 찾기 (2)
 
-表 `OrderItems` 代表订单商品信息表，`prod_id` 为产品 id；`Orders` 表代表订单表有 `cust_id` 代表顾客 id 和订单日期 `order_date`
+`OrderItems` 테이블은 주문 상품 정보 테이블이며 `prod_id`는 상품 ID입니다. `Orders` 테이블은 주문 테이블이며 고객 ID를 나타내는 `cust_id`와 주문 날짜 `order_date`가 있습니다.
 
-`OrderItems` 表：
+`OrderItems` 테이블:
 
 | prod_id | order_num |
 | ------- | --------- |
@@ -1361,7 +1361,7 @@ select 语句中，如果没有 `GROUP BY` 语句，那么 `cust_name`、`order_
 | BR02    | a0003     |
 | BR02    | a0013     |
 
-`Orders` 表：
+`Orders` 테이블:
 
 | order_num | cust_id | order_date          |
 | --------- | ------- | ------------------- |
@@ -1370,14 +1370,14 @@ select 语句中，如果没有 `GROUP BY` 语句，那么 `cust_name`、`order_
 | a0003     | cust1   | 2022-01-02 00:00:00 |
 | a0013     | cust2   | 2022-01-01 00:20:00 |
 
-【问题】
+【문제】
 
-编写 SQL 语句，使用子查询来确定哪些订单（在 `OrderItems` 中）购买了 `prod_id` 为 "BR01" 的产品，然后从 `Orders` 表中返回每个产品对应的顾客 ID（`cust_id`）和订单日期（`order_date`），按订购日期对结果进行升序排序。
+SQL 문을 작성하여 서브쿼리로 어떤 주문(`OrderItems` 기준)이 `prod_id`가 "BR01"인 상품을 구매했는지 확인한 다음, `Orders` 테이블에서 해당 주문의 고객 ID(`cust_id`)와 주문 날짜(`order_date`)를 반환하고, 주문 날짜 기준 오름차순으로 결과를 정렬하세요.
 
-提示：这一次使用连接和简单的等连接语法。
+힌트: 이번에는 조인과 단순 등가 조인 문법을 사용하세요.
 
 ```sql
-# 写法 1：子查询
+# 방법 1: 서브쿼리
 SELECT cust_id, order_date
 FROM Orders
 WHERE order_num IN (SELECT order_num
@@ -1385,7 +1385,7 @@ WHERE order_num IN (SELECT order_num
     WHERE prod_id = 'BR01')
 ORDER BY order_date
 
-# 写法 2：连接表 inner join
+# 방법 2: 테이블 조인 inner join
 SELECT cust_id, order_date
 FROM Orders o INNER JOIN
   (SELECT order_num
@@ -1393,7 +1393,7 @@ FROM Orders o INNER JOIN
     WHERE prod_id = 'BR01') tb ON o.order_num = tb.order_num
 ORDER BY order_date
 
-# 写法 3：写法 2 的简化版
+# 방법 3: 방법 2의 간소화 버전
 SELECT cust_id, order_date
 FROM Orders
 INNER JOIN OrderItems USING(order_num)
@@ -1401,11 +1401,11 @@ WHERE OrderItems.prod_id = 'BR01'
 ORDER BY order_date
 ```
 
-### 返回购买 prod_id 为 BR01 的产品的所有顾客的电子邮件（二）
+### prod_id가 BR01인 상품을 구매한 모든 고객의 이메일 반환하기 (2)
 
-有表 `OrderItems` 代表订单商品信息表，`prod_id` 为产品 id；`Orders` 表代表订单表有 `cust_id` 代表顾客 id 和订单日期 `order_date`；`Customers` 表含有 `cust_email` 顾客邮件和 cust_id 顾客 id
+`OrderItems` 테이블은 주문 상품 정보 테이블이며 `prod_id`는 상품 ID입니다. `Orders` 테이블은 주문 테이블이며 고객 ID를 나타내는 `cust_id`와 주문 날짜 `order_date`가 있습니다. `Customers` 테이블에는 고객 이메일 `cust_email`과 고객 ID cust_id가 있습니다.
 
-`OrderItems` 表：
+`OrderItems` 테이블:
 
 | prod_id | order_num |
 | ------- | --------- |
@@ -1414,7 +1414,7 @@ ORDER BY order_date
 | BR02    | a0003     |
 | BR02    | a0013     |
 
-`Orders` 表：
+`Orders` 테이블:
 
 | order_num | cust_id | order_date          |
 | --------- | ------- | ------------------- |
@@ -1423,7 +1423,7 @@ ORDER BY order_date
 | a0003     | cust1   | 2022-01-02 00:00:00 |
 | a0013     | cust2   | 2022-01-01 00:20:00 |
 
-`Customers` 表代表顾客信息，`cust_id` 为顾客 id，`cust_email` 为顾客 email
+`Customers` 테이블은 고객 정보를 나타내며, `cust_id`는 고객 ID, `cust_email`은 고객 이메일입니다.
 
 | cust_id | cust_email        |
 | ------- | ----------------- |
@@ -1431,9 +1431,9 @@ ORDER BY order_date
 | cust1   | <cust1@cust.com>  |
 | cust2   | <cust2@cust.com>  |
 
-【问题】返回购买 `prod_id` 为 BR01 的产品的所有顾客的电子邮件（`Customers` 表中的 `cust_email`），结果无需排序。
+【문제】`prod_id`가 BR01인 상품을 구매한 모든 고객의 이메일(`Customers` 테이블의 `cust_email`)을 반환하세요. 결과는 정렬하지 않아도 됩니다.
 
-提示：涉及到 `SELECT` 语句，最内层的从 `OrderItems` 表返回 `order_num`，中间的从 `Customers` 表返回 `cust_id`，但是必须使用 INNER JOIN 语法。
+힌트: `SELECT` 문이 여러 겹 필요합니다. 가장 안쪽에서는 `OrderItems` 테이블에서 `order_num`을 반환하고, 중간에서는 `Customers` 테이블에서 `cust_id`를 반환하되, 반드시 INNER JOIN 문법을 사용해야 합니다.
 
 ```sql
 SELECT cust_email
@@ -1443,9 +1443,9 @@ INNER JOIN OrderItems using(order_num)
 WHERE OrderItems.prod_id = 'BR01'
 ```
 
-### 确定最佳顾客的另一种方式（二）
+### 최고의 고객을 확인하는 또 다른 방법 (2)
 
-`OrderItems` 表代表订单信息，确定最佳顾客的另一种方式是看他们花了多少钱，`OrderItems` 表有订单号 `order_num` 和 `item_price` 商品售出价格、`quantity` 商品数量
+`OrderItems` 테이블은 주문 정보를 나타냅니다. 최고의 고객을 확인하는 또 다른 방법은 고객이 얼마를 썼는지 보는 것입니다. `OrderItems` 테이블에는 주문 번호 `order_num`, 상품 판매 가격 `item_price`, 상품 수량 `quantity`가 있습니다.
 
 | order_num | item_price | quantity |
 | --------- | ---------- | -------- |
@@ -1457,7 +1457,7 @@ WHERE OrderItems.prod_id = 'BR01'
 | a2        | 1          | 19       |
 | a7        | 7          | 5        |
 
-`Orders` 表含有字段 `order_num` 订单号、`cust_id` 顾客 id
+`Orders` 테이블에는 주문 번호 `order_num`, 고객 ID `cust_id` 필드가 있습니다.
 
 | order_num | cust_id  |
 | --------- | -------- |
@@ -1468,7 +1468,7 @@ WHERE OrderItems.prod_id = 'BR01'
 | a5        | cust221  |
 | a7        | cust2217 |
 
-顾客表 `Customers` 有字段 `cust_id` 客户 id、`cust_name` 客户姓名
+고객 테이블 `Customers`에는 고객 ID `cust_id`, 고객 이름 `cust_name` 필드가 있습니다.
 
 | cust_id  | cust_name |
 | -------- | --------- |
@@ -1479,9 +1479,9 @@ WHERE OrderItems.prod_id = 'BR01'
 | cust221  | an        |
 | cust2217 | hex       |
 
-【问题】编写 SQL 语句，返回订单总价不小于 1000 的客户名称和总额（`OrderItems` 表中的 `order_num`）。
+【문제】SQL 문을 작성하여 주문 총액이 1000 이상인 고객 이름과 총액(`OrderItems` 테이블의 `order_num` 기준)을 반환하세요.
 
-提示：需要计算总和（`item_price` 乘以 `quantity`）。按总额对结果进行排序，请使用 `INNER JOIN`语法。
+힌트: 합계(`item_price` 곱하기 `quantity`)를 계산해야 합니다. 총액 기준으로 결과를 정렬하고, `INNER JOIN` 문법을 사용하세요.
 
 ```sql
 SELECT cust_name, SUM(item_price * quantity) AS total_price
@@ -1493,11 +1493,11 @@ HAVING total_price >= 1000
 ORDER BY total_price
 ```
 
-## 创建高级连接
+## 고급 조인 만들기
 
-### 检索每个顾客的名称和所有的订单号（一）
+### 각 고객의 이름과 모든 주문 번호 조회하기 (1)
 
-`Customers` 表代表顾客信息含有顾客 id `cust_id` 和 顾客名称 `cust_name`
+`Customers` 테이블은 고객 정보를 나타내며 고객 ID `cust_id`와 고객 이름 `cust_name`이 있습니다.
 
 | cust_id  | cust_name |
 | -------- | --------- |
@@ -1508,7 +1508,7 @@ ORDER BY total_price
 | cust221  | an        |
 | cust2217 | hex       |
 
-`Orders` 表代表订单信息含有订单号 `order_num` 和顾客 id `cust_id`
+`Orders` 테이블은 주문 정보를 나타내며 주문 번호 `order_num`과 고객 ID `cust_id`가 있습니다.
 
 | order_num | cust_id  |
 | --------- | -------- |
@@ -1519,7 +1519,7 @@ ORDER BY total_price
 | a5        | cust221  |
 | a7        | cust2217 |
 
-【问题】使用 INNER JOIN 编写 SQL 语句，检索每个顾客的名称（`Customers` 表中的 `cust_name`）和所有的订单号（`Orders` 表中的 `order_num`），最后根据顾客姓名 `cust_name` 升序返回。
+【문제】INNER JOIN을 사용하여 SQL 문을 작성해 각 고객의 이름(`Customers` 테이블의 `cust_name`)과 모든 주문 번호(`Orders` 테이블의 `order_num`)를 조회하고, 마지막으로 고객 이름 `cust_name` 기준 오름차순으로 반환하세요.
 
 ```sql
 SELECT cust_name, order_num
@@ -1529,9 +1529,9 @@ USING(cust_id)
 ORDER BY cust_name
 ```
 
-### 检索每个顾客的名称和所有的订单号（二）
+### 각 고객의 이름과 모든 주문 번호 조회하기 (2)
 
-`Orders` 表代表订单信息含有订单号 `order_num` 和顾客 id `cust_id`
+`Orders` 테이블은 주문 정보를 나타내며 주문 번호 `order_num`과 고객 ID `cust_id`가 있습니다.
 
 | order_num | cust_id  |
 | --------- | -------- |
@@ -1542,7 +1542,7 @@ ORDER BY cust_name
 | a5        | cust221  |
 | a7        | cust2217 |
 
-`Customers` 表代表顾客信息含有顾客 id `cust_id` 和 顾客名称 `cust_name`
+`Customers` 테이블은 고객 정보를 나타내며 고객 ID `cust_id`와 고객 이름 `cust_name`이 있습니다.
 
 | cust_id  | cust_name |
 | -------- | --------- |
@@ -1554,7 +1554,7 @@ ORDER BY cust_name
 | cust2217 | hex       |
 | cust40   | ace       |
 
-【问题】检索每个顾客的名称（`Customers` 表中的 `cust_name`）和所有的订单号（Orders 表中的 `order_num`），列出所有的顾客，即使他们没有下过订单。最后根据顾客姓名 `cust_name` 升序返回。
+【문제】각 고객의 이름(`Customers` 테이블의 `cust_name`)과 모든 주문 번호(Orders 테이블의 `order_num`)를 조회하되, 주문한 적이 없는 고객도 포함해 모든 고객을 나열하세요. 마지막으로 고객 이름 `cust_name` 기준 오름차순으로 반환합니다.
 
 ```sql
 SELECT cust_name, order_num
@@ -1564,9 +1564,9 @@ USING(cust_id)
 ORDER BY cust_name
 ```
 
-### 返回产品名称和与之相关的订单号
+### 상품 이름과 관련 주문 번호 반환하기
 
-`Products` 表为产品信息表含有字段 `prod_id` 产品 id、`prod_name` 产品名称
+`Products` 테이블은 상품 정보 테이블이며 상품 ID `prod_id`, 상품 이름 `prod_name` 필드가 있습니다.
 
 | prod_id | prod_name |
 | ------- | --------- |
@@ -1576,7 +1576,7 @@ ORDER BY cust_name
 | a0003   | cola      |
 | a0023   | soda      |
 
-`OrderItems` 表为订单信息表含有字段 `order_num` 订单号和产品 id `prod_id`
+`OrderItems` 테이블은 주문 정보 테이블이며 주문 번호 `order_num`과 상품 ID `prod_id` 필드가 있습니다.
 
 | prod_id | order_num |
 | ------- | --------- |
@@ -1588,7 +1588,7 @@ ORDER BY cust_name
 | a0003   | a19       |
 | a0003   | a5        |
 
-【问题】使用外连接（left join、 right join、full join）联结 `Products` 表和 `OrderItems` 表，返回产品名称（`prod_name`）和与之相关的订单号（`order_num`）的列表，并按照产品名称升序排序。
+【문제】외부 조인(left join, right join, full join)을 사용해 `Products` 테이블과 `OrderItems` 테이블을 결합하여 상품 이름(`prod_name`)과 관련 주문 번호(`order_num`) 목록을 반환하고, 상품 이름 기준 오름차순으로 정렬하세요.
 
 ```sql
 SELECT prod_name, order_num
@@ -1598,9 +1598,9 @@ USING(prod_id)
 ORDER BY prod_name
 ```
 
-### 返回产品名称和每一项产品的总订单数
+### 상품 이름과 각 상품의 총 주문 수 반환하기
 
-`Products` 表为产品信息表含有字段 `prod_id` 产品 id、`prod_name` 产品名称
+`Products` 테이블은 상품 정보 테이블이며 상품 ID `prod_id`, 상품 이름 `prod_name` 필드가 있습니다.
 
 | prod_id | prod_name |
 | ------- | --------- |
@@ -1610,7 +1610,7 @@ ORDER BY prod_name
 | a0003   | cola      |
 | a0023   | soda      |
 
-`OrderItems` 表为订单信息表含有字段 `order_num` 订单号和产品 id `prod_id`
+`OrderItems` 테이블은 주문 정보 테이블이며 주문 번호 `order_num`과 상품 ID `prod_id` 필드가 있습니다.
 
 | prod_id | order_num |
 | ------- | --------- |
@@ -1622,9 +1622,9 @@ ORDER BY prod_name
 | a0003   | a19       |
 | a0003   | a5        |
 
-【问题】
+【문제】
 
-使用 OUTER JOIN 联结 `Products` 表和 `OrderItems` 表，返回产品名称（`prod_name`）和每一项产品的总订单数（不是订单号），并按产品名称升序排序。
+OUTER JOIN을 사용해 `Products` 테이블과 `OrderItems` 테이블을 결합하여 상품 이름(`prod_name`)과 각 상품의 총 주문 수(주문 번호가 아님)를 반환하고, 상품 이름 기준 오름차순으로 정렬하세요.
 
 ```sql
 SELECT prod_name, COUNT(order_num) AS orders
@@ -1635,9 +1635,9 @@ GROUP BY prod_name
 ORDER BY prod_name
 ```
 
-### 列出供应商及其可供产品的数量
+### 공급업체와 공급 가능한 상품 수 나열하기
 
-有 `Vendors` 表含有 `vend_id` （供应商 id）
+`Vendors` 테이블에는 `vend_id`(공급업체 ID)가 있습니다.
 
 | vend_id |
 | ------- |
@@ -1646,7 +1646,7 @@ ORDER BY prod_name
 | a0003   |
 | a0010   |
 
-有 `Products` 表含有 `vend_id`（供应商 id）和 prod_id（供应产品 id）
+`Products` 테이블에는 `vend_id`(공급업체 ID)와 prod_id(공급 상품 ID)가 있습니다.
 
 | vend_id | prod_id              |
 | ------- | -------------------- |
@@ -1656,9 +1656,9 @@ ORDER BY prod_name
 | a0003   | prod_id_vivo phone   |
 | a0010   | prod_id_huawei phone |
 
-【问题】列出供应商（`Vendors` 表中的 `vend_id`）及其可供产品的数量，包括没有产品的供应商。你需要使用 OUTER JOIN 和 COUNT()聚合函数来计算 `Products` 表中每种产品的数量，最后根据 vend_id 升序排序。
+【문제】공급업체(`Vendors` 테이블의 `vend_id`)와 공급 가능한 상품 수를 나열하되, 상품이 없는 공급업체도 포함하세요. OUTER JOIN과 COUNT() 집계 함수를 사용해 `Products` 테이블의 상품별 개수를 계산하고, 마지막으로 vend_id 기준 오름차순으로 정렬해야 합니다.
 
-注意：`vend_id` 列会显示在多个表中，因此在每次引用它时都需要完全限定它。
+주의: `vend_id` 열은 여러 테이블에 나타나므로, 참조할 때마다 테이블 이름을 붙여 완전하게 지정해야 합니다.
 
 ```sql
 SELECT v.vend_id, COUNT(prod_id) AS prod_id
@@ -1669,17 +1669,17 @@ GROUP BY v.vend_id
 ORDER BY v.vend_id
 ```
 
-## 组合查询
+## 조합 쿼리
 
-`UNION` 运算符将两个或更多查询的结果组合起来，并生成一个结果集，其中包含来自 `UNION` 中参与查询的提取行。
+`UNION` 연산자는 둘 이상의 쿼리 결과를 결합하여 하나의 결과 집합을 만들며, 이 결과 집합에는 `UNION`에 참여한 쿼리에서 추출한 행이 포함됩니다.
 
-`UNION` 基本规则：
+`UNION`의 기본 규칙:
 
-- 所有查询的列数和列顺序必须相同。
-- 每个查询中涉及表的列的数据类型必须相同或兼容。
-- 通常返回的列名取自第一个查询。
+- 모든 쿼리의 열 개수와 열 순서가 같아야 합니다.
+- 각 쿼리에서 관련된 테이블 열의 데이터 타입이 같거나 호환되어야 합니다.
+- 일반적으로 반환되는 열 이름은 첫 번째 쿼리에서 가져옵니다.
 
-默认地，`UNION` 操作符选取不同的值。如果允许重复的值，请使用 `UNION ALL`。
+기본적으로 `UNION` 연산자는 서로 다른 값만 선택합니다. 중복된 값을 허용하려면 `UNION ALL`을 사용하세요.
 
 ```sql
 SELECT column_name(s) FROM table1
@@ -1687,16 +1687,16 @@ UNION ALL
 SELECT column_name(s) FROM table2;
 ```
 
-`UNION` 结果集中的列名总是等于 `UNION` 中第一个 `SELECT` 语句中的列名。
+`UNION` 결과 집합의 열 이름은 항상 `UNION`의 첫 번째 `SELECT` 문의 열 이름과 같습니다.
 
-`JOIN` vs `UNION`：
+`JOIN` vs `UNION`:
 
-- `JOIN` 中连接表的列可能不同，但在 `UNION` 中，所有查询的列数和列顺序必须相同。
-- `UNION` 将查询之后的行放在一起（垂直放置），但 `JOIN` 将查询之后的列放在一起（水平放置），即它构成一个笛卡尔积。
+- `JOIN`에서는 연결되는 테이블의 열이 서로 다를 수 있지만, `UNION`에서는 모든 쿼리의 열 개수와 열 순서가 같아야 합니다.
+- `UNION`은 쿼리한 행들을 한데 모으고(수직 배치), `JOIN`은 쿼리한 열들을 한데 모읍니다(수평 배치). 즉 데카르트 곱을 형성합니다.
 
-### 将两个 SELECT 语句结合起来（一）
+### 두 SELECT 문 결합하기 (1)
 
-表 `OrderItems` 包含订单产品信息，字段 `prod_id` 代表产品 id、`quantity` 代表产品数量
+`OrderItems` 테이블에는 주문 상품 정보가 들어 있으며, `prod_id` 필드는 상품 ID, `quantity` 필드는 상품 수량을 나타냅니다.
 
 | prod_id | quantity |
 | ------- | -------- |
@@ -1709,7 +1709,7 @@ SELECT column_name(s) FROM table2;
 | a0003   | 5        |
 | BNBG    | 10002    |
 
-【问题】将两个 `SELECT` 语句结合起来，以便从 `OrderItems` 表中检索产品 id（`prod_id`）和 `quantity`。其中，一个 `SELECT` 语句过滤数量为 100 的行，另一个 `SELECT` 语句过滤 id 以 BNBG 开头的产品，最后按产品 id 对结果进行升序排序。
+【문제】두 `SELECT` 문을 결합하여 `OrderItems` 테이블에서 상품 ID(`prod_id`)와 `quantity`를 조회하세요. 하나의 `SELECT` 문은 수량이 100인 행을 필터링하고, 다른 `SELECT` 문은 ID가 BNBG로 시작하는 상품을 필터링하며, 마지막으로 상품 ID 기준 오름차순으로 결과를 정렬합니다.
 
 ```sql
 SELECT prod_id, quantity
@@ -1722,11 +1722,11 @@ WHERE prod_id LIKE 'BNBG%'
 ORDER BY prod_id;
 ```
 
-> **注意**：`UNION` 查询中使用 `ORDER BY` 时，只能在最后一个 `SELECT` 语句之后使用一次，它会对整个组合结果集进行排序。
+> **주의**: `UNION` 쿼리에서 `ORDER BY`를 사용할 때는 마지막 `SELECT` 문 뒤에 한 번만 사용할 수 있으며, 전체 결합 결과 집합을 정렬합니다.
 
-### 将两个 SELECT 语句结合起来（二）
+### 두 SELECT 문 결합하기 (2)
 
-表 `OrderItems` 包含订单产品信息，字段 `prod_id` 代表产品 id、`quantity` 代表产品数量。
+`OrderItems` 테이블에는 주문 상품 정보가 들어 있으며, `prod_id` 필드는 상품 ID, `quantity` 필드는 상품 수량을 나타냅니다.
 
 | prod_id | quantity |
 | ------- | -------- |
@@ -1739,11 +1739,11 @@ ORDER BY prod_id;
 | a0003   | 5        |
 | BNBG    | 10002    |
 
-【问题】将两个 `SELECT` 语句结合起来，以便从 `OrderItems` 表中检索产品 id（`prod_id`）和 `quantity`。其中，一个 `SELECT` 语句过滤数量为 100 的行，另一个 `SELECT` 语句过滤 id 以 BNBG 开头的产品，最后按产品 id 对结果进行升序排序。 注意：**这次仅使用单个 SELECT 语句。**
+【문제】두 `SELECT` 문을 결합하여 `OrderItems` 테이블에서 상품 ID(`prod_id`)와 `quantity`를 조회하세요. 하나의 `SELECT` 문은 수량이 100인 행을 필터링하고, 다른 `SELECT` 문은 ID가 BNBG로 시작하는 상품을 필터링하며, 마지막으로 상품 ID 기준 오름차순으로 결과를 정렬합니다. 주의: **이번에는 SELECT 문을 하나만 사용하세요.**
 
-答案：
+정답:
 
-要求只用一条 select 语句，那就用 `or` 不用 `union` 了。
+SELECT 문을 하나만 사용해야 하므로 `union` 대신 `or`를 사용합니다.
 
 ```sql
 SELECT prod_id, quantity
@@ -1752,9 +1752,9 @@ WHERE quantity = 100 OR prod_id LIKE 'BNBG%'
 ORDER BY prod_id;
 ```
 
-### 组合 Products 表中的产品名称和 Customers 表中的顾客名称
+### Products 테이블의 상품 이름과 Customers 테이블의 고객 이름 결합하기
 
-`Products` 表含有字段 `prod_name` 代表产品名称
+`Products` 테이블에는 상품 이름을 나타내는 `prod_name` 필드가 있습니다.
 
 | prod_name |
 | --------- |
@@ -1763,7 +1763,7 @@ ORDER BY prod_id;
 | ring      |
 | umbrella  |
 
-Customers 表代表顾客信息，cust_name 代表顾客名称
+Customers 테이블은 고객 정보를 나타내며, cust_name은 고객 이름을 나타냅니다.
 
 | cust_name |
 | --------- |
@@ -1775,10 +1775,10 @@ Customers 表代表顾客信息，cust_name 代表顾客名称
 | lee       |
 | hex       |
 
-【问题】编写 SQL 语句，组合 `Products` 表中的产品名称（`prod_name`）和 `Customers` 表中的顾客名称（`cust_name`）并返回，然后按产品名称对结果进行升序排序。
+【문제】SQL 문을 작성하여 `Products` 테이블의 상품 이름(`prod_name`)과 `Customers` 테이블의 고객 이름(`cust_name`)을 결합해 반환하고, 상품 이름 기준 오름차순으로 결과를 정렬하세요.
 
 ```sql
-# UNION 结果集中的列名总是等于 UNION 中第一个 SELECT 语句中的列名。
+# UNION 결과 집합의 열 이름은 항상 UNION의 첫 번째 SELECT 문의 열 이름과 같습니다.
 SELECT prod_name
 FROM Products
 UNION
@@ -1787,9 +1787,9 @@ FROM Customers
 ORDER BY prod_name
 ```
 
-### 检查 SQL 语句
+### SQL 문 점검하기
 
-表 `Customers` 含有字段 `cust_name` 顾客名、`cust_contact` 顾客联系方式、`cust_state` 顾客州、`cust_email` 顾客 `email`
+`Customers` 테이블에는 고객 이름 `cust_name`, 고객 연락처 `cust_contact`, 고객 주(state) `cust_state`, 고객 `email` `cust_email` 필드가 있습니다.
 
 | cust_name | cust_contact | cust_state | cust_email        |
 | --------- | ------------ | ---------- | ----------------- |
@@ -1797,7 +1797,7 @@ ORDER BY prod_name
 | cust1     | 8695193      | MI         | <cust1@cust.com>  |
 | cust2     | 8695194      | IL         | <cust2@cust.com>  |
 
-【问题】修正下面错误的 SQL
+【문제】아래의 잘못된 SQL을 수정하세요.
 
 ```sql
 SELECT cust_name, cust_contact, cust_email
@@ -1810,7 +1810,7 @@ FROM Customers
 WHERE cust_state = 'IL'ORDER BY cust_name;
 ```
 
-修正后：
+수정 후:
 
 ```sql
 SELECT cust_name, cust_contact, cust_email
@@ -1823,9 +1823,9 @@ WHERE cust_state = 'IL'
 ORDER BY cust_name;
 ```
 
-使用 `union` 组合查询时，只能使用一条 `order by` 字句，他必须位于最后一条 `select` 语句之后
+`union`으로 쿼리를 결합할 때는 `order by` 절을 하나만 사용할 수 있으며, 반드시 마지막 `select` 문 뒤에 와야 합니다.
 
-或者直接用 `or` 来做：
+또는 바로 `or`를 사용해서 처리할 수도 있습니다.
 
 ```sql
 SELECT cust_name, cust_contact, cust_email
@@ -1833,5 +1833,3 @@ FROM Customers
 WHERE cust_state = 'MI' or cust_state = 'IL'
 ORDER BY cust_name;
 ```
-
-<!-- @include: @article-footer.snippet.md -->

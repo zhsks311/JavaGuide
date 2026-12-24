@@ -1,41 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="530" height="300" viewBox="0 0 530 300" role="img" lang="zh-CN" aria-labelledby="rate-limit-layers-title rate-limit-layers-desc">
-  <title id="rate-limit-layers-title">为什么只限制用户请求数还不够？</title>
-  <desc id="rate-limit-layers-desc">用户、租户、模型、供应商逐层限制用量。以一分钟内的 80 条用户消息为例，若有 30 次额外重试，供应商实际收到的调用可能达到 110 次，超过每分钟 100 次的配额。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="530" height="300" viewBox="0 0 530 300" role="img" lang="ko" aria-labelledby="rate-limit-layers-title rate-limit-layers-desc">
+  <title id="rate-limit-layers-title">사용자 요청 수만 제한하면 왜 부족한가?</title>
+  <desc id="rate-limit-layers-desc">사용자, 테넌트, 모델, 공급자 단계별로 사용량을 제한한다. 1분 동안 사용자 메시지 80건이 들어오고 추가 재시도가 30회 발생하면, 공급자가 실제로 받는 호출은 110회가 되어 분당 100회 할당량을 초과할 수 있다.</desc>
   <rect width="530" height="300" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="rate-limit-layers-layers">
-      <text x="20" y="32" text-anchor="start" font-size="17" fill="#232A2B" font-weight="610">同一条消息要经过四层限流</text>
-      <text x="510" y="32" text-anchor="end" font-size="15" fill="#535957">每次重试也占供应商配额</text>
+      <text x="20" y="32" text-anchor="start" font-size="17" fill="#232A2B" font-weight="610">메시지당 4단계 제한</text>
+      <text x="510" y="32" text-anchor="end" font-size="15" fill="#535957">재시도도 할당량 소모</text>
       <path d="M20 48H510" stroke="#D8D9D1" stroke-width="1.2" fill="none"/>
       <path d="M32 74V209" stroke="#ABBEC6" stroke-width="1.6" fill="none"/>
       <circle cx="32" cy="76" r="11" fill="#315570"/>
       <text x="32" y="81" text-anchor="middle" font-size="14" fill="#FFFEFA" font-weight="610">1</text>
-      <text x="55" y="82" text-anchor="start" font-size="16" fill="#315570" font-weight="610">用户</text>
-      <text x="130" y="82" text-anchor="start" font-size="15" fill="#232A2B">单个账号</text>
-      <text x="295" y="82" text-anchor="start" font-size="15" fill="#535957">每分钟请求数、每日 Token</text>
+      <text x="55" y="82" text-anchor="start" font-size="12.8" fill="#315570" font-weight="610">사용자</text>
+      <text x="130" y="82" text-anchor="start" font-size="15" fill="#232A2B">개별 계정</text>
+      <text x="295" y="82" text-anchor="start" font-size="15" fill="#535957">분당 요청 수, 일일 Token</text>
       <circle cx="32" cy="120" r="11" fill="#315570"/>
       <text x="32" y="125" text-anchor="middle" font-size="14" fill="#FFFEFA" font-weight="610">2</text>
-      <text x="55" y="126" text-anchor="start" font-size="16" fill="#315570" font-weight="610">租户</text>
-      <text x="130" y="126" text-anchor="start" font-size="15" fill="#232A2B">企业、团队或项目</text>
-      <text x="295" y="126" text-anchor="start" font-size="15" fill="#535957">月度配额、并发上限</text>
+      <text x="55" y="126" text-anchor="start" font-size="12.8" fill="#315570" font-weight="610">테넌트</text>
+      <text x="130" y="126" text-anchor="start" font-size="15" fill="#232A2B">기업·팀·프로젝트</text>
+      <text x="295" y="126" text-anchor="start" font-size="13.2" fill="#535957">월 할당량, 동시실행 상한</text>
       <circle cx="32" cy="164" r="11" fill="#315570"/>
       <text x="32" y="169" text-anchor="middle" font-size="14" fill="#FFFEFA" font-weight="610">3</text>
-      <text x="55" y="170" text-anchor="start" font-size="16" fill="#315570" font-weight="610">模型</text>
-      <text x="130" y="170" text-anchor="start" font-size="15" fill="#232A2B">指定模型或模型族</text>
-      <text x="295" y="170" text-anchor="start" font-size="15" fill="#535957">令牌桶、切换备用模型</text>
+      <text x="55" y="170" text-anchor="start" font-size="16" fill="#315570" font-weight="610">모델</text>
+      <text x="130" y="170" text-anchor="start" font-size="15" fill="#232A2B">모델 또는 모델 계열</text>
+      <text x="295" y="170" text-anchor="start" font-size="14.2" fill="#535957">토큰 버킷, 대체 모델 전환</text>
       <circle cx="32" cy="208" r="11" fill="#96550F"/>
       <text x="32" y="213" text-anchor="middle" font-size="14" fill="#FFFEFA" font-weight="610">4</text>
-      <text x="55" y="214" text-anchor="start" font-size="16" fill="#96550F" font-weight="610">供应商</text>
-      <text x="130" y="214" text-anchor="start" font-size="15" fill="#232A2B">同一供应商的调用</text>
-      <text x="295" y="214" text-anchor="start" font-size="15" fill="#535957">全局 RPM、TPM 与熔断</text>
+      <text x="55" y="214" text-anchor="start" font-size="16" fill="#96550F" font-weight="610">공급자</text>
+      <text x="130" y="214" text-anchor="start" font-size="15" fill="#232A2B">동일 공급자 호출</text>
+      <text x="295" y="214" text-anchor="start" font-size="12.9" fill="#535957">전역 RPM, TPM, 서킷 브레이커</text>
     </g>
     <g id="rate-limit-layers-budget">
       <path d="M20 235H510" stroke="#D8D9D1" stroke-width="1.2" fill="none"/>
-      <text x="20" y="273" text-anchor="start" font-size="16" fill="#315570" font-weight="610">每分钟 80 条消息 + 30 次重试</text>
+      <text x="20" y="273" text-anchor="start" font-size="16" fill="#315570" font-weight="610">분당 메시지 80건 + 재시도 30회</text>
       <path d="M253 267L284 267" stroke="#96550F" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M284 267m-6 -4 6 4 -6 4" stroke="#96550F" stroke-width="1.9" fill="none"/>
       <rect x="295" y="249" width="214" height="36" rx="7" fill="#F6E8CF"/>
-      <text x="402" y="273" text-anchor="middle" font-size="16" fill="#96550F" font-weight="610" data-text-role="key">110 次调用 &gt; 100 次配额</text>
+      <text x="402" y="273" text-anchor="middle" font-size="16" fill="#96550F" font-weight="610" data-text-role="key">호출 110회 &gt; 할당량 100회</text>
     </g>
   </g>
 </svg>

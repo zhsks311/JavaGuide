@@ -1,26 +1,26 @@
 ---
-title: 分布式锁实现方案详解：Redis、Redlock、ZooKeeper 与 Redisson 看门狗
-category: 分布式
-description: 分布式锁实现方案详解，覆盖 Redis SET NX EX、Lua 安全释放、Redisson Watch Dog、Redlock、ZooKeeper 临时顺序节点、Curator 可重入锁和 Fencing Token 等生产实践。
+title: "분산 락 구현 방안 상세 설명: Redis, Redlock, ZooKeeper와 Redisson 워치독"
+category: 분산
+description: 분산 락 구현 방안 상세 설명. Redis SET NX EX, Lua 안전 해제, Redisson Watch Dog, Redlock, ZooKeeper 임시 순차 노드, Curator 재진입 락, Fencing Token 등 운영 환경 실무를 다룹니다.
 tag:
-  - 分布式锁
+  - 분산 락
 head:
   - - meta
     - name: keywords
-      content: 分布式锁,Redis 分布式锁,ZooKeeper 分布式锁,Redisson,Watch Dog,SETNX,Redlock,Fencing Token,Curator,分布式锁实现,分布式锁面试题
+      content: 분산 락,Redis 분산 락,ZooKeeper 분산 락,Redisson,Watch Dog,SETNX,Redlock,Fencing Token,Curator,분산 락 구현,분산 락 면접 질문
 ---
 
-通常情况下，我们一般会选择基于 Redis 或者 ZooKeeper 实现分布式锁，Redis 用的要更多一点，我这里也先以 Redis 为例介绍分布式锁的实现。
+일반적으로 분산 락은 Redis 또는 ZooKeeper 기반으로 구현하며, 그중 Redis를 조금 더 많이 사용합니다. 여기서도 먼저 Redis를 예로 들어 분산 락의 구현을 소개하겠습니다.
 
-这篇文章默认你已经知道为什么需要分布式锁。如果你还没搞清楚锁粒度、owner token、锁超时和业务临界区，建议先看 [分布式锁入门](./distributed-lock.md)。如果你想把锁过期、旧客户端恢复、Fencing Token 放到更大的协调模型里理解，可以结合 [分布式协调详解](./protocol/centralized-and-decentralized.md)。
+이 글은 분산 락이 왜 필요한지 이미 알고 있다고 가정합니다. 락 단위(Granularity), owner token, 락 타임아웃, 비즈니스 임계 구역이 아직 명확하지 않다면 먼저 [분산 락 입문](./distributed-lock.md)을 읽어 보시길 권장합니다. 락 만료, 이전 클라이언트의 복귀, Fencing Token을 더 큰 코디네이션 모델 안에서 이해하고 싶다면 [분산 코디네이션 상세 설명](./protocol/centralized-and-decentralized.md)을 함께 보세요.
 
-## 基于 Redis 实现分布式锁
+## Redis 기반 분산 락 구현
 
-### 如何基于 Redis 实现一个最简易的分布式锁？
+### Redis로 가장 간단한 분산 락을 구현하려면?
 
-不论是本地锁还是分布式锁，核心都在于“互斥”。
+로컬 락이든 분산 락이든 핵심은 "상호 배제"입니다.
 
-在 Redis 中，`SETNX` 命令可以帮助我们实现互斥。`SETNX` 即 **SET** if **N**ot e**X**ists（对应 Java 中的 `setIfAbsent` 方法），如果 key 不存在的话，才会设置 key 的值。如果 key 已经存在，`SETNX` 啥也不做。
+Redis에서는 `SETNX` 명령어로 상호 배제를 구현할 수 있습니다. `SETNX`는 **SET** if **N**ot e**X**ists(Java의 `setIfAbsent` 메서드에 해당)의 약자로, key가 존재하지 않을 때만 key의 값을 설정합니다. key가 이미 존재하면 `SETNX`는 아무 일도 하지 않습니다.
 
 ```bash
 > SETNX lockKey uniqueValue
@@ -29,19 +29,19 @@ head:
 (integer) 0
 ```
 
-释放锁的话，直接通过 `DEL` 命令删除对应的 key 即可。
+락을 해제할 때는 `DEL` 명령어로 해당 key를 삭제하면 됩니다.
 
 ```bash
 > DEL lockKey
 (integer) 1
 ```
 
-为了防止误删到其他的锁，这里我们建议使用 Lua 脚本先比对 key 对应的 value 是否为加锁时写入的唯一值，校验通过后再删除。
+다른 클라이언트의 락을 실수로 삭제하는 것을 막기 위해, Lua 스크립트로 key에 대응하는 value가 락을 걸 때 기록한 고유한 값인지 먼저 비교하고, 검증을 통과한 뒤에 삭제하기를 권장합니다.
 
-选用 Lua 脚本是为了保证解锁操作的原子性。因为 Redis 在执行 Lua 脚本时，可以以原子性的方式执行，从而保证了锁释放操作的原子性。
+Lua 스크립트를 쓰는 이유는 해제 작업의 원자성을 보장하기 위해서입니다. Redis는 Lua 스크립트를 원자적으로 실행할 수 있으므로 락 해제 작업의 원자성이 보장됩니다.
 
 ```lua
--- 释放锁时，先比对 key 对应的 value 是否为加锁时写入的唯一值，校验通过后再删除，避免误删其他客户端持有的锁
+-- 락을 해제할 때, key에 대응하는 value가 락을 걸 때 기록한 고유한 값인지 먼저 비교하고, 검증을 통과한 뒤 삭제하여 다른 클라이언트가 가진 락을 실수로 삭제하는 것을 방지합니다
 if redis.call("get", KEYS[1]) == ARGV[1] then
     return redis.call("del", KEYS[1])
 else
@@ -49,50 +49,50 @@ else
 end
 ```
 
-![Redis 实现简易分布式锁](https://oss.javaguide.cn/github/javaguide/distributed-system/distributed-lock/distributed-lock-setnx.png)
+![Redis로 구현한 간단한 분산 락](../images/oss/github/javaguide/distributed-system/distributed-lock/distributed-lock-setnx.png)
 
-这是一种最简易的 Redis 分布式锁实现，实现方式比较简单，性能也很高效。不过，这种方式实现分布式锁存在一些问题。就比如应用程序遇到一些问题比如释放锁的逻辑突然挂掉，可能会导致锁无法被释放，进而造成共享资源无法再被其他线程/进程访问。
+이것은 가장 간단한 Redis 분산 락 구현으로, 구현이 비교적 단순하고 성능도 효율적입니다. 다만 이 방식의 분산 락에는 몇 가지 문제가 있습니다. 예를 들어 애플리케이션에 문제가 생겨 락을 해제하는 로직이 갑자기 죽어 버리면 락이 해제되지 못하고, 그 결과 공유 자원에 다른 스레드/프로세스가 더 이상 접근할 수 없게 될 수 있습니다.
 
-### 为什么要给锁设置一个过期时间？
+### 락에 만료 시간을 설정해야 하는 이유는?
 
-为了避免锁无法被释放，我们可以想到的一个解决办法就是：**给这个 key（也就是锁）设置一个过期时间**。
+락이 해제되지 못하는 상황을 피하기 위해 떠올릴 수 있는 한 가지 해결책은 **이 key(즉 락)에 만료 시간을 설정**하는 것입니다.
 
 ```bash
 127.0.0.1:6379> SET lockKey uniqueValue EX 3 NX
 OK
 ```
 
-- **lockKey**：加锁的锁名；
-- **uniqueValue**：能够唯一标识锁的随机字符串；
-- **NX**：只有当 lockKey 对应的 key 值不存在的时候才能 SET 成功；
-- **EX**：过期时间设置（秒为单位）。`EX 3` 表示这个锁有一个 3 秒的自动过期时间。与 `EX` 对应的是 `PX`（毫秒为单位），这两个都是过期时间设置。
+- **lockKey**: 락을 거는 락 이름
+- **uniqueValue**: 락을 고유하게 식별할 수 있는 랜덤 문자열
+- **NX**: lockKey에 대응하는 key 값이 존재하지 않을 때만 SET에 성공
+- **EX**: 만료 시간 설정(초 단위). `EX 3`은 이 락에 3초의 자동 만료 시간이 있다는 뜻입니다. `EX`에 대응하는 것이 `PX`(밀리초 단위)이며, 둘 다 만료 시간을 설정하는 옵션입니다.
 
-**一定要保证设置指定 key 的值和过期时间是一个原子操作！！！** 不然的话，依然可能会出现锁无法被释放的问题。
+**지정한 key의 값을 설정하는 것과 만료 시간을 설정하는 것은 반드시 하나의 원자적 연산이어야 합니다!!!** 그렇지 않으면 여전히 락이 해제되지 못하는 문제가 생길 수 있습니다.
 
-为什么要用 `SET NX EX`，而不是先 `SETNX` 再 `EXPIRE` 呢？早期常见的 `SETNX` 后再 `EXPIRE` 是两步操作，如果客户端在 `SETNX` 成功后、`EXPIRE` 前崩溃，会留下永久锁。Redis 2.6.12 起支持 `SET key value NX EX seconds` 这类原子写法，应优先使用这种方式避免死锁风险。
+왜 `SETNX` 뒤에 `EXPIRE`를 하지 않고 `SET NX EX`를 써야 할까요? 초기에 흔히 쓰이던 `SETNX` 후 `EXPIRE`는 두 단계 연산이라서, 클라이언트가 `SETNX` 성공 후 `EXPIRE` 전에 크래시하면 영구 락이 남게 됩니다. Redis 2.6.12부터 `SET key value NX EX seconds` 같은 원자적 방식을 지원하므로, 데드락 위험을 피하기 위해 이 방식을 우선적으로 사용해야 합니다.
 
-这样确实可以解决问题，不过，这种解决办法同样存在漏洞：**如果操作共享资源的时间大于过期时间，就会出现锁提前过期的问题，进而导致分布式锁直接失效。如果锁的超时时间设置过长，又会影响到性能。**
+이렇게 하면 분명 문제는 해결되지만, 이 해결책에도 허점이 있습니다. **공유 자원을 조작하는 시간이 만료 시간보다 길면 락이 일찍 만료되는 문제가 생기고, 그 결과 분산 락이 그대로 무력화됩니다. 반대로 락의 타임아웃을 너무 길게 설정하면 성능에 영향을 줍니다.**
 
-这也是后文需要 Fencing Token 的根源：单纯延长 TTL 不能消除“客户端 A 仍以为自己持锁，但锁实际已过期并被客户端 B 获取”的窗口。
+이것이 뒤에서 Fencing Token이 필요한 근본 이유이기도 합니다. TTL을 늘리기만 해서는 "클라이언트 A는 여전히 자신이 락을 가졌다고 생각하지만 락은 실제로 이미 만료되어 클라이언트 B가 획득한" 시간 창을 없앨 수 없습니다.
 
-你或许在想：**如果操作共享资源的操作还未完成，锁过期时间能够自己续期就好了！**
+어쩌면 이런 생각이 들 수 있습니다. **공유 자원을 조작하는 작업이 아직 끝나지 않았다면 락 만료 시간이 스스로 연장되면 좋겠다!**
 
-### 如何实现锁的优雅续期？
+### 락을 우아하게 갱신하려면?
 
-对于 Java 开发的小伙伴来说，已经有了现成的解决方案：**[Redisson](https://github.com/redisson/redisson)**。其他语言的解决方案，可以在 Redis 官方文档中找到，地址：<https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/>。
+Java 개발자에게는 이미 준비된 해결책이 있습니다. **[Redisson](https://github.com/redisson/redisson)** 입니다. 다른 언어의 해결책은 Redis 공식 문서에서 찾을 수 있으며, 주소는 <https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/> 입니다.
 
 ![Distributed locks with Redis](https://oss.javaguide.cn/github/javaguide/redis-distributed-lock.png)
 
-Redisson 是一个开源的 Java 语言 Redis 客户端，提供了很多开箱即用的功能，不仅仅包括多种分布式锁的实现。并且，Redisson 还支持 Redis 单机、Redis Sentinel、Redis Cluster 等多种部署架构。
+Redisson은 오픈소스 Java 언어 Redis 클라이언트로, 여러 종류의 분산 락 구현뿐 아니라 바로 쓸 수 있는 많은 기능을 제공합니다. 또한 Redisson은 Redis 단일 노드, Redis Sentinel, Redis Cluster 등 다양한 배포 아키텍처를 지원합니다.
 
-Redisson 中的分布式锁自带自动续期机制，使用起来非常简单，原理也比较简单，其提供了一个专门用来监控和续期锁的 **Watch Dog（看门狗）**，如果操作共享资源的线程还未执行完成的话，Watch Dog 会不断地延长锁的过期时间，进而保证锁不会因为超时而被释放。
+Redisson의 분산 락에는 자동 갱신 메커니즘이 내장되어 있어 사용법이 매우 간단하고 원리도 비교적 단순합니다. 락을 감시하고 갱신하는 전용 **Watch Dog(워치독)** 을 제공하며, 공유 자원을 조작하는 스레드가 아직 실행을 마치지 않았다면 Watch Dog이 락의 만료 시간을 계속 연장해 락이 타임아웃으로 해제되지 않도록 보장합니다.
 
-![Redisson 看门狗自动续期](https://oss.javaguide.cn/github/javaguide/distributed-system/distributed-lock/distributed-lock-redisson-renew-expiration.png)
+![Redisson 워치독 자동 갱신](../images/oss/github/javaguide/distributed-system/distributed-lock/distributed-lock-redisson-renew-expiration.png)
 
-看门狗名字的由来于 `getLockWatchdogTimeout()` 方法，这个方法返回的是看门狗给锁续期的过期时间，默认为 30 秒（基于 [redisson-3.17.6](https://github.com/redisson/redisson/releases/tag/redisson-3.17.6)）。Redisson 当前已进入 4.x 版本，具体配置语义建议以项目实际使用版本的 `Config#getLockWatchdogTimeout` 和 `RedissonBaseLock#renewExpiration` 源码为准。
+워치독이라는 이름은 `getLockWatchdogTimeout()` 메서드에서 유래했습니다. 이 메서드가 반환하는 값은 워치독이 락을 갱신할 때의 만료 시간이며 기본값은 30초입니다([redisson-3.17.6](https://github.com/redisson/redisson/releases/tag/redisson-3.17.6) 기준). Redisson은 현재 4.x 버전에 들어섰으므로, 구체적인 설정 의미는 프로젝트에서 실제로 사용하는 버전의 `Config#getLockWatchdogTimeout`과 `RedissonBaseLock#renewExpiration` 소스를 기준으로 확인하시길 권장합니다.
 
 ```java
-// 默认 30 秒，支持修改
+// 기본 30초이며 변경할 수 있습니다
 private long lockWatchdogTimeout = 30 * 1000;
 
 public Config setLockWatchdogTimeout(long lockWatchdogTimeout) {
@@ -104,7 +104,7 @@ public long getLockWatchdogTimeout() {
 }
 ```
 
-`renewExpiration()` 方法包含了看门狗的主要逻辑：
+`renewExpiration()` 메서드에 워치독의 주요 로직이 들어 있습니다.
 
 ```java
 private void renewExpiration() {
@@ -113,40 +113,40 @@ private void renewExpiration() {
             @Override
             public void run(Timeout timeout) throws Exception {
                 //......
-                // 异步续期，基于 Lua 脚本
+                // 비동기 갱신, Lua 스크립트 기반
                 CompletionStage<Boolean> future = renewExpirationAsync(threadId);
                 future.whenComplete((res, e) -> {
                     if (e != null) {
-                        // 无法续期
+                        // 갱신할 수 없음
                         log.error("Can't update lock " + getRawName() + " expiration", e);
                         EXPIRATION_RENEWAL_MAP.remove(getEntryName());
                         return;
                     }
 
                     if (res) {
-                        // 通过定时器回调链式触发下一次续期，非栈式递归，不会导致调用栈无限增长
+                        // 타이머 콜백 체인으로 다음 갱신을 트리거하며, 스택 재귀가 아니므로 호출 스택이 무한히 늘어나지 않습니다
                         renewExpiration();
                     } else {
-                        // 取消续期
+                        // 갱신 취소
                         cancelExpirationRenewal(null);
                     }
                 });
             }
-         // 延迟 internalLockLeaseTime/3（默认 10s，也就是 30/3）再调用
+         // internalLockLeaseTime/3(기본 10초, 즉 30/3)만큼 지연한 뒤 호출
         }, internalLockLeaseTime / 3, TimeUnit.MILLISECONDS);
 
         ee.setTimeout(task);
     }
 ```
 
-默认情况下，每过 10 秒，看门狗就会执行续期操作，将锁的超时时间设置为 30 秒。看门狗续期前也会先判断是否需要执行续期操作，需要才会执行续期，否则取消续期操作。
+기본적으로 10초마다 워치독이 갱신 작업을 실행해 락의 타임아웃을 30초로 설정합니다. 워치독은 갱신하기 전에 갱신 작업이 필요한지도 먼저 판단하며, 필요할 때만 갱신하고 그렇지 않으면 갱신 작업을 취소합니다.
 
-Watch Dog 通过调用 `renewExpirationAsync()` 方法实现锁的异步续期：
+Watch Dog은 `renewExpirationAsync()` 메서드를 호출해 락을 비동기로 갱신합니다.
 
 ```java
 protected CompletionStage<Boolean> renewExpirationAsync(long threadId) {
     return evalWriteAsync(getRawName(), LongCodec.INSTANCE, RedisCommands.EVAL_BOOLEAN,
-            // 判断是否为持锁线程，如果是就执行续期操作，将锁的过期时间设置为 30s（默认）
+            // 락을 가진 스레드인지 판단하고, 맞다면 갱신 작업을 실행해 락의 만료 시간을 30s(기본값)로 설정합니다
             "if (redis.call('hexists', KEYS[1], ARGV[2]) == 1) then " +
                     "redis.call('pexpire', KEYS[1], ARGV[1]); " +
                     "return 1; " +
@@ -157,171 +157,171 @@ protected CompletionStage<Boolean> renewExpirationAsync(long threadId) {
 }
 ```
 
-可以看出，`renewExpirationAsync` 方法其实是调用 Lua 脚本实现的续期，这样做主要是为了保证续期操作的原子性。
+`renewExpirationAsync` 메서드는 사실 Lua 스크립트를 호출해 갱신을 구현하며, 이렇게 하는 주된 이유는 갱신 작업의 원자성을 보장하기 위해서입니다.
 
-我这里以 Redisson 的可重入锁实现 `RLock` 为例来说明如何使用 Redisson 实现分布式锁：
+여기서는 Redisson의 재진입 락 구현인 `RLock`을 예로 들어 Redisson으로 분산 락을 사용하는 방법을 설명합니다.
 
 ```java
-// 1.获取指定的分布式锁对象
+// 1. 지정한 분산 락 객체를 가져옵니다
 RLock lock = redisson.getLock("lock");
-// 2.拿锁且不设置锁超时时间，具备 Watch Dog 自动续期机制
+// 2. 락 타임아웃 시간을 지정하지 않고 락을 획득하며, Watch Dog 자동 갱신 메커니즘이 적용됩니다
 lock.lock();
-// 3.执行业务
+// 3. 비즈니스 로직 실행
 ...
-// 4.释放锁
+// 4. 락 해제
 lock.unlock();
 ```
 
-只有未指定锁超时时间，才会使用到 Watch Dog 自动续期机制。
+락 타임아웃 시간을 지정하지 않았을 때만 Watch Dog 자동 갱신 메커니즘이 사용됩니다.
 
 ```java
-// 手动给锁设置过期时间，不具备 Watch Dog 自动续期机制
+// 락의 만료 시간을 직접 설정하면 Watch Dog 자동 갱신 메커니즘이 적용되지 않습니다
 lock.lock(10, TimeUnit.SECONDS);
 ```
 
-如果使用 Redis 来实现分布式锁的话，还是比较推荐直接基于 Redisson 来做的。
+Redis로 분산 락을 구현한다면 Redisson을 그대로 사용하는 것을 비교적 추천합니다.
 
-### 如何实现可重入锁？
+### 재진입 락은 어떻게 구현할까요?
 
-所谓可重入锁指的是在一个线程中可以多次获取同一把锁，比如一个线程在执行一个带锁的方法，该方法中又调用了另一个需要相同锁的方法，则该线程可以直接执行调用的方法即可重入，而无需重新获得锁。像 Java 中的 `synchronized` 和 `ReentrantLock` 都属于可重入锁。
+재진입 락(Reentrant Lock)이란 한 스레드에서 같은 락을 여러 번 획득할 수 있는 락을 말합니다. 예를 들어 한 스레드가 락이 걸린 메서드를 실행하는 중에, 그 메서드 안에서 같은 락이 필요한 다른 메서드를 호출하면, 락을 다시 획득하지 않고 호출한 메서드를 바로 실행할 수 있습니다. Java의 `synchronized`와 `ReentrantLock`이 모두 재진입 락에 속합니다.
 
-**不可重入的分布式锁基本可以满足绝大部分业务场景了，一些特殊的场景可能会需要使用可重入的分布式锁。**
+**재진입이 불가능한 분산 락으로도 대부분의 비즈니스 시나리오를 충족할 수 있으며, 일부 특수한 시나리오에서만 재진입 가능한 분산 락이 필요할 수 있습니다.**
 
-可重入分布式锁的实现核心思路是线程在获取锁的时候判断是否为自己的锁，如果是的话，就不用再重新获取了。为此，我们可以为每个锁关联一个可重入计数器和一个占有它的线程。当可重入计数器大于 0 时，则锁被占有，需要判断占有该锁的线程和请求获取锁的线程是否为同一个。
+재진입 분산 락 구현의 핵심 아이디어는 스레드가 락을 획득할 때 그 락이 자기 것인지 판단하고, 자기 것이라면 다시 획득하지 않아도 되도록 하는 것입니다. 이를 위해 각 락에 재진입 카운터와 그 락을 점유한 스레드를 연결해 둘 수 있습니다. 재진입 카운터가 0보다 크면 락이 점유된 상태이므로, 락을 점유한 스레드와 락 획득을 요청한 스레드가 같은지 판단해야 합니다.
 
-实际项目中，我们不需要自己手动实现，推荐使用我们上面提到的 **Redisson**，其内置了多种类型的锁比如可重入锁（Reentrant Lock）、自旋锁（Spin Lock）、公平锁（Fair Lock）、多重锁（MultiLock）、红锁（RedLock）、读写锁（ReadWriteLock）。
+실제 프로젝트에서는 직접 구현할 필요 없이 위에서 언급한 **Redisson** 을 쓰기를 권장합니다. Redisson에는 재진입 락(Reentrant Lock), 스핀 락(Spin Lock), 공정 락(Fair Lock), 멀티 락(MultiLock), 레드 락(RedLock), 읽기/쓰기 락(ReadWriteLock) 같은 여러 유형의 락이 내장되어 있습니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/distributed-system/distributed-lock/redisson-readme-locks.png)
 
-### Redis 如何解决集群情况下分布式锁的可靠性？
+### Redis 클러스터 환경에서 분산 락의 신뢰성은 어떻게 확보할까요?
 
-为了避免单点故障，生产环境下的 Redis 服务通常是集群化部署的。
+단일 장애점을 피하기 위해 운영 환경의 Redis 서비스는 보통 클러스터로 배포합니다.
 
-Redis 集群下，上面介绍到的分布式锁的实现会存在一些问题。Redis 主从复制默认是异步的：主节点写入锁成功后会立即返回客户端，再异步同步给从节点。如果主节点在同步前宕机，Sentinel 或 Redis Cluster 故障转移可能把尚未收到锁数据的从节点提升为新主，导致原锁丢失，其他客户端可以再次加锁，从而破坏互斥性。
+Redis 클러스터에서는 위에서 소개한 분산 락 구현에 몇 가지 문제가 생깁니다. Redis 마스터-레플리카 복제는 기본적으로 비동기입니다. 마스터 노드가 락 쓰기에 성공하면 즉시 클라이언트에 응답하고, 그 뒤에 레플리카 노드에 비동기로 동기화합니다. 마스터 노드가 동기화되기 전에 다운되면, Sentinel이나 Redis Cluster의 페일오버가 락 데이터를 아직 받지 못한 레플리카를 새 마스터로 승격시킬 수 있고, 그러면 원래 락이 사라져 다른 클라이언트가 다시 락을 걸 수 있게 되어 상호 배제가 깨집니다.
 
-![](https://oss.javaguide.cn/github/javaguide/distributed-system/distributed-lock/redis-master-slave-distributed-lock.png)
+![](../images/oss/github/javaguide/distributed-system/distributed-lock/redis-master-slave-distributed-lock.png)
 
-针对这个问题，Redis 之父 antirez 设计了 [Redlock 算法](https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/) 来解决。
+이 문제를 해결하기 위해 Redis의 아버지 antirez가 [Redlock 알고리즘](https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/)을 설계했습니다.
 
-![](https://oss.javaguide.cn/github/javaguide/distributed-system/distributed-lock/distributed-lock-redis.io-realock.png)
+![](../images/oss/github/javaguide/distributed-system/distributed-lock/distributed-lock-redis.io-realock.png)
 
-Redlock 算法的思想是让客户端向多个相互独立的 Redis master 依次请求申请加锁，如果客户端能够在严格多数派实例上成功完成加锁操作，那么就可以认为客户端成功获得分布式锁，否则加锁失败。
+Redlock 알고리즘의 아이디어는 클라이언트가 서로 독립적인 여러 Redis master에 순차적으로 락 획득을 요청하고, 엄격한 과반수 인스턴스에서 락 획득에 성공하면 클라이언트가 분산 락을 성공적으로 얻은 것으로 간주하며, 그렇지 않으면 락 획득에 실패한 것으로 보는 것입니다.
 
-Redlock 的完整判断条件如下：
+Redlock의 전체 판단 조건은 다음과 같습니다.
 
-- 使用 N 个相互独立的 Redis master（不是 Redis Cluster 分片）。
-- 客户端记录开始时间。
-- 依次向各节点用相同的 key、value、TTL 加锁，每次请求设置较短超时，避免单个节点拖慢整体加锁。
-- 只有获得至少 `N/2 + 1` 个节点成功，且总耗时小于 TTL，才算加锁成功。
-- 锁的实际有效时间约为 `TTL - 加锁耗时 - 时钟漂移余量`。
-- 失败时要向所有节点发起释放，包括加锁失败或请求超时的节点。
+- 서로 독립적인 N개의 Redis master를 사용합니다(Redis Cluster 샤드가 아닙니다).
+- 클라이언트는 시작 시간을 기록합니다.
+- 각 노드에 같은 key, value, TTL로 순차적으로 락을 걸며, 요청마다 짧은 타임아웃을 설정해 단일 노드가 전체 락 획득을 지연시키지 않게 합니다.
+- 최소 `N/2 + 1`개의 노드에서 성공하고 총 소요 시간이 TTL보다 작아야만 락 획득에 성공한 것으로 봅니다.
+- 락의 실제 유효 시간은 대략 `TTL - 락 획득 소요 시간 - 클럭 드리프트 여유분`입니다.
+- 실패 시에는 락 획득에 실패했거나 요청이 타임아웃된 노드를 포함해 모든 노드에 해제를 요청해야 합니다.
 
-Redlock 是直接操作独立 Redis 节点的，并不是通过 Redis Cluster 操作的，这样才可以避免单个主从分片故障转移导致的锁丢失问题。
+Redlock은 Redis Cluster를 통하지 않고 독립된 Redis 노드를 직접 조작하며, 그래야 단일 마스터-레플리카 샤드의 페일오버로 인한 락 유실 문제를 피할 수 있습니다.
 
-Redlock 实现比较复杂，性能比较差，发生时钟变迁的情况下还存在安全性隐患。《数据密集型应用系统设计》一书的作者 Martin Kleppmann 曾经专门发文（[How to do distributed locking - Martin Kleppmann - 2016](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html)）批评过 Redlock，他认为这是一个很差的分布式锁实现。感兴趣的朋友可以看看[Redis 锁从面试连环炮聊到神仙打架](https://mp.weixin.qq.com/s?__biz=Mzg3NjU3NTkwMQ==&mid=2247505097&idx=1&sn=5c03cb769c4458350f4d4a321ad51f5a&source=41#wechat_redirect)这篇文章，有详细介绍到 antirez 和 Martin Kleppmann 关于 Redlock 的讨论。
+Redlock은 구현이 비교적 복잡하고 성능이 떨어지며, 시계 점프(clock jump)가 발생하는 경우 안전성 문제도 있습니다. 『데이터 중심 애플리케이션 설계』의 저자 Martin Kleppmann은 Redlock을 비판하는 글([How to do distributed locking - Martin Kleppmann - 2016](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html))을 따로 발표했으며, 그는 이것이 좋지 못한 분산 락 구현이라고 보았습니다. 관심 있는 분들은 [Redis 락, 면접 연쇄 질문에서 신들의 싸움까지 (중국어 글)](https://mp.weixin.qq.com/s?__biz=Mzg3NjU3NTkwMQ==&mid=2247505097&idx=1&sn=5c03cb769c4458350f4d4a321ad51f5a&source=41#wechat_redirect) 글을 읽어 보세요. antirez와 Martin Kleppmann이 Redlock을 두고 벌인 논쟁이 자세히 소개되어 있습니다.
 
-如何判断是否该用 Redlock？核心是先区分锁的使用场景：
+Redlock을 써야 할지 판단하려면, 먼저 락의 사용 시나리오를 구분하는 것이 핵심입니다.
 
-1. 如果是**效率型加锁**，也就是锁失效时只是造成重复计算、重复执行任务这类可接受后果，可以使用 Redis 单实例、Sentinel 或 Cluster 方案，并显式接受极端情况下偶发并发执行的风险。
-2. 如果是**正确性型加锁**，也就是锁失效会造成库存错误、资金错误、数据损坏这类不可接受后果，应优先考虑 ZooKeeper/etcd，并配合 Fencing Token，而不是依赖 Redis 主从故障转移保证强互斥。
-3. Redlock 依赖有界网络延迟、有界进程暂停、有界时钟漂移。GC 长停顿、时钟跳变、延迟报文都会削弱其正确性。
-4. Martin Kleppmann 的核心观点是：正确性型锁必须配合 Fencing Token；antirez 的反驳重点在于工程实践中时钟漂移影响有限、随机 value 可防误删。读者应先区分场景，再选方案。
+1. **효율형 락**, 즉 락이 무효화되더라도 중복 계산이나 작업 중복 실행처럼 감수할 수 있는 결과만 생기는 경우에는 Redis 단일 인스턴스, Sentinel 또는 Cluster 방식을 사용할 수 있으며, 극단적인 상황에서 간헐적으로 동시 실행될 위험을 명시적으로 받아들입니다.
+2. **정확성형 락**, 즉 락이 무효화되면 재고 오류, 금액 오류, 데이터 손상처럼 받아들일 수 없는 결과가 생기는 경우에는 Redis 마스터-레플리카 페일오버에 강한 상호 배제를 맡기지 말고 ZooKeeper/etcd를 우선 고려하고 Fencing Token을 함께 사용해야 합니다.
+3. Redlock은 유한한 네트워크 지연, 유한한 프로세스 중지, 유한한 클럭 드리프트에 의존합니다. GC 장시간 중지, 시계 점프, 지연된 패킷은 모두 정확성을 약화시킵니다.
+4. Martin Kleppmann의 핵심 주장은 정확성형 락에는 반드시 Fencing Token이 필요하다는 것입니다. antirez의 반박은 실제 엔지니어링에서는 클럭 드리프트의 영향이 제한적이며 랜덤 value로 실수 삭제를 막을 수 있다는 점이 핵심입니다. 독자는 먼저 시나리오를 구분한 뒤 방식을 선택해야 합니다.
 
-## 基于 ZooKeeper 实现分布式锁
+## ZooKeeper 기반 분산 락 구현
 
-ZooKeeper 相比于 Redis 实现分布式锁，除了提供相对更高的可靠性之外，在功能层面还有一个非常有用的特性：**Watch 机制**。这个机制可以用来实现公平的分布式锁。不过，使用 ZooKeeper 实现的分布式锁在性能方面相对较差，因此如果对性能要求比较高的话，ZooKeeper 可能就不太适合了。
+ZooKeeper로 분산 락을 구현하면 Redis에 비해 상대적으로 더 높은 신뢰성을 제공할 뿐 아니라, 기능 측면에서 매우 유용한 특성이 하나 더 있습니다. 바로 **Watch 메커니즘**입니다. 이 메커니즘으로 공정한 분산 락을 구현할 수 있습니다. 다만 ZooKeeper로 구현한 분산 락은 성능 면에서 상대적으로 떨어지므로, 성능 요구가 높다면 ZooKeeper는 적합하지 않을 수 있습니다.
 
-### 如何基于 ZooKeeper 实现分布式锁？
+### ZooKeeper로 분산 락을 구현하려면?
 
-ZooKeeper 分布式锁是基于 **临时顺序节点** 和 **Watcher（事件监听器）** 实现的。
+ZooKeeper 분산 락은 **임시 순차 노드**와 **Watcher(이벤트 리스너)** 를 기반으로 구현됩니다.
 
-获取锁：
+락 획득:
 
-1. 首先我们要有一个持久节点 `/locks`，客户端获取锁就是在 `/locks` 下创建临时顺序节点。
-2. 假设客户端 1 创建了 `/locks/lock1` 节点，创建成功之后，会判断 `lock1` 是否是 `/locks` 下最小的子节点。
-3. 如果 `lock1` 是最小的子节点，则获取锁成功。否则，获取锁失败。
-4. 如果获取锁失败，则说明有其他的客户端已经成功获取锁。客户端 1 并不会不停地循环去尝试加锁，而是在前一个节点比如 `/locks/lock0` 上注册一个事件监听器。这个监听器的作用是当前一个节点释放锁之后通知客户端 1（避免无效自旋），这样客户端 1 就加锁成功了。
+1. 먼저 영구 노드 `/locks`가 있어야 하며, 클라이언트가 락을 획득한다는 것은 `/locks` 아래에 임시 순차 노드를 생성한다는 뜻입니다.
+2. 클라이언트 1이 `/locks/lock1` 노드를 생성했다고 가정하면, 생성에 성공한 뒤 `lock1`이 `/locks` 아래에서 가장 작은 자식 노드인지 판단합니다.
+3. `lock1`이 가장 작은 자식 노드라면 락 획득에 성공합니다. 그렇지 않으면 락 획득에 실패합니다.
+4. 락 획득에 실패했다면 다른 클라이언트가 이미 락을 성공적으로 획득했다는 뜻입니다. 클라이언트 1은 계속 반복해서 락을 시도하지 않고, 바로 앞 노드(예: `/locks/lock0`)에 이벤트 리스너를 등록합니다. 이 리스너는 앞 노드가 락을 해제하면 클라이언트 1에 알려 주는 역할(무의미한 스핀 방지)을 하며, 그러면 클라이언트 1이 락 획득에 성공합니다.
 
-释放锁：
+락 해제:
 
-1. 成功获取锁的客户端在执行完业务流程之后，会将对应的子节点删除。
-2. 成功获取锁的客户端在出现故障之后，对应的子节点由于是临时顺序节点，也会被自动删除，避免了锁无法被释放。
-3. 我们前面说的事件监听器其实监听的就是这个子节点删除事件，子节点删除就意味着锁被释放。
+1. 락을 성공적으로 획득한 클라이언트는 비즈니스 흐름을 마친 뒤 해당 자식 노드를 삭제합니다.
+2. 락을 성공적으로 획득한 클라이언트에 장애가 발생하면, 해당 자식 노드는 임시 순차 노드이므로 자동으로 삭제되어 락이 해제되지 못하는 상황을 피할 수 있습니다.
+3. 앞에서 말한 이벤트 리스너가 실제로 감시하는 것이 바로 이 자식 노드의 삭제 이벤트이며, 자식 노드가 삭제되었다는 것은 락이 해제되었다는 뜻입니다.
 
-![](https://oss.javaguide.cn/github/javaguide/distributed-system/distributed-lock/distributed-lock-zookeeper.png)
+![](../images/oss/github/javaguide/distributed-system/distributed-lock/distributed-lock-zookeeper.png)
 
-实际项目中，推荐使用 Curator 来实现 ZooKeeper 分布式锁。Curator 是 Netflix 公司开源的一套 ZooKeeper Java 客户端框架，相比于 ZooKeeper 自带的客户端 zookeeper 来说，Curator 的封装更加完善，各种 API 都可以比较方便地使用。
+실제 프로젝트에서는 Curator로 ZooKeeper 분산 락을 구현하기를 권장합니다. Curator는 Netflix에서 오픈소스로 공개한 ZooKeeper Java 클라이언트 프레임워크로, ZooKeeper에 기본 포함된 클라이언트 zookeeper에 비해 캡슐화가 더 잘 되어 있어 다양한 API를 비교적 편리하게 사용할 수 있습니다.
 
-`Curator`主要实现了下面四种锁：
+`Curator`는 주로 다음 네 가지 락을 구현합니다.
 
-- `InterProcessMutex`：分布式可重入排它锁
-- `InterProcessSemaphoreMutex`：分布式不可重入排它锁
-- `InterProcessReadWriteLock`：分布式读写锁
-- `InterProcessMultiLock`：将多个锁作为单个实体管理的容器，获取锁的时候获取所有锁，释放锁也会释放所有锁资源（忽略释放失败的锁）。
+- `InterProcessMutex`: 분산 재진입 배타 락
+- `InterProcessSemaphoreMutex`: 분산 비재진입 배타 락
+- `InterProcessReadWriteLock`: 분산 읽기/쓰기 락
+- `InterProcessMultiLock`: 여러 락을 하나의 엔티티로 관리하는 컨테이너입니다. 락을 획득할 때 모든 락을 획득하고, 락을 해제할 때도 모든 락 자원을 해제합니다(해제에 실패한 락은 무시).
 
 ```java
 CuratorFramework client = ZKUtils.getClient();
 client.start();
-// 分布式可重入排它锁
+// 분산 재진입 배타 락
 InterProcessLock lock1 = new InterProcessMutex(client, lockPath1);
-// 分布式不可重入排它锁
+// 분산 비재진입 배타 락
 InterProcessLock lock2 = new InterProcessSemaphoreMutex(client, lockPath2);
-// 将多个锁作为一个整体
+// 여러 락을 하나로 묶음
 InterProcessMultiLock lock = new InterProcessMultiLock(Arrays.asList(lock1, lock2));
 
 if (!lock.acquire(10, TimeUnit.SECONDS)) {
-   throw new IllegalStateException("不能获取多锁");
+   throw new IllegalStateException("멀티 락을 획득할 수 없습니다");
 }
-System.out.println("已获取多锁");
-System.out.println("是否有第一个锁: " + lock1.isAcquiredInThisProcess());
-System.out.println("是否有第二个锁: " + lock2.isAcquiredInThisProcess());
+System.out.println("멀티 락을 획득했습니다");
+System.out.println("첫 번째 락 보유 여부: " + lock1.isAcquiredInThisProcess());
+System.out.println("두 번째 락 보유 여부: " + lock2.isAcquiredInThisProcess());
 try {
-    // 资源操作
+    // 자원 조작
     resource.use();
 } finally {
-    System.out.println("释放多个锁");
+    System.out.println("여러 락 해제");
     lock.release();
 }
-System.out.println("是否有第一个锁: " + lock1.isAcquiredInThisProcess());
-System.out.println("是否有第二个锁: " + lock2.isAcquiredInThisProcess());
+System.out.println("첫 번째 락 보유 여부: " + lock1.isAcquiredInThisProcess());
+System.out.println("두 번째 락 보유 여부: " + lock2.isAcquiredInThisProcess());
 client.close();
 ```
 
-### 为什么要用临时顺序节点？
+### 왜 임시 순차 노드를 사용할까요?
 
-每个数据节点在 ZooKeeper 中被称为 **znode**，它是 ZooKeeper 中数据的最小单元。
+ZooKeeper에서 각 데이터 노드는 **znode**라고 부르며, ZooKeeper 데이터의 최소 단위입니다.
 
-我们通常是将 znode 分为 4 大类：
+보통 znode를 크게 4가지로 분류합니다.
 
-- **持久（PERSISTENT）节点**：一旦创建就一直存在即使 ZooKeeper 集群宕机，直到将其删除。
-- **临时（EPHEMERAL）节点**：临时节点的生命周期是与 **客户端会话（session）** 绑定的，**会话消失则节点消失**。并且，**临时节点只能做叶子节点**，不能创建子节点。
-- **持久顺序（PERSISTENT_SEQUENTIAL）节点**：除了具有持久（PERSISTENT）节点的特性之外，子节点的名称还具有顺序性。比如 `/node1/app0000000001`、`/node1/app0000000002`。
-- **临时顺序（EPHEMERAL_SEQUENTIAL）节点**：除了具备临时（EPHEMERAL）节点的特性之外，子节点的名称还具有顺序性。
+- **영구(PERSISTENT) 노드**: 한 번 생성되면 ZooKeeper 클러스터가 다운되어도 삭제하기 전까지 계속 존재합니다.
+- **임시(EPHEMERAL) 노드**: 임시 노드의 수명은 **클라이언트 세션(session)** 에 묶여 있어, **세션이 사라지면 노드도 사라집니다**. 또한 **임시 노드는 리프 노드만 될 수 있으며** 자식 노드를 만들 수 없습니다.
+- **영구 순차(PERSISTENT_SEQUENTIAL) 노드**: 영구(PERSISTENT) 노드의 특성에 더해, 자식 노드의 이름에 순서가 부여됩니다. 예를 들어 `/node1/app0000000001`, `/node1/app0000000002` 같은 식입니다.
+- **임시 순차(EPHEMERAL_SEQUENTIAL) 노드**: 임시(EPHEMERAL) 노드의 특성에 더해, 자식 노드의 이름에 순서가 부여됩니다.
 
-可以看出，临时节点相比持久节点，最主要的是对会话失效的情况处理不一样，临时节点会话消失则对应的节点消失。这样的话，如果客户端发生异常导致没来得及释放锁也没关系，会话失效节点会自动被删除，可以避免客户端进程崩溃后永久占锁。
+임시 노드가 영구 노드와 가장 다른 점은 세션이 무효화되는 상황의 처리 방식입니다. 임시 노드는 세션이 사라지면 해당 노드도 사라집니다. 따라서 클라이언트에 예외가 발생해 락을 해제하지 못하더라도 괜찮습니다. 세션이 무효화되면 노드가 자동으로 삭제되므로, 클라이언트 프로세스가 크래시한 뒤 락을 영구적으로 점유하는 일을 피할 수 있습니다.
 
-不过，ZooKeeper 同样需要考虑 GC 停顿、网络分区和 session timeout。客户端长时间 GC 或网络分区导致 session 过期时，ZooKeeper 会删除临时节点并允许新客户端加锁，而旧客户端可能还没感知到会话失效，仍以为自己持锁。对于正确性要求高的场景，仍应结合 Fencing Token 防止旧客户端恢复后写入陈旧数据。
+다만 ZooKeeper도 GC 중지, 네트워크 파티션, session timeout을 고려해야 합니다. 클라이언트의 장시간 GC나 네트워크 파티션 때문에 session이 만료되면 ZooKeeper는 임시 노드를 삭제하고 새 클라이언트가 락을 걸도록 허용하는데, 이전 클라이언트는 아직 세션 무효화를 인지하지 못한 채 자신이 여전히 락을 가졌다고 생각할 수 있습니다. 정확성 요구가 높은 시나리오에서는 여전히 Fencing Token을 함께 사용해, 이전 클라이언트가 복귀한 뒤 오래된 데이터를 쓰는 것을 막아야 합니다.
 
-使用 Redis 实现分布式锁的时候，我们是通过过期时间来避免锁无法被释放导致死锁问题的，而 ZooKeeper 可以利用临时节点的特性处理客户端崩溃后的锁释放问题。
+Redis로 분산 락을 구현할 때는 만료 시간으로 락이 해제되지 않아 생기는 데드락 문제를 피하지만, ZooKeeper는 임시 노드의 특성을 활용해 클라이언트 크래시 후의 락 해제 문제를 처리할 수 있습니다.
 
-假设不使用顺序节点的话，所有尝试获取锁的客户端都会对持有锁的子节点加监听器。当该锁被释放之后，势必会造成所有尝试获取锁的客户端来争夺锁，这样对性能不友好。使用顺序节点之后，只需要监听前一个节点就好了，对性能更友好。
+순차 노드를 사용하지 않는다고 가정하면, 락 획득을 시도하는 모든 클라이언트가 락을 쥔 자식 노드에 리스너를 걸게 됩니다. 그 락이 해제되면 락 획득을 시도하던 모든 클라이언트가 락을 두고 다투게 되므로 성능에 좋지 않습니다. 순차 노드를 사용하면 바로 앞 노드만 감시하면 되므로 성능에 더 유리합니다.
 
-### 为什么要设置对前一个节点的监听？
+### 왜 바로 앞 노드에 리스너를 설정할까요?
 
-> Watcher（事件监听器），是 ZooKeeper 中的一个很重要的特性。ZooKeeper 允许用户在指定节点上注册一些 Watcher，并且在一些特定事件触发的时候，ZooKeeper 服务端会将事件通知到感兴趣的客户端上去，该机制是 ZooKeeper 实现分布式协调服务的重要特性。
+> Watcher(이벤트 리스너)는 ZooKeeper의 매우 중요한 기능입니다. ZooKeeper는 사용자가 지정한 노드에 Watcher를 등록할 수 있게 하고, 특정 이벤트가 발생하면 ZooKeeper 서버가 관심 있는 클라이언트에 이벤트를 통지합니다. 이 메커니즘은 ZooKeeper가 분산 코디네이션 서비스를 구현하는 중요한 특성입니다.
 
-同一时间段内，可能会有很多客户端同时获取锁，但只有一个可以获取成功。如果获取锁失败，则说明有其他的客户端已经成功获取锁。获取锁失败的客户端并不会不停地循环去尝试加锁，而是在前一个节点注册一个事件监听器。
+같은 시간대에 많은 클라이언트가 동시에 락을 획득하려 할 수 있지만 성공하는 것은 하나뿐입니다. 락 획득에 실패했다면 다른 클라이언트가 이미 락을 성공적으로 획득했다는 뜻입니다. 락 획득에 실패한 클라이언트는 계속 반복해서 락을 시도하지 않고, 바로 앞 노드에 이벤트 리스너를 등록합니다.
 
-这个事件监听器的作用是：**当前一个节点对应的客户端释放锁之后（也就是前一个节点被删除之后，监听的是删除事件），通知获取锁失败的客户端（唤醒等待的线程，Java 中的 `wait/notifyAll`），让它尝试去获取锁，然后就成功获取锁了。**
+이 이벤트 리스너의 역할은 이렇습니다. **앞 노드에 대응하는 클라이언트가 락을 해제하면(즉 앞 노드가 삭제되면 삭제 이벤트를 감시합니다), 락 획득에 실패한 클라이언트에게 알려(대기 중인 스레드를 깨움. Java의 `wait/notifyAll`) 락 획득을 시도하게 하고, 그러면 락 획득에 성공합니다.**
 
-### 如何实现可重入锁？
+### 재진입 락은 어떻게 구현할까요?
 
-这里以 Curator 的 `InterProcessMutex` 对可重入锁的实现来介绍（源码地址：[InterProcessMutex.java](https://github.com/apache/curator/blob/master/curator-recipes/src/main/java/org/apache/curator/framework/recipes/locks/InterProcessMutex.java)）。
+여기서는 Curator의 `InterProcessMutex`가 구현한 재진입 락을 예로 설명합니다(소스 주소: [InterProcessMutex.java](https://github.com/apache/curator/blob/master/curator-recipes/src/main/java/org/apache/curator/framework/recipes/locks/InterProcessMutex.java)).
 
-当我们调用 `InterProcessMutex#acquire` 方法获取锁的时候，会调用 `InterProcessMutex#internalLock` 方法。
+`InterProcessMutex#acquire` 메서드로 락을 획득하면 `InterProcessMutex#internalLock` 메서드가 호출됩니다.
 
 ```java
-// 获取可重入互斥锁，直到获取成功为止
+// 재진입 가능한 상호 배제 락을 획득하며, 성공할 때까지 대기합니다
 @Override
 public void acquire() throws Exception {
   if (!internalLock(-1, null)) {
@@ -330,28 +330,28 @@ public void acquire() throws Exception {
 }
 ```
 
-`internalLock` 方法会先获取当前请求锁的线程，然后从 `threadData`（`ConcurrentMap<Thread, LockData>` 类型）中获取当前线程对应的 `lockData`。`lockData` 包含锁的信息和加锁的次数，是实现可重入锁的关键。
+`internalLock` 메서드는 먼저 현재 락을 요청한 스레드를 가져온 뒤, `threadData`(`ConcurrentMap<Thread, LockData>` 타입)에서 현재 스레드에 대응하는 `lockData`를 가져옵니다. `lockData`에는 락 정보와 락을 건 횟수가 들어 있으며, 재진입 락을 구현하는 핵심입니다.
 
-第一次获取锁的时候，`lockData` 为 `null`。获取锁成功之后，会将当前线程和对应的 `lockData` 放到 `threadData` 中。
+처음 락을 획득할 때는 `lockData`가 `null`입니다. 락 획득에 성공하면 현재 스레드와 그에 대응하는 `lockData`를 `threadData`에 넣습니다.
 
 ```java
 private boolean internalLock(long time, TimeUnit unit) throws Exception {
-  // 获取当前请求锁的线程
+  // 현재 락을 요청한 스레드를 가져옵니다
   Thread currentThread = Thread.currentThread();
-  // 拿对应的 lockData
+  // 대응하는 lockData를 가져옵니다
   LockData lockData = threadData.get(currentThread);
-  // 第一次获取锁的话，lockData 为 null
+  // 처음 락을 획득하는 경우 lockData는 null입니다
   if (lockData != null) {
-    // 当前线程获取过一次锁之后
-    // 因为当前线程的锁存在，lockCount 自增后返回，实现锁重入
+    // 현재 스레드가 한 번 락을 획득한 뒤라면
+    // 현재 스레드의 락이 존재하므로 lockCount를 증가시킨 뒤 반환하여 락 재진입을 구현합니다
     lockData.lockCount.incrementAndGet();
     return true;
   }
-  // 尝试获取锁
+  // 락 획득 시도
   String lockPath = internals.attemptLock(time, unit, getLockNodeBytes());
   if (lockPath != null) {
     LockData newLockData = new LockData(currentThread, lockPath);
-    // 获取锁成功之后，将当前线程和对应的 lockData 放到 threadData 中
+    // 락 획득에 성공하면 현재 스레드와 대응하는 lockData를 threadData에 넣습니다
     threadData.put(currentThread, newLockData);
     return true;
   }
@@ -360,18 +360,18 @@ private boolean internalLock(long time, TimeUnit unit) throws Exception {
 }
 ```
 
-`LockData` 是 `InterProcessMutex` 中的一个静态内部类。
+`LockData`는 `InterProcessMutex`의 정적 내부 클래스입니다.
 
 ```java
 private final ConcurrentMap<Thread, LockData> threadData = Maps.newConcurrentMap();
 
 private static class LockData
 {
-    // 当前持有锁的线程
+    // 현재 락을 보유한 스레드
     final Thread owningThread;
-    // 锁对应的子节点
+    // 락에 대응하는 자식 노드
     final String lockPath;
-    // 加锁的次数
+    // 락을 건 횟수
     final AtomicInteger lockCount = new AtomicInteger(1);
 
     private LockData(Thread owningThread, String lockPath)
@@ -382,45 +382,43 @@ private static class LockData
 }
 ```
 
-如果已经获取过一次锁，后面再来获取锁的话，直接就会在 `if (lockData != null)` 这里被拦下了，然后就会执行 `lockData.lockCount.incrementAndGet();` 将加锁次数加 1。
+이미 한 번 락을 획득했다면 이후에 다시 락을 획득하려 할 때 바로 `if (lockData != null)`에서 걸러지고, `lockData.lockCount.incrementAndGet();`이 실행되어 락 횟수가 1 증가합니다.
 
-整个可重入锁的实现逻辑非常简单，直接在客户端判断当前线程有没有获取锁，有的话直接将加锁次数加 1 就可以了。
+재진입 락 구현 로직 전체는 매우 단순합니다. 클라이언트에서 현재 스레드가 락을 획득했는지 직접 판단하고, 획득했다면 락 횟수를 1 늘리기만 하면 됩니다.
 
-需要注意可重入的边界：Curator `InterProcessMutex` 的可重入仅限同一 JVM 内的同一线程。Redisson 的 `RLock` 也是通过 `UUID:threadId` 记录持锁线程和重入计数，并不表示同一业务用户跨 JVM、跨线程天然可重入。如果需要跨进程或跨 JVM 的业务级可重入，需要在应用层设计业务身份、幂等和去重逻辑。
+재진입의 경계도 유의해야 합니다. Curator `InterProcessMutex`의 재진입은 같은 JVM 안의 같은 스레드로 한정됩니다. Redisson의 `RLock`도 `UUID:threadId`로 락을 가진 스레드와 재진입 카운트를 기록하며, 같은 비즈니스 사용자가 JVM 간, 스레드 간에도 자연스럽게 재진입할 수 있다는 뜻이 아닙니다. 프로세스 간 또는 JVM 간의 비즈니스 수준 재진입이 필요하다면 애플리케이션 계층에서 비즈니스 신원, 멱등성, 중복 제거 로직을 설계해야 합니다.
 
-## Fencing Token 的工程落地
+## Fencing Token의 실무 적용
 
-Fencing Token（隔离令牌）本身只是一个单调递增的版本号，只有资源端配合校验才能发挥作用。客户端访问数据库、对象存储或外部资源时必须携带 token；资源端需要保存已见过的最大 token，并拒绝任何更小 token 的写入。否则，单独生成 token 没有意义。
+Fencing Token(격리 토큰)은 그 자체로는 단조 증가하는 버전 번호일 뿐이며, 자원 측에서 검증을 함께 해 줘야만 효과가 있습니다. 클라이언트가 데이터베이스, 오브젝트 스토리지, 외부 자원에 접근할 때는 반드시 token을 함께 보내야 하고, 자원 측은 지금까지 본 가장 큰 token을 저장해 두었다가 더 작은 token의 쓰기를 모두 거부해야 합니다. 그렇지 않으면 token만 따로 생성하는 것은 의미가 없습니다.
 
-常见落地方式如下：
+일반적인 적용 방식은 다음과 같습니다.
 
-| 存储/系统 | Token 来源                              | 校验方式                                                                                           |
-| --------- | --------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| MySQL     | 业务表增加 `fencing_token` 字段         | `UPDATE ... SET fencing_token = ? WHERE id = ? AND ? > fencing_token`，确保新 token 大于已存 token |
-| 对象存储  | 写入时携带 token 或版本条件             | 使用条件写（Conditional Write）或对象版本约束                                                      |
-| ZooKeeper | 可考虑使用 `zxid` 或 znode stat version | 资源端拒绝旧版本写入                                                                               |
-| etcd      | `revision` / `mod_revision`             | 通过条件事务（Txn）校验版本                                                                        |
+| 저장소/시스템 | Token 출처                                       | 검증 방식                                                                                                         |
+| ------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| MySQL         | 비즈니스 테이블에 `fencing_token` 필드 추가      | `UPDATE ... SET fencing_token = ? WHERE id = ? AND ? > fencing_token`로 새 token이 저장된 token보다 큰지 보장     |
+| 오브젝트 스토리지 | 쓰기 시 token 또는 버전 조건을 함께 전달     | 조건부 쓰기(Conditional Write) 또는 오브젝트 버전 제약 사용                                                       |
+| ZooKeeper     | `zxid` 또는 znode stat version 사용을 고려할 수 있음 | 자원 측에서 이전 버전의 쓰기를 거부                                                                           |
+| etcd          | `revision` / `mod_revision`                      | 조건부 트랜잭션(Txn)으로 버전 검증                                                                                |
 
-注意：如果外部资源不支持条件写或版本校验，则不适合承担正确性型分布式锁场景，应考虑换用更强一致性的协调服务，或者把资源写入路径改造成支持 token 校验。
+주의: 외부 자원이 조건부 쓰기나 버전 검증을 지원하지 않는다면 정확성형 분산 락 시나리오를 맡기에 적합하지 않으므로, 더 강한 일관성을 가진 코디네이션 서비스로 바꾸거나 자원 쓰기 경로를 token 검증을 지원하도록 개조해야 합니다.
 
-这正是前文提到“锁提前过期”问题的根源：单纯延长 TTL 不能消除“客户端 A 仍以为自己持锁，但锁实际已过期并被客户端 B 获取”的窗口。Fencing Token 通过资源端的版本校验来兜底。
+이것이 바로 앞에서 언급한 "락이 일찍 만료되는" 문제의 근원입니다. TTL을 늘리기만 해서는 "클라이언트 A는 여전히 자신이 락을 가졌다고 생각하지만 락은 실제로 이미 만료되어 클라이언트 B가 획득한" 시간 창을 없앨 수 없습니다. Fencing Token은 자원 측의 버전 검증으로 이를 최종 방어합니다.
 
-## etcd / Consul 简要对照
+## etcd / Consul 간단 비교
 
-- **etcd**：基于 Raft，提供 Lease、Txn、revision 等能力，天然更适合做带 fencing 的协调。云原生/Kubernetes 生态里 etcd 更常见。
-- **Consul**：提供 Session + Lock，但仍要考虑 session TTL 误判和 fencing。
+- **etcd**: Raft 기반이며 Lease, Txn, revision 등의 기능을 제공해 fencing을 포함한 코디네이션에 본질적으로 더 적합합니다. 클라우드 네이티브/Kubernetes 생태계에서 etcd가 더 흔합니다.
+- **Consul**: Session + Lock을 제공하지만, session TTL의 오판과 fencing은 여전히 고려해야 합니다.
 
-Java 生态里 ZooKeeper + Curator 更成熟；云原生/Kubernetes 生态里 etcd 更常见。
+Java 생태계에서는 ZooKeeper + Curator가 더 성숙했고, 클라우드 네이티브/Kubernetes 생태계에서는 etcd가 더 흔합니다.
 
-实际选型时要结合团队已有基础设施、客户端生态、性能要求和故障处理能力。
+실제로 선택할 때는 팀에 이미 있는 인프라, 클라이언트 생태계, 성능 요구 사항, 장애 대응 능력을 함께 고려해야 합니다.
 
-## 总结
+## 정리
 
-在这篇文章中，我主要介绍了实现分布式锁的两种常见方式：**Redis** 和 **ZooKeeper**，并简单补充了 etcd / Consul 的对照。至于具体选择哪种方案，还是要根据业务的具体需求来决定。
+이 글에서는 분산 락을 구현하는 두 가지 일반적인 방식인 **Redis**와 **ZooKeeper**를 주로 소개했고, etcd / Consul과의 비교도 간단히 덧붙였습니다. 구체적으로 어떤 방안을 선택할지는 비즈니스의 구체적인 요구에 따라 결정해야 합니다.
 
-- 如果对性能要求比较高，且能接受极端情况下偶发并发执行的风险，可以使用 Redis 实现分布式锁。推荐优先选择 **Redisson** 提供的现成分布式锁，而不是自己实现。
-- 如果对可靠性和正确性要求比较高，建议使用 ZooKeeper 或 etcd 实现分布式锁，并配合 Fencing Token。推荐基于 **Curator** 框架来实现 ZooKeeper 分布式锁。不过，现在很多项目都不会用到 ZooKeeper，如果单纯是因为分布式锁而引入 ZooKeeper 的话，那是不太可取的，不建议为了一个小功能增加系统复杂度。
+- 성능 요구가 높고 극단적인 상황에서 간헐적으로 동시 실행될 위험을 받아들일 수 있다면 Redis로 분산 락을 구현할 수 있습니다. 직접 구현하기보다 **Redisson**이 제공하는 기성 분산 락을 우선 선택하길 권장합니다.
+- 신뢰성과 정확성 요구가 높다면 ZooKeeper나 etcd로 분산 락을 구현하고 Fencing Token을 함께 사용하길 권장합니다. ZooKeeper 분산 락은 **Curator** 프레임워크 기반으로 구현하길 권장합니다. 다만 요즘은 많은 프로젝트가 ZooKeeper를 사용하지 않으며, 분산 락 하나 때문에 ZooKeeper를 도입하는 것은 바람직하지 않습니다. 작은 기능 하나 때문에 시스템 복잡도를 높이는 것은 권하지 않습니다.
 
-需要注意的是，无论选择哪种方式实现分布式锁，包括 Redis、ZooKeeper 或 etcd，在进程 GC 停顿、网络延迟、网络分区、时钟漂移等异常下，任何基于租约（lease）的分布式锁都存在客户端误以为自己仍持锁的窗口。为了进一步提高系统的可靠性，建议引入 Fencing Token 这类资源端兜底机制来避免陈旧客户端写入。
-
-<!-- @include: @article-footer.snippet.md -->
+주의할 점은, Redis, ZooKeeper, etcd 등 어떤 방식으로 분산 락을 구현하든 프로세스 GC 중지, 네트워크 지연, 네트워크 파티션, 클럭 드리프트 같은 이상 상황에서는 리스(lease) 기반의 모든 분산 락에 클라이언트가 자신이 여전히 락을 가졌다고 착각하는 시간 창이 존재한다는 것입니다. 시스템의 신뢰성을 더 높이려면 Fencing Token 같은 자원 측 최종 방어 메커니즘을 도입해 오래된 클라이언트의 쓰기를 막길 권장합니다.

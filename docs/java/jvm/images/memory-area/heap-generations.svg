@@ -1,20 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="528" height="290" viewBox="0 0 528 290" role="img" lang="zh-CN" aria-labelledby="heap-generations-title heap-generations-desc">
-  <title id="heap-generations-title">线程共享的 Java 堆中，对象如何在不同代之间移动？</title>
-  <desc id="heap-generations-desc">堆随虚拟机启动而创建，通常是 JVM 管理的最大内存区域，保存对象实例和数组。以常见的分代收集为例，新对象通常在 Eden 分配，存活的对象可在 S0 和 S1 之间交替复制，满足晋升条件后进入老年代。具体布局取决于收集器。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="528" height="290" viewBox="0 0 528 290" role="img" lang="ko" aria-labelledby="heap-generations-title heap-generations-desc">
+  <title id="heap-generations-title">스레드가 공유하는 Java 힙에서 객체는 세대 사이를 어떻게 이동하는가?</title>
+  <desc id="heap-generations-desc">힙은 가상 머신이 시작될 때 생성되며, 보통 JVM이 관리하는 가장 큰 메모리 영역으로 객체 인스턴스와 배열을 저장한다. 일반적인 세대별 수집을 예로 들면, 새 객체는 보통 Eden에 할당되고, 살아남은 객체는 S0와 S1 사이를 번갈아 복사되다가 승격 조건을 만족하면 올드 세대로 들어간다. 구체적인 배치는 수집기에 따라 다르다.</desc>
   <rect width="528" height="290" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="heap-generations-heading">
-      <text x="20" y="32" font-size="17" font-weight="620">Java 堆</text>
-      <text x="508" y="32" text-anchor="end" font-size="15" fill="#535957">虚拟机启动时创建，所有线程共享</text>
+      <text x="20" y="32" font-size="17" font-weight="620">Java 힙</text>
+      <text x="508" y="32" text-anchor="end" font-size="15" fill="#535957">VM 시작 시 생성, 모든 스레드가 공유</text>
       <path d="M20 48H508" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
     </g>
     <g id="heap-generations-young">
-      <text x="21" y="81" font-size="17" fill="#315570" font-weight="610">新生代</text>
-      <text x="21" y="106" font-size="15" fill="#535957">分配对象和数组</text>
+      <text x="21" y="81" font-size="17" fill="#315570" font-weight="610">young</text>
+      <text x="21" y="106" font-size="15" fill="#535957">객체·배열 할당</text>
       <rect x="20" y="122" width="121" height="47" rx="7" fill="#E3ECF2"/>
       <text x="80" y="151" text-anchor="middle" font-size="17" fill="#315570" font-weight="600" font-family="Menlo, Consolas, monospace">Eden</text>
       <path d="M145 145h44q8 0 8-8v-20q0-6 7-6" fill="none" stroke="#315570" stroke-width="1.8"/>
-      <text x="169" y="133" text-anchor="middle" font-size="14" fill="#315570">存活</text>
+      <text x="169" y="133" text-anchor="middle" font-size="14" fill="#315570">생존</text>
       <text x="249" y="81" text-anchor="middle" fill="#315570" font-weight="600" font-family="Menlo, Consolas, monospace">Survivor</text>
       <rect x="208" y="92" width="82" height="37" rx="7" fill="#DDEFE5"/>
       <text x="249" y="116" text-anchor="middle" font-size="17" fill="#216A53" font-weight="600" font-family="Menlo, Consolas, monospace" data-text-role="key">S0</text>
@@ -25,13 +25,13 @@
       <path d="M267 159L267 133" fill="none" stroke="#216A53" stroke-width="1.8" data-connector="true"/>
       <path d="M271 139L267 133 263 139" fill="none" stroke="#216A53" stroke-width="1.8"/>
       <path d="M198 107l6 4-6 4" fill="none" stroke="#315570" stroke-width="1.8"/>
-      <text x="249" y="224" text-anchor="middle" font-size="15" fill="#216A53">交替复制</text>
+      <text x="249" y="224" text-anchor="middle" font-size="15" fill="#216A53">교차복사</text>
     </g>
     <g id="heap-generations-old">
       <path d="M381 66V228" fill="none" stroke="#D8D9D1" stroke-width="1.5" stroke-dasharray="4 5"/>
-      <text x="454" y="82" text-anchor="middle" font-size="17" fill="#96550F" font-weight="610">老年代</text>
-      <text x="347" y="113" text-anchor="middle" font-size="14" fill="#535957">满足条件</text>
-      <text x="347" y="137" text-anchor="middle" font-size="15" fill="#96550F" font-weight="600">晋升</text>
+      <text x="454" y="82" text-anchor="middle" font-size="17" fill="#96550F" font-weight="610">올드</text>
+      <text x="347" y="113" text-anchor="middle" font-size="14" fill="#535957">조건 충족</text>
+      <text x="347" y="137" text-anchor="middle" font-size="15" fill="#96550F" font-weight="600">승격</text>
       <path d="M293 111h10v71h-10" fill="none" stroke="#96550F" stroke-width="1.8"/>
       <path d="M303 146L395 146" fill="none" stroke="#96550F" stroke-width="1.8" data-connector="true"/>
       <path d="M389 150L395 146 389 142" fill="none" stroke="#96550F" stroke-width="1.8"/>
@@ -40,7 +40,7 @@
     </g>
     <g id="heap-generations-collector">
       <path d="M20 241H508" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
-      <text x="264" y="271" text-anchor="middle" font-size="15" fill="#535957">典型分代收集示意，实际布局取决于垃圾收集器</text>
+      <text x="264" y="271" text-anchor="middle" font-size="15" fill="#535957">세대별 수집 예시, 실제 배치는 GC마다 다름</text>
     </g>
   </g>
 </svg>

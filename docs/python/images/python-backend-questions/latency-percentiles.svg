@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="646" height="279" viewBox="0 0 646 279" lang="zh-CN" role="img" aria-labelledby="lape-title lape-desc">
-  <title id="lape-title">平均只等了 99 毫秒，为什么 P99 却有 2.5 秒？</title>
-  <desc id="lape-desc">100 个方格依次代表按耗时从小到大排列的 100 个请求。前 98 个耗时 50 毫秒，最后 2 个耗时 2.5 秒，第 95 位和第 99 位落在不同区间。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="646" height="279" viewBox="0 0 646 279" lang="ko" role="img" aria-labelledby="lape-title lape-desc">
+  <title id="lape-title">평균은 99ms밖에 안 기다렸는데 P99는 왜 2.5초일까?</title>
+  <desc id="lape-desc">100개의 사각형은 소요 시간이 짧은 순서대로 정렬한 100개의 요청을 나타낸다. 앞의 98개는 50ms, 마지막 2개는 2.5초가 걸렸으며, 95번째와 99번째는 서로 다른 구간에 놓인다.</desc>
   <rect width="646" height="279" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" stroke-linecap="round" stroke-linejoin="round">
-    <text x="20" y="33" text-anchor="start" font-size="20" fill="#232A2B" font-weight="640" data-text-role="key">100 次请求，按耗时从短到长排列</text>
-    <text x="622" y="33" text-anchor="end" font-size="20" fill="#254F73" font-weight="650" data-text-role="key">平均 99 毫秒</text>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+    <text x="20" y="33" text-anchor="start" font-size="20" fill="#232A2B" font-weight="640" data-text-role="key">100개 요청, 소요 시간 짧은 순 정렬</text>
+    <text x="622" y="33" text-anchor="end" font-size="20" fill="#254F73" font-weight="650" data-text-role="key">평균 99ms</text>
     <g id="lape-requests">
       <text x="90" y="74" text-anchor="end" font-size="16" fill="#465458" font-weight="560">1–25</text>
       <rect x="104" y="58" width="16" height="19" rx="3" fill="#448474"/>
@@ -115,19 +115,19 @@
     </g>
     <g id="lape-legend">
       <rect x="24" y="181" width="16" height="18" rx="3" fill="#448474"/>
-      <text x="52" y="196" text-anchor="start" font-size="17" fill="#125D4D" font-weight="580">98 次只等了 50 毫秒</text>
+      <text x="52" y="196" text-anchor="start" font-size="17" fill="#125D4D" font-weight="580">98건은 50ms만 대기</text>
       <rect x="24" y="213" width="16" height="18" rx="3" fill="#B94720"/>
-      <text x="52" y="228" text-anchor="start" font-size="17" fill="#9A3B20" font-weight="580">2 次等了 2.5 秒</text>
+      <text x="52" y="228" text-anchor="start" font-size="17" fill="#9A3B20" font-weight="580">2건은 2.5초 대기</text>
     </g>
     <g id="lape-ranks">
       <path d="M511 168V180L456 196" fill="none" stroke="#125D4D" stroke-width="1.7"/>
       <rect x="300" y="197" width="175" height="39" rx="7" fill="#DCEFE6"/>
-      <text x="387" y="223" text-anchor="middle" font-size="19" fill="#125D4D" font-weight="660" data-text-role="key">P95  50 毫秒</text>
+      <text x="387" y="223" text-anchor="middle" font-size="19" fill="#125D4D" font-weight="660" data-text-role="key">P95  50ms</text>
       <path d="M595 168V194" fill="none" stroke="#9A3B20" stroke-width="1.7"/>
       <rect x="488" y="197" width="140" height="39" rx="7" fill="#FBE5DC"/>
-      <text x="558" y="223" text-anchor="middle" font-size="19" fill="#9A3B20" font-weight="660" data-text-role="key">P99  2.5 秒</text>
+      <text x="558" y="223" text-anchor="middle" font-size="19" fill="#9A3B20" font-weight="660" data-text-role="key">P99  2.5초</text>
     </g>
-    <text x="17" y="264" text-anchor="start" font-size="15" fill="#465458" font-weight="450">此处从 1 开始数，取排序后的第 95 和第 99 个请求。</text>
+    <text x="17" y="264" text-anchor="start" font-size="15" fill="#465458" font-weight="450">1부터 세어 정렬 후 95번째와 99번째 요청을 취한다.</text>
     <text x="629" y="264" text-anchor="end" font-size="14" fill="#465458" font-weight="650">JavaGuide</text>
   </g>
 </svg>

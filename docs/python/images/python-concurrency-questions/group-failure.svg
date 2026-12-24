@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="328" viewBox="0 0 680 328" role="img" lang="zh-CN" aria-labelledby="py-failure-title py-failure-desc">
-  <title id="py-failure-title">商品查询失败后，库存查询和调用方分别会怎样？</title>
-  <desc id="py-failure-desc">商品和库存同时开始查询。假设事件循环持续运行，忽略调度开销。商品查询在 100 ms 抛出 ValueError。默认 gather 立即把异常传给调用方，库存查询继续运行到 300 ms，正常完成。TaskGroup 在 100 ms 请求取消库存查询，库存查询用 50 ms 清理后退出。到 150 ms，调用方才收到包含 ValueError 的 ExceptionGroup。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="328" viewBox="0 0 680 328" role="img" lang="ko" aria-labelledby="py-failure-title py-failure-desc">
+  <title id="py-failure-title">상품 조회가 실패한 뒤 재고 조회와 호출자는 각각 어떻게 되는가?</title>
+  <desc id="py-failure-desc">상품과 재고가 동시에 조회를 시작한다. 이벤트 루프는 계속 실행되며 스케줄링 오버헤드는 무시한다고 가정한다. 상품 조회는 100 ms에 ValueError를 발생시킨다. 기본 gather는 예외를 즉시 호출자에게 전달하고, 재고 조회는 300 ms까지 계속 실행되어 정상 완료된다. TaskGroup은 100 ms에 재고 조회의 취소를 요청하고, 재고 조회는 50 ms 동안 정리한 뒤 종료한다. 150 ms가 되어서야 호출자는 ValueError를 포함한 ExceptionGroup을 받는다.</desc>
   <rect width="680" height="328" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" fill="#232A2B" text-anchor="middle" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" fill="#232A2B" text-anchor="middle" stroke-linecap="round" stroke-linejoin="round">
     <g id="py-failure-axis">
       <g fill="#535957" data-text-role="aux">
         <text x="112" y="25">0 ms</text>
@@ -14,53 +14,53 @@
       <path d="M288 40V216" stroke="#BA7868" stroke-width="1.5" stroke-dasharray="4 4"/>
     </g>
     <g id="py-failure-product">
-      <text x="56" y="69" font-weight="600">商品查询</text>
+      <text x="56" y="69" font-weight="600">상품 조회</text>
       <path d="M120 46H288V80H120q-8 0-8-8V54q0-8 8-8Z" fill="#E2ECF3"/>
-      <text x="200" y="69" fill="#315570">查询中</text>
+      <text x="200" y="69" fill="#315570">조회 중</text>
       <circle cx="288" cy="63" r="10" fill="#A04432"/>
       <path d="M284 59l8 8 M284 67l8-8" stroke="#FFFEFA" stroke-width="2"/>
-      <text x="307" y="69" text-anchor="start" fill="#A04432" font-weight="600">抛出 <tspan font-family="Menlo, Consolas, monospace">ValueError</tspan></text>
+      <text x="307" y="69" text-anchor="start" fill="#A04432" font-weight="600"><tspan font-family="Menlo, Consolas, monospace">ValueError</tspan> 발생</text>
     </g>
     <g id="py-failure-gather">
-      <text x="20" y="106" text-anchor="start" font-size="17" font-weight="600">默认 <tspan font-family="Menlo, Consolas, monospace">gather</tspan></text>
+      <text x="20" y="106" text-anchor="start" font-size="17" font-weight="600">기본 <tspan font-family="Menlo, Consolas, monospace">gather</tspan></text>
       <path d="M136 100H640" stroke="#D8D9D1"/>
-      <text x="56" y="140" font-weight="600">库存查询</text>
+      <text x="56" y="140" font-weight="600">재고 조회</text>
       <path d="M120 117H288V151H120q-8 0-8-8V125q0-8 8-8Z" fill="#E2ECF3"/>
       <rect x="288" y="117" width="352" height="34" fill="#DDEFE5"/>
       <path d="M288 117V151" stroke="#BA7868" stroke-width="1.5"/>
-      <text x="200" y="140" fill="#315570">查询中</text>
+      <text x="200" y="140" fill="#315570">조회 중</text>
       <g fill="#216A53" font-weight="600">
-        <text x="400" y="140">继续查询</text>
-        <text x="588" y="140">正常完成</text>
+        <text x="400" y="140">조회 계속</text>
+        <text x="588" y="140">정상 완료</text>
       </g>
       <circle cx="640" cy="134" r="10" fill="#216A53"/>
       <path d="M635 134l3.5 3.5 6.5-7" fill="none" stroke="#FFFEFA" stroke-width="2"/>
-      <text x="56" y="183" font-weight="600">调用方</text>
+      <text x="56" y="183" font-weight="600">호출자</text>
       <path d="M120 160H288V194H120q-8 0-8-8V168q0-8 8-8Z" fill="#ECEDE8"/>
-      <text x="200" y="183" fill="#535957">等待结果</text>
+      <text x="200" y="183" fill="#535957">결과 대기</text>
       <circle cx="288" cy="177" r="6" fill="#A04432"/>
-      <text x="307" y="183" text-anchor="start" font-size="17" font-weight="600" fill="#A04432" data-text-role="key">收到 <tspan font-family="Menlo, Consolas, monospace">ValueError</tspan></text>
+      <text x="307" y="183" text-anchor="start" font-size="17" font-weight="600" fill="#A04432" data-text-role="key"><tspan font-family="Menlo, Consolas, monospace">ValueError</tspan> 수신</text>
     </g>
     <g id="py-failure-taskgroup">
       <text x="20" y="221" text-anchor="start" font-family="Menlo, Consolas, monospace" font-size="17" font-weight="600">TaskGroup</text>
       <path d="M128 215H272 M451 215H640" stroke="#D8D9D1"/>
       <path d="M282 216h12l-6 9Z" fill="#8C5017"/>
-      <text x="307" y="221" text-anchor="start" fill="#8C5017" font-weight="600">请求取消库存查询</text>
-      <text x="56" y="255" font-weight="600">库存查询</text>
+      <text x="307" y="221" text-anchor="start" fill="#8C5017" font-weight="600">재고 조회 취소 요청</text>
+      <text x="56" y="255" font-weight="600">재고 조회</text>
       <path d="M120 232H288V266H120q-8 0-8-8V240q0-8 8-8Z" fill="#E2ECF3"/>
       <rect x="288" y="232" width="88" height="34" fill="#F9EBCD"/>
-      <text x="200" y="255" fill="#315570">查询中</text>
-      <text x="332" y="254" fill="#8C5017" font-size="15" font-weight="600">清理 50 ms</text>
-      <text x="395" y="255" text-anchor="start" fill="#8C5017" font-weight="600">退出</text>
-      <text x="56" y="298" font-weight="600">调用方</text>
+      <text x="200" y="255" fill="#315570">조회 중</text>
+      <text x="332" y="254" fill="#8C5017" font-size="15" font-weight="600">정리 50 ms</text>
+      <text x="395" y="255" text-anchor="start" fill="#8C5017" font-weight="600">종료</text>
+      <text x="56" y="298" font-weight="600">호출자</text>
       <path d="M120 275H288V309H120q-8 0-8-8V283q0-8 8-8Z" fill="#ECEDE8"/>
       <rect x="288" y="275" width="88" height="34" fill="#F9EBCD"/>
-      <text x="200" y="298" fill="#535957">等待结果</text>
-      <text x="332" y="298" fill="#8C5017">等待清理</text>
+      <text x="200" y="298" fill="#535957">결과 대기</text>
+      <text x="332" y="298" fill="#8C5017">정리 대기</text>
       <path d="M288 232V266 M288 275V309 M376 232V266" stroke="#A46923" stroke-width="1.5"/>
       <path d="M376 266V292" stroke="#A46923" stroke-width="1.5" stroke-dasharray="4 4"/>
       <circle cx="376" cy="292" r="6" fill="#A04432"/>
-      <text x="395" y="298" text-anchor="start" font-size="17" font-weight="600" fill="#A04432" data-text-role="key">收到 <tspan font-family="Menlo, Consolas, monospace">ExceptionGroup</tspan></text>
+      <text x="395" y="298" text-anchor="start" font-size="17" font-weight="600" fill="#A04432" data-text-role="key"><tspan font-family="Menlo, Consolas, monospace">ExceptionGroup</tspan> 수신</text>
     </g>
   </g>
 </svg>

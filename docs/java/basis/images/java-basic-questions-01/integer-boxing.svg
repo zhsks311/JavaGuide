@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="496" height="234" viewBox="0 0 496 234" role="img" lang="zh-CN" aria-labelledby="integer-boxing-title integer-boxing-desc">
-  <title id="integer-boxing-title">Java 的自动装箱和拆箱分别调用哪个方法？</title>
-  <desc id="integer-boxing-desc">Integer i = 10 使用 Integer.valueOf(10) 得到包装对象。int n = i 调用 i.intValue()，取出基本类型的值 10。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="496" height="234" viewBox="0 0 496 234" role="img" lang="ko" aria-labelledby="integer-boxing-title integer-boxing-desc">
+  <title id="integer-boxing-title">Java의 자동 박싱과 언박싱은 각각 어떤 메서드를 호출할까?</title>
+  <desc id="integer-boxing-desc">Integer i = 10은 Integer.valueOf(10)을 사용해 래퍼 객체를 얻는다. int n = i는 i.intValue()를 호출해 기본 타입의 값 10을 꺼낸다.</desc>
   <rect width="496" height="234" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="integer-boxing-assignment">
-      <text x="23" y="33" font-size="17" fill="#315570" font-weight="610">装箱</text>
+      <text x="23" y="33" font-size="17" fill="#315570" font-weight="610">박싱</text>
       <text x="475" y="33" text-anchor="end" font-size="17" fill="#315570" font-weight="600" font-family="Menlo, Consolas, monospace">Integer i = 10</text>
       <path d="M20 50H476" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
     </g>
@@ -24,7 +24,7 @@
     </g>
     <g id="integer-boxing-unboxing">
       <path d="M20 183H476" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
-      <text x="23" y="216" font-size="17" fill="#216A53" font-weight="610">拆箱</text>
+      <text x="23" y="216" font-size="17" fill="#216A53" font-weight="610">개봉</text>
       <text x="475" y="216" text-anchor="end" font-size="17" fill="#216A53" font-weight="600" font-family="Menlo, Consolas, monospace">int n = i</text>
     </g>
   </g>

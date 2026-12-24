@@ -1,68 +1,68 @@
 ---
-title: Claude Code 使用指南：配置、工作流与进阶技巧
-description: 结合 Anthropic 官方文档和真实项目用法，讲清 Claude Code 的配置、权限、MCP、Skills、Sub-Agent、上下文管理和常见工作流。
-category: AI 编程实战
+title: "Claude Code 사용 가이드: 설정, 워크플로, 고급 팁"
+description: Anthropic 공식 문서와 실제 프로젝트 활용 경험을 바탕으로 Claude Code의 설정, 권한, MCP, Skills, Sub-Agent, 컨텍스트 관리, 자주 쓰는 워크플로를 정리합니다.
+category: AI 코딩 실전
 head:
   - - meta
     - name: keywords
-      content: Claude Code,AI编程,CLAUDE.md,MCP,Skills,Sub-Agent,Agentic Coding,AI辅助开发
+      content: Claude Code,AI코딩,CLAUDE.md,MCP,Skills,Sub-Agent,Agentic Coding,AI지원개발
 ---
 
-你好，我是小 G。前几天那篇 [Vibe Coding 实用技巧总结](./the-cool-tricks-for-vibe-coding.md)，公众号阅读两天时间到了 6w+，评论区里问 Claude Code 的朋友不少。
+안녕하세요, 샤오 G입니다. 며칠 전에 쓴 [Vibe Coding 실용 팁 정리](./the-cool-tricks-for-vibe-coding.md)가 위챗 공식 계정(원작자의 중국어 위챗 공식 계정)에서 이틀 만에 조회수 6만을 넘겼고, 원문 독자 중에도 Claude Code에 대해 묻는 분이 많았습니다.
 
-这篇就来单独聊聊 Claude Code。
+그래서 이번에는 Claude Code만 따로 이야기해 보려 합니다.
 
-不知道大家和我是不是有同样的感觉，刚开始用的时候真挺别扭，甚至有点抵触：已经习惯了 Cursor、IDEA 里的侧边栏、文件树、diff 面板，再回到终端里跟 AI 协作，真心不顺手。
+여러분도 저와 비슷하게 느끼셨는지 모르겠습니다. 처음 쓸 때는 정말 어색했고, 거부감까지 들었습니다. Cursor나 IDEA의 사이드바, 파일 트리, diff 패널에 이미 익숙해진 상태에서 다시 터미널로 돌아가 AI와 협업하려니 정말 손에 안 익었습니다.
 
-后来用多了，反而觉得 CLI 这层很适合长任务。它能在本地跑，也能搬到远程机器、临时环境、CI/CD 里跑；同一套命令、权限和验证方式可以复用，不用为了 GUI 再改一遍步骤。
+그런데 쓰다 보니 오히려 CLI 계층이 긴 작업에 잘 맞는다고 느끼게 되었습니다. 로컬에서 돌릴 수도 있고, 원격 머신, 임시 환경, CI/CD로 옮겨서 돌릴 수도 있습니다. 같은 명령, 권한, 검증 방식을 재사용할 수 있어서 GUI 때문에 절차를 다시 고칠 필요가 없습니다.
 
-现在我用 Claude Code，直接先把目录、目标和验收方式说清楚，让它自己去读代码、跑命令，最后我再看 diff 和测试结果。
+지금은 Claude Code를 쓸 때 디렉터리, 목표, 검수 방식부터 분명하게 말해 주고, 코드를 읽고 명령을 실행하는 일은 Claude Code가 알아서 하게 한 다음, 마지막에 제가 diff와 테스트 결과를 봅니다.
 
-麻烦也在这里。`CLAUDE.md` 写太满、权限放太宽、上下文塞爆、Sub-Agent 拆错边界，都会让它越跑越偏。
+골치 아픈 부분도 여기에 있습니다. `CLAUDE.md`를 너무 빽빽하게 쓰거나, 권한을 너무 넓게 풀거나, 컨텍스트를 가득 채우거나, Sub-Agent의 경계를 잘못 나누면 돌릴수록 엇나갑니다.
 
-下面这些内容基本来自我这一年多的使用记录，偏实战，不追求把官方文档重新讲一遍。
+아래 내용은 대부분 제가 1년 넘게 써 온 기록에서 나온 것입니다. 실전 위주이고, 공식 문서를 다시 설명하는 것이 목적은 아닙니다.
 
-> **版本说明**：本文按 v2.1.218（2026-07-24）的官方文档和我的使用经验整理。实际行为可能受版本、平台、账号套餐、provider 和安装渠道影响，可以先用 `claude --version` 核对版本，再看 `claude --help`、`/help` 和官方文档。比如 `/run` 和 `/verify` 都需要 v2.1.145+。
+> **버전 안내**: 이 글은 v2.1.218(2026-07-24)의 공식 문서와 제 사용 경험을 기준으로 정리했습니다. 실제 동작은 버전, 플랫폼, 계정 요금제, provider, 설치 경로에 따라 달라질 수 있으니, 먼저 `claude --version`으로 버전을 확인한 뒤 `claude --help`, `/help`, 공식 문서를 보시기 바랍니다. 예를 들어 `/run`과 `/verify`는 모두 v2.1.145 이상이 필요합니다.
 
-国内使用还要考虑账号、网络、成本和第三方中转稳定性。GLM、MiniMax、Kimi、DeepSeek 这类国产模型可以作为替代或补充；但碰到大规模代码修改、复杂重构、长链路排错，Claude 目前仍然值得单独研究。
+(중국 독자 기준 안내) 중국 내에서 쓰려면 계정, 네트워크, 비용, 서드파티 중계 서비스의 안정성도 고려해야 합니다. GLM, MiniMax, Kimi, DeepSeek 같은 중국산 모델을 대체재나 보완재로 쓸 수 있습니다. 다만 대규모 코드 수정, 복잡한 리팩터링, 긴 호출 경로의 오류 추적에서는 현재로서는 Claude를 따로 연구해 볼 가치가 있습니다.
 
-## `CLAUDE.md` 非常重要
+## `CLAUDE.md`는 매우 중요하다
 
-`CLAUDE.md` 最好别写成第二份 README。它更像是写给 Claude Code 的项目备忘录：哪些规则代码里看不出来、哪些命令经常被它猜错、哪些目录不要碰、改完某类代码必须跑哪条测试。
+`CLAUDE.md`를 두 번째 README처럼 쓰지 않는 것이 좋습니다. Claude Code에게 써 주는 프로젝트 메모에 가깝습니다. 코드에서는 알 수 없는 규칙, Claude Code가 자주 잘못 추측하는 명령, 건드리면 안 되는 디렉터리, 어떤 종류의 코드를 고친 뒤에 반드시 돌려야 하는 테스트 같은 것들입니다.
 
-![多智能股票分析项目中的 CLAUDE.md 和 AGENTS.md](https://oss.javaguide.cn/github/javaguide/ai/coding/claude-agents-md.png)
+![다중 에이전트 주식 분석 프로젝트의 CLAUDE.md와 AGENTS.md](../../images/oss/github/javaguide/ai/coding/claude-agents-md.png)
 
-我的项目文件里通常只留这些东西：**Claude 容易猜错的规则、代码里读不出来的约定、团队必须遵守的规范，以及技术栈版本、常用命令、架构取舍、项目坑点。**
+제 프로젝트 파일에는 보통 다음만 남깁니다. **Claude가 잘못 추측하기 쉬운 규칙, 코드에서는 읽어 낼 수 없는 약속, 팀이 반드시 지켜야 하는 규범, 그리고 기술 스택 버전, 자주 쓰는 명령, 아키텍처상의 선택, 프로젝트의 함정.**
 
-官方文档建议每份 `CLAUDE.md` 目标控制在 200 行以内。文件太长会消耗更多上下文，也可能降低规则遵守度。内容继续膨胀时，再拆到带 `paths` 的 `.claude/rules/`，低频参考内容放进 Skills。
+공식 문서는 각 `CLAUDE.md`를 200줄 이내로 유지하라고 권장합니다. 파일이 너무 길면 컨텍스트를 더 많이 소모하고 규칙 준수율도 떨어질 수 있습니다. 내용이 계속 불어나면 `paths`가 있는 `.claude/rules/`로 나누고, 자주 참조하지 않는 내용은 Skills에 넣으세요.
 
-![Claude Code 官方文档对 CLAUDE.md 的建议](https://oss.javaguide.cn/github/javaguide/ai/coding/claudecode/claudemd-claude-docs.png)
+![Claude Code 공식 문서가 권장하는 CLAUDE.md 작성법](../../images/oss/github/javaguide/ai/coding/claudecode/claudemd-claude-docs.png)
 
-我判断一条规则该不该留，会问一句：
+어떤 규칙을 남길지 판단할 때 저는 이렇게 자문합니다.
 
-> 这行删掉后，Claude 会不会更容易犯错？
+> 이 줄을 지우면 Claude가 실수하기 더 쉬워질까?
 
-如果会，就保留；如果不会，直接删掉。
+그렇다면 남기고, 아니라면 바로 지웁니다.
 
-### 放在哪里
+### 어디에 둘까
 
-`CLAUDE.md` 的加载顺序大致是从全局到局部。除了项目根目录那一份，还有几处也能放规则。
+`CLAUDE.md`의 로딩 순서는 대체로 전역에서 로컬로 향합니다. 프로젝트 루트의 파일 하나 외에도 규칙을 둘 수 있는 곳이 몇 군데 더 있습니다.
 
-![CLAUDE.md 层级与优先级](https://oss.javaguide.cn/github/javaguide/ai/coding/claudecode/claude-md-best-practices-file-hierarchy.png)
+![CLAUDE.md 계층과 우선순위](../../images/oss/github/javaguide/ai/coding/claudecode/claude-md-best-practices-file-hierarchy.png)
 
-| 层级   | 路径                                                                                                                                                      | 用途                                                      |
+| 계층   | 경로                                                                                                                                                      | 용도                                                      |
 | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| 组织级 | macOS：`/Library/Application Support/ClaudeCode/CLAUDE.md`<br>Linux/WSL：`/etc/claude-code/CLAUDE.md`<br>Windows：`C:\Program Files\ClaudeCode\CLAUDE.md` | IT 或 DevOps 统一下发的规范，个人项目一般用不着改。       |
-| 用户级 | `~/.claude/CLAUDE.md`                                                                                                                                     | 自己在不同项目里通用的偏好。                              |
-| 项目级 | `./CLAUDE.md` 或 `./.claude/CLAUDE.md`                                                                                                                    | 团队共同遵守的项目规则，提交到 Git。                      |
-| 本地级 | `./CLAUDE.local.md`                                                                                                                                       | 只在当前项目用的个人配置，记得加进 `.gitignore`。         |
-| 子目录 | 对应子目录下的 `CLAUDE.md`                                                                                                                                | 只写这个目录的约定，Claude 读到该目录的文件时才按需加载。 |
+| 조직 수준 | macOS: `/Library/Application Support/ClaudeCode/CLAUDE.md`<br>Linux/WSL: `/etc/claude-code/CLAUDE.md`<br>Windows: `C:\Program Files\ClaudeCode\CLAUDE.md` | IT나 DevOps가 일괄 배포하는 규범이며, 개인 프로젝트에서는 보통 고칠 일이 없습니다.       |
+| 사용자 수준 | `~/.claude/CLAUDE.md`                                                                                                                                     | 여러 프로젝트에 공통으로 적용되는 개인 선호.                              |
+| 프로젝트 수준 | `./CLAUDE.md` 또는 `./.claude/CLAUDE.md`                                                                                                                    | 팀이 함께 지키는 프로젝트 규칙. Git에 커밋합니다.                      |
+| 로컬 수준 | `./CLAUDE.local.md`                                                                                                                                       | 현재 프로젝트에서만 쓰는 개인 설정. `.gitignore`에 추가하는 것을 잊지 마세요.         |
+| 하위 디렉터리 | 해당 하위 디렉터리의 `CLAUDE.md`                                                                                                                                | 그 디렉터리의 약속만 적습니다. Claude가 그 디렉터리의 파일을 읽을 때만 필요에 따라 로드됩니다. |
 
-已加载的规则会一起留在上下文里。作用范围越具体，规则通常加载得越靠后，Claude 也更容易采纳。比如用户级写“统一用空格缩进”，项目级写“这个仓库使用 Tab”，Claude 在这个项目里通常就会用 Tab。
+이미 로드된 규칙은 함께 컨텍스트에 남아 있습니다. 적용 범위가 구체적일수록 규칙은 보통 더 늦게 로드되고, Claude도 더 쉽게 따릅니다. 예를 들어 사용자 수준에 "들여쓰기는 항상 공백을 쓴다"고 적고 프로젝트 수준에 "이 저장소는 Tab을 쓴다"고 적으면, Claude는 보통 이 프로젝트에서 Tab을 사용합니다.
 
-我只把团队共用的规则放进项目级 `CLAUDE.md`。像“这个项目的提交信息用中文”这样的个人偏好，我会写进 `CLAUDE.local.md`。
+저는 팀이 공유하는 규칙만 프로젝트 수준 `CLAUDE.md`에 넣습니다. "이 프로젝트의 커밋 메시지는 한국어로 쓴다" 같은 개인 선호는 `CLAUDE.local.md`에 적습니다.
 
-项目规模大时，可以拆开：
+프로젝트 규모가 크면 이렇게 나눌 수 있습니다.
 
 ```text
 my-project/
@@ -77,41 +77,41 @@ my-project/
     └── agents/
 ```
 
-根目录放全局约定，子目录放局部规则。Claude 读取到某个子目录文件时，会按需加载对应目录下的说明。这个机制对 monorepo 很友好，后端、前端、管理台不用挤在一份文件里。
+루트에는 전역 규약을, 하위 디렉터리에는 로컬 규칙을 둡니다. Claude가 어떤 하위 디렉터리의 파일을 읽을 때 해당 디렉터리 아래의 설명을 필요에 따라 로드합니다. 이 메커니즘은 monorepo에 아주 잘 맞아서, 백엔드, 프런트엔드, 관리 콘솔이 한 파일에 몰려 있을 필요가 없습니다.
 
-`@path` 引用也别误会。它不会凭空省上下文，被引用的内容最终还是会进来，只是维护起来更清楚。某些规则只对特定目录生效时，优先考虑 `.claude/rules/` 这类按路径加载的规则，别继续往根目录文件里塞。
+`@path` 참조도 오해하지 마세요. 컨텍스트를 공짜로 줄여 주는 것이 아니라, 참조된 내용도 결국 들어오고 다만 유지 보수가 더 깔끔해질 뿐입니다. 어떤 규칙이 특정 디렉터리에서만 유효하다면, 루트 파일에 계속 욱여넣지 말고 `.claude/rules/`처럼 경로에 따라 로드되는 규칙을 먼저 고려하세요.
 
-### 初始化和维护
+### 초기화와 유지 보수
 
-新项目可以先运行：
+새 프로젝트라면 먼저 이렇게 실행해 볼 수 있습니다.
 
 ```bash
 /init
 ```
 
-Claude 会读仓库，生成一份初始 `CLAUDE.md`。这份文件只能当草稿，别直接提交。它可能猜错 build 命令，也可能把 README 里已经写清楚的内容又抄一遍。
+Claude가 저장소를 읽고 초기 `CLAUDE.md`를 생성합니다. 이 파일은 초안으로만 써야 하며 그대로 커밋하면 안 됩니다. build 명령을 잘못 추측했을 수도 있고, README에 이미 분명히 적혀 있는 내용을 다시 베껴 놓았을 수도 있습니다.
 
-维护时最容易失控的是越写越多。
+유지 보수에서 가장 쉽게 통제를 잃는 부분은 점점 더 길게 쓰게 된다는 점입니다.
 
-Claude 偶尔犯一次错，先别急着加规则。等同类问题出现两三次、你也能用一句明确指令挡住它，再写进去。反过来，代码里一眼能读出来的事实、模型本来就会做的事、已经过时的历史约定，都应该删掉。规则太多时，最该看的几句会被冲淡。
+Claude가 가끔 한 번 실수했다고 서둘러 규칙을 추가하지 마세요. 같은 종류의 문제가 두세 번 나타나고, 한 줄의 분명한 지시로 막을 수 있다고 판단되면 그때 적어 넣습니다. 반대로 코드에서 한눈에 읽히는 사실, 모델이 원래 알아서 하는 일, 이미 낡은 과거의 약속은 모두 지워야 합니다. 규칙이 너무 많으면 가장 눈여겨봐야 할 몇 줄이 희석됩니다.
 
-如果 Claude 明明读到了规则却没照做，先看规则写得是否太软。“尽量保持测试完整”就很虚；“修改 Service 后必须运行对应单测，并贴出命令和结果”更好执行。同一条规则在多个会话里反复失效，再去检查文件太长，或者规则放错了位置。
+Claude가 규칙을 분명히 읽었는데도 따르지 않는다면, 먼저 규칙이 너무 무르게 쓰이지 않았는지 보세요. "테스트를 가능한 한 온전하게 유지하라"는 막연합니다. "Service를 수정한 뒤에는 해당 단위 테스트를 반드시 실행하고 명령과 결과를 붙일 것"이 더 실행하기 좋습니다. 같은 규칙이 여러 세션에서 반복해서 무시된다면 그때 파일이 너무 길거나 규칙을 엉뚱한 곳에 두지 않았는지 점검하세요.
 
-我会把规则分成两类：团队级、长期有效、必须共享的要求写进 `CLAUDE.md`；个人偏好、阶段性调试经验、临时提醒，交给 Auto Memory 或本地配置。`CLAUDE.md` 最好来自真实错误，也要定期删掉失效内容。
+저는 규칙을 두 종류로 나눕니다. 팀 수준이고 오래 유효하며 반드시 공유해야 하는 요구 사항은 `CLAUDE.md`에 적습니다. 개인 선호, 단계적인 디버깅 경험, 임시 메모는 Auto Memory나 로컬 설정에 맡깁니다. `CLAUDE.md`는 실제 오류에서 비롯되는 것이 가장 좋고, 효력을 잃은 내용도 주기적으로 지워야 합니다.
 
-写完规则后，也别默认它已经生效。用 `/context` 查看当前会话实际加载了哪些 `CLAUDE.md`、`CLAUDE.local.md` 和 rules 文件；`/memory` 主要用于查看和编辑规则、记忆的配置位置。如果某个文件不在 `/context` 结果里，Claude 这轮就看不到。复杂项目里用了带 `paths` 的 `.claude/rules/`，还可以用 `InstructionsLoaded` Hook 记录规则文件什么时候被加载、为什么被加载。
+규칙을 다 썼다고 해서 이미 적용되었다고 가정하지 마세요. `/context`로 현재 세션에 실제로 로드된 `CLAUDE.md`, `CLAUDE.local.md`, rules 파일을 확인합니다. `/memory`는 주로 규칙과 메모리의 설정 위치를 보고 편집하는 용도입니다. 어떤 파일이 `/context` 결과에 없다면 Claude는 이번 턴에 그것을 볼 수 없습니다. 복잡한 프로젝트에서 `paths`가 있는 `.claude/rules/`를 쓴다면, `InstructionsLoaded` Hook으로 규칙 파일이 언제, 왜 로드되었는지 기록할 수도 있습니다.
 
-## 权限管理要重视
+## 권한 관리를 중요하게 다루자
 
-### 分层授权
+### 단계별 권한 부여
 
-Claude Code 默认会对敏感操作弹确认，比如写文件、执行 Bash、调用 MCP 工具。刚开始会觉得麻烦，但在你还不熟悉它的执行习惯时，先保留确认更安全。
+Claude Code는 기본적으로 파일 쓰기, Bash 실행, MCP 도구 호출 같은 민감한 작업에서 확인을 요청합니다. 처음에는 번거롭게 느껴지지만, 아직 Claude Code의 실행 습관에 익숙하지 않을 때는 확인을 남겨 두는 편이 더 안전합니다.
 
-我一般先只放开那些看了也不会出事、跑了也不会破坏现场的命令。比如 `git diff`、`git status`、`rg` 这类只读命令，可以少拦一点；`mvn test`、`pnpm test`、`npm run lint` 这类固定验证命令，也可以按项目情况放行。
+저는 보통 먼저, 봐도 문제가 생기지 않고 실행해도 현장을 망가뜨리지 않는 명령만 풀어 줍니다. 예를 들어 `git diff`, `git status`, `rg` 같은 읽기 전용 명령은 덜 막아도 되고, `mvn test`, `pnpm test`, `npm run lint` 같은 고정된 검증 명령도 프로젝트 사정에 따라 허용할 수 있습니다.
 
-反过来，`rm -rf`、`git push --force`、修改 `.git/` 这类操作默认不要放。`.env`、`secrets/`、生成产物、证书目录和各种 dump 文件，也尽量用 deny 规则先挡住。
+반대로 `rm -rf`, `git push --force`, `.git/` 수정 같은 작업은 기본으로 허용하지 마세요. `.env`, `secrets/`, 생성 산출물, 인증서 디렉터리, 각종 dump 파일도 가능한 한 deny 규칙으로 먼저 막아 두세요.
 
-权限可以通过 `/permissions` 配，也可以写进 `.claude/settings.json`：
+권한은 `/permissions`로 설정할 수도 있고 `.claude/settings.json`에 적을 수도 있습니다.
 
 ```json
 {
@@ -127,155 +127,155 @@ Claude Code 默认会对敏感操作弹确认，比如写文件、执行 Bash、
 }
 ```
 
-规则会被 Claude Code 的执行层处理。也就是说，就算 prompt 里写了“请一定不要读 `.env`”，那仍然只是建议；deny 规则才会拦住对应操作。
+규칙은 Claude Code의 실행 계층이 처리합니다. 즉 prompt에 "절대 `.env`를 읽지 마세요"라고 적어도 그것은 여전히 권고일 뿐이고, deny 규칙이어야 해당 작업을 막습니다.
 
-Auto Mode 的分类器也会参考你在对话里写下的边界，但这不是硬保证。不能丢的边界，最好写进 `permissions.deny`，或者用 Hook 在工具调用前拦住。长会话压缩以后，聊天里临时说过的限制也可能被压掉。
+Auto Mode의 분류기도 대화에서 적어 둔 경계를 참고하지만 이것은 강한 보장이 아닙니다. 절대 넘으면 안 되는 경계는 `permissions.deny`에 적거나, Hook으로 도구 호출 전에 막는 것이 좋습니다. 긴 세션이 압축되면 대화 중에 임시로 말한 제한도 함께 압축되어 사라질 수 있습니다.
 
 ### Auto Mode
 
-如果频繁确认已经影响节奏，可以考虑 Auto Mode。
+잦은 확인이 작업 리듬을 해칠 정도라면 Auto Mode를 고려해 볼 수 있습니다.
 
-当前官方文档里，CLI 会通过 `Shift+Tab` 切换权限模式；当账号、模型、provider 和组织设置都满足要求时，`auto` 才会出现在模式循环里。Team / Enterprise 环境下，管理员还可能把它打开或锁掉。
+현재 공식 문서에 따르면 CLI에서는 `Shift+Tab`으로 권한 모드를 전환합니다. 계정, 모델, provider, 조직 설정이 모두 요건을 충족할 때에만 `auto`가 모드 순환에 나타납니다. Team / Enterprise 환경에서는 관리자가 이 모드를 켜거나 잠글 수도 있습니다.
 
-它的原理是用一个单独的分类器判断操作风险，低风险操作自动放行；下载并执行陌生代码、向外部端点发送敏感内容、生产部署、强推、直接 push 到 `main` 这类动作，会被阻断或转人工确认。
+원리는 별도의 분류기로 작업의 위험도를 판단하고, 위험이 낮은 작업은 자동으로 허용하는 것입니다. 낯선 코드를 내려받아 실행하기, 외부 엔드포인트로 민감한 내용 전송, 운영 배포, force push, `main`에 직접 push 같은 동작은 차단되거나 사람의 확인으로 넘어갑니다.
 
-不过 Auto Mode 不提供安全沙箱，也不保证不会误判。它解决的是“少点确认”，不负责隔离文件系统、网络和凭据。高风险任务还是要靠容器、临时账号、最小权限、deny 规则、Hooks 和人工 Review。
+다만 Auto Mode는 안전한 샌드박스를 제공하지 않으며 오판이 없다고 보장하지도 않습니다. 이 모드가 해결하는 것은 "확인 클릭을 줄이는 것"이지, 파일 시스템, 네트워크, 자격 증명의 격리는 담당하지 않습니다. 위험도가 높은 작업은 여전히 컨테이너, 임시 계정, 최소 권한, deny 규칙, Hooks, 사람의 리뷰에 의존해야 합니다.
 
-想默认进入 Auto Mode，也别把 `"defaultMode": "auto"` 写到项目级 `.claude/settings.json` 或 `.claude/settings.local.json` 里。v2.1.142+ 会忽略这些来源里的 `auto` 设置，避免仓库自己给自己打开 Auto Mode。应该放到用户级 `~/.claude/settings.json` 或组织 managed settings。Bedrock、Vertex AI、Microsoft Foundry 这类 provider 还可能需要额外设置 `CLAUDE_CODE_ENABLE_AUTO_MODE=1`。
+기본으로 Auto Mode에 들어가게 하고 싶더라도 `"defaultMode": "auto"`를 프로젝트 수준 `.claude/settings.json`이나 `.claude/settings.local.json`에 쓰지 마세요. v2.1.142 이상은 이런 출처의 `auto` 설정을 무시해서, 저장소가 스스로 Auto Mode를 켜는 것을 막습니다. 사용자 수준 `~/.claude/settings.json`이나 조직의 managed settings에 두어야 합니다. Bedrock, Vertex AI, Microsoft Foundry 같은 provider는 `CLAUDE_CODE_ENABLE_AUTO_MODE=1`을 추가로 설정해야 할 수도 있습니다.
 
-启动参数也不要写死。不同版本、安装渠道和 provider 对 permission mode 的支持可能不同，脚本里最好先用 `claude --help` 或官方文档确认当前可用值。交互使用时，我更倾向于在会话里用 `Shift+Tab` 切换模式，而不是把高权限模式写进脚本。
+실행 인자도 고정해서 쓰지 마세요. 버전, 설치 경로, provider에 따라 permission mode 지원이 다를 수 있으므로, 스크립트에서는 먼저 `claude --help`나 공식 문서로 현재 사용할 수 있는 값을 확인하는 것이 좋습니다. 대화형으로 쓸 때 저는 높은 권한 모드를 스크립트에 박아 두기보다 세션 안에서 `Shift+Tab`으로 모드를 전환하는 쪽을 선호합니다.
 
-`--dangerously-skip-permissions` 我不建议在日常项目里用。除非你已经把文件系统、网络、凭据都隔离好了，否则一次误操作就可能改到不该改的文件，或者读到不该读的凭据。
+`--dangerously-skip-permissions`는 일상적인 프로젝트에서 쓰지 않기를 권합니다. 파일 시스템, 네트워크, 자격 증명을 모두 격리해 두지 않았다면, 한 번의 오조작으로 건드리면 안 되는 파일을 고치거나 읽으면 안 되는 자격 증명을 읽을 수 있습니다.
 
-## 安全边界
+## 보안 경계
 
-- **凭据与环境**：别把生产凭据、数据库密码、云厂商长期 token 或 npm token 直接交给 Claude。要访问生产环境，得有审批和审计。
-- **Git 操作**：别让 Claude 默认就能 push 到 `main`，强推远端分支也要拦住。
-- **文件读取范围**：默认限制读取 `.env`、`secrets/`、证书目录、SSH key、Maven `settings.xml`，以及 `~/.aws/`、`~/.gcp/`、`~/.kube/`、`~/.ssh/`。数据库 dump 和生产日志也一样。真要看日志，先脱敏，只截取排错用得上的那一段。
-- **隔离运行**：来源不明的远程脚本，尤其是 `curl | bash` 这种写法，只在隔离环境里试。高权限任务确实需要自动化时，就放进容器，用临时凭据和最小权限账号跑，缩小误操作的影响范围。
+- **자격 증명과 환경**: 운영 자격 증명, 데이터베이스 비밀번호, 클라우드 업체의 장기 token, npm token을 Claude에게 그대로 넘기지 마세요. 운영 환경에 접근해야 한다면 승인과 감사가 있어야 합니다.
+- **Git 작업**: Claude가 기본적으로 `main`에 push할 수 있게 하지 말고, 원격 브랜치에 force push하는 것도 막으세요.
+- **파일 읽기 범위**: 기본적으로 `.env`, `secrets/`, 인증서 디렉터리, SSH key, Maven `settings.xml`, 그리고 `~/.aws/`, `~/.gcp/`, `~/.kube/`, `~/.ssh/`의 읽기를 제한하세요. 데이터베이스 dump와 운영 로그도 마찬가지입니다. 로그를 꼭 봐야 한다면 먼저 민감 정보를 지우고 오류 추적에 필요한 구간만 잘라서 주세요.
+- **격리 실행**: 출처가 불분명한 원격 스크립트, 특히 `curl | bash` 같은 방식은 격리된 환경에서만 시험하세요. 높은 권한의 작업에 정말 자동화가 필요하다면 컨테이너에 넣고, 임시 자격 증명과 최소 권한 계정으로 실행해 오조작의 영향 범위를 줄이세요.
 
-## MCP、Skills、Sub-Agent 和插件怎么分
+## MCP, Skills, Sub-Agent, 플러그인은 어떻게 구분할까
 
-Claude Code 周边东西很多，刚接触时确实容易混在一起。我自己的分法大概是这样：
+Claude Code 주변에는 요소가 많아서 처음 접하면 정말 뒤섞이기 쉽습니다. 제 나름의 구분은 대략 이렇습니다.
 
-| 机制        | 解决什么问题           | 适合放什么                             | 不适合放什么           |
+| 메커니즘        | 해결하는 문제           | 넣기 적합한 것                             | 넣기 부적합한 것           |
 | ----------- | ---------------------- | -------------------------------------- | ---------------------- |
-| `CLAUDE.md` | 每次会话都要知道的背景 | 构建命令、目录约定、团队规则           | 多步骤任务流程         |
-| Rules       | 按路径加载局部规则     | 前端规则、后端规则、安全规则           | 全项目都要看的核心约定 |
-| Skills      | 可复用任务步骤         | TDD、Code Review、写文章、前端实现     | 永久背景知识           |
-| MCP         | 连接外部系统           | GitHub、Sentry、Notion、Figma、数据库  | 本地普通文件规则       |
-| Sub-Agent   | 隔离支线任务上下文     | 代码搜索、专项审查、并行研究           | 边界很小的一次性修改   |
-| Hooks       | 固定执行动作           | 禁止危险命令、编辑后格式化、结束前测试 | 仅供参考的建议         |
-| 插件        | 打包分发一组扩展       | Skills、MCP、Hooks、脚本的组合         | 没审查过的第三方权限包 |
+| `CLAUDE.md` | 매 세션마다 알아야 하는 배경 | 빌드 명령, 디렉터리 규약, 팀 규칙           | 여러 단계로 된 작업 절차         |
+| Rules       | 경로에 따라 로드되는 로컬 규칙     | 프런트엔드 규칙, 백엔드 규칙, 보안 규칙           | 프로젝트 전체가 봐야 하는 핵심 규약 |
+| Skills      | 재사용 가능한 작업 절차         | TDD, Code Review, 글쓰기, 프런트엔드 구현     | 영구적인 배경 지식           |
+| MCP         | 외부 시스템 연결           | GitHub, Sentry, Notion, Figma, 데이터베이스  | 로컬 일반 파일 규칙       |
+| Sub-Agent   | 곁가지 작업의 컨텍스트 격리     | 코드 검색, 전문 리뷰, 병렬 조사           | 경계가 아주 작은 일회성 수정   |
+| Hooks       | 고정된 실행 동작           | 위험한 명령 금지, 편집 후 포맷팅, 종료 전 테스트 | 참고용 권고 사항        |
+| 플러그인        | 확장 묶음의 패키징과 배포       | Skills, MCP, Hooks, 스크립트의 조합         | 검토하지 않은 서드파티 권한 패키지 |
 
-比如“每次编辑后必须跑 formatter”，写进 `CLAUDE.md` 只能提醒 Claude 记得，写成 Hook 才能在文件改完后触发。再比如“修 GitHub Issue 的步骤”，放进 `CLAUDE.md` 会污染所有会话，做成 Skill 更合适。
+예를 들어 "편집할 때마다 formatter를 반드시 실행한다"를 `CLAUDE.md`에 적으면 Claude가 기억하도록 일깨워 줄 뿐이고, Hook으로 만들어야 파일 수정이 끝난 뒤에 실제로 트리거됩니다. 또 "GitHub Issue를 수정하는 절차"를 `CLAUDE.md`에 넣으면 모든 세션이 오염되므로 Skill로 만드는 편이 더 적합합니다.
 
-### Code Intelligence：让 Claude 少靠全文搜索硬读
+### Code Intelligence: Claude가 전체 텍스트 검색에만 의존해 억지로 읽지 않게 하기
 
-项目能用 Code Intelligence 的话，尽量配上。它相当于给 Claude 接了一套语言服务器：看类型错误、找符号定义、查引用关系，不必每次都靠 `rg` 搜一大片文件。
+프로젝트에서 Code Intelligence를 쓸 수 있다면 가능한 한 설정해 두세요. Claude에게 언어 서버를 연결해 주는 것과 같습니다. 타입 오류 확인, 심볼 정의 찾기, 참조 관계 조회를 할 수 있어서, 매번 `rg`로 많은 파일을 훑을 필요가 없습니다.
 
-拿 Java 或 TypeScript 项目来说，Claude 想知道某个类在哪里定义、被谁调用，不一定非得先搜关键词，再挨个打开文件确认。借助 LSP，它可以直接跳到定义、查看引用，改完代码后还能马上发现类型错误。
+Java나 TypeScript 프로젝트를 예로 들면, Claude가 어떤 클래스가 어디에 정의되어 있고 누가 호출하는지 알고 싶을 때 반드시 먼저 키워드를 검색하고 파일을 하나씩 열어 확인해야 하는 것은 아닙니다. LSP를 활용하면 정의로 바로 이동하고 참조를 볼 수 있으며, 코드를 고친 뒤에는 타입 오류도 바로 발견할 수 있습니다.
 
-它不能替代全文搜索，但能少读很多无关文件。项目一大，上下文会干净不少，Claude 也不容易被一堆候选文件带偏。Claude Code 官方也建议类型化语言安装 Code Intelligence 插件，因为一次符号跳转，往往能省掉一次搜索加多文件读取。
+전체 텍스트 검색을 대체하지는 못하지만, 관련 없는 파일을 훨씬 적게 읽게 해 줍니다. 프로젝트가 커질수록 컨텍스트가 상당히 깔끔해지고, Claude도 후보 파일 더미에 휘둘려 엇나갈 가능성이 줄어듭니다. Claude Code 공식 문서도 타입이 있는 언어에는 Code Intelligence 플러그인을 설치하라고 권장합니다. 심볼 이동 한 번이 검색과 여러 파일 읽기를 한 번씩 아껴 주는 경우가 많기 때문입니다.
 
-不过，Code Intelligence 插件不是“装上就完事”。它还需要本机有对应的 language server binary，比如 Java 对应 `jdtls`，TypeScript 对应 `typescript-language-server`。如果 `/plugin` 的 Errors 页里出现 `Executable not found in $PATH`，通常就是这个依赖没装好。
+다만 Code Intelligence 플러그인은 "설치하면 끝"이 아닙니다. 로컬 머신에 해당하는 language server binary도 있어야 합니다. 예를 들어 Java는 `jdtls`, TypeScript는 `typescript-language-server`입니다. `/plugin`의 Errors 페이지에 `Executable not found in $PATH`가 나타난다면 대개 이 의존성이 제대로 설치되지 않은 것입니다.
 
-### MCP：让 Claude 接上真实世界
+### MCP: Claude를 실제 세계에 연결하기
 
-MCP（Model Context Protocol，模型上下文协议）管连接外部系统。外部系统提供一个 MCP Server，Claude Code 这类客户端连上来后，就能看到并调用里面的工具。
+MCP(Model Context Protocol)는 외부 시스템과의 연결을 담당합니다. 외부 시스템이 MCP Server를 제공하면, Claude Code 같은 클라이언트가 접속해서 그 안의 도구를 보고 호출할 수 있습니다.
 
-![MCP 图解](https://oss.javaguide.cn/github/javaguide/ai/skills/mcp-simple-diagram.png)
+![MCP 도식](../../images/oss/github/javaguide/ai/skills/mcp-simple-diagram.png)
 
-这是 Claude Code 接外部工具的主要方式。查数据库、读 Sentry 报错、访问浏览器、拉 Notion 文档、取 Figma 设计稿，都属于这一类。
+이것이 Claude Code가 외부 도구에 연결하는 주된 방법입니다. 데이터베이스 조회, Sentry 오류 읽기, 브라우저 접근, Notion 문서 가져오기, Figma 디자인 가져오기가 모두 이 부류에 속합니다.
 
-添加远程 MCP 服务器的命令大概长这样：
+원격 MCP 서버를 추가하는 명령은 대략 이런 모양입니다.
 
 ```bash
 claude mcp add --transport http notion https://mcp.notion.com/mcp \
   --header "Authorization: Bearer your-token"
 ```
 
-这里的 `your-token` 只是示意。真实项目里尽量别直接把 token 写进 shell history。
+여기의 `your-token`은 예시일 뿐입니다. 실제 프로젝트에서는 token을 shell history에 그대로 남기지 않는 것이 좋습니다.
 
-团队项目里，能共享的 MCP 配置可以放到 `.mcp.json`，再提交到仓库。比如某个项目统一要接 Notion、Sentry、内部文档系统，就把 server 名称、URL、transport 这些公共配置沉淀下来。
+팀 프로젝트에서는 공유할 수 있는 MCP 설정을 `.mcp.json`에 두고 저장소에 커밋할 수 있습니다. 예를 들어 어떤 프로젝트가 공통으로 Notion, Sentry, 내부 문서 시스템에 연결해야 한다면 server 이름, URL, transport 같은 공통 설정을 정리해 둡니다.
 
-带 token、密钥、数据库连接串的配置，不要提交到 `.mcp.json`。更稳的做法是放用户级配置、本地环境变量、密钥管理系统，或者使用对应 MCP server 支持的 OAuth 流程。
+token, 키, 데이터베이스 연결 문자열이 들어 있는 설정은 `.mcp.json`에 커밋하지 마세요. 더 안전한 방법은 사용자 수준 설정, 로컬 환경 변수, 비밀 관리 시스템에 두거나 해당 MCP server가 지원하는 OAuth 흐름을 쓰는 것입니다.
 
-MCP Server 要克制。工具越多，Claude 越容易选错，也越难审计。平时可以用 `/mcp` 看当前连接状态，启用或禁用 server；成本和用量拆分更适合看 `/usage`，它会展示 skill、subagent、plugin、MCP server 等维度的使用情况。不常用的 server 先断开。
+MCP Server는 절제해서 써야 합니다. 도구가 많을수록 Claude가 잘못 고르기 쉽고 감사하기도 어렵습니다. 평소에는 `/mcp`로 현재 연결 상태를 보고 server를 켜거나 끌 수 있습니다. 비용과 사용량의 분해는 `/usage`로 보는 편이 좋으며, skill, subagent, plugin, MCP server 등의 차원별 사용 현황을 보여 줍니다. 자주 쓰지 않는 server는 먼저 연결을 끊어 두세요.
 
-### Skills：把重复动作存下来
+### Skills: 반복되는 동작을 저장해 두기
 
-规则文件和 Skill 不要混着用。
+규칙 파일과 Skill을 섞어 쓰지 마세요.
 
-规则文件放长期约束，比如技术栈版本、启动命令、目录结构、错误码格式、哪些文件不能碰。
+규칙 파일에는 기술 스택 버전, 실행 명령, 디렉터리 구조, 오류 코드 형식, 건드리면 안 되는 파일처럼 오래 유지되는 제약을 둡니다.
 
-Skill 放任务步骤，比如代码审查、写测试、改前端页面、网页调研、写技术文章。这些任务每次走法都差不多，不必在聊天里反复提醒。
+Skill에는 코드 리뷰, 테스트 작성, 프런트엔드 페이지 수정, 웹 조사, 기술 문서 작성 같은 작업 절차를 둡니다. 이런 작업은 매번 진행 방식이 거의 비슷해서, 대화에서 계속 일깨워 줄 필요가 없습니다.
 
-我在 [Agent Skills 是什么？和 Prompt、MCP 到底差在哪？](https://javaguide.cn/ai/agent/skills.html) 里细聊过 Skill 和 Prompt、MCP 的区别。
+저는 [Agent Skills란? Prompt, MCP와 정확히 무엇이 다른가?](../../ai/agent/skills.md)(중국어 글)에서 Skill과 Prompt, MCP의 차이를 자세히 다뤘습니다.
 
-Skill 就是一份按需加载的任务说明。某类任务怎么做、有哪些约束、要检查哪些点、踩过哪些坑，都写进 `SKILL.md`。
+Skill은 필요할 때 로드되는 작업 설명서입니다. 어떤 종류의 작업을 어떻게 하는지, 어떤 제약이 있는지, 무엇을 점검해야 하는지, 어떤 함정을 밟았었는지를 모두 `SKILL.md`에 적습니다.
 
-它和 `CLAUDE.md` 的一个区别在于加载时机。Claude 默认只看到 Skill 的名称和描述，用来判断是否该调用；调用这个 Skill 时，`SKILL.md` 正文和相关资源才会进入上下文。用户级 Skill 放在 `~/.claude/skills/`，项目级 Skill 放在 `.claude/skills/`。
+`CLAUDE.md`와의 차이점 하나는 로딩 시점입니다. Claude는 기본적으로 Skill의 이름과 설명만 보고 호출할지 판단하며, 그 Skill을 호출할 때 `SKILL.md` 본문과 관련 리소스가 컨텍스트에 들어옵니다. 사용자 수준 Skill은 `~/.claude/skills/`에, 프로젝트 수준 Skill은 `.claude/skills/`에 둡니다.
 
-还有一个版本变化要注意：Claude Code 里 custom commands 已经合并进 Skills。`.claude/commands/deploy.md` 和 `.claude/skills/deploy/SKILL.md` 都能创建 `/deploy` 这类命令；旧的 `.claude/commands/` 还能用，新内容更推荐按 Skill 组织。
+버전 변화도 하나 유의해야 합니다. Claude Code에서 custom commands는 이미 Skills에 통합되었습니다. `.claude/commands/deploy.md`와 `.claude/skills/deploy/SKILL.md`는 모두 `/deploy` 같은 명령을 만들 수 있습니다. 예전의 `.claude/commands/`도 여전히 쓸 수 있지만, 새 내용은 Skill 방식으로 구성하는 것을 더 권장합니다.
 
-![Agent 执行链路](https://oss.javaguide.cn/github/javaguide/ai/skills/skills-agent-execution-link.png)
+![Agent 실행 경로](../../images/oss/github/javaguide/ai/skills/skills-agent-execution-link.png)
 
-重复性很强的步骤都可以沉淀成 Skill。写功能前固定走 TDD，先写失败测试再实现；代码审查时固定检查安全、事务、性能和边界条件；写技术文章时固定核对事实来源、引用、标题层级和 AI 味。
+반복성이 강한 절차는 모두 Skill로 만들어 둘 수 있습니다. 기능을 만들기 전에는 항상 TDD로 가서 실패하는 테스트를 먼저 쓰고 구현하기, 코드 리뷰 때는 항상 보안, 트랜잭션, 성능, 경계 조건을 점검하기, 기술 문서를 쓸 때는 항상 사실의 출처, 인용, 제목 계층, AI 티를 확인하기 같은 것들입니다.
 
-这比每次在 prompt 里补一长串提醒稳定得多。官方对 Skill 的定义也接近这个意思：一组可复用的指令、脚本和资源，让 Claude 按固定步骤处理某类任务。
+매번 prompt에 긴 당부를 덧붙이는 것보다 훨씬 안정적입니다. 공식 문서가 내리는 Skill의 정의도 비슷한 뜻입니다. Claude가 어떤 종류의 작업을 정해진 절차대로 처리하게 하는, 재사용 가능한 지침, 스크립트, 리소스의 묶음입니다.
 
-现成 Skill 也可以用，比如 Superpowers 把 TDD、Code Review、Spec-Driven、Git Worktree、子 Agent 协作这些步骤封装好了。
+이미 만들어진 Skill을 쓸 수도 있습니다. 예를 들어 Superpowers는 TDD, Code Review, Spec-Driven, Git Worktree, 하위 Agent 협업 같은 절차를 미리 패키징해 두었습니다.
 
-我在 [AI 编程 Skills 选型清单：需求澄清、TDD、代码审查与 UI 设计](https://javaguide.cn/ai-coding/practices/programmer-essential-skills.html) 这篇文章中有详细推荐。
+저는 [AI 코딩 Skills 선택 목록: 요구 사항 명확화, TDD, 코드 리뷰, UI 디자인](./programmer-essential-skills.md)(중국어 글)에서 자세히 추천했습니다.
 
-第三方 Skill 不要拿来就跑。`SKILL.md` 本身就是指令，里面如果带了危险命令、奇怪脚本、过宽权限，Agent 可能会照着做。装之前至少看一眼正文、`scripts/` 和 `references/`，确认它没有越权操作。
+서드파티 Skill은 받자마자 돌리지 마세요. `SKILL.md` 자체가 지침이므로 위험한 명령, 수상한 스크립트, 지나치게 넓은 권한이 들어 있으면 Agent가 그대로 따라 할 수 있습니다. 설치하기 전에 최소한 본문, `scripts/`, `references/`를 한 번 훑어서 권한을 넘어서는 작업이 없는지 확인하세요.
 
-### 插件：先看官方 marketplace
+### 플러그인: 먼저 공식 marketplace 살펴보기
 
-不想自己从零配 Skills、MCP、Hooks，可以先去 Claude Code 的官方插件市场 [`claude-plugins-official`](https://github.com/anthropics/claude-plugins-official) 翻一翻。
+Skills, MCP, Hooks를 처음부터 직접 구성하고 싶지 않다면, 먼저 Claude Code의 공식 플러그인 마켓 [`claude-plugins-official`](https://github.com/anthropics/claude-plugins-official)을 둘러보세요.
 
-安装也很直接：
+설치도 간단합니다.
 
 ```bash
 /plugin install <name>@claude-plugins-official
 ```
 
-插件省的是组装时间。一个插件里可能已经打包好了 Skill、MCP Server、Hooks 和一些辅助脚本，装完 Claude 就多了一套现成工作流。
+플러그인이 아껴 주는 것은 조립 시간입니다. 플러그인 하나에 Skill, MCP Server, Hooks, 일부 보조 스크립트가 이미 묶여 있을 수 있어서, 설치하고 나면 Claude에게 바로 쓸 수 있는 워크플로가 하나 더 생깁니다.
 
-但插件最终还是会在你本地跑，有些还会碰文件系统、浏览器、GitHub、数据库或第三方服务。装之前至少看一眼说明、权限和源码来源；不用了就卸掉，减少不必要的工具入口。具体安装和发现方式可以看官方的 [Discover plugins](https://code.claude.com/docs/en/discover-plugins) 文档。
+하지만 플러그인도 결국 로컬에서 실행되고, 일부는 파일 시스템, 브라우저, GitHub, 데이터베이스, 서드파티 서비스에도 접근합니다. 설치하기 전에 최소한 설명, 권한, 소스 출처를 한 번 확인하세요. 쓰지 않게 되면 삭제해서 불필요한 도구 진입점을 줄이세요. 구체적인 설치와 탐색 방법은 공식 문서 [Discover plugins](https://code.claude.com/docs/en/discover-plugins)를 보면 됩니다.
 
-### Sub-Agent：让主会话保持干净
+### Sub-Agent: 메인 세션을 깨끗하게 유지하기
 
-Sub-Agent 我用得比较多。
+저는 Sub-Agent를 꽤 많이 씁니다.
 
-![Claude Code Sub-Agent：让主对话保持干净](https://oss.javaguide.cn/github/javaguide/ai/coding/claudecode-sub-agent.png)
+![Claude Code Sub-Agent: 메인 대화를 깨끗하게 유지](../../images/oss/github/javaguide/ai/coding/claudecode-sub-agent.png)
 
-排查复杂问题时，Claude 经常要读几十个文件、搜一堆代码、跑几条命令。主会话很快被日志、搜索结果和文件内容塞满，后面再继续写代码，就容易飘。
+복잡한 문제를 조사할 때 Claude는 수십 개의 파일을 읽고, 많은 코드를 검색하고, 명령을 여러 개 실행해야 하는 경우가 많습니다. 메인 세션이 금세 로그, 검색 결과, 파일 내용으로 가득 차서, 그 뒤에 코드를 계속 쓰려 하면 쉽게 방향을 잃습니다.
 
-这种支线任务可以丢给 Sub-Agent。它有自己的上下文，可以单独读代码、查日志、分析问题，结束后只把结论汇报回主会话。
+이런 곁가지 작업은 Sub-Agent에게 넘길 수 있습니다. Sub-Agent는 자기만의 컨텍스트를 갖고 따로 코드를 읽고, 로그를 보고, 문제를 분석하며, 끝나면 결론만 메인 세션에 보고합니다.
 
-Claude Code 内置的 subagent 里，我最常见到的是 Explore、Plan 和 general-purpose。这些内置 subagent 都继承父会话权限，但会叠加各自的工具限制：
+Claude Code에 내장된 subagent 중 제가 가장 자주 보는 것은 Explore, Plan, general-purpose입니다. 이 내장 subagent들은 모두 부모 세션의 권한을 상속하되, 각자의 도구 제한이 추가로 적용됩니다.
 
-| 子代理              | 模型                | 工具/权限                        | 用途                           |
+| 서브 에이전트              | 모델                | 도구/권한                        | 용도                           |
 | ------------------- | ------------------- | -------------------------------- | ------------------------------ |
-| **Explore**         | Haiku，偏快速低延迟 | 只读，无 Write / Edit            | 文件发现、代码搜索、代码库探索 |
-| **Plan**            | 继承主对话模型      | 只读，无 Write / Edit            | Plan Mode 下的代码库研究       |
-| **general-purpose** | 继承主对话模型      | 继承主会话可用工具，仍受权限约束 | 复杂研究、多步骤操作、代码修改 |
+| **Explore**         | Haiku, 빠르고 지연 시간이 낮은 편 | 읽기 전용, Write / Edit 없음            | 파일 탐색, 코드 검색, 코드베이스 탐색 |
+| **Plan**            | 메인 대화의 모델을 상속      | 읽기 전용, Write / Edit 없음            | Plan Mode에서의 코드베이스 조사       |
+| **general-purpose** | 메인 대화의 모델을 상속      | 메인 세션에서 쓸 수 있는 도구를 상속하며, 여전히 권한의 제약을 받음 | 복잡한 조사, 여러 단계의 작업, 코드 수정 |
 
-Explore 和 Plan 更偏只读研究，不负责直接改代码。官方文档里还有个细节：Explore 和 Plan 会跳过 `CLAUDE.md` 文件和父会话的 git status，所以更适合快速做代码搜索和上下文收集；其他内置 subagent 和自定义 subagent 会加载这些内容。
+Explore와 Plan은 읽기 전용 조사에 가까워서 코드를 직접 고치는 일은 맡지 않습니다. 공식 문서에는 세부 사항이 하나 더 있습니다. Explore와 Plan은 `CLAUDE.md` 파일과 부모 세션의 git status를 건너뛰기 때문에 빠른 코드 검색과 컨텍스트 수집에 더 적합하고, 다른 내장 subagent와 커스텀 subagent는 이러한 내용을 로드합니다.
 
-general-purpose 边界更宽，可能会探索、执行命令、修改代码。用它之前最好明确哪些目录可读、哪些文件不能改、是否允许写入、最终只需要结论还是要直接动手实现。真要做强约束，不能只靠提示词，要配合 subagent 的 `tools` / `disallowedTools`、权限模式、`permissions.deny` 或 Hooks。
+general-purpose는 경계가 더 넓어서 탐색하고, 명령을 실행하고, 코드를 수정할 수 있습니다. 사용하기 전에 어떤 디렉터리를 읽을 수 있는지, 어떤 파일은 고치면 안 되는지, 쓰기를 허용하는지, 최종적으로 결론만 필요한지 아니면 직접 구현까지 시킬 것인지를 분명히 해 두는 것이 좋습니다. 강한 제약을 걸려면 프롬프트에만 기대서는 안 되고, subagent의 `tools` / `disallowedTools`, 권한 모드, `permissions.deny`, Hooks를 함께 써야 합니다.
 
-你也可以创建自己的 subagent。项目级配置放在 `.claude/agents/`，给团队共享；用户级配置放在 `~/.claude/agents/`，自己跨项目复用。每个 subagent 都可以配置系统提示词、工具权限、模型，以及触发条件。
+직접 subagent를 만들 수도 있습니다. 프로젝트 수준 설정은 `.claude/agents/`에 두어 팀과 공유하고, 사용자 수준 설정은 `~/.claude/agents/`에 두어 여러 프로젝트에서 혼자 재사용합니다. 각 subagent에는 시스템 프롬프트, 도구 권한, 모델, 트리거 조건을 설정할 수 있습니다.
 
-我比较常用的场景是让 subagent 跑测试套件，只把失败用例和错误信息带回来；或者让不同 subagent 分别研究认证、数据库、API 模块，最后把结论合并到主会话。更复杂的任务，也可以先让 code-reviewer subagent 找性能问题，再让 optimizer subagent 尝试修复。
+제가 비교적 자주 쓰는 경우는 subagent에게 테스트 스위트를 돌리게 하고 실패한 케이스와 오류 메시지만 가져오게 하는 것입니다. 또는 서로 다른 subagent에게 인증, 데이터베이스, API 모듈을 각각 조사하게 한 뒤 결론을 메인 세션에 합치게 합니다. 더 복잡한 작업이라면 먼저 code-reviewer subagent가 성능 문제를 찾게 하고, 이어서 optimizer subagent가 수정을 시도하게 할 수도 있습니다.
 
-任务太小、边界不清、代码还在剧烈变化时，不一定要拆 subagent。主会话保留目标、决策和验收，subagent 只处理局部、明确、能汇报结果的专项任务。
+작업이 너무 작거나, 경계가 불분명하거나, 코드가 한창 급변하는 중이라면 굳이 subagent로 나눌 필요가 없습니다. 메인 세션에는 목표, 결정, 검수를 남기고, subagent에게는 국소적이고 명확하며 결과를 보고할 수 있는 전문 작업만 맡기세요.
 
-后续用到 Agent teams 时，可以把它看成多会话协作的玩法。Sub-Agent 用来隔离支线任务，Agent teams 用来让多个独立会话围绕共享任务协作。刚上手不用急，先把 Worktree、小步提交和验证节奏跑顺。
+이후 Agent teams를 쓰게 되면, 여러 세션이 협업하는 방식으로 보면 됩니다. Sub-Agent는 곁가지 작업을 격리하는 데 쓰고, Agent teams는 여러 독립 세션이 공유된 작업을 두고 협업하게 하는 데 씁니다. 이제 막 시작했다면 서두르지 말고 먼저 Worktree, 작은 단위 커밋, 검증 리듬부터 익숙하게 만드세요.
 
-一个自定义安全审查子代理可以这么写：
+커스텀 보안 리뷰 서브 에이전트는 이렇게 쓸 수 있습니다.
 
 ```markdown
 ---
@@ -295,150 +295,150 @@ Review the target diff for:
 Return concrete file and line references. Do not rewrite code unless explicitly asked.
 ```
 
-实际项目里，subagent 的 tools 尽量收窄。如果只做代码审查，通常不需要 `Edit` / `Write`。同时设置 `tools` 和 `disallowedTools` 时，`disallowedTools` 会先应用；同一个工具同时出现在两边，最后会被移除。
+실제 프로젝트에서는 subagent의 tools를 가능한 한 좁히세요. 코드 리뷰만 한다면 보통 `Edit` / `Write`가 필요 없습니다. `tools`와 `disallowedTools`를 함께 설정하면 `disallowedTools`가 먼저 적용되고, 같은 도구가 양쪽에 모두 있으면 결국 제거됩니다.
 
-### Hooks：处理必须执行的规则
+### Hooks: 반드시 실행해야 하는 규칙 처리하기
 
-Hooks 很容易被忽略，但真实项目里很有用。它能在 Claude Code 的生命周期节点上执行动作，比如工具调用前、文件编辑后、会话结束前、上下文压缩前后。
+Hooks는 놓치기 쉽지만 실제 프로젝트에서는 아주 유용합니다. 도구 호출 전, 파일 편집 후, 세션 종료 전, 컨텍스트 압축 전후처럼 Claude Code의 수명 주기 지점에서 동작을 실행할 수 있습니다.
 
-举个例子，假设 Claude Code 准备执行：
+예를 들어 Claude Code가 다음을 실행하려 한다고 해 봅시다.
 
 ```bash
 rm -rf /tmp/build
 ```
 
-`PreToolUse` Hook 会先拿到这次 Bash 调用，判断它是否危险；命中规则后返回 `deny`，Claude Code 会取消这次工具调用，并把拒绝原因反馈给 Claude。
+`PreToolUse` Hook이 먼저 이 Bash 호출을 받아 위험한지 판단하고, 규칙에 걸리면 `deny`를 반환합니다. 그러면 Claude Code는 이번 도구 호출을 취소하고 거부 이유를 Claude에게 전달합니다.
 
-下面这张图来自 Claude Code 官方 Hooks 文档，展示的就是这条链路。
+아래 그림은 Claude Code 공식 Hooks 문서에서 가져온 것으로, 바로 이 흐름을 보여 줍니다.
 
-![Claude Code PreToolUse Hook](https://oss.javaguide.cn/github/javaguide/ai/coding/claude-code-runs-rm-rf-tmp-build-what-happens.svg)
+![Claude Code PreToolUse Hook](../../images/oss/github/javaguide/ai/coding/claude-code-runs-rm-rf-tmp-build-what-happens.svg)
 
-我会把几类动作交给 Hook：编辑后自动格式化，会话结束前跑测试，禁止改 `migrations/` 或 `.github/workflows/`，拦截 `curl | bash`、`rm -rf`、向外部端点发送敏感内容，或者在 Sub-Agent 启动时注入额外上下文。
+저는 몇 가지 동작을 Hook에 맡깁니다. 편집 후 자동 포맷팅, 세션 종료 전 테스트 실행, `migrations/`나 `.github/workflows/` 수정 금지, `curl | bash`, `rm -rf`, 외부 엔드포인트로 민감한 내용을 보내는 동작 차단, 또는 Sub-Agent가 시작될 때 추가 컨텍스트 주입 같은 것들입니다.
 
-需要固定执行的动作适合放进 Hook；只作为背景参考的内容，再写进 `CLAUDE.md`。
+반드시 실행해야 하는 동작은 Hook에 넣는 것이 적합하고, 배경 참고용일 뿐인 내용만 `CLAUDE.md`에 적으세요.
 
-如果写的是 HTTP Hook，还要注意一个坑：不能靠返回 4xx / 5xx 阻断工具调用。HTTP Hook 的非 2xx、连接失败和超时都会被当成非阻塞错误，执行会继续。要拦住工具调用，需要返回 2xx，并在 JSON 里写 `decision: "block"`，或者在 `hookSpecificOutput` 里写 `permissionDecision: "deny"`。
+HTTP Hook을 쓴다면 함정도 하나 있습니다. 4xx / 5xx를 반환하는 것으로는 도구 호출을 막을 수 없습니다. HTTP Hook의 2xx가 아닌 응답, 연결 실패, 타임아웃은 모두 비차단 오류로 취급되어 실행이 계속됩니다. 도구 호출을 막으려면 2xx를 반환하면서 JSON에 `decision: "block"`을 쓰거나, `hookSpecificOutput`에 `permissionDecision: "deny"`를 써야 합니다.
 
-## 最常用的工作流
+## 가장 자주 쓰는 워크플로
 
-### 探索、计划、执行、验证
+### 탐색, 계획, 실행, 검증
 
-复杂任务别一上来就让 Claude 写代码。先让它读仓库，暂时不要修改文件：
-
-```text
-进入 plan mode。先阅读 src/auth 和相关测试，搞清楚登录态刷新链路。
-不要写代码，只汇报当前链路、相关文件和可能的修改点。
-```
-
-读完以后再让它给计划：
+복잡한 작업이라면 처음부터 Claude에게 코드를 쓰게 하지 마세요. 먼저 저장소를 읽게 하되, 당분간 파일은 수정하지 않게 합니다.
 
 ```text
-我要修复用户 session 超时后刷新 token 失败的问题。
-基于刚才的阅读，列出要改的文件、测试策略和风险点。
+plan mode로 들어가세요. 먼저 src/auth와 관련 테스트를 읽고 로그인 상태 갱신 경로를 파악해 주세요.
+코드는 쓰지 말고, 현재 경로, 관련 파일, 수정 가능한 지점만 보고해 주세요.
 ```
 
-你确认计划后再执行：
+다 읽은 뒤에 계획을 내놓게 합니다.
 
 ```text
-按这个计划实现。优先补一个能复现问题的测试，再改实现。
-完成后运行相关测试，把命令和结果贴出来。
+사용자 session이 타임아웃된 뒤 token 갱신에 실패하는 문제를 고치려 합니다.
+방금 읽은 내용을 바탕으로 수정할 파일, 테스트 전략, 위험 지점을 나열해 주세요.
 ```
 
-这个节奏前面会慢一点，但后面省返工。尤其是你不熟悉代码库，或者改动跨多个模块时，先让 Claude 把调用链、风险点和测试策略说清楚，后面少很多“改完才发现方向错了”的尴尬。
-
-小改动可以跳过计划。比如改一个文案、加一条日志、补一个一眼能看出来的空指针判断，直接让它做就行。过度规划也会浪费上下文。
-
-### TDD 测试驱动开发
-
-AI 写代码最麻烦的地方在于，它很会写“看起来合理”的代码。TDD 能先把预期行为钉住，再让实现往测试上靠。
-
-提示词不用绕：
+계획을 확인한 뒤에 실행하게 합니다.
 
 ```text
-先不要改实现。为 TokenRefreshService 写一个失败测试，
-覆盖 session 已过期但 refresh token 仍有效的场景。
-测试失败后再修改实现，直到测试通过。
+이 계획대로 구현해 주세요. 문제를 재현하는 테스트를 먼저 추가한 뒤 구현을 수정하세요.
+완료 후 관련 테스트를 실행하고 명령과 결과를 붙여 주세요.
 ```
 
-如果测试没有先失败过，就很难确认后面的实现到底修到了哪个问题。否则它可能直接改一堆代码，然后告诉你“已修复”。
+이런 리듬은 앞부분이 조금 느리지만 뒤에서 재작업을 아껴 줍니다. 특히 코드베이스가 낯설거나 변경이 여러 모듈에 걸쳐 있을 때, 먼저 Claude가 호출 체인, 위험 지점, 테스트 전략을 분명히 설명하게 하면 "다 고치고 나서야 방향이 틀렸음을 알게 되는" 민망한 상황이 훨씬 줄어듭니다.
 
-[AI 编程 Skills 选型清单](https://javaguide.cn/ai-coding/practices/programmer-essential-skills.html) 中推荐的 Superpowers 就把 TDD 给封装好了。
+작은 수정은 계획을 건너뛰어도 됩니다. 문구 하나 바꾸기, 로그 한 줄 추가, 한눈에 보이는 null 포인터 체크 보강 같은 것은 그냥 바로 시키면 됩니다. 과도한 계획도 컨텍스트를 낭비합니다.
 
-### 让 Claude 自己验证
+### TDD 테스트 주도 개발
 
-Anthropic 官方最佳实践里有一句我很认同：**给 Claude 一个能运行的检查。测试、build、lint、截图对比、脚本输出都可以。**
+AI가 코드를 쓸 때 가장 골치 아픈 점은 "그럴듯해 보이는" 코드를 아주 잘 쓴다는 것입니다. TDD는 기대 동작을 먼저 못 박아 두고 구현이 테스트에 맞춰 가게 해 줍니다.
 
-比如别只说：
+프롬프트는 돌려 말할 필요가 없습니다.
 
 ```text
-写一个邮箱校验函数。
+아직 구현을 수정하지 마세요. TokenRefreshService에 대해 실패하는 테스트를 하나 작성해 주세요.
+session은 만료되었지만 refresh token은 아직 유효한 시나리오를 다뤄야 합니다.
+테스트가 실패한 뒤에 구현을 수정하고, 테스트가 통과할 때까지 진행하세요.
 ```
 
-写成下面这样会少很多猜测：
+테스트가 먼저 실패한 적이 없다면, 이후의 구현이 정확히 어떤 문제를 고쳤는지 확인하기 어렵습니다. 그렇지 않으면 코드를 잔뜩 고친 다음 "수정했습니다"라고 말하기만 할 수도 있습니다.
+
+[AI 코딩 Skills 선택 목록](./programmer-essential-skills.md)(중국어 글)에서 추천한 Superpowers가 바로 TDD를 패키징해 두었습니다.
+
+### Claude가 스스로 검증하게 하기
+
+Anthropic 공식 모범 사례에 제가 크게 공감하는 문장이 있습니다. **Claude에게 실행 가능한 검사를 주라. 테스트, build, lint, 스크린샷 비교, 스크립트 출력 무엇이든 좋다.**
+
+예를 들어 이렇게만 말하지 마세요.
 
 ```text
-写一个邮箱校验函数。测试用例：
-
-- hello@gmail.com 应该通过
-- hello@ 应该失败
-- @domain.com 应该失败
-- a@b.co 应该通过
-
-写完后运行测试，把命令和结果贴出来。
+이메일 검증 함수를 하나 작성해 줘.
 ```
 
-验收标准越具体，Claude 越不容易停在“看起来完成了”。
-
-如果任务会跑很久，可以再加一句“最多尝试 3 轮，仍失败就停下来汇报阻塞点”，避免它在错误方向上消耗太多 Token。
-
-### 代码库问答
-
-接手陌生项目时，我会先把 Claude Code 当临时向导用。别急着让它改文件，先问调用链：
+아래처럼 쓰면 추측이 훨씬 줄어듭니다.
 
 ```text
-用户登录的完整链路是什么？从 HTTP 请求进来到 session 写入为止，
-列出相关类和方法，不要修改文件。
+이메일 검증 함수를 하나 작성해 주세요. 테스트 케이스:
+
+- hello@gmail.com은 통과해야 함
+- hello@는 실패해야 함
+- @domain.com은 실패해야 함
+- a@b.co는 통과해야 함
+
+작성한 뒤 테스트를 실행하고 명령과 결과를 붙여 주세요.
 ```
 
-或者：
+검수 기준이 구체적일수록 Claude가 "다 된 것처럼 보이는" 단계에서 멈출 가능성이 줄어듭니다.
+
+작업이 오래 걸릴 것 같다면 "최대 3라운드까지 시도하고, 그래도 실패하면 멈추고 막힌 지점을 보고해 줘"라는 말을 덧붙여서, 잘못된 방향에서 Token을 너무 많이 소모하지 않게 할 수 있습니다.
+
+### 코드베이스 Q&A
+
+낯선 프로젝트를 인수받으면 저는 먼저 Claude Code를 임시 안내자로 씁니다. 서둘러 파일을 고치게 하지 말고, 먼저 호출 체인부터 물어보세요.
 
 ```text
-这个项目里订单状态机在哪里定义？每个状态之间怎么流转？
-如果有隐式约束，也一起指出来。
+사용자 로그인의 전체 경로는 무엇인가요? HTTP 요청이 들어오는 시점부터 session이 기록되는 시점까지,
+관련 클래스와 메서드를 나열해 주세요. 파일은 수정하지 마세요.
 ```
 
-但它总结出来的内容仍然要抽查。跨服务调用、配置开关、历史兼容逻辑这几类地方，最容易被它说得很顺，实际漏掉一条分支。
-
-### Bug 修复需要提供错误信息
-
-修 Bug 时最怕只丢一句：
+또는 이렇게 묻습니다.
 
 ```text
-登录有 bug，帮我修一下。
+이 프로젝트에서 주문 상태 머신은 어디에 정의되어 있나요? 각 상태 사이는 어떻게 전이되나요?
+암묵적인 제약이 있다면 함께 짚어 주세요.
 ```
 
-这基本是在让 Claude 猜。把原始材料贴上去会稳很多：
+하지만 Claude가 요약한 내용은 여전히 표본 점검을 해야 합니다. 서비스 간 호출, 설정 스위치, 과거 호환 로직 같은 곳은 Claude가 매끄럽게 설명하면서도 실제로는 분기 하나를 빠뜨리기 가장 쉬운 곳입니다.
+
+### 버그 수정에는 오류 정보를 제공해야 한다
+
+버그를 고칠 때 가장 위험한 것은 한 줄만 던지는 것입니다.
 
 ```text
-下面是线上报错日志、复现步骤和相关请求参数。
-请先定位可能原因，不要马上改代码。
-找到根因后，补一个能复现的测试，再修复。
+로그인에 버그가 있어, 고쳐 줘.
 ```
 
-日志、堆栈、Slack 讨论、Docker 输出、失败测试结果，都比你转述“好像是缓存问题”更有用。转述越多，Claude 越容易被你的猜测带偏。
+이것은 사실상 Claude에게 추측하라고 시키는 것입니다. 원본 자료를 붙여 주면 훨씬 안정적입니다.
 
-### 多实例和 Worktree
+```text
+아래는 운영 환경의 오류 로그, 재현 절차, 관련 요청 파라미터입니다.
+먼저 가능한 원인을 찾아 주시고, 바로 코드를 고치지는 마세요.
+근본 원인을 찾은 뒤에는 재현 가능한 테스트를 추가하고 수정해 주세요.
+```
 
-不要让一个 Claude 做所有事。互相独立的任务，可以拆到不同会话里并行跑。
+로그, 스택 트레이스, Slack 논의, Docker 출력, 실패한 테스트 결과는 모두 "캐시 문제인 것 같아"라고 전해 주는 것보다 유용합니다. 전달하는 말이 많을수록 Claude는 여러분의 추측에 끌려가 방향을 잃기 쉽습니다.
 
-Claude Code 支持用 Git Worktree 隔离不同会话：
+### 다중 인스턴스와 Worktree
+
+Claude 하나에게 모든 일을 시키지 마세요. 서로 독립된 작업은 서로 다른 세션으로 나누어 병렬로 돌릴 수 있습니다.
+
+Claude Code는 Git Worktree로 세션을 격리하는 것을 지원합니다.
 
 ```bash
 claude --worktree feature-auth
 claude --worktree bugfix-payment
 ```
 
-`--worktree` 是 Claude Code 官方支持的参数，会在仓库下创建隔离 worktree 并启动会话；默认目录在 `.claude/worktrees/<name>/`，分支名通常是 `worktree-<name>`。如果你想完全自己控制目录和分支，也可以先用 Git 原生命令创建：
+`--worktree`는 Claude Code가 공식 지원하는 인자로, 저장소 아래에 격리된 worktree를 만들고 세션을 시작합니다. 기본 디렉터리는 `.claude/worktrees/<name>/`이고 브랜치 이름은 보통 `worktree-<name>`입니다. 디렉터리와 브랜치를 완전히 직접 제어하고 싶다면 먼저 Git 기본 명령으로 만들어도 됩니다.
 
 ```bash
 git worktree add ../project-auth -b feature-auth
@@ -446,130 +446,130 @@ cd ../project-auth
 claude
 ```
 
-每个 Worktree 有独立目录和分支。一个会话改认证模块，另一个会话修支付 bug，文件不会互相踩。官方桌面应用也会为新会话自动创建 Worktree，这个方向和 CLI 是一致的。
+각 Worktree는 독립된 디렉터리와 브랜치를 가집니다. 한 세션이 인증 모듈을 고치고 다른 세션이 결제 버그를 고쳐도 파일이 서로 밟히지 않습니다. 공식 데스크톱 앱도 새 세션을 위해 Worktree를 자동으로 만들며, 이 방향은 CLI와 일치합니다.
 
-![Claude Code Git Worktree](https://oss.javaguide.cn/github/javaguide/ai/coding/claude-code-git-worktree.png)
+![Claude Code Git Worktree](../../images/oss/github/javaguide/ai/coding/claude-code-git-worktree.png)
 
-如果你已经有多个后台会话，可以用：
+이미 백그라운드 세션이 여러 개 있다면 다음을 쓸 수 있습니다.
 
 ```bash
 claude agents
 ```
 
-Agent View 会把后台 session 放在一个界面里，看哪些在运行、哪些需要你确认、哪些已经完成。多会话用久了以后，比开一排终端窗口清爽很多。
+Agent View는 백그라운드 session을 하나의 화면에 모아서, 어떤 것이 실행 중이고 어떤 것이 사용자의 확인을 기다리고 어떤 것이 이미 끝났는지 보여 줍니다. 다중 세션을 오래 쓰다 보면 터미널 창을 한 줄 가득 띄워 놓는 것보다 훨씬 깔끔합니다.
 
-这里有个容易踩的点：后台会话在动手改文件前，会自动把自己挪进 `.claude/worktrees/` 下的独立 worktree，避免几个会话踩同一份工作区。但如果项目带大量生成产物，或者 pre-commit hook 很挑路径，反复隔离反而成了负担。这种情况可以在 `.claude/settings.json` 里把 `worktree.bgIsolation` 设成 `"none"`（需要 v2.1.143+），让后台会话直接改工作区。代价也摆在那儿：并发会话有概率互相踩，按项目情况权衡。
+여기서 밟기 쉬운 함정이 하나 있습니다. 백그라운드 세션은 파일을 고치기 전에 `.claude/worktrees/` 아래의 독립된 worktree로 자동으로 옮겨 가서, 여러 세션이 같은 작업 영역을 밟는 것을 막습니다. 하지만 프로젝트에 생성 산출물이 많거나 pre-commit hook이 경로를 까다롭게 따진다면, 반복되는 격리가 오히려 부담이 됩니다. 이런 경우 `.claude/settings.json`에서 `worktree.bgIsolation`을 `"none"`으로 설정하면(v2.1.143 이상 필요) 백그라운드 세션이 작업 영역을 직접 고치게 할 수 있습니다. 대가도 분명합니다. 동시에 실행되는 세션이 서로를 밟을 가능성이 있으므로 프로젝트 상황에 맞게 저울질하세요.
 
-如果你用了 `.worktreeinclude` 把 `.env`、`.env.local`、`config/secrets.json` 这类 gitignore 文件复制到新 worktree，一定要确认里面只是本地开发凭据，不是生产凭据。Worktree 隔离的是文件改动，不等于隔离密钥风险。
+`.worktreeinclude`로 `.env`, `.env.local`, `config/secrets.json` 같은 gitignore 대상 파일을 새 worktree에 복사하도록 했다면, 그 안에 있는 것이 운영 자격 증명이 아니라 로컬 개발용 자격 증명뿐인지 반드시 확인하세요. Worktree가 격리하는 것은 파일 변경이지, 키의 위험까지 격리해 주는 것은 아닙니다.
 
-### Commit 和 PR 别一次塞太大
+### Commit과 PR을 한 번에 너무 크게 만들지 말 것
 
-不要让 Claude 一次性提交一大坨改动。
+Claude가 한꺼번에 큰 덩어리의 변경을 커밋하게 하지 마세요.
 
-我倾向于把它拆成小步提交。一个 commit 只做一件事，提交前让 Claude 给出 diff 摘要、验证命令和剩余风险，自己再过一遍 `git diff --stat` 和重点文件的 `git diff`。
+저는 작은 단계의 커밋으로 나누는 편을 선호합니다. 커밋 하나는 한 가지 일만 하고, 커밋하기 전에 Claude에게 diff 요약, 검증 명령, 남은 위험을 제시하게 한 뒤, 저는 `git diff --stat`과 핵심 파일의 `git diff`를 한 번 더 훑어봅니다.
 
-Claude 写 commit message 和 PR 描述很快，但最后别只看它的总结。它说“只改了认证逻辑”，不如你自己看一眼 diff 可信。PR 描述写清三件事就够了：改了什么、怎么测的、还有哪些地方没完全兜住。
+Claude는 commit message와 PR 설명을 아주 빨리 쓰지만, 마지막에 그 요약만 보지는 마세요. "인증 로직만 고쳤다"는 말은 직접 diff를 한 번 보는 것만큼 믿을 만하지 않습니다. PR 설명에는 세 가지만 분명히 쓰면 충분합니다. 무엇을 바꿨는지, 어떻게 테스트했는지, 아직 완전히 막지 못한 곳은 어디인지.
 
-## 常用命令
+## 자주 쓰는 명령
 
-命令不用背，真用的时候打 `/` 翻一下就行。我平时按两类记。
+명령은 외울 필요 없이, 실제로 쓸 때 `/`를 눌러서 넘겨 보면 됩니다. 저는 평소 두 부류로 기억합니다.
 
-### 基础命令
+### 기본 명령
 
-| 命令                   | 什么时候用                                                                     |
+| 명령                   | 언제 쓰는가                                                                     |
 | ---------------------- | ------------------------------------------------------------------------------ |
-| `/help`                | 看当前环境有哪些命令。                                                         |
-| `/diff`                | 看 Claude 改了哪些文件、哪些行。                                               |
-| `/context`、`/compact` | 长任务变慢、变飘时，先用 `/context` 看上下文占用，快满了再用 `/compact` 压缩。 |
-| `/permissions`         | 查看和调整权限。                                                               |
-| `/memory`              | 查看规则和记忆的配置位置。                                                     |
-| `/mcp`                 | 查看 MCP 连接状态。                                                            |
-| `/usage`               | 查看各项用量明细。                                                             |
+| `/help`                | 현재 환경에서 어떤 명령을 쓸 수 있는지 봅니다.                                                         |
+| `/diff`                | Claude가 어떤 파일의 어떤 줄을 바꿨는지 봅니다.                                               |
+| `/context`, `/compact` | 긴 작업이 느려지거나 방향을 잃을 때 먼저 `/context`로 컨텍스트 사용량을 보고, 거의 찼다면 `/compact`로 압축합니다. |
+| `/permissions`         | 권한을 확인하고 조정합니다.                                                               |
+| `/memory`              | 규칙과 메모리의 설정 위치를 봅니다.                                                     |
+| `/mcp`                 | MCP 연결 상태를 봅니다.                                                                 |
+| `/usage`               | 항목별 사용량 상세를 봅니다.                                                             |
 
-用 `/compact` 压缩后，根目录的 `CLAUDE.md` 会重新注入，子目录里的嵌套规则不一定会马上回到上下文里。我会先让 Claude 复述当前目标、已改文件、剩余风险和下一步验证命令，再继续往下跑。
+`/compact`로 압축하면 루트의 `CLAUDE.md`는 다시 주입되지만, 하위 디렉터리에 중첩된 규칙은 바로 컨텍스트로 돌아오지 않을 수 있습니다. 저는 먼저 Claude에게 현재 목표, 이미 고친 파일, 남은 위험, 다음 검증 명령을 다시 말해 보게 한 다음 이어서 진행합니다.
 
-### 工作流命令
+### 워크플로 명령
 
-| 命令           | 什么时候用                                                                                                                                                                           |
+| 명령           | 언제 쓰는가                                                                                                                                                                           |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/code-review` | 检查当前改动里的逻辑错误、边界条件和潜在风险。可以用 `/code-review high` 指定 effort 等级，加 `--comment` 把发现发成 GitHub PR 行内评论，加 `--fix` 把审查发现的问题直接修在工作区。 |
-| `/simplify`    | 做代码清理（cleanup-only review），找出可以复用、简化或提高效率的地方，并自动应用修复。要全面排查 bug，用 `/code-review`。                                                           |
-| `/batch`       | 做边界清晰的多模块大改。Claude 会把需求拆成多个工作单元，交给后台 Worker 在隔离的 worktree 里并行处理。                                                                              |
-| `/loop`        | 按间隔重复执行 prompt，比如轮询 CI 或定时维护。                                                                                                                                      |
-| `/goal`        | 需要立即开始、持续修到测试全绿或迁移完成时用。先写清验收和停止条件。                                                                                                                 |
-| `/run`         | 启动应用，看改动有没有生效。                                                                                                                                                         |
-| `/verify`      | 做一次轻量的构建和运行验证，快速检查编译或运行时问题。                                                                                                                               |
+| `/code-review` | 현재 변경 사항의 로직 오류, 경계 조건, 잠재적 위험을 검사합니다. `/code-review high`로 effort 수준을 지정할 수 있고, `--comment`를 붙이면 발견 사항을 GitHub PR 인라인 댓글로 남기며, `--fix`를 붙이면 리뷰에서 발견한 문제를 작업 영역에서 바로 고칩니다. |
+| `/simplify`    | 코드 정리(cleanup-only review)를 하며, 재사용하거나 단순화하거나 효율을 높일 수 있는 곳을 찾아 수정을 자동으로 적용합니다. 버그를 전면적으로 점검하려면 `/code-review`를 쓰세요.                                                           |
+| `/batch`       | 경계가 분명한 여러 모듈에 걸친 큰 수정에 씁니다. Claude가 요구 사항을 여러 작업 단위로 쪼개서, 백그라운드 Worker가 격리된 worktree에서 병렬로 처리하게 합니다.                                                                              |
+| `/loop`        | 일정 간격으로 prompt를 반복 실행합니다. 예를 들어 CI 폴링이나 정기 유지 보수에 씁니다.                                                                                                                                      |
+| `/goal`        | 즉시 시작해서 테스트가 모두 통과하거나 마이그레이션이 끝날 때까지 계속 고쳐야 할 때 씁니다. 먼저 검수 기준과 중지 조건을 분명히 적으세요.                                                                                                                 |
+| `/run`         | 애플리케이션을 띄워 변경이 반영되었는지 봅니다.                                                                                                                                                         |
+| `/verify`      | 가벼운 빌드와 실행 검증을 한 번 수행해서 컴파일이나 런타임 문제를 빠르게 점검합니다.                                                                                                                               |
 
-这些命令和内置 Skills 会随版本变化，不同平台、套餐能看到的列表也可能不同。比如老版本里，`/simplify` 和 `/code-review --fix` 的关系就变过。遇到和本文不一致的地方，先看当前环境的 `/help` 和官方命令文档。
+이 명령과 내장 Skills는 버전에 따라 바뀌며, 플랫폼과 요금제에 따라 보이는 목록도 다를 수 있습니다. 예를 들어 예전 버전에서는 `/simplify`와 `/code-review --fix`의 관계가 바뀐 적이 있습니다. 이 글과 일치하지 않는 부분이 있다면 먼저 현재 환경의 `/help`와 공식 명령 문서를 확인하세요.
 
-具体用法我在 [Claude Code 核心命令详解：code-review、loop、goal、batch、run、verify](https://javaguide.cn/ai-coding/practices/claudecode-commands.html) 里展开写过。
+구체적인 사용법은 [Claude Code 핵심 명령 상세 해설: code-review, loop, goal, batch, run, verify](./claudecode-commands.md)(중국어 글)에서 풀어서 썼습니다.
 
-## 提示词怎么写
+## 프롬프트는 어떻게 쓸까
 
-### 英文和中文各用在合适位置
+### 영어와 중국어를 알맞은 자리에 쓰기
 
-编程任务里，英文通常稳一些。我不会把这件事上升成“中文不行”，只是代码、库名、错误信息、API 文档本来就大量使用英文。像 `modal`、`debounce`、`retry policy`、`transaction boundary` 这类词，硬翻成中文反而容易变味。
+코딩 작업에서는 영어가 보통 더 안정적입니다. 이것을 "한국어는 안 된다"로 확대하지는 않겠습니다. 코드, 라이브러리 이름, 오류 메시지, API 문서가 원래 영어를 많이 쓸 뿐입니다. `modal`, `debounce`, `retry policy`, `transaction boundary` 같은 용어는 억지로 한국어로 옮기면 오히려 뜻이 변하기 쉽습니다.
 
-但业务背景、产品规则、中文文案，当然还是中文更准。我的习惯是：代码动作、技术约束和术语尽量用英文；业务语义、验收标准和中文文案用中文讲清楚。
+하지만 비즈니스 배경, 제품 규칙, 한국어 문구는 당연히 한국어가 더 정확합니다. 제 습관은 이렇습니다. 코드 동작, 기술적 제약, 용어는 가능하면 영어로 쓰고, 비즈니스 의미, 검수 기준, 한국어 문구는 한국어로 분명하게 설명합니다.
 
-### 限制范围
+### 범위 제한하기
 
-还要小心一句话：“调查一下这个项目”。Claude 会很认真地到处搜文件，读着读着，上下文就被填满了。
+"이 프로젝트를 조사해 줘"라는 한마디도 조심해야 합니다. Claude는 아주 열심히 여기저기 파일을 검색하고, 읽다 보면 컨텍스트가 가득 차 버립니다.
 
-可以这样写：
-
-```text
-只调查 src/payment 和 src/order 目录。
-目标是确认订单支付成功后库存扣减在哪里触发。
-不要修改文件，只列出调用链和相关类。
-```
-
-范围、目标、禁止动作写清楚后，它搜索文件和修改代码的范围会收窄很多。
-
-### 给金标准范例
-
-让 Claude 按项目风格写代码，别只说“参考最佳实践”。这个范围太宽，它很容易写出一套看起来不错、但和你项目完全不搭的东西。
-
-给它一份现有样板，效果通常更好：
+이렇게 쓸 수 있습니다.
 
 ```text
-阅读 UserController.java、UserService.java 和 UserDTO.java。
-参考它们的分层方式、构造器注入、Result<T> 返回格式和异常处理。
-为订单查询补一个 OrderController，不要引入新的返回结构。
+src/payment와 src/order 디렉터리만 조사해 주세요.
+목표는 주문 결제가 성공한 뒤 재고 차감이 어디에서 트리거되는지 확인하는 것입니다.
+파일은 수정하지 말고, 호출 체인과 관련 클래스만 나열해 주세요.
 ```
 
-项目里的既有风格，往往比外面那套“最佳实践”更有约束力。尤其是老项目，分层、返回结构、异常处理、日志格式，很多都带着历史包袱和团队习惯。让 Claude 先读样板，再让它照着补，输出会更贴近当前仓库。
+범위, 목표, 금지 동작을 분명히 적으면 파일을 검색하고 코드를 수정하는 범위가 훨씬 좁아집니다.
 
-### 前端别只说“做得好看”
+### 골드 스탠더드 예시 주기
 
-如果让 Claude 写前端，别只说“现代、简洁、高级”。
+Claude가 프로젝트 스타일대로 코드를 쓰게 하고 싶다면 "모범 사례를 참고해"라고만 하지 마세요. 범위가 너무 넓어서, 겉보기에는 괜찮아 보여도 프로젝트와 전혀 어울리지 않는 코드를 쓰기 쉽습니다.
 
-这类词太空，最后很容易得到一套熟悉的组合：Inter 字体、紫色渐变、大圆角卡片、满屏营销页味道。后台系统尤其容易翻车，本来是给运营同学高频使用的页面，结果做成了产品官网。
-
-我一般会写得更硬一点：
+기존의 샘플을 하나 주면 보통 효과가 더 좋습니다.
 
 ```text
-使用现有 Ant Design 组件，不新增 UI 库。
-页面是后台运营工具，信息密度优先，不要营销页风格。
-主色沿用项目 CSS 变量，不要新增紫色渐变背景。
-参考 src/pages/UserList.tsx 的筛选区和表格布局。
+UserController.java, UserService.java, UserDTO.java를 읽어 주세요.
+이 파일들의 레이어 구성 방식, 생성자 주입, Result<T> 반환 형식, 예외 처리를 참고하세요.
+주문 조회용 OrderController를 추가하되, 새로운 반환 구조는 도입하지 마세요.
 ```
 
-设计规范也可以做成 Skill，让 Claude 每次写前端前先读项目视觉约束。先把不该出现的套路挡住。后台工具就按后台工具来，信息密度、可扫描性、操作反馈，比“氛围感”重要得多。
+프로젝트에 이미 있는 스타일은 흔히 바깥의 "모범 사례"보다 더 강한 구속력을 가집니다. 특히 오래된 프로젝트는 레이어 구조, 반환 구조, 예외 처리, 로그 형식 상당수에 과거의 부담과 팀의 습관이 배어 있습니다. Claude가 먼저 샘플을 읽고 그것을 따라 보충하게 하면, 결과물이 현재 저장소에 더 잘 맞습니다.
 
-[AI 编程 Skills 选型清单](https://javaguide.cn/ai-coding/practices/programmer-essential-skills.html) 中也有推荐前端相关的开源 Skills。
+### 프런트엔드는 "예쁘게 만들어 줘"라고만 하지 말 것
 
-## 常见失败模式
+Claude에게 프런트엔드를 쓰게 한다면 "모던하고 깔끔하고 고급스럽게"라고만 말하지 마세요.
 
-- **会话太杂**：我自己踩得最多的就是这个坑。一个会话里同时聊需求、排错、重构、发版，Claude 很容易带着上个话题的思路做下个任务。切任务时我会用 `/clear`，有东西要交接就先写进 `HANDOFF.md`。
-- **纠正死循环**：同一处错误纠正 3 次还不对，就别在原会话里磨了。重新写起始 prompt，把目标、证据和禁止动作说清楚。
-- **`CLAUDE.md` 膨胀**：规则越写越多，Claude 反而容易漏掉该遵守的那几条。先删掉从代码里就能读出来的内容，留下它实际犯过错才补上的约束。
-- **无边界调查**：一句“看一下这个项目”，可能让 Claude 连读几百个文件，把上下文耗光。先限定目录、目标和禁止动作，需要单独调查时就交给 Sub-Agent。
-- **迷信测试全绿**：测试都过了，实际行为仍可能有问题。让 Claude 拿出证据，对比 `main` 和 `feature` 分支的行为，必要时看日志、做手工验证。
-- **权限过宽**：为了少点几次确认就直接 bypass，出了误操作很难排查。按风险配置 allow/deny 规则，再决定哪些操作能交给 Auto Mode，哪些要用容器隔离和临时凭据。
+이런 말은 너무 공허해서, 결국 익숙한 조합이 나오기 쉽습니다. Inter 폰트, 보라색 그라디언트, 큼직하게 둥근 카드, 화면 가득한 마케팅 페이지 느낌입니다. 특히 관리자 시스템에서 실패하기 쉽습니다. 원래는 운영 담당자가 자주 쓰는 페이지인데, 결과물은 제품 공식 사이트가 되어 버립니다.
 
-## 总结
+저는 보통 좀 더 단단하게 씁니다.
 
-一开始很容易只盯着“让它多写点代码”。用久了会发现，影响结果的反而是那些很普通的工程习惯：`CLAUDE.md` 写清项目规矩，复杂任务先 plan，改动后必须 verify，长调查丢给 Sub-Agent，多任务用 Worktree 隔离，权限别一次放太开。
+```text
+기존 Ant Design 컴포넌트를 사용하고, 새로운 UI 라이브러리는 추가하지 마세요.
+이 페이지는 관리자 운영 도구이므로 정보 밀도가 우선이고, 마케팅 페이지 스타일은 쓰지 않습니다.
+메인 색상은 프로젝트의 CSS 변수를 그대로 쓰고, 보라색 그라디언트 배경은 추가하지 마세요.
+src/pages/UserList.tsx의 필터 영역과 표 레이아웃을 참고하세요.
+```
 
-实际项目里，可以先从一个目录、一个模块、一条可验证的任务链开始，让 Claude 在小范围内稳定完成任务，再逐步增加任务复杂度。
+디자인 규범도 Skill로 만들어서 Claude가 프런트엔드를 쓰기 전에 매번 프로젝트의 시각적 제약을 먼저 읽게 할 수 있습니다. 나와서는 안 되는 뻔한 패턴부터 막아 두는 것입니다. 관리자 도구는 관리자 도구답게 만들어야 하며, 정보 밀도, 훑어보기 쉬움, 조작 피드백이 "분위기"보다 훨씬 중요합니다.
+
+[AI 코딩 Skills 선택 목록](./programmer-essential-skills.md)(중국어 글)에도 프런트엔드 관련 오픈소스 Skills를 추천해 두었습니다.
+
+## 자주 보는 실패 패턴
+
+- **세션이 너무 뒤섞임**: 제가 가장 많이 밟은 함정입니다. 한 세션에서 요구 사항, 오류 추적, 리팩터링, 릴리스를 함께 이야기하면 Claude가 이전 주제의 사고방식을 그대로 가지고 다음 작업을 하기 쉽습니다. 작업을 바꿀 때는 `/clear`를 쓰고, 인계할 것이 있으면 먼저 `HANDOFF.md`에 적어 둡니다.
+- **수정의 무한 루프**: 같은 오류를 3번 고치게 했는데도 맞지 않는다면 원래 세션에서 씨름하지 마세요. 시작 prompt를 다시 쓰고 목표, 증거, 금지 동작을 분명히 적으세요.
+- **`CLAUDE.md` 비대화**: 규칙이 점점 많아지면 Claude는 오히려 지켜야 할 몇 가지를 빠뜨리기 쉽습니다. 먼저 코드에서 읽을 수 있는 내용을 지우고, 실제로 실수를 저지른 뒤에야 보탠 제약만 남기세요.
+- **경계 없는 조사**: "이 프로젝트를 한번 봐 줘"라는 한마디가 Claude에게 수백 개 파일을 연달아 읽게 해서 컨텍스트를 다 써 버리게 할 수 있습니다. 먼저 디렉터리, 목표, 금지 동작을 한정하고, 따로 조사해야 한다면 Sub-Agent에게 맡기세요.
+- **테스트 올 그린에 대한 맹신**: 테스트가 모두 통과해도 실제 동작에는 여전히 문제가 있을 수 있습니다. Claude에게 증거를 내놓게 하고, `main`과 `feature` 브랜치의 동작을 비교하게 하세요. 필요하면 로그를 보고 수동으로 검증하세요.
+- **지나치게 넓은 권한**: 확인을 몇 번 덜 누르려고 바로 bypass하면, 오조작이 생겼을 때 원인을 추적하기 어렵습니다. 위험도에 따라 allow/deny 규칙을 구성한 뒤, 어떤 작업을 Auto Mode에 맡기고 어떤 작업에 컨테이너 격리와 임시 자격 증명을 쓸지 정하세요.
+
+## 정리
+
+처음에는 "코드를 더 많이 쓰게 하는 것"에만 눈이 가기 쉽습니다. 오래 쓰다 보면 결과에 영향을 주는 것은 오히려 아주 평범한 엔지니어링 습관이라는 것을 알게 됩니다. `CLAUDE.md`에 프로젝트의 규칙을 분명히 적고, 복잡한 작업은 먼저 plan하고, 변경 후에는 반드시 verify하고, 긴 조사는 Sub-Agent에게 넘기고, 여러 작업은 Worktree로 격리하고, 권한은 한꺼번에 너무 넓게 풀지 않는 것입니다.
+
+실제 프로젝트에서는 디렉터리 하나, 모듈 하나, 검증 가능한 작업 체인 하나에서 시작해서 Claude가 작은 범위에서 안정적으로 작업을 끝내게 한 다음, 작업의 복잡도를 점차 높이면 됩니다.

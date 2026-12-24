@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="480" height="242" viewBox="0 0 480 242" role="img" lang="zh-CN" aria-labelledby="py-iter-title py-iter-desc">
-  <title id="py-iter-title">同一个生成器的两次 list 调用为什么结果不同？</title>
-  <desc id="py-iter-desc">next 取出 1001 后暂停。第一次 list 从暂停处继续，取出 1002，再向后取值时到达函数末尾。生成器已经耗尽，第二次 list 得到空列表。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="242" viewBox="0 0 480 242" role="img" lang="ko" aria-labelledby="py-iter-title py-iter-desc">
+  <title id="py-iter-title">같은 제너레이터에 list를 두 번 호출하면 왜 결과가 다를까?</title>
+  <desc id="py-iter-desc">next가 1001을 꺼낸 뒤 일시 정지한다. 첫 번째 list는 정지한 지점에서 이어서 1002를 꺼내고, 더 꺼내려 하면 함수 끝에 도달한다. 제너레이터가 소진되었으므로 두 번째 list는 빈 리스트를 반환한다.</desc>
   <rect width="480" height="242" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g font-weight="600">
-      <text x="20" y="29">调用</text>
-      <text x="180" y="29">生成器执行到哪里？</text>
-      <text x="411" y="29" text-anchor="middle">结果</text>
+      <text x="20" y="29">호출</text>
+      <text x="180" y="29">제너레이터 실행 위치</text>
+      <text x="411" y="29" text-anchor="middle">결과</text>
       <path d="M20 43H460" stroke="#D8D9D1"/>
     </g>
     <g id="py-iter-calls" font-family="Menlo, Consolas, monospace" fill="#315570">
@@ -26,10 +26,10 @@
         <text x="164" y="79">yield 1001</text>
         <text x="164" y="129">yield 1002</text>
       </g>
-      <text x="274" y="79">暂停</text>
-      <text x="274" y="129">暂停</text>
-      <text x="164" y="176" fill="#216A53">继续取值，函数结束</text>
-      <text x="164" y="215" fill="#535957">已耗尽，不会从头执行</text>
+      <text x="274" y="79">정지</text>
+      <text x="274" y="129">정지</text>
+      <text x="164" y="176" fill="#216A53">계속 꺼내다 함수 종료</text>
+      <text x="164" y="215" fill="#535957">소진, 재실행 안 함</text>
     </g>
     <g id="py-iter-values">
       <path d="M329 74H350 M344 69l6 5-6 5" stroke="#315570" stroke-width="1.7" fill="none"/>

@@ -1,24 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="425" viewBox="0 0 520 325" role="img" aria-labelledby="order-export-title order-export-desc" lang="zh-CN">
-  <title id="order-export-title">停在第 2 页，能导出哪些订单？</title>
-  <desc id="order-export-desc">筛选结果共 23 条，每页 10 条。在第 1 页勾选 2 号订单，翻到第 2 页再勾选 12 号订单。导出选中得到 2 号和 12 号，共 2 条。导出本页得到 11 至 20 号，共 10 条。导出全部得到 1 至 23 号，共 23 条。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="425" viewBox="0 0 520 325" role="img" aria-labelledby="order-export-title order-export-desc" lang="ko">
+  <title id="order-export-title">2페이지에서 내보내면 어떤 주문이 나올까?</title>
+  <desc id="order-export-desc">필터 결과는 총 23건이며 페이지당 10건이다. 1페이지에서 2번 주문을 선택하고 2페이지로 넘어가 12번 주문을 선택한다. 선택 항목 내보내기는 2번과 12번, 총 2건이다. 현재 페이지 내보내기는 11번부터 20번까지 총 10건이다. 전체 내보내기는 1번부터 23번까지 총 23건이다.</desc>
   <rect width="520" height="325" rx="14" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="order-export-heading">
       <g transform="translate(24 14)" stroke="#315570" stroke-width="2.3" fill="none">
         <path d="M14 1v17m-7-7 7 7 7-7"/>
         <path d="M1 17v6q0 3 3 3h20q3 0 3-3v-6"/>
       </g>
-      <text x="65" y="37" font-size="22" font-weight="650">停在第 2 页，能导出哪些订单？</text>
+      <text x="65" y="37" font-size="22" font-weight="650">2페이지 내보내면 어떤 주문?</text>
       <rect x="408" y="18" width="21" height="21" rx="5" fill="#226651"/>
       <path d="M413 28l4 4 7-8" stroke="#FFFEFA" stroke-width="2.3" fill="none"/>
-      <text x="438" y="35" font-size="18" font-weight="600" fill="#226651">已勾选</text>
+      <text x="438" y="35" font-size="18" font-weight="600" fill="#226651">선택됨</text>
     </g>
     <g id="order-export-pages" font-size="18" text-anchor="middle">
       <rect x="20" y="103" width="480" height="46" rx="9" fill="#E4EEF5"/>
       <path d="M28 120l7 6-7 6Z" fill="#315570"/>
-      <text x="68" y="84" fill="#545F60">第 1 页</text>
-      <text x="68" y="133" fill="#315570" font-weight="650">第 2 页</text>
-      <text x="68" y="182" fill="#545F60">第 3 页</text>
+      <text x="68" y="84" fill="#545F60">1페이지</text>
+      <text x="68" y="133" fill="#315570" font-weight="650">2페이지</text>
+      <text x="68" y="182" fill="#545F60">3페이지</text>
       <g font-family="Menlo, Consolas, monospace" font-size="19">
         <g id="order-export-page-1">
           <rect x="143" y="60" width="34" height="34" rx="7" fill="#226651"/>
@@ -56,19 +56,19 @@
     <path d="M24 205H496M178 220v84M342 220v84" fill="none" stroke="#CFD5D0" stroke-width="1.4"/>
     <g id="order-export-results" font-size="19" text-anchor="middle">
       <g id="order-export-selected" fill="#226651">
-        <text x="96" y="239" font-weight="650">导出选中</text>
-        <text x="96" y="270">2 号和 12 号</text>
-        <text x="96" y="302" font-size="21" font-weight="700" data-text-role="key">2 条</text>
+        <text x="96" y="239" font-weight="650" font-size="16.7">선택내보냄</text>
+        <text x="96" y="270">2번, 12번</text>
+        <text x="96" y="302" font-size="21" font-weight="700" data-text-role="key">2건</text>
       </g>
       <g id="order-export-current" fill="#315570">
-        <text x="260" y="239" font-weight="650">导出本页</text>
-        <text x="260" y="270">11～20 号</text>
-        <text x="260" y="302" font-size="21" font-weight="700" data-text-role="key">10 条</text>
+        <text x="260" y="239" font-weight="650" font-size="16.7">현재페이지</text>
+        <text x="260" y="270">11~20번</text>
+        <text x="260" y="302" font-size="21" font-weight="700" data-text-role="key">10건</text>
       </g>
       <g id="order-export-all">
-        <text x="424" y="239" font-weight="650">导出全部</text>
-        <text x="424" y="270">1～23 号</text>
-        <text x="424" y="302" font-size="21" font-weight="700" data-text-role="key">23 条</text>
+        <text x="424" y="239" font-weight="650" font-size="16.7">전체내보냄</text>
+        <text x="424" y="270">1~23번</text>
+        <text x="424" y="302" font-size="21" font-weight="700" data-text-role="key">23건</text>
       </g>
     </g>
   </g>

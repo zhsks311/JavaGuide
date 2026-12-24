@@ -1,9 +1,9 @@
 ---
-title: 消息队列专题：异步处理、削峰填谷、可靠性、顺序性、Kafka、RocketMQ 与 RabbitMQ
-description: 消息队列面试与 MQ 学习路线，涵盖异步处理、应用解耦、削峰填谷、消息可靠性、幂等性、顺序性、消息积压、Kafka、RocketMQ 和 RabbitMQ。
-category: 高性能
+title: "메시지 큐 특집: 비동기 처리, 피크 완화, 신뢰성, 순서 보장, Kafka, RocketMQ, RabbitMQ"
+description: 메시지 큐 면접과 MQ 학습 로드맵입니다. 비동기 처리, 애플리케이션 결합도 분리, 피크 완화, 메시지 신뢰성, 멱등성, 순서 보장, 메시지 적체, Kafka, RocketMQ, RabbitMQ를 다룹니다.
+category: 고성능
 tag:
-  - 消息队列
+  - 메시지 큐
   - Kafka
   - RocketMQ
 sitemap:
@@ -12,74 +12,72 @@ sitemap:
 head:
   - - meta
     - name: keywords
-      content: 消息队列,消息队列面试题,Kafka,RocketMQ,RabbitMQ,Disruptor,消息可靠性,消息幂等,消息顺序性,消息积压,异步处理,削峰填谷,后端面试
+      content: 메시지 큐,메시지 큐 면접 질문,Kafka,RocketMQ,RabbitMQ,Disruptor,메시지 신뢰성,메시지 멱등성,메시지 순서 보장,메시지 적체,비동기 처리,피크 완화,백엔드 면접
 ---
 
-消息队列是高性能和高可用系统里都非常常见的中间件，主要用于异步处理、应用解耦、削峰填谷和流量缓冲。学习消息队列时，不能只背 Kafka、RocketMQ、RabbitMQ 的特性，更要理解消息可靠性、顺序性、幂等性、积压处理和技术选型。
+메시지 큐는 고성능 시스템과 고가용성 시스템 모두에서 매우 흔히 쓰이는 미들웨어로, 주로 비동기 처리, 애플리케이션 결합도 분리, 피크 완화(Peak Shaving), 트래픽 버퍼링에 사용됩니다. 메시지 큐를 공부할 때는 Kafka, RocketMQ, RabbitMQ의 특성을 외우는 데 그치지 말고 메시지 신뢰성, 순서 보장, 멱등성, 적체 처리, 기술 선택을 이해해야 합니다.
 
-如果你准备面试，建议先看 [消息队列面试题总结](./message-queue-interview-questions.md)，把 MQ 问题放进生产、存储、消费、确认和补偿链路中复习，再根据项目使用的中间件深入对应专题文章。
+면접을 준비한다면 먼저 [메시지 큐 면접 질문 정리](./message-queue-interview-questions.md)를 보고 MQ 질문을 생산, 저장, 소비, 확인, 보상의 흐름 속에서 복습한 뒤, 프로젝트에서 쓰는 미들웨어에 맞춰 해당 특집 글을 깊이 있게 보세요.
 
-## 适合谁看
+## 누가 보면 좋은가
 
-- 想系统学习消息队列的后端开发者。
-- 准备 Kafka、RocketMQ、RabbitMQ、消息可靠性相关面试题的同学。
-- 已经在项目中使用 MQ，但对消息丢失、重复消费、顺序消费、消息积压处理不够熟的读者。
-- 需要在 Kafka、RocketMQ、RabbitMQ、Disruptor 之间做技术选型的工程师。
+- 메시지 큐를 체계적으로 공부하고 싶은 백엔드 개발자.
+- Kafka, RocketMQ, RabbitMQ, 메시지 신뢰성 관련 면접 질문을 준비하는 분.
+- 프로젝트에서 이미 MQ를 쓰고 있지만 메시지 유실, 중복 소비, 순서 소비, 메시지 적체 처리에는 익숙하지 않은 독자.
+- Kafka, RocketMQ, RabbitMQ, Disruptor 사이에서 기술 선택을 해야 하는 엔지니어.
 
-## 学习重点
+## 학습 포인트
 
-- 消息队列解决的是异步、解耦、削峰和缓冲问题，不是所有链路都应该引 MQ。
-- 消息可靠性要分别看生产者、Broker、消费者和业务幂等。
-- 消息顺序性通常需要从 Topic、队列、分区、消费线程和业务 Key 一起设计。
-- 消息积压不是单点问题，可能来自消费能力、下游依赖、限流策略和数据倾斜。
-- Kafka、RocketMQ、RabbitMQ、Disruptor 的定位不同，选型时要结合吞吐、延迟、消息模型、生态和运维成本。
+- 메시지 큐는 비동기, 결합도 분리, 피크 완화, 버퍼링 문제를 해결하는 도구이며, 모든 경로에 MQ를 도입해야 하는 것은 아닙니다.
+- 메시지 신뢰성은 Producer, Broker, Consumer, 비즈니스 멱등성을 각각 나누어 봐야 합니다.
+- 메시지 순서 보장은 보통 Topic, 큐, 파티션, 소비 스레드, 비즈니스 Key를 함께 설계해야 합니다.
+- 메시지 적체는 단일 지점의 문제가 아니며, 소비 능력, 하위 의존 서비스, Rate Limiting 정책, 데이터 쏠림(Skew)에서 비롯될 수 있습니다.
+- Kafka, RocketMQ, RabbitMQ, Disruptor는 포지셔닝이 다르므로, 선택할 때는 처리량, 지연 시간, 메시지 모델, 생태계, 운영 비용을 함께 고려해야 합니다.
 
-## 建议阅读顺序
+## 추천 읽기 순서
 
-1. [消息队列面试题总结](./message-queue-interview-questions.md)：先建立可靠性、幂等、顺序、积压和选型的问题清单。
-2. [消息队列基础知识总结](./message-queue.md)：理解 MQ 的通用模型、应用场景和常见问题。
-3. [Kafka 常见问题总结](./kafka-questions-01.md)：理解高吞吐日志流、分区、副本、Consumer Group 和 Rebalance。
-4. [RocketMQ 常见问题总结](./rocketmq-questions.md)：理解业务消息场景、事务消息、定时消息、顺序消息和消息存储。
-5. [RabbitMQ 常见问题总结](./rabbitmq-questions.md)：理解 AMQP、Exchange、消息确认、死信队列和延迟队列。
-6. [Disruptor 常见问题总结](./disruptor-questions.md)：理解高性能内存队列、无锁设计和低延迟场景。
+1. [메시지 큐 면접 질문 정리](./message-queue-interview-questions.md): 신뢰성, 멱등성, 순서, 적체, 선택 기준에 관한 질문 목록을 먼저 잡습니다.
+2. [메시지 큐 기초 지식 정리](./message-queue.md): MQ의 공통 모델, 활용 시나리오, 자주 나오는 문제를 이해합니다.
+3. [Kafka 자주 묻는 질문 정리](./kafka-questions-01.md): 고처리량 로그 스트림, 파티션, 복제본, Consumer Group, Rebalance를 이해합니다.
+4. [RocketMQ 자주 묻는 질문 정리](./rocketmq-questions.md): 비즈니스 메시지 시나리오, 트랜잭션 메시지, 예약 메시지, 순서 메시지, 메시지 저장을 이해합니다.
+5. [RabbitMQ 자주 묻는 질문 정리](./rabbitmq-questions.md): AMQP, Exchange, 메시지 확인, 데드 레터 큐, 지연 큐를 이해합니다.
+6. [Disruptor 자주 묻는 질문 정리](./disruptor-questions.md): 고성능 인메모리 큐, 락 프리 설계, 저지연 시나리오를 이해합니다.
 
-## 核心文章
+## 핵심 글
 
-- [消息队列面试题总结](./message-queue-interview-questions.md)：按消息生命周期串联通用高频题、主流中间件原理、技术选型和项目追问。
-- [消息队列基础知识总结](./message-queue.md)：系统讲解应用场景、消息模型、消息可靠性、幂等性、顺序性、积压处理和技术选型。
-- [Kafka 常见问题总结](./kafka-questions-01.md)：覆盖 Broker、Topic、Partition、Consumer Group、零拷贝、顺序写、ACK、ISR 和 Rebalance。
-- [RocketMQ 常见问题总结](./rocketmq-questions.md)：覆盖 NameServer、Broker、Proxy、普通消息、顺序消息、事务消息、定时消息和存储机制。
-- [RabbitMQ 常见问题总结](./rabbitmq-questions.md)：覆盖 AMQP、Exchange 类型、确认机制、死信队列、延迟队列、优先级队列和高可用集群。
-- [Disruptor 常见问题总结](./disruptor-questions.md)：覆盖 RingBuffer、Sequencer、WaitStrategy、无锁设计、缓存行填充和预分配内存。
+- [메시지 큐 면접 질문 정리](./message-queue-interview-questions.md): 메시지 생명주기를 따라 공통 빈출 질문, 주요 미들웨어 원리, 기술 선택, 프로젝트 후속 질문을 엮었습니다.
+- [메시지 큐 기초 지식 정리](./message-queue.md): 활용 시나리오, 메시지 모델, 메시지 신뢰성, 멱등성, 순서 보장, 적체 처리, 기술 선택을 체계적으로 설명합니다.
+- [Kafka 자주 묻는 질문 정리](./kafka-questions-01.md): Broker, Topic, Partition, Consumer Group, 제로 카피, 순차 쓰기, ACK, ISR, Rebalance를 다룹니다.
+- [RocketMQ 자주 묻는 질문 정리](./rocketmq-questions.md): NameServer, Broker, Proxy, 일반 메시지, 순서 메시지, 트랜잭션 메시지, 예약 메시지, 저장 메커니즘을 다룹니다.
+- [RabbitMQ 자주 묻는 질문 정리](./rabbitmq-questions.md): AMQP, Exchange 유형, 확인 메커니즘, 데드 레터 큐, 지연 큐, 우선순위 큐, 고가용성 클러스터를 다룹니다.
+- [Disruptor 자주 묻는 질문 정리](./disruptor-questions.md): RingBuffer, Sequencer, WaitStrategy, 락 프리 설계, 캐시 라인 패딩, 메모리 사전 할당을 다룹니다.
 
-## 高频问题
+## 자주 나오는 질문
 
-- 为什么要使用消息队列？哪些场景不适合引入 MQ？
-- 如何保证消息不丢失？
-- 如何处理重复消费和业务幂等？
-- 如何保证消息顺序性？
-- 消息积压如何排查和处理？
-- Kafka 为什么吞吐高？零拷贝和顺序写分别起什么作用？
-- RocketMQ 的事务消息如何工作？
-- RabbitMQ 的 Exchange 有哪些类型？各自适合什么场景？
-- Kafka、RocketMQ、RabbitMQ 应该如何选型？
+- 메시지 큐를 왜 사용하나요? 어떤 시나리오에는 MQ 도입이 적합하지 않나요?
+- 메시지가 유실되지 않도록 어떻게 보장하나요?
+- 중복 소비와 비즈니스 멱등성은 어떻게 처리하나요?
+- 메시지 순서는 어떻게 보장하나요?
+- 메시지 적체는 어떻게 원인을 찾고 처리하나요?
+- Kafka는 왜 처리량이 높은가요? 제로 카피와 순차 쓰기는 각각 어떤 역할을 하나요?
+- RocketMQ의 트랜잭션 메시지는 어떻게 동작하나요?
+- RabbitMQ의 Exchange에는 어떤 유형이 있나요? 각각 어떤 시나리오에 적합한가요?
+- Kafka, RocketMQ, RabbitMQ는 어떻게 선택해야 하나요?
 
-## 选型速查
+## 선택 빠른 참조
 
-| 场景                 | 常见选择      | 重点关注                           |
-| -------------------- | ------------- | ---------------------------------- |
-| 日志、埋点、流式处理 | Kafka、Pulsar | 吞吐、分区扩展、生态               |
-| 订单、交易、业务事件 | RocketMQ      | 事务消息、延时消息、顺序消息       |
-| 灵活路由、轻量接入   | RabbitMQ      | Exchange、确认机制、队列类型       |
-| 进程内低延迟事件处理 | Disruptor     | RingBuffer、WaitStrategy、无锁设计 |
+| 시나리오                   | 일반적인 선택 | 중점 확인 사항                         |
+| -------------------------- | ------------- | -------------------------------------- |
+| 로그, 트래킹, 스트림 처리  | Kafka, Pulsar | 처리량, 파티션 확장, 생태계            |
+| 주문, 거래, 비즈니스 이벤트 | RocketMQ      | 트랜잭션 메시지, 지연 메시지, 순서 메시지 |
+| 유연한 라우팅, 가벼운 도입 | RabbitMQ      | Exchange, 확인 메커니즘, 큐 유형       |
+| 프로세스 내 저지연 이벤트 처리 | Disruptor | RingBuffer, WaitStrategy, 락 프리 설계 |
 
-选型时不要只比较吞吐量。团队运维经验、已有技术栈、消息语义、延迟要求、消息保留时间、是否需要重放，都会影响最终选择。
+선택할 때는 처리량만 비교해서는 안 됩니다. 팀의 운영 경험, 기존 기술 스택, 메시지 시맨틱, 지연 시간 요구 사항, 메시지 보관 기간, 재처리(Replay) 필요 여부 모두 최종 선택에 영향을 줍니다.
 
-## 相关专题
+## 관련 특집
 
-- [高性能系统知识体系](../)
-- [高可用系统知识体系](../../high-availability/)
-- [分布式系统知识体系](../../distributed-system/)
-- [系统设计](../../system-design/)
-
-<!-- @include: @article-footer.snippet.md -->
+- [고성능 시스템 지식 체계](../README.md)
+- [고가용성 시스템 지식 체계](../../high-availability/README.md)
+- [분산 시스템 지식 체계](../../distributed-system/README.md)
+- [시스템 설계](../../system-design/README.md)

@@ -1,16 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="266" viewBox="0 0 720 266" role="img" lang="zh-CN" aria-labelledby="channel-alternation-title channel-alternation-desc">
-  <title id="channel-alternation-title">交替打印 1 到 6 时，最后一个信号发给谁？</title>
-  <desc id="channel-alternation-desc">main 先往 odd 发送空结构体。奇数任务每次打印后向 even 发送信号，偶数任务在打印 2 和 4 后向 odd 发送信号。奇数任务打印 5、发出最后一个 even 信号后就结束了。打印完 6 不能再向 odd 发送，因为没有人接收。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="266" viewBox="0 0 720 266" role="img" lang="ko" aria-labelledby="channel-alternation-title channel-alternation-desc">
+  <title id="channel-alternation-title">1부터 6까지 번갈아 출력할 때, 마지막 신호는 누구에게 보낼까?</title>
+  <desc id="channel-alternation-desc">main이 먼저 odd에 빈 구조체를 보낸다. 홀수 작업은 출력할 때마다 even에 신호를 보내고, 짝수 작업은 2와 4를 출력한 뒤 odd에 신호를 보낸다. 홀수 작업은 5를 출력하고 마지막 even 신호를 보낸 뒤 종료한다. 6을 출력한 뒤에는 odd로 보낼 수 없다. 받는 쪽이 없기 때문이다.</desc>
   <rect width="720" height="266" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" fill="#232A2B" font-size="20" font-weight="580" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" fill="#232A2B" font-size="20" font-weight="580" stroke-linecap="round" stroke-linejoin="round">
     <g id="channel-alternation-heading" font-size="16">
-      <text x="22" y="31">两个 goroutine 交替打印</text>
-      <text x="698" y="31" text-anchor="end">通知对方用的信号是 <tspan font-family="Menlo, Consolas, monospace">struct{}{}</tspan></text>
+      <text x="22" y="31">두 goroutine의 교대 출력</text>
+      <text x="698" y="31" text-anchor="end">상대에게 알리는 신호는 <tspan font-family="Menlo, Consolas, monospace">struct{}{}</tspan></text>
       <path d="M21 48H699M21 217H699" stroke="#D8D9D1" stroke-width="1.3"/>
     </g>
     <g id="channel-alternation-printers" font-size="16">
-      <text x="22" y="96" fill="#315570">打印奇数</text>
-      <text x="22" y="182" fill="#216A53">打印偶数</text>
+      <text x="22" y="96" fill="#315570">홀수 출력</text>
+      <text x="22" y="182" fill="#216A53">짝수 출력</text>
       <path d="M215 90H587M104 176H677" stroke="#BDBEB7" stroke-width="1.5" stroke-dasharray="3 5"/>
     </g>
     <g id="channel-alternation-signals" font-family="Menlo, Consolas, monospace" font-size="15" text-anchor="middle">
@@ -47,6 +47,6 @@
       <circle cx="677" cy="176" r="18" fill="#DDEFE5"/>
       <text x="677" y="182.5" fill="#216A53">6</text>
     </g>
-    <text x="360" y="247" text-anchor="middle" font-size="16" data-text-role="key">打印 6 后再发 <tspan fill="#315570" font-family="Menlo, Consolas, monospace">odd</tspan>，<tspan fill="#A54430">没人接收，会阻塞</tspan></text>
+    <text x="360" y="247" text-anchor="middle" font-size="13.6" data-text-role="key">6 출력 후 <tspan fill="#315570" font-family="Menlo, Consolas, monospace">odd</tspan>로 또 보내면 <tspan fill="#A54430">받는 쪽이 없어 블록됨</tspan></text>
   </g>
 </svg>

@@ -1,49 +1,49 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="616" height="316" viewBox="0 0 616 316" role="img" lang="zh-CN" aria-labelledby="vector-store-decision-title vector-store-decision-desc">
-  <title id="vector-store-decision-title">怎样按运维、已有技术栈和扩展需求选择向量库？</title>
-  <desc id="vector-store-decision-desc">不打算自运维时选托管服务。有 PostgreSQL 或 Elasticsearch 且评测达标可复用。需要专用向量能力或分布式扩展则评估专用向量库，否则评估精确检索或混合检索。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="616" height="316" viewBox="0 0 616 316" role="img" lang="ko" aria-labelledby="vector-store-decision-title vector-store-decision-desc">
+  <title id="vector-store-decision-title">운영 부담, 기존 기술 스택, 확장 요구에 따라 벡터 DB를 어떻게 선택할까?</title>
+  <desc id="vector-store-decision-desc">직접 운영할 계획이 없으면 관리형 서비스를 선택한다. PostgreSQL이나 Elasticsearch가 있고 평가 기준을 충족하면 재사용할 수 있다. 전용 벡터 기능이나 분산 확장이 필요하면 전용 벡터 DB를 평가하고, 그렇지 않으면 정밀 검색이나 하이브리드 검색을 평가한다.</desc>
   <rect width="616" height="316" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="vector-store-decision-questions">
-      <text x="20" y="32" text-anchor="start" font-size="17" fill="#232A2B" font-weight="610">向量检索选型</text>
-      <text x="596" y="32" text-anchor="end" font-size="15" fill="#535957">沿左侧逐项判断</text>
+      <text x="20" y="32" text-anchor="start" font-size="17" fill="#232A2B" font-weight="610">벡터 검색 선택</text>
+      <text x="596" y="32" text-anchor="end" font-size="15" fill="#535957">좌→우 순차 판단</text>
       <path d="M20 48H596" stroke="#D8D9D1" stroke-width="1.2" fill="none"/>
       <rect x="20" y="67" width="230" height="36" rx="7" fill="#E3ECF2"/>
-      <text x="135" y="91" text-anchor="middle" font-size="16" fill="#315570" font-weight="610">希望免去自运维吗？</text>
+      <text x="135" y="91" text-anchor="middle" font-size="16" fill="#315570" font-weight="610">직접 운영 회피?</text>
       <path d="M255 85L320 85" stroke="#216A53" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M320 85m-6 -4 6 4 -6 4" stroke="#216A53" stroke-width="1.9" fill="none"/>
-      <text x="287" y="76" text-anchor="middle" font-size="15" fill="#216A53" font-weight="610">是</text>
+      <text x="287" y="76" text-anchor="middle" font-size="15" fill="#216A53" font-weight="610">예</text>
       <rect x="326" y="57" width="270" height="56" rx="7" fill="#DDEFE5"/>
-      <text x="461" y="81" text-anchor="middle" font-size="16" fill="#216A53" font-weight="610">评估托管服务</text>
+      <text x="461" y="81" text-anchor="middle" font-size="16" fill="#216A53" font-weight="610">관리형 평가</text>
       <text x="461" y="103" text-anchor="middle" font-size="14" fill="#535957">Pinecone / Zilliz Cloud / Weaviate Cloud</text>
       <path d="M135 107L135 128" stroke="#315570" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M135 128m-4 -6 4 6 4 -6" stroke="#315570" stroke-width="1.9" fill="none"/>
-      <text x="153" y="122" text-anchor="start" font-size="15" fill="#315570" font-weight="610">否</text>
+      <text x="153" y="122" text-anchor="start" font-size="12" fill="#315570" font-weight="610" textLength="16.5" lengthAdjust="spacingAndGlyphs">아니오</text>
       <rect x="20" y="133" width="230" height="36" rx="7" fill="#E3ECF2"/>
-      <text x="135" y="157" text-anchor="middle" font-size="16" fill="#315570" font-weight="610">已有 PG 或 ES 吗？</text>
+      <text x="135" y="157" text-anchor="middle" font-size="16" fill="#315570" font-weight="610">기존 PG/ES 있나?</text>
       <path d="M255 151L320 151" stroke="#216A53" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M320 151m-6 -4 6 4 -6 4" stroke="#216A53" stroke-width="1.9" fill="none"/>
-      <text x="287" y="142" text-anchor="middle" font-size="15" fill="#216A53" font-weight="610">是</text>
+      <text x="287" y="142" text-anchor="middle" font-size="15" fill="#216A53" font-weight="610">예</text>
       <rect x="326" y="123" width="270" height="56" rx="7" fill="#DDEFE5"/>
-      <text x="461" y="147" text-anchor="middle" font-size="16" fill="#216A53" font-weight="610">先验证原有技术栈</text>
-      <text x="461" y="169" text-anchor="middle" font-size="14" fill="#535957">pgvector 或 ES 向量检索</text>
+      <text x="461" y="147" text-anchor="middle" font-size="16" fill="#216A53" font-weight="610">기존 스택 먼저 검증</text>
+      <text x="461" y="169" text-anchor="middle" font-size="14" fill="#535957">pgvector 또는 ES 벡터 검색</text>
       <path d="M135 173L135 194" stroke="#315570" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M135 194m-4 -6 4 6 4 -6" stroke="#315570" stroke-width="1.9" fill="none"/>
-      <text x="153" y="188" text-anchor="start" font-size="15" fill="#315570" font-weight="610">否</text>
+      <text x="153" y="188" text-anchor="start" font-size="12" fill="#315570" font-weight="610" textLength="16.5" lengthAdjust="spacingAndGlyphs">아니오</text>
       <rect x="20" y="199" width="230" height="36" rx="7" fill="#E3ECF2"/>
-      <text x="135" y="223" text-anchor="middle" font-size="16" fill="#315570" font-weight="610">需要分布式或专用能力吗？</text>
+      <text x="135" y="223" text-anchor="middle" font-size="16" fill="#315570" font-weight="610">분산·전용 기능이 필요한가?</text>
       <path d="M255 217L320 217" stroke="#216A53" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M320 217m-6 -4 6 4 -6 4" stroke="#216A53" stroke-width="1.9" fill="none"/>
-      <text x="287" y="208" text-anchor="middle" font-size="15" fill="#216A53" font-weight="610">是</text>
+      <text x="287" y="208" text-anchor="middle" font-size="15" fill="#216A53" font-weight="610">예</text>
       <rect x="326" y="189" width="270" height="56" rx="7" fill="#DDEFE5"/>
-      <text x="461" y="213" text-anchor="middle" font-size="16" fill="#216A53" font-weight="610">评估专用向量库</text>
+      <text x="461" y="213" text-anchor="middle" font-size="15.2" fill="#216A53" font-weight="610">전용 벡터DB 평가</text>
       <text x="461" y="235" text-anchor="middle" font-size="14" fill="#535957">Milvus / Qdrant / Weaviate</text>
       <path d="M135 239L135 260" stroke="#315570" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M135 260m-4 -6 4 6 4 -6" stroke="#315570" stroke-width="1.9" fill="none"/>
-      <text x="153" y="254" text-anchor="start" font-size="15" fill="#315570" font-weight="610">否</text>
+      <text x="153" y="254" text-anchor="start" font-size="12" fill="#315570" font-weight="610" textLength="16.5" lengthAdjust="spacingAndGlyphs">아니오</text>
     </g>
     <g id="vector-store-decision-last">
       <rect x="20" y="265" width="230" height="36" rx="7" fill="#DDEFE5"/>
-      <text x="135" y="289" text-anchor="middle" font-size="16" fill="#216A53" font-weight="610" data-text-role="key">评估精确检索或混合检索</text>
+      <text x="135" y="289" text-anchor="middle" font-size="16" fill="#216A53" font-weight="610" data-text-role="key">정밀·하이브리드 검색 평가</text>
     </g>
   </g>
 </svg>

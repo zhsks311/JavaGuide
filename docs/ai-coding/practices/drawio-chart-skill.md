@@ -1,208 +1,208 @@
 ---
-title: JavaGuide 专属 draw.io 绘图 Skill 开源：用 Agent 自动生成可编辑的 draw.io 技术图
-description: 分享 drawio-chart Skill 的设计思路、安装方式和使用流程，说明为什么技术文章配图更适合保留 draw.io 源文件，以及如何让 Agent 生成可维护的流程图、架构图和模块关系图。
-category: AI 编程实战
+title: "JavaGuide 전용 draw.io 다이어그램 Skill 오픈소스 공개: Agent로 편집 가능한 draw.io 기술 다이어그램 자동 생성"
+description: drawio-chart Skill의 설계 아이디어, 설치 방법, 사용 흐름을 소개하고, 기술 문서의 그림은 왜 draw.io 원본 파일로 남겨 두는 편이 좋은지, 그리고 Agent로 유지보수하기 쉬운 순서도·아키텍처도·모듈 관계도를 어떻게 생성하는지 설명합니다.
+category: AI 코딩 실전
 tag:
-  - AI 编程
+  - AI 코딩
   - Skills
   - draw.io
   - Codex
-  - 技术写作
+  - 기술 글쓰기
 head:
   - - meta
     - name: keywords
-      content: draw.io,drawio-chart,Agent Skills,AI编程,技术文章配图,Codex,diagrams.net
+      content: draw.io,drawio-chart,Agent Skills,AI 코딩,기술 문서 다이어그램,Codex,diagrams.net
 ---
 
-你好，我是小 G。很多时候我感叹 AI 时代给我带来的冲击，是从一些小事引起的。
+안녕하세요, 샤오 G입니다. AI 시대가 가져온 충격을 실감하게 되는 계기는 의외로 사소한 일에서 시작될 때가 많습니다.
 
-在过去，我写一篇技术文章最少需要花费一周，长一点的甚至要一个月。其中，有 1/3 的时间都花费在了枯燥的配图上。
+예전에는 기술 문서 한 편을 쓰는 데 최소 일주일, 길면 한 달까지 걸렸습니다. 그 가운데 1/3은 지루한 그림 작업에 들어갔습니다.
 
-熟悉我的读者朋友应该知道，[JavaGuide](https://mp.weixin.qq.com/s/MP8_Td9h72jAhTntVV4DxQ) 上的很多配图都是用 draw.io 手动绘制的。每一篇文章都有大量的图解，帮助理解。
+저를 잘 아는 독자분들이라면 아시겠지만, [JavaGuide](https://mp.weixin.qq.com/s/MP8_Td9h72jAhTntVV4DxQ) (중국어)의 많은 그림은 draw.io로 직접 그린 것입니다. 모든 글에 이해를 돕는 도해가 많이 들어 있습니다.
 
-![Java 基础常见面试题](https://oss.javaguide.cn/github/javaguide/intro/java-basic-questions-01-overview.png)
+![Java 기초 자주 나오는 면접 질문](../../images/oss/github/javaguide/intro/java-basic-questions-01-overview.png)
 
-![MySQL 常见面试题总结](https://oss.javaguide.cn/github/javaguide/intro/mysql-questions-01.png)
+![MySQL 자주 나오는 면접 질문 정리](../../images/oss/github/javaguide/intro/mysql-questions-01.png)
 
-但是到了 AI 时代就彻底变了，尤其是对于 draw.io 配图来说。
+하지만 AI 시대가 되면서 상황이 완전히 바뀌었습니다. 특히 draw.io 그림에서는 더 그렇습니다.
 
-在去年 Skill 还没火的时候，我是用 AI 直接生成对应的 XML，然后导入到 draw.io 中。
+작년에 Skill이 아직 유행하기 전에는 AI로 XML을 직접 생성한 다음 draw.io에 가져오는 방식을 썼습니다.
 
-到了今天，得益于 Skill 的诞生，生成 draw.io 配图变得更加自动化了。
+지금은 Skill 덕분에 draw.io 그림 생성이 훨씬 더 자동화되었습니다.
 
-这篇文章会分享我平时用的自定义 draw.io 绘图 Skill：[`drawio-chart`](https://github.com/Snailclimb/AIGuide/tree/main/skills/drawio-chart)，也会顺带聊聊为什么我没有完全转向图片生成模型，而是继续保留 `.drawio` 这种可编辑源文件。
+이 글에서는 제가 평소 쓰는 커스텀 draw.io 다이어그램 Skill인 [`drawio-chart`](https://github.com/Snailclimb/AIGuide/tree/main/skills/drawio-chart)를 소개합니다. 그리고 왜 이미지 생성 모델로 완전히 넘어가지 않고 `.drawio`라는 편집 가능한 원본 파일을 계속 남기는지도 함께 이야기하겠습니다.
 
-## 为什么选择 draw.io？
+## 왜 draw.io를 선택했나요?
 
-图不能只看生成时漂不漂亮，后面能不能改也很重要。
+그림은 생성했을 때 예쁜지만 볼 일이 아니라, 나중에 수정할 수 있는지도 중요합니다.
 
-技术文章发出去以后，标题、节点、箭头、术语经常会调整。如果手里只剩一张 PNG，要么重新生成，要么硬改图片，最后风格还不一定能对上。
+기술 문서를 발행한 뒤에는 제목, 노드, 화살표, 용어가 자주 조정됩니다. 손에 PNG 한 장만 남아 있다면 다시 생성하거나 이미지를 억지로 고쳐야 하는데, 결국 스타일이 맞지 않는 경우가 많습니다.
 
-所以我现在更愿意保留一份可编辑源文件。
+그래서 저는 지금 편집 가능한 원본 파일을 남겨 두는 쪽을 선호합니다.
 
-比如我本地会把这些 `.drawio` 源文件单独留在素材目录里，后面要改某张图，直接打开对应文件就行。
+예를 들어 로컬의 소재 디렉터리에 이런 `.drawio` 원본 파일을 따로 보관해 두면, 나중에 어떤 그림을 고치고 싶을 때 해당 파일을 바로 열면 됩니다.
 
-![本地留存的 draw.io 配图源文件](https://oss.javaguide.cn/github/javaguide/ai/coding/local-drawio-source-files.png)
+![로컬에 보관 중인 draw.io 그림 원본 파일](../../images/oss/github/javaguide/ai/coding/local-drawio-source-files.png)
 
-`draw.io` 的好处就在这里：`.drawio` 可以继续在 diagrams.net 或 draw.io 桌面版里改，导出 PNG、SVG、PDF 也方便。流程图、架构图、状态图这些技术图，源文件通常不大，放进仓库或素材目录也没什么压力。
+`draw.io`의 장점이 바로 여기에 있습니다. `.drawio` 파일은 diagrams.net이나 draw.io 데스크톱 버전에서 계속 수정할 수 있고, PNG·SVG·PDF로 내보내기도 편리합니다. 순서도, 아키텍처도, 상태도 같은 기술 다이어그램은 원본 파일이 보통 크지 않아서 저장소나 소재 디렉터리에 넣어 두어도 부담이 없습니다.
 
-导出时也不用额外折腾，菜单里可以直接选 PNG、JPEG、WebP、SVG、PDF 等常见格式。
+내보낼 때도 별도 작업이 필요 없습니다. 메뉴에서 PNG, JPEG, WebP, SVG, PDF 등 흔히 쓰는 형식을 바로 선택할 수 있습니다.
 
-![draw.io 导出格式选择](https://oss.javaguide.cn/github/javaguide/ai/coding/drawio-export-format-options.png)
+![draw.io 내보내기 형식 선택](../../images/oss/github/javaguide/ai/coding/drawio-export-format-options.png)
 
-Skill 刚诞生那会，我就把这套流程整理成了一个 Skill：[`drawio-chart`](https://github.com/Snailclimb/AIGuide/tree/main/skills/drawio-chart)。
+Skill이 막 등장했을 무렵, 저는 이 흐름을 하나의 Skill로 정리했습니다. 그것이 [`drawio-chart`](https://github.com/Snailclimb/AIGuide/tree/main/skills/drawio-chart)입니다.
 
-现在你在 [javaguide.cn](https://javaguide.cn/) 上看到的不少 AI 编程、Spec Coding、Claude Code 相关文章配图，基本都是这套思路做出来的：
+지금 원본 사이트 [javaguide.cn](https://javaguide.cn/) (중국어)에서 볼 수 있는 AI 코딩, Spec Coding, Claude Code 관련 글의 그림 상당수가 기본적으로 이 방식으로 만든 것입니다.
 
-- 先让 Agent 抽结构、排节点、生成 `.drawio`，再按文章需要导出图片；
-- 需要更强视觉表现时，再搭配 GPT-IMG2 做进一步处理。
+- 먼저 Agent가 구조를 추출하고 노드를 배치해 `.drawio`를 생성한 다음, 글에 필요한 대로 이미지를 내보냅니다.
+- 더 강한 시각적 표현이 필요하면 GPT-IMG2를 함께 써서 추가로 가공합니다.
 
-## 为什么不只用图片生成？
+## 왜 이미지 생성만 쓰지 않나요?
 
-我之前也试过几个方向。
+저도 예전에 몇 가지 방향을 시도해 봤습니다.
 
-[`tt-a1i/archify`](https://github.com/tt-a1i/archify) 更像是用自然语言生成自包含的 HTML 技术图，支持主题切换和多格式导出，也有校验、渲染流程。
+[`tt-a1i/archify`](https://github.com/tt-a1i/archify)는 자연어로 자체 완결형 HTML 기술 다이어그램을 생성하는 쪽에 가깝습니다. 테마 전환과 다양한 형식 내보내기를 지원하고, 검증과 렌더링 흐름도 갖추고 있습니다.
 
-[`coleam00/excalidraw-diagram-skill`](https://github.com/coleam00/excalidraw-diagram-skill) 走 Excalidraw 风格，适合白板感和观点表达，还会用 Playwright 检查文字重叠、箭头错位、间距失衡这些问题。
+[`coleam00/excalidraw-diagram-skill`](https://github.com/coleam00/excalidraw-diagram-skill)은 Excalidraw 스타일을 따릅니다. 화이트보드 느낌과 의견 표현에 적합하고, Playwright로 글자 겹침, 화살표 어긋남, 간격 불균형 같은 문제도 검사합니다.
 
-[`DayuanJiang/next-ai-draw-io`](https://github.com/DayuanJiang/next-ai-draw-io) 更像一套 AI 绘图产品，把 AI 接进 draw.io，支持在线 Demo、桌面应用、Docker、本地安装、MCP Server 和多模型配置。我当时用起来体感有点卡，画图效率也不高。不过这个项目现在还在更新，我没有重新压测，就不评价当前性能了。
+[`DayuanJiang/next-ai-draw-io`](https://github.com/DayuanJiang/next-ai-draw-io)는 AI 다이어그램 제품에 가깝습니다. draw.io에 AI를 연결해 온라인 Demo, 데스크톱 앱, Docker, 로컬 설치, MCP Server, 다중 모델 설정을 지원합니다. 제가 당시 써 본 체감으로는 조금 버벅거렸고 그림 그리는 효율도 높지 않았습니다. 다만 이 프로젝트는 지금도 업데이트되고 있고 제가 다시 성능을 측정해 보지는 않았으므로, 현재 성능에 대한 평가는 하지 않겠습니다.
 
-这几个项目各有侧重。Archify 成品感更强，Excalidraw 更适合白板表达，next-ai-draw-io 更像独立产品。
+이 프로젝트들은 각각 강조점이 다릅니다. Archify는 결과물의 완성도가 높고, Excalidraw는 화이트보드식 표현에 더 적합하며, next-ai-draw-io는 독립 제품에 가깝습니다.
 
-但放到 JavaGuide 的技术文章里，我更常遇到的是这些需求：
+하지만 JavaGuide의 기술 문서에서 제가 더 자주 마주치는 요구는 다음과 같습니다.
 
-- 图里有很多中文术语，后续经常要微调。
-- 同一批文章里的配色、字体、节点风格要尽量统一。
-- 图要能插进 Markdown、公众号、网页和仓库文档。
-- 文章更新后，最好只改几个节点，而不是整张重来。
+- 그림에 중국어 용어가 많고, 이후에 자주 미세 조정해야 합니다.
+- 같은 시리즈의 글에서는 색 조합, 폰트, 노드 스타일을 최대한 통일해야 합니다.
+- 그림을 Markdown, 위챗 공식 계정(중국의 메신저 기반 발행 플랫폼), 웹 페이지, 저장소 문서에 모두 넣을 수 있어야 합니다.
+- 글이 업데이트되었을 때 그림 전체를 다시 만들지 않고 몇 개의 노드만 고치는 편이 좋습니다.
 
-这时候 `.drawio` 源文件更顺手。
+이럴 때는 `.drawio` 원본 파일이 더 편합니다.
 
-单独打开一个绘图系统，对文章配图来说有点重。Coding Agent 本来就在读文章、改文件、跑命令、整理素材，让它顺手调用 Skill 生成 `.drawio`，再批量导出，链路会短很多。
+문서 그림 하나를 위해 별도의 드로잉 시스템을 여는 것은 좀 무겁습니다. Coding Agent는 원래 글을 읽고, 파일을 고치고, 명령을 실행하고, 소재를 정리하는 일을 하고 있으므로, 여기에 Skill을 호출해 `.drawio`를 생성하고 일괄 내보내기까지 시키면 흐름이 훨씬 짧아집니다.
 
-图片生成模型适合增强视觉表现，但不太适合长期维护。今天改一个词，明天加一个分支，你很难只让它精准动那一小块，还保持整张图不变形。
+이미지 생성 모델은 시각적 표현을 강화하는 데는 좋지만 장기 유지보수에는 적합하지 않습니다. 오늘 단어 하나를 바꾸고 내일 분기 하나를 추가하려 할 때, 그 작은 부분만 정확히 건드리면서 그림 전체의 형태를 유지하게 하기는 어렵습니다.
 
-draw.io 没有那么“生成即大片”，但节点、连线、容器、文字都能继续改。对技术图来说，这点很值钱。
+draw.io는 "생성하자마자 대작"이 나오는 도구는 아니지만, 노드, 연결선, 컨테이너, 텍스트를 모두 계속 수정할 수 있습니다. 기술 다이어그램에서는 이 점이 매우 값집니다.
 
-## 我现在的绘图流程
+## 제가 지금 쓰는 그림 작업 흐름
 
-我现在更常用的流程大概是这样：
+지금 가장 자주 쓰는 흐름은 대략 다음과 같습니다.
 
-1. 先写文章，或者至少把文章的主线、流程、概念关系整理出来。
-2. 让 Agent 判断这篇文章里哪些地方值得画图。
-3. 用 `$drawio-chart` 生成 `.drawio` 源文件。
-4. 需要发布时导出 PNG / SVG / PDF。
-5. 如果某张图需要更强的视觉表现，再搭配 GPT-IMG2 做进一步处理。
+1. 먼저 글을 쓰거나, 최소한 글의 주제 흐름, 프로세스, 개념 관계를 정리합니다.
+2. Agent에게 이 글에서 그림으로 그릴 만한 부분이 어디인지 판단하게 합니다.
+3. `$drawio-chart`로 `.drawio` 원본 파일을 생성합니다.
+4. 발행이 필요하면 PNG / SVG / PDF로 내보냅니다.
+5. 어떤 그림에 더 강한 시각적 표현이 필요하면 GPT-IMG2를 함께 써서 추가로 가공합니다.
 
-我更在意的是把结构和表现拆开。
+저는 구조와 표현을 분리하는 것을 더 중요하게 생각합니다.
 
-`drawio-chart` 负责结构化图表：流程怎么走，模块怎么连，状态怎么迁移，哪些节点属于一组。GPT-IMG2 更适合处理位图层面的表达，比如让一张图更像文章配图、更有视觉完整度。
+`drawio-chart`는 구조화된 다이어그램을 담당합니다. 흐름이 어떻게 진행되는지, 모듈이 어떻게 연결되는지, 상태가 어떻게 전이되는지, 어떤 노드가 한 그룹에 속하는지를 다룹니다. GPT-IMG2는 비트맵 수준의 표현, 예를 들어 그림을 문서 삽화답게 만들거나 시각적 완성도를 높이는 작업에 더 적합합니다.
 
-结构还留在 `.drawio` 里，后面要改就能改。
+구조는 여전히 `.drawio`에 남아 있으므로 나중에 고치고 싶을 때 고칠 수 있습니다.
 
-下面这张就是一次实际生成 `.drawio` 的过程。Agent 读完需求后直接写出源文件，最后返回文件路径和结构说明。
+아래 그림은 실제로 `.drawio`를 생성한 과정입니다. Agent가 요구 사항을 읽은 뒤 원본 파일을 바로 작성하고, 마지막에 파일 경로와 구조 설명을 반환합니다.
 
-![Codex 使用 drawio-chart 生成 draw.io 源文件](https://oss.javaguide.cn/github/javaguide/ai/coding/codex-generate-drawio-source.png)
+![Codex가 drawio-chart로 draw.io 원본 파일을 생성하는 모습](../../images/oss/github/javaguide/ai/coding/codex-generate-drawio-source.png)
 
-打开以后，它仍然是标准 draw.io 文件。节点、连线、文字都能继续手动调，不会被锁死在一张图片里。
+파일을 열어 보면 여전히 표준 draw.io 파일입니다. 노드, 연결선, 텍스트를 계속 수동으로 조정할 수 있고, 한 장의 이미지에 갇히지 않습니다.
 
-![draw.io 中打开生成的 SKILL.md 结构图](https://oss.javaguide.cn/github/javaguide/ai/coding/drawio-open-generated-source.png)
+![draw.io에서 생성된 SKILL.md 구조도를 연 모습](../../images/oss/github/javaguide/ai/coding/drawio-open-generated-source.png)
 
-这就是绘图之后没有改动的原图，可以看到线条还是有一些小细节需要手动调整优化。这也是比较正常的。
+이것은 그린 뒤 아무것도 수정하지 않은 원본 그림입니다. 선에 수동으로 다듬어야 할 작은 부분이 조금 남아 있는 것을 볼 수 있습니다. 이 정도는 자연스러운 일입니다.
 
-下面来看看用这个 Skill 画的一些图片。
+이제 이 Skill로 그린 그림 몇 가지를 살펴보겠습니다.
 
-这张 `CLAUDE.md` 维护决策流程图，就是典型的流程判断类配图：
+이 `CLAUDE.md` 유지보수 의사결정 순서도는 전형적인 흐름 판단형 그림입니다.
 
-![CLAUDE.md 维护决策流程](https://oss.javaguide.cn/github/javaguide/ai/coding/claudecode/claude-md-best-practices-maintenance-flow.png)
+![CLAUDE.md 유지보수 의사결정 흐름](../../images/oss/github/javaguide/ai/coding/claudecode/claude-md-best-practices-maintenance-flow.png)
 
-Multi-Agent 协作这种内容，如果只用文字写，读者很容易看成一堆角色名。画成流水线后，每个 Agent 负责什么、信息怎么流转，会直观很多。
+Multi-Agent 협업 같은 내용은 글로만 쓰면 독자가 역할 이름의 나열로 읽기 쉽습니다. 파이프라인으로 그리면 각 Agent가 무엇을 맡는지, 정보가 어떻게 흐르는지가 훨씬 직관적으로 보입니다.
 
-![Multi-Agent 三代理协作流水线](https://oss.javaguide.cn/github/javaguide/ai/coding/spec-coding-multi-agent-pipeline.png)
+![Multi-Agent 3개 에이전트 협업 파이프라인](../../images/oss/github/javaguide/ai/coding/spec-coding-multi-agent-pipeline.png)
 
-Spec Coding 这类文章也类似。它讲的是一套工作流，不是一个孤立概念。图里把需求、Spec、实现、验证串起来，读者就能先抓住整体，再回到正文看细节。
+Spec Coding 관련 글도 비슷합니다. 이것은 고립된 개념이 아니라 하나의 워크플로를 설명하는 주제입니다. 그림에서 요구 사항, Spec, 구현, 검증을 하나로 이어 주면 독자는 전체를 먼저 파악한 다음 본문으로 돌아가 세부 내용을 볼 수 있습니다.
 
-![Spec Coding 规范驱动编程流水线](https://oss.javaguide.cn/github/javaguide/ai/coding/spec-coding-pipeline-flow.png)
+![Spec Coding 명세 기반 프로그래밍 파이프라인](../../images/oss/github/javaguide/ai/coding/spec-coding-pipeline-flow.png)
 
-还有 Spec 管理策略这种图，文字解释会比较绕。分层过滤、精准召回、上下文控制这些词放到一张图里，反而更容易理解。
+Spec 관리 전략 같은 그림은 글로 설명하면 꽤 복잡해집니다. 계층별 필터링, 정밀한 검색(Recall), 컨텍스트 제어 같은 용어를 한 장의 그림에 담으면 오히려 이해하기 쉽습니다.
 
-![Spec 管理策略：分层过滤 + 精准召回](https://oss.javaguide.cn/github/javaguide/ai/coding/spec-coding-spec-management-strategy.png)
+![Spec 관리 전략: 계층별 필터링 + 정밀 Recall](../../images/oss/github/javaguide/ai/coding/spec-coding-spec-management-strategy.png)
 
-这些图不一定每张都要靠 AI 一次性做完。省时间的地方主要在前半段：Agent 先帮你搭出结构，后续人再按文章语境修。
+이런 그림을 모두 AI가 한 번에 끝내 줘야 하는 것은 아닙니다. 시간이 절약되는 부분은 주로 앞쪽 절반입니다. Agent가 먼저 구조를 짜 주고, 이후에 사람이 글의 맥락에 맞게 고치면 됩니다.
 
-技术文章配图一旦和文章脱节，就会很麻烦。图里的节点、标题、箭头如果不能和正文对上，再漂亮也没用。
+기술 문서의 그림이 글과 어긋나면 곤란해집니다. 그림 속 노드, 제목, 화살표가 본문과 맞지 않으면 아무리 예뻐도 소용이 없습니다.
 
-## `drawio-chart` 这个 Skill 做了什么？
+## `drawio-chart` Skill은 무엇을 하나요?
 
-我之前在 [《Agent Skills 是什么？和 Prompt、MCP 到底差在哪？》](https://javaguide.cn/ai/agent/skills.html) 里讲过，Skill 更像一份按需加载的任务说明。
+저는 예전에 [《Agent Skills란 무엇인가? Prompt, MCP와는 정확히 무엇이 다른가?》(중국어 글)](../../ai/agent/skills.md)에서 Skill은 필요할 때 불러오는 작업 설명서에 가깝다고 설명한 적이 있습니다.
 
-它不负责发明一个新工具，也不等同于 Function Calling 或 MCP。它解决的是：某类任务怎么做、什么时候做、哪些步骤不能漏、需要哪些参考资料。
+Skill은 새로운 도구를 만들어 내지도 않고, Function Calling이나 MCP와 같은 것도 아닙니다. Skill이 해결하는 것은 어떤 종류의 작업을 어떻게 하는지, 언제 하는지, 어떤 단계를 빠뜨리면 안 되는지, 어떤 참고 자료가 필요한지입니다.
 
-`drawio-chart` 就是把“给技术文章画 draw.io 图”这件事沉淀成了 Skill。
+`drawio-chart`는 "기술 문서에 draw.io 그림을 그리는 일"을 Skill로 정착시킨 것입니다.
 
-它的主文件是 [`SKILL.md`](https://github.com/Snailclimb/AIGuide/blob/main/skills/drawio-chart/SKILL.md)，里面只放几类信息：
+주 파일은 [`SKILL.md`](https://github.com/Snailclimb/AIGuide/blob/main/skills/drawio-chart/SKILL.md)이며, 여기에는 다음과 같은 종류의 정보만 담았습니다.
 
-- 什么时候应该用它，比如 draw.io、diagrams.net、流程图、架构图、时序图、ER 图、状态机图、思维导图。
-- 什么时候不该用它，比如用户只想要 Mermaid 代码，或者要的是位图插画、海报、白板风配图。
-- 绘图前要收集什么信息，比如主题、图表类型、关键节点、节点关系、是否导出。
-- 生成 `.drawio` 时按什么顺序走，比如标题、容器、核心节点、连线、标签。
-- 交付前检查什么，比如节点是否齐全、关系是否画对、连线标签是否过长、文件名是否规范。
+- 언제 사용해야 하는지: 예를 들어 draw.io, diagrams.net, 순서도, 아키텍처도, 시퀀스 다이어그램, ER 다이어그램, 상태 머신 다이어그램, 마인드맵.
+- 언제 사용하면 안 되는지: 예를 들어 사용자가 Mermaid 코드만 원하거나, 비트맵 일러스트·포스터·화이트보드풍 그림을 원하는 경우.
+- 그리기 전에 수집할 정보: 예를 들어 주제, 다이어그램 유형, 핵심 노드, 노드 관계, 내보내기 여부.
+- `.drawio`를 생성할 때 따를 순서: 예를 들어 제목, 컨테이너, 핵심 노드, 연결선, 레이블.
+- 전달 전에 점검할 것: 예를 들어 노드가 모두 있는지, 관계가 제대로 그려졌는지, 연결선 레이블이 너무 길지 않은지, 파일 이름이 규칙에 맞는지.
 
-更细的东西没有全塞进 `SKILL.md`。
+더 세부적인 내용은 `SKILL.md`에 전부 넣지 않았습니다.
 
-它拆了几个 `references/` 文件：
+몇 개의 `references/` 파일로 나눠 두었습니다.
 
-| 文件                  | 放什么                                         |
+| 파일                  | 담고 있는 내용                                 |
 | --------------------- | ---------------------------------------------- |
-| `style-spec.md`       | 配色、字体、节点语义、连线风格                 |
-| `xml-and-layout.md`   | draw.io XML 结构、节点模板、连线模板、布局建议 |
-| `export-and-files.md` | PNG / SVG / PDF 导出命令、文件命名、交付规则   |
-| `use-cases.md`        | 常见 prompt、多图文章配图模式、页面命名建议    |
+| `style-spec.md`       | 색 조합, 폰트, 노드 의미, 연결선 스타일        |
+| `xml-and-layout.md`   | draw.io XML 구조, 노드 템플릿, 연결선 템플릿, 레이아웃 제안 |
+| `export-and-files.md` | PNG / SVG / PDF 내보내기 명령, 파일 이름 규칙, 전달 규칙 |
+| `use-cases.md`        | 자주 쓰는 prompt, 여러 그림이 들어가는 글의 그림 패턴, 페이지 이름 제안 |
 
-这个拆法和 Skills 的设计思路是一致的。
+이렇게 나누는 방식은 Skills의 설계 철학과 일치합니다.
 
-主文件不要写成超长 README。Agent 先知道这个 Skill 能干什么；命中任务以后，再根据当前需求读取对应参考文件。
+주 파일을 아주 긴 README처럼 쓰지 않습니다. Agent는 먼저 이 Skill이 무엇을 할 수 있는지 알고, 작업이 매칭된 뒤에 현재 요구에 맞는 참고 파일을 읽습니다.
 
-比如只是生成一张流程图，不一定要读完整导出规范。如果用户明确要求导出 PNG，再去看 `export-and-files.md` 就够了。需要控制样式时，再读 `style-spec.md`。
+예를 들어 순서도 한 장만 생성한다면 내보내기 규칙 전체를 읽을 필요는 없습니다. 사용자가 PNG로 내보내기를 명시적으로 요구할 때 `export-and-files.md`를 보면 충분합니다. 스타일을 제어해야 할 때는 `style-spec.md`를 읽습니다.
 
-这样上下文不会被无关细节挤满，执行也更稳定。
+이렇게 하면 컨텍스트가 관련 없는 세부 사항으로 가득 차지 않고 실행도 더 안정적입니다.
 
-## 我给它加了哪些约束？
+## 어떤 제약을 추가했나요?
 
-画图这件事很容易失控。
+그림 작업은 쉽게 통제를 벗어납니다.
 
-Agent 生成图时，常见问题有几个：节点文字太长，连线标签压在箭头上；一张图里颜色乱用，看起来像随机上色；流程图里每条线都带很长的解释；XML 里混进 HTML 标签，后面渲染或编辑时容易出问题。
+Agent가 그림을 생성할 때 흔히 생기는 문제는 이렇습니다. 노드 텍스트가 너무 길고 연결선 레이블이 화살표 위에 겹칩니다. 한 그림 안에서 색을 아무렇게나 써서 무작위로 칠한 것처럼 보입니다. 순서도의 모든 선에 긴 설명이 붙습니다. XML에 HTML 태그가 섞여 들어가 나중에 렌더링이나 편집할 때 문제가 생기기 쉽습니다.
 
-所以 `drawio-chart` 里写了不少很具体的约束。
+그래서 `drawio-chart`에는 꽤 구체적인 제약을 적어 두었습니다.
 
-比如样式上，Agent 不需要现场随便选颜色。规则会按语义分配：入口、业务服务、基础设施、客户端、外部依赖、数据库、缓存、消息队列、异常状态分别有对应色值。这样同一批图放在一起时，读者不会每张都重新理解颜色。
+예를 들어 스타일 면에서는 Agent가 그 자리에서 아무 색이나 고르지 않아도 됩니다. 규칙은 의미에 따라 색을 배정합니다. 진입점, 비즈니스 서비스, 인프라, 클라이언트, 외부 의존성, 데이터베이스, 캐시, 메시지 큐, 예외 상태마다 각각 대응하는 색상 값이 있습니다. 그러면 같은 시리즈의 그림을 나란히 놓았을 때 독자가 그림마다 색의 의미를 다시 이해할 필요가 없습니다.
 
-文字上，它要求 `mxCell.value` 默认使用纯文本，需要换行时用 XML 换行实体，不在节点值里塞 `<br>`、`<b>` 这类 HTML 标签。
+텍스트 면에서는 `mxCell.value`에 기본적으로 일반 텍스트를 사용하도록 요구하고, 줄바꿈이 필요할 때는 XML 줄바꿈 엔티티를 쓰며, 노드 값 안에 `<br>`, `<b>` 같은 HTML 태그를 넣지 않습니다.
 
-连线标签也要短。短连接线不要放长说明，能写进节点就写进节点，能放旁注就放旁注。技术图里很多凌乱感，都是从“每条线都想解释一句”开始的。
+연결선 레이블도 짧아야 합니다. 짧은 연결선에는 긴 설명을 두지 않고, 노드에 쓸 수 있으면 노드에 쓰고, 주석으로 둘 수 있으면 주석으로 둡니다. 기술 다이어그램이 어수선해 보이는 이유의 상당수는 "모든 선에 한마디씩 설명하고 싶다"는 데서 시작됩니다.
 
-导出上，它默认先保留 `.drawio`，再按需要导出。即使导出失败，也不能删源文件。
+내보내기에서는 기본적으로 먼저 `.drawio`를 보존하고, 필요에 따라 내보냅니다. 내보내기에 실패하더라도 원본 파일을 삭제해서는 안 됩니다.
 
-## 怎么安装和使用？
+## 어떻게 설치하고 사용하나요?
 
-我已经把这个 Skill 放到了 [AIGuide：AI 应用开发、AI 编程实战与面试指南](https://github.com/Snailclimb/AIGuide) 仓库里：
+저는 이 Skill을 [AIGuide: AI 애플리케이션 개발, AI 코딩 실전, 면접 가이드](https://github.com/Snailclimb/AIGuide) 저장소에 올려 두었습니다.
 
-- 仓库入口：**<https://github.com/Snailclimb/AIGuide/tree/main/skills>**
-- Skill 目录：**<https://github.com/Snailclimb/AIGuide/tree/main/skills/drawio-chart>**
+- 저장소 진입점: **<https://github.com/Snailclimb/AIGuide/tree/main/skills>**
+- Skill 디렉터리: **<https://github.com/Snailclimb/AIGuide/tree/main/skills/drawio-chart>**
 
-如果你在用 `npx skills` 生态，可以这样安装：
+`npx skills` 생태계를 쓰신다면 다음과 같이 설치할 수 있습니다.
 
 ```bash
 npx skills add Snailclimb/AIGuide/skills/drawio-chart
 ```
 
-如果只想安装给 Codex，也可以直接指定 agent：
+Codex에만 설치하고 싶다면 agent를 직접 지정해도 됩니다.
 
 ```bash
 npx -y skills add Snailclimb/AIGuide/skills/drawio-chart --agent codex --yes
 ```
 
-如果你主要在 Codex 里用，也可以从 GitHub 安装：
+주로 Codex에서 쓰신다면 GitHub에서 설치할 수도 있습니다.
 
 ```bash
 python3 ~/.codex/skills/.system/skill-installer/scripts/install-skill-from-github.py \
@@ -210,43 +210,43 @@ python3 ~/.codex/skills/.system/skill-installer/scripts/install-skill-from-githu
   --path skills/drawio-chart
 ```
 
-这里要注意一下，`skills@1.5.15` 这类版本里，`npx skills add Snailclimb/AIGuide --path skills/drawio-chart` 可能仍会先扫描到仓库里的全部 Skill。更稳的写法是把 `skills/drawio-chart` 直接写进 source，也就是上面的 `Snailclimb/AIGuide/skills/drawio-chart`。
+여기서 한 가지 주의할 점이 있습니다. `skills@1.5.15` 같은 버전에서는 `npx skills add Snailclimb/AIGuide --path skills/drawio-chart`를 실행해도 여전히 저장소 안의 모든 Skill을 먼저 스캔할 수 있습니다. 더 안정적인 방법은 `skills/drawio-chart`를 source에 그대로 쓰는 것, 즉 위의 `Snailclimb/AIGuide/skills/drawio-chart` 형태입니다.
 
-安装时会看到它识别仓库来源、找到 `drawio-chart`，再让你选择安装到哪个 agent 和作用范围。
+설치하면 저장소 출처를 인식하고 `drawio-chart`를 찾은 뒤, 어느 agent와 어떤 범위에 설치할지 선택하게 하는 화면이 나옵니다.
 
-![使用 Skills CLI 安装 drawio-chart](https://oss.javaguide.cn/github/javaguide/ai/coding/skills-cli-install-drawio-chart.png)
+![Skills CLI로 drawio-chart 설치](../../images/oss/github/javaguide/ai/coding/skills-cli-install-drawio-chart.png)
 
-Codex 有时不会立刻重新扫描新装的 Skill，我一般会重启一下再用。
+Codex는 새로 설치한 Skill을 바로 다시 스캔하지 않는 경우가 있어서, 저는 보통 재시작한 뒤에 사용합니다.
 
-刚开始别让 Agent 猜。直接点名 `$drawio-chart`，它更容易进到正确的工作流里。比如画一个登录流程图，我会这么写：
-
-```text
-使用 $drawio-chart 画一个用户登录流程图，包含：
-输入账号密码 -> 验证账号密码 -> 成功跳转首页 -> 失败提示错误并允许重试。
-要求导出 PNG。
-```
-
-给整篇文章配图时，我通常不会先规定“必须画几张”。更顺的做法是把文章路径交给它，让它先从文章里挑真正值得画的结构，再把格式要求补上：
+처음에는 Agent가 추측하게 두지 마세요. `$drawio-chart`를 직접 지정하면 올바른 워크플로에 들어가기 쉽습니다. 예를 들어 로그인 순서도를 그린다면 저는 이렇게 씁니다.
 
 ```text
-使用 $drawio-chart 读取这篇文章，为文章生成几张合适的技术配图。
-所有配图放到同一个 draw.io 文件里，每张子图作为一个 diagram page。
-主文件名和文章文件名保持一致，页面名用英文小写中横线。
-配图风格遵循 drawio-chart 的统一规范。
+$drawio-chart를 사용해서 사용자 로그인 순서도를 그려 줘. 포함할 내용:
+계정/비밀번호 입력 -> 계정/비밀번호 검증 -> 성공하면 홈으로 이동 -> 실패하면 오류 안내 후 재시도 허용.
+PNG로 내보내기를 요청.
 ```
 
-这里不要只丢一句“帮我画个架构图”。微服务架构图至少要说清楚有哪些服务、哪些存储、哪些外部依赖，请求从哪里进来，哪些调用是同步的，哪些链路走异步消息。
+글 전체에 그림을 넣을 때는 보통 "반드시 몇 장을 그려라"라고 먼저 정하지 않습니다. 글 경로를 넘겨주고 글에서 정말 그릴 가치가 있는 구조를 먼저 고르게 한 다음, 형식 요구 사항을 덧붙이는 편이 더 자연스럽습니다.
 
-你给它的是一段明确的图表需求，它产出的才更接近可用稿。只给一个很虚的标题，后面大概率还是要人手动返工。
+```text
+$drawio-chart를 사용해서 이 글을 읽고, 글에 어울리는 기술 그림 몇 장을 생성해 줘.
+모든 그림은 하나의 draw.io 파일에 넣고, 각 하위 그림은 하나의 diagram page로 만들어 줘.
+메인 파일 이름은 글 파일 이름과 같게 하고, 페이지 이름은 영문 소문자와 하이픈을 사용해 줘.
+그림 스타일은 drawio-chart의 통일 규칙을 따라 줘.
+```
 
-## 哪些图适合 draw.io？
+여기서 "아키텍처도 하나 그려 줘" 같은 한마디만 던져서는 안 됩니다. 마이크로서비스 아키텍처도라면 최소한 어떤 서비스가 있는지, 어떤 스토리지가 있는지, 어떤 외부 의존성이 있는지, 요청이 어디로 들어오는지, 어떤 호출이 동기이고 어떤 경로가 비동기 메시지를 타는지는 설명해야 합니다.
 
-我现在主要把三类图交给 `drawio-chart`。
+명확한 다이어그램 요구 사항을 주어야 결과물이 실제로 쓸 만한 초안에 가까워집니다. 모호한 제목 하나만 주면 나중에 사람이 손으로 다시 고쳐야 할 가능성이 큽니다.
 
-一类是文章里的流程图。比如 Spec Coding、CLAUDE.md 维护策略、Agent 协作流水线，这些图都有清晰的步骤和分支，draw.io 很适合后续微调。
+## 어떤 그림이 draw.io에 적합한가요?
 
-一类是架构图和模块关系图。这里最烦的是风格不统一：同一篇文章里，服务节点一个颜色，存储节点一个颜色，外部依赖再单独区分，读者看起来会轻松很多。
+저는 지금 주로 세 종류의 그림을 `drawio-chart`에 맡기고 있습니다.
 
-还有一类是会反复改的图。文章上线后，标题、节点名、箭头方向、导出尺寸都可能调整。只要 `.drawio` 还在，改起来就不算麻烦。
+첫 번째는 글 속의 순서도입니다. 예를 들어 Spec Coding, CLAUDE.md 유지보수 전략, Agent 협업 파이프라인처럼 단계와 분기가 분명한 그림은 draw.io로 나중에 미세 조정하기 좋습니다.
 
-我不太会拿它做封面图、海报、产品氛围图，这些交给 GPT-IMG2 更合适。想要白板手绘风，Excalidraw 那套更贴近；想要带主题切换、自包含 HTML 和网页交互，Archify 也值得看看。
+두 번째는 아키텍처도와 모듈 관계도입니다. 여기서 가장 골치 아픈 것은 스타일이 통일되지 않는 문제입니다. 같은 글 안에서 서비스 노드는 한 색, 스토리지 노드는 다른 색, 외부 의존성은 또 따로 구분하면 독자가 훨씬 편하게 볼 수 있습니다.
+
+세 번째는 반복해서 고치게 되는 그림입니다. 글을 올린 뒤에 제목, 노드 이름, 화살표 방향, 내보내기 크기가 조정될 수 있습니다. `.drawio`만 남아 있다면 고치는 일이 번거롭지 않습니다.
+
+커버 이미지, 포스터, 제품 분위기 이미지에는 제가 이 Skill을 잘 쓰지 않습니다. 그런 것은 GPT-IMG2에 맡기는 편이 더 낫습니다. 화이트보드 손그림 스타일을 원하면 Excalidraw 계열이 더 잘 맞고, 테마 전환과 자체 완결형 HTML, 웹 인터랙션이 필요하다면 Archify도 살펴볼 만합니다.

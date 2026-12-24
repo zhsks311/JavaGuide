@@ -1,170 +1,170 @@
 ---
-title: Docker 核心概念总结
-description: 梳理 Docker 的核心概念与容器/虚拟机差异，掌握镜像、容器与仓库的关系及在交付部署中的实际价值。
-category: 开发工具
+title: Docker 핵심 개념 정리
+description: Docker의 핵심 개념과 컨테이너/가상 머신의 차이를 정리하고, 이미지·컨테이너·레지스트리의 관계와 전달·배포에서의 실제 가치를 파악합니다.
+category: 개발 도구
 tag:
   - Docker
 head:
   - - meta
     - name: keywords
-      content: Docker,容器,镜像,仓库,引擎,隔离,虚拟机对比,部署
+      content: Docker,컨테이너,이미지,레지스트리,엔진,격리,가상 머신 비교,배포
 ---
 
-本文主要讲 Docker 的核心概念、运行模型和常见使用场景，不展开安装过程。安装、命令练习和本地服务启动可以看后面的 [Docker 实战](./docker-in-action.md)。
+이 글은 Docker의 핵심 개념, 실행 모델, 일반적인 사용 시나리오를 주로 다루며 설치 과정은 다루지 않습니다. 설치, 명령어 연습, 로컬 서비스 실행은 뒤의 [Docker 실전](./docker-in-action.md)을 참고하세요.
 
-## 容器介绍
+## 컨테이너 소개
 
-Docker 是常见的软件容器平台。想要搞懂 Docker，先要理解容器解决的到底是什么问题。
+Docker는 대표적인 소프트웨어 컨테이너 플랫폼입니다. Docker를 제대로 이해하려면 먼저 컨테이너가 도대체 어떤 문제를 해결하는지 이해해야 합니다.
 
-### 什么是容器？
+### 컨테이너란 무엇인가?
 
-#### 先来看看容器较为官方的解释
+#### 먼저 컨테이너에 대한 비교적 공식적인 설명
 
-**一句话概括容器：容器就是将软件打包成标准化单元，以用于开发、交付和部署。**
+**컨테이너를 한 문장으로 요약하면, 컨테이너는 소프트웨어를 개발, 전달, 배포에 쓸 수 있도록 표준화된 단위로 패키징한 것입니다.**
 
-- **容器镜像是轻量的、可执行的独立软件包** ，包含软件运行所需的所有内容：代码、运行时环境、系统工具、系统库和设置。
-- **容器化软件适用于基于 Linux 和 Windows 的应用，在任何环境中都能够始终如一地运行。**
-- **容器赋予了软件独立性**，使其免受外在环境差异（例如，开发和预演环境的差异）的影响，从而有助于减少团队间在相同基础设施上运行不同软件时的冲突。
+- **컨테이너 이미지는 가볍고 실행 가능한 독립 소프트웨어 패키지**로, 소프트웨어 실행에 필요한 모든 것(코드, 런타임 환경, 시스템 도구, 시스템 라이브러리, 설정)을 포함합니다.
+- **컨테이너화된 소프트웨어는 Linux와 Windows 기반 애플리케이션에 모두 적용되며, 어떤 환경에서든 항상 동일하게 실행됩니다.**
+- **컨테이너는 소프트웨어에 독립성을 부여**해 외부 환경의 차이(예: 개발 환경과 스테이징 환경의 차이)로부터 영향을 받지 않게 하며, 같은 인프라에서 서로 다른 소프트웨어를 실행할 때 팀 간에 생기는 충돌을 줄이는 데 도움이 됩니다.
 
-#### 再来看看容器较为通俗的解释
+#### 컨테이너에 대한 비교적 쉬운 설명
 
-如果需要通俗地描述容器的话，我觉得容器就是一个存放东西的地方，就像书包可以装各种文具、衣柜可以放各种衣服、鞋架可以放各种鞋子一样。我们现在所说的容器存放的东西可能更偏向于应用比如网站、程序甚至是系统环境。
+컨테이너를 쉽게 설명하자면, 컨테이너는 물건을 담아 두는 곳이라고 생각합니다. 책가방에 각종 문구를 담고, 옷장에 각종 옷을 걸고, 신발장에 각종 신발을 넣는 것과 같습니다. 지금 말하는 컨테이너에 담기는 것은 웹사이트, 프로그램, 심지어 시스템 환경 같은 애플리케이션에 더 가깝습니다.
 
-![认识容器](https://oss.javaguide.cn/github/javaguide/tools/docker/container.png)
+![컨테이너 이해하기](../../images/oss/github/javaguide/tools/docker/container.png)
 
-### 图解物理机、虚拟机与容器
+### 그림으로 보는 물리 머신, 가상 머신, 컨테이너
 
-关于虚拟机与容器的对比在后面会详细介绍到，这里只是通过网上的图片加深大家对于物理机、虚拟机与容器这三者的理解(下面的图片来源于网络)。
+가상 머신과 컨테이너의 비교는 뒤에서 자세히 설명하며, 여기서는 인터넷의 그림을 통해 물리 머신, 가상 머신, 컨테이너 세 가지에 대한 이해를 돕고자 합니다(아래 그림의 출처는 인터넷입니다).
 
-**物理机：**
+**물리 머신:**
 
-![物理机](https://oss.javaguide.cn/github/javaguide/tools/docker/%E7%89%A9%E7%90%86%E6%9C%BA%E5%9B%BE%E8%A7%A3.jpeg)
+![물리 머신](../../images/oss/_enc/5e717e56beb5.jpeg)
 
-**虚拟机：**
+**가상 머신:**
 
-![虚拟机](https://oss.javaguide.cn/github/javaguide/tools/docker/%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%9B%BE%E8%A7%A3.jpeg)
+![가상 머신](../../images/oss/_enc/76fa0c6052a7.jpeg)
 
-**容器：**
+**컨테이너:**
 
 ![](https://oss.javaguide.cn/javaguide/image-20211110104003678.png)
 
-通过上面这三张抽象图，我们可以大概通过类比概括出：**容器虚拟化的是操作系统而不是硬件，容器之间是共享同一套操作系统资源的。虚拟机技术是虚拟出一套硬件后，在其上运行一个完整操作系统。因此容器的隔离级别会稍低一些。**
+위 세 개의 추상 그림을 통해 대략 다음과 같이 비유적으로 요약할 수 있습니다. **컨테이너는 하드웨어가 아니라 운영체제를 가상화하며, 컨테이너끼리는 같은 운영체제 리소스를 공유합니다. 가상 머신 기술은 하드웨어 한 세트를 가상으로 만든 뒤 그 위에서 완전한 운영체제를 실행합니다. 따라서 컨테이너의 격리 수준은 다소 낮습니다.**
 
-### 容器 VS 虚拟机
+### 컨테이너 VS 가상 머신
 
-每当说起容器，我们不得不将其与虚拟机做一个比较。就我而言，对于两者无所谓谁会取代谁，而是两者可以和谐共存。
+컨테이너 이야기가 나오면 가상 머신과의 비교를 피할 수 없습니다. 제 생각에 둘은 어느 쪽이 다른 쪽을 대체한다기보다 조화롭게 공존할 수 있는 관계입니다.
 
-简单来说：**容器和虚拟机具有相似的资源隔离和分配优势，但功能有所不同，因为容器虚拟化的是操作系统，而不是硬件，因此容器更容易移植，效率也更高。**
+간단히 말하면 **컨테이너와 가상 머신은 비슷한 리소스 격리 및 할당 이점을 갖지만 기능은 다릅니다. 컨테이너는 하드웨어가 아니라 운영체제를 가상화하기 때문에 이식하기 더 쉽고 효율도 더 높습니다.**
 
-传统虚拟机技术是虚拟出一套硬件后，在其上运行一个完整操作系统，在该系统上再运行所需应用进程；而容器内的应用进程直接运行于宿主的内核，容器内没有自己的内核，而且也没有进行硬件虚拟。因此容器要比传统虚拟机更为轻便。
+전통적인 가상 머신 기술은 하드웨어 한 세트를 가상으로 만든 뒤 그 위에서 완전한 운영체제를 실행하고, 그 시스템 위에서 다시 필요한 애플리케이션 프로세스를 실행합니다. 반면 컨테이너 안의 애플리케이션 프로세스는 호스트의 커널에서 직접 실행되며, 컨테이너에는 자체 커널이 없고 하드웨어 가상화도 이루어지지 않습니다. 따라서 컨테이너는 전통적인 가상 머신보다 훨씬 가볍습니다.
 
-![](https://oss.javaguide.cn/javaguide/2e2b95eebf60b6d03f6c1476f4d7c697.png)
+![](../../images/oss/javaguide/2e2b95eebf60b6d03f6c1476f4d7c697.png)
 
-**容器和虚拟机的对比**：
+**컨테이너와 가상 머신의 비교**:
 
-![](https://oss.javaguide.cn/javaguide/4ef8691d67eb1eb53217099d0a691eb5.png)
+![](../../images/oss/javaguide/4ef8691d67eb1eb53217099d0a691eb5.png)
 
-- 容器是一个应用层抽象，用于将代码和依赖资源打包在一起。 多个容器可以在同一台机器上运行，共享操作系统内核，但各自作为独立的进程在用户空间中运行 。与虚拟机相比， **容器占用的空间较少**（容器镜像大小通常只有几十兆），**瞬间就能完成启动** 。
+- 컨테이너는 애플리케이션 계층의 추상화로, 코드와 의존 리소스를 함께 패키징하는 데 쓰입니다. 여러 컨테이너가 같은 머신에서 실행되며 운영체제 커널을 공유하지만, 각각 사용자 공간에서 독립된 프로세스로 실행됩니다. 가상 머신과 비교하면 **컨테이너는 차지하는 공간이 적고**(컨테이너 이미지 크기는 보통 수십 MB에 불과합니다), **즉시 시작할 수 있습니다**.
 
-- 虚拟机 (VM) 是一个物理硬件层抽象，用于将一台服务器变成多台服务器。管理程序允许多个 VM 在一台机器上运行。每个 VM 都包含一整套操作系统、一个或多个应用、必要的二进制文件和库资源，因此 **占用大量空间** 。而且 VM **启动也十分缓慢** 。
+- 가상 머신(VM)은 물리 하드웨어 계층의 추상화로, 서버 한 대를 여러 대의 서버로 바꾸는 데 쓰입니다. 하이퍼바이저를 통해 여러 VM이 한 머신에서 실행될 수 있습니다. 각 VM은 완전한 운영체제 한 세트, 하나 이상의 애플리케이션, 필요한 바이너리 파일과 라이브러리 리소스를 모두 포함하므로 **많은 공간을 차지합니다**. 또한 VM은 **시작도 매우 느립니다**.
 
-通过 Docker 官网，我们知道了这么多 Docker 的优势，但是大家也没有必要完全否定虚拟机技术，因为两者有不同的使用场景。**虚拟机更擅长于彻底隔离整个运行环境**。例如，云服务提供商通常采用虚拟机技术隔离不同的用户。而 **Docker 通常用于隔离不同的应用** ，例如前端，后端以及数据库。
+Docker 공식 사이트를 통해 Docker의 이런 많은 장점을 알게 되었지만, 그렇다고 가상 머신 기술을 완전히 부정할 필요는 없습니다. 둘은 사용 시나리오가 다르기 때문입니다. **가상 머신은 전체 실행 환경을 철저히 격리하는 데 더 적합합니다.** 예를 들어 클라우드 서비스 업체는 보통 가상 머신 기술로 서로 다른 사용자를 격리합니다. 반면 **Docker는 보통 프런트엔드, 백엔드, 데이터베이스처럼 서로 다른 애플리케이션을 격리하는 데 쓰입니다**.
 
-就我而言，对于两者无所谓谁会取代谁，而是两者可以和谐共存。
+제 생각에 둘은 어느 쪽이 다른 쪽을 대체한다기보다 조화롭게 공존할 수 있는 관계입니다.
 
-![](https://oss.javaguide.cn/javaguide/056c87751b9dd7b56f4264240fe96d00.png)
+![](../../images/oss/javaguide/056c87751b9dd7b56f4264240fe96d00.png)
 
-## Docker 介绍
+## Docker 소개
 
-### 什么是 Docker？
+### Docker란 무엇인가?
 
-可以从下面几个角度理解 Docker：
+다음과 같은 관점에서 Docker를 이해할 수 있습니다.
 
-- **Docker 是一个软件容器平台。**
-- **Docker** 使用 Go 语言开发，基于 Linux 内核提供的 cgroups、namespaces，以及 UnionFS 等能力对进程进行封装隔离，属于操作系统层面的虚拟化技术。
-- Docker 能够把应用和运行依赖打包到镜像中，减少开发、测试、部署环境不一致带来的问题。
-- 用户可以方便地创建和使用容器，把自己的应用放入容器。容器还可以进行版本管理、复制、分享、修改，就像管理普通的代码一样。
+- **Docker는 소프트웨어 컨테이너 플랫폼입니다.**
+- **Docker**는 Go 언어로 개발되었으며, Linux 커널이 제공하는 cgroups, namespaces, UnionFS 등의 기능을 기반으로 프로세스를 캡슐화해 격리하는 운영체제 수준의 가상화 기술입니다.
+- Docker는 애플리케이션과 실행 의존성을 이미지에 함께 패키징해서, 개발·테스트·배포 환경이 달라서 생기는 문제를 줄여 줍니다.
+- 사용자는 컨테이너를 쉽게 만들고 사용할 수 있으며, 자신의 애플리케이션을 컨테이너에 넣을 수 있습니다. 컨테이너도 일반 코드를 관리하듯 버전 관리, 복제, 공유, 수정을 할 수 있습니다.
 
-**Docker 思想**：
+**Docker의 사상**:
 
-- **集装箱**：就像海运中的集装箱一样，Docker 容器包含了应用程序及其所有依赖项，确保在任何环境中都能以相同的方式运行。
-- **标准化**：运输方式、存储方式、API 接口。
-- **隔离**：每个 Docker 容器都在自己的隔离环境中运行，与宿主机和其他容器隔离。
+- **선적 컨테이너**: 해상 운송의 컨테이너처럼, Docker 컨테이너는 애플리케이션과 그 모든 의존성을 포함하여 어떤 환경에서든 동일한 방식으로 실행되도록 보장합니다.
+- **표준화**: 운송 방식, 저장 방식, API 인터페이스.
+- **격리**: 각 Docker 컨테이너는 자신만의 격리된 환경에서 실행되며, 호스트 및 다른 컨테이너와 격리됩니다.
 
-### Docker 容器的特点
+### Docker 컨테이너의 특징
 
-- **轻量** : 在一台机器上运行的多个 Docker 容器可以共享这台机器的操作系统内核；它们能够迅速启动，只需占用很少的计算和内存资源。镜像是通过文件系统层进行构造的，并共享一些公共文件。这样就能尽量降低磁盘用量，并能更快地下载镜像。
-- **标准** : Docker 容器基于开放式标准，能够在所有主流 Linux 版本、Microsoft Windows 以及包括 VM、裸机服务器和云在内的任何基础设施上运行。
-- **安全** : Docker 赋予应用的隔离性不仅限于彼此隔离，还独立于底层的基础设施。Docker 默认提供最强的隔离，因此应用出现问题，也只是单个容器的问题，而不会波及到整台机器。
+- **경량** : 한 머신에서 실행되는 여러 Docker 컨테이너는 그 머신의 운영체제 커널을 공유할 수 있습니다. 빠르게 시작되고 컴퓨팅 및 메모리 리소스도 아주 조금만 차지합니다. 이미지는 파일 시스템 레이어로 구성되고 일부 공통 파일을 공유합니다. 덕분에 디스크 사용량을 최대한 줄이고 이미지를 더 빠르게 내려받을 수 있습니다.
+- **표준** : Docker 컨테이너는 개방형 표준을 기반으로 하며, 모든 주요 Linux 버전, Microsoft Windows, 그리고 VM, 베어메탈 서버, 클라우드를 포함한 모든 인프라에서 실행할 수 있습니다.
+- **보안** : Docker는 애플리케이션에 서로 간의 격리뿐 아니라 하부 인프라로부터의 독립성도 부여합니다. Docker는 기본적으로 가장 강력한 격리를 제공하므로 애플리케이션에 문제가 생겨도 단일 컨테이너의 문제일 뿐 머신 전체로 번지지 않습니다.
 
-### 为什么要用 Docker ?
+### 왜 Docker를 사용할까?
 
-- Docker 的镜像提供了除内核外完整的运行时环境，确保了应用运行环境一致性，从而不会再出现 “这段代码在我机器上没问题啊” 这类问题；——一致的运行环境
-- 可以做到秒级、甚至毫秒级的启动时间。大大的节约了开发、测试、部署的时间。——更快速的启动时间
-- 避免公用的服务器，资源会容易受到其他用户的影响。——隔离性
-- 善于处理集中爆发的服务器使用压力；——弹性伸缩，快速扩展
-- 可以很轻易的将在一个平台上运行的应用，迁移到另一个平台上，而不用担心运行环境的变化导致应用无法正常运行的情况。——迁移方便
-- 使用 Docker 可以通过定制应用镜像来实现持续集成、持续交付、部署。——持续交付和部署
+- Docker 이미지는 커널을 제외한 완전한 런타임 환경을 제공해 애플리케이션 실행 환경의 일관성을 보장하므로 "이 코드는 내 머신에서는 문제없는데요" 같은 문제가 더는 생기지 않습니다. ——일관된 실행 환경
+- 초 단위, 심지어 밀리초 단위의 시작 시간을 달성할 수 있어 개발, 테스트, 배포 시간을 크게 절약합니다. ——더 빠른 시작 시간
+- 공용 서버에서 리소스가 다른 사용자의 영향을 쉽게 받는 상황을 피할 수 있습니다. ——격리성
+- 서버 사용 부하가 한꺼번에 몰리는 상황을 잘 처리합니다. ——탄력적 확장, 빠른 확장
+- 한 플랫폼에서 실행되던 애플리케이션을 다른 플랫폼으로 쉽게 옮길 수 있으며, 실행 환경 변화로 애플리케이션이 정상 동작하지 않을 걱정이 없습니다. ——손쉬운 마이그레이션
+- Docker를 사용하면 애플리케이션 이미지를 맞춤 제작해 지속적 통합, 지속적 전달, 배포를 구현할 수 있습니다. ——지속적 전달과 배포
 
 ---
 
-## Docker 基本概念
+## Docker 기본 개념
 
-Docker 中有非常重要的三个基本概念：镜像（Image）、容器（Container）和仓库（Repository）。
+Docker에는 매우 중요한 세 가지 기본 개념이 있습니다. 이미지(Image), 컨테이너(Container), 레지스트리(Repository)입니다.
 
-理解了这三个概念，就理解了 Docker 的整个生命周期。
+이 세 개념을 이해하면 Docker의 전체 라이프사이클을 이해한 것입니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-build-run.jpeg)
 
-### 镜像（Image）：一个特殊的文件系统
+### 이미지(Image): 특수한 파일 시스템
 
-**操作系统分为内核和用户空间**。对于 Linux 而言，内核启动后，会挂载 root 文件系统为其提供用户空间支持。而 Docker 镜像（Image），就相当于是一个 root 文件系统。
+**운영체제는 커널과 사용자 공간으로 나뉩니다.** Linux의 경우 커널이 시작된 뒤 root 파일 시스템을 마운트해 사용자 공간을 지원합니다. Docker 이미지(Image)는 바로 이 root 파일 시스템에 해당합니다.
 
-**Docker 镜像是一个特殊的文件系统，除了提供容器运行时所需的程序、库、资源、配置等文件外，还包含了一些为运行时准备的一些配置参数（如匿名卷、环境变量、用户等）。** 镜像不包含任何动态数据，其内容在构建之后也不会被改变。
+**Docker 이미지는 특수한 파일 시스템으로, 컨테이너 실행에 필요한 프로그램, 라이브러리, 리소스, 설정 등의 파일을 제공할 뿐 아니라 실행 시에 필요한 몇 가지 설정 매개변수(익명 볼륨, 환경 변수, 사용자 등)도 포함합니다.** 이미지는 어떤 동적 데이터도 포함하지 않으며, 빌드가 끝난 뒤에는 그 내용이 바뀌지 않습니다.
 
-Docker 设计时，就充分利用 **Union FS** 的技术，将其设计为**分层存储的架构** 。镜像实际是由多层文件系统联合组成。
+Docker는 설계 시 **Union FS** 기술을 충분히 활용해 **계층형 저장 아키텍처**로 설계되었습니다. 이미지는 실제로 여러 계층의 파일 시스템이 결합되어 구성됩니다.
 
-**镜像构建时，会一层层构建，前一层是后一层的基础。每一层构建完就不会再发生改变，后一层上的任何改变只发生在自己这一层。** 比如，删除前一层文件的操作，实际不是真的删除前一层的文件，而是仅在当前层标记为该文件已删除。在最终容器运行的时候，虽然不会看到这个文件，但是实际上该文件会一直跟随镜像。因此，在构建镜像的时候，需要额外小心，每一层尽量只包含该层需要添加的东西，任何额外的东西应该在该层构建结束前清理掉。
+**이미지를 빌드할 때는 한 층씩 쌓아 올리며, 앞의 층이 뒤의 층의 기반이 됩니다. 각 층은 빌드가 끝나면 더 이상 바뀌지 않고, 뒤쪽 층에서 일어나는 모든 변경은 그 층 자신에게만 반영됩니다.** 예를 들어 앞 층의 파일을 삭제하는 작업은 실제로 앞 층의 파일을 지우는 것이 아니라 현재 층에서 그 파일이 삭제되었다고 표시만 합니다. 컨테이너가 최종 실행될 때는 이 파일이 보이지 않지만, 실제로는 그 파일이 계속 이미지와 함께 따라다닙니다. 따라서 이미지를 빌드할 때는 각별히 조심해야 하며, 각 층에는 그 층에서 추가해야 하는 것만 담고 불필요한 것은 그 층의 빌드가 끝나기 전에 정리해야 합니다.
 
-分层存储的特征还使得镜像的复用、定制变的更为容易。甚至可以用之前构建好的镜像作为基础层，然后进一步添加新的层，以定制自己所需的内容，构建新的镜像。
+계층형 저장의 특징 덕분에 이미지의 재사용과 커스터마이징도 훨씬 쉬워집니다. 이미 빌드한 이미지를 기반 층으로 사용하고 새 층을 추가해서 필요한 내용을 맞춤 구성한 새 이미지를 빌드할 수도 있습니다.
 
-### 容器（Container）：镜像运行时的实体
+### 컨테이너(Container): 이미지가 실행될 때의 실체
 
-镜像（Image）和容器（Container）的关系，就像是面向对象程序设计中的 类 和 实例 一样，镜像是静态的定义，**容器是镜像运行时的实体。容器可以被创建、启动、停止、删除、暂停等** 。
+이미지(Image)와 컨테이너(Container)의 관계는 객체 지향 프로그래밍의 클래스와 인스턴스 관계와 같습니다. 이미지는 정적인 정의이고, **컨테이너는 이미지가 실행될 때의 실체입니다. 컨테이너는 생성, 시작, 중지, 삭제, 일시 정지 등을 할 수 있습니다.**
 
-**容器的实质是进程，但与直接在宿主执行的进程不同，容器进程运行于属于自己的独立的 命名空间。前面讲过镜像使用的是分层存储，容器也是如此。**
+**컨테이너의 본질은 프로세스이지만, 호스트에서 직접 실행하는 프로세스와 달리 컨테이너 프로세스는 자신만의 독립된 네임스페이스에서 실행됩니다. 앞서 이미지가 계층형 저장을 사용한다고 했는데 컨테이너도 마찬가지입니다.**
 
-**容器存储层的生存周期和容器一样，容器消亡时，容器存储层也随之消亡。因此，任何保存于容器存储层的信息都会随容器删除而丢失。**
+**컨테이너 저장 계층의 수명은 컨테이너와 같아서, 컨테이너가 사라지면 컨테이너 저장 계층도 함께 사라집니다. 따라서 컨테이너 저장 계층에 저장된 모든 정보는 컨테이너 삭제와 함께 사라집니다.**
 
-按照 Docker 最佳实践的要求，**容器不应该向其存储层内写入业务数据**，容器存储层要尽量保持无状态。**需要持久化的文件写入，应该使用数据卷（Volume）或者绑定宿主目录**，这类读写会绕过容器存储层，直接落到宿主机或网络存储上，性能和稳定性更好。数据卷的生命周期独立于容器，容器删除后，数据卷不会自动删除。
+Docker 모범 사례에 따르면 **컨테이너는 저장 계층에 비즈니스 데이터를 쓰면 안 되며**, 컨테이너 저장 계층은 가능한 한 상태를 갖지 않게 유지해야 합니다. **영속화가 필요한 파일 쓰기에는 볼륨(Volume)이나 호스트 디렉터리 바인딩을 사용해야** 하며, 이런 읽기·쓰기는 컨테이너 저장 계층을 우회해 호스트나 네트워크 스토리지에 직접 기록되므로 성능과 안정성이 더 좋습니다. 볼륨의 라이프사이클은 컨테이너와 독립적이어서, 컨테이너를 삭제해도 볼륨은 자동으로 삭제되지 않습니다.
 
-### 仓库（Repository）：集中存放镜像文件的地方
+### 레지스트리(Repository): 이미지 파일을 모아 두는 곳
 
-镜像构建完成后，可以很容易的在当前宿主上运行，但是， **如果需要在其它服务器上使用这个镜像，我们就需要一个集中的存储、分发镜像的服务，Docker Registry 就是这样的服务。**
+이미지 빌드가 끝나면 현재 호스트에서는 쉽게 실행할 수 있습니다. 하지만 **다른 서버에서 이 이미지를 사용해야 한다면 이미지를 한곳에 저장하고 배포해 주는 서비스가 필요하며, Docker Registry가 바로 그런 서비스입니다.**
 
-一个 Docker Registry 中可以包含多个仓库（Repository）；每个仓库可以包含多个标签（Tag）；每个标签对应一个镜像。所以说：**镜像仓库是 Docker 用来集中存放镜像文件的地方类似于我们之前常用的代码仓库。**
+하나의 Docker Registry에는 여러 저장소(Repository)가 있을 수 있고, 각 저장소에는 여러 태그(Tag)가 있을 수 있으며, 각 태그는 이미지 하나에 대응합니다. 즉 **이미지 레지스트리는 Docker가 이미지 파일을 모아 두는 곳으로, 우리가 흔히 쓰던 코드 저장소와 비슷합니다.**
 
-通常，**一个仓库会包含同一个软件不同版本的镜像**，而**标签就常用于对应这个软件的各个版本**。我们可以通过 `<仓库名>:<标签>` 的格式指定具体镜像。如果不给出标签，将以 `latest` 作为默认标签。不过在生产环境中不建议依赖 `latest`，最好明确指定版本标签，便于回滚和排查问题。
+보통 **하나의 저장소에는 같은 소프트웨어의 서로 다른 버전의 이미지가 담기며**, **태그는 그 소프트웨어의 각 버전에 대응하는 데 쓰입니다.** `<저장소 이름>:<태그>` 형식으로 구체적인 이미지를 지정할 수 있습니다. 태그를 주지 않으면 `latest`가 기본 태그로 사용됩니다. 다만 운영 환경에서는 `latest`에 의존하지 않고 버전 태그를 명시적으로 지정하는 것이 좋습니다. 롤백과 문제 추적에 도움이 되기 때문입니다.
 
-**这里补充一下 Docker Registry 公开服务和私有 Docker Registry 的概念：**
+**여기서 Docker Registry 공개 서비스와 프라이빗 Docker Registry의 개념을 보충하겠습니다.**
 
-**Docker Registry 公开服务** 是开放给用户使用、允许用户管理镜像的 Registry 服务。一般这类公开服务允许用户免费上传、下载公开的镜像，并可能提供收费服务供用户管理私有镜像。
+**Docker Registry 공개 서비스**는 사용자에게 개방되어 이미지를 관리할 수 있게 해 주는 Registry 서비스입니다. 보통 이런 공개 서비스에서는 사용자가 공개 이미지를 무료로 업로드하고 내려받을 수 있으며, 프라이빗 이미지를 관리할 수 있는 유료 서비스를 제공하기도 합니다.
 
-最常使用的 Registry 公开服务是官方的 **Docker Hub** ，这也是默认的 Registry，并拥有大量的高质量的官方镜像，网址为：[https://hub.docker.com/](https://hub.docker.com/ "https://hub.docker.com/") 。官方是这样介绍 Docker Hub 的：
+가장 많이 쓰는 Registry 공개 서비스는 공식 **Docker Hub**이며, 기본 Registry이기도 하고 고품질 공식 이미지가 많이 있습니다. 주소는 [https://hub.docker.com/](https://hub.docker.com/ "https://hub.docker.com/")입니다. 공식은 Docker Hub를 다음과 같이 소개합니다.
 
-> Docker Hub 是 Docker 官方提供的一项服务，用于与您的团队查找和共享容器镜像。
+> Docker Hub는 Docker 공식이 제공하는 서비스로, 팀과 함께 컨테이너 이미지를 찾고 공유하는 데 쓰입니다.
 
-比如我们想要搜索自己想要的镜像：
+예를 들어 원하는 이미지를 검색하려면 다음과 같이 합니다.
 
-![利用 Docker Hub 搜索镜像](https://oss.javaguide.cn/github/javaguide/tools/docker/Screen%20Shot%202019-11-04%20at%208.21.39%20PM.png)
+![Docker Hub로 이미지 검색하기](https://oss.javaguide.cn/github/javaguide/tools/docker/Screen%20Shot%202019-11-04%20at%208.21.39%20PM.png)
 
-在 Docker Hub 的搜索结果中，有几项关键的信息有助于我们选择合适的镜像：
+Docker Hub 검색 결과에서는 몇 가지 핵심 정보가 적합한 이미지를 고르는 데 도움이 됩니다.
 
-- **OFFICIAL Image**：代表镜像为 Docker 官方提供和维护，相对来说稳定性和安全性较高。
-- **Stars**：和点赞差不多的意思，类似 GitHub 的 Star。
-- **Downloads**：代表镜像被拉取的次数，基本上能够表示镜像被使用的频度。
+- **OFFICIAL Image**: Docker 공식이 제공하고 관리하는 이미지라는 뜻으로, 상대적으로 안정성과 보안성이 높습니다.
+- **Stars**: 좋아요와 비슷한 의미로, GitHub의 Star와 비슷합니다.
+- **Downloads**: 이미지가 pull된 횟수를 나타내며, 이미지가 얼마나 자주 사용되는지를 대체로 보여 줍니다.
 
-当然，除了直接通过 Docker Hub 网站搜索镜像这种方式外，我们还可以通过 `docker search` 这个命令搜索 Docker Hub 中的镜像，搜索的结果是一致的。
+물론 Docker Hub 웹사이트에서 직접 이미지를 검색하는 방법 외에 `docker search` 명령으로 Docker Hub의 이미지를 검색할 수도 있으며, 검색 결과는 같습니다.
 
 ```bash
 ➜  ~ docker search mysql
@@ -174,75 +174,75 @@ mariadb                           MariaDB is a community-developed fork of MyS�
 mysql/mysql-server                Optimized MySQL Server Docker images. Create…   650                                     [OK]
 ```
 
-在国内访问 **Docker Hub** 可能会比较慢，企业项目通常会结合公司内部镜像仓库或云厂商镜像仓库来做镜像缓存和分发。
+중국 독자 기준으로는 **Docker Hub**에 접근하는 것이 비교적 느릴 수 있어서, 기업 프로젝트에서는 보통 사내 이미지 레지스트리나 클라우드 업체의 이미지 레지스트리를 활용해 이미지 캐시와 배포를 구성합니다.
 
-除了使用公开服务外，用户还可以在 **本地搭建私有 Docker Registry** 。Docker 官方提供了 Docker Registry 镜像，可以直接使用做为私有 Registry 服务。开源的 Docker Registry 镜像只提供了 Docker Registry API 的服务端实现，足以支持 Docker 命令，不影响使用。但不包含图形界面，以及镜像维护、用户管理、访问控制等高级功能。
+공개 서비스를 사용하는 것 외에도 **로컬에 프라이빗 Docker Registry를 구축**할 수 있습니다. Docker 공식이 Docker Registry 이미지를 제공하므로 이를 프라이빗 Registry 서비스로 바로 사용할 수 있습니다. 오픈소스 Docker Registry 이미지는 Docker Registry API의 서버 측 구현만 제공하지만 Docker 명령을 지원하기에는 충분하여 사용에 지장이 없습니다. 다만 그래픽 인터페이스와 이미지 유지 관리, 사용자 관리, 접근 제어 같은 고급 기능은 포함되어 있지 않습니다.
 
-### Image、Container 和 Repository 的关系
+### Image, Container, Repository의 관계
 
-下面这一张图很形象地展示了 Image、Container、Repository 和 Registry/Hub 这四者的关系：
+아래 그림은 Image, Container, Repository, Registry/Hub 네 가지의 관계를 매우 생생하게 보여 줍니다.
 
-![Docker 架构](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-regitstry.png)
+![Docker 아키텍처](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-regitstry.png)
 
-- Dockerfile 是一个文本文件，包含了一系列的指令和参数，用于定义如何构建一个 Docker 镜像。运行 `docker build`命令并指定一个 Dockerfile 时，Docker 会读取 Dockerfile 中的指令，逐步构建一个新的镜像，并将其保存在本地。
-- `docker pull` 命令可以从指定的 Registry/Hub 下载一个镜像到本地，默认使用 Docker Hub。
-- `docker run` 命令可以从本地镜像创建一个新的容器并启动它。如果本地没有镜像，Docker 会先尝试从 Registry/Hub 拉取镜像。
-- `docker push` 命令可以将本地的 Docker 镜像上传到指定的 Registry/Hub。
+- Dockerfile은 Docker 이미지를 어떻게 빌드할지 정의하는 일련의 명령과 인자를 담은 텍스트 파일입니다. `docker build` 명령을 실행하며 Dockerfile을 지정하면 Docker가 Dockerfile의 명령을 읽어 단계적으로 새 이미지를 빌드하고 로컬에 저장합니다.
+- `docker pull` 명령은 지정한 Registry/Hub에서 이미지를 로컬로 내려받을 수 있으며, 기본적으로 Docker Hub를 사용합니다.
+- `docker run` 명령은 로컬 이미지로 새 컨테이너를 만들고 시작할 수 있습니다. 로컬에 이미지가 없으면 Docker는 먼저 Registry/Hub에서 이미지를 pull하려고 시도합니다.
+- `docker push` 명령은 로컬 Docker 이미지를 지정한 Registry/Hub에 업로드할 수 있습니다.
 
-上面涉及到了一些 Docker 基本命令，后面的实战文章会详细介绍。
+위에서 Docker의 기본 명령어 몇 가지가 나왔으며, 뒤의 실전 글에서 자세히 소개합니다.
 
 ### Build Ship and Run
 
-Docker 的概念基本上已经讲完，我们再来谈谈：Build, Ship, and Run。
+Docker의 개념은 대부분 설명했으니 이제 Build, Ship, and Run에 대해 이야기해 보겠습니다.
 
-如果你搜索 Docker 官网，会发现如下的字样：**“Docker - Build, Ship, and Run Any App, Anywhere”**。那么 Build, Ship, and Run 到底是在干什么呢？
+Docker 공식 사이트를 검색하면 **"Docker - Build, Ship, and Run Any App, Anywhere"**라는 문구를 볼 수 있습니다. 그렇다면 Build, Ship, and Run은 구체적으로 무엇을 하는 것일까요?
 
 ![](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-build-ship-run.jpg)
 
-- **Build（构建镜像）**：镜像就像是集装箱包括文件以及运行环境等等资源。
-- **Ship（运输镜像）**：主机和仓库间运输，这里的仓库就像是超级码头一样。
-- **Run （运行镜像）**：运行的镜像就是一个容器，容器就是运行程序的地方。
+- **Build(이미지 빌드)**: 이미지는 파일과 실행 환경 등의 리소스를 포함한 컨테이너 박스와 같습니다.
+- **Ship(이미지 운송)**: 호스트와 레지스트리 사이의 운송으로, 여기서 레지스트리는 거대한 부두와 같습니다.
+- **Run(이미지 실행)**: 실행 중인 이미지가 바로 컨테이너이며, 컨테이너는 프로그램이 실행되는 곳입니다.
 
-Docker 运行过程也就是去仓库把镜像拉到本地，然后用一条命令把镜像运行起来变成容器。所以，我们也常常将 Docker 称为码头工人或码头装卸工，这和 Docker 的中文翻译搬运工人如出一辙。
+Docker의 실행 과정은 레지스트리에서 이미지를 로컬로 pull한 다음 명령 하나로 이미지를 실행해 컨테이너로 만드는 것입니다. 그래서 Docker를 흔히 부두 노동자나 하역 노동자라고도 부르는데, 이는 Docker의 중국어 번역인 '운반 노동자'와 같은 맥락입니다.
 
-## Docker 常见命令
+## Docker 자주 쓰는 명령어
 
-### 基本命令
+### 기본 명령어
 
 ```bash
-docker version # 查看 Docker 版本
-docker images # 查看所有已下载镜像，等价于：docker image ls 命令
-docker container ls # 查看所有容器
-docker ps # 查看正在运行的容器
-docker image prune # 清理没有被使用的镜像文件。-a/--all 会删除所有未被容器使用的镜像
+docker version # Docker 버전 확인
+docker images # 내려받은 모든 이미지 확인, docker image ls 명령과 동일
+docker container ls # 모든 컨테이너 확인
+docker ps # 실행 중인 컨테이너 확인
+docker image prune # 사용되지 않는 이미지 파일 정리. -a/--all은 컨테이너가 사용하지 않는 모든 이미지를 삭제
 ```
 
-### 拉取镜像
+### 이미지 pull
 
-`docker pull` 命令默认使用的 Registry 是 Docker Hub。当你执行 `docker pull` 命令而没有指定任何 Registry 地址时，Docker 会从 Docker Hub 拉取镜像。
+`docker pull` 명령이 기본으로 사용하는 Registry는 Docker Hub입니다. Registry 주소를 지정하지 않고 `docker pull` 명령을 실행하면 Docker는 Docker Hub에서 이미지를 가져옵니다.
 
 ```bash
-docker search mysql # 查看 MySQL 相关镜像
-docker pull mysql:8.4 # 拉取 MySQL 镜像
-docker image ls # 查看所有已下载镜像
+docker search mysql # MySQL 관련 이미지 확인
+docker pull mysql:8.4 # MySQL 이미지 pull
+docker image ls # 내려받은 모든 이미지 확인
 ```
 
-### 构建镜像
+### 이미지 빌드
 
-运行 `docker build`命令并指定一个 Dockerfile 时，Docker 会读取 Dockerfile 中的指令，逐步构建一个新的镜像，并将其保存在本地。
+`docker build` 명령을 실행하며 Dockerfile을 지정하면 Docker는 Dockerfile의 명령을 읽어 단계적으로 새 이미지를 빌드하고 로컬에 저장합니다.
 
 ```bash
-# image-name 是镜像名称，1.0.0 是镜像版本号或标签
+# image-name은 이미지 이름, 1.0.0은 이미지 버전 번호 또는 태그
 docker build -t image-name:1.0.0 .
 ```
 
-需要注意：Dockerfile 的文件名不必须为 Dockerfile，也不一定要放在构建上下文的根目录中。使用 `-f` 或 `--file` 选项，可以指定任何位置的任何文件作为 Dockerfile。当然，一般大家习惯性的会使用默认的文件名 `Dockerfile`，以及会将其置于镜像构建上下文目录中。
+주의할 점: Dockerfile의 파일 이름이 반드시 Dockerfile일 필요는 없으며, 빌드 컨텍스트의 루트 디렉터리에 있어야 하는 것도 아닙니다. `-f` 또는 `--file` 옵션을 사용하면 어느 위치의 어떤 파일이든 Dockerfile로 지정할 수 있습니다. 물론 보통은 기본 파일 이름인 `Dockerfile`을 쓰고 이미지 빌드 컨텍스트 디렉터리에 두는 것이 관례입니다.
 
-### 删除镜像
+### 이미지 삭제
 
-比如我们要删除已经下载的 MySQL 镜像。
+예를 들어 이미 내려받은 MySQL 이미지를 삭제하려고 합니다.
 
-通过 `docker rmi [image]`（等价于 `docker image rm [image]`）删除镜像之前，首先要确保这个镜像没有被容器引用。可以通过标签名称或者镜像 ID 删除，也可以通过前面讲的 `docker ps` 命令查看是否有容器正在使用它。
+`docker rmi [image]`(`docker image rm [image]`와 동일)로 이미지를 삭제하기 전에, 먼저 그 이미지를 참조하는 컨테이너가 없는지 확인해야 합니다. 태그 이름이나 이미지 ID로 삭제할 수 있고, 앞에서 설명한 `docker ps` 명령으로 그 이미지를 사용 중인 컨테이너가 있는지 확인할 수 있습니다.
 
 ```shell
 ➜  ~ docker ps
@@ -250,9 +250,9 @@ CONTAINER ID        IMAGE               COMMAND                  CREATED        
 c4cd691d9f80        mysql:5.7           "docker-entrypoint.s…"   7 weeks ago         Up 12 days          0.0.0.0:3306->3306/tcp, 33060/tcp   mysql
 ```
 
-可以看到 `mysql:5.7` 正在被 ID 为 `c4cd691d9f80` 的容器引用，需要先通过 `docker stop c4cd691d9f80` 或者 `docker stop mysql` 暂停这个容器。
+`mysql:5.7`이 ID `c4cd691d9f80`인 컨테이너에서 참조되고 있는 것을 볼 수 있으므로, 먼저 `docker stop c4cd691d9f80` 또는 `docker stop mysql`로 이 컨테이너를 중지해야 합니다.
 
-然后查看 MySQL 镜像的 ID：
+그런 다음 MySQL 이미지의 ID를 확인합니다.
 
 ```shell
 ➜  ~ docker images
@@ -260,88 +260,88 @@ REPOSITORY              TAG                 IMAGE ID            CREATED         
 mysql                   5.7                 f6509bac4980        3 months ago        373MB
 ```
 
-通过 `IMAGE ID` 或者 `REPOSITORY:TAG` 即可删除：
+`IMAGE ID` 또는 `REPOSITORY:TAG`로 삭제할 수 있습니다.
 
 ```shell
-docker rmi f6509bac4980 # 或者 docker rmi mysql:5.7
+docker rmi f6509bac4980 # 또는 docker rmi mysql:5.7
 ```
 
-### 镜像推送
+### 이미지 push
 
-`docker push` 命令用于将本地的 Docker 镜像上传到指定的 Registry/Hub。
+`docker push` 명령은 로컬 Docker 이미지를 지정한 Registry/Hub에 업로드하는 데 쓰입니다.
 
 ```bash
-# 将镜像推送到私有镜像仓库 Harbor
-# harbor.example.com 是私有镜像仓库的地址，ubuntu 是镜像名称，18.04 是镜像版本标签
+# 이미지를 프라이빗 이미지 레지스트리 Harbor에 push
+# harbor.example.com은 프라이빗 이미지 레지스트리의 주소, ubuntu는 이미지 이름, 18.04는 이미지 버전 태그
 docker push harbor.example.com/ubuntu:18.04
 ```
 
-镜像推送之前，要确保本地已经构建好需要推送的 Docker 镜像。另外，务必先登录到对应的镜像仓库。
+이미지를 push하기 전에 push할 Docker 이미지가 로컬에 빌드되어 있는지 확인해야 합니다. 또한 반드시 먼저 해당 이미지 레지스트리에 로그인해야 합니다.
 
-## Docker 数据管理
+## Docker 데이터 관리
 
-在容器中管理数据主要有两种方式：
+컨테이너에서 데이터를 관리하는 방법은 크게 두 가지입니다.
 
-1. 数据卷（Volumes）
-2. 挂载主机目录 (Bind mounts)
+1. 볼륨(Volumes)
+2. 호스트 디렉터리 마운트(Bind mounts)
 
-![Docker 数据管理](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-data-management.png)
+![Docker 데이터 관리](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-data-management.png)
 
-数据卷是由 Docker 管理的数据存储区域，有如下这些特点：
+볼륨은 Docker가 관리하는 데이터 저장 영역이며 다음과 같은 특징이 있습니다.
 
-- 可以在容器之间共享和重用。
-- 即使容器被删除，数据卷中的数据也不会被自动删除，从而确保数据的持久性。
-- 对数据卷的修改会立马生效。
-- 对数据卷的更新，不会影响镜像。
+- 컨테이너 간에 공유하고 재사용할 수 있습니다.
+- 컨테이너가 삭제되어도 볼륨의 데이터는 자동으로 삭제되지 않아 데이터의 영속성이 보장됩니다.
+- 볼륨에 대한 수정은 즉시 반영됩니다.
+- 볼륨을 업데이트해도 이미지에는 영향을 주지 않습니다.
 
 ```bash
-# 创建一个数据卷
+# 볼륨 생성
 docker volume create my-vol
-# 查看所有的数据卷
+# 모든 볼륨 확인
 docker volume ls
-# 查看数据卷的具体信息
+# 볼륨의 상세 정보 확인
 docker volume inspect my-vol
-# 删除指定的数据卷
+# 지정한 볼륨 삭제
 docker volume rm my-vol
 ```
 
-在用 `docker run` 命令的时候，使用 `--mount` 标记来将一个或多个数据卷挂载到容器里。
+`docker run` 명령을 사용할 때 `--mount` 플래그로 하나 이상의 볼륨을 컨테이너에 마운트할 수 있습니다.
 
-还可以通过 `--mount` 标记将宿主机上的文件或目录挂载到容器中，这使得容器可以直接访问宿主机的文件系统。Docker 挂载主机目录的默认权限是读写，用户也可以通过增加 `readonly` 指定为只读。
+`--mount` 플래그로 호스트의 파일이나 디렉터리를 컨테이너에 마운트할 수도 있으며, 이렇게 하면 컨테이너가 호스트의 파일 시스템에 직접 접근할 수 있습니다. Docker가 호스트 디렉터리를 마운트할 때의 기본 권한은 읽기·쓰기이며, 사용자는 `readonly`를 추가해 읽기 전용으로 지정할 수도 있습니다.
 
 ## Docker Compose
 
-### 什么是 Docker Compose？有什么用？
+### Docker Compose란 무엇이고 어디에 쓰는가?
 
-Docker Compose 是 Docker 官方提供的多容器应用定义和运行工具。通过 Compose，开发者可以使用一个 YAML 文件描述应用依赖的多个服务、网络、端口和数据卷，然后用一条命令启动或停止整组服务。
+Docker Compose는 Docker 공식이 제공하는, 멀티 컨테이너 애플리케이션을 정의하고 실행하는 도구입니다. Compose를 사용하면 개발자가 YAML 파일 하나로 애플리케이션이 의존하는 여러 서비스, 네트워크, 포트, 볼륨을 기술하고, 명령 하나로 서비스 전체를 시작하거나 중지할 수 있습니다.
 
-Docker Compose 是开源项目，地址：<https://github.com/docker/compose>。
+Docker Compose는 오픈소스 프로젝트이며 주소는 <https://github.com/docker/compose>입니다.
 
-Docker Compose 的核心功能：
+Docker Compose의 핵심 기능:
 
-- **多容器管理**：允许用户在一个 YAML 文件中定义和管理多个容器。
-- **服务编排**：配置容器间的网络和依赖关系。
-- **一键启动与停止**：通过 `docker compose up` 和 `docker compose down` 等命令，可以轻松启动和停止整个应用。
+- **멀티 컨테이너 관리**: 사용자가 YAML 파일 하나에서 여러 컨테이너를 정의하고 관리할 수 있습니다.
+- **서비스 오케스트레이션**: 컨테이너 간의 네트워크와 의존 관계를 설정합니다.
+- **한 번에 시작·중지**: `docker compose up`, `docker compose down` 등의 명령으로 애플리케이션 전체를 손쉽게 시작하고 중지할 수 있습니다.
 
-Docker Compose 简化了多容器应用程序的开发、测试和部署过程，提高了开发团队的生产力，同时降低了应用程序的部署复杂度和管理成本。
+Docker Compose는 멀티 컨테이너 애플리케이션의 개발, 테스트, 배포 과정을 단순화하여 개발 팀의 생산성을 높이고, 애플리케이션의 배포 복잡도와 관리 비용을 낮춥니다.
 
-### Docker Compose 文件基本结构
+### Docker Compose 파일의 기본 구조
 
-Docker Compose 文件是 Docker Compose 工具的核心，用于定义和配置多容器 Docker 应用。这个文件通常命名为 `compose.yaml` 或 `docker-compose.yml`，采用 YAML（YAML Ain't Markup Language）格式编写。
+Docker Compose 파일은 Docker Compose 도구의 핵심으로, 멀티 컨테이너 Docker 애플리케이션을 정의하고 설정하는 데 쓰입니다. 이 파일은 보통 `compose.yaml` 또는 `docker-compose.yml`로 이름을 짓고, YAML(YAML Ain't Markup Language) 형식으로 작성합니다.
 
-Docker Compose 文件基本结构如下：
+Docker Compose 파일의 기본 구조는 다음과 같습니다.
 
-- **服务（services）：** 定义了应用中的每个容器（服务）。每个服务可以使用不同的镜像、环境设置和依赖关系。
-  - **镜像（image）：** 从指定的镜像中启动容器，可以是存储仓库、标签以及镜像 ID。
-  - **命令（command）：** 可选，覆盖容器启动后默认执行的命令。在启动服务时运行特定的命令或脚本，常用于启动应用程序、执行初始化脚本等。
-  - **端口（ports）：** 可选，映射容器和宿主机的端口。
-  - **依赖（depends_on）：** 配置服务之间的启动依赖关系。例如后端服务依赖数据库服务时，可以先启动数据库，再启动后端服务。
-  - **环境变量（environment）：** 可选，设置服务运行所需的环境变量。
-  - **重启（restart）:** 可选，控制容器的重启策略。在容器退出时，根据指定的策略自动重启容器。
-  - **服务卷（volumes）:** 可选，定义服务使用的卷，用于数据持久化或在容器之间共享数据。
-  - **构建（build）：** 指定构建镜像的 Dockerfile 上下文路径，或者使用详细配置对象。
-- **网络（networks）：** 定义了容器间的网络连接。
-- **卷（volumes）：** 用于数据持久化和共享的数据卷定义。常用于数据库存储、配置文件、日志等数据的持久化。
+- **서비스(services):** 애플리케이션의 각 컨테이너(서비스)를 정의합니다. 각 서비스는 서로 다른 이미지, 환경 설정, 의존 관계를 사용할 수 있습니다.
+  - **이미지(image):** 지정한 이미지에서 컨테이너를 시작하며, 저장소, 태그, 이미지 ID를 쓸 수 있습니다.
+  - **명령(command):** 선택 사항이며, 컨테이너 시작 후 기본으로 실행되는 명령을 덮어씁니다. 서비스를 시작할 때 특정 명령이나 스크립트를 실행하며, 애플리케이션 시작이나 초기화 스크립트 실행 등에 자주 쓰입니다.
+  - **포트(ports):** 선택 사항이며, 컨테이너와 호스트의 포트를 매핑합니다.
+  - **의존(depends_on):** 서비스 간의 시작 의존 관계를 설정합니다. 예를 들어 백엔드 서비스가 데이터베이스 서비스에 의존한다면 데이터베이스를 먼저 시작한 뒤 백엔드 서비스를 시작할 수 있습니다.
+  - **환경 변수(environment):** 선택 사항이며, 서비스 실행에 필요한 환경 변수를 설정합니다.
+  - **재시작(restart):** 선택 사항이며, 컨테이너의 재시작 정책을 제어합니다. 컨테이너가 종료될 때 지정한 정책에 따라 컨테이너를 자동으로 재시작합니다.
+  - **서비스 볼륨(volumes):** 선택 사항이며, 서비스가 사용하는 볼륨을 정의하고 데이터 영속화나 컨테이너 간 데이터 공유에 쓰입니다.
+  - **빌드(build):** 이미지를 빌드할 Dockerfile 컨텍스트 경로를 지정하거나 상세 설정 객체를 사용합니다.
+- **네트워크(networks):** 컨테이너 간의 네트워크 연결을 정의합니다.
+- **볼륨(volumes):** 데이터 영속화와 공유를 위한 볼륨 정의입니다. 데이터베이스 저장소, 설정 파일, 로그 등의 데이터를 영속화하는 데 자주 쓰입니다.
 
 ```yaml
 services:
@@ -371,123 +371,121 @@ networks:
   app_net:
 ```
 
-### Docker Compose 常见命令
+### Docker Compose 자주 쓰는 명령어
 
-#### 启动
+#### 시작
 
-`docker compose up` 会根据 Compose 文件中定义的服务创建并启动容器，并将它们连接到 Compose 创建的网络中。如果文件没有声明自定义网络，Compose 会自动创建默认网络。
+`docker compose up`은 Compose 파일에 정의된 서비스에 따라 컨테이너를 만들고 시작하며, Compose가 만든 네트워크에 컨테이너를 연결합니다. 파일에 사용자 정의 네트워크를 선언하지 않으면 Compose가 기본 네트워크를 자동으로 만듭니다.
 
 ```bash
-# 在当前目录下寻找 compose.yaml 或 docker-compose.yml 文件，并根据其中定义的服务启动应用
+# 현재 디렉터리에서 compose.yaml 또는 docker-compose.yml 파일을 찾아 그 안에 정의된 서비스대로 애플리케이션 시작
 docker compose up
-# 后台启动
+# 백그라운드로 시작
 docker compose up -d
-# 强制重新创建所有容器，即使它们已经存在
+# 이미 존재하더라도 모든 컨테이너를 강제로 다시 생성
 docker compose up --force-recreate
-# 重新构建镜像
+# 이미지를 다시 빌드
 docker compose up --build
-# 指定要启动的服务名称，而不是启动所有服务
-# 可以同时指定多个服务，用空格分隔。
+# 모든 서비스가 아니라 시작할 서비스 이름을 지정
+# 여러 서비스를 공백으로 구분해 동시에 지정할 수 있음
 docker compose up service-name
 ```
 
-另外，如果 Compose 文件名称不是 `compose.yaml` 或 `docker-compose.yml`，可以通过 `-f` 参数指定。
+또한 Compose 파일 이름이 `compose.yaml` 또는 `docker-compose.yml`이 아니라면 `-f` 옵션으로 지정할 수 있습니다.
 
 ```bash
 docker compose -f compose.prod.yaml up
 ```
 
-#### 暂停
+#### 중지
 
-`docker compose down` 用于停止并移除通过 `docker compose up` 启动的容器和网络。
+`docker compose down`은 `docker compose up`으로 시작한 컨테이너와 네트워크를 중지하고 제거하는 데 쓰입니다.
 
 ```bash
-# 在当前目录下寻找 Compose 文件
-# 根据其中定义移除启动的容器和网络
+# 현재 디렉터리에서 Compose 파일을 찾아
+# 그 안의 정의에 따라 시작된 컨테이너와 네트워크를 제거
 docker compose down
-# 停止容器但不移除
+# 컨테이너를 중지하되 제거하지는 않음
 docker compose stop
-# 停止指定服务
+# 지정한 서비스 중지
 docker compose stop service-name
 ```
 
-同样地，如果 Compose 文件名称不是 `compose.yaml` 或 `docker-compose.yml`，可以通过 `-f` 参数指定。
+마찬가지로 Compose 파일 이름이 `compose.yaml` 또는 `docker-compose.yml`이 아니라면 `-f` 옵션으로 지정할 수 있습니다.
 
 ```bash
 docker compose -f compose.prod.yaml down
 ```
 
-#### 查看
+#### 조회
 
-`docker compose ps` 用于查看通过 `docker compose up` 启动的所有容器的状态信息。
+`docker compose ps`는 `docker compose up`으로 시작한 모든 컨테이너의 상태 정보를 조회하는 데 쓰입니다.
 
 ```bash
-# 查看所有容器的状态信息
+# 모든 컨테이너의 상태 정보 조회
 docker compose ps
-# 只显示服务名称
+# 서비스 이름만 표시
 docker compose ps --services
-# 查看指定服务的容器
+# 지정한 서비스의 컨테이너 조회
 docker compose ps service-name
 ```
 
-#### 其他
+#### 기타
 
-| 命令                     | 介绍                   |
-| ------------------------ | ---------------------- |
-| `docker compose version` | 查看版本               |
-| `docker compose images`  | 列出所有容器使用的镜像 |
-| `docker compose kill`    | 强制停止服务的容器     |
-| `docker compose exec`    | 在容器中执行命令       |
-| `docker compose logs`    | 查看日志               |
-| `docker compose pause`   | 暂停服务               |
-| `docker compose unpause` | 恢复服务               |
-| `docker compose push`    | 推送服务镜像           |
-| `docker compose start`   | 启动当前停止的服务     |
-| `docker compose stop`    | 停止当前运行的服务     |
-| `docker compose rm`      | 删除已停止的服务容器   |
-| `docker compose top`     | 查看进程               |
+| 명령                     | 설명                           |
+| ------------------------ | ------------------------------ |
+| `docker compose version` | 버전 확인                      |
+| `docker compose images`  | 모든 컨테이너가 사용하는 이미지 나열 |
+| `docker compose kill`    | 서비스 컨테이너 강제 중지      |
+| `docker compose exec`    | 컨테이너에서 명령 실행         |
+| `docker compose logs`    | 로그 확인                      |
+| `docker compose pause`   | 서비스 일시 정지               |
+| `docker compose unpause` | 서비스 재개                    |
+| `docker compose push`    | 서비스 이미지 push             |
+| `docker compose start`   | 현재 중지된 서비스 시작        |
+| `docker compose stop`    | 현재 실행 중인 서비스 중지     |
+| `docker compose rm`      | 중지된 서비스 컨테이너 삭제    |
+| `docker compose top`     | 프로세스 확인                  |
 
-## Docker 底层原理
+## Docker 내부 동작 원리
 
-首先，Docker 是基于轻量级虚拟化技术的软件，那什么是虚拟化技术呢？
+우선 Docker는 경량 가상화 기술을 기반으로 한 소프트웨어인데, 가상화 기술이란 무엇일까요?
 
-简单点来说，虚拟化技术可以这样定义：
+간단히 말해 가상화 기술은 다음과 같이 정의할 수 있습니다.
 
-> 虚拟化技术是一种资源管理技术，是将计算机的各种[实体资源](https://zh.wikipedia.org/wiki/計算機科學)（[CPU](https://zh.wikipedia.org/wiki/CPU)、[内存](https://zh.wikipedia.org/wiki/内存)、[磁盘空间](https://zh.wikipedia.org/wiki/磁盘空间)、[网络适配器](https://zh.wikipedia.org/wiki/網路適配器)等），予以抽象、转换后呈现出来并可供分割、组合为一个或多个电脑配置环境。由此，打破实体结构间的不可切割的障碍，使用户可以比原本的配置更好的方式来应用这些电脑硬件资源。这些资源的新虚拟部分是不受现有资源的架设方式，地域或物理配置所限制。一般所指的虚拟化资源包括计算能力和数据存储。
+> 가상화 기술은 리소스 관리 기술로, 컴퓨터의 각종 [물리적 리소스](https://zh.wikipedia.org/wiki/計算機科學) (중국어)([CPU](https://zh.wikipedia.org/wiki/CPU) (중국어), [메모리](https://zh.wikipedia.org/wiki/内存) (중국어), [디스크 공간](https://zh.wikipedia.org/wiki/磁盘空间) (중국어), [네트워크 어댑터](https://zh.wikipedia.org/wiki/網路適配器) (중국어) 등)를 추상화·변환하여 나타내고, 이를 분할하거나 조합하여 하나 이상의 컴퓨터 구성 환경으로 만들 수 있게 하는 것입니다. 이를 통해 물리적 구조 사이의 분할 불가능한 장벽을 허물고, 사용자가 원래 구성보다 더 나은 방식으로 이러한 컴퓨터 하드웨어 리소스를 활용할 수 있게 합니다. 이 리소스의 새로운 가상 부분은 기존 리소스의 구성 방식, 지역, 물리적 구성에 제한받지 않습니다. 일반적으로 말하는 가상화 리소스에는 컴퓨팅 능력과 데이터 저장이 포함됩니다.
 
-Docker 技术是基于 LXC（Linux container- Linux 容器）虚拟容器技术的。
+Docker 기술은 LXC(Linux container, Linux 컨테이너) 가상 컨테이너 기술을 기반으로 합니다.
 
-> LXC，其名称来自 Linux 软件容器（Linux Containers）的缩写，一种操作系统层虚拟化（Operating system–level virtualization）技术，为 Linux 内核容器功能的一个用户空间接口。它将应用软件系统打包成一个软件容器（Container），内含应用软件本身的代码，以及所需要的操作系统核心和库。通过统一的名字空间和共用 API 来分配不同软件容器的可用硬件资源，创造出应用程序的独立沙箱运行环境，使得 Linux 用户可以容易的创建和管理系统或应用容器。
+> LXC는 Linux 소프트웨어 컨테이너(Linux Containers)의 약자에서 이름이 유래했으며, 운영체제 수준 가상화(Operating system–level virtualization) 기술의 하나로 Linux 커널 컨테이너 기능에 대한 사용자 공간 인터페이스입니다. 애플리케이션 소프트웨어 시스템을 하나의 소프트웨어 컨테이너(Container)로 패키징하며, 그 안에는 애플리케이션 소프트웨어 자체의 코드와 필요한 운영체제 코어 및 라이브러리가 들어 있습니다. 통합된 네임스페이스와 공용 API를 통해 서로 다른 소프트웨어 컨테이너가 사용할 수 있는 하드웨어 리소스를 할당하여 애플리케이션의 독립적인 샌드박스 실행 환경을 만들며, Linux 사용자가 시스템 또는 애플리케이션 컨테이너를 쉽게 만들고 관리할 수 있게 합니다.
 
-LXC 技术主要是借助 Linux 内核中提供的 CGroup 功能和 namespace 来实现的，通过 LXC 可以为软件提供一个独立的操作系统运行环境。
+LXC 기술은 주로 Linux 커널이 제공하는 CGroup 기능과 namespace를 이용해 구현되며, LXC를 통해 소프트웨어에 독립된 운영체제 실행 환경을 제공할 수 있습니다.
 
-**cgroup 和 namespace 介绍：**
+**cgroup과 namespace 소개:**
 
-- **namespace 是 Linux 内核用来隔离内核资源的方式。** 通过 namespace 可以让一些进程只能看到与自己相关的一部分资源，而另外一些进程也只能看到与它们自己相关的资源，这两拨进程根本就感觉不到对方的存在。具体的实现方式是把一个或多个进程的相关资源指定在同一个 namespace 中。Linux namespaces 是对全局系统资源的一种封装隔离，使得处于不同 namespace 的进程拥有独立的全局系统资源，改变一个 namespace 中的系统资源只会影响当前 namespace 里的进程，对其他 namespace 中的进程没有影响。
+- **namespace는 Linux 커널이 커널 리소스를 격리하는 방식입니다.** namespace를 통해 일부 프로세스는 자신과 관련된 일부 리소스만 볼 수 있게 하고, 다른 프로세스들도 자신과 관련된 리소스만 볼 수 있게 할 수 있어서, 이 두 무리의 프로세스는 서로의 존재를 전혀 느끼지 못합니다. 구체적인 구현 방식은 하나 이상의 프로세스와 관련된 리소스를 같은 namespace에 지정하는 것입니다. Linux namespaces는 전역 시스템 리소스를 캡슐화해 격리하는 방식으로, 서로 다른 namespace에 속한 프로세스가 독립적인 전역 시스템 리소스를 갖게 합니다. 한 namespace의 시스템 리소스를 바꾸면 현재 namespace의 프로세스에만 영향을 주고 다른 namespace의 프로세스에는 영향을 주지 않습니다.
 
-  （以上关于 namespace 介绍内容来自<https://www.cnblogs.com/sparkdev/p/9365405.html> ，更多关于 namespace 的内容可以查看这篇文章 ）。
+  (위의 namespace 소개 내용은 <https://www.cnblogs.com/sparkdev/p/9365405.html> (중국어) 에서 가져왔으며, namespace에 대한 더 많은 내용은 이 글을 참고하세요.)
 
-- **CGroup 是 Control Groups 的缩写，是 Linux 内核提供的一种可以限制、记录、隔离进程组 (process groups) 所使用的物理资源 (如 cpu memory i/o 等等) 的机制。**
+- **CGroup은 Control Groups의 약자로, Linux 커널이 제공하는, 프로세스 그룹(process groups)이 사용하는 물리 리소스(cpu, memory, i/o 등)를 제한, 기록, 격리할 수 있는 메커니즘입니다.**
 
-  （以上关于 CGroup 介绍内容来自 <https://www.ibm.com/developerworks/cn/linux/1506_cgroup/index.html> ，更多关于 CGroup 的内容可以查看这篇文章 ）。
+  (위의 CGroup 소개 내용은 <https://www.ibm.com/developerworks/cn/linux/1506_cgroup/index.html> 에서 가져왔으며, CGroup에 대한 더 많은 내용은 이 글을 참고하세요.)
 
-**cgroup 和 namespace 两者对比：**
+**cgroup과 namespace의 비교:**
 
-两者都是将进程进行分组，但是两者的作用还是有本质区别。namespace 是为了隔离进程组之间的资源，而 cgroup 是为了对一组进程进行统一的资源监控和限制。
+둘 다 프로세스를 그룹으로 나눈다는 점은 같지만 역할에는 본질적인 차이가 있습니다. namespace는 프로세스 그룹 사이의 리소스를 격리하기 위한 것이고, cgroup은 프로세스 그룹에 대해 통합된 리소스 모니터링과 제한을 하기 위한 것입니다.
 
-## 总结
+## 정리
 
-本文主要把 Docker 中的一些常见概念和命令做了详细的阐述。从零到上手实战可以看[Docker 从入门到上手干事](https://javaguide.cn/tools/docker/docker-in-action.html)这篇文章，内容非常详细！
+이 글에서는 Docker의 일반적인 개념과 명령어를 자세히 설명했습니다. 처음부터 실전까지 따라 해 보려면 [Docker 입문부터 실전까지](./docker-in-action.md)를 참고하세요. 내용이 매우 자세합니다!
 
-另外，再给大家推荐一本质量非常高的开源书籍[《Docker 从入门到实践》](https://yeasy.gitbook.io/docker_practice/introduction/why) ，这本书的内容非常新，毕竟书籍的内容是开源的，可以随时改进。
+또한 품질이 매우 높은 오픈소스 도서 [《Docker 입문에서 실전까지》](https://yeasy.gitbook.io/docker_practice/introduction/why) (중국어 도서)도 추천합니다. 이 책은 내용이 매우 최신인데, 책의 내용이 오픈소스여서 언제든 개선될 수 있기 때문입니다.
 
-![《Docker 从入门到实践》网站首页](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-getting-started-practice-website-homepage.png)
+![《Docker 입문에서 실전까지》 웹사이트 첫 페이지](../../images/oss/github/javaguide/tools/docker/docker-getting-started-practice-website-homepage.png)
 
-## 参考
+## 참고
 
-- [Docker Compose：从零基础到实战应用的全面指南](https://juejin.cn/post/7306756690727747610)
-- [Linux Namespace 和 Cgroup](https://segmentfault.com/a/1190000009732550)
+- [Docker Compose: 기초부터 실전 활용까지의 종합 가이드](https://juejin.cn/post/7306756690727747610) (중국어 글)
+- [Linux Namespace와 Cgroup](https://segmentfault.com/a/1190000009732550) (중국어 글)
 - [LXC vs Docker: Why Docker is Better](https://www.upguard.com/articles/docker-vs-lxc "LXC vs Docker: Why Docker is Better")
-- [CGroup 介绍、应用实例及原理描述](https://www.ibm.com/developerworks/cn/linux/1506_cgroup/index.html)
-
-<!-- @include: @article-footer.snippet.md -->
+- [CGroup 소개, 활용 예시 및 원리 설명](https://www.ibm.com/developerworks/cn/linux/1506_cgroup/index.html) (중국어 글)

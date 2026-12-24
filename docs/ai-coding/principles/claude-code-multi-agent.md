@@ -1,258 +1,258 @@
 ---
-title: Claude Code Multi-Agent 机制详解：Subagent、Subtask、Fork 与 Agent Teams
-description: 结合 Claude Code 官方文档和社区源码分析，梳理 Subagent、Subtask、Fork Session、Agent Teams、任务协作、权限回流和成本控制，帮助理解 Claude Code 多 Agent 机制如何拆分任务、隔离上下文并管理协作。
-category: AI 编程原理
+title: "Claude Code Multi-Agent 메커니즘 상세 해설: Subagent, Subtask, Fork, Agent Teams"
+description: Claude Code 공식 문서와 커뮤니티 소스 코드 분석을 바탕으로 Subagent, Subtask, Fork Session, Agent Teams, 작업 협업, 권한 환류, 비용 통제를 정리하여 Claude Code의 멀티 Agent 메커니즘이 작업을 어떻게 쪼개고, 컨텍스트를 격리하고, 협업을 관리하는지 이해할 수 있도록 돕습니다.
+category: AI 코딩 원리
 tag:
   - Claude Code
   - Multi-Agent
   - AI Agent
-  - AI 编程
+  - AI 코딩
 head:
   - - meta
     - name: keywords
-      content: Claude Code,Multi-Agent,Subagent,Subtask,Fork Session,Agent Teams,AI Agent,上下文隔离,任务协作,AI编程
+      content: Claude Code,Multi-Agent,Subagent,Subtask,Fork Session,Agent Teams,AI Agent,컨텍스트 격리,작업 협업,AI 코딩
 ---
 
-你好，我是小 G。最近有 G 友问我一个问题：Claude Code 里的 Subagent、Fork、Agent Teams 到底是不是一回事？如果面试里被问到 Claude Code Multi-Agent 机制，应该如何回答？
+안녕하세요, 샤오 G(원작자의 애칭)입니다. 최근 한 원문 독자(G 친구)가 이런 질문을 했습니다. Claude Code의 Subagent, Fork, Agent Teams는 결국 같은 것인가요? 면접에서 Claude Code Multi-Agent 메커니즘에 대해 질문받으면 어떻게 답해야 할까요?
 
-这个问题我一开始也以为只是几个名字绕来绕去。真把官方文档、changelog 和社区源码分析放在一起看，才发现差别不小。
+저도 처음에는 이름만 몇 개 빙빙 도는 문제라고 생각했습니다. 그런데 공식 문서, changelog, 커뮤니티 소스 코드 분석을 한자리에 놓고 보니 차이가 꽤 컸습니다.
 
-Claude Code 单 Agent 已经能干不少活，日常改代码、查问题、补测试，大部分时候都够用。
+Claude Code는 단일 Agent만으로도 이미 많은 일을 할 수 있습니다. 평소에 코드를 고치고, 문제를 조사하고, 테스트를 보충하는 일은 대부분 충분합니다.
 
-问题是，真实项目里的任务往往没那么干净。一个会话既要搜索、阅读、试错，又要最后产出修改，聊着聊着上下文就脏了。
+문제는 실제 프로젝트의 작업이 그렇게 깔끔하지 않다는 점입니다. 하나의 세션에서 검색하고, 읽고, 시행착오를 겪고, 마지막에 수정까지 만들어 내다 보면 대화를 이어 가는 사이에 컨텍스트가 더러워집니다.
 
-比如排查一个接口性能问题，它可能先搜接口，再读 Mapper、看日志、查索引，中间还试几条 SQL。等真正要改代码时，聊天记录里已经塞满无关文件、旧猜测和被推翻的方案。
+예를 들어 API 성능 문제를 조사한다고 해 봅시다. 먼저 API를 검색하고, Mapper를 읽고, 로그를 보고, 인덱스를 확인하고, 중간에 SQL도 몇 개 시험해 봅니다. 정작 코드를 고쳐야 할 때가 되면 대화 기록에는 관련 없는 파일, 오래된 추측, 뒤집힌 방안이 가득 쌓여 있습니다.
 
-人看着都累，模型也容易被这些过程信息带偏。
+사람이 봐도 피곤한데, 모델도 이런 과정 정보에 쉽게 휘둘립니다.
 
-Claude Code Multi-Agent 盯着的，正是这类**上下文和任务拆分问题**。
+Claude Code Multi-Agent가 노리는 것이 바로 이런 **컨텍스트와 작업 분할 문제**입니다.
 
-它不会把所有工作都塞给一个会话，而是按任务性质拆开：
+모든 일을 하나의 세션에 몰아넣지 않고 작업의 성격에 따라 나눕니다.
 
-- 一次性搜索交给 Subagent；
-- 已经有上下文的支线探索交给 `/subtask`，需要独立继续时用 `/fork`；
-- 需要多人协作的任务，再上 Agent Teams。
+- 일회성 검색은 Subagent에게 맡기고,
+- 이미 컨텍스트가 있는 곁가지 탐색은 `/subtask`에 맡기며, 독립적으로 이어 가야 할 때는 `/fork`를 쓰고,
+- 여러 주체의 협업이 필요한 작업은 그때 Agent Teams를 씁니다.
 
-于是我把 Claude Code 里和 Multi-Agent 相关的几块放在一起整理了一下。本文会参考社区整理的 Claude Code 源码分析来深入到原理层面，但当前用法以官方文档和 changelog 为准。
+그래서 Claude Code에서 Multi-Agent와 관련된 부분을 한데 모아 정리해 보았습니다. 이 글은 커뮤니티가 정리한 Claude Code 소스 코드 분석을 참고하여 원리 수준까지 들어가지만, 현재 사용법은 공식 문서와 changelog를 기준으로 합니다.
 
-这些功能迭代很快。本文版本信息核对到 Claude Code v2.1.218（2026-07-24）：v2.1.212 起，正常情况下，当前会话内的 forked subagent 使用 `/subtask`，`/fork` 则复制当前对话并创建独立后台 Session。关闭 Agent View 后是个例外：`/subtask` 不可用，`/fork` 会继续启动 forked subagent。旧文章把这两种行为都叫 Fork，容易混淆。
+이 기능들은 빠르게 바뀝니다. 이 글의 버전 정보는 Claude Code v2.1.218(2026-07-24)까지 확인했습니다. v2.1.212부터 일반적인 경우 현재 세션 안의 forked subagent는 `/subtask`를 사용하고, `/fork`는 현재 대화를 복제해 독립적인 백그라운드 Session을 만듭니다. Agent View를 끄면 예외가 있습니다. `/subtask`를 쓸 수 없고 `/fork`가 계속 forked subagent를 시작합니다. 예전 글에서는 이 두 동작을 모두 Fork라고 불러서 혼동하기 쉽습니다.
 
-## Claude Code 为什么需要多个 Agent？
+## Claude Code에는 왜 여러 Agent가 필요할까?
 
-写一个小函数、改一个配置、补一段测试，单 Agent 通常够用。
+작은 함수 하나를 쓰거나, 설정 하나를 고치거나, 테스트 한 조각을 보충하는 정도라면 보통 단일 Agent로 충분합니다.
 
-不过，在执行跨模块任务时，可能就不够用了。比如，你让 Claude Code 排查一个线上慢查询，它可能要连续做这些事：
+하지만 여러 모듈에 걸친 작업을 실행할 때는 부족할 수 있습니다. 예를 들어 Claude Code에게 운영 환경의 슬로우 쿼리를 조사하라고 시키면 다음 작업을 연달아 해야 할 수 있습니다.
 
-- 搜索相关接口和 SQL；
-- 阅读 ORM / Mapper 层代码；
-- 查看索引和执行计划；
-- 修改查询逻辑；
-- 补测试或压测脚本；
-- 最后再总结原因和改动。
+- 관련 API와 SQL 검색
+- ORM / Mapper 계층 코드 읽기
+- 인덱스와 실행 계획 확인
+- 쿼리 로직 수정
+- 테스트나 부하 테스트 스크립트 보충
+- 마지막으로 원인과 변경 사항 요약
 
-这些步骤如果都让一个 Agent 来做，全塞在主会话里，麻烦主要卡在两处：
+이 단계를 하나의 Agent가 모두 맡아 메인 세션에 전부 쌓으면 문제는 주로 두 곳에서 생깁니다.
 
-- 过程信息太多。搜索命中的无关文件、旧日志、失败方案、临时猜测，都会留在上下文里。后面继续写代码时，模型还得从这些过期材料里捞当前重点。
-- 任务惯性。刚排查完数据库问题，下一轮又让它审前端组件，它可能还会带着上一轮的判断方式继续看问题。
+- 과정 정보가 너무 많습니다. 검색에 걸린 관련 없는 파일, 오래된 로그, 실패한 방안, 임시 추측이 모두 컨텍스트에 남습니다. 이후 코드를 계속 쓸 때 모델은 이런 낡은 자료 속에서 현재 핵심을 건져 내야 합니다.
+- 작업 관성입니다. 방금 데이터베이스 문제를 조사한 직후 다음 턴에서 프론트엔드 컴포넌트를 리뷰하라고 하면, 이전 턴의 판단 방식을 그대로 끌고 와서 볼 수 있습니다.
 
-所以，我理解的 Multi-Agent，**先要保护好主会话。主会话负责判断和落地，脏活、杂活、支线活能拆就拆。至于并行提速，那只是拆分合理之后的副产品。**
+그래서 제가 이해하는 Multi-Agent는 **먼저 메인 세션을 보호하는 것입니다. 메인 세션은 판단과 반영을 맡고, 궂은일, 잡일, 곁가지 일은 나눌 수 있으면 나눕니다. 병렬 처리로 빨라지는 것은 분할이 합리적일 때 따라오는 부산물일 뿐입니다.**
 
-这个思路和上下文工程里常说的“隔离支线过程”是一回事：主会话保留判断、计划和最终决策，把搜索、验证、审查这些容易膨胀的过程交给独立 worker。
+이 발상은 컨텍스트 엔지니어링에서 흔히 말하는 "곁가지 과정의 격리"와 같은 이야기입니다. 메인 세션은 판단, 계획, 최종 결정을 남기고, 검색, 검증, 리뷰처럼 쉽게 부풀어 오르는 과정은 독립된 worker에게 맡깁니다.
 
-![Sub-agent 拆分任务，隔离上下文](https://oss.javaguide.cn/github/javaguide/ai/context-engineering/sub-agent-task-splitting-context-isolation%20.png)
+![Sub-agent가 작업을 나누어 컨텍스트를 격리한다](../../images/oss/_enc/635196e815ca.png)
 
-先放一张我自己整理的表。看 Claude Code 里的多 Agent，可以先按几类问题来区分：
+먼저 제가 직접 정리한 표를 하나 보여 드리겠습니다. Claude Code의 멀티 Agent는 몇 가지 문제 유형으로 먼저 구분해 볼 수 있습니다.
 
-| 问题                             | 适合的机制  | 说明                                                            |
-| -------------------------------- | ----------- | --------------------------------------------------------------- |
-| 支线搜索太多，污染主会话         | Subagent    | 子代理自己读文件、查资料，主会话只拿结果                        |
-| 需要继承当前上下文做支线探索     | `/subtask`  | 当前会话内的 forked subagent 继承上下文并返回结果               |
-| 需要复制对话并独立继续           | `/fork`     | 创建可独立恢复、管理的后台 Session                              |
-| 多个角色需要协作、通信和认领任务 | Agent Teams | 每个 teammate 是独立 Claude Code 实例，有共享任务列表和消息机制 |
+| 문제                                       | 적합한 메커니즘 | 설명                                                                         |
+| ------------------------------------------ | --------------- | ---------------------------------------------------------------------------- |
+| 곁가지 검색이 너무 많아 메인 세션을 오염시킴 | Subagent        | 서브 에이전트가 직접 파일을 읽고 자료를 찾으며, 메인 세션은 결과만 받음      |
+| 현재 컨텍스트를 상속해 곁가지 탐색을 해야 함 | `/subtask`      | 현재 세션 안의 forked subagent가 컨텍스트를 상속하고 결과를 반환            |
+| 대화를 복제해 독립적으로 이어 가야 함      | `/fork`         | 독립적으로 재개하고 관리할 수 있는 백그라운드 Session을 생성                 |
+| 여러 역할이 협업, 통신, 작업 가져가기를 해야 함 | Agent Teams     | 각 teammate는 독립적인 Claude Code 인스턴스이며, 공유 작업 목록과 메시지 메커니즘이 있음 |
 
-> **环境差异**：这张表按 Agent View 已启用的默认情况整理。关闭 Agent View 后，`/subtask` 不可用，`/fork` 会启动当前会话内的 forked subagent。
+> **환경 차이**: 이 표는 Agent View가 활성화된 기본 상황을 기준으로 정리했습니다. Agent View를 끄면 `/subtask`는 사용할 수 없고, `/fork`는 현재 세션 안의 forked subagent를 시작합니다.
 
-名字都带 Agent，干的活差得还挺远：
+이름에 모두 Agent가 들어가지만 하는 일은 꽤 다릅니다.
 
-- Subagent 的用法接近“你去查一下，查完告诉我”。
-- `/subtask` 在当前会话内复制上下文做支线任务；`/fork` 创建独立后台 Session。
-- Agent Teams 则让几个独立实例一起做项目，可以发消息、领任务、最后再汇总。
+- Subagent의 사용법은 "가서 좀 알아보고, 다 알아보면 알려 줘"에 가깝습니다.
+- `/subtask`는 현재 세션 안에서 컨텍스트를 복제해 곁가지 작업을 하고, `/fork`는 독립적인 백그라운드 Session을 만듭니다.
+- Agent Teams는 독립된 인스턴스 여러 개가 함께 프로젝트를 진행하게 하며, 메시지를 보내고, 작업을 가져가고, 마지막에 취합할 수 있습니다.
 
-![Subagents 和 Agent Teams 对比](https://oss.javaguide.cn/github/javaguide/ai/coding/claude-code-subagents-vs-agent-teams.png)
+![Subagents와 Agent Teams 비교](https://oss.javaguide.cn/github/javaguide/ai/coding/claude-code-subagents-vs-agent-teams.png)
 
-这里还有个细节：Subagent 不一定要你手动点名。官方文档里说，Claude 会根据 Subagent 的 `description` 判断什么时候委派；内置的 Explore、Plan、general-purpose 等 Subagent，也会在合适任务里自动用上。
+여기에는 세부 사항이 하나 더 있습니다. Subagent를 꼭 직접 지명해야 하는 것은 아닙니다. 공식 문서에 따르면 Claude는 Subagent의 `description`을 보고 언제 위임할지 판단합니다. 내장된 Explore, Plan, general-purpose 같은 Subagent도 적절한 작업에서는 자동으로 사용됩니다.
 
-看完这张表，再问一个更实际的问题：到底要不要显式指定 Subagent，什么时候又该升级到 Agent Teams。
+이 표를 보고 나면 더 현실적인 질문이 생깁니다. Subagent를 명시적으로 지정해야 할까, 그리고 언제 Agent Teams로 올려야 할까.
 
-选的时候先问一句：**这些 worker 之间要不要互相沟通？**
+고를 때는 먼저 이렇게 물어보세요. **이 worker들끼리 서로 소통해야 하는가?**
 
-如果只需要查完回报，用 Subagent 就够了。代码审查、日志分析、单点调研，都属于这类。
+조사해서 보고하기만 하면 된다면 Subagent로 충분합니다. 코드 리뷰, 로그 분석, 단일 지점 조사가 모두 여기에 속합니다.
 
-如果几个 worker 需要互相发消息、认领任务、交换中间结果，才考虑 Agent Teams。比如一个 teammate 看后端接口，一个看前端页面，一个专门做测试和验收。
+여러 worker가 서로 메시지를 보내고, 작업을 가져가고, 중간 결과를 교환해야 할 때 비로소 Agent Teams를 고려합니다. 예를 들어 한 teammate는 백엔드 API를, 한 teammate는 프론트엔드 페이지를, 한 teammate는 테스트와 검수를 전담하는 경우입니다.
 
-成本这块也很实在：每个 teammate 都有自己的上下文窗口，token 用量会跟着活跃 teammate 数量一起涨。研究、审查、新功能拆分这类任务通常值得；日常小改动，单会话反而更省。
+비용 측면도 현실적입니다. 각 teammate는 자신만의 컨텍스트 윈도우를 갖기 때문에 token 사용량이 활성 teammate 수와 함께 늘어납니다. 연구, 리뷰, 신규 기능 분할 같은 작업은 대체로 그만한 가치가 있지만, 일상적인 작은 수정은 단일 세션이 오히려 더 경제적입니다.
 
-## Subagent：主会话里的轻量委派
+## Subagent: 메인 세션 안의 가벼운 위임
 
-### Subagent 是什么？
+### Subagent란?
 
-Subagent 是 Claude Code 里最常用、也最不容易用过头的一种委派机制。
+Subagent는 Claude Code에서 가장 자주 쓰이면서도 가장 과하게 쓰기 어려운 위임 메커니즘입니다.
 
-你可以把它理解成主会话临时派出去的 worker。它有自己的上下文窗口，可以使用指定工具。任务结束后，它把结果返回给主会话，不会把完整搜索过程一股脑倒回来。
+메인 세션이 임시로 내보낸 worker라고 이해하면 됩니다. 자신만의 컨텍스트 윈도우가 있고, 지정된 도구를 사용할 수 있습니다. 작업이 끝나면 결과를 메인 세션에 돌려주며, 전체 검색 과정을 통째로 쏟아붓지는 않습니다.
 
-很多时候，Agent 多读几个文件不是问题。麻烦的是，它把搜索过程、临时判断和最后被推翻的猜测都带回主会话。Subagent 的好处就在这儿：让它自己查，主会话只拿整理后的结果。
+많은 경우 Agent가 파일을 몇 개 더 읽는 것은 문제가 아닙니다. 골치 아픈 것은 검색 과정, 임시 판단, 결국 뒤집힌 추측까지 메인 세션으로 가져온다는 점입니다. Subagent의 장점이 바로 여기에 있습니다. 직접 조사하게 하고, 메인 세션은 정리된 결과만 받습니다.
 
-这块我觉得挺香：主会话不用跟着一起外耗。
+저는 이 부분이 꽤 마음에 듭니다. 메인 세션이 함께 소모될 필요가 없습니다.
 
-![Claude Code Explore Subagent：支线搜索在后台执行](https://oss.javaguide.cn/github/javaguide/ai/coding/claude-code-explore-subagent-demo.png)
+![Claude Code Explore Subagent: 곁가지 검색이 백그라운드에서 실행된다](../../images/oss/github/javaguide/ai/coding/claude-code-explore-subagent-demo.png)
 
-上图里，主会话只是把登录、鉴权、权限校验相关搜索交给 Explore subagent。搜索过程在后台跑，主线继续保持干净，等子代理结束后再拿整理后的文件列表、调用链和后续关注点。
+위 그림에서 메인 세션은 로그인, 인증, 권한 검증과 관련된 검색만 Explore subagent에게 넘겼습니다. 검색 과정은 백그라운드에서 돌아가고 메인 라인은 계속 깨끗하게 유지되며, 서브 에이전트가 끝나면 정리된 파일 목록, 호출 체인, 이후 주목할 점을 받습니다.
 
-![Claude Code Sub-Agent：让主对话保持干净](https://oss.javaguide.cn/github/javaguide/ai/coding/claudecode-sub-agent.png)
+![Claude Code Sub-Agent: 메인 대화를 깨끗하게 유지한다](../../images/oss/github/javaguide/ai/coding/claudecode-sub-agent.png)
 
-什么时候需要自定义 Subagent？
+커스텀 Subagent는 언제 필요할까요?
 
-我的判断是：同一类 worker 反复出现，而且每次都要给它同一套指令时，再沉淀成自定义 Subagent。比如你经常让它做只读代码审查、数据库查询检查、安全扫描、日志归因，这些任务的角色、工具权限和输出格式都比较稳定，就值得单独配一个。
+제 판단은 이렇습니다. 같은 종류의 worker가 반복해서 나타나고 매번 같은 지침을 줘야 할 때 비로소 커스텀 Subagent로 정착시킵니다. 예를 들어 읽기 전용 코드 리뷰, 데이터베이스 쿼리 점검, 보안 스캔, 로그 원인 분석을 자주 시킨다면, 이런 작업은 역할, 도구 권한, 출력 형식이 비교적 안정적이므로 따로 하나 구성할 가치가 있습니다.
 
-如果只是偶尔查一次文件、临时看一段日志，直接让 Claude Code 用内置 Subagent 或手动委派就够了，没必要为了“看起来专业”专门建文件。
+가끔 파일을 한 번 조사하거나 로그를 잠깐 보는 정도라면 Claude Code가 내장 Subagent를 쓰게 하거나 직접 위임하면 충분하고, "전문가처럼 보이려고" 굳이 파일을 만들 필요는 없습니다.
 
-自定义文件通常放在：
+커스텀 파일은 보통 다음 위치에 둡니다.
 
 ```text
 ~/.claude/agents/
 .claude/agents/
 ```
 
-这两个目录不一定默认存在。你没看到很正常，说明本机或当前项目还没有创建过自定义 Subagent。
+이 두 디렉터리가 기본적으로 존재하는 것은 아닙니다. 보이지 않는 것이 정상이며, 로컬 머신이나 현재 프로젝트에 아직 커스텀 Subagent를 만든 적이 없다는 뜻입니다.
 
-新版文档里的创建方式更直接：让 Claude 帮你写，或者自己建目录写 Markdown 文件。`/agents` 在 v2.1.198 起不再打开交互创建向导，只会提醒你找 Claude 创建，或者直接编辑 `.claude/agents/`。如果是本次会话里第一次新建 `agents` 目录，Claude Code 可能需要重启后才能发现。
+새 버전 문서의 생성 방식은 더 직접적입니다. Claude에게 대신 써 달라고 하거나, 직접 디렉터리를 만들고 Markdown 파일을 쓰면 됩니다. `/agents`는 v2.1.198부터 더 이상 대화형 생성 마법사를 열지 않고, Claude에게 만들어 달라고 하거나 `.claude/agents/`를 직접 편집하라고 안내만 합니다. 이번 세션에서 `agents` 디렉터리를 처음 새로 만들었다면 Claude Code를 재시작해야 발견할 수 있을 수 있습니다.
 
-用户级 Subagent 对所有项目生效，项目级 Subagent 适合和团队共享。
+사용자 수준 Subagent는 모든 프로젝트에 적용되고, 프로젝트 수준 Subagent는 팀과 공유하기에 적합합니다.
 
-Subagent 文件就是 Markdown + YAML frontmatter，里面可以配置名称、描述、工具、模型、权限模式、hooks 和 skills。`name` 和 `description` 是必填项，其中 `description` 很关键，Claude 会靠它判断什么时候自动委派。
+Subagent 파일은 Markdown + YAML frontmatter이며, 이름, 설명, 도구, 모델, 권한 모드, hooks, skills를 설정할 수 있습니다. `name`과 `description`은 필수이고, 그중 `description`이 매우 중요합니다. Claude가 이것을 보고 언제 자동으로 위임할지 판단하기 때문입니다.
 
-### Subagent 怎么跑起来？
+### Subagent는 어떻게 실행될까?
 
-从运行日志或社区源码分析里看，`Agent` 工具的这几个单次调用参数最值得注意：
+실행 로그나 커뮤니티 소스 코드 분석을 보면 `Agent` 도구의 1회 호출 파라미터 중 특히 눈여겨볼 것은 다음과 같습니다.
 
-| 参数                | 作用                                                                       |
-| ------------------- | -------------------------------------------------------------------------- |
-| `description`       | 给主会话看的任务简述                                                       |
-| `prompt`            | 交给子代理执行的具体任务                                                   |
-| `subagent_type`     | 指定使用哪类 Subagent；省略时仍是 `general-purpose`，不会自动变成 fork     |
-| `model`             | 指定子代理使用的模型别名                                                   |
-| `run_in_background` | 是否后台运行；新版未显式配置时，Claude 会自己选择，v2.1.198 起默认后台运行 |
-| `name`              | 给后台 Subagent 或 Agent Teams teammate 设置可寻址名称                     |
-| `team_name`         | 旧版本 Agent Teams 使用的字段；新版本仍接受但会被忽略                      |
+| 파라미터            | 역할                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------- |
+| `description`       | 메인 세션에 보여 주는 작업 간단 설명                                                              |
+| `prompt`            | 서브 에이전트에게 맡길 구체적인 작업                                                              |
+| `subagent_type`     | 어떤 종류의 Subagent를 쓸지 지정. 생략하면 여전히 `general-purpose`이며 자동으로 fork가 되지는 않음 |
+| `model`             | 서브 에이전트가 사용할 모델 별칭을 지정                                                           |
+| `run_in_background` | 백그라운드 실행 여부. 새 버전에서 명시적으로 설정하지 않으면 Claude가 스스로 선택하며, v2.1.198부터 기본이 백그라운드 실행 |
+| `name`              | 백그라운드 Subagent 또는 Agent Teams teammate에 지정 가능한 이름을 부여                           |
+| `team_name`         | 구버전 Agent Teams에서 사용하던 필드. 새 버전에서도 받아들이지만 무시됨                           |
 
-这张表展示的是 `Agent` 工具的调用参数，不是 `.claude/agents/*.md` 的 YAML frontmatter。Subagent 文件里对应的后台和工作区配置是 `background`、`isolation` 等字段。
+이 표는 `Agent` 도구의 호출 파라미터이지 `.claude/agents/*.md`의 YAML frontmatter가 아닙니다. Subagent 파일에서 이에 해당하는 백그라운드 및 작업 공간 설정은 `background`, `isolation` 등의 필드입니다.
 
-这张表不用背。重点是不要依赖“省略 `subagent_type` 就隐式 fork”的旧实现说法。普通 Agent 调用在未指定类型时使用 `general-purpose`；需要继承上下文，应显式使用当前版本提供的 `/subtask` 或对应 fork 配置。
+이 표를 외울 필요는 없습니다. 핵심은 "`subagent_type`을 생략하면 암묵적으로 fork된다"는 구버전 구현 설명에 의존하지 말라는 것입니다. 일반 Agent 호출은 타입을 지정하지 않으면 `general-purpose`를 사용합니다. 컨텍스트를 상속해야 한다면 현재 버전이 제공하는 `/subtask`나 해당 fork 설정을 명시적으로 사용해야 합니다.
 
-内部实现中，`AgentTool` 负责入口和路由，真正把子代理跑起来的是 `runAgent()`。
+내부 구현에서 `AgentTool`은 진입점과 라우팅을 맡고, 서브 에이전트를 실제로 실행하는 것은 `runAgent()`입니다.
 
-`runAgent()` 会先做一批运行时准备：
+`runAgent()`는 먼저 일련의 런타임 준비를 합니다.
 
-- 初始化 agent 自己需要的 MCP Server；
-- 创建子代理专用的 `ToolUseContext`；
-- 执行 `SubagentStart` 相关 hooks；
-- 写入 sidechain transcript 和 agent metadata；
-- 进入 `query()` 主循环。
+- agent 자신에게 필요한 MCP Server 초기화
+- 서브 에이전트 전용 `ToolUseContext` 생성
+- `SubagentStart` 관련 hooks 실행
+- sidechain transcript와 agent metadata 기록
+- `query()` 메인 루프 진입
 
-这些细节说明一件事：Subagent 不是主会话里的普通函数调用。它复用了 Claude Code 的 Agent runtime，有工具、权限、上下文、消息流和 transcript。
+이런 세부 사항은 한 가지를 말해 줍니다. Subagent는 메인 세션 안의 평범한 함수 호출이 아닙니다. Claude Code의 Agent runtime을 재사용하며, 도구, 권한, 컨텍스트, 메시지 스트림, transcript가 있습니다.
 
-所以，它适合承担完整一点的支线任务。让它读一批文件、做一轮审查、给出结论，都比把这些过程塞进主会话干净。
+그래서 좀 더 온전한 곁가지 작업을 맡기기에 적합합니다. 파일 한 묶음을 읽게 하거나, 리뷰 한 라운드를 돌리거나, 결론을 내게 하는 것이 이런 과정을 메인 세션에 쌓는 것보다 깔끔합니다.
 
-### 哪些任务适合交给 Subagent？
+### 어떤 작업을 Subagent에게 맡기면 좋을까?
 
-我一般会把这类任务交给 Subagent：
+저는 보통 다음과 같은 작업을 Subagent에게 맡깁니다.
 
-- 只读审查某个模块，最后给出问题列表；
-- 搜索某类错误日志，主会话只拿结论；
-- 汇总某个外部库的用法，不把搜索过程带回来；
-- 对一次改动做独立验证，失败了也能重新派一次。
+- 특정 모듈을 읽기 전용으로 리뷰하고 마지막에 문제 목록을 제시
+- 특정 종류의 오류 로그를 검색하고 메인 세션은 결론만 받기
+- 외부 라이브러리의 사용법을 요약하되 검색 과정은 가져오지 않기
+- 변경 사항 하나에 대해 독립적으로 검증하고, 실패하면 다시 한 번 보내기
 
-需要主会话持续参与判断的任务，最好别拆出去。
+메인 세션이 계속 판단에 참여해야 하는 작업은 분리하지 않는 편이 좋습니다.
 
-比如正在改一个核心文件，主会话和子代理同时动手，最后很可能没提速，反而制造冲突。我的习惯是让 Subagent 多做只读和验证，少让它直接参与主线修改。
+예를 들어 핵심 파일을 고치는 중에 메인 세션과 서브 에이전트가 동시에 손을 대면, 결국 빨라지지는 않고 오히려 충돌만 만들기 쉽습니다. 제 습관은 Subagent에게 읽기 전용 작업과 검증을 많이 시키고, 메인 라인 수정에는 직접 참여시키지 않는 것입니다.
 
-## `/subtask`、`/fork` 和后台 Agent：什么时候继承上下文？
+## `/subtask`, `/fork`, 백그라운드 Agent: 언제 컨텍스트를 상속할까?
 
-### `/subtask` 和普通 Subagent 的区别
+### `/subtask`와 일반 Subagent의 차이
 
-普通 Subagent 通常靠主会话给一段明确 prompt 开始工作。默认不要继承主会话的完整历史，否则“隔离过程信息”的意义就没了。
+일반 Subagent는 보통 메인 세션이 명확한 prompt 하나를 주면서 작업을 시작합니다. 기본적으로 메인 세션의 전체 이력을 상속하지 않습니다. 그렇지 않으면 "과정 정보 격리"의 의미가 사라지기 때문입니다.
 
-`/subtask` 走的是另一条路：它在当前会话内启动 forked subagent，继承父会话已经形成的对话上下文，再把结果返回当前主线。必须显式选择这条路径；省略 `subagent_type` 不会触发 implicit fork。
+`/subtask`는 다른 길을 갑니다. 현재 세션 안에서 forked subagent를 시작하고, 부모 세션에 이미 형성된 대화 컨텍스트를 상속한 뒤 결과를 현재 메인 라인에 돌려줍니다. 이 경로는 명시적으로 선택해야 하며, `subagent_type`을 생략한다고 implicit fork가 트리거되지는 않습니다.
 
-这适合一种比较特殊的时刻：主会话刚好有一份高质量上下文，你不想浪费它，又想分几个方向试。
+이것은 다소 특별한 순간에 적합합니다. 메인 세션에 마침 품질 좋은 컨텍스트가 있고, 이를 낭비하고 싶지 않으면서 몇 가지 방향으로 시도해 보고 싶을 때입니다.
 
-比如主会话已经读完了整个支付模块，现在你想顺手分几个方向查：
+예를 들어 메인 세션에서 결제 모듈 전체를 다 읽은 상태에서, 이제 몇 가지 방향으로 나누어 조사하고 싶다고 합시다.
 
-- 查状态机设计问题；
-- 查幂等逻辑问题；
-- 查测试覆盖缺口。
+- 상태 머신 설계 문제 조사
+- 멱등성 로직 문제 조사
+- 테스트 커버리지 공백 조사
 
-这时 `/subtask` 比普通 Subagent 更合适。每个 child 都能拿到父会话刚刚建立好的上下文，不用重新读一遍项目。
+이럴 때는 `/subtask`가 일반 Subagent보다 더 적합합니다. 각 child가 부모 세션이 방금 쌓아 둔 컨텍스트를 받을 수 있어 프로젝트를 다시 읽을 필요가 없습니다.
 
-![Claude Code Fork：基于当前上下文启动后台分支](https://oss.javaguide.cn/github/javaguide/ai/coding/claude-code-fork-subagent-demo.png)
+![Claude Code Fork: 현재 컨텍스트를 기반으로 백그라운드 분기를 시작한다](../../images/oss/github/javaguide/ai/coding/claude-code-fork-subagent-demo.png)
 
-上图记录的是旧版 `/fork` 行为。按 v2.1.212 之后的命名，启用 Agent View 时，当前会话内做这种上下文分支应使用 `/subtask`；现在的 `/fork` 会复制整个对话到独立后台 Session，可单独查看、恢复和继续。关闭 Agent View 后，`/subtask` 不可用，`/fork` 仍保持旧的 forked subagent 行为。
+위 그림은 구버전 `/fork`의 동작을 기록한 것입니다. v2.1.212 이후의 명칭을 따르면, Agent View가 활성화되어 있을 때 현재 세션 안에서 이런 컨텍스트 분기를 하려면 `/subtask`를 써야 합니다. 지금의 `/fork`는 전체 대화를 독립적인 백그라운드 Session으로 복제하며, 따로 보고, 재개하고, 이어 갈 수 있습니다. Agent View를 끄면 `/subtask`는 사용할 수 없고 `/fork`는 여전히 예전의 forked subagent 동작을 유지합니다.
 
-### 两种复制方式的适用时机和限制
+### 두 가지 복제 방식의 적용 시점과 제약
 
-社区对内部实现的分析显示，当前会话内的 forked subagent 会复用父会话已经渲染的 system prompt 和消息历史。这有利于复用 prompt cache，但它属于实现观察，不应当作外部稳定 API。
+커뮤니티의 내부 구현 분석에 따르면, 현재 세션 안의 forked subagent는 부모 세션에서 이미 렌더링된 system prompt와 메시지 이력을 재사용합니다. 이는 prompt cache 재사용에 유리하지만, 구현상의 관찰일 뿐이며 외부에 안정적인 API로 간주해서는 안 됩니다.
 
-这么做主要是为了 prompt cache。
+이렇게 하는 주된 이유는 prompt cache입니다.
 
-如果每个 fork child 都重新调用一遍 system prompt 生成逻辑，哪怕内容看起来一样，也可能因为动态配置、工具列表、实验开关等细节导致字节不一致。
+fork child마다 system prompt 생성 로직을 다시 호출하면, 내용이 같아 보여도 동적 설정, 도구 목록, 실험 스위치 같은 세부 사항 때문에 바이트가 일치하지 않을 수 있습니다.
 
-字节不一致，prompt cache 命中就会受影响。
+바이트가 일치하지 않으면 prompt cache 적중에 영향이 갑니다.
 
-复用父会话上下文会影响 prompt cache，也把 Multi-Agent 和上下文、工具注册这些底层机制绑在了一起。
+부모 세션의 컨텍스트를 재사용하는 것은 prompt cache에 영향을 주며, Multi-Agent를 컨텍스트와 도구 등록 같은 하위 메커니즘에 묶어 놓기도 합니다.
 
-这也是 `/subtask` 适合“上下文刚准备好、立刻补一条支线”的原因。若支线需要独立管理、稍后继续或单独恢复，更适合使用现在的 `/fork`。如果担心文件修改互相影响，可以为 Agent 配置 `isolation: "worktree"`，把改动放到独立 Git Worktree 里。
+이것이 `/subtask`가 "컨텍스트가 막 준비된 직후 곧바로 곁가지 하나를 보충하는" 용도에 적합한 이유이기도 합니다. 곁가지를 독립적으로 관리하거나, 나중에 이어 가거나, 따로 재개해야 한다면 지금의 `/fork`가 더 적합합니다. 파일 수정이 서로 영향을 줄까 걱정된다면 Agent에 `isolation: "worktree"`를 설정해 변경 사항을 독립된 Git Worktree에 둘 수 있습니다.
 
-**后台 Agent 解决的是等待问题。**
+**백그라운드 Agent가 해결하는 것은 대기 문제입니다.**
 
-比如你让一个 Agent 去跑完整代码审查，另一个 Agent 去分析日志，主会话可以继续做设计和拆任务。等后台 Agent 完成后，再把结果回流回来。
+예를 들어 한 Agent에게 전체 코드 리뷰를 돌리게 하고 다른 Agent에게는 로그를 분석하게 하면, 메인 세션은 설계와 작업 분할을 계속할 수 있습니다. 백그라운드 Agent가 끝나면 결과를 다시 돌려받습니다.
 
-如果后台任务开多了，管理成本会立刻上来。当前会话里的 `/subtask` 和其他后台 Subagent 用 `/tasks` 查看、接管或停止；`/fork` 创建的独立后台 Session 则用 `claude agents` 打开 Agent View 统一管理。两者都在后台运行，但不是同一层任务。
+백그라운드 작업을 너무 많이 열면 관리 비용이 바로 올라갑니다. 현재 세션의 `/subtask`와 다른 백그라운드 Subagent는 `/tasks`로 확인, 인수, 중지하고, `/fork`가 만든 독립 백그라운드 Session은 `claude agents`로 Agent View를 열어 통합 관리합니다. 둘 다 백그라운드에서 실행되지만 같은 계층의 작업은 아닙니다.
 
-![Claude Code Agent View](https://oss.javaguide.cn/github/javaguide/ai/coding/claudecode/claude-agents-list-view-20260518102539932.png)
+![Claude Code Agent View](../../images/oss/github/javaguide/ai/coding/claudecode/claude-agents-list-view-20260518102539932.png)
 
-但后台不等于免费。后台 Agent 仍然会消耗 token、占用上下文和任务状态。开太多以后，主会话虽然没被卡住，人反而要开始管理一堆任务。
+하지만 백그라운드라고 공짜는 아닙니다. 백그라운드 Agent도 여전히 token을 소비하고, 컨텍스트와 작업 상태를 차지합니다. 너무 많이 열면 메인 세션은 막히지 않아도 사람이 오히려 작업 더미를 관리해야 합니다.
 
-Claude Code 也设置了默认上限：Claude 通过 `Agent` 工具在每个 Session 最多生成 200 个 Subagent，默认最多并发运行 20 个。前者可通过 `CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION` 调整，后者可通过 `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` 调整；Ultracode Session 不执行默认并发上限。
+Claude Code는 기본 상한도 두었습니다. Claude가 `Agent` 도구로 생성할 수 있는 Subagent는 Session당 최대 200개이고, 기본적으로 동시에 최대 20개까지 실행됩니다. 전자는 `CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION`으로, 후자는 `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`로 조정할 수 있으며, Ultracode Session에는 기본 동시 실행 상한이 적용되지 않습니다.
 
-这两个上限主要阻止 `Agent` 工具继续生成新 Subagent。手动执行的 `/subtask` 仍会计入配额并占用并发槽位，但达到上限后依然可以启动；`/fork` 创建的是独立 Session，不计入当前会话的 200 个配额，并拥有自己的预算。
+이 두 상한은 주로 `Agent` 도구가 새 Subagent를 계속 생성하는 것을 막습니다. 수동으로 실행한 `/subtask`도 쿼터에 계산되고 동시 실행 슬롯을 차지하지만, 상한에 도달한 뒤에도 시작할 수는 있습니다. `/fork`가 만드는 것은 독립 Session이므로 현재 세션의 200개 쿼터에 포함되지 않으며 자체 예산을 가집니다.
 
-Subagent 默认不能再创建 Subagent；需要嵌套委派时，可以通过 `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` 设置层级。Agent Teams 里，in-process teammate 不能继续生成 teammate，它自己的 Subagent 也只能在前台运行。这些限制是保护措施，不是建议目标，日常任务通常远用不到。
+Subagent는 기본적으로 다시 Subagent를 만들 수 없습니다. 중첩 위임이 필요하면 `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`로 계층을 설정할 수 있습니다. Agent Teams에서 in-process teammate는 teammate를 계속 생성할 수 없고, 그 teammate 자신의 Subagent도 포그라운드에서만 실행할 수 있습니다. 이런 제한은 보호 장치이지 권장 목표가 아니며, 일상 작업에서는 보통 한참 못 미치게 사용합니다.
 
-`/subtask` 和 `/fork` 的共同代价是：它们都会复制父会话历史。
+`/subtask`와 `/fork`의 공통 대가는 둘 다 부모 세션 이력을 복제한다는 것입니다.
 
-父会话越干净，复制上下文越有价值。刚读完一个模块、整理完任务计划、讲清关键文件和约束时，再开 `/subtask` 或 `/fork`，能省掉重复阅读成本。
+부모 세션이 깨끗할수록 컨텍스트 복제의 가치가 큽니다. 모듈을 막 읽었거나, 작업 계획을 정리했거나, 핵심 파일과 제약을 설명해 둔 상태에서 `/subtask`나 `/fork`를 열면 반복 읽기 비용을 아낄 수 있습니다.
 
-反过来，如果主会话已经聊了很久，里面塞满无关文件、旧猜测、失败方案和临时判断，再继续 fork，就等于把这团乱麻复制给每个 child。
+반대로 메인 세션에서 이미 오래 대화해서 관련 없는 파일, 오래된 추측, 실패한 방안, 임시 판단이 가득 쌓여 있는 상태에서 또 fork를 하면, 이 엉킨 실타래를 각 child에게 복사해 주는 셈입니다.
 
-这种情况下，复制会话不是在分担任务，而是在复制混乱。
+이런 경우 세션을 복제하는 것은 작업을 분담하는 것이 아니라 혼란을 복제하는 것입니다.
 
-## Agent Teams：一组独立 Claude Code 实例
+## Agent Teams: 독립적인 Claude Code 인스턴스의 묶음
 
-### Agent Teams 和 Subagent 的区别
+### Agent Teams와 Subagent의 차이
 
-Agent Teams 是 Claude Code 里更重的一套多 Agent 机制，别把它当成 Subagent 的增强版。
+Agent Teams는 Claude Code에서 더 무거운 멀티 Agent 메커니즘이므로 Subagent의 강화판으로 생각하지 마세요.
 
-一个 session 作为 team lead，后面简称 lead，负责协调工作、分配任务和综合结果；teammates 独立工作，每个 teammate 都有自己的 context window，并且可以互相通信。
+하나의 session이 team lead(이하 lead)가 되어 작업 조율, 작업 분배, 결과 종합을 맡고, teammates는 독립적으로 일합니다. 각 teammate는 자신만의 context window가 있고 서로 통신할 수 있습니다.
 
-这点很容易搞错：teammate 不会继承 lead 的聊天历史。它像一个新开的 Claude Code session，会加载当前项目的 `CLAUDE.md`、MCP servers 和 Skills，也会收到 lead 发过去的 spawn prompt，但前面那些来回讨论、临时猜测、被推翻的方案，不会自动带过去。
+이 부분은 착각하기 쉽습니다. teammate는 lead의 채팅 이력을 상속하지 않습니다. 새로 연 Claude Code session처럼 현재 프로젝트의 `CLAUDE.md`, MCP servers, Skills를 로드하고 lead가 보낸 spawn prompt도 받지만, 앞서 오갔던 논의, 임시 추측, 뒤집힌 방안은 자동으로 넘어가지 않습니다.
 
-spawn prompt 也就不能只写“你去看一下后端”。关键路径、已知限制、希望输出什么，都要写进去。否则 teammate 拿到的是一个干净窗口，但也可能干净到不知道你刚刚讨论过什么。
+그래서 spawn prompt에 "가서 백엔드 좀 봐"라고만 써서는 안 됩니다. 핵심 경로, 이미 알려진 제약, 원하는 출력을 모두 써야 합니다. 그렇지 않으면 teammate는 깨끗한 윈도우를 받지만, 방금 무엇을 논의했는지 모를 만큼 깨끗할 수도 있습니다.
 
-Subagent 通常是“干完回来汇报”。teammate 则会通过共享 task list 和 mailbox 协作：有人领任务，有人补信息，lead 最后汇总。
+Subagent는 보통 "다 하고 돌아와서 보고"합니다. 반면 teammate는 shared task list와 mailbox를 통해 협업합니다. 누군가 작업을 가져가고, 누군가 정보를 보충하고, lead가 마지막에 취합합니다.
 
-teammate 也可以复用已有的 Subagent 定义。比如你已经写了一个 `security-reviewer`，spawn teammate 时可以指定这个 agent type。它会沿用这个定义里的 `tools` 和 `model`，并把定义正文追加到 teammate 的 system prompt 里。注意，`skills` 和 `mcpServers` 这两个 frontmatter 字段不会通过这条路径生效；teammate 还是按普通 session 的项目和用户设置加载 Skills / MCP servers。
+teammate는 기존 Subagent 정의를 재사용할 수도 있습니다. 예를 들어 이미 `security-reviewer`를 작성해 두었다면 teammate를 spawn할 때 이 agent type을 지정할 수 있습니다. 이 정의의 `tools`와 `model`을 그대로 쓰고, 정의 본문을 teammate의 system prompt에 덧붙입니다. 다만 `skills`와 `mcpServers` 두 frontmatter 필드는 이 경로로는 적용되지 않으며, teammate는 일반 session의 프로젝트 및 사용자 설정에 따라 Skills / MCP servers를 로드합니다.
 
-使用前还要先开实验开关。目前 Agent Teams 还是 experimental，默认关闭，需要设置：
+사용하기 전에 실험 스위치도 먼저 켜야 합니다. 현재 Agent Teams는 여전히 experimental이고 기본적으로 꺼져 있으므로 다음을 설정해야 합니다.
 
 ```json
 {
@@ -262,173 +262,173 @@ teammate 也可以复用已有的 Subagent 定义。比如你已经写了一个 
 }
 ```
 
-或者在 shell 里设置同名环境变量。
+또는 shell에서 같은 이름의 환경 변수를 설정합니다.
 
-### shared task list、mailbox 和 teammate mode
+### shared task list, mailbox, teammate mode
 
-Agent Teams 不是让几个 teammate 在一个大聊天框里刷消息。它主要靠两套东西来协作：
+Agent Teams는 teammate 몇 명이 하나의 큰 채팅창에서 메시지를 주고받게 하는 것이 아닙니다. 주로 두 가지 장치로 협업합니다.
 
-| 组件             | 作用                                      |
-| ---------------- | ----------------------------------------- |
-| shared task list | 记录团队任务，teammate 可以认领和完成任务 |
-| mailbox          | teammate 之间发消息、请求信息、同步状态   |
+| 구성 요소        | 역할                                                    |
+| ---------------- | ------------------------------------------------------- |
+| shared task list | 팀 작업을 기록하며, teammate가 작업을 가져가고 완료할 수 있음 |
+| mailbox          | teammate 간에 메시지를 보내고, 정보를 요청하고, 상태를 동기화 |
 
-这里多出来的，不只是结果回报。Agent Teams 会维护 shared task list 和 mailbox，让 teammate 能认领任务、同步状态、互相补信息。
+여기서 추가된 것은 결과 보고만이 아닙니다. Agent Teams는 shared task list와 mailbox를 유지하여 teammate가 작업을 가져가고, 상태를 동기화하고, 서로 정보를 보충할 수 있게 합니다.
 
-把 shared task list 当普通 TODO 会低估这套机制。任务有 `pending`、`in progress`、`completed` 三种状态，也可以设置依赖；依赖没完成时，后面的任务不能被认领。多个 teammate 抢同一个任务时，Claude Code 会用文件锁避免并发认领冲突。
+shared task list를 평범한 TODO로 보면 이 메커니즘을 과소평가하게 됩니다. 작업에는 `pending`, `in progress`, `completed` 세 가지 상태가 있고 의존 관계도 설정할 수 있습니다. 의존 작업이 끝나지 않으면 뒤의 작업은 가져갈 수 없습니다. 여러 teammate가 같은 작업을 두고 경쟁하면 Claude Code는 파일 잠금으로 동시 점유 충돌을 막습니다.
 
-消息这块也一样。lead 会给每个 teammate 分配名字，后续可以按名字发消息。teammate 空闲或失败时，也会自动通知 lead，不需要 lead 一直轮询。
+메시지도 마찬가지입니다. lead는 각 teammate에게 이름을 부여하고, 이후에는 이름으로 메시지를 보낼 수 있습니다. teammate가 유휴 상태가 되거나 실패하면 lead에게 자동으로 알리므로 lead가 계속 폴링할 필요가 없습니다.
 
-源码分析里能看到更底层的实现：mailbox 是文件式 inbox，写入时会考虑并发锁；task list 则让 teammate 不只是接收 prompt，还能 claim work item。
+소스 코드 분석에서는 더 밑바닥의 구현을 볼 수 있습니다. mailbox는 파일 기반 inbox이고 쓸 때 동시성 잠금을 고려합니다. task list는 teammate가 prompt를 받기만 하는 것이 아니라 work item을 claim할 수 있게 합니다.
 
-普通 Subagent 更像一次性委派。Agent Teams 会维护共享任务和消息，味道更像一个小型工作队列。
+일반 Subagent는 일회성 위임에 가깝습니다. Agent Teams는 공유 작업과 메시지를 유지하므로 느낌이 작은 워크 큐에 더 가깝습니다.
 
-prompt 怎么写也会跟着变。用 Subagent 时，任务最好一次讲清楚；用 Agent Teams 时，lead 可以先把大任务拆到 shared task list 里，teammate 再围绕任务列表和消息往前推。
+prompt를 쓰는 방식도 달라집니다. Subagent를 쓸 때는 작업을 한 번에 분명히 설명하는 것이 좋고, Agent Teams를 쓸 때는 lead가 먼저 큰 작업을 shared task list로 쪼개 놓고, teammate가 작업 목록과 메시지를 중심으로 앞으로 밀고 나갈 수 있습니다.
 
-![Claude Code Agent Teams：多个 teammate 围绕完整分析链路协作审查](https://oss.javaguide.cn/github/javaguide/ai/coding/claude-code-agent-teams-agentinvest-review.png)
+![Claude Code Agent Teams: 여러 teammate가 전체 분석 체인을 두고 협업하여 리뷰한다](../../images/oss/github/javaguide/ai/coding/claude-code-agent-teams-agentinvest-review.png)
 
-上图是一个更接近真实项目的例子：team lead 先把 AgentInvest 的完整分析链路拆成后端 SSE、Agent 编排、前端渲染、测试与韧性风险四条线，再 spawn 4 个 teammate 分别认领。这里的重点不是多开几个搜索任务，而是 teammate 围绕同一份 shared task list 分工推进，最后由 lead 汇总跨模块问题。
+위 그림은 실제 프로젝트에 더 가까운 예시입니다. team lead가 먼저 AgentInvest의 전체 분석 체인을 백엔드 SSE, Agent 오케스트레이션, 프론트엔드 렌더링, 테스트와 복원력 리스크의 네 갈래로 나눈 뒤 teammate 4개를 spawn해서 각각 가져가게 했습니다. 여기서 핵심은 검색 작업을 몇 개 더 여는 것이 아니라, teammate들이 같은 shared task list를 두고 분업하며 진행하고 마지막에 lead가 모듈 간 문제를 취합한다는 점입니다.
 
-`--teammate-mode` 用来控制 teammate 怎么显示：
+`--teammate-mode`는 teammate를 어떻게 표시할지 제어합니다.
 
-| 模式         | 含义                                               |
-| ------------ | -------------------------------------------------- |
-| `in-process` | 默认模式，在当前进程里展示 teammates               |
-| `auto`       | 在 tmux / iTerm2 可用时用分屏，否则回退 in-process |
-| `tmux`       | 使用 tmux 或 iTerm2 分屏                           |
-| `iterm2`     | 使用 iTerm2 native split panes，v2.1.186 加入      |
+| 모드         | 의미                                                                  |
+| ------------ | --------------------------------------------------------------------- |
+| `in-process` | 기본 모드. 현재 프로세스 안에서 teammates를 표시                      |
+| `auto`       | tmux / iTerm2를 사용할 수 있으면 분할 화면을 쓰고, 아니면 in-process로 되돌아감 |
+| `tmux`       | tmux 또는 iTerm2 분할 화면 사용                                       |
+| `iterm2`     | iTerm2 native split panes 사용. v2.1.186에서 추가                     |
 
-`teammateMode` 的默认值在 v2.1.179 从 `auto` 改成了 `in-process`。
+`teammateMode`의 기본값은 v2.1.179에서 `auto`에서 `in-process`로 바뀌었습니다.
 
-这类版本变化在写脚本和团队文档时要注意。网上不少教程还会默认推荐 tmux，或者沿用旧的 team 创建流程，照搬容易和当前版本对不上。
+이런 버전 변화는 스크립트나 팀 문서를 쓸 때 유의해야 합니다. 인터넷의 많은 튜토리얼이 여전히 tmux를 기본으로 추천하거나 예전의 team 생성 절차를 그대로 쓰기 때문에, 그대로 베끼면 현재 버전과 맞지 않을 수 있습니다.
 
-### v2.1.178 之后的版本变化
+### v2.1.178 이후의 버전 변화
 
-旧实现里能看到 `TeamCreate` / `TeamDelete`、`team file`、`team_name` 等细节。这些内容对理解 Agent Teams 的演进有帮助，但不能直接写成当前稳定用法。
+구버전 구현에서는 `TeamCreate` / `TeamDelete`, `team file`, `team_name` 같은 세부 사항을 볼 수 있습니다. 이런 내용은 Agent Teams의 진화를 이해하는 데는 도움이 되지만, 현재의 안정적인 사용법으로 그대로 쓸 수는 없습니다.
 
-v2.1.178 之后，启用 `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` 后，第一个 teammate 生成时会自动组成当前 Session 的 Agent Team，不再需要单独的创建步骤。一个 Session 同一时间只有一个 Team，不能再创建其他命名 Team。
+v2.1.178 이후에는 `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`를 켜면 첫 teammate가 생성될 때 현재 Session의 Agent Team이 자동으로 구성되며, 별도의 생성 단계가 필요하지 않습니다. 하나의 Session에는 동시에 하나의 Team만 있고, 이름 붙은 다른 Team을 더 만들 수 없습니다.
 
-`TeamCreate` 和 `TeamDelete` 工具已经移除，运行态 Team 配置会在 Session 结束时自动清理。
+`TeamCreate`와 `TeamDelete` 도구는 제거되었고, 런타임 Team 설정은 Session이 끝날 때 자동으로 정리됩니다.
 
-`Agent` 工具里的 `team_name` 参数仍然接受，但会被忽略。`TaskCreated`、`TaskCompleted`、`TeammateIdle` hook payload 里的 `team_name` 也属于兼容字段。
+`Agent` 도구의 `team_name` 파라미터는 여전히 받아들여지지만 무시됩니다. `TaskCreated`, `TaskCompleted`, `TeammateIdle` hook payload의 `team_name`도 호환용 필드입니다.
 
-Agent Team 运行期间会使用两类本地目录：Team runtime config 在 `~/.claude/teams/{team-name}/config.json`，Task list 在 `~/.claude/tasks/{team-name}/`。
+Agent Team이 실행되는 동안에는 두 종류의 로컬 디렉터리를 사용합니다. Team runtime config는 `~/.claude/teams/{team-name}/config.json`에, Task list는 `~/.claude/tasks/{team-name}/`에 있습니다.
 
-这两个目录由 Claude Code 自动生成和更新。Config 里是 Session ID、Pane ID、Members 这类运行态信息，Session 结束后会被删除；Task list 会保留在本地，恢复 Session 后还能继续使用，清理周期由 `cleanupPeriodDays` 控制。不要手工修改这些文件，也不要在项目里写 `.claude/teams/teams.json` 期待它生效。
+이 두 디렉터리는 Claude Code가 자동으로 생성하고 갱신합니다. Config에는 Session ID, Pane ID, Members 같은 런타임 정보가 들어 있고 Session이 끝나면 삭제됩니다. Task list는 로컬에 남아 Session을 재개한 뒤에도 계속 쓸 수 있으며 정리 주기는 `cleanupPeriodDays`로 제어합니다. 이 파일들을 직접 수정하지 말고, 프로젝트에 `.claude/teams/teams.json`을 써 놓고 효과를 기대하지도 마세요.
 
-所以读旧源码时，我会分开看：
+그래서 구버전 소스를 읽을 때는 나누어 봅니다.
 
-- 旧实现帮助理解 Agent Teams 为什么会有 task list、mailbox 和 team 目录；
-- 当前使用方式要以官方文档为准，不要再教用户调用 `TeamCreate`。
+- 구버전 구현은 Agent Teams에 왜 task list, mailbox, team 디렉터리가 있는지 이해하는 데 도움이 되고,
+- 현재 사용 방식은 공식 문서를 기준으로 해야 하며, 더 이상 사용자에게 `TeamCreate`를 호출하라고 가르치면 안 됩니다.
 
-## 权限、成本和版本变化
+## 권한, 비용, 버전 변화
 
-**权限请求先回到 lead**
+**권한 요청은 먼저 lead로 돌아간다**
 
-多 Agent 最怕的一件事，是 worker 绕过主会话权限，自己去改文件、跑命令。
+멀티 Agent에서 가장 두려운 것 중 하나는 worker가 메인 세션의 권한을 우회해서 직접 파일을 고치고 명령을 실행하는 일입니다.
 
-Claude Code 没让 teammate 自己拍板。需要用户确认的权限请求，还是会回到 lead。
+Claude Code는 teammate가 스스로 결정하게 두지 않습니다. 사용자의 확인이 필요한 권한 요청은 여전히 lead로 돌아갑니다.
 
-源码分析里可以看到 leader permission bridge：in-process teammate 如果需要用户确认，会优先把请求塞回 leader 的 ToolUseConfirmQueue，UI 上带 worker 标识。bridge 不可用时，再退到 mailbox 路径。
+소스 코드 분석에서 leader permission bridge를 볼 수 있습니다. in-process teammate가 사용자 확인이 필요하면 요청을 우선 leader의 ToolUseConfirmQueue에 밀어 넣고, UI에는 worker 표시가 붙습니다. bridge를 쓸 수 없을 때는 mailbox 경로로 후퇴합니다.
 
-用户仍然在一个地方做权限判断，不需要在多个 teammate 里分别盯着确认弹窗。
+사용자는 여전히 한 곳에서 권한을 판단하며, 여러 teammate에서 각각 확인 팝업을 지켜볼 필요가 없습니다.
 
-Subagent 也可以配置自己的工具范围和 hooks。
+Subagent도 자신만의 도구 범위와 hooks를 설정할 수 있습니다.
 
-官方 Subagent 文档里给过只允许只读数据库查询的例子：用 `PreToolUse` hook 检查 Bash 命令，如果发现 `INSERT`、`UPDATE`、`DELETE` 等写操作，就退出并阻止执行。
+공식 Subagent 문서에는 읽기 전용 데이터베이스 쿼리만 허용하는 예시가 있습니다. `PreToolUse` hook으로 Bash 명령을 검사하다가 `INSERT`, `UPDATE`, `DELETE` 같은 쓰기 작업이 발견되면 종료하여 실행을 막는 방식입니다.
 
-这类设计和工具调用安全分层是同一个方向：低风险操作可以放宽，高风险操作要确认，涉及文件删除、提交、部署、数据库写入时，不能只靠一句 prompt 约束。
+이런 설계는 도구 호출 보안 계층화와 같은 방향입니다. 위험이 낮은 작업은 완화하고, 위험이 높은 작업은 확인을 받아야 하며, 파일 삭제, 커밋, 배포, 데이터베이스 쓰기가 걸린 경우에는 prompt 한 줄의 제약에만 의존해서는 안 됩니다.
 
-![工具调用安全风险分层：按风险等级匹配不同的控制策略](https://oss.javaguide.cn/github/javaguide/ai/llm/structured-output-function-calling-tool-call-security.png)
+![도구 호출 보안 위험 계층화: 위험 등급에 따라 서로 다른 통제 전략을 적용한다](../../images/oss/github/javaguide/ai/llm/structured-output-function-calling-tool-call-security.png)
 
-**成本主要花在多个独立上下文上**
+**비용은 주로 여러 개의 독립 컨텍스트에 든다**
 
-Agent Teams 贵，主要是因为每个 teammate 都是独立 Claude Code 实例。
+Agent Teams가 비싼 것은 주로 각 teammate가 독립적인 Claude Code 인스턴스이기 때문입니다.
 
-我会把成本控制压成几条使用习惯：
+저는 비용 통제를 몇 가지 사용 습관으로 압축합니다.
 
-- teammate 的模型要显式指定，或者在 `/config` 里设置 `Default teammate model`；它不一定自动跟随 lead 的 `/model`；
-- 大多数工作流先从 3-5 个 teammate 开始，三个聚焦的 teammate 往往比五个分散的 teammate 更好用；
-- task 不要拆得太碎，也不要大到长时间没有 check-in，最好是一个函数、一个测试文件、一次审查这类自包含交付物；
-- 新手先从研究、审查、bug 排查这种不写代码的任务试起；
-- 如果要并行改代码，尽量让每个 teammate 负责不同文件，避免两个 teammate 同时改同一个文件。
+- teammate의 모델은 명시적으로 지정하거나 `/config`에서 `Default teammate model`을 설정하세요. 반드시 lead의 `/model`을 자동으로 따라가는 것은 아닙니다.
+- 대부분의 워크플로는 먼저 teammate 3~5명으로 시작하세요. 집중된 teammate 셋이 흩어진 teammate 다섯보다 더 잘 맞는 경우가 많습니다.
+- task는 너무 잘게 쪼개지도, 오랫동안 check-in이 없을 만큼 크게 만들지도 마세요. 함수 하나, 테스트 파일 하나, 리뷰 한 번처럼 자기완결적인 산출물이 좋습니다.
+- 처음에는 연구, 리뷰, 버그 조사처럼 코드를 쓰지 않는 작업으로 시도하세요.
+- 병렬로 코드를 고쳐야 한다면 가능한 한 teammate마다 다른 파일을 맡게 하여 두 teammate가 같은 파일을 동시에 고치는 일을 피하세요.
 
-说到底，这还是上下文管理。
+결국 이것도 컨텍스트 관리입니다.
 
-开三个 teammate，相当于同时维护多个窗口，不会把一个窗口拆成三份。任务真的能并行时，这个成本值得；任务本身强依赖、要反复等对方结果时，就不一定划算，最后很容易变成自己给自己加外耗。
+teammate를 셋 여는 것은 여러 윈도우를 동시에 유지하는 것이지, 윈도우 하나를 셋으로 쪼개는 것이 아닙니다. 작업을 정말 병렬화할 수 있다면 이 비용은 가치가 있지만, 작업 자체가 강하게 의존적이어서 상대의 결과를 반복해서 기다려야 한다면 꼭 이득은 아니며, 결국 스스로 오버헤드를 만드는 꼴이 되기 쉽습니다.
 
-**版本信息只能当快照看**
+**버전 정보는 스냅샷으로만 봐야 한다**
 
-本文按 Claude Code v2.1.218（2026-07-24）核对。版本信息会变，具体功能还是以官方文档和 changelog 为准。尤其是 Agent Teams、Subagent、Skills 这类快速迭代的功能，旧文章里的命令和工具名不一定继续有效。
+이 글은 Claude Code v2.1.218(2026-07-24) 기준으로 확인했습니다. 버전 정보는 바뀌므로 구체적인 기능은 여전히 공식 문서와 changelog를 따르세요. 특히 Agent Teams, Subagent, Skills처럼 빠르게 바뀌는 기능은 예전 글의 명령과 도구 이름이 계속 유효하다고 할 수 없습니다.
 
-## 实际使用时怎么选？
+## 실제로 쓸 때는 어떻게 고를까?
 
-**小任务用单 Agent**
+**작은 작업은 단일 Agent**
 
-任务清楚、改动范围小、上下文不复杂，就用单 Agent，不用想太复杂。
+작업이 명확하고, 변경 범위가 작고, 컨텍스트가 복잡하지 않다면 단일 Agent를 쓰고 너무 복잡하게 생각하지 마세요.
 
-比如：
+예를 들면 다음과 같습니다.
 
-- 改一个函数；
-- 补一个单元测试；
-- 调整一个配置；
-- 解释一段代码。
+- 함수 하나 수정
+- 단위 테스트 하나 보충
+- 설정 하나 조정
+- 코드 한 부분 설명
 
-这类任务上来就开 Subagent 或 Agent Teams，只会增加调度成本。小改动让一个会话做完，反而最稳。
+이런 작업에서 처음부터 Subagent나 Agent Teams를 열면 스케줄링 비용만 늘어납니다. 작은 수정은 세션 하나로 끝내는 것이 오히려 가장 안정적입니다.
 
-**支线任务用 Subagent**
+**곁가지 작업은 Subagent**
 
-我会把 Subagent 当成“出去跑一趟”的人。
+저는 Subagent를 "한 번 뛰고 오는" 사람으로 봅니다.
 
-比如让它只读审查一个模块、搜一批错误日志、理清某个模块的上下文，或者帮刚改完的代码做一次独立验证。
+예를 들어 모듈 하나를 읽기 전용으로 리뷰하게 하거나, 오류 로그 묶음을 검색하게 하거나, 어떤 모듈의 컨텍스트를 정리하게 하거나, 방금 수정한 코드를 독립적으로 검증하게 합니다.
 
-这些活有个共同点：过程不一定重要，结论重要。主会话只需要知道哪里有问题、证据在哪、下一步怎么改，不需要把所有搜索命中、临时猜测和失败路径都塞进来。
+이런 일에는 공통점이 있습니다. 과정은 중요하지 않을 수 있고 결론이 중요합니다. 메인 세션은 어디에 문제가 있는지, 증거가 어디 있는지, 다음에 어떻게 고칠지만 알면 되며, 모든 검색 결과와 임시 추측과 실패한 경로를 들여올 필요가 없습니다.
 
-真要动核心代码，我还是更愿意留在主会话里做。Subagent 负责找线索和验结果，主会话负责判断和落地。
+핵심 코드를 정말 건드려야 한다면 저는 여전히 메인 세션에서 하는 편을 선호합니다. Subagent는 단서를 찾고 결과를 검증하고, 메인 세션은 판단과 반영을 맡습니다.
 
-**需要协作再上 Agent Teams**
+**협업이 필요할 때 Agent Teams**
 
-Agent Teams 我会更谨慎一点。它适合那种单靠“查完回来汇报”不够的任务。
+Agent Teams는 좀 더 신중하게 씁니다. "조사하고 돌아와서 보고"만으로는 부족한 작업에 적합합니다.
 
-比如一个新功能同时牵到后端接口、前端交互、测试策略和反向审查。几个 teammate 不只是各看各的，还要互相问一句：这个接口字段变了，前端要不要跟？测试要不要补？谁现在手里有空可以认领下一块？
+예를 들어 신규 기능 하나가 백엔드 API, 프론트엔드 인터랙션, 테스트 전략, 반대 방향 리뷰에 동시에 걸쳐 있는 경우입니다. 여러 teammate가 각자 자기 것만 보는 것이 아니라 서로 물어봐야 합니다. 이 API 필드가 바뀌었는데 프론트엔드도 따라가야 하나? 테스트를 보충해야 하나? 지금 누가 여유가 있어서 다음 덩어리를 가져갈 수 있나?
 
-这时候 shared task list 和消息机制才有价值。否则只是多开几个 worker，各自跑完一段总结回来，Subagent 就够了。
+이럴 때 shared task list와 메시지 메커니즘이 가치를 가집니다. 그렇지 않고 worker를 몇 개 더 열어 각자 한 구간씩 요약해 오는 정도라면 Subagent로 충분합니다.
 
-这些场景就别硬拆：同一个文件里的连续修改、强顺序依赖的任务、需要一个人持续掌握全部上下文的任务。强行拆开，最后只会增加协调开销。
+다음과 같은 상황은 억지로 나누지 마세요. 같은 파일 안의 연속적인 수정, 순서 의존성이 강한 작업, 한 사람이 전체 컨텍스트를 계속 쥐고 있어야 하는 작업입니다. 억지로 나누면 조율 오버헤드만 늘어납니다.
 
-如果多个 Agent 都要改代码，最好先把工作区隔开。比较稳的做法是一个 Agent 一个 Git Worktree，一个分支只承载一个清晰任务，最后再由人或 lead 做合并和验收。
+여러 Agent가 모두 코드를 고쳐야 한다면 먼저 작업 공간을 분리하는 것이 좋습니다. 비교적 안정적인 방법은 Agent마다 Git Worktree 하나를 쓰고, 브랜치 하나에는 명확한 작업 하나만 담은 다음, 마지막에 사람이나 lead가 머지와 검수를 하는 것입니다.
 
-![Claude Code Git Worktree](https://oss.javaguide.cn/github/javaguide/ai/coding/claude-code-git-worktree.png)
+![Claude Code Git Worktree](../../images/oss/github/javaguide/ai/coding/claude-code-git-worktree.png)
 
-**先拆清任务，再增加 Agent**
+**먼저 작업을 명확히 나누고, 그다음에 Agent를 늘린다**
 
-任务边界不清时，多个 Agent 只会生成更多方向不一致的中间结果。先用单 Agent 明确目标和依赖；能独立验证的交给 Subagent；当前上下文值得复用时选择 `/subtask` 或 `/fork`；确实需要角色间通信时，再启用 Agent Teams。
+작업 경계가 불분명하면 여러 Agent는 방향이 어긋난 중간 결과만 더 많이 만들어 냅니다. 먼저 단일 Agent로 목표와 의존 관계를 명확히 하고, 독립적으로 검증할 수 있는 것은 Subagent에게 맡기며, 현재 컨텍스트를 재사용할 가치가 있으면 `/subtask`나 `/fork`를 선택하고, 역할 간 통신이 정말 필요할 때 Agent Teams를 활성화하세요.
 
-更具体一点，可以先跑成串行流水线：Plan 只读方案，Code 做单个任务，Test 补验证，Review 只看 diff。等这套流程稳定后，再把其中能独立执行的环节拆给不同 Agent。
+더 구체적으로는 먼저 직렬 파이프라인으로 돌려 볼 수 있습니다. Plan은 읽기 전용 방안, Code는 단일 작업 수행, Test는 검증 보충, Review는 diff만 보는 식입니다. 이 흐름이 안정된 뒤에 그중 독립적으로 실행할 수 있는 단계를 다른 Agent에게 나누어 줍니다.
 
-![Multi-Agent 三代理协作流水线](https://oss.javaguide.cn/github/javaguide/ai/coding/spec-coding-multi-agent-pipeline.png)
+![Multi-Agent 3 에이전트 협업 파이프라인](../../images/oss/github/javaguide/ai/coding/spec-coding-multi-agent-pipeline.png)
 
-## 总结
+## 정리
 
-写到这里，再回到开头那个问题：Claude Code 里的 Subagent、Fork、Agent Teams 到底怎么选？
+여기까지 썼으니 처음의 질문으로 돌아가 봅시다. Claude Code의 Subagent, Fork, Agent Teams는 결국 어떻게 골라야 할까요?
 
-别先盯着“多 Agent 会不会更快”。我更愿意把它看成一种上下文治理方式：主会话负责判断、计划和落地，支线搜索、审查、验证这些容易把上下文弄脏的活，能拆出去就拆出去。
+먼저 "멀티 Agent가 더 빠른가"에 매달리지 마세요. 저는 이것을 컨텍스트를 다스리는 방식으로 보고 싶습니다. 메인 세션은 판단, 계획, 반영을 맡고, 곁가지 검색, 리뷰, 검증처럼 컨텍스트를 더럽히기 쉬운 일은 분리할 수 있으면 분리합니다.
 
-Subagent 适合隔离过程。让它自己读文件、查日志、做只读审查，主会话只拿结论和证据。
+Subagent는 과정을 격리하는 데 적합합니다. 직접 파일을 읽고, 로그를 조사하고, 읽기 전용 리뷰를 하게 하면 메인 세션은 결론과 증거만 받습니다.
 
-`/subtask` 适合在当前会话里复用已经整理好的上下文，完成一次支线并回传结果；启用 Agent View 时，`/fork` 适合把整段对话复制成独立后台 Session，后续单独管理。主会话已经很乱时，两者都只会复制混乱。
+`/subtask`는 현재 세션 안에서 이미 정리된 컨텍스트를 재사용해 곁가지를 한 번 완료하고 결과를 돌려보내는 데 적합합니다. Agent View가 활성화되어 있을 때 `/fork`는 대화 전체를 독립적인 백그라운드 Session으로 복제하여 이후 따로 관리하는 데 적합합니다. 메인 세션이 이미 어지러울 때는 둘 다 혼란을 복제할 뿐입니다.
 
-Agent Teams 再重一层。只有任务真的需要多个 teammate 认领任务、互相通信、共享 task list 时，才值得上。它花的是多个独立上下文的钱，也会带来协调成本。
+Agent Teams는 한 단계 더 무겁습니다. 작업에 정말로 여러 teammate가 작업을 가져가고, 서로 통신하고, shared task list를 공유하는 것이 필요할 때만 쓸 가치가 있습니다. 여러 개의 독립 컨텍스트 값을 치러야 하고 조율 비용도 따릅니다.
 
-我的使用顺序是：小任务单 Agent；干净的支线用普通 Subagent；需要复用上下文时在 `/subtask` 和 `/fork` 之间选择；真正跨模块协作时再开 Agent Teams。它的主要价值是隔离过程和明确责任，并行只是任务可独立拆分后的结果。
+제 사용 순서는 이렇습니다. 작은 작업은 단일 Agent, 깨끗한 곁가지는 일반 Subagent, 컨텍스트를 재사용해야 하면 `/subtask`와 `/fork` 중에서 선택, 정말 모듈을 넘나드는 협업이면 그때 Agent Teams를 엽니다. 이것의 주된 가치는 과정을 격리하고 책임을 분명히 하는 것이며, 병렬은 작업을 독립적으로 쪼갤 수 있을 때 따라오는 결과일 뿐입니다.
 
-延伸阅读可以看 [AIGuide：AI 应用开发、AI 编程实战与面试指南](https://mp.weixin.qq.com/s/le3RzJsaAH22auUoB05y1Q) 的 [上下文工程实战指南](https://javaguide.cn/ai/agent/context-engineering.html) 和 [Spec Coding 规范驱动编程](https://javaguide.cn/ai-coding/practices/spec-coding.html)，前者更偏上下文隔离，后者更偏多代理协作流水线。
+더 읽을거리로는 [컨텍스트 엔지니어링 실전 가이드](../../ai/agent/context-engineering.md)와 [Spec Coding 규격 주도 프로그래밍](../practices/spec-coding.md)을 추천합니다. 전자는 컨텍스트 격리에, 후자는 멀티 에이전트 협업 파이프라인에 더 초점을 둡니다.
 
-## 参考资料
+## 참고 자료
 
 - [Claude Code Commands](https://code.claude.com/docs/en/commands)
 - [Create custom subagents](https://code.claude.com/docs/en/sub-agents)
 - [Run agents in parallel](https://code.claude.com/docs/en/agents)
 - [Orchestrate teams of Claude Code sessions](https://code.claude.com/docs/en/agent-teams)
 - [Claude Code Changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)
-- [Claude Code Source Code Deep Research Report（社区源码分析，非官方）](https://claudeai.dev/docs/mechanics/development/claude-code-source-deep-research/)
+- [Claude Code Source Code Deep Research Report(커뮤니티 소스 코드 분석, 비공식)](https://claudeai.dev/docs/mechanics/development/claude-code-source-deep-research/)

@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="546" height="254" viewBox="0 0 546 254" role="img" lang="zh-CN" aria-labelledby="message-group-order-title message-group-order-desc">
-  <title id="message-group-order-title">同一队列混存不同订单时，哪些消息有先后保证？</title>
-  <desc id="message-group-order-desc">单个生产者串行发送，队列 1 依次存放 orderA-M1、orderB-M1、orderA-M2、orderC-M1、orderB-M2。A 组和 B 组各自的 M1 均在 M2 前，不同组之间不要求业务顺序。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="546" height="254" viewBox="0 0 546 254" role="img" lang="ko" aria-labelledby="message-group-order-title message-group-order-desc">
+  <title id="message-group-order-title">같은 큐에 서로 다른 주문이 섞여 저장될 때 어떤 메시지의 순서가 보장되는가?</title>
+  <desc id="message-group-order-desc">단일 프로듀서가 직렬로 전송하며, 큐 1에는 orderA-M1, orderB-M1, orderA-M2, orderC-M1, orderB-M2가 차례로 저장된다. A 그룹과 B 그룹 각각의 M1은 모두 M2보다 앞서며, 서로 다른 그룹 간에는 비즈니스 순서를 요구하지 않는다.</desc>
   <rect width="546" height="254" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="message-group-order-store">
-      <text x="20" y="31" text-anchor="start" font-size="18" font-weight="620">队列 1</text>
-      <text x="400" y="30" text-anchor="end" fill="#535957" font-size="15">写入顺序</text>
+      <text x="20" y="31" text-anchor="start" font-size="18" font-weight="620">큐 1</text>
+      <text x="400" y="30" text-anchor="end" fill="#535957" font-size="15">쓰기 순서</text>
       <path d="M414 25H522" stroke="#535957" stroke-width="2" fill="none"/>
       <path d="M515 20L522 25l-7 5" stroke="#535957" stroke-width="2" fill="none"/>
       <rect x="21" y="52" width="96" height="57" rx="7" fill="#E3ECF2"/>
@@ -28,12 +28,12 @@
       <path d="M69 115v8q0 7 7 7h190q7 0 7-7v-8m-5 7 5-7 5 7" stroke="#315570" stroke-width="2" fill="none"/>
       <path d="M171 115v43q0 7 7 7h292q7 0 7-7v-43m-5 7 5-7 5 7" stroke="#216A53" stroke-width="2" fill="none"/>
       <rect x="101" y="120" width="140" height="22" rx="0" fill="#FAF9F6"/>
-      <text x="171" y="136" text-anchor="middle" fill="#315570" font-size="15" font-weight="600">A 组先发 M1</text>
+      <text x="171" y="136" text-anchor="middle" fill="#315570" font-size="15" font-weight="600">A M1 먼저</text>
       <rect x="249" y="153" width="150" height="24" rx="0" fill="#FAF9F6"/>
-      <text x="324" y="171" text-anchor="middle" fill="#216A53" font-size="15" font-weight="600">B 组先发 M1</text>
+      <text x="324" y="171" text-anchor="middle" fill="#216A53" font-size="15" font-weight="600">B M1 먼저</text>
       <path d="M20 193H526" stroke="#D8D9D1" stroke-width="1.2" fill="none"/>
-      <text x="273" y="219" text-anchor="middle" font-weight="600">单个生产者串行发送，同组消息保持顺序</text>
-      <text x="273" y="242" text-anchor="middle" fill="#535957" font-size="15">不同订单的消息可以交错存储</text>
+      <text x="273" y="219" text-anchor="middle" font-weight="600">단일 프로듀서 직렬 전송, 그룹 내 순서 유지</text>
+      <text x="273" y="242" text-anchor="middle" fill="#535957" font-size="13.7">다른 주문 메시지는 섞여 저장 가능</text>
     </g>
   </g>
 </svg>

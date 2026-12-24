@@ -1,12 +1,12 @@
 ---
-title: AI 应用开发知识体系：大模型、Agent、RAG、MCP、Prompt 工程与系统设计
-description: AI 应用开发面试与学习路线，面向后端开发者梳理大模型调用、Agent、RAG、Skills、MCP、Prompt 工程、向量数据库、评测和系统设计。
+title: "AI 애플리케이션 개발 지식 체계: 대규모 언어 모델, Agent, RAG, MCP, Prompt 엔지니어링, 시스템 설계"
+description: AI 애플리케이션 개발 면접과 학습 로드맵으로, 백엔드 개발자를 위해 대규모 언어 모델 호출, Agent, RAG, Skills, MCP, Prompt 엔지니어링, 벡터 데이터베이스, 평가, 시스템 설계를 정리했습니다.
 category: AI
 tag:
   - AI
-  - 大模型
-  - AI 应用开发
-  - 后端面试
+  - 대규모 언어 모델
+  - AI 애플리케이션 개발
+  - 백엔드 면접
 icon: mdi:robot-outline
 sitemap:
   changefreq: weekly
@@ -14,134 +14,130 @@ sitemap:
 head:
   - - meta
     - name: keywords
-      content: AI应用开发,AI应用开发面试,AI工程师面试,大模型,大模型面试,LLM,LLM面试,Agent,Agent面试,RAG,RAG面试,MCP,Prompt工程,向量数据库,AI系统设计,AI编程面试
+      content: AI 애플리케이션 개발,AI 애플리케이션 개발 면접,AI 엔지니어 면접,대규모 언어 모델,대규모 언어 모델 면접,LLM,LLM 면접,Agent,Agent 면접,RAG,RAG 면접,MCP,Prompt 엔지니어링,벡터 데이터베이스,AI 시스템 설계,AI 코딩 면접
   - - meta
     - property: og:title
-      content: AI 应用开发知识体系：大模型、Agent、RAG、MCP、Prompt 工程与系统设计
+      content: "AI 애플리케이션 개발 지식 체계: 대규모 언어 모델, Agent, RAG, MCP, Prompt 엔지니어링, 시스템 설계"
   - - meta
     - property: og:description
-      content: 从大模型调用、Agent、RAG、MCP、Prompt 工程到评测和系统设计，梳理后端开发者进入 AI 应用开发需要补齐的关键知识。
+      content: 대규모 언어 모델 호출, Agent, RAG, MCP, Prompt 엔지니어링부터 평가와 시스템 설계까지, 백엔드 개발자가 AI 애플리케이션 개발에 진입하기 위해 보충해야 할 핵심 지식을 정리했습니다.
 ---
 
-<!-- @include: @small-advertisement.snippet.md -->
+기존 Java 쇼핑몰에 스마트 고객 상담을 붙인다고 가정해 봅시다. 사용자가 다음 세 가지를 물었습니다.
 
-假如让你给一个现有的 Java 商城加个智能客服，用户问了下面三个问题。
+- **"여기서 산 이어폰, 개봉했는데도 환불되나요?"** 쇼핑몰의 반품 규정을 조회해야 합니다. 관련 조항을 찾아서 대규모 언어 모델에 넘겨 답변을 구성하게 할 수 있는데, 여기에 쓰이는 것이 [RAG](./rag/rag-basis.md)입니다.
+- **"지난주에 산 이어폰, 수령한 지 며칠 됐죠?"** 사용자 본인의 주문을 조회해야 합니다. 주문 서비스를 직접 호출해도 되고, 조회 인터페이스를 [도구](./llm-basis/structured-output-function-calling.md#function-calling은-실제로-무엇을-호출할까)로 감싸 모델이 필요에 따라 고르게 할 수도 있습니다.
+- **"그럼 반품 신청해 주세요."** 이번에는 데이터베이스에 데이터를 써야 합니다. 어떤 주문을 반품할지, 반품 조건에 맞는지, 중복 제출은 아닌지는 모두 업무 시스템이 검사해야 합니다.
 
-- **“你们这儿买的耳机，拆封了还能退吗？”** 得查商城的退货规定。可以把相关条款查出来，交给大模型组织回答，这就用到了 [RAG](./rag/rag-basis.md)。
-- **“我上周买的那副耳机签收几天了？”** 这得查用户自己的订单。你可以直接调用订单服务，也可以把查询接口封装成[工具](./llm-basis/structured-output-function-calling.md#function-calling-到底调用了什么)，供模型按需选择。
-- **“那帮我申请退货吧。”** 这次要往数据库里写数据了。具体退哪笔订单、是否符合退货条件、有没有重复提交，都得由业务系统检查。
+**이런 스마트 고객 상담을 만들 때 반드시 Agent를 써야 할까요?** 사용자가 이미 주문을 선택했고 반품 절차도 명확하다면 기존 업무 코드로 충분합니다. 조회 결과에 따라 다음에 배송을 조회할지, 결제 내역을 조회할지, 사용자에게 정보를 더 요청할지 정해야 한다면, 이 판단 부분을 [Agent](./agent/agent-basis.md)에 맡기는 것을 고려해 볼 수 있습니다.
 
-**做这样的智能客服，一定要用 Agent 吗？** 如果用户已经选好了订单，退货流程也很明确，用原来的业务代码就可以了。如果要根据查询结果决定接下来查物流、查支付记录，还是请用户补充信息，就可以考虑让 [Agent](./agent/agent-basis.md) 来做这部分判断。
+![AIGuide 콘텐츠 개요, 다수의 도표 포함](../images/oss/github/aiguide/aiguide-overview.png)
 
-![AIGuide 内容概览，大量配图](https://oss.javaguide.cn/github/aiguide/aiguide-overview.png)
+이 칼럼은 오픈소스 프로젝트 [AIGuide](https://github.com/Snailclimb/AIGuide)에도 함께 수록되어 있으며, 한국어판 온라인 읽기 주소는 <https://zhsks311.github.io/JavaGuide/ai/>입니다.
 
-本专栏同时收录在开源项目 [AIGuide](https://github.com/Snailclimb/AIGuide) 中，在线阅读地址为 <https://javaguide.cn/ai/>。
+## 누구에게 적합한가
 
-## 适合谁看
+- 대규모 언어 모델을 처음 접해서 LLM, RAG, MCP 같은 약어가 헷갈리는 분은 먼저 [AI 핵심 개념 총정리](./ai-core-concepts.md)를 보면 좋습니다.
+- 이미 Java 백엔드 개발을 해 봤고 프로젝트에 대규모 언어 모델을 연동하고 싶다면 [Spring AI 애프터서비스 Q&A 예제](./framework/spring-ai.md)부터 보면 됩니다.
+- 면접을 준비하는 분은 [AI 애플리케이션 개발 면접 가이드](./interview-questions/ai-interview-guide.md) 또는 [Agent 프로젝트 면접에서는 어떻게 설명할까?](./interview-questions/agent-project-interview-guide.md)를 바로 보면 됩니다.
 
-- 刚接触大模型，看到 LLM、RAG、MCP 等缩写容易弄混的同学，可以先看 [AI 核心概念总览](./ai-core-concepts.md)。
-- 已经做过 Java 后端开发，想给项目接入大模型，可以从 [Spring AI 售后问答示例](./framework/spring-ai.md) 看起。
-- 准备面试的同学，可以直接看 [AI 应用开发面试指南](./interview-questions/ai-interview-guide.md) 或 [Agent 项目面试怎么讲？](./interview-questions/agent-project-interview-guide.md)。
+## 몇 가지 흔히 빠지는 함정
 
-## 几个容易踩坑的地方
+| 겪는 문제 | 먼저 무엇을 점검해야 할까요? |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| 모델이 반환한 JSON에 닫는 중괄호가 하나 빠져 있습니다 | [출력이 잘린 것은 아닌가요?](./llm-basis/llm-operation-mechanism.md#중지-조건과-잘림-위험) |
+| 지식 베이스에 분명히 답이 있는데 고객 상담이 틀린 답을 했습니다 | [관련 조항이 최종적으로 모델에 보낸 요청에 들어 있었나요?](./system-design/ai-observability.md#rag가-잘못된-답변을-반환했다면-어디부터-봐야-할까) |
+| 사용자는 환불 버튼을 한 번만 눌렀는데 백엔드에는 요청이 두 번 들어왔습니다 | [두 번의 호출은 어느 계층에서 발생했나요? 같은 멱등 키를 사용했나요?](./system-design/ai-observability.md#환불-도구는-왜-두-번-실행되었을까) |
+| Agent가 코드를 여러 번 고쳤는데도 테스트가 통과하지 않습니다 | [수정할 때마다 실패한 케이스와 오류 메시지가 달라졌나요?](./agent/loop-engineering.md#coding-agent가-계속-못-고친다면-다음-라운드를-이어-가야-할까) |
 
-| 遇到的问题                               | 建议先检查什么？                                                                                                  |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| 模型返回的 JSON 少了个右括号             | [输出有没有被截断？](./llm-basis/llm-operation-mechanism.md#停止条件与截断风险)                                   |
-| 知识库里明明有答案，客服却答错了         | [相关条款有没有出现在最终发给模型的请求里？](./system-design/ai-observability.md#rag-返回了错误答案-应该先看哪里) |
-| 用户只点了一次退款，后台却收到了两次请求 | [两次调用是在哪一层发起的？用的是同一个幂等键吗？](./system-design/ai-observability.md#退款工具为什么执行了两次)  |
-| Agent 改了好几遍代码，测试还是不通过     | [每次修改后，失败的用例和报错有变化吗？](./agent/loop-engineering.md#coding-agent-反复修不好-下一轮还要继续吗)    |
+## 권장 읽기 순서
 
-## 建议阅读顺序
+1. 먼저 [LLM 동작 메커니즘](./llm-basis/llm-operation-mechanism.md)과 [대규모 언어 모델 API 호출](./llm-basis/llm-api-engineering.md)을 보면서, 요청 한 번에 어떤 내용이 담겨 나가는지, 어떻게 완전한 답변을 받아 오는지 파악합니다.
+2. 반품 정책을 답변할 수 있는 고객센터를 만들어 봅니다. 먼저 [RAG 기초](./rag/rag-basis.md)를 본 다음, [문서를 어떻게 분할할지](./rag/rag-document-processing.md), [검색 결과를 어떻게 최적화할지](./rag/rag-optimization.md)를 봅니다.
+3. 고객센터에 주문 조회 기능을 추가합니다. [Function Calling](./llm-basis/structured-output-function-calling.md)을 이해한 뒤, [Agent](./agent/)가 도구의 반환 결과에 따라 다음에 할 일을 어떻게 결정하는지 봅니다.
+4. [평가 세트](./llm-basis/llm-evaluation.md)로 수정 전후의 답변을 비교하고, [AI 시스템 설계](./system-design/)와 함께 권한 검증, 요청 제한, 재시도, 장애 원인 분석을 알아봅니다.
 
-1. 先看 [LLM 运行机制](./llm-basis/llm-operation-mechanism.md) 和 [大模型 API 调用](./llm-basis/llm-api-engineering.md)，弄清楚一次请求发了哪些内容，怎么拿到完整的回答。
-2. 试着做一个能回答退货政策的客服。先看 [RAG 基础](./rag/rag-basis.md)，再看[文档怎么切分](./rag/rag-document-processing.md)、[检索结果怎么优化](./rag/rag-optimization.md)。
-3. 给客服加上查订单的功能。了解 [Function Calling](./llm-basis/structured-output-function-calling.md) 之后，再看 [Agent](./agent/) 如何根据工具返回的结果决定下一步做什么。
-4. 用[评测集](./llm-basis/llm-evaluation.md)比较修改前后的回答，结合 [AI 系统设计](./system-design/) 了解权限校验、限流、重试和故障排查。
+백엔드 개발에서 AI 애플리케이션 개발로 어떻게 전환할지 고민 중이라면 [Java/Go 개발자 AI 학습 로드맵](../roadmap/java-to-ai-roadmap.md)과 [백엔드 개발자의 AI Agent 전환 학습 제안](../roadmap/backend-to-ai-agent-roadmap.md)도 참고하세요.
 
-如果你还在考虑怎么从后端开发转到 AI 应用开发，也可以看看 [Java/Go 开发者 AI 学习路线](../roadmap/java-to-ai-roadmap.md) 和 [后端开发者转型 AI Agent 学习建议](../roadmap/backend-to-ai-agent-roadmap.md)。
+## 핵심 글
 
-## 核心文章
+### 면접과 복습 로드맵
 
-### 面试与复习路线
+- [Java/Go 개발자를 위한 AI 애플리케이션 개발과 Agent 학습 로드맵(2026 최신판)](../roadmap/java-to-ai-roadmap.md): 대규모 언어 모델 기초, LLM API, Prompt, RAG, Agent, 엔지니어링, 프로젝트 실전으로 학습 경로를 분해합니다.
+- [백엔드 개발자의 AI Agent 전환 학습 제안(2026 최신판)](../roadmap/backend-to-ai-agent-roadmap.md): 전환이 적합한지 먼저 판단한 뒤, Java AI와 Python AI 중 무엇을 고를지, 어떤 직무에 지원할 수 있는지, 어떻게 학습해야 하는지를 다룹니다.
+- [AI 핵심 개념 총람](./ai-core-concepts.md): 대규모 언어 모델 기초, Agent, RAG, 시스템 설계별로 자주 쓰는 용어를 찾아볼 수 있습니다.
+- [AI 애플리케이션 개발 면접 문제 주제](./interview-questions/README.md): 대규모 언어 모델 기초, AI Agent, RAG, AI 시스템 설계로 복습 로드맵을 구성했습니다.
+- [AI 애플리케이션 개발 면접 가이드](./interview-questions/ai-interview-guide.md): 판매 후 문의 응답을 예로 들어, 같은 프로젝트에서 어떤 질문들이 이어질 수 있는지 살펴봅니다.
+- [대규모 언어 모델 기초 면접 문제 총정리](./interview-questions/llm-interview-questions.md): Token, 컨텍스트 윈도우, 샘플링 파라미터, API 호출, 구조화된 출력, 평가 체계를 다룹니다.
+- [AI Agent 면접 문제 총정리](./interview-questions/agent-interview-questions.md): Agent Loop, Memory, Prompt, Context, MCP, Skills, Harness Engineering, 워크플로를 다룹니다.
+- [Agent 프로젝트 면접에서 어떻게 설명할까?](./interview-questions/agent-project-interview-guide.md): 시스템 아키텍처, 기술 선택, 효과 증거부터 Badcase 회고까지 설명하며, 실제 프로젝트를 완성된 면접 답변으로 정리하기에 적합합니다.
+- [RAG 면접 문제 총정리](./interview-questions/rag-interview-questions.md): RAG 기초, 벡터 데이터베이스, 문서 처리, 검색 최적화, GraphRAG, 지식 베이스 업데이트, 평가를 다룹니다.
+- [AI 시스템 설계 면접 문제 총정리](./interview-questions/ai-system-design-interview-questions.md): 프로덕션급 AI 애플리케이션 아키텍처, 모델 게이트웨이, 관측 가능성, 평가, 보안 거버넌스, 실시간 음성 Agent를 다룹니다.
 
-- [Java/Go 开发者 AI 应用开发与 Agent 学习路线（2026 最新版）](../roadmap/java-to-ai-roadmap.md)：按大模型基础、LLM API、Prompt、RAG、Agent、工程化和项目实战拆解学习路径。
-- [后端开发者转型 AI Agent 学习建议（2026 最新版）](../roadmap/backend-to-ai-agent-roadmap.md)：先判断是否适合转型，再看 Java AI 与 Python AI 怎么选、能投什么岗位、应该如何学习。
-- [AI 核心概念总览](./ai-core-concepts.md)：按大模型基础、Agent、RAG 和系统设计查阅常用术语。
-- [AI 应用开发面试题专题](./interview-questions/)：按大模型基础、AI Agent、RAG 和 AI 系统设计组织复习路线。
-- [AI 应用开发面试指南](./interview-questions/ai-interview-guide.md)：以售后问答为例，看同一个项目可以引出哪些问题。
-- [大模型基础面试题总结](./interview-questions/llm-interview-questions.md)：覆盖 Token、上下文窗口、采样参数、API 调用、结构化输出和评测体系。
-- [AI Agent 面试题总结](./interview-questions/agent-interview-questions.md)：覆盖 Agent Loop、Memory、Prompt、Context、MCP、Skills、Harness Engineering 和工作流。
-- [Agent 项目面试怎么讲？](./interview-questions/agent-project-interview-guide.md)：从系统架构、技术选型、效果证据讲到 Badcase 复盘，适合把真实项目整理成完整面试回答。
-- [RAG 面试题总结](./interview-questions/rag-interview-questions.md)：覆盖 RAG 基础、向量数据库、文档处理、检索优化、GraphRAG、知识库更新和评测。
-- [AI 系统设计面试题总结](./interview-questions/ai-system-design-interview-questions.md)：覆盖生产级 AI 应用架构、模型网关、可观测、评测、安全治理和实时语音 Agent。
+### 대규모 언어 모델 기초
 
-### 大模型基础
-
-- [大模型基础专题](./llm-basis/)：从模型运行机制、API 调用、结构化输出到 AI 应用评测，先把调用链路看明白。
-- [LLM 运行机制：Token、上下文窗口与采样参数怎么影响输出](./llm-basis/llm-operation-mechanism.md)：学习估算 Token 用量，了解模型如何选出下一个 Token。
-- [大模型 API 调用工程实践](./llm-basis/llm-api-engineering.md)：拆解 Prompt 组装、模型网关、流式响应、重试限流和结构化返回。
-- [大模型结构化输出详解](./llm-basis/structured-output-function-calling.md)：讲清 JSON Schema、Function Calling、Tool Calling 与 MCP 的底层链路。
-- [AI 应用评测体系](./llm-basis/llm-evaluation.md)：覆盖 Golden Set、LLM-as-Judge、RAG/Agent 指标、Trace 回放和线上灰度闭环。
+- [대규모 언어 모델 기초 주제](./llm-basis/README.md): 모델 동작 메커니즘, API 호출, 구조화된 출력부터 AI 애플리케이션 평가까지, 먼저 호출 경로를 분명히 봅니다.
+- [LLM 동작 메커니즘: Token, 컨텍스트 윈도우, 샘플링 파라미터는 출력에 어떤 영향을 주는가](./llm-basis/llm-operation-mechanism.md): Token 사용량을 추정하는 방법을 익히고, 모델이 다음 Token을 어떻게 골라내는지 알아봅니다.
+- [대규모 언어 모델 API 호출 엔지니어링 실무](./llm-basis/llm-api-engineering.md): Prompt 조립, 모델 게이트웨이, 스트리밍 응답, 재시도와 Rate Limiting(요청 제한), 구조화된 반환을 분해합니다.
+- [대규모 언어 모델 구조화된 출력 상세 해설](./llm-basis/structured-output-function-calling.md): JSON Schema, Function Calling, Tool Calling, MCP의 밑바닥 경로를 설명합니다.
+- [AI 애플리케이션 평가 체계](./llm-basis/llm-evaluation.md): Golden Set, LLM-as-Judge, RAG/Agent 지표, Trace 리플레이, 운영 환경 카나리 배포 루프를 다룹니다.
 
 ### AI Agent
 
-- [AI Agent 专题](./agent/)：从 Agent 基础概念、Memory、Prompt、Context 到 MCP、Skills 和 Harness Engineering。
-- [AI Agent 核心概念](./agent/agent-basis.md)：理解 Agent 和传统编程、Workflow 的区别，以及 Agent Loop、Tools 注册等核心概念。
-- [AI Agent 记忆系统](./agent/agent-memory.md)：深入理解短期记忆、长期记忆、记忆生命周期和生产级优化策略。
-- [多 Agent 协作系统设计](./agent/multi-agent.md)：讲清什么时候需要多 Agent，以及任务拆分、状态共享、冲突处理和失败恢复如何落地。
-- [大模型提示词工程](./agent/prompt-engineering.md)：掌握 Prompt 四要素、常见技巧和 Prompt 注入防护。
-- [上下文工程](./agent/context-engineering.md)：理解静态规则编排、动态信息挂载、Token 预算降级和上下文持久化。
-- [万字拆解 MCP 协议](./agent/mcp.md)：理解 MCP 的分层架构、核心能力和 MCP Server 生产实践。
-- [万字详解 Agent Skills](./agent/skills.md)：理解 Skills 与 Prompt、MCP、Function Calling 的本质区别。
-- [Harness Engineering：六层检查框架、上下文管理与工程实践](./agent/harness-engineering.md)：拆解 Model + Harness 的工程化架构和团队实践。
-- [AI 工作流中的 Workflow、Graph 与 Loop](./agent/workflow-graph-loop.md)：理解 AI 工作流的节点、边、状态、安全边界和实现方式。
-- [Loop Engineering 是什么？为什么说它是新瓶装旧酒？](./agent/loop-engineering.md)：说明代码 Agent 外层循环的触发、上下文、验证、状态和停止条件。
+- [AI Agent 주제](./agent/README.md): Agent 기본 개념, Memory, Prompt, Context부터 MCP, Skills, Harness Engineering까지 다룹니다.
+- [AI Agent 핵심 개념](./agent/agent-basis.md): Agent와 전통적인 프로그래밍, Workflow의 차이, 그리고 Agent Loop, Tools 등록 같은 핵심 개념을 이해합니다.
+- [AI Agent 메모리 시스템](./agent/agent-memory.md): 단기 메모리, 장기 메모리, 메모리 라이프사이클, 프로덕션급 최적화 전략을 깊이 이해합니다.
+- [멀티 Agent 협업 시스템 설계](./agent/multi-agent.md): 언제 멀티 Agent가 필요한지, 그리고 작업 분할, 상태 공유, 충돌 처리, 실패 복구를 어떻게 구현하는지 설명합니다.
+- [대규모 언어 모델 프롬프트 엔지니어링](./agent/prompt-engineering.md): Prompt의 네 가지 요소, 흔한 기법, Prompt 인젝션 방어를 익힙니다.
+- [컨텍스트 엔지니어링](./agent/context-engineering.md): 정적 규칙 오케스트레이션, 동적 정보 마운트, Token 예산 기반 서비스 저하(Fallback), 컨텍스트 영속화를 이해합니다.
+- [수만 자로 해부하는 MCP 프로토콜](./agent/mcp.md): MCP의 계층형 아키텍처, 핵심 기능, MCP Server 프로덕션 실무를 이해합니다.
+- [수만 자로 상세히 해설하는 Agent Skills](./agent/skills.md): Skills와 Prompt, MCP, Function Calling의 본질적인 차이를 이해합니다.
+- [Harness Engineering: 6계층 점검 프레임워크, 컨텍스트 관리, 엔지니어링 실무](./agent/harness-engineering.md): Model + Harness의 엔지니어링 아키텍처와 팀 실무를 분해합니다.
+- [AI 워크플로의 Workflow, Graph, Loop](./agent/workflow-graph-loop.md): AI 워크플로의 노드, 엣지, 상태, 보안 경계, 구현 방식을 이해합니다.
+- [Loop Engineering이란? 왜 새 병에 담은 옛 술이라고 할까?](./agent/loop-engineering.md): 코드 Agent 외곽 루프의 트리거, 컨텍스트, 검증, 상태, 중지 조건을 설명합니다.
 
-### RAG 检索增强生成
+### RAG 검색 증강 생성
 
-- [RAG 专题](./rag/)：围绕企业知识库问答，梳理文档处理、向量数据库、GraphRAG、检索优化和知识库更新。
-- [RAG 基础概念](./rag/rag-basis.md)：理解 RAG 是什么、为什么需要它、核心优势和局限性。
-- [RAG 文档处理与切分策略](./rag/rag-document-processing.md)：覆盖文档解析、清洗、结构化、Chunking 和多模态内容处理。
-- [RAG 向量索引算法和向量数据库](./rag/rag-vector-store.md)：掌握 HNSW、IVFFLAT 等索引算法和向量数据库选型。
-- [RAG 检索优化](./rag/rag-optimization.md)：覆盖 Chunk 策略、Hybrid Search、Query Rewrite、Rerank 和上下文压缩。
-- [GraphRAG](./rag/graphrag.md)：理解实体、关系、社区发现、全局检索与局部检索。
-- [RAG 知识库文档更新策略](./rag/rag-knowledge-update.md)：掌握增量更新、版本控制、去重和全量重建。
-- [RAG 评测](./rag/rag-evaluation.md)：分别检查检索、生成和拒答质量，用固定样本比较版本。
-- [Embedding 与 Reranker 选型](./rag/embedding-reranker.md)：筛选候选模型，分别设计对照并解读逐题结果。
+- [RAG 주제](./rag/README.md): 기업 지식 베이스 질의응답을 중심으로 문서 처리, 벡터 데이터베이스, GraphRAG, 검색 최적화, 지식 베이스 업데이트를 정리합니다.
+- [RAG 기본 개념](./rag/rag-basis.md): RAG가 무엇인지, 왜 필요한지, 핵심 장점과 한계를 이해합니다.
+- [RAG 문서 처리와 분할 전략](./rag/rag-document-processing.md): 문서 파싱, 정제, 구조화, Chunking, 멀티모달 콘텐츠 처리를 다룹니다.
+- [RAG 벡터 인덱스 알고리즘과 벡터 데이터베이스](./rag/rag-vector-store.md): HNSW, IVFFLAT 등 인덱스 알고리즘과 벡터 데이터베이스 선정을 익힙니다.
+- [RAG 검색 최적화](./rag/rag-optimization.md): Chunk 전략, Hybrid Search, Query Rewrite, Rerank, 컨텍스트 압축을 다룹니다.
+- [GraphRAG](./rag/graphrag.md): 엔티티, 관계, 커뮤니티 탐지, 글로벌 검색과 로컬 검색을 이해합니다.
+- [RAG 지식 베이스 문서 업데이트 전략](./rag/rag-knowledge-update.md): 증분 업데이트, 버전 관리, 중복 제거, 전체 재구축을 익힙니다.
+- [RAG 평가](./rag/rag-evaluation.md): 검색, 생성, 답변 거부 품질을 각각 점검하고 고정 샘플로 버전을 비교합니다.
+- [Embedding과 Reranker 선정](./rag/embedding-reranker.md): 후보 모델을 선별하고, 각각 대조 실험을 설계하며 문항별 결과를 해석합니다.
 
-### Java AI 框架
+### Java AI 프레임워크
 
-- [Java AI 框架专题](./framework/)：了解哪些工作可以交给框架，哪些需要业务代码自己处理。
-- [Spring AI 应用实践](./framework/spring-ai.md)：以售后问答为例，说明 ChatClient、Advisor、会话记忆、检索和工具调用。
+- [Java AI 프레임워크 주제](./framework/README.md): 어떤 작업은 프레임워크에 맡길 수 있고, 어떤 작업은 비즈니스 코드가 직접 처리해야 하는지 이해합니다.
+- [Spring AI 애플리케이션 실무](./framework/spring-ai.md): 애프터서비스 질의응답을 예로 ChatClient, Advisor, 세션 메모리, 검색, 도구 호출을 설명합니다.
 
-### AI 系统设计
+### AI 시스템 설계
 
-- [AI 系统设计专题](./system-design/)：从架构、网关、安全、可观测性和实时语音几个方面了解 AI 应用的设计。
-- [AI 应用系统设计](./system-design/ai-application-architecture.md)：以一次请求为例，介绍服务如何拆分，什么时候用同步、流式或异步接口。
-- [LLM/Agent 安全实战](./system-design/llm-security.md)：覆盖直接与间接 Prompt Injection、工具越权、MCP 授权、敏感数据、代码沙箱、供应链和安全回归。
-- [AI 可观测性与 Trace](./system-design/ai-observability.md)：还原模型、检索、工具和异步任务的执行过程。
-- [大模型网关详解](./system-design/llm-gateway.md)：理解 LLM Gateway 的多模型路由、fallback、限流配额、成本归因、观测审计和缓存策略。
-- [AI 语音技术详解](./system-design/ai-voice.md)：拆解 VAD、ASR、LLM、TTS、流式播放、打断处理和端云混合选型。
+- [AI 시스템 설계 주제](./system-design/README.md): 아키텍처, 게이트웨이, 보안, 관측 가능성, 실시간 음성이라는 몇 가지 측면에서 AI 애플리케이션의 설계를 살펴봅니다.
+- [AI 애플리케이션 시스템 설계](./system-design/ai-application-architecture.md): 요청 한 건을 예로 들어, 서비스를 어떻게 나누는지와 동기, 스트리밍, 비동기 인터페이스를 언제 쓰는지 소개합니다.
+- [LLM/Agent 보안 실전](./system-design/llm-security.md): 직접/간접 Prompt Injection, 도구 권한 남용, MCP 인가, 민감 데이터, 코드 샌드박스, 공급망, 보안 회귀를 다룹니다.
+- [AI 관측 가능성과 Trace](./system-design/ai-observability.md): 모델, 검색, 도구, 비동기 작업의 실행 과정을 복원합니다.
+- [대규모 언어 모델 게이트웨이 상세 해설](./system-design/llm-gateway.md): LLM Gateway의 멀티 모델 라우팅, fallback, Rate Limiting(요청 제한)과 쿼터, 비용 귀속, 관측 감사, 캐시 전략을 이해합니다.
+- [AI 음성 기술 상세 해설](./system-design/ai-voice.md): VAD, ASR, LLM, TTS, 스트리밍 재생, 끼어들기(interrupt) 처리, 엣지-클라우드 하이브리드 선정을 분해합니다.
 
-## 高频问题
+## 빈출 질문
 
-- [为什么 Temperature 设为 0，回答也可能不一样？](./llm-basis/llm-operation-mechanism.md#temperature-的-冒险程度)
-- [模型能返回 JSON，为什么还需要 JSON Schema？](./ai-core-concepts.md#结构化输出)
-- [Agent 和 Workflow 有什么区别？](./interview-questions/agent-interview-questions.md#agent-基础)
-- [Prompt Engineering 和 Context Engineering 有什么区别？](./interview-questions/agent-interview-questions.md#prompt-与-context-engineering)
-- [MCP 和 Function Calling 有什么关系？](./agent/mcp.md#mcp、function-calling、agent-到底是什么关系)
-- [RAG 答非所问，怎么判断问题出在哪一步？](./interview-questions/rag-interview-questions.md#rag-检索优化)
-- [做 RAG 一定要单独部署向量数据库吗？](./interview-questions/rag-interview-questions.md#向量数据库与索引)
-- [怎么判断改了 Prompt 之后，回答质量有没有提高？](./interview-questions/llm-interview-questions.md#ai-应用评测)
-- [什么时候需要引入大模型网关？](./system-design/llm-gateway.md#你真的需要-llm-gateway-吗)
+- [Temperature를 0으로 설정해도 답변이 달라질 수 있는 이유는?](./llm-basis/llm-operation-mechanism.md#temperature의-모험-정도)
+- [모델이 JSON을 반환할 수 있는데 JSON Schema가 왜 또 필요한가?](./ai-core-concepts.md#구조화된-출력)
+- [Agent와 Workflow는 어떻게 다른가?](./interview-questions/agent-interview-questions.md#agent-기초)
+- [Prompt Engineering과 Context Engineering은 어떻게 다른가?](./interview-questions/agent-interview-questions.md#prompt와-context-engineering)
+- [MCP와 Function Calling은 어떤 관계인가?](./agent/mcp.md#mcp-function-calling-agent는-어떤-관계인가)
+- [RAG가 동문서답을 할 때 문제가 어느 단계에 있는지 어떻게 판단하는가?](./interview-questions/rag-interview-questions.md#rag-검색-최적화)
+- [RAG를 구축할 때 반드시 벡터 데이터베이스를 별도로 배포해야 하는가?](./interview-questions/rag-interview-questions.md#벡터-데이터베이스와-인덱스)
+- [Prompt를 수정한 뒤 답변 품질이 좋아졌는지 어떻게 판단하는가?](./interview-questions/llm-interview-questions.md#ai-애플리케이션-평가)
+- [언제 모델 게이트웨이를 도입해야 하는가?](./system-design/llm-gateway.md#정말로-llm-gateway가-필요한가)
 
-## 相关专题
+## 관련 주제
 
-- [AI 编程实战指南](../ai-coding/)
-- [系统设计](../system-design/)
-- [高可用系统知识体系](../high-availability/)
-- [高性能系统知识体系](../high-performance/)
-- [分布式系统知识体系](../distributed-system/)
-
-<!-- @include: @article-footer.snippet.md -->
+- [AI 코딩 실전 가이드](../ai-coding/README.md)
+- [시스템 설계](../system-design/README.md)
+- [고가용성 시스템 지식 체계](../high-availability/README.md)
+- [고성능 시스템 지식 체계](../high-performance/README.md)
+- [분산 시스템 지식 체계](../distributed-system/README.md)

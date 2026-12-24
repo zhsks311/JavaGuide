@@ -1,106 +1,106 @@
 ---
-title: MySQL数据同步到Elasticsearch详解：常见方案与一致性处理
-description: MySQL数据同步到Elasticsearch方案详解，对比应用层双写、定时同步、Canal、Debezium和Flink CDC，并介绍全量同步、增量同步、消息乱序、幂等、删除、重建和数据对账。
-category: 数据库
+title: "MySQL 데이터를 Elasticsearch로 동기화하기: 주요 방안과 일관성 처리"
+description: MySQL 데이터를 Elasticsearch로 동기화하는 방안을 상세히 설명합니다. 애플리케이션 계층 이중 쓰기, 주기적 동기화, Canal, Debezium, Flink CDC를 비교하고, 전체 동기화, 증분 동기화, 메시지 순서 뒤바뀜, 멱등성, 삭제, 재구축, 데이터 대사(reconciliation)까지 소개합니다.
+category: 데이터베이스
 tag:
   - MySQL
   - Elasticsearch
-  - 数据同步
+  - 데이터 동기화
 head:
   - - meta
     - name: keywords
-      content: MySQL同步Elasticsearch,MySQL同步ES,MySQL ES同步,Canal同步ES,Flink CDC同步ES,Debezium,CDC,binlog,全量同步,增量同步,数据一致性
+      content: MySQL Elasticsearch 동기화,MySQL ES 동기화,MySQL ES 싱크,Canal ES 동기화,Flink CDC ES 동기화,Debezium,CDC,binlog,전체 동기화,증분 동기화,데이터 일관성
 ---
 
-MySQL 擅长事务处理，Elasticsearch 擅长全文检索和复杂搜索。很多系统会把 MySQL 作为权威数据源，再把搜索需要的字段整理成文档写入 Elasticsearch。
+MySQL은 트랜잭션 처리에 강하고, Elasticsearch는 전문 검색과 복잡한 검색에 강합니다. 많은 시스템이 MySQL을 권위 있는 데이터 소스(source of truth)로 두고, 검색에 필요한 필드를 문서로 가공해 Elasticsearch에 씁니다.
 
-第一次上线，需要把 MySQL 的存量数据导入 ES；上线后，新增、修改和删除还要持续同步。同步任务一旦中断或重试，又会遇到漏数据、重复消费、旧值覆盖新值等问题。索引结构调整时，还得在重建数据的同时维持搜索服务。
+처음 서비스를 오픈할 때는 MySQL의 기존 데이터를 ES로 가져와야 하고, 오픈 이후에는 추가·수정·삭제도 계속 동기화해야 합니다. 동기화 작업이 중단되거나 재시도되면 데이터 누락, 중복 소비, 이전 값이 새 값을 덮어쓰는 문제 등이 생깁니다. 인덱스 구조를 조정할 때는 데이터를 재구축하면서도 검색 서비스를 유지해야 합니다.
 
-因此，MySQL 同步 ES 要一起考虑 **全量同步、增量同步、失败恢复和数据校验**。
+따라서 MySQL을 ES로 동기화할 때는 **전체 동기화, 증분 동기화, 실패 복구, 데이터 검증**을 함께 고려해야 합니다.
 
-## 先明确同步目标
+## 먼저 동기화 목표를 명확히 하기
 
-假设 MySQL 已经存了 1000 万条数据，搜索功能刚上线时，需要先读取这些存量数据，写出一份完整的 ES 索引。这一步是 **全量同步**，索引重建和数据修复时也会用到。
+MySQL에 이미 1000만 건의 데이터가 있고 검색 기능을 막 오픈한다고 합시다. 먼저 이 기존 데이터를 읽어 완전한 ES 인덱스를 만들어야 합니다. 이 단계가 **전체 동기화**이며, 인덱스 재구축과 데이터 복구 때도 사용합니다.
 
-全量导入期间，MySQL 仍可能发生新的写入。这些已经提交的 `INSERT`、`UPDATE`、`DELETE` 需要继续更新到对应的 ES 文档中，也就是 **增量同步**。全量和增量由两套任务完成时，要在首次全量读取前保存 binlog 位点，或者使用一致性快照对应的位点，再从这个位置完整回放增量并持续消费。回放可能重复处理全量中已经读到的数据，ES 写入需要保证幂等。
+전체 가져오기 중에도 MySQL에는 새로운 쓰기가 발생할 수 있습니다. 이미 커밋된 `INSERT`, `UPDATE`, `DELETE`는 계속해서 해당 ES 문서에 반영되어야 하는데, 이것이 **증분 동기화**입니다. 전체와 증분을 서로 다른 두 작업으로 처리한다면, 처음 전체 읽기를 시작하기 전에 binlog 위치를 저장하거나 일관된 스냅샷에 대응하는 위치를 사용해야 하고, 이 위치부터 증분을 빠짐없이 재생하며 계속 소비해야 합니다. 재생 과정에서 전체 읽기 때 이미 읽은 데이터를 다시 처리할 수 있으므로, ES 쓰기는 멱등성을 보장해야 합니다.
 
-同步延迟还要算到搜索能查出新数据的时刻。一次变更会经过捕获、消息排队、数据处理和 ES 写入；写入成功后，也可能需要等待 `refresh` 才对搜索可见。Elasticsearch 官方将这种搜索可见性称为[近实时搜索](https://www.elastic.co/docs/manage-data/data-store/near-real-time-search)。
+동기화 지연은 새 데이터가 검색에서 조회되기까지의 시점으로 계산해야 합니다. 하나의 변경은 캡처, 메시지 큐 대기, 데이터 처리, ES 쓰기를 거치며, 쓰기에 성공한 뒤에도 `refresh`를 기다려야 검색에 보일 수 있습니다. Elasticsearch 공식 문서는 이러한 검색 가시성을 [준실시간 검색(near real-time search)](https://www.elastic.co/docs/manage-data/data-store/near-real-time-search)이라고 부릅니다.
 
-![MySQL 到 ES 全量与增量衔接](https://oss.javaguide.cn/github/javaguide/database/es/mysql-es-full-incremental-sync.webp)
+![MySQL에서 ES로의 전체 및 증분 연결](../../images/oss/github/javaguide/database/es/mysql-es-full-incremental-sync.webp)
 
-## 选型前先定义同步契约
+## 방안을 고르기 전에 동기화 계약부터 정의하기
 
-以商品搜索为例，一份 ES 文档可能组合商品、品牌、库存等多张表的数据。同步程序拿到一条品牌变更事件后，需要知道它影响哪些商品、怎样重新生成这些商品的文档。工具选型之前，应先约定这套同步规则。
+상품 검색을 예로 들면, ES 문서 하나는 상품, 브랜드, 재고 등 여러 테이블의 데이터를 조합한 것일 수 있습니다. 동기화 프로그램이 브랜드 변경 이벤트를 받았다면, 그것이 어떤 상품에 영향을 주는지, 그 상품들의 문서를 어떻게 다시 만들지 알아야 합니다. 도구를 선택하기 전에 먼저 이런 동기화 규칙을 약속해 두어야 합니다.
 
-通常以 MySQL 为权威数据源，ES 保存可重建的搜索视图。业务若绕过 MySQL 直接修改 ES 中的权威字段，下一次同步或重建就可能覆盖这次修改。文档由哪些表和字段组成、`_id` 从哪里取、多表变更分别触发哪些文档重建，都要在这套规则中写清楚。
+보통은 MySQL을 권위 있는 데이터 소스로 삼고 ES에는 재구축 가능한 검색용 뷰를 저장합니다. 비즈니스가 MySQL을 거치지 않고 ES의 권위 필드를 직접 수정하면, 다음번 동기화나 재구축 때 그 수정이 덮어써질 수 있습니다. 문서가 어떤 테이블과 필드로 구성되는지, `_id`를 어디서 가져오는지, 여러 테이블의 변경이 각각 어떤 문서의 재구축을 트리거하는지를 이 규칙에 명확히 적어야 합니다.
 
-同一份商品文档还会经历更新、删除和业务失效。物理删除、逻辑删除、业务失效各自应触发 ES delete、保留删除标记，还是重新生成文档，需要分别约定。同一文档使用哪个分区键、版本从哪里来，也要一起确定，否则重试、并发和多条同步链路可能让旧值覆盖新值。
+같은 상품 문서도 업데이트, 삭제, 비즈니스 무효화를 겪습니다. 물리 삭제, 논리 삭제, 비즈니스 무효화가 각각 ES delete를 트리거할지, 삭제 마커를 유지할지, 문서를 다시 생성할지 별도로 약속해야 합니다. 같은 문서에 어떤 파티션 키를 쓰는지, 버전을 어디서 가져오는지도 함께 정해야 합니다. 그렇지 않으면 재시도, 동시성, 여러 동기화 경로 때문에 이전 값이 새 값을 덮어쓸 수 있습니다.
 
-字段进入 ES 前要有固定的转换规则，包括金额、无符号整数、日期时间、枚举和空字符串，并区分字段缺失、`null` 和空值。后续新增字段、修改类型或调整分词器时，由谁更新 mapping，应用、同步任务和索引模板按什么顺序发布，也属于这份同步契约。
+필드가 ES에 들어가기 전에는 금액, 부호 없는 정수, 날짜/시간, 열거형, 빈 문자열에 대한 고정된 변환 규칙이 있어야 하며, 필드 누락, `null`, 빈 값을 구분해야 합니다. 이후 필드 추가, 타입 변경, 분석기(analyzer) 조정 시 누가 mapping을 업데이트하는지, 애플리케이션, 동기화 작업, 인덱스 템플릿을 어떤 순서로 배포하는지도 이 동기화 계약에 속합니다.
 
-运行要求则决定任务能占用多少资源、故障后如何恢复：
+운영 요구 사항은 작업이 얼마나 많은 자원을 쓸 수 있는지, 장애 후 어떻게 복구할지를 결정합니다.
 
-- 全量扫描读主库还是只读副本，允许多少连接、并发和磁盘 I/O，达到什么条件后限速或暂停。
-- 正常同步允许多大延迟，中断后多久追平。如果所需 binlog 或 MQ 消息已超过保留时间，怎样重新初始化。
+- 전체 스캔은 마스터 DB를 읽는지 읽기 전용 복제본을 읽는지, 연결 수, 동시성, 디스크 I/O를 얼마나 허용하는지, 어떤 조건에서 속도를 제한하거나 일시 중지하는지.
+- 정상 동기화에서 허용되는 지연은 얼마인지, 중단 후 얼마나 빨리 따라잡아야 하는지. 필요한 binlog나 MQ 메시지가 이미 보존 기간을 넘겼다면 어떻게 다시 초기화하는지.
 
-验收时，可以用一条商品记录检查新增和修改，分别验证物理删除与逻辑删除，再重复投递消息、打乱消息顺序，检查 ES 中的结果。主动暂停 ES 或同步任务后，还要观察恢复后能否追平。这样才能检查出“全量条数相等”之外的问题。
+검증할 때는 상품 레코드 하나로 추가와 수정을 확인하고, 물리 삭제와 논리 삭제를 각각 검증하며, 메시지를 중복 전달하고 순서를 뒤섞은 뒤 ES의 결과를 확인할 수 있습니다. ES나 동기화 작업을 일부러 멈춘 뒤에는 복구 후 따라잡는지도 관찰해야 합니다. 이렇게 해야 "전체 건수가 같다"는 것 이상의 문제를 찾을 수 있습니다.
 
-索引重建则需要完整验证全量回灌、增量追平、数据校验、别名切换和回滚。同步契约中的约定，都应有对应的测试用例或监控指标。
+인덱스 재구축에서는 전체 재입력, 증분 따라잡기, 데이터 검증, Alias 전환, 롤백을 완전히 검증해야 합니다. 동기화 계약의 모든 약속에는 그에 대응하는 테스트 케이스나 모니터링 지표가 있어야 합니다.
 
-## 常见方案对比
+## 주요 방안 비교
 
-| 方案             | 全量同步   | 增量同步       | 主要优点                             | 主要问题                             | 适用场景                               |
-| ---------------- | ---------- | -------------- | ------------------------------------ | ------------------------------------ | -------------------------------------- |
-| 应用层同步双写   | 不支持     | 支持           | 实现直观、链路短                     | 无法原子提交、侵入业务、容易乱序     | 数据量小、允许短暂不一致的简单业务     |
-| 本地消息表 + MQ  | 不支持     | 支持           | 业务更新与事件落库可以放进同一事务   | 仍需补全量导入、投递和消费组件       | 应用已经采用事件驱动架构               |
-| 定时同步         | 支持       | 支持按条件扫描 | 简单、运维成本低                     | 延迟较高，删除和扫描窗口需要额外处理 | 数据量小、更新频率低                   |
-| Canal + 消费端   | 需单独处理 | 支持           | 生态成熟、便于接入 MQ 和自定义消费者 | 需要维护位点、消费端和全量衔接       | 已有 Java/MQ 基础设施的增量同步        |
-| Debezium + Kafka | 支持快照   | 支持           | Kafka Connect 生态完善、事件格式统一 | 组件较多，依赖 Kafka Connect         | 已有 Kafka Connect 或多数据源 CDC 平台 |
-| Flink CDC        | 支持       | 支持           | 全量与增量自动衔接，适合复杂转换     | 部署和状态管理成本较高               | 数据量大、需要流式处理或多表转换       |
+| 방안             | 전체 동기화 | 증분 동기화    | 주요 장점                            | 주요 문제                            | 적합한 시나리오                        |
+| ---------------- | ----------- | -------------- | ------------------------------------ | ------------------------------------ | -------------------------------------- |
+| 애플리케이션 계층 동기 이중 쓰기 | 미지원      | 지원           | 구현이 직관적이고 경로가 짧음        | 원자적 커밋 불가, 비즈니스 침투, 순서 뒤바뀜 쉬움 | 데이터 양이 적고 일시적 불일치를 허용하는 단순한 비즈니스 |
+| 로컬 메시지 테이블 + MQ | 미지원      | 지원           | 비즈니스 업데이트와 이벤트 저장을 같은 트랜잭션에 넣을 수 있음 | 전체 가져오기, 전달·소비 컴포넌트를 따로 보완해야 함 | 애플리케이션이 이미 이벤트 기반 아키텍처를 채택한 경우 |
+| 주기적 동기화    | 지원        | 조건에 따른 스캔 지원 | 단순하고 운영 비용이 낮음            | 지연이 크고, 삭제와 스캔 구간을 추가로 처리해야 함 | 데이터 양이 적고 업데이트 빈도가 낮은 경우 |
+| Canal + 소비 측  | 별도 처리 필요 | 지원        | 생태계가 성숙하고 MQ 및 커스텀 소비자 연동이 쉬움 | 위치, 소비 측, 전체와의 연결을 관리해야 함 | 이미 Java/MQ 인프라가 있는 증분 동기화 |
+| Debezium + Kafka | 스냅샷 지원 | 지원           | Kafka Connect 생태계가 잘 갖춰져 있고 이벤트 형식이 통일됨 | 컴포넌트가 많고 Kafka Connect에 의존 | 이미 Kafka Connect가 있거나 다중 데이터 소스 CDC 플랫폼이 있는 경우 |
+| Flink CDC        | 지원        | 지원           | 전체와 증분이 자동으로 연결되고 복잡한 변환에 적합 | 배포와 상태 관리 비용이 높음 | 데이터 양이 많고 스트림 처리나 다중 테이블 변환이 필요한 경우 |
 
-表中的全量、增量能力可以用于初步筛选。能否满足业务的一致性要求，还要检查 ES 写入方式、消息顺序、Checkpoint、重试策略和索引设计。
+표의 전체·증분 능력은 1차 선별용으로 쓸 수 있습니다. 비즈니스의 일관성 요구를 충족할 수 있는지는 ES 쓰기 방식, 메시지 순서, Checkpoint, 재시도 전략, 인덱스 설계도 함께 확인해야 합니다.
 
-## 应用层双写
+## 애플리케이션 계층 이중 쓰기
 
-应用层双写是在业务代码更新 MySQL 后，再调用 Elasticsearch API 更新索引。
+애플리케이션 계층 이중 쓰기는 비즈니스 코드가 MySQL을 업데이트한 뒤 Elasticsearch API를 호출해 인덱스를 업데이트하는 방식입니다.
 
-![应用层同步双写](https://oss.javaguide.cn/github/javaguide/database/es/es-mq-synchronization-synchronous-double-write.png)
+![애플리케이션 계층 동기 이중 쓰기](../../images/oss/github/javaguide/database/es/es-mq-synchronization-synchronous-double-write.png)
 
-假设写入顺序是“先 MySQL，后 ES”，常见结果如下：
+쓰기 순서가 "먼저 MySQL, 그다음 ES"라고 가정하면 일반적인 결과는 다음과 같습니다.
 
-| 场景                    | MySQL | Elasticsearch | 结果               |
+| 시나리오                | MySQL | Elasticsearch | 결과               |
 | ----------------------- | ----- | ------------- | ------------------ |
-| 两次写入都成功          | 成功  | 成功          | 数据一致           |
-| MySQL 写入失败          | 回滚  | 不执行        | 数据一致           |
-| MySQL 成功后应用崩溃    | 成功  | 未执行        | 数据不一致         |
-| MySQL 成功、ES 写入失败 | 成功  | 失败          | 数据不一致         |
-| ES 已写入但客户端超时   | 成功  | 结果未知      | 重试时必须保证幂等 |
+| 두 쓰기 모두 성공       | 성공  | 성공          | 데이터 일치        |
+| MySQL 쓰기 실패         | 롤백  | 실행 안 함    | 데이터 일치        |
+| MySQL 성공 후 애플리케이션 크래시 | 성공  | 미실행        | 데이터 불일치      |
+| MySQL 성공, ES 쓰기 실패 | 성공  | 실패          | 데이터 불일치      |
+| ES에는 썼지만 클라이언트 타임아웃 | 성공  | 결과 불명     | 재시도 시 멱등성을 보장해야 함 |
 
-MySQL 事务无法回滚已经提交到 Elasticsearch 的写入，Elasticsearch 也不能和 MySQL 组成一个常规的本地事务。因此，同步双写通常只能追求最终一致性。
+MySQL 트랜잭션은 이미 Elasticsearch에 커밋된 쓰기를 롤백할 수 없고, Elasticsearch도 MySQL과 일반적인 로컬 트랜잭션을 구성할 수 없습니다. 따라서 동기 이중 쓰기는 보통 최종적 일관성만 추구할 수 있습니다.
 
-业务请求还要多等待一次 ES 调用，ES 抖动也会影响主链路。改成线程池、`CompletableFuture` 或普通 MQ 异步发送，可以减少这段等待，但如果进程在“MySQL 已提交、消息还没发出”时崩溃，变更仍然会丢失。
+비즈니스 요청이 ES 호출을 한 번 더 기다려야 하고, ES가 불안정하면 메인 경로에도 영향을 줍니다. 스레드 풀, `CompletableFuture`, 일반 MQ 비동기 전송으로 바꾸면 이 대기를 줄일 수 있지만, 프로세스가 "MySQL은 커밋되었고 메시지는 아직 전송되지 않은" 시점에 크래시하면 변경은 여전히 유실됩니다.
 
-并发更新时，即使两次写入都成功，结果也可能出错。假设同一条商品记录先后更新为 `v2`、`v3`，两次 ES 请求的到达顺序反了，旧的 `v2` 就会覆盖 `v3`。改成异步后，同样需要处理这种乱序。
+동시 업데이트 시에는 두 쓰기가 모두 성공하더라도 결과가 틀릴 수 있습니다. 같은 상품 레코드가 `v2`, `v3` 순서로 업데이트되었는데 두 ES 요청의 도착 순서가 뒤바뀌면, 이전의 `v2`가 `v3`를 덮어씁니다. 비동기로 바꾼 뒤에도 이런 순서 뒤바뀜은 똑같이 처리해야 합니다.
 
-### 用本地消息表补上事务缺口
+### 로컬 메시지 테이블로 트랜잭션 공백 메우기
 
-要补上“MySQL 已提交、消息尚未发送”的缺口，可以先把待发送事件存进 MySQL。这就是 **Transactional Outbox（本地消息表）** 的做法：
+"MySQL은 커밋되었지만 메시지는 아직 전송되지 않은" 공백을 메우려면, 전송할 이벤트를 먼저 MySQL에 저장하면 됩니다. 이것이 **Transactional Outbox(로컬 메시지 테이블)** 방식입니다.
 
-1. 在同一个 MySQL 事务里更新业务表，并插入一条 outbox 事件。
-2. 独立投递程序或 CDC 组件读取 outbox 表，把事件发送到 MQ。
-3. ES 消费端处理消息，成功后记录消费结果；失败则重试或进入死信队列。
+1. 같은 MySQL 트랜잭션 안에서 비즈니스 테이블을 업데이트하고 outbox 이벤트 한 건을 삽입합니다.
+2. 독립적인 전달 프로그램이나 CDC 컴포넌트가 outbox 테이블을 읽어 이벤트를 MQ로 보냅니다.
+3. ES 소비 측이 메시지를 처리하고, 성공하면 소비 결과를 기록하며, 실패하면 재시도하거나 데드 레터 큐로 보냅니다.
 
-这样可以保证“业务数据更新”和“待发送事件落库”同时成功或同时回滚。Debezium 也提供了专门的 [Outbox Event Router](https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html) 来捕获并转换 outbox 事件。
+이렇게 하면 "비즈니스 데이터 업데이트"와 "전송 대기 이벤트 저장"이 동시에 성공하거나 동시에 롤백됨을 보장할 수 있습니다. Debezium도 outbox 이벤트를 캡처하고 변환하는 전용 [Outbox Event Router](https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html)를 제공합니다.
 
-事件随业务事务一起落库后，投递程序就有了可恢复的发送依据。后续的重复消费、同一业务主键的消息顺序、全量初始化和数据对账，仍要分别处理。
+이벤트가 비즈니스 트랜잭션과 함께 저장되면 전달 프로그램은 복구 가능한 전송 근거를 갖게 됩니다. 이후의 중복 소비, 같은 비즈니스 키에 대한 메시지 순서, 전체 초기화, 데이터 대사는 여전히 각각 처리해야 합니다.
 
-## 定时同步
+## 주기적 동기화
 
-如果数据量不大、更新频率低，并且业务可以接受分钟级甚至天级延迟，定时任务往往已经够用。个人博客、内部知识库、小型后台搜索都是比较典型的场景。
+데이터 양이 많지 않고 업데이트 빈도가 낮으며 비즈니스가 분 단위, 심지어 일 단위 지연을 받아들일 수 있다면, 스케줄 작업만으로도 충분한 경우가 많습니다. 개인 블로그, 사내 지식 베이스, 소규모 백오피스 검색이 대표적인 시나리오입니다.
 
-![定时同步](https://oss.javaguide.cn/github/javaguide/database/es/es-mq-synchronization-scheduled-task.png)
+![주기적 동기화](../../images/oss/github/javaguide/database/es/es-mq-synchronization-scheduled-task.png)
 
-定时同步不一定每次都要全量扫描，也可以按更新时间做增量查询：
+주기적 동기화가 매번 전체 스캔을 해야 하는 것은 아니며, 업데이트 시간 기준으로 증분 조회를 할 수도 있습니다.
 
 ```sql
 SELECT id, title, content, updated_at
@@ -114,32 +114,32 @@ ORDER BY updated_at, id
 LIMIT :batch_size;
 ```
 
-任务开始时先固定 `task_cutoff`，每批处理完再保存由 `last_updated_at` 和 `last_id` 组成的复合游标。下一批继续使用同一个截止时间，直到这轮数据全部处理完成。对于扫描时已经提交、扫描期间不再变化的数据，这样既能避开深分页，也不会因为多条记录的 `updated_at` 相同而漏数。
+작업이 시작될 때 먼저 `task_cutoff`를 고정하고, 각 배치를 처리할 때마다 `last_updated_at`과 `last_id`로 구성된 복합 커서를 저장합니다. 다음 배치는 같은 마감 시각을 계속 사용하며, 이번 회차의 데이터를 모두 처리할 때까지 이어집니다. 스캔 시점에 이미 커밋되어 있고 스캔 중에는 더 이상 바뀌지 않는 데이터라면, 이렇게 해서 깊은 페이징을 피할 수 있고 여러 레코드의 `updated_at`이 같더라도 누락되지 않습니다.
 
-不过，`task_cutoff` 只是查询上界，不能保证此前发生的更新都已提交。假设一条记录的 `updated_at` 是 09:59:59，事务直到 10:00:01 才提交，而同步游标已经推进到 10:00:00，后续查询就会漏掉它。同一时间戳下，较小 ID 的记录延迟提交，也可能被已经推进的游标跳过。
+다만 `task_cutoff`는 쿼리의 상한일 뿐, 그 이전에 발생한 업데이트가 모두 커밋되었음을 보장하지는 않습니다. 어떤 레코드의 `updated_at`이 09:59:59인데 트랜잭션이 10:00:01에야 커밋되었고, 동기화 커서는 이미 10:00:00까지 진행되었다면 이후 쿼리에서 이 레코드를 놓치게 됩니다. 같은 타임스탬프에서 ID가 더 작은 레코드의 커밋이 늦어져도, 이미 앞으로 진행된 커서에 건너뛰어질 수 있습니다.
 
-因此，相关更新都要可靠地维护 `updated_at`，不能随意回填旧时间。可以通过重叠时间窗口重复扫描、幂等写入和定期对账降低漏数风险，但重叠窗口或固定延迟都只能覆盖有限的提交延迟。不能接受这类漏数时，应使用 binlog CDC 等捕获已提交变更的方案。
+따라서 관련 업데이트는 모두 `updated_at`을 안정적으로 갱신해야 하며, 과거 시각으로 임의로 채워서는 안 됩니다. 시간 구간을 겹쳐 반복 스캔하고, 멱등 쓰기와 주기적 대사를 하면 누락 위험을 낮출 수 있지만, 겹치는 구간이나 고정 지연은 제한된 커밋 지연만 커버할 수 있습니다. 이런 누락을 받아들일 수 없다면 binlog CDC처럼 커밋된 변경을 캡처하는 방안을 사용해야 합니다.
 
-物理删除不会留下 `updated_at`，所以定时增量同步通常要配合逻辑删除字段、删除记录表，或者定期做全量校验。否则 MySQL 中已经删除的数据可能长期留在 ES。
+물리 삭제는 `updated_at`을 남기지 않으므로, 주기적 증분 동기화에서는 보통 논리 삭제 필드, 삭제 기록 테이블, 또는 주기적인 전체 검증을 함께 사용해야 합니다. 그렇지 않으면 MySQL에서 이미 삭제된 데이터가 ES에 오래 남아 있을 수 있습니다.
 
-使用 Spring Task 时，每周一零点执行一次任务可以这样写：
+Spring Task를 사용할 때, 매주 월요일 0시에 한 번 작업을 실행하려면 다음과 같이 작성할 수 있습니다.
 
 ```java
 @Scheduled(cron = "0 0 0 ? * MON", zone = "Asia/Shanghai")
 public void rebuildArticleIndex() {
-    // 分页读取 MySQL，批量写入新的 ES 索引
+    // MySQL을 페이지 단위로 읽어 새 ES 인덱스에 배치로 쓰기
 }
 ```
 
-### 全量重建时使用索引别名
+### 전체 재구축 시 인덱스 Alias 사용하기
 
-在旧索引上边删边写，会让用户查到只重建了一部分的数据。可以让查询继续访问旧索引，把重建工作放到新索引中：
+기존 인덱스에서 삭제와 쓰기를 동시에 하면 사용자가 일부만 재구축된 데이터를 조회하게 됩니다. 쿼리는 계속 기존 인덱스를 보게 하고 재구축 작업은 새 인덱스에서 진행할 수 있습니다.
 
-1. 创建带版本号的新索引，例如 `articles_v2`，提前配置好 `settings` 和 `mappings`。
-2. 把 MySQL 全量数据写入新索引，并完成数量、抽样内容和查询结果校验。
-3. 补齐全量任务执行期间产生的增量变更，并让增量任务持续写入新索引。
-4. 使用 `_aliases` API 把业务别名从旧索引原子切换到新索引，切换期间及之后继续向新索引同步增量。
-5. 保留旧索引一段时间，确认无误后再清理。
+1. `articles_v2`처럼 버전 번호가 붙은 새 인덱스를 만들고 `settings`와 `mappings`를 미리 설정합니다.
+2. MySQL 전체 데이터를 새 인덱스에 쓰고, 건수, 샘플 내용, 쿼리 결과를 검증합니다.
+3. 전체 작업이 실행되는 동안 발생한 증분 변경을 따라잡고, 증분 작업이 계속 새 인덱스에 쓰도록 합니다.
+4. `_aliases` API로 비즈니스 Alias를 기존 인덱스에서 새 인덱스로 원자적으로 전환하며, 전환 중과 이후에도 새 인덱스로 증분을 계속 동기화합니다.
+5. 기존 인덱스는 일정 기간 보관한 뒤, 이상이 없음을 확인하고 정리합니다.
 
 ```http
 POST /_aliases
@@ -151,185 +151,183 @@ POST /_aliases
 }
 ```
 
-Elasticsearch 的 [Aliases API](https://www.elastic.co/guide/en/elasticsearch/reference/current/aliases.html) 可以在一个原子操作中执行多项别名变更。不过，别名切换只解决读流量的平滑迁移；如果重建期间仍有业务写入，还必须通过 binlog 回放、双索引写入或暂停写入等方式补齐这段变更。
+Elasticsearch의 [Aliases API](https://www.elastic.co/guide/en/elasticsearch/reference/current/aliases.html)는 하나의 원자적 작업으로 여러 Alias 변경을 실행할 수 있습니다. 다만 Alias 전환은 읽기 트래픽의 부드러운 이전만 해결할 뿐입니다. 재구축 중에도 비즈니스 쓰기가 계속된다면 binlog 재생, 이중 인덱스 쓰기, 쓰기 일시 중지 등의 방식으로 그 사이의 변경을 반드시 보완해야 합니다.
 
-某一次“追平”之后，MySQL 仍可能产生新变更，不能追平后就停掉增量任务再切别名。若切换必须暂停同步，应先暂停源端写入，确认新索引已消费到停写时的位点，再完成切换、恢复同步和业务写入。采用双索引写入时，也要确认新索引已处理完切换位点之前的事件，并继续接收后续变更。
+어느 한 번 "따라잡은" 뒤에도 MySQL에서는 새로운 변경이 계속 발생할 수 있으므로, 따라잡았다고 증분 작업을 멈추고 Alias를 전환해서는 안 됩니다. 전환을 위해 동기화를 일시 중지해야 한다면, 먼저 원본의 쓰기를 멈추고 새 인덱스가 쓰기 중단 시점의 위치까지 소비했음을 확인한 뒤 전환을 마치고 동기화와 비즈니스 쓰기를 재개해야 합니다. 이중 인덱스 쓰기를 사용할 때도 새 인덱스가 전환 위치 이전의 이벤트를 모두 처리했는지 확인하고 이후 변경을 계속 받도록 해야 합니다.
 
-## 基于 binlog 的 CDC
+## binlog 기반 CDC
 
-CDC（Change Data Capture，变更数据捕获）方案会读取 MySQL binlog，把已经提交的数据变化转换为下游可消费的事件。这类方案不需要在每个业务接口里维护 ES 写入逻辑，也是目前更常见的增量同步方式。
+CDC(Change Data Capture, 변경 데이터 캡처) 방안은 MySQL binlog를 읽어 이미 커밋된 데이터 변화를 하위 시스템이 소비할 수 있는 이벤트로 변환합니다. 이런 방안은 모든 비즈니스 API에서 ES 쓰기 로직을 유지할 필요가 없으며, 현재 가장 흔한 증분 동기화 방식이기도 합니다.
 
-接入前要核对以下配置：
+도입하기 전에 다음 설정을 확인해야 합니다.
 
-- MySQL 已开启 binlog，并为 CDC 账号配置必要的复制和表读取权限。
-- 使用工具支持的 binlog 格式。Canal、Debezium、Flink CDC 这类行级变更工具通常要求 `binlog_format=ROW`；Debezium 还明确要求 `binlog_row_image=FULL`，其他工具也要按所用版本核对这一配置。MySQL 8.4 的 `binlog_format` 默认是 `ROW`，旧环境和云数据库仍应以实际配置为准。
-- binlog 保留时间覆盖最长故障恢复窗口。任务重启时如果已经读不到所需日志，通常只能重新做快照或全量同步。
-- 每个 CDC 客户端分配唯一的 `server_id`。高可用切换后能否接着读日志，还取决于 GTID、位点恢复方式和所连接副本的 binlog 配置。
+- MySQL에서 binlog가 켜져 있고, CDC 계정에 필요한 복제 및 테이블 읽기 권한이 설정되어 있어야 합니다.
+- 도구가 지원하는 binlog 형식을 사용해야 합니다. Canal, Debezium, Flink CDC 같은 행 단위 변경 도구는 보통 `binlog_format=ROW`를 요구하며, Debezium은 `binlog_row_image=FULL`까지 명시적으로 요구합니다. 다른 도구도 사용하는 버전에 맞춰 이 설정을 확인해야 합니다. MySQL 8.4에서 `binlog_format`의 기본값은 `ROW`이지만, 오래된 환경과 클라우드 데이터베이스는 여전히 실제 설정을 기준으로 해야 합니다.
+- binlog 보존 기간이 가장 긴 장애 복구 구간을 커버해야 합니다. 작업을 재시작할 때 필요한 로그를 더 이상 읽을 수 없다면, 보통은 스냅샷이나 전체 동기화를 다시 수행해야 합니다.
+- 각 CDC 클라이언트에 고유한 `server_id`를 할당해야 합니다. 고가용성 전환 후 로그를 이어서 읽을 수 있는지는 GTID, 위치 복구 방식, 연결된 복제본의 binlog 설정에도 달려 있습니다.
 
-账号权限按链路两端分别配置：CDC 账号只授予工具文档要求的复制、元数据和目标表读取权限；ES 账号的写入范围限制在目标索引或别名。提交到代码库的任务配置中不要包含凭据。
+계정 권한은 경로 양 끝에 대해 각각 설정합니다. CDC 계정에는 도구 문서가 요구하는 복제, 메타데이터, 대상 테이블 읽기 권한만 부여하고, ES 계정의 쓰기 범위는 대상 인덱스나 Alias로 제한합니다. 코드 저장소에 커밋하는 작업 설정에는 자격 증명을 넣지 마세요.
 
 ### Canal
 
-[Canal](https://github.com/alibaba/canal) 会模拟 MySQL Replica 的交互协议，向 MySQL 请求 binlog 并解析为结构化变更事件。
+[Canal](https://github.com/alibaba/canal)은 MySQL Replica의 상호작용 프로토콜을 흉내 내어 MySQL에 binlog를 요청하고 구조화된 변경 이벤트로 파싱합니다.
 
-![Canal 工作原理](https://oss.javaguide.cn/github/javaguide/open-source-project/canal-overview.png)
+![Canal 동작 원리](https://oss.javaguide.cn/github/javaguide/open-source-project/canal-overview.png)
 
-Canal Server 的核心职责是增量日志订阅和解析。下游可以使用 Canal Client 直接消费，也可以让 Canal 把消息投递到 Kafka、RocketMQ 等 MQ，再由同步服务更新 ES。
+Canal Server의 핵심 책임은 증분 로그 구독과 파싱입니다. 하위 시스템은 Canal Client로 직접 소비할 수도 있고, Canal이 Kafka, RocketMQ 같은 MQ로 메시지를 전달하게 한 뒤 동기화 서비스가 ES를 업데이트하게 할 수도 있습니다.
 
-![Canal 通过 MQ 同步数据](https://oss.javaguide.cn/github/javaguide/database/es/es-mq-synchronization-canal-with-mq.png)
+![Canal이 MQ를 통해 데이터를 동기화](../../images/oss/github/javaguide/database/es/es-mq-synchronization-canal-with-mq.png)
 
-ES 短暂不可用时，Canal 捕获的变更可以先积压在 MQ，消费端恢复后再继续处理。消息保留一段时间，也为失败重放和下游重建提供了数据来源。
+ES가 잠시 사용 불가일 때 Canal이 캡처한 변경은 먼저 MQ에 쌓아 두고, 소비 측이 복구된 뒤에 계속 처리할 수 있습니다. 메시지를 일정 기간 보존하면 실패 재생과 하위 시스템 재구축을 위한 데이터 원천도 됩니다.
 
-消息可以按业务主键路由到同一分区，便于维持局部顺序。消费端再合并消息、调用 ES Bulk API，减少请求开销。消息何时提交、失败如何重试、重试是否幂等，以及死信数据由谁修复，仍需要在消费逻辑中明确。
+메시지는 비즈니스 키를 기준으로 같은 파티션에 라우팅하여 부분 순서를 유지하기 쉽게 할 수 있습니다. 소비 측은 메시지를 병합하고 ES Bulk API를 호출하여 요청 비용을 줄입니다. 메시지를 언제 커밋할지, 실패를 어떻게 재시도할지, 재시도가 멱등한지, 데드 레터 데이터는 누가 복구할지는 여전히 소비 로직에서 명확히 해야 합니다.
 
-初始全量数据需要另行导入，可以使用自研分页任务或经过兼容性验证的批量同步工具。[DataX 开源版](https://github.com/alibaba/DataX/tree/master/elasticsearchwriter)虽然提供 ElasticsearchWriter，但官方 README 仍注明只在 Elasticsearch 5.x 上测试，接入 ES 7/8 前必须验证 mapping type、客户端协议和写入参数。
+초기 전체 데이터는 따로 가져와야 하며, 자체 개발한 페이징 작업이나 호환성이 검증된 배치 동기화 도구를 사용할 수 있습니다. [DataX 오픈소스 버전](https://github.com/alibaba/DataX/tree/master/elasticsearchwriter)은 ElasticsearchWriter를 제공하지만 공식 README에는 여전히 Elasticsearch 5.x에서만 테스트했다고 적혀 있으므로, ES 7/8에 연동하기 전에 mapping type, 클라이언트 프로토콜, 쓰기 파라미터를 반드시 검증해야 합니다.
 
-Canal Client Adapter 也提供过针对部分下游的 ETL 能力，是否适合当前 ES 版本和复杂映射，同样要按实际版本验证。全量和增量由两套任务完成时，需要记录全量对应的 binlog 位点，让增量任务从正确的位置接续。
+Canal Client Adapter도 일부 하위 시스템에 대한 ETL 기능을 제공한 적이 있는데, 현재 ES 버전과 복잡한 매핑에 적합한지도 실제 버전에서 검증해야 합니다. 전체와 증분을 서로 다른 두 작업으로 처리한다면, 전체에 해당하는 binlog 위치를 기록해 두어 증분 작업이 올바른 위치에서 이어받도록 해야 합니다.
 
 ### Flink CDC
 
-Flink CDC 的 MySQL Source 可以先读取表快照，再继续消费 binlog。它会按分片键把表拆成多个 Chunk，并行读取快照；每个 Chunk 读取前后记录 binlog 的 `LOW`、`HIGH` 位点，再合并这段时间内发生的变更，得到一致的 Chunk 结果。
+Flink CDC의 MySQL Source는 먼저 테이블 스냅샷을 읽고 이어서 binlog를 계속 소비할 수 있습니다. 샤딩 키를 기준으로 테이블을 여러 Chunk로 나누어 스냅샷을 병렬로 읽으며, 각 Chunk를 읽기 전후로 binlog의 `LOW`, `HIGH` 위치를 기록하고 그 사이에 발생한 변경을 병합하여 일관된 Chunk 결과를 얻습니다.
 
-快照以 Chunk 为粒度执行 Checkpoint，任务失败后可以从已完成的进度恢复，不需要在整个快照阶段持有 `FLUSH TABLES WITH READ LOCK` 获取的全局读锁。全量快照结束后，任务自动继续读取 binlog，省去了手工衔接位点的工作。
+스냅샷은 Chunk 단위로 Checkpoint를 수행하므로, 작업이 실패해도 완료된 진행 상태에서 복구할 수 있으며, 스냅샷 단계 전체에서 `FLUSH TABLES WITH READ LOCK`으로 얻는 전역 읽기 락을 잡고 있을 필요가 없습니다. 전체 스냅샷이 끝나면 작업은 자동으로 binlog를 계속 읽으므로, 위치를 수동으로 연결하는 작업이 필요 없습니다.
 
-![Flink CDC 增量快照衔接 binlog](https://oss.javaguide.cn/github/javaguide/database/es/flink-cdc-incremental-snapshot.webp)
+![Flink CDC 증분 스냅샷과 binlog의 연결](../../images/oss/github/javaguide/database/es/flink-cdc-incremental-snapshot.webp)
 
-截至 Flink CDC 3.6，官方提供了 [MySQL Pipeline Connector](https://nightlies.apache.org/flink/flink-cdc-docs-release-3.6/docs/connectors/pipeline-connectors/mysql/) 和 [Elasticsearch Pipeline Connector](https://nightlies.apache.org/flink/flink-cdc-docs-release-3.6/docs/connectors/pipeline-connectors/elasticsearch/)，可以直接描述 MySQL 到 ES 的 Pipeline。ES Sink 不会自动创建索引，使用前仍要准备索引、mapping 和相关模板。
+Flink CDC 3.6 기준으로 공식에서 [MySQL Pipeline Connector](https://nightlies.apache.org/flink/flink-cdc-docs-release-3.6/docs/connectors/pipeline-connectors/mysql/)와 [Elasticsearch Pipeline Connector](https://nightlies.apache.org/flink/flink-cdc-docs-release-3.6/docs/connectors/pipeline-connectors/elasticsearch/)를 제공하며, MySQL에서 ES로의 Pipeline을 직접 기술할 수 있습니다. ES Sink는 인덱스를 자동으로 만들지 않으므로, 사용 전에 인덱스, mapping, 관련 템플릿을 준비해야 합니다.
 
-Flink CDC 文档中的 exactly-once 主要描述 Source 在快照和 binlog 读取阶段的处理语义。[Flink DataStream Elasticsearch Sink](https://nightlies.apache.org/flink/flink-docs-release-1.20/docs/connectors/datastream/elasticsearch/) 在启用 Checkpoint 后提供 at-least-once 保证：Checkpoint 会等待已经提交的 ES 请求完成，但故障恢复后仍可能重放请求。使用固定文档 ID 和幂等的 index/upsert，可以让重复写入落到同一份文档；如果同一文档还可能乱序，则要再配合源端版本号。Source 的 exactly-once 不能直接推导出 MySQL 到 ES 端到端 exactly-once。
+Flink CDC 문서의 exactly-once는 주로 Source가 스냅샷과 binlog 읽기 단계에서 갖는 처리 시맨틱을 설명합니다. [Flink DataStream Elasticsearch Sink](https://nightlies.apache.org/flink/flink-docs-release-1.20/docs/connectors/datastream/elasticsearch/)는 Checkpoint를 켜면 at-least-once 보장을 제공합니다. Checkpoint는 이미 제출된 ES 요청이 완료되기를 기다리지만, 장애 복구 후에는 요청이 재생될 수 있습니다. 고정된 문서 ID와 멱등한 index/upsert를 사용하면 중복 쓰기가 같은 문서로 귀결되며, 같은 문서의 순서가 뒤바뀔 수도 있다면 원본 측 버전 번호를 함께 사용해야 합니다. Source의 exactly-once에서 MySQL에서 ES까지의 end-to-end exactly-once를 바로 도출할 수는 없습니다.
 
-这里引用的是 DataStream Sink 的保证，不能直接当作 CDC Pipeline 的端到端承诺。使用 Flink CDC 3.6 的现成 ES Pipeline 时，还要核对具体实现的能力：其[事件序列化代码](https://github.com/apache/flink-cdc/blob/release-3.6/flink-cdc-connect/flink-cdc-pipeline-connectors/flink-cdc-pipeline-connector-elasticsearch/src/main/java/org/apache/flink/cdc/connectors/elasticsearch/serializer/ElasticsearchEventSerializer.java)生成的 `index/delete` 请求没有设置外部版本参数。把业务版本号作为普通字段同步到 ES，并不会自动执行版本校验；要使用下面的 `version_type=external` 方案，需要扩展 Sink 或通过自定义消费者设置请求参数。
+여기서 인용한 것은 DataStream Sink의 보장이며 CDC Pipeline의 end-to-end 약속으로 바로 간주할 수 없습니다. Flink CDC 3.6의 기성 ES Pipeline을 사용할 때는 구체적인 구현의 능력도 확인해야 합니다. 해당 [이벤트 직렬화 코드](https://github.com/apache/flink-cdc/blob/release-3.6/flink-cdc-connect/flink-cdc-pipeline-connectors/flink-cdc-pipeline-connector-elasticsearch/src/main/java/org/apache/flink/cdc/connectors/elasticsearch/serializer/ElasticsearchEventSerializer.java)가 생성하는 `index/delete` 요청에는 외부 버전 파라미터가 설정되어 있지 않습니다. 비즈니스 버전 번호를 일반 필드로 ES에 동기화한다고 해서 버전 검증이 자동으로 실행되지는 않습니다. 아래의 `version_type=external` 방안을 쓰려면 Sink를 확장하거나 커스텀 소비자에서 요청 파라미터를 설정해야 합니다.
 
 ### Debezium
 
-Debezium 的 MySQL Connector 通常运行在 Kafka Connect 上。首次启动时，它可以先执行一致性快照，再从快照对应的 binlog 位点持续发送行级变更事件到 Kafka Topic。后续还可以按需触发分块的增量快照。
+Debezium의 MySQL Connector는 보통 Kafka Connect 위에서 실행됩니다. 처음 시작할 때 먼저 일관된 스냅샷을 수행한 뒤, 스냅샷에 대응하는 binlog 위치부터 행 단위 변경 이벤트를 Kafka Topic으로 계속 보낼 수 있습니다. 이후에는 필요에 따라 청크 단위의 증분 스냅샷을 트리거할 수도 있습니다.
 
-如果团队已经使用 Kafka Connect，或者准备把多种数据库的变更统一接入 Kafka，Debezium 比自研 binlog 解析和事件格式更省事。写入 ES 时还需要 Elasticsearch Sink Connector 或自定义消费者，删除事件、Topic 压缩、Schema 变更和消息转换规则都要单独设计。
+팀이 이미 Kafka Connect를 사용하고 있거나 여러 종류의 데이터베이스 변경을 Kafka로 통합해 연동하려는 경우, Debezium은 binlog 파싱과 이벤트 형식을 직접 개발하는 것보다 수월합니다. ES에 쓸 때는 Elasticsearch Sink Connector나 커스텀 소비자도 필요하며, 삭제 이벤트, Topic 압축(compaction), Schema 변경, 메시지 변환 규칙은 모두 별도로 설계해야 합니다.
 
-具体快照流程和配置项可以参考 [Debezium MySQL Connector 官方文档](https://debezium.io/documentation/reference/stable/connectors/mysql.html)。
+구체적인 스냅샷 흐름과 설정 항목은 [Debezium MySQL Connector 공식 문서](https://debezium.io/documentation/reference/stable/connectors/mysql.html)를 참고하세요.
 
-## 生产环境必须处理的问题
+## 프로덕션 환경에서 반드시 처리해야 할 문제
 
-变更事件到达消费端后，还要找到对应的 ES 文档、判断版本、执行写入并处理失败。重复消息、乱序和删除遗漏，往往就出现在这些环节。
+변경 이벤트가 소비 측에 도착한 뒤에도 해당 ES 문서를 찾고, 버전을 판단하고, 쓰기를 실행하고, 실패를 처리해야 합니다. 중복 메시지, 순서 뒤바뀜, 삭제 누락은 대개 이런 단계에서 나타납니다.
 
-![MySQL 同步 ES 的一致性保障](https://oss.javaguide.cn/github/javaguide/database/es/mysql-es-consistency-guardrails.webp)
+![MySQL에서 ES로의 동기화 일관성 보장](../../images/oss/github/javaguide/database/es/mysql-es-consistency-guardrails.webp)
 
-### 1. 把 MySQL 主键作为 ES 文档 ID
+### 1. MySQL 기본 키를 ES 문서 ID로 사용하기
 
-同步时应使用稳定、唯一的业务主键作为 ES `_id`。同一条数据重复执行 `index` 或 upsert 时会更新同一份文档，消费者因此更容易实现幂等。
+동기화할 때는 안정적이고 고유한 비즈니스 기본 키를 ES `_id`로 사용해야 합니다. 같은 데이터에 대해 `index`나 upsert를 반복 실행해도 같은 문서가 업데이트되므로, 소비자가 멱등성을 구현하기 쉬워집니다.
 
-如果让 ES 自动生成 `_id`，消息重试可能写出多份重复文档，删除时也很难找到准确目标。
+ES가 `_id`를 자동 생성하게 하면 메시지 재시도 시 중복 문서가 여러 개 쓰일 수 있고, 삭제할 때도 정확한 대상을 찾기 어렵습니다.
 
-### 2. 保证同一文档的事件顺序
+### 2. 같은 문서의 이벤트 순서 보장하기
 
-全局有序通常成本很高，MySQL 同步 ES 多数只需要保证同一个文档 ID 的事件有序。常用做法是按业务主键选择 MQ 分区，让同一主键的事件进入同一分区并串行处理。
+전역 순서는 보통 비용이 매우 크며, MySQL을 ES로 동기화할 때는 대부분 같은 문서 ID의 이벤트 순서만 보장하면 됩니다. 일반적인 방법은 비즈니스 기본 키로 MQ 파티션을 선택하여, 같은 기본 키의 이벤트가 같은 파티션으로 들어가 직렬로 처리되게 하는 것입니다.
 
-即便如此，重平衡、失败重试和多条同步链路仍可能制造乱序。对不能容忍旧值覆盖新值的场景，可以在事件和 ES 文档中携带单调递增的业务版本号，在写入前丢弃旧版本。版本号必须来自可靠的顺序来源，不能直接用多台机器各自生成的本地时间代替。
+그렇더라도 리밸런싱, 실패 재시도, 여러 동기화 경로 때문에 순서가 뒤바뀔 수 있습니다. 이전 값이 새 값을 덮어쓰는 것을 허용할 수 없는 시나리오라면, 이벤트와 ES 문서에 단조 증가하는 비즈니스 버전 번호를 담고 쓰기 전에 이전 버전을 버릴 수 있습니다. 버전 번호는 신뢰할 수 있는 순서 원천에서 가져와야 하며, 여러 머신이 각자 생성한 로컬 시간으로 바로 대체해서는 안 됩니다.
 
-如果源端版本可以表示成非负 `long`，[ES Bulk API](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-bulk) 的 `index` 和 `delete` 操作支持设置 `version` 和 `version_type=external`：只有版本号更高的写入才能覆盖已有文档。删除事件也要携带同一套版本，否则延迟到达的旧更新仍可能把已删除文档重新写回来。GTID、binlog 文件名和位点通常不能不经转换就直接当作 ES 外部版本号，落地前要先定义稳定的比较规则。
+원본 측 버전을 음이 아닌 `long`으로 표현할 수 있다면, [ES Bulk API](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-bulk)의 `index`와 `delete` 작업에서 `version`과 `version_type=external`을 설정할 수 있습니다. 버전 번호가 더 높은 쓰기만 기존 문서를 덮어쓸 수 있습니다. 삭제 이벤트도 같은 버전 체계를 담아야 하며, 그렇지 않으면 늦게 도착한 이전 업데이트가 삭제된 문서를 다시 써 넣을 수 있습니다. GTID, binlog 파일명, 위치는 보통 변환 없이 곧바로 ES 외부 버전 번호로 쓸 수 없으므로, 적용 전에 안정적인 비교 규칙을 먼저 정의해야 합니다.
 
-删除时带上版本号，也不能永久阻止旧事件把文档写回来。ES 对已删除文档的版本信息只保留有限时间，由 [`index.gc_deletes`](https://www.elastic.co/docs/reference/elasticsearch/index-settings/index-modules) 控制，默认是 60 秒。比如版本 10 的删除完成后，删除版本信息被清理，此时迟到的版本 9 写入仍可能重新创建文档。长时间故障恢复、死信重放等场景，要额外保存持久化的删除标记或业务版本状态并校验，或者保证事件顺序和重放范围，不能只依赖 ES 的删除版本保留期。
+삭제 시 버전 번호를 붙이더라도 이전 이벤트가 문서를 다시 써 넣는 것을 영구적으로 막을 수는 없습니다. ES는 삭제된 문서의 버전 정보를 제한된 시간만 보관하며, 이는 [`index.gc_deletes`](https://www.elastic.co/docs/reference/elasticsearch/index-settings/index-modules)로 제어되고 기본값은 60초입니다. 예를 들어 버전 10의 삭제가 완료된 뒤 삭제 버전 정보가 정리되면, 이때 늦게 도착한 버전 9의 쓰기가 문서를 다시 만들 수 있습니다. 장시간 장애 복구, 데드 레터 재생 같은 상황에서는 영속적인 삭제 마커나 비즈니스 버전 상태를 따로 저장해 검증하거나, 이벤트 순서와 재생 범위를 보장해야 하며, ES의 삭제 버전 보존 기간에만 의존해서는 안 됩니다.
 
-### 3. 正确处理删除
+### 3. 삭제를 올바르게 처리하기
 
-`INSERT` 和 `UPDATE` 最终可以统一为 upsert，`DELETE` 则必须显式转换成 ES delete 操作。若业务使用逻辑删除，还要统一约定是删除 ES 文档，还是保留文档并写入 `deleted=true`。
+`INSERT`와 `UPDATE`는 최종적으로 upsert로 통일할 수 있지만, `DELETE`는 반드시 ES delete 작업으로 명시적으로 변환해야 합니다. 비즈니스에서 논리 삭제를 사용한다면 ES 문서를 삭제할지, 문서를 유지하면서 `deleted=true`를 쓸지도 통일해서 약속해야 합니다.
 
-如果同步任务会按 `status`、`is_deleted` 等可变字段过滤数据，还要处理“原来符合条件，更新后不再符合”的情况。普通过滤只会丢弃新的更新事件，不会自动为 ES 中的旧文档补一条 delete。可以保留状态字段并在查询时过滤，也可以识别状态迁移并显式生成删除事件。
+동기화 작업이 `status`, `is_deleted` 같은 변경 가능한 필드로 데이터를 필터링한다면, "원래는 조건에 맞았지만 업데이트 후 더 이상 맞지 않는" 경우도 처리해야 합니다. 일반적인 필터링은 새 업데이트 이벤트를 버릴 뿐, ES에 있는 이전 문서에 대해 delete를 자동으로 추가하지 않습니다. 상태 필드를 유지하고 쿼리 시점에 필터링할 수도 있고, 상태 전이를 식별해 삭제 이벤트를 명시적으로 생성할 수도 있습니다.
 
-多表聚合文档尤其容易漏删。例如商品文档包含商品表、品牌表和类目表字段，删除一个类目后，不能只删除“类目 ID 对应的 ES 文档”，而要找出受影响的商品并重新构建它们的文档。
+여러 테이블을 집계한 문서는 특히 삭제가 누락되기 쉽습니다. 예를 들어 상품 문서가 상품 테이블, 브랜드 테이블, 카테고리 테이블의 필드를 포함한다면, 카테고리 하나를 삭제할 때 "카테고리 ID에 대응하는 ES 문서"만 삭제해서는 안 되고, 영향을 받는 상품을 찾아 그 문서들을 다시 구성해야 합니다.
 
-### 4. 处理多表文档
+### 4. 다중 테이블 문서 처리하기
 
-binlog 记录的是表中行的变化，而 ES 常用的是反范式文档。一份商品文档可能组合商品、品牌、库存和标签等多张表的数据。
+binlog에 기록되는 것은 테이블 행의 변화이지만 ES에서는 주로 비정규화된 문서를 사용합니다. 상품 문서 하나는 상품, 브랜드, 재고, 태그 등 여러 테이블의 데이터를 조합한 것일 수 있습니다.
 
-品牌名称变了，CDC 事件里记录的是品牌表的变化，消费端还得找到引用这个品牌的商品，再更新它们的文档。
+브랜드 이름이 바뀌었다면 CDC 이벤트에 기록되는 것은 브랜드 테이블의 변화이므로, 소비 측은 이 브랜드를 참조하는 상품을 찾아 그 문서들을 업데이트해야 합니다.
 
-直接的做法是根据事件回查 MySQL，重新组装受影响的完整文档，但要控制回查并发和缓存。也可以先在 MySQL 中维护适合搜索的宽表，再同步宽表，代价是多了一份宽表需要维护。数据量和关联逻辑较复杂时，可以用 Flink 等流处理引擎维护关联状态、生成文档，不过状态、Checkpoint 和作业升级都需要专门运维。
+직접적인 방법은 이벤트를 기준으로 MySQL을 다시 조회해 영향받는 전체 문서를 재조립하는 것이며, 이때 재조회 동시성과 캐시를 통제해야 합니다. 검색에 적합한 와이드 테이블을 먼저 MySQL에서 유지하고 그 와이드 테이블을 동기화할 수도 있는데, 대신 와이드 테이블을 하나 더 관리해야 하는 비용이 듭니다. 데이터 양과 조인 로직이 복잡하다면 Flink 같은 스트림 처리 엔진으로 조인 상태를 유지하고 문서를 생성할 수 있지만, 상태, Checkpoint, 작업 업그레이드에 전담 운영이 필요합니다.
 
-### 5. 批量写入也要检查单条结果
+### 5. 배치 쓰기에서도 개별 결과를 확인하기
 
-Elasticsearch [Bulk API](https://www.elastic.co/guide/en/elasticsearch/reference/current/docs-bulk.html) 能在一次请求中执行多条 index、update 和 delete，减少网络和请求处理开销。
+Elasticsearch [Bulk API](https://www.elastic.co/guide/en/elasticsearch/reference/current/docs-bulk.html)는 한 번의 요청으로 여러 index, update, delete를 실행하여 네트워크와 요청 처리 비용을 줄일 수 있습니다.
 
-一次 Bulk 请求中可能只有部分文档失败。消费者不能只检查 HTTP 状态码，还要逐条检查 `items`，只重试网络超时、429、部分 5xx 等暂时性错误。mapping 冲突、字段格式错误等问题继续重试通常没有意义，应记录原始消息并转入死信队列或人工修复流程。
+한 번의 Bulk 요청에서 일부 문서만 실패할 수 있습니다. 소비자는 HTTP 상태 코드만 확인해서는 안 되며 `items`를 하나씩 확인하여, 네트워크 타임아웃, 429, 일부 5xx 같은 일시적 오류만 재시도해야 합니다. mapping 충돌, 필드 형식 오류 같은 문제는 계속 재시도해도 보통 의미가 없으므로, 원본 메시지를 기록하고 데드 레터 큐나 수동 복구 절차로 넘겨야 합니다.
 
-Bulk 批次也没有适用于所有系统的固定大小。批次数量、字节数、并发度和刷新频率要结合文档大小、分片数量、ES 写入队列和压测结果调整。
+Bulk 배치 크기에도 모든 시스템에 적용되는 고정값은 없습니다. 배치 건수, 바이트 수, 동시성, 플러시 빈도는 문서 크기, 샤드 수, ES 쓰기 큐, 부하 테스트 결과에 맞춰 조정해야 합니다.
 
-ES 写入速度低于上游变更速度时，要让压力沿链路向上游传递：限制在途 Bulk 请求和消费者并发，必要时暂停消费或降低 Source 读取速率。积压若一直留在无界内存队列里，同步进程就可能耗尽内存。使用 MQ 缓冲时，消息保留时间要覆盖预期的最长积压时间，避免还没消费就过期。
+ES 쓰기 속도가 상위 시스템의 변경 속도보다 느릴 때는 압력이 경로를 따라 상위로 전달되게 해야 합니다. 진행 중인 Bulk 요청 수와 소비자 동시성을 제한하고, 필요하면 소비를 일시 중지하거나 Source의 읽기 속도를 낮춥니다. 적체가 계속 무제한 메모리 큐에 남아 있으면 동기화 프로세스가 메모리를 소진할 수 있습니다. MQ로 버퍼링할 때는 메시지 보존 시간이 예상되는 최대 적체 시간을 커버해야 하며, 소비되기 전에 만료되는 일이 없어야 합니다.
 
-### 6. 管理 mapping 和 DDL 变更
+### 6. mapping과 DDL 변경 관리하기
 
-商品名称、价格和更新时间虽然都来自 MySQL，写入 ES 时却需要不同的处理。mapping 要服务于搜索的用法：
+상품명, 가격, 업데이트 시각은 모두 MySQL에서 오지만 ES에 쓸 때는 서로 다른 처리가 필요합니다. mapping은 검색 용도에 맞춰야 합니다.
 
-- 名称、标题和描述需要全文检索时使用 `text`。同一字段还用于排序、聚合或精确过滤时，可以增加 `keyword` 子字段；状态码、标签、邮箱等结构化字符串通常直接使用 `keyword`。
-- 金额可以保存为最小货币单位的整数，也可以按允许的精度使用 `scaled_float`。换算规则要固定在同步契约里，不能把所有金额都直接转成 `float` 或 `double`。
-- MySQL `BIGINT UNSIGNED` 的上限超过 ES `long`。遇到超出范围的大值，需要用 `unsigned_long` 或转成 `keyword`，并检查序列化过程中是否发生静默溢出。
+- 이름, 제목, 설명에 전문 검색이 필요하면 `text`를 사용합니다. 같은 필드를 정렬, 집계, 정확한 필터링에도 쓴다면 `keyword` 하위 필드를 추가할 수 있으며, 상태 코드, 태그, 이메일 같은 정형 문자열은 보통 `keyword`를 바로 사용합니다.
+- 금액은 최소 화폐 단위의 정수로 저장할 수도 있고, 허용되는 정밀도에 따라 `scaled_float`를 쓸 수도 있습니다. 환산 규칙은 동기화 계약에 고정해야 하며, 모든 금액을 곧바로 `float`나 `double`로 변환해서는 안 됩니다.
+- MySQL `BIGINT UNSIGNED`의 상한은 ES `long`을 초과합니다. 범위를 벗어나는 큰 값은 `unsigned_long`을 쓰거나 `keyword`로 변환해야 하며, 직렬화 과정에서 조용한 오버플로가 발생하지 않는지 확인해야 합니다.
 
-日期字段容易在时区转换上出错。MySQL `TIMESTAMP` 会根据会话时区和 UTC 互转，`DATETIME` 不做同样的自动转换。源端会话时区和 ES 日期格式应固定下来，再用跨时区、夏令时附近的样例核对写入结果。
+날짜 필드는 시간대 변환에서 오류가 나기 쉽습니다. MySQL `TIMESTAMP`는 세션 시간대에 따라 UTC와 서로 변환되지만 `DATETIME`은 같은 자동 변환을 하지 않습니다. 원본 측 세션 시간대와 ES 날짜 형식을 고정한 뒤, 시간대를 넘나드는 사례와 서머타임 전후 사례로 쓰기 결과를 검증해야 합니다.
 
-字段缺失、`null`、空字符串和空数组也要区分处理。它们会影响 `exists` 查询、排序、聚合和局部更新，转换规则应在写入前统一。
+필드 누락, `null`, 빈 문자열, 빈 배열도 구분해서 처리해야 합니다. 이들은 `exists` 쿼리, 정렬, 집계, 부분 업데이트에 영향을 주므로, 변환 규칙은 쓰기 전에 통일해야 합니다.
 
-MySQL 新增字段时，不能直接假定 ES 也该增加同名字段。动态 mapping 可能误判日期、数字或字符串类型；字段不断增加，还可能引发 mapping explosion。生产环境更适合预先定义显式 mapping 和索引模板。
+MySQL에 필드가 추가되었다고 해서 ES에도 같은 이름의 필드를 바로 추가해야 한다고 가정해서는 안 됩니다. 동적 mapping은 날짜, 숫자, 문자열 타입을 잘못 판단할 수 있고, 필드가 계속 늘어나면 mapping explosion이 발생할 수도 있습니다. 프로덕션 환경에서는 명시적 mapping과 인덱스 템플릿을 미리 정의하는 것이 더 적합합니다.
 
-字段类型或分词器发生不兼容变更时，沿用前面的重建流程：创建新索引、全量重建，再切换别名。这次发布也要包含 CDC 对 MySQL DDL 事件的处理规则，并安排好代码、索引模板和同步任务的发布顺序。
+필드 타입이나 분석기에 호환되지 않는 변경이 생기면 앞에서 설명한 재구축 흐름(새 인덱스 생성, 전체 재구축, Alias 전환)을 그대로 따릅니다. 이 배포에는 CDC가 MySQL DDL 이벤트를 처리하는 규칙도 포함해야 하며, 코드, 인덱스 템플릿, 동기화 작업의 배포 순서도 마련해야 합니다.
 
-### 7. 监控延迟、失败和 binlog 保留时间
+### 7. 지연, 실패, binlog 보존 시간 모니터링하기
 
-搜索结果迟迟没更新，可以沿着数据流查：CDC 当前消费位点距离 MySQL 最新 binlog 位点多远，MQ 积压了多少消息，最老的一条已经等了多久。这些指标有助于区分源端读取落后和消息处理缓慢。
+검색 결과가 한참 동안 갱신되지 않는다면 데이터 흐름을 따라가며 확인할 수 있습니다. CDC의 현재 소비 위치가 MySQL의 최신 binlog 위치에서 얼마나 떨어져 있는지, MQ에 메시지가 얼마나 쌓였는지, 가장 오래된 메시지가 얼마나 기다렸는지를 봅니다. 이런 지표는 원본 측 읽기 지연과 메시지 처리 지연을 구분하는 데 도움이 됩니다.
 
-到了 ES 一侧，需要同时看 Bulk 成功率、单条失败原因、重试次数和死信数量，以及集群状态、写入拒绝和磁盘水位。写入正常但搜索仍有延迟时，继续检查 `refresh` 延迟。
+ES 쪽에서는 Bulk 성공률, 개별 실패 원인, 재시도 횟수, 데드 레터 수와 함께 클러스터 상태, 쓰기 거부, 디스크 워터마크도 봐야 합니다. 쓰기는 정상인데도 검색에 여전히 지연이 있다면 `refresh` 지연을 추가로 확인합니다.
 
-全量任务另看读取速率、写入速率和剩余数据量。故障恢复期间，还要比较 binlog 剩余保留时间与当前积压、预计恢复时间：如果恢复赶不上日志清理，就可能失去接续增量的条件。
+전체 작업은 읽기 속도, 쓰기 속도, 남은 데이터량을 따로 봅니다. 장애 복구 중에는 binlog 잔여 보존 시간을 현재 적체량 및 예상 복구 시간과 비교해야 합니다. 복구 속도가 로그 정리 속도를 따라가지 못하면 증분을 이어받을 조건을 잃을 수 있습니다.
 
-告警阈值应从业务允许的搜索延迟和压测基线确定。“延迟超过 60 秒”“失败率超过 1%”可以是某个系统的设置，但没有适用于所有系统的依据。
+알림 임계값은 비즈니스가 허용하는 검색 지연과 부하 테스트 기준선에서 정해야 합니다. "지연 60초 초과", "실패율 1% 초과"는 어떤 시스템에서의 설정일 수는 있지만, 모든 시스템에 적용되는 근거는 없습니다.
 
-### 8. 定期对账，并保留重建能力
+### 8. 주기적으로 대사하고 재구축 능력 유지하기
 
-MQ 中的消息已经消费完，ES 仍可能留着 MySQL 中已删除的商品。漏处理删除、同步规则错误、mapping 冲突和人工修改 ES，都可能留下这种未被链路监控发现的偏差。
+MQ의 메시지는 이미 모두 소비되었는데도 ES에는 MySQL에서 이미 삭제된 상품이 남아 있을 수 있습니다. 삭제 처리 누락, 동기화 규칙 오류, mapping 충돌, ES 수동 수정은 모두 경로 모니터링에서 발견되지 않는 이런 편차를 남길 수 있습니다.
 
-对账先比较两边的有效记录总数，发现明显差异后，按主键范围或业务分区统计数量和摘要，逐步缩小范围。内容是否相同，则通过抽样比较关键字段，或对规范化后的文档计算哈希来检查。找出差异主键后，交给修复任务重新生成文档，避免直接在 ES 中手工改值。
+대사는 먼저 양쪽의 유효 레코드 총수를 비교하고, 뚜렷한 차이가 발견되면 기본 키 범위나 비즈니스 파티션별로 건수와 요약값을 집계하며 범위를 점차 좁혀 나갑니다. 내용이 같은지는 핵심 필드를 샘플링해 비교하거나, 정규화한 문서에 대해 해시를 계산해 확인합니다. 차이가 나는 기본 키를 찾았다면 복구 작업에 넘겨 문서를 다시 생성하게 하며, ES에서 직접 수동으로 값을 고치는 것은 피합니다.
 
-偏差太多时，可以改走索引重建。因此要保留“一键创建新索引、全量回灌、追平增量、校验、切换别名”的能力；mapping 和分词器升级也可以复用这条流程。
+편차가 너무 많다면 인덱스 재구축 쪽으로 전환할 수 있습니다. 따라서 "새 인덱스 생성, 전체 재입력, 증분 따라잡기, 검증, Alias 전환"을 한 번에 실행하는 능력을 유지해야 하며, mapping과 분석기 업그레이드도 이 흐름을 재사용할 수 있습니다.
 
-### 9. 为故障恢复准备操作手册
+### 9. 장애 복구를 위한 운영 매뉴얼 준비하기
 
-同步任务停下来以后，能否续跑取决于保留的状态和日志。ES 暂时不可用，可以保留消息等待重试；所需 binlog 已过期，通常要重新初始化。操作手册需要给出这些判断对应的恢复动作，并在上线前演练位点、Checkpoint、MQ Offset 的恢复和索引别名切换。
+동기화 작업이 멈춘 뒤 이어서 실행할 수 있는지는 보존된 상태와 로그에 달려 있습니다. ES가 일시적으로 사용 불가라면 메시지를 보존한 채 재시도를 기다릴 수 있고, 필요한 binlog가 이미 만료되었다면 보통 다시 초기화해야 합니다. 운영 매뉴얼에는 이런 판단에 대응하는 복구 동작을 적어 두고, 오픈 전에 위치, Checkpoint, MQ Offset 복구와 인덱스 Alias 전환을 연습해 두어야 합니다.
 
-| 故障场景                    | 处理方式                                                                | 不应直接做的事                               |
+| 장애 시나리오               | 처리 방식                                                               | 바로 하면 안 되는 일                         |
 | --------------------------- | ----------------------------------------------------------------------- | -------------------------------------------- |
-| ES 短暂不可用或返回 429/5xx | 暂停或限速写入，保留未确认消息，按退避策略重试，恢复后观察积压是否下降  | 未写入成功就提交消费位点                     |
-| mapping 冲突或字段格式错误  | 停止无效重试，记录原始事件和失败原因，修复模板或转换规则后定向重放      | 无限重试同一条确定性错误                     |
-| CDC 任务重启且状态仍可用    | 从已保存的 Checkpoint、binlog 位点或 MQ Offset 恢复，并依靠幂等写入去重 | 清空状态后直接从最新位点启动                 |
-| 所需 binlog 或消息已经过期  | 重新执行一致性快照或全量重建，并重新建立全量与增量的衔接                | 跳到最新位点后继续运行并宣称数据已经一致     |
-| ES 索引损坏或规则整体变更   | 创建新索引，全量回灌、追平增量并校验，再切换别名                        | 在旧索引上边删边补，且不给查询流量保留回退点 |
+| ES가 일시적으로 사용 불가이거나 429/5xx 반환 | 쓰기를 일시 중지하거나 속도를 제한하고, 확인되지 않은 메시지를 보존하며, 백오프 전략에 따라 재시도하고, 복구 후 적체가 줄어드는지 관찰 | 쓰기에 성공하지 않았는데 소비 위치를 커밋하는 것 |
+| mapping 충돌 또는 필드 형식 오류 | 무의미한 재시도를 멈추고, 원본 이벤트와 실패 원인을 기록하며, 템플릿이나 변환 규칙을 고친 뒤 대상을 지정해 재생 | 결정적인 오류가 나는 같은 메시지를 무한 재시도 |
+| CDC 작업 재시작, 상태는 여전히 사용 가능 | 저장된 Checkpoint, binlog 위치, MQ Offset에서 복구하고 멱등 쓰기로 중복 제거 | 상태를 비운 뒤 최신 위치에서 바로 시작 |
+| 필요한 binlog나 메시지가 이미 만료 | 일관된 스냅샷이나 전체 재구축을 다시 실행하고 전체와 증분의 연결을 새로 구성 | 최신 위치로 건너뛰어 계속 실행하면서 데이터가 일치한다고 선언 |
+| ES 인덱스 손상 또는 규칙 전체 변경 | 새 인덱스를 만들고 전체 재입력, 증분 따라잡기, 검증 후 Alias 전환 | 기존 인덱스에서 삭제와 보충을 동시에 하면서 쿼리 트래픽의 롤백 지점도 남기지 않는 것 |
 
-执行这些动作时，处理人需要能找到状态文件或 Checkpoint、进入死信重放入口，并知道什么时候回滚。负责人、所需权限和这些位置、条件，都应写在操作手册里。
+이런 동작을 실행할 때 담당자는 상태 파일이나 Checkpoint를 찾을 수 있어야 하고, 데드 레터 재생 진입점에 들어갈 수 있어야 하며, 언제 롤백해야 하는지 알고 있어야 합니다. 담당자, 필요한 권한, 그리고 이러한 위치와 조건은 모두 운영 매뉴얼에 적어 두어야 합니다.
 
-演练还要观察恢复过程本身：回放是否造成源库压力突增或 ES 写入拒绝，binlog 是否再次过期，同一批数据是否在反复重放。任务重新启动后，这些问题仍可能阻止它追平。
+연습에서는 복구 과정 자체도 관찰해야 합니다. 재생이 원본 DB에 갑작스러운 부하를 주거나 ES 쓰기 거부를 일으키지는 않는지, binlog가 다시 만료되지는 않는지, 같은 데이터가 반복해서 재생되지는 않는지 확인합니다. 작업을 다시 시작한 뒤에도 이런 문제가 따라잡기를 막을 수 있습니다.
 
-## 如何选择？
+## 어떻게 선택할까요?
 
-- 数据量小、更新不频繁、允许较长延迟：优先考虑定时增量同步，配合周期性全量重建。
-- 业务已经有可靠的领域事件和 MQ：可以使用本地消息表 + MQ，同步服务消费事件更新 ES。
-- 主要需求是稳定获取 MySQL 增量变更，团队熟悉 Java 和 MQ：Canal + MQ + 自定义消费者通常比较合适，全量部分单独设计。
-- 已有 Kafka Connect 平台，或者需要统一接入多种数据库：可以考虑 Debezium。
-- 数据量较大，希望全量和增量自动衔接，或者需要流式清洗、多表转换：可以考虑 Flink CDC。
+- 데이터 양이 적고, 업데이트가 잦지 않으며, 비교적 긴 지연을 허용한다면: 주기적 증분 동기화를 우선 고려하고, 주기적인 전체 재구축을 함께 사용합니다.
+- 비즈니스에 이미 신뢰할 수 있는 도메인 이벤트와 MQ가 있다면: 로컬 메시지 테이블 + MQ를 사용하고, 동기화 서비스가 이벤트를 소비해 ES를 업데이트하게 할 수 있습니다.
+- 주된 요구가 MySQL의 증분 변경을 안정적으로 얻는 것이고 팀이 Java와 MQ에 익숙하다면: 보통 Canal + MQ + 커스텀 소비자가 적합하며, 전체 부분은 따로 설계합니다.
+- 이미 Kafka Connect 플랫폼이 있거나 여러 데이터베이스를 통합해 연동해야 한다면: Debezium을 고려할 수 있습니다.
+- 데이터 양이 많고 전체와 증분이 자동으로 연결되길 원하거나 스트리밍 정제, 다중 테이블 변환이 필요하다면: Flink CDC를 고려할 수 있습니다.
 
-确定候选方案后，用接近生产的数据量和文档结构做压测，检查搜索延迟和故障恢复时间是否满足要求。部署组件数量、多表文档复杂度和团队运维能力，也应计入选型成本。
+후보 방안이 정해지면 프로덕션에 가까운 데이터 양과 문서 구조로 부하 테스트를 하여 검색 지연과 장애 복구 시간이 요구 사항을 충족하는지 확인해야 합니다. 배포 컴포넌트 수, 다중 테이블 문서의 복잡도, 팀의 운영 역량도 선택 비용에 포함해야 합니다.
 
-## 参考资料
+## 참고 자료
 
-- [MySQL 8.4：设置二进制日志格式](https://dev.mysql.com/doc/refman/8.4/en/binary-log-setting.html)
-- [Canal 项目文档](https://github.com/alibaba/canal)
-- [Flink CDC 3.6：MySQL Pipeline Connector](https://nightlies.apache.org/flink/flink-cdc-docs-release-3.6/docs/connectors/pipeline-connectors/mysql/)
-- [Flink CDC 3.6：Elasticsearch Pipeline Connector](https://nightlies.apache.org/flink/flink-cdc-docs-release-3.6/docs/connectors/pipeline-connectors/elasticsearch/)
-- [Flink：Elasticsearch Sink 的故障恢复语义](https://nightlies.apache.org/flink/flink-docs-stable/docs/connectors/datastream/elasticsearch/)
+- [MySQL 8.4: 바이너리 로그 형식 설정](https://dev.mysql.com/doc/refman/8.4/en/binary-log-setting.html)
+- [Canal 프로젝트 문서](https://github.com/alibaba/canal)
+- [Flink CDC 3.6: MySQL Pipeline Connector](https://nightlies.apache.org/flink/flink-cdc-docs-release-3.6/docs/connectors/pipeline-connectors/mysql/)
+- [Flink CDC 3.6: Elasticsearch Pipeline Connector](https://nightlies.apache.org/flink/flink-cdc-docs-release-3.6/docs/connectors/pipeline-connectors/elasticsearch/)
+- [Flink: Elasticsearch Sink의 장애 복구 시맨틱](https://nightlies.apache.org/flink/flink-docs-stable/docs/connectors/datastream/elasticsearch/)
 - [Debezium MySQL Connector](https://debezium.io/documentation/reference/stable/connectors/mysql.html)
 - [Debezium Outbox Event Router](https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html)
 - [Elasticsearch Bulk API](https://www.elastic.co/guide/en/elasticsearch/reference/current/docs-bulk.html)
 - [Elasticsearch Aliases](https://www.elastic.co/guide/en/elasticsearch/reference/current/aliases.html)
-- [Elasticsearch 字段类型](https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/field-data-types)
-- [Elasticsearch 数值字段类型](https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/number)
-- [MySQL 8.4：DATE、DATETIME 和 TIMESTAMP 类型](https://dev.mysql.com/doc/refman/8.4/en/datetime.html)
-- [Spring Framework：Task Execution and Scheduling](https://docs.spring.io/spring-framework/reference/integration/scheduling.html)
-
-<!-- @include: @article-footer.snippet.md -->
+- [Elasticsearch 필드 타입](https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/field-data-types)
+- [Elasticsearch 숫자 필드 타입](https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/number)
+- [MySQL 8.4: DATE, DATETIME, TIMESTAMP 타입](https://dev.mysql.com/doc/refman/8.4/en/datetime.html)
+- [Spring Framework: Task Execution and Scheduling](https://docs.spring.io/spring-framework/reference/integration/scheduling.html)

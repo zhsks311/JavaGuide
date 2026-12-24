@@ -1,71 +1,69 @@
 ---
-title: RPC 远程过程调用专题：原理、调用流程、序列化、服务发现、Dubbo 与 gRPC
-description: RPC 面试与远程调用学习路线，涵盖 RPC 原理、调用流程、动态代理、序列化、网络传输、服务发现、负载均衡、Dubbo、gRPC 和 HTTP 对比。
-category: 分布式
+title: "RPC 원격 프로시저 호출 특집: 원리, 호출 흐름, 직렬화, 서비스 디스커버리, Dubbo와 gRPC"
+description: RPC 면접과 원격 호출 학습 로드맵으로, RPC 원리, 호출 흐름, 동적 프록시, 직렬화, 네트워크 전송, 서비스 디스커버리, 로드 밸런싱, Dubbo, gRPC와 HTTP 비교를 다룹니다.
+category: 분산
 tag:
   - RPC
   - Dubbo
-  - 分布式
+  - 분산
 sitemap:
   changefreq: weekly
   priority: 0.9
 head:
   - - meta
     - name: keywords
-      content: RPC,RPC原理,RPC框架,Dubbo,gRPC,Thrift,远程过程调用,服务发现,动态代理,序列化协议,负载均衡,HTTP和RPC区别,后端面试
+      content: RPC,RPC 원리,RPC 프레임워크,Dubbo,gRPC,Thrift,원격 프로시저 호출,서비스 디스커버리,동적 프록시,직렬화 프로토콜,로드 밸런싱,HTTP와 RPC의 차이,백엔드 면접
 ---
 
-RPC（Remote Procedure Call，远程过程调用）是分布式系统里最常见的服务调用方式之一。它希望让调用远程服务像调用本地方法一样自然，同时封装网络通信、序列化、服务发现、负载均衡、超时重试和容错治理等复杂细节。
+RPC(Remote Procedure Call, 원격 프로시저 호출)는 분산 시스템에서 가장 흔한 서비스 호출 방식 중 하나입니다. 원격 서비스를 로컬 메서드 호출처럼 자연스럽게 사용할 수 있게 하면서, 네트워크 통신, 직렬화, 서비스 디스커버리, 로드 밸런싱, 타임아웃 재시도, 장애 허용 및 거버넌스 같은 복잡한 세부 사항을 캡슐화합니다.
 
-## 适合谁看
+## 누가 읽으면 좋은가
 
-- 想理解 RPC 框架工作原理的后端开发者。
-- 正在准备 RPC、Dubbo、微服务调用相关面试题的同学。
-- 已经用过 Feign、Dubbo、gRPC，但对底层调用流程和服务治理不够熟的读者。
-- 需要判断内部服务调用到底该用 HTTP 还是 RPC 的工程师。
+- RPC 프레임워크의 동작 원리를 이해하고 싶은 백엔드 개발자.
+- RPC, Dubbo, 마이크로서비스 호출 관련 면접 질문을 준비하는 분.
+- Feign, Dubbo, gRPC를 써 봤지만 내부 호출 흐름과 서비스 거버넌스에는 익숙하지 않은 독자.
+- 내부 서비스 호출에 HTTP를 쓸지 RPC를 쓸지 판단해야 하는 엔지니어.
 
-## 学习重点
+## 학습 핵심
 
-- RPC 是远程调用模型，不是某一个具体协议。
-- 一次 RPC 调用通常会经过动态代理、序列化、网络传输、服务发现、负载均衡、结果反序列化等步骤。
-- Dubbo、gRPC、Thrift 等框架的侧重点不同，不能只用“性能更好”概括 RPC。
-- HTTP 和 RPC 不是互斥关系，gRPC 就是基于 HTTP/2 承载 RPC 调用的典型例子。
-- 面试中要能从“为什么需要 RPC、RPC 怎么工作、框架如何治理服务、如何选型”几个层次回答。
+- RPC는 원격 호출 모델이지 특정 프로토콜 하나를 가리키는 말이 아닙니다.
+- 한 번의 RPC 호출은 보통 동적 프록시, 직렬화, 네트워크 전송, 서비스 디스커버리, 로드 밸런싱, 결과 역직렬화 등의 단계를 거칩니다.
+- Dubbo, gRPC, Thrift 같은 프레임워크는 각각 중점이 다르므로 RPC를 단순히 "성능이 더 좋다"고만 요약해서는 안 됩니다.
+- HTTP와 RPC는 상호 배타적인 관계가 아닙니다. gRPC가 HTTP/2 위에서 RPC 호출을 수행하는 대표적인 예입니다.
+- 면접에서는 "왜 RPC가 필요한가, RPC는 어떻게 동작하는가, 프레임워크는 서비스를 어떻게 거버넌스하는가, 어떻게 선택하는가"라는 여러 층위로 답할 수 있어야 합니다.
 
-## 和其他分布式文章的关系
+## 다른 분산 시스템 글과의 관계
 
-RPC 主要解决**服务之间如何调用**。它和 [API 网关](../api-gateway.md) 经常一起出现，但两者位置不同：网关负责外部流量入口和统一治理，RPC 更常用于内部服务之间的调用。
+RPC는 주로 **서비스 간에 어떻게 호출할 것인가**를 해결합니다. [API 게이트웨이](../api-gateway.md)와 자주 함께 등장하지만 위치가 다릅니다. 게이트웨이는 외부 트래픽의 진입점과 통합 거버넌스를 담당하고, RPC는 주로 내부 서비스 간 호출에 쓰입니다.
 
-RPC 框架通常还会依赖注册发现、负载均衡、超时重试和集群容错。想把这条链路补完整，可以把本专题和 [分布式配置中心详解](../distributed-configuration-center.md)、[ZooKeeper 专题](../distributed-process-coordination/zookeeper/) 放在一起看。
+RPC 프레임워크는 보통 레지스트리 기반 서비스 디스커버리, 로드 밸런싱, 타임아웃 재시도, 클러스터 장애 허용에도 의존합니다. 이 흐름을 완결성 있게 채우고 싶다면 이 특집을 [분산 설정 센터 상세 설명](../distributed-configuration-center.md), [ZooKeeper 특집](../distributed-process-coordination/zookeeper/README.md)과 함께 보시기 바랍니다.
 
-## 建议阅读顺序
+## 권장 읽기 순서
 
-1. [有了 HTTP 协议，为什么还要 RPC？](../../cs-basics/network/http-vs-rpc.md)：先厘清 HTTP 与 RPC 的关系。
-2. [RPC 远程过程调用详解](./rpc-intro.md)：再系统理解 RPC 调用流程、核心组件和框架选型。
-3. [Dubbo 面试题总结](./dubbo.md)：最后把 RPC 放到 Dubbo 这种成熟框架里，看服务治理和生产实践。
+1. [HTTP 프로토콜이 있는데 왜 RPC가 또 필요한가?](../../cs-basics/network/http-vs-rpc.md): 먼저 HTTP와 RPC의 관계를 정리합니다.
+2. [RPC 원격 프로시저 호출 상세 설명](./rpc-intro.md): 이어서 RPC의 호출 흐름, 핵심 구성 요소, 프레임워크 선택을 체계적으로 이해합니다.
+3. [Dubbo 면접 질문 정리](./dubbo.md): 마지막으로 RPC를 Dubbo 같은 성숙한 프레임워크에 대입해 서비스 거버넌스와 실무 사례를 봅니다.
 
-## 核心文章
+## 핵심 글
 
-- [RPC 远程过程调用详解](./rpc-intro.md)：从调用流程、动态代理、序列化协议、网络传输和服务发现等角度理解 RPC 的基本原理。
-- [Dubbo 面试题总结](./dubbo.md)：串联 Dubbo 架构原理、服务暴露与引用、SPI 扩展机制、负载均衡、集群容错、注册中心和生产实践问题。
-- [有了 HTTP 协议，为什么还要 RPC？](../../cs-basics/network/http-vs-rpc.md)：解释 HTTP 与 RPC 的关系，避免把 RPC 简单理解成“比 HTTP 更高级的协议”。
+- [RPC 원격 프로시저 호출 상세 설명](./rpc-intro.md): 호출 흐름, 동적 프록시, 직렬화 프로토콜, 네트워크 전송, 서비스 디스커버리 등의 관점에서 RPC의 기본 원리를 이해합니다.
+- [Dubbo 면접 질문 정리](./dubbo.md): Dubbo 아키텍처 원리, 서비스 노출과 참조, SPI 확장 메커니즘, 로드 밸런싱, 클러스터 장애 허용, 레지스트리, 실무 문제를 하나로 엮었습니다.
+- [HTTP 프로토콜이 있는데 왜 RPC가 또 필요한가?](../../cs-basics/network/http-vs-rpc.md): HTTP와 RPC의 관계를 설명하여, RPC를 "HTTP보다 더 고급인 프로토콜"로 단순하게 이해하는 오해를 피하게 해 줍니다.
 
-## 高频问题
+## 자주 나오는 질문
 
-- RPC 调用一次完整流程是什么？
-- RPC 框架为什么通常会用动态代理？
-- RPC 常见序列化协议有哪些，如何选型？
-- Dubbo 的服务暴露和服务引用过程是怎样的？
-- Dubbo 的 SPI、负载均衡和集群容错机制怎么实现？
-- HTTP 和 RPC 有什么区别？为什么服务内部调用常用 RPC？
-- gRPC 为什么说是 RPC，又为什么基于 HTTP/2？
-- 内部服务调用用 HTTP 还是 RPC，应该从哪些维度判断？
+- RPC 호출의 전체 흐름은 어떻게 되나요?
+- RPC 프레임워크는 왜 보통 동적 프록시를 사용하나요?
+- RPC에서 흔히 쓰는 직렬화 프로토콜에는 무엇이 있고, 어떻게 선택하나요?
+- Dubbo의 서비스 노출과 서비스 참조 과정은 어떻게 되나요?
+- Dubbo의 SPI, 로드 밸런싱, 클러스터 장애 허용 메커니즘은 어떻게 구현되나요?
+- HTTP와 RPC는 어떻게 다른가요? 서비스 내부 호출에 왜 RPC를 자주 쓰나요?
+- gRPC는 왜 RPC라고 하면서 HTTP/2 기반인가요?
+- 내부 서비스 호출에 HTTP와 RPC 중 무엇을 쓸지, 어떤 기준으로 판단해야 하나요?
 
-## 相关专题
+## 관련 특집
 
-- [分布式系统知识体系](../)
-- [API 网关详解](../api-gateway.md)
-- [Spring Cloud Gateway 面试题总结](../spring-cloud-gateway-questions.md)
-- [计算机网络](../../cs-basics/network/)
-
-<!-- @include: @article-footer.snippet.md -->
+- [분산 시스템 지식 체계](../README.md)
+- [API 게이트웨이 상세 설명](../api-gateway.md)
+- [Spring Cloud Gateway 면접 질문 정리](../spring-cloud-gateway-questions.md)
+- [컴퓨터 네트워크](../../cs-basics/network/README.md)

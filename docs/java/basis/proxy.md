@@ -1,44 +1,44 @@
 ---
-title: Java 代理模式详解
-description: 详解Java代理模式原理与实现：对比静态代理与动态代理差异，深入分析JDK动态代理和CGLIB代理机制，理解AOP横切关注点实现。
+title: Java 프록시 패턴 상세 설명
+description: Java 프록시 패턴의 원리와 구현을 상세히 설명합니다. 정적 프록시와 동적 프록시의 차이를 비교하고, JDK 동적 프록시와 CGLIB 프록시 메커니즘을 깊이 있게 분석하여 AOP 횡단 관심사 구현을 이해합니다.
 category: Java
 tag:
-  - Java基础
+  - Java 기초
 head:
   - - meta
     - name: keywords
-      content: Java代理模式,静态代理,动态代理,JDK动态代理,CGLIB代理,AOP,设计模式,代理实现
+      content: Java 프록시 패턴,정적 프록시,동적 프록시,JDK 동적 프록시,CGLIB 프록시,AOP,디자인 패턴,프록시 구현
 ---
 
-## 1. 代理模式
+## 1. 프록시 패턴
 
-代理模式是一种比较好理解的设计模式。简单来说就是 **我们使用代理对象来代替对真实对象(real object)的访问，这样就可以在不修改原目标对象的前提下，提供额外的功能操作，扩展目标对象的功能。**
+프록시 패턴은 비교적 이해하기 쉬운 디자인 패턴입니다. 간단히 말해 **프록시 객체를 사용해 실제 객체(real object)에 대한 접근을 대신하는 것입니다. 이렇게 하면 원래의 대상 객체를 수정하지 않고도 추가 기능을 제공하여 대상 객체의 기능을 확장할 수 있습니다.**
 
-**代理模式的主要作用是扩展目标对象的功能，比如说在目标对象的某个方法执行前后你可以增加一些自定义的操作。**
+**프록시 패턴의 주된 역할은 대상 객체의 기능을 확장하는 것입니다. 예를 들어 대상 객체의 어떤 메서드가 실행되기 전후에 사용자 정의 동작을 추가할 수 있습니다.**
 
-举个例子：新娘找来了自己的姨妈来代替自己处理新郎的提问，新娘收到的提问都是经过姨妈处理过滤之后的。姨妈在这里就可以看作是代理你的代理对象，代理的行为（方法）是接收和回复新郎的提问。
+예를 들어 보겠습니다. 신부가 자신의 이모를 불러 신랑의 질문에 대신 대응하게 합니다. 신부에게 전달되는 질문은 모두 이모가 처리하고 걸러낸 뒤의 것들입니다. 여기서 이모는 신부를 대리하는 프록시 객체로 볼 수 있고, 프록시의 행위(메서드)는 신랑의 질문을 받고 답하는 것입니다.
 
 ![Understanding the Proxy Design Pattern | by Mithun Sasidharan | Medium](https://oss.javaguide.cn/2020-8/1*DjWCgTFm-xqbhbNQVsaWQw.png)
 
 <p style="text-align:right;font-size:13px;color:gray">https://medium.com/@mithunsasidharan/understanding-the-proxy-design-pattern-5e63fe38052a</p>
 
-代理模式有静态代理和动态代理两种实现方式，我们 先来看一下静态代理模式的实现。
+프록시 패턴에는 정적 프록시와 동적 프록시 두 가지 구현 방식이 있습니다. 먼저 정적 프록시 패턴의 구현을 살펴보겠습니다.
 
-## 2. 静态代理
+## 2. 정적 프록시
 
-静态代理中，我们对目标对象的每个方法的增强都是手动完成的（后面会具体演示代码），非常不灵活（比如接口一旦新增加方法，目标对象和代理对象都要进行修改）且麻烦(需要对每个目标类都单独写一个代理类）。 实际应用场景非常非常少，日常开发几乎看不到使用静态代理的场景。
+정적 프록시에서는 대상 객체의 각 메서드에 대한 기능 강화를 모두 직접 수작업으로 합니다(뒤에서 구체적인 코드를 보여 드립니다). 매우 유연하지 않고(예를 들어 인터페이스에 메서드가 하나 추가되면 대상 객체와 프록시 객체를 모두 수정해야 합니다) 번거롭습니다(대상 클래스마다 별도의 프록시 클래스를 작성해야 합니다). 실제로 사용되는 경우가 매우 드물어서, 일상적인 개발에서 정적 프록시를 쓰는 장면은 거의 볼 수 없습니다.
 
-上面我们是从实现和应用角度来说的静态代理，从 JVM 层面来说， **静态代理在编译时就将接口、实现类、代理类这些都变成了一个个实际的 class 文件。**
+위에서는 구현과 활용 관점에서 정적 프록시를 설명했습니다. JVM 관점에서 보면 **정적 프록시는 컴파일 시점에 인터페이스, 구현 클래스, 프록시 클래스가 모두 각각 실제 class 파일로 만들어집니다.**
 
-静态代理实现步骤:
+정적 프록시 구현 단계:
 
-1. 定义一个接口及其实现类；
-2. 创建一个代理类同样实现这个接口
-3. 将目标对象注入进代理类，然后在代理类的对应方法调用目标类中的对应方法。这样的话，我们就可以通过代理类屏蔽对目标对象的访问，并且可以在目标方法执行前后做一些自己想做的事情。
+1. 인터페이스와 그 구현 클래스를 정의합니다.
+2. 같은 인터페이스를 구현하는 프록시 클래스를 만듭니다.
+3. 대상 객체를 프록시 클래스에 주입하고, 프록시 클래스의 해당 메서드에서 대상 클래스의 대응하는 메서드를 호출합니다. 이렇게 하면 프록시 클래스를 통해 대상 객체에 대한 접근을 감출 수 있고, 대상 메서드가 실행되기 전후에 원하는 작업을 할 수 있습니다.
 
-下面通过代码展示！
+아래에서 코드로 살펴보겠습니다!
 
-**1.定义发送短信的接口**
+**1. 문자 메시지를 보내는 인터페이스 정의**
 
 ```java
 public interface SmsService {
@@ -46,7 +46,7 @@ public interface SmsService {
 }
 ```
 
-**2.实现发送短信的接口**
+**2. 문자 메시지를 보내는 인터페이스 구현**
 
 ```java
 public class SmsServiceImpl implements SmsService {
@@ -57,7 +57,7 @@ public class SmsServiceImpl implements SmsService {
 }
 ```
 
-**3.创建代理类并同样实现发送短信的接口**
+**3. 프록시 클래스를 만들고 마찬가지로 문자 메시지 전송 인터페이스를 구현**
 
 ```java
 public class SmsProxy implements SmsService {
@@ -70,17 +70,17 @@ public class SmsProxy implements SmsService {
 
     @Override
     public String send(String message) {
-        //调用方法之前，我们可以添加自己的操作
+        //메서드를 호출하기 전에 원하는 동작을 추가할 수 있습니다
         System.out.println("before method send()");
         smsService.send(message);
-        //调用方法之后，我们同样可以添加自己的操作
+        //메서드를 호출한 후에도 마찬가지로 원하는 동작을 추가할 수 있습니다
         System.out.println("after method send()");
         return null;
     }
 }
 ```
 
-**4.实际使用**
+**4. 실제 사용**
 
 ```java
 public class Main {
@@ -92,7 +92,7 @@ public class Main {
 }
 ```
 
-运行上述代码之后，控制台打印出：
+위 코드를 실행하면 콘솔에 다음과 같이 출력됩니다.
 
 ```bash
 before method send()
@@ -100,31 +100,31 @@ send message:java
 after method send()
 ```
 
-可以输出结果看出，我们已经增加了 `SmsServiceImpl` 的 `send()` 方法。
+출력 결과를 보면 `SmsServiceImpl`의 `send()` 메서드가 강화된 것을 알 수 있습니다.
 
-## 3. 动态代理
+## 3. 동적 프록시
 
-相比于静态代理来说，动态代理更加灵活。我们不需要针对每个目标类都单独创建一个代理类，并且也不需要我们必须实现接口，我们可以直接代理实现类（CGLIB 动态代理机制）。
+정적 프록시와 비교하면 동적 프록시가 훨씬 유연합니다. 대상 클래스마다 별도의 프록시 클래스를 만들 필요가 없고, 반드시 인터페이스를 구현해야 하는 것도 아닙니다. 구현 클래스를 직접 프록시할 수도 있습니다(CGLIB 동적 프록시 메커니즘).
 
-**从 JVM 角度来说，动态代理是在运行时动态生成类字节码，并加载到 JVM 中的。**
+**JVM 관점에서 동적 프록시는 런타임에 클래스 바이트코드를 동적으로 생성하여 JVM에 로드하는 방식입니다.**
 
-说到动态代理，Spring AOP、RPC 框架应该是两个不得不提的，它们的实现都依赖了动态代理。
+동적 프록시를 이야기할 때 Spring AOP와 RPC 프레임워크는 빼놓을 수 없는 두 가지입니다. 둘 다 구현이 동적 프록시에 의존합니다.
 
-**动态代理在我们日常开发中使用的相对较少，但是在框架中的几乎是必用的一门技术。学会了动态代理之后，对于我们理解和学习各种框架的原理也非常有帮助。**
+**동적 프록시는 일상적인 개발에서는 비교적 적게 쓰이지만, 프레임워크에서는 거의 반드시 사용되는 기술입니다. 동적 프록시를 익히면 여러 프레임워크의 원리를 이해하고 학습하는 데에도 큰 도움이 됩니다.**
 
-就 Java 来说，动态代理的实现方式有很多种，比如 **JDK 动态代理**、**CGLIB 动态代理**等等。
+Java에서 동적 프록시를 구현하는 방식은 **JDK 동적 프록시**, **CGLIB 동적 프록시** 등 여러 가지가 있습니다.
 
-[guide-rpc-framework](https://github.com/Snailclimb/guide-rpc-framework) 使用的是 JDK 动态代理，我们先来看看 JDK 动态代理的使用。
+[guide-rpc-framework](https://github.com/Snailclimb/guide-rpc-framework)는 JDK 동적 프록시를 사용합니다. 먼저 JDK 동적 프록시의 사용법을 살펴보겠습니다.
 
-另外，虽然 [guide-rpc-framework](https://github.com/Snailclimb/guide-rpc-framework) 没有用到 **CGLIB 动态代理**，我们这里还是简单介绍一下其使用以及和**JDK 动态代理**的对比。
+또한 [guide-rpc-framework](https://github.com/Snailclimb/guide-rpc-framework)는 **CGLIB 동적 프록시**를 사용하지 않지만, 여기서도 CGLIB의 사용법과 **JDK 동적 프록시**와의 비교를 간단히 소개하겠습니다.
 
-### 3.1. JDK 动态代理机制
+### 3.1. JDK 동적 프록시 메커니즘
 
-#### 3.1.1. 介绍
+#### 3.1.1. 소개
 
-**在 Java 动态代理机制中 `InvocationHandler` 接口和 `Proxy` 类是核心。**
+**Java 동적 프록시 메커니즘에서는 `InvocationHandler` 인터페이스와 `Proxy` 클래스가 핵심입니다.**
 
-`Proxy` 类中使用频率最高的方法是：`newProxyInstance()`，这个方法主要用来生成一个代理对象。
+`Proxy` 클래스에서 가장 자주 사용되는 메서드는 `newProxyInstance()`이며, 이 메서드는 주로 프록시 객체를 생성하는 데 쓰입니다.
 
 ```java
     public static Object newProxyInstance(ClassLoader loader,
@@ -136,44 +136,44 @@ after method send()
     }
 ```
 
-这个方法一共有 3 个参数：
+이 메서드에는 총 3개의 매개변수가 있습니다.
 
-1. **loader** :类加载器，用于加载代理对象。
-2. **interfaces** : 被代理类实现的一些接口；
-3. **h** : 实现了 `InvocationHandler` 接口的对象；
+1. **loader** : 클래스 로더로, 프록시 객체를 로드하는 데 사용됩니다.
+2. **interfaces** : 프록시 대상 클래스가 구현한 인터페이스들입니다.
+3. **h** : `InvocationHandler` 인터페이스를 구현한 객체입니다.
 
-要实现动态代理的话，还必须需要实现 `InvocationHandler` 来自定义处理逻辑。 当我们的动态代理对象调用一个方法时，这个方法的调用就会被转发到实现 `InvocationHandler` 接口类的 `invoke` 方法来调用。
+동적 프록시를 구현하려면 반드시 `InvocationHandler`를 구현하여 처리 로직을 직접 정의해야 합니다. 동적 프록시 객체가 메서드를 호출하면 그 호출은 `InvocationHandler` 인터페이스를 구현한 클래스의 `invoke` 메서드로 전달되어 실행됩니다.
 
 ```java
 public interface InvocationHandler {
 
     /**
-     * 当你使用代理对象调用方法的时候实际会调用到这个方法
+     * 프록시 객체로 메서드를 호출하면 실제로는 이 메서드가 호출됩니다
      */
     public Object invoke(Object proxy, Method method, Object[] args)
         throws Throwable;
 }
 ```
 
-`invoke()` 方法有下面三个参数：
+`invoke()` 메서드에는 다음 세 가지 매개변수가 있습니다.
 
-1. **proxy** :动态生成的代理类
-2. **method** : 与代理类对象调用的方法相对应
-3. **args** : 当前 method 方法的参数
+1. **proxy** : 동적으로 생성된 프록시 클래스
+2. **method** : 프록시 클래스 객체가 호출한 메서드에 대응하는 메서드
+3. **args** : 현재 method 메서드의 매개변수
 
-也就是说：**你通过 `Proxy` 类的 `newProxyInstance()` 创建的代理对象在调用方法的时候，实际会调用到实现 `InvocationHandler` 接口的类的 `invoke()` 方法。** 你可以在 `invoke()` 方法中自定义处理逻辑，比如在方法执行前后做什么事情。
+즉, **`Proxy` 클래스의 `newProxyInstance()`로 만든 프록시 객체가 메서드를 호출하면, 실제로는 `InvocationHandler` 인터페이스를 구현한 클래스의 `invoke()` 메서드가 호출됩니다.** `invoke()` 메서드 안에서 메서드 실행 전후에 무엇을 할지 등 처리 로직을 자유롭게 정의할 수 있습니다.
 
-#### 3.1.2. JDK 动态代理类使用步骤
+#### 3.1.2. JDK 동적 프록시 클래스 사용 단계
 
-1. 定义一个接口及其实现类；
-2. 自定义 `InvocationHandler` 并重写 `invoke` 方法，在 `invoke` 方法中我们会调用原生方法（被代理类的方法）并自定义一些处理逻辑；
-3. 通过 `Proxy.newProxyInstance(ClassLoader loader,Class<?>[] interfaces,InvocationHandler h)` 方法创建代理对象；
+1. 인터페이스와 그 구현 클래스를 정의합니다.
+2. `InvocationHandler`를 직접 정의하고 `invoke` 메서드를 재정의합니다. `invoke` 메서드에서는 원래의 메서드(프록시 대상 클래스의 메서드)를 호출하면서 처리 로직을 추가로 정의합니다.
+3. `Proxy.newProxyInstance(ClassLoader loader,Class<?>[] interfaces,InvocationHandler h)` 메서드로 프록시 객체를 생성합니다.
 
-#### 3.1.3. 代码示例
+#### 3.1.3. 코드 예시
 
-这样说可能会有点空洞和难以理解，我上个例子，大家感受一下吧！
+이렇게만 말하면 다소 추상적이고 이해하기 어려울 수 있으니, 예제를 하나 들어 느껴 보시기 바랍니다!
 
-**1.定义发送短信的接口**
+**1. 문자 메시지를 보내는 인터페이스 정의**
 
 ```java
 public interface SmsService {
@@ -181,7 +181,7 @@ public interface SmsService {
 }
 ```
 
-**2.实现发送短信的接口**
+**2. 문자 메시지를 보내는 인터페이스 구현**
 
 ```java
 public class SmsServiceImpl implements SmsService {
@@ -192,7 +192,7 @@ public class SmsServiceImpl implements SmsService {
 }
 ```
 
-**3.定义一个 JDK 动态代理类**
+**3. JDK 동적 프록시 클래스 정의**
 
 ```java
 import java.lang.reflect.InvocationHandler;
@@ -201,11 +201,11 @@ import java.lang.reflect.Method;
 
 /**
  * @author shuang.kou
- * @createTime 2020年05月11日 11:23:00
+ * @createTime 2020년 05월 11일 11:23:00
  */
 public class DebugInvocationHandler implements InvocationHandler {
     /**
-     * 代理类中的真实对象
+     * 프록시 클래스 안의 실제 객체
      */
     private final Object target;
 
@@ -215,10 +215,10 @@ public class DebugInvocationHandler implements InvocationHandler {
 
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws InvocationTargetException, IllegalAccessException {
-        //调用方法之前，我们可以添加自己的操作
+        //메서드를 호출하기 전에 원하는 동작을 추가할 수 있습니다
         System.out.println("before method " + method.getName());
         Object result = method.invoke(target, args);
-        //调用方法之后，我们同样可以添加自己的操作
+        //메서드를 호출한 후에도 마찬가지로 원하는 동작을 추가할 수 있습니다
         System.out.println("after method " + method.getName());
         return result;
     }
@@ -226,32 +226,32 @@ public class DebugInvocationHandler implements InvocationHandler {
 
 ```
 
-`invoke()` 方法: 当我们的动态代理对象调用原生方法的时候，最终实际上调用到的是 `invoke()` 方法，然后 `invoke()` 方法代替我们去调用了被代理对象的原生方法。
+`invoke()` 메서드: 동적 프록시 객체가 원래의 메서드를 호출하면 최종적으로 실제로 호출되는 것은 `invoke()` 메서드이고, `invoke()` 메서드가 우리를 대신해 프록시 대상 객체의 원래 메서드를 호출합니다.
 
-**4.获取代理对象的工厂类**
+**4. 프록시 객체를 얻는 팩토리 클래스**
 
 ```java
 public class JdkProxyFactory {
     public static Object getProxy(Object target) {
         return Proxy.newProxyInstance(
-                target.getClass().getClassLoader(), // 目标类的类加载器
-                target.getClass().getInterfaces(),  // 代理需要实现的接口，可指定多个
-                new DebugInvocationHandler(target)   // 代理对象对应的自定义 InvocationHandler
+                target.getClass().getClassLoader(), // 대상 클래스의 클래스 로더
+                target.getClass().getInterfaces(),  // 프록시가 구현해야 할 인터페이스로, 여러 개 지정 가능
+                new DebugInvocationHandler(target)   // 프록시 객체에 대응하는 사용자 정의 InvocationHandler
         );
     }
 }
 ```
 
-`getProxy()`：主要通过 `Proxy.newProxyInstance（）` 方法获取某个类的代理对象
+`getProxy()`: 주로 `Proxy.newProxyInstance（）` 메서드를 통해 어떤 클래스의 프록시 객체를 얻습니다.
 
-**5.实际使用**
+**5. 실제 사용**
 
 ```java
 SmsService smsService = (SmsService) JdkProxyFactory.getProxy(new SmsServiceImpl());
 smsService.send("java");
 ```
 
-运行上述代码之后，控制台打印出：
+위 코드를 실행하면 콘솔에 다음과 같이 출력됩니다.
 
 ```plain
 before method send
@@ -259,45 +259,45 @@ send message:java
 after method send
 ```
 
-### 3.2. CGLIB 动态代理机制
+### 3.2. CGLIB 동적 프록시 메커니즘
 
-#### 3.2.1. 介绍
+#### 3.2.1. 소개
 
-**JDK 动态代理有一个最致命的问题是其只能代理实现了接口的类。**
+**JDK 동적 프록시의 가장 치명적인 문제는 인터페이스를 구현한 클래스만 프록시할 수 있다는 점입니다.**
 
-**为了解决这个问题，我们可以用 CGLIB 动态代理机制来避免。**
+**이 문제를 해결하기 위해 CGLIB 동적 프록시 메커니즘을 사용할 수 있습니다.**
 
-[CGLIB](https://github.com/cglib/cglib)(_Code Generation Library_)是一个基于[ASM](http://www.baeldung.com/java-asm)的字节码生成库，它允许我们在运行时对字节码进行修改和动态生成。CGLIB 通过继承方式实现代理。很多知名的开源框架都使用到了[CGLIB](https://github.com/cglib/cglib)， 例如 Spring 中的 AOP 模块中：如果目标对象实现了接口，则默认采用 JDK 动态代理，否则采用 CGLIB 动态代理。
+[CGLIB](https://github.com/cglib/cglib)(_Code Generation Library_)는 [ASM](http://www.baeldung.com/java-asm) 기반의 바이트코드 생성 라이브러리로, 런타임에 바이트코드를 수정하고 동적으로 생성할 수 있게 해 줍니다. CGLIB는 상속 방식으로 프록시를 구현합니다. 많은 유명 오픈 소스 프레임워크가 [CGLIB](https://github.com/cglib/cglib)를 사용합니다. 예를 들어 Spring의 AOP 모듈에서는 대상 객체가 인터페이스를 구현했다면 기본적으로 JDK 동적 프록시를 사용하고, 그렇지 않으면 CGLIB 동적 프록시를 사용합니다.
 
-**在 CGLIB 动态代理机制中 `MethodInterceptor` 接口和 `Enhancer` 类是核心。**
+**CGLIB 동적 프록시 메커니즘에서는 `MethodInterceptor` 인터페이스와 `Enhancer` 클래스가 핵심입니다.**
 
-你需要自定义 `MethodInterceptor` 并重写 `intercept` 方法，`intercept` 用于拦截增强被代理类的方法。
+`MethodInterceptor`를 직접 정의하고 `intercept` 메서드를 재정의해야 합니다. `intercept`는 프록시 대상 클래스의 메서드를 가로채 기능을 강화하는 데 사용됩니다.
 
 ```java
 public interface MethodInterceptor
 extends Callback{
-    // 拦截被代理类中的方法
+    // 프록시 대상 클래스의 메서드를 가로챕니다
     public Object intercept(Object obj, java.lang.reflect.Method method, Object[] args, MethodProxy proxy) throws Throwable;
 }
 
 ```
 
-1. **obj** : 被代理的对象（需要增强的对象）
-2. **method** : 被拦截的方法（需要增强的方法）
-3. **args** : 方法入参
-4. **proxy** : 用于调用原始方法
+1. **obj** : 프록시 대상 객체(기능을 강화할 객체)
+2. **method** : 가로챈 메서드(기능을 강화할 메서드)
+3. **args** : 메서드 입력 매개변수
+4. **proxy** : 원래 메서드를 호출하는 데 사용
 
-你可以通过 `Enhancer` 类来动态获取被代理类，当代理类调用方法的时候，实际调用的是 `MethodInterceptor` 中的 `intercept` 方法。
+`Enhancer` 클래스를 통해 프록시 대상 클래스를 동적으로 얻을 수 있으며, 프록시 클래스가 메서드를 호출하면 실제로는 `MethodInterceptor`의 `intercept` 메서드가 호출됩니다.
 
-#### 3.2.2. CGLIB 动态代理类使用步骤
+#### 3.2.2. CGLIB 동적 프록시 클래스 사용 단계
 
-1. 定义一个类；
-2. 自定义 `MethodInterceptor` 并重写 `intercept` 方法，`intercept` 用于拦截增强被代理类的方法，和 JDK 动态代理中的 `invoke` 方法类似；
-3. 通过 `Enhancer` 类的 `create()` 创建代理类；
+1. 클래스를 정의합니다.
+2. `MethodInterceptor`를 직접 정의하고 `intercept` 메서드를 재정의합니다. `intercept`는 프록시 대상 클래스의 메서드를 가로채 강화하는 데 사용되며, JDK 동적 프록시의 `invoke` 메서드와 비슷합니다.
+3. `Enhancer` 클래스의 `create()`로 프록시 클래스를 생성합니다.
 
-#### 3.2.3. 代码示例
+#### 3.2.3. 코드 예시
 
-不同于 JDK 动态代理不需要额外的依赖。[CGLIB](https://github.com/cglib/cglib)(_Code Generation Library_) 实际是属于一个开源项目，如果你要使用它的话，需要手动添加相关依赖。
+추가 의존성이 필요 없는 JDK 동적 프록시와 달리, [CGLIB](https://github.com/cglib/cglib)(_Code Generation Library_)는 실제로 별도의 오픈 소스 프로젝트이므로 사용하려면 관련 의존성을 직접 추가해야 합니다.
 
 ```xml
 <dependency>
@@ -307,7 +307,7 @@ extends Callback{
 </dependency>
 ```
 
-**1.实现一个使用阿里云发送短信的类**
+**1. 알리바바 클라우드로 문자 메시지를 보내는 클래스 구현**
 
 ```java
 package github.javaguide.dynamicProxy.cglibDynamicProxy;
@@ -320,7 +320,7 @@ public class AliSmsService {
 }
 ```
 
-**2.自定义 `MethodInterceptor`（方法拦截器）**
+**2. `MethodInterceptor`(메서드 인터셉터) 직접 정의**
 
 ```java
 import net.sf.cglib.proxy.MethodInterceptor;
@@ -329,23 +329,23 @@ import net.sf.cglib.proxy.MethodProxy;
 import java.lang.reflect.Method;
 
 /**
- * 自定义MethodInterceptor
+ * 사용자 정의 MethodInterceptor
  */
 public class DebugMethodInterceptor implements MethodInterceptor {
 
 
     /**
-     * @param o           代理对象本身（注意不是原始对象，如果使用method.invoke(o, args)会导致循环调用）
-     * @param method      被拦截的方法（需要增强的方法）
-     * @param args        方法入参
-     * @param methodProxy 高性能的方法调用机制，避免反射开销
+     * @param o           프록시 객체 자신(원본 객체가 아니므로 주의하세요. method.invoke(o, args)를 사용하면 순환 호출이 발생합니다)
+     * @param method      가로챈 메서드(기능을 강화할 메서드)
+     * @param args        메서드 입력 매개변수
+     * @param methodProxy 고성능 메서드 호출 메커니즘으로, 리플렉션 오버헤드를 피합니다
      */
     @Override
     public Object intercept(Object o, Method method, Object[] args, MethodProxy methodProxy) throws Throwable {
-        //调用方法之前，我们可以添加自己的操作
+        //메서드를 호출하기 전에 원하는 동작을 추가할 수 있습니다
         System.out.println("before method " + method.getName());
         Object object = methodProxy.invokeSuper(o, args);
-        //调用方法之后，我们同样可以添加自己的操作
+        //메서드를 호출한 후에도 마찬가지로 원하는 동작을 추가할 수 있습니다
         System.out.println("after method " + method.getName());
         return object;
     }
@@ -353,7 +353,7 @@ public class DebugMethodInterceptor implements MethodInterceptor {
 }
 ```
 
-**3.获取代理类**
+**3. 프록시 클래스 얻기**
 
 ```java
 import net.sf.cglib.proxy.Enhancer;
@@ -361,28 +361,28 @@ import net.sf.cglib.proxy.Enhancer;
 public class CglibProxyFactory {
 
     public static Object getProxy(Class<?> clazz) {
-        // 创建动态代理增强类
+        // 동적 프록시 강화 클래스 생성
         Enhancer enhancer = new Enhancer();
-        // 设置类加载器
+        // 클래스 로더 설정
         enhancer.setClassLoader(clazz.getClassLoader());
-        // 设置被代理类
+        // 프록시 대상 클래스 설정
         enhancer.setSuperclass(clazz);
-        // 设置方法拦截器
+        // 메서드 인터셉터 설정
         enhancer.setCallback(new DebugMethodInterceptor());
-        // 创建代理类
+        // 프록시 클래스 생성
         return enhancer.create();
     }
 }
 ```
 
-**4.实际使用**
+**4. 실제 사용**
 
 ```java
 AliSmsService aliSmsService = (AliSmsService) CglibProxyFactory.getProxy(AliSmsService.class);
 aliSmsService.send("java");
 ```
 
-运行上述代码之后，控制台打印出：
+위 코드를 실행하면 콘솔에 다음과 같이 출력됩니다.
 
 ```bash
 before method send
@@ -390,28 +390,26 @@ send message:java
 after method send
 ```
 
-### 3.3. JDK 动态代理和 CGLIB 动态代理对比
+### 3.3. JDK 동적 프록시와 CGLIB 동적 프록시 비교
 
-1. JDK 动态代理是官方的，它要求被代理的类必须实现接口。它的原理是动态生成一个接口的实现类来作为代理。CGLIB 是第三方的，它不需要接口。它的原理是动态生成一个被代理类的子类来作为代理。但也正因为是继承，所以它不能代理 `final` 的类，被代理的方法也不能是 `final` 或 `private`。
-2. 就二者的效率来说，大部分情况都是 JDK 动态代理更优秀，随着 JDK 版本的升级，这个优势更加明显。
+1. JDK 동적 프록시는 공식 구현으로, 프록시 대상 클래스가 반드시 인터페이스를 구현해야 합니다. 원리는 인터페이스의 구현 클래스를 동적으로 생성하여 프록시로 사용하는 것입니다. CGLIB는 서드파티 구현으로 인터페이스가 필요하지 않습니다. 원리는 프록시 대상 클래스의 하위 클래스를 동적으로 생성하여 프록시로 사용하는 것입니다. 하지만 상속 방식이기 때문에 `final` 클래스는 프록시할 수 없고, 프록시 대상 메서드도 `final`이나 `private`일 수 없습니다.
+2. 두 방식의 효율성 면에서는 대부분의 경우 JDK 동적 프록시가 더 우수하며, JDK 버전이 올라갈수록 이 우위는 더욱 뚜렷해집니다.
 
-## 4. 静态代理和动态代理的对比
+## 4. 정적 프록시와 동적 프록시 비교
 
-静态代理和动态代理的核心差异在于 **代理关系的确定时机、实现灵活性及维护成本**。
+정적 프록시와 동적 프록시의 핵심 차이는 **프록시 관계가 결정되는 시점, 구현의 유연성, 유지보수 비용**에 있습니다.
 
-| 对比维度         | 静态代理 (Static Proxy)                                                                  | 动态代理 (Dynamic Proxy)                                                       |
-| ---------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| 代理关系确定时机 | 编译期（编译后生成固定的 `.class` 字节码文件）                                           | 运行时（动态生成代理类字节码并加载到 JVM）                                     |
-| 实现方式         | 在编译前手动编写代理类，常通过组合和委托调用目标对象                                     | 无需手动编写具体代理类，通过 `Handler`/`Interceptor` 封装增强逻辑              |
-| 接口依赖         | 不是必须；基于接口的静态代理通常让代理类与目标类遵循同一接口                             | JDK 动态代理面向接口，CGLIB 等子类代理面向可继承的实现类                       |
-| 代码量与维护性   | 代码量大（目标类越多，代理类越多），维护成本高；接口新增方法时，目标类与代理类需同步修改 | 代码量极少（通用增强逻辑可复用），维护性好；与接口解耦，接口变更不影响代理逻辑 |
-| 核心优势         | 实现简单、逻辑直观，无额外框架依赖                                                       | 灵活性强、复用性高，降低重复编码，适配复杂场景                                 |
-| 典型应用场景     | 简单的装饰器模式、少量固定类的增强需求                                                   | Spring AOP、RPC 框架（如 Dubbo）、ORM 框架                                     |
+| 비교 항목            | 정적 프록시 (Static Proxy)                                                                                  | 동적 프록시 (Dynamic Proxy)                                                                  |
+| -------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 프록시 관계 결정 시점 | 컴파일 시점(컴파일 후 고정된 `.class` 바이트코드 파일이 생성됨)                                              | 런타임(프록시 클래스 바이트코드를 동적으로 생성하여 JVM에 로드)                               |
+| 구현 방식            | 컴파일 전에 프록시 클래스를 직접 작성하며, 주로 컴포지션과 위임으로 대상 객체를 호출                          | 구체적인 프록시 클래스를 직접 작성할 필요 없이 `Handler`/`Interceptor`로 강화 로직을 캡슐화    |
+| 인터페이스 의존      | 필수는 아님. 다만 인터페이스 기반 정적 프록시는 보통 프록시 클래스와 대상 클래스가 같은 인터페이스를 따르게 함 | JDK 동적 프록시는 인터페이스 기반, CGLIB 등 하위 클래스 프록시는 상속 가능한 구현 클래스 기반 |
+| 코드량과 유지보수성  | 코드량이 많고(대상 클래스가 많을수록 프록시 클래스도 늘어남) 유지보수 비용이 높음. 인터페이스에 메서드가 추가되면 대상 클래스와 프록시 클래스를 함께 수정해야 함 | 코드량이 매우 적고(공통 강화 로직을 재사용 가능) 유지보수성이 좋음. 인터페이스와 결합이 느슨해 인터페이스가 바뀌어도 프록시 로직에 영향이 없음 |
+| 핵심 장점            | 구현이 단순하고 로직이 직관적이며 추가 프레임워크 의존성이 없음                                              | 유연성과 재사용성이 높아 중복 코딩을 줄이고 복잡한 시나리오에 적합                            |
+| 대표적인 활용 시나리오 | 단순한 데코레이터 패턴, 소수의 고정된 클래스에 대한 강화 요구                                               | Spring AOP, RPC 프레임워크(예: Dubbo), ORM 프레임워크                                         |
 
-## 5. 总结
+## 5. 정리
 
-这篇文章中主要介绍了代理模式的两种实现：静态代理以及动态代理。涵盖了静态代理和动态代理实战、静态代理和动态代理的区别、JDK 动态代理和 Cglib 动态代理区别等内容。
+이 글에서는 프록시 패턴의 두 가지 구현인 정적 프록시와 동적 프록시를 주로 소개했습니다. 정적 프록시와 동적 프록시 실습, 정적 프록시와 동적 프록시의 차이, JDK 동적 프록시와 CGLIB 동적 프록시의 차이 등을 다루었습니다.
 
-文中涉及到的所有源码，你可以在这里找到：[https://github.com/Snailclimb/guide-rpc-framework-learning/tree/master/src/main/java/github/javaguide/proxy](https://github.com/Snailclimb/guide-rpc-framework-learning/tree/master/src/main/java/github/javaguide/proxy)。
-
-<!-- @include: @article-footer.snippet.md -->
+글에서 다룬 모든 소스 코드는 여기에서 찾을 수 있습니다: [https://github.com/Snailclimb/guide-rpc-framework-learning/tree/master/src/main/java/github/javaguide/proxy](https://github.com/Snailclimb/guide-rpc-framework-learning/tree/master/src/main/java/github/javaguide/proxy).

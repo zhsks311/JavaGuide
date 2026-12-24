@@ -1,86 +1,80 @@
 ---
-title: Spring & Spring Boot 专题：IoC、AOP、事务、自动装配、常用注解与源码
-description: Spring 和 Spring Boot 面试学习路线，涵盖 IoC、AOP、Bean 生命周期、事务、自动装配、常用注解、设计模式、@Async、源码和常见面试题。
-category: 框架
+title: "Spring & Spring Boot 주제: IoC, AOP, 트랜잭션, 자동 구성, 자주 쓰는 애너테이션과 소스 코드"
+description: Spring과 Spring Boot 면접 학습 로드맵. IoC, AOP, Bean 생명주기, 트랜잭션, 자동 구성, 자주 쓰는 애너테이션, 디자인 패턴, @Async, 소스 코드, 자주 나오는 면접 질문을 다룹니다.
+category: 프레임워크
 tag:
   - Spring
   - Spring Boot
-  - 后端面试
+  - 백엔드 면접
 sitemap:
   changefreq: weekly
   priority: 0.9
 head:
   - - meta
     - name: keywords
-      content: Spring,Spring Boot,Spring面试题,SpringBoot面试题,IoC,AOP,Bean生命周期,Spring事务,Spring自动装配,Spring常用注解,Spring源码,@Async,Java后端面试
+      content: Spring,Spring Boot,Spring 면접 질문,SpringBoot 면접 질문,IoC,AOP,Bean 생명주기,Spring 트랜잭션,Spring 자동 구성,Spring 자주 쓰는 애너테이션,Spring 소스 코드,@Async,Java 백엔드 면접
 ---
 
-Spring 是 Java 后端最核心的基础设施之一。学习 Spring 不能只背注解，还要理解 IoC、AOP、Bean 生命周期、事务、自动装配、设计模式和常见扩展点。
+Spring은 Java 백엔드에서 가장 핵심적인 기반 인프라 중 하나입니다. Spring을 학습할 때는 애너테이션을 외우는 데 그치지 말고 IoC, AOP, Bean 생명주기, 트랜잭션, 자동 구성, 디자인 패턴, 그리고 흔히 쓰는 확장 지점까지 이해해야 합니다.
 
-Spring Boot 则进一步把配置、依赖管理、自动装配和生产可观测能力整合起来，让应用开发更快，但也更容易让人忽略底层原理。
+Spring Boot는 여기서 한 걸음 더 나아가 설정, 의존성 관리, 자동 구성, 운영 환경 관측 기능을 하나로 통합하여 애플리케이션 개발 속도를 높여 줍니다. 다만 그만큼 내부 원리를 놓치기도 쉽습니다.
 
-时间比较紧的话，可以先看面试突击版的 [Spring 常见面试题总结](https://interview.javaguide.cn/system-design/spring.html)，再回到本专题补 IoC、AOP、事务和自动装配的完整细节。
 
-## 适合谁看
+## 이런 분께 추천합니다
 
-- 正在系统学习 Spring、Spring MVC、Spring Boot 的 Java 后端开发者。
-- 准备 Spring、Spring Boot 高频面试题的同学。
-- 用过 Spring Boot 开发项目，但对 IoC、AOP、事务和自动装配理解不够深的读者。
-- 想从框架原理角度理解后端工程基础设施的工程师。
+- Spring, Spring MVC, Spring Boot를 체계적으로 학습하고 있는 Java 백엔드 개발자.
+- Spring, Spring Boot의 빈출 면접 질문을 준비하는 분.
+- Spring Boot로 프로젝트를 개발해 보았지만 IoC, AOP, 트랜잭션, 자동 구성에 대한 이해가 아직 깊지 않은 독자.
+- 프레임워크 원리의 관점에서 백엔드 엔지니어링 인프라를 이해하고 싶은 엔지니어.
 
-## 学习重点
+## 학습 핵심
 
-- Spring IoC 解决对象创建和依赖管理问题，AOP 解决横切逻辑复用问题。
-- Bean 生命周期、作用域、循环依赖和扩展点是理解 Spring 容器的关键。
-- Spring 事务要重点掌握传播行为、隔离级别、回滚规则和失效场景。
-- Spring Boot 自动装配的核心在于条件装配、配置绑定和 Starter 体系。
-- 学注解不能只背用途，还要知道它背后对应的容器能力。
-- Spring 源码和设计模式适合用来加深理解，不建议一开始就硬啃源码细节。
+- Spring IoC는 객체 생성과 의존성 관리 문제를 해결하고, AOP는 횡단 관심사 로직의 재사용 문제를 해결합니다.
+- Bean 생명주기, 스코프, 순환 의존성, 확장 지점은 Spring 컨테이너를 이해하는 핵심입니다.
+- Spring 트랜잭션은 전파 속성, 격리 수준, 롤백 규칙, 적용되지 않는 상황을 중점적으로 익혀야 합니다.
+- Spring Boot 자동 구성의 핵심은 조건부 구성, 설정 바인딩, Starter 체계에 있습니다.
+- 애너테이션은 용도만 외우지 말고 그 뒤에 대응하는 컨테이너 기능까지 알아야 합니다.
+- Spring 소스 코드와 디자인 패턴은 이해를 심화하는 데 적합하지만, 처음부터 소스 코드의 세부 사항을 억지로 파고드는 것은 권장하지 않습니다.
 
-## 建议阅读顺序
+## 권장 읽기 순서
 
-1. [Spring常见面试题总结](./spring-knowledge-and-questions-summary.md)：先建立 Spring 高频问题清单。
-2. [IoC & AOP详解（快速搞懂）](./ioc-and-aop.md)：理解 Spring 最核心的两个基础概念。
-3. [Spring&SpringMVC&SpringBoot常用注解总结](./spring-common-annotations.md)：把常用注解和容器能力对应起来。
-4. [Spring 事务详解](./spring-transaction.md)：重点掌握事务传播、隔离级别、回滚规则和失效场景。
-5. [SpringBoot 自动装配原理详解](./spring-boot-auto-assembly-principles.md)：理解 Spring Boot 为什么能做到开箱即用。
-6. 再根据需要阅读 [Spring 中的设计模式详解](./spring-design-patterns-summary.md)、[Async 注解原理分析](./async.md) 和 [Spring Boot核心源码解读](./springboot-source-code.md)。
+1. [Spring 자주 나오는 면접 질문 정리](./spring-knowledge-and-questions-summary.md): 먼저 Spring 빈출 질문 목록을 파악합니다.
+2. [IoC & AOP 상세 해설(빠르게 이해하기)](./ioc-and-aop.md): Spring의 가장 핵심적인 두 가지 기본 개념을 이해합니다.
+3. [Spring&SpringMVC&SpringBoot 자주 쓰는 애너테이션 정리](./spring-common-annotations.md): 자주 쓰는 애너테이션을 컨테이너 기능과 연결해 봅니다.
+4. [Spring 트랜잭션 상세 해설](./spring-transaction.md): 트랜잭션 전파, 격리 수준, 롤백 규칙, 적용되지 않는 상황을 중점적으로 익힙니다.
+5. [SpringBoot 자동 구성 원리 상세 해설](./spring-boot-auto-assembly-principles.md): Spring Boot가 왜 별도 설정 없이 바로 쓸 수 있는지 이해합니다.
+6. 이후 필요에 따라 [Spring의 디자인 패턴 상세 해설](./spring-design-patterns-summary.md), [Async 애너테이션 원리 분석](./async.md)을 읽습니다.
 
-## 核心文章
+## 핵심 글
 
-- [Spring常见面试题总结](./spring-knowledge-and-questions-summary.md)：覆盖 IoC 容器、AOP 原理、Bean 生命周期、依赖注入等 Spring 核心知识点。
-- [SpringBoot常见面试题总结](./springboot-knowledge-and-questions-summary.md)：覆盖自动配置原理、Starter 机制、配置文件加载及 Actuator 监控等知识点。
-- [IoC & AOP详解（快速搞懂）](./ioc-and-aop.md)：讲解控制反转、依赖注入、切面编程和动态代理实现机制。
-- [Spring&SpringMVC&SpringBoot常用注解总结](./spring-common-annotations.md)：梳理 `@Autowired`、`@Component`、`@RequestMapping` 等常用注解。
-- [Spring 事务详解](./spring-transaction.md)：覆盖 `@Transactional`、事务传播行为、隔离级别、事务失效场景及回滚规则。
-- [SpringBoot 自动装配原理详解](./spring-boot-auto-assembly-principles.md)：解析 `@EnableAutoConfiguration`、SpringFactories 加载机制和条件注解。
-- [Spring Boot 的 JAR 为什么可以直接运行？](./spring-boot-executable-jar.md)：理解 Manifest、Boot Loader、嵌套依赖加载和可执行 JAR 的打包过程。
-- [Spring 中的设计模式详解](./spring-design-patterns-summary.md)：理解工厂模式、代理模式、单例模式、模板方法等在 Spring 中的应用。
-- [Async 注解原理分析](./async.md)：理解异步任务配置、线程池设置和 `@EnableAsync` 机制。
-- [Spring Boot核心源码解读](./springboot-source-code.md)：从源码角度理解启动流程、自动配置机制和 SpringApplication。
+- [Spring 자주 나오는 면접 질문 정리](./spring-knowledge-and-questions-summary.md): IoC 컨테이너, AOP 원리, Bean 생명주기, 의존성 주입 등 Spring 핵심 지식을 다룹니다.
+- [IoC & AOP 상세 해설(빠르게 이해하기)](./ioc-and-aop.md): 제어의 역전, 의존성 주입, 관점 지향 프로그래밍, 동적 프록시 구현 메커니즘을 설명합니다.
+- [Spring&SpringMVC&SpringBoot 자주 쓰는 애너테이션 정리](./spring-common-annotations.md): `@Autowired`, `@Component`, `@RequestMapping` 등 자주 쓰는 애너테이션을 정리합니다.
+- [Spring 트랜잭션 상세 해설](./spring-transaction.md): `@Transactional`, 트랜잭션 전파 속성, 격리 수준, 트랜잭션이 적용되지 않는 상황, 롤백 규칙을 다룹니다.
+- [SpringBoot 자동 구성 원리 상세 해설](./spring-boot-auto-assembly-principles.md): `@EnableAutoConfiguration`, SpringFactories 로딩 메커니즘, 조건부 애너테이션을 분석합니다.
+- [Spring Boot의 JAR은 왜 바로 실행될까?](./spring-boot-executable-jar.md): Manifest, Boot Loader, 중첩 의존성 로딩, 실행 가능한 JAR의 패키징 과정을 이해합니다.
+- [Spring의 디자인 패턴 상세 해설](./spring-design-patterns-summary.md): 팩토리 패턴, 프록시 패턴, 싱글톤 패턴, 템플릿 메서드 등이 Spring에서 어떻게 쓰이는지 이해합니다.
+- [Async 애너테이션 원리 분석](./async.md): 비동기 작업 설정, 스레드 풀 설정, `@EnableAsync` 메커니즘을 이해합니다.
 
-## 高频问题
+## 빈출 질문
 
-- 什么是 IoC？什么是 DI？
-- Spring AOP 和动态代理是什么关系？
-- Spring Bean 的生命周期是怎样的？
-- Spring 如何解决循环依赖？哪些循环依赖解决不了？
-- `@Autowired` 和 `@Resource` 有什么区别？
-- Spring 事务的传播行为有哪些？
-- `@Transactional` 常见失效场景有哪些？
-- Spring Boot 自动装配的流程是什么？
-- Spring Boot 的 JAR 为什么可以直接运行？Boot Loader 和内嵌 Web 服务器各自负责什么？
-- Starter 的作用是什么？如何自定义一个 Starter？
-- Spring 中用到了哪些设计模式？
-- `@Async` 为什么有时不生效？
-- Spring 源码应该从哪些入口开始看？
+- IoC란 무엇인가? DI란 무엇인가?
+- Spring AOP와 동적 프록시는 어떤 관계인가?
+- Spring Bean의 생명주기는 어떻게 되는가?
+- Spring은 순환 의존성을 어떻게 해결하는가? 해결할 수 없는 순환 의존성은 무엇인가?
+- `@Autowired`와 `@Resource`는 어떻게 다른가?
+- Spring 트랜잭션의 전파 속성에는 어떤 것들이 있는가?
+- `@Transactional`이 적용되지 않는 대표적인 상황은 무엇인가?
+- Spring Boot 자동 구성의 흐름은 어떻게 되는가?
+- Spring Boot의 JAR은 왜 바로 실행될 수 있는가? Boot Loader와 내장 Web 서버는 각각 어떤 역할을 하는가?
+- Starter의 역할은 무엇인가? 커스텀 Starter는 어떻게 만드는가?
+- Spring에서는 어떤 디자인 패턴이 사용되는가?
+- `@Async`가 왜 가끔 동작하지 않는가?
+- Spring 소스 코드는 어떤 진입점부터 보아야 하는가?
 
-## 相关专题
+## 관련 주제
 
-- [系统设计知识体系](../../)
-- [系统设计基础专题](../../basis/)
-- [设计模式常见面试题总结](../../design-pattern.md)
-- [MyBatis常见面试题总结](../mybatis/mybatis-interview.md)
-- [分布式系统知识体系](../../../distributed-system/)
-
-<!-- @include: @article-footer.snippet.md -->
+- [시스템 설계 지식 체계](../../README.md)
+- [시스템 설계 기초 주제](../../basis/README.md)
+- [MyBatis 자주 나오는 면접 질문 정리](../mybatis/mybatis-interview.md)
+- [분산 시스템 지식 체계](../../../distributed-system/README.md)

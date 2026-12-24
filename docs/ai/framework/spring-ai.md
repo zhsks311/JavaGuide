@@ -1,7 +1,7 @@
 ---
-title: Spring AI 核心概念与工作原理
-description: 从 Spring 生态中的接口抽象讲起，介绍 Spring AI 如何通过 ChatModel 适配不同厂商的模型，ChatClient 和 Advisor 如何组织请求、执行工具、接入 RAG 和管理会话记忆。
-category: AI 应用开发
+title: "Spring AI 핵심 개념과 동작 원리"
+description: Spring 생태계의 인터페이스 추상화에서 출발해, Spring AI가 ChatModel로 여러 벤더의 모델을 어떻게 적응시키고, ChatClient와 Advisor가 요청 구성, 도구 실행, RAG 연동, 세션 메모리 관리를 어떻게 수행하는지 소개합니다.
+category: AI 애플리케이션 개발
 tag:
   - Spring AI
   - Java AI
@@ -12,33 +12,33 @@ head:
       content: Spring AI,ChatClient,ChatModel,Advisor,Tool Calling,ChatMemory,Session Memory,VectorStore,RAG,Spring AI Alibaba,LangChain4j,LangChain
 ---
 
-用过 Spring Data 的同学应该对 `findById`、`save` 这两个方法比较熟悉。它们都定义在 [`CrudRepository` 接口](https://docs.spring.io/spring-data/commons/reference/repositories/core-concepts.html)里。至于根据 ID 查一条记录时，底层具体怎么查，得看用的是哪种数据存储和相应的实现。
+Spring Data를 사용해 본 분이라면 `findById`, `save` 두 메서드가 익숙할 것입니다. 이 메서드들은 모두 [`CrudRepository` 인터페이스](https://docs.spring.io/spring-data/commons/reference/repositories/core-concepts.html)에 정의되어 있습니다. ID로 레코드 하나를 조회할 때 내부적으로 구체적으로 어떻게 조회하는지는 어떤 데이터 저장소와 구현체를 사용하는지에 달려 있습니다.
 
-假如我们要在 Spring Boot 项目里接入几家厂商的大模型，能不能也用一套接口来调用它们呢？
+만약 Spring Boot 프로젝트에 여러 벤더의 대규모 모델을 연동해야 한다면, 이들을 하나의 인터페이스로 호출할 수는 없을까요?
 
-## 什么是 Spring AI？
+## Spring AI란 무엇인가요?
 
-**[Spring AI](https://docs.spring.io/spring-ai/reference/index.html) 是 Spring 生态中用于开发 AI 应用的框架。** 拿聊天模型来说，各家 API 接收的参数和返回的消息格式有差别，Spring AI 把它们封装在 `ChatModel` 接口的不同实现里。业务代码可以用同一种方式发送消息、获取回答。
+**[Spring AI](https://docs.spring.io/spring-ai/reference/index.html)는 Spring 생태계에서 AI 애플리케이션을 개발하기 위한 프레임워크입니다.** 채팅 모델을 예로 들면, 각 업체의 API마다 받는 파라미터와 반환하는 메시지 형식이 다릅니다. Spring AI는 이런 차이를 `ChatModel` 인터페이스의 여러 구현체 안에 캡슐화합니다. 그래서 비즈니스 코드는 같은 방식으로 메시지를 보내고 답변을 받을 수 있습니다.
 
-除了模型调用，Spring AI 还提供了工具调用、向量存储、检索增强和会话记忆等组件。
+모델 호출 외에도 Spring AI는 도구 호출(Tool Calling), 벡터 저장소, 검색 증강(RAG), 세션 메모리 같은 컴포넌트를 제공합니다.
 
-同一个项目里经常能看到 Spring Boot、模型厂商的 SDK 和 Spring AI。拿一次聊天请求来说，三者各有分工。
+하나의 프로젝트에서 Spring Boot, 모델 업체의 SDK, Spring AI를 함께 보는 경우가 많습니다. 채팅 요청 한 번을 기준으로 보면 세 가지는 각자 역할이 나뉩니다.
 
-- **Spring Boot** 负责应用的自动配置。以聊天模型为例，引入相应的 Starter 并提供必要配置后，可以在业务代码中注入 [`ChatClient.Builder`](https://docs.spring.io/spring-ai/reference/chatclient/basics.html)。
-- **模型厂商的 SDK** 封装了调用自家模型 API 的细节。部分 Spring AI 模型适配器底层就使用了厂商的 SDK。
-- **Spring AI** 提供 `ChatModel` 等接口来适配不同模型。业务代码可以通过 `ChatClient` 组织消息、指定工具、配置检索和记忆。
+- **Spring Boot**는 애플리케이션의 자동 설정을 담당합니다. 채팅 모델을 예로 들면, 해당 Starter를 추가하고 필요한 설정을 제공한 뒤 비즈니스 코드에서 [`ChatClient.Builder`](https://docs.spring.io/spring-ai/reference/chatclient/basics.html)를 주입받을 수 있습니다.
+- **모델 업체의 SDK**는 각 업체 모델 API를 호출하는 세부 사항을 캡슐화합니다. 일부 Spring AI 모델 어댑터는 내부적으로 업체의 SDK를 사용합니다.
+- **Spring AI**는 `ChatModel` 등의 인터페이스로 서로 다른 모델을 어댑팅합니다. 비즈니스 코드는 `ChatClient`를 통해 메시지를 구성하고, 도구를 지정하고, 검색과 메모리를 설정할 수 있습니다.
 
-**Spring AI 和 Spring AI Alibaba 有什么关系？** [Spring AI Alibaba](https://github.com/alibaba/spring-ai-alibaba) 构建在 Spring AI 之上，提供了 Agent Framework 和 Graph 等能力。给模型提供一个查订单的工具，用 Spring AI 就可以了。需要把资料收集、并行审核、等待补充凭证等环节编排成图时，可以再了解 [Spring AI Alibaba 的图编排机制](./spring-ai-alibaba.md)。两个项目有各自的版本号，选依赖时要看对应关系。
+**Spring AI와 Spring AI Alibaba는 어떤 관계인가요?** [Spring AI Alibaba](https://github.com/alibaba/spring-ai-alibaba)는 Spring AI 위에 구축되어 Agent Framework와 Graph 등의 기능을 제공합니다. 모델에 주문 조회 도구를 제공하는 정도라면 Spring AI만으로 충분합니다. 자료 수집, 병렬 심사, 증빙 보완 대기 같은 단계를 그래프로 오케스트레이션해야 한다면 [Spring AI Alibaba의 그래프 오케스트레이션 메커니즘](./spring-ai-alibaba.md)을 살펴보시면 됩니다. 두 프로젝트는 각자 별도의 버전 번호를 가지므로, 의존성을 선택할 때 서로의 대응 관계를 확인해야 합니다.
 
-> 下文以 Spring AI 2.1.1 为例。维护 1.x 项目时要留意工具调用循环的变化，使用过 `ChatMemory` 的同学还要留意 2.1 引入的会话记忆 API。
+> 아래에서는 Spring AI 2.1.1을 기준으로 설명합니다. 1.x 프로젝트를 유지보수한다면 도구 호출 루프의 변화에 유의해야 하고, `ChatMemory`를 사용해 본 적이 있다면 2.1에서 도입된 세션 메모리 API도 함께 확인해야 합니다.
 
-## Spring AI 在这次请求里负责什么？
+## 이번 요청에서 Spring AI는 무엇을 담당합니까?
 
-假设商城客服收到了这样一个问题。
+쇼핑몰 고객센터에 다음과 같은 질문이 들어왔다고 가정해 보겠습니다.
 
-> 我上周买的耳机一直没拆封，现在还能退吗？
+> 지난주에 산 이어폰을 아직 개봉하지 않았는데, 지금도 환불할 수 있나요?
 
-我们已经通过 `ChatClient.Builder` 创建了 `chatClient`。先不加检索、记忆和工具，看看怎么把用户的问题 `question` 发给模型。
+`ChatClient.Builder`를 통해 `chatClient`는 이미 만들어 두었습니다. 검색, 메모리, 도구는 일단 추가하지 않고, 사용자의 질문 `question`을 모델에 보내는 방법을 살펴보겠습니다.
 
 ```java
 String answer = chatClient
@@ -48,34 +48,34 @@ String answer = chatClient
     .content();
 ```
 
-**执行到哪一行才会调用大模型呢？**
+**어느 줄까지 실행되어야 대규모 모델이 호출될까요?**
 
-在这个例子中，`call()` 指定同步调用，执行到 `content()` 才会发起调用并获取回答。具体见 [ChatClient 的返回值说明](https://docs.spring.io/spring-ai/reference/chatclient/responses.html)。
+이 예제에서 `call()`은 동기 호출을 지정하며, `content()`까지 실행되어야 호출이 시작되고 응답을 가져옵니다. 자세한 내용은 [ChatClient의 반환값 설명](https://docs.spring.io/spring-ai/reference/chatclient/responses.html)을 참고하세요.
 
-### ChatClient 和 ChatModel 有什么区别？
+### ChatClient와 ChatModel은 무엇이 다릅니까?
 
-如果只想把一个 Prompt 发给聊天模型，直接调用 `chatModel.call(prompt)` 就可以了。这个方法接收一个 `Prompt`，返回一个 `ChatResponse`。
+Prompt 하나를 채팅 모델에 보내기만 하면 된다면 `chatModel.call(prompt)`를 직접 호출하면 됩니다. 이 메서드는 `Prompt`를 받아 `ChatResponse`를 반환합니다.
 
-前面 `ChatClient` 的 `call()` 还要接着调 `content()`，这里的 `ChatModel.call(prompt)` 却已经拿到响应了。**两个方法名字一样，所在的接口和返回值都不同。**
+앞에서 본 `ChatClient`의 `call()`은 이어서 `content()`를 호출해야 했는데, 여기서 `ChatModel.call(prompt)`는 이미 응답을 받아 옵니다. **두 메서드는 이름이 같지만 속한 인터페이스와 반환값이 다릅니다.**
 
-| 组件           | 在这次问答中做了什么                                                    |
-| -------------- | ----------------------------------------------------------------------- |
-| `Prompt`       | 把系统消息、用户问题等消息和模型调用选项放在一起                        |
-| `ChatModel`    | 由具体实现把 Prompt 转成相应厂商的请求，再把返回结果转成 `ChatResponse` |
-| `ChatResponse` | 包含模型生成的结果和响应元数据，结果中可能有文本，也可能有工具调用请求  |
-| `ChatClient`   | 在调用模型前后组织消息、执行 Advisor，并按调用方需要的形式返回结果      |
+| 컴포넌트       | 이번 문의에서 하는 일                                                                  |
+| -------------- | -------------------------------------------------------------------------------------- |
+| `Prompt`       | 시스템 메시지, 사용자 질문 등의 메시지와 모델 호출 옵션을 한데 묶습니다                |
+| `ChatModel`    | 구체적인 구현체가 Prompt를 해당 벤더의 요청으로 변환하고, 반환 결과를 `ChatResponse`로 변환합니다 |
+| `ChatResponse` | 모델이 생성한 결과와 응답 메타데이터를 담고 있으며, 결과에는 텍스트가 있을 수도 있고 도구 호출 요청이 있을 수도 있습니다 |
+| `ChatClient`   | 모델 호출 전후로 메시지를 구성하고 Advisor를 실행하며, 호출자가 필요로 하는 형태로 결과를 반환합니다 |
 
-举个例子，所有售后问题都要带上商城的客服规则，用户追问时还要补上之前的对话。如果每个 Service 都直接调 [ChatModel](https://docs.spring.io/spring-ai/reference/models/chat.html)，这些消息就得由应用自己组织。使用 `ChatClient`，可以配置默认的系统消息，再通过 Advisor 统一处理会话记忆。
+예를 들어 모든 애프터서비스 문의에 쇼핑몰의 고객 응대 규칙을 붙이고, 사용자가 추가로 질문하면 이전 대화도 보충해야 한다고 해 보겠습니다. 모든 Service가 [ChatModel](https://docs.spring.io/spring-ai/reference/models/chat.html)을 직접 호출한다면 이런 메시지를 애플리케이션이 직접 구성해야 합니다. `ChatClient`를 사용하면 기본 시스템 메시지를 설정하고, Advisor를 통해 세션 메모리를 일괄 처리할 수 있습니다.
 
-假设补上历史消息后，模型就能直接回答这次追问。顺着请求和响应各走一遍，你会发现，同一组 Advisor 在来回两个方向上的执行顺序刚好相反。
+이전 메시지를 보충하고 나면 모델이 이번 추가 질문에 바로 답할 수 있다고 가정해 보겠습니다. 요청과 응답을 각각 따라가 보면, 같은 Advisor 묶음이 오가는 두 방향에서 실행 순서가 정반대라는 것을 알 수 있습니다.
 
-![ChatClient 通过 Advisor 链把请求交给 ChatModel，模型响应沿相反方向返回，最终由 content() 提取文本](./images/spring-ai/chat-client-round-trip.svg)
+![ChatClient는 Advisor 체인을 통해 요청을 ChatModel에 전달하고, 모델 응답은 반대 방향으로 돌아와 최종적으로 content()가 텍스트를 추출합니다](./images/spring-ai/chat-client-round-trip.svg)
 
-### 除了字符串，还能返回什么？
+### 문자열 외에 무엇을 반환할 수 있습니까?
 
-只想把回答展示给用户，用 `content()` 即可。想知道模型报告的 Token 用量或停止原因，可以改用 `chatResponse()`。如果还需要按用户意图把问题分给不同的客服，就可以考虑结构化输出。
+답변을 사용자에게 보여 주기만 한다면 `content()`로 충분합니다. 모델이 보고하는 Token 사용량이나 종료 사유를 알고 싶다면 `chatResponse()`를 대신 사용할 수 있습니다. 사용자 의도에 따라 질문을 서로 다른 상담원에게 분배해야 한다면 구조화된 출력을 고려해 볼 수 있습니다.
 
-假设我们想把咨询退货条件和提交退货申请的用户区分开，其他问题先归到 `OTHER`。
+반품 조건을 문의하는 사용자와 반품 신청을 제출하는 사용자를 구분하고, 그 밖의 질문은 우선 `OTHER`로 분류하려 한다고 가정해 보겠습니다.
 
 ```java
 enum Intent {
@@ -88,210 +88,210 @@ record Label(Intent type) {}
 
 var result = chatClient
     .prompt()
-    .system("区分咨询与申请")
+    .system("문의와 신청을 구분하세요")
     .user(question)
     .call()
     .entity(Label.class);
 ```
 
-`entity()` 怎么知道要返回什么样的 JSON 呢？
+`entity()`는 어떤 JSON을 반환해야 하는지 어떻게 알까요?
 
-默认情况下，Spring AI 根据目标类型生成格式说明，连同问题一起发给模型，再把模型返回的文本转换成 Java 对象。模型可能漏字段，也可能多说几句，导致转换失败。模型和适配器支持时，可以用 `useProviderStructuredOutput()` 让供应商按 Schema 约束输出。还可以启用 `validateSchema()`，校验失败时带上错误信息重新请求模型。两种方式可以组合使用，详见 [Spring AI 结构化输出](https://docs.spring.io/spring-ai/reference/structured-output/index.html)。
+기본적으로 Spring AI는 대상 타입에 따라 형식 설명을 생성해 질문과 함께 모델에 보내고, 모델이 반환한 텍스트를 Java 객체로 변환합니다. 모델이 필드를 빠뜨리거나 군더더기 설명을 덧붙이면 변환이 실패할 수 있습니다. 모델과 어댑터가 지원한다면 `useProviderStructuredOutput()`으로 벤더가 Schema에 맞게 출력하도록 제약할 수 있습니다. `validateSchema()`를 활성화하면 검증 실패 시 오류 메시지를 담아 모델에 다시 요청합니다. 두 방식은 함께 사용할 수 있으며, 자세한 내용은 [Spring AI 구조화된 출력](https://docs.spring.io/spring-ai/reference/structured-output/index.html)을 참고하십시오.
 
-如果启用了校验重试，一次 `entity()` 就可能对应多次模型请求。校验通过，能说明这次分类分对了吗？
+검증 재시도를 활성화하면 `entity()` 한 번이 여러 번의 모델 요청에 해당할 수 있습니다. 검증을 통과했다면 이번 분류가 올바르게 되었다고 할 수 있을까요?
 
-假如模型把“我上周买的耳机还能退吗”分成了 `APPLY_RETURN`，这个值完全符合 `Intent` 的定义，校验照样能通过。但用户只问了“还能退吗”，怎么就给人家提交了退货申请呢？**字段类型正确、意图识别正确和用户确认操作，是三件不同的事。**
+모델이 "지난주에 산 이어폰도 반품할 수 있나요?"를 `APPLY_RETURN`으로 분류했다고 가정해 보겠습니다. 이 값은 `Intent`의 정의에 완전히 부합하므로 검증은 그대로 통과합니다. 하지만 사용자는 "반품할 수 있나요?"라고 물었을 뿐인데, 어째서 반품 신청이 제출되어야 할까요? **필드 타입이 맞는 것, 의도 인식이 맞는 것, 사용자가 작업을 확인한 것은 서로 다른 세 가지 문제입니다.**
 
-用 [LangChain4j 把回答解析成枚举](./langchain4j.md#模型回答-发票-能转换成-invoice-吗)，或者在 [LangChain 里用 Pydantic 校验结果](./langchain.md#结构化输出能保证模型答对吗)，同样会碰到这个问题。
+[LangChain4j로 답변을 enum으로 파싱](./langchain4j.md#모델-답변-발票-能转换成-invoice-吗)하거나 [LangChain에서 Pydantic으로 결과를 검증](./langchain.md#结构化输出能保证模型答对吗)할 때도 같은 문제를 만나게 됩니다.
 
-## Advisor 是什么？
+## Advisor란 무엇입니까?
 
-熟悉 Servlet Filter 的同学对下面的过程应该不陌生。请求到达 Controller 之前，Filter 可以做一些处理。调用 `chain.doFilter()` 后，等下游处理完返回，它还有机会处理响应。
+Servlet Filter에 익숙한 분이라면 다음 과정이 낯설지 않을 것입니다. 요청이 Controller에 도달하기 전에 Filter가 어떤 처리를 할 수 있습니다. `chain.doFilter()`를 호출한 뒤 하위 처리가 끝나 돌아오면, Filter는 응답을 처리할 기회도 갖습니다.
 
-Spring AI 的 [Advisor](https://docs.spring.io/spring-ai/reference/advisors/index.html) 也有类似的工作方式。它可以在请求发给模型之前补充消息，在拿到回答之后保存记录。一个 Advisor 还可以直接返回结果，或者多次调用后面的 Advisor。
+Spring AI의 [Advisor](https://docs.spring.io/spring-ai/reference/advisors/index.html)도 비슷한 방식으로 동작합니다. 요청이 모델에 전달되기 전에 메시지를 보충하고, 답변을 받은 뒤에 기록을 저장할 수 있습니다. 하나의 Advisor가 결과를 직접 반환하거나, 뒤에 있는 Advisor를 여러 번 호출할 수도 있습니다.
 
-### Advisor 顺序为什么会影响结果？
+### Advisor 순서는 왜 결과에 영향을 줍니까?
 
-假设有 A、B 两个 Advisor，A 的 `getOrder()` 返回 10，B 返回 20。两者都把请求往下传，模型只调用一次，执行顺序就是下面这样。
+A, B 두 개의 [Advisor](https://docs.spring.io/spring-ai/reference/api/advisors.html)가 있고, A의 `getOrder()`는 10을, B는 20을 반환한다고 가정해 보겠습니다. 둘 다 요청을 아래로 전달하고 모델은 한 번만 호출된다면, 실행 순서는 다음과 같습니다.
 
 ```text
-A 处理请求
-  → B 处理请求
-    → 调用模型
-  ← B 处理响应
-← A 处理响应
+A 요청 처리
+  → B 요청 처리
+    → 모델 호출
+  ← B 응답 처리
+← A 응답 처리
 ```
 
-**`getOrder()` 越小，越早处理请求，越晚处理响应。** 如果两个 Advisor 的执行有先后要求，给它们设置不同的顺序值。
+**`getOrder()` 값이 작을수록 요청을 더 먼저 처리하고 응답은 더 늦게 처리합니다.** 두 Advisor의 실행에 선후 관계가 필요하다면 서로 다른 순서 값을 지정하세요.
 
-把 A 和 B 换成读取历史消息和检索政策，就能看出顺序的重要性了。
+A와 B를 이전 메시지 읽기와 정책 검색으로 바꿔 보면 순서가 왜 중요한지 알 수 있습니다.
 
-用户第一句说“我买的是入耳式耳机”，第二句问“拆封了还能退吗”。如果先拿第二句话检索，再补上第一轮对话，模型最后虽然知道用户买了什么，检索出来的却可能是手机的退货政策。
+사용자가 첫 번째 문장에서 "제가 산 건 인이어 이어폰입니다"라고 말하고, 두 번째 문장에서 "개봉했는데도 환불되나요"라고 물었다고 가정해 보겠습니다. 두 번째 문장으로 먼저 검색한 다음 첫 번째 턴의 대화를 덧붙이면, 모델은 결국 사용자가 무엇을 샀는지 알게 되더라도 검색으로 가져온 것은 휴대폰의 환불 정책일 수 있습니다.
 
-**把记忆 Advisor 放到检索 Advisor 前面就行了吗？** 假设记忆 Advisor 已经补上了第一轮对话。下面两种写法，检索器实际拿到的查询词一样吗？
+**메모리 Advisor를 검색 Advisor 앞에 두면 해결됩니까?** 메모리 Advisor가 이미 첫 번째 턴의 대화를 덧붙였다고 가정해 보겠습니다. 아래 두 가지 방식에서 검색기가 실제로 받는 질의어는 같을까요?
 
-![只取最后一句时查询里没有商品名，结合历史改写后，查询里多了入耳式耳机这个条件](https://oss.javaguide.cn/github/javaguide/ai/framework/history-query-rewrite.webp)
+![마지막 문장만 사용하면 질의에 상품명이 없고, 이전 메시지를 반영해 다시 쓰면 질의에 인이어 이어폰이라는 조건이 추가됩니다](../../images/oss/github/javaguide/ai/framework/history-query-rewrite.webp)
 
-左边的检索组件只取最后一条用户消息，调整顺序后查的还是“拆封了还能退吗”。右边先结合历史消息，把问题改写为“入耳式耳机拆封后的退货条件”。排查时，可以先看**实际送去检索的那句话**里有没有商品名。
+왼쪽의 검색 컴포넌트는 마지막 사용자 메시지만 사용하므로 순서를 바꿔도 조회하는 것은 여전히 "개봉했는데도 환불되나요"입니다. 오른쪽은 먼저 이전 메시지를 반영해 질문을 "인이어 이어폰 개봉 후 환불 조건"으로 다시 씁니다. 문제를 추적할 때는 먼저 **실제로 검색에 보낸 문장**에 상품명이 들어 있는지 확인해 보세요.
 
-### 政策检索怎么接入？
+### 정책 검색은 어떻게 연결합니까?
 
-如果采用向量检索，先把退货规定切成片段，连同对应的向量等信息存入向量库。Spring AI 用 `EmbeddingModel` 表示把文本等输入转换成向量的模型，用 `VectorStore` 提供文档写入、相似度检索等操作。具体原理可以看 [RAG 基础概念](../rag/rag-basis.md)。
+벡터 검색을 사용한다면 먼저 반품 규정을 조각으로 나누고, 해당 벡터 등의 정보와 함께 벡터 저장소에 저장합니다. Spring AI는 `EmbeddingModel`로 텍스트 등의 입력을 벡터로 변환하는 모델을 표현하고, `VectorStore`로 문서 저장, 유사도 검색 등의 작업을 제공합니다. 구체적인 원리는 [RAG 기본 개념](../rag/rag-basis.md)을 참고하세요.
 
-![建索引时将原文分块并向量化，回答问题时检索相关片段交给模型](https://oss.javaguide.cn/github/javaguide/ai/rag/rag-index-and-retrieval-explainer.webp)
+![인덱스를 만들 때 원문을 청크로 나누어 벡터화하고, 질문에 답할 때 관련 조각을 검색해 모델에 전달합니다](../../images/oss/github/javaguide/ai/rag/rag-index-and-retrieval-explainer.webp)
 
-把检索到的退货规定补充到模型请求里，常用的 Advisor 有两个。
+검색한 반품 규정을 모델 요청에 보태 넣을 때 자주 쓰는 Advisor는 두 가지입니다.
 
-- **`QuestionAnswerAdvisor`** 根据用户问题从 `VectorStore` 检索相关文档，把查到的内容补充到发给模型的消息里。
-- **`RetrievalAugmentationAdvisor`** 可以分别配置查询转换、文档检索和上下文补充等步骤。比如上面那个问题，需要结合前文改写检索词，就可以在检索前加上查询转换的步骤。
+- **`QuestionAnswerAdvisor`**는 사용자 질문을 바탕으로 `VectorStore`에서 관련 문서를 검색하고, 찾은 내용을 모델에 보내는 메시지에 보태 줍니다.
+- **`RetrievalAugmentationAdvisor`**는 질의 변환, 문서 검색, 컨텍스트 보강 같은 단계를 각각 설정할 수 있습니다. 예를 들어 위의 질문처럼 앞선 대화를 반영해 검색어를 재작성해야 한다면, 검색 전에 질의 변환 단계를 추가하면 됩니다.
 
-假设商城同时经营自营店和第三方店铺，两家店对耳机的退货规定不一样。只搜“耳机退货”，相似度最高的条款可能来自另一家店。应用还要根据订单确定店铺、商品类型和适用的政策版本，限定检索范围。
+쇼핑몰이 직영점과 서드파티 입점 점포를 함께 운영하고, 두 곳의 이어폰 반품 규정이 서로 다르다고 가정해 봅시다. "이어폰 반품"만 검색하면 유사도가 가장 높은 조항이 다른 점포의 것일 수 있습니다. 애플리케이션은 주문을 근거로 점포, 상품 유형, 적용되는 정책 버전을 확정해 검색 범위를 제한해야 합니다.
 
-## 工具调用是怎么实现的？
+## 도구 호출은 어떻게 구현됩니까?
 
-用户只说了“上周买的”。如果退货期限从签收时算起，模型读完规定，还得知道这笔订单是哪天签收的。我们可以把 `OrderService` 里的查单方法封装成工具。
+사용자는 "지난주에 산 거예요"라고만 말했습니다. 반품 기한이 수령일부터 계산된다면, 모델은 규정을 읽은 뒤에도 이 주문을 언제 수령했는지 알아야 합니다. `OrderService`의 주문 조회 메서드를 도구로 감쌀 수 있습니다.
 
-假设 `orderTools` 对象有一个用 `@Tool` 标注的 `getOrder` 方法。可以通过 `.tools(orderTools)` 把它提供给当前请求。这里单独看工具调用，先不加检索。
+`orderTools` 객체에 `@Tool`이 붙은 `getOrder` 메서드가 있다고 가정하겠습니다. `.tools(orderTools)`를 통해 이 메서드를 현재 요청에 제공할 수 있습니다. 여기서는 도구 호출만 따로 살펴보기 위해 검색은 추가하지 않았습니다.
 
 ```java
 String answer = chatClient
     .prompt()
-    .user("订单 A 签收几天？")
+    .user("주문 A는 수령한 지 며칠 됐나요?")
     .tools(orderTools)
     .call()
     .content();
 ```
 
-### 工具调用是不是模型直接操作数据库？
+### 도구 호출은 모델이 데이터베이스를 직접 조작하는 것입니까?
 
-**不会。** 发给模型的是工具名称、用途和参数说明。模型选中 `getOrder`，返回工具名和订单编号。具体执行哪个 Java 方法，由应用这边处理。
+**아닙니다.** 모델에게 전달되는 것은 도구 이름, 용도, 파라미터 설명입니다. 모델이 `getOrder`를 선택하면 도구 이름과 주문 번호를 반환합니다. 실제로 어떤 Java 메서드를 실행할지는 애플리케이션 쪽에서 처리합니다.
 
-在 Spring AI 2.x 中，`ChatClient` 默认注册的 `ToolCallingAdvisor` 负责组织[工具调用循环](https://docs.spring.io/spring-ai/reference/tools/loop.html)。`ToolCallingManager` 查找对应的 `ToolCallback`，通过它执行查询。默认情况下，工具结果会交回模型，模型可以生成回答，也可以继续请求调用工具。
+Spring AI 2.x에서는 `ChatClient`에 기본 등록된 `ToolCallingAdvisor`가 [도구 호출 루프](https://docs.spring.io/spring-ai/reference/tools/loop.html)를 구성합니다. `ToolCallingManager`가 해당하는 `ToolCallback`을 찾아 조회를 실행합니다. 기본적으로 도구 결과는 모델에게 다시 전달되며, 모델은 답변을 생성할 수도 있고 도구 호출을 계속 요청할 수도 있습니다.
 
-订单号可以从用户问题里提取，当前用户的身份怎么传呢？如果把 `userId` 也交给模型填，订单服务又直接相信这个值，用户就有可能查到别人的订单。
+주문 번호는 사용자 질문에서 추출할 수 있는데, 현재 사용자의 신원은 어떻게 전달해야 할까요? `userId`까지 모델이 채우도록 맡기고 주문 서비스가 이 값을 그대로 신뢰한다면, 사용자가 다른 사람의 주문을 조회할 수도 있습니다.
 
-Spring AI 提供了 [ToolContext](https://docs.spring.io/spring-ai/reference/tools/reference.html)。服务端从登录态取得用户身份，放在工具执行时使用的上下文里。这些数据不会作为工具参数发给模型。Python 的 LangChain 也可以把身份放在运行时上下文里，由工具通过 [`runtime.context`](https://docs.langchain.com/oss/python/langchain/tools) 读取。两种写法都要在查询时检查当前用户能不能查看订单 A。
+Spring AI는 [ToolContext](https://docs.spring.io/spring-ai/reference/tools/reference.html)를 제공합니다. 서버가 로그인 상태에서 사용자 신원을 가져와 도구 실행 시 사용하는 컨텍스트에 넣습니다. 이 데이터는 도구 파라미터로 모델에게 전송되지 않습니다. Python의 LangChain에서도 신원을 런타임 컨텍스트에 넣어 두고, 도구가 [`runtime.context`](https://docs.langchain.com/oss/python/langchain/tools)로 읽게 할 수 있습니다. 두 방식 모두 조회 시점에 현재 사용자가 주문 A를 볼 수 있는지 검사해야 합니다.
 
-### 直接调用 ChatModel 也会执行工具吗？
+### ChatModel을 직접 호출해도 도구가 실행됩니까?
 
-在 Spring AI 2.x 中，直接调用 [ChatModel](https://docs.spring.io/spring-ai/reference/tools/chatmodel.html) 拿到工具调用请求后，需要由调用方继续处理。维护 1.x 项目时要注意，原来放在各个 `ChatModel` 实现里的工具调用循环，在 2.x 中交给了 `ChatClient` 的 Advisor。
+Spring AI 2.x에서 [ChatModel](https://docs.spring.io/spring-ai/reference/tools/chatmodel.html)을 직접 호출해 도구 호출 요청을 받으면, 이후 처리는 호출한 쪽에서 이어서 해야 합니다. 1.x 프로젝트를 유지보수할 때는, 원래 각 `ChatModel` 구현체 안에 있던 도구 호출 루프가 2.x에서는 `ChatClient`의 Advisor로 넘어갔다는 점에 유의해야 합니다.
 
-订单详情页已经选定了订单，每次判断退货资格都得查签收时间，后端直接调用 `orderService` 就能省掉一次模型调用。换成首页的通用客服，用户可能只想了解退货政策，这时候再让模型按需选择工具。
+주문 상세 페이지에서는 이미 주문이 선택되어 있고, 반품 자격을 판단할 때마다 수령 시간을 조회해야 하므로, 백엔드에서 `orderService`를 직접 호출하면 모델 호출을 한 번 줄일 수 있습니다. 반면 홈 화면의 범용 고객센터에서는 사용자가 반품 정책만 알고 싶을 수도 있으므로, 이때는 모델이 필요에 따라 도구를 선택하게 하는 편이 낫습니다.
 
-## 为什么用户只问了一次，向量库却查了两次？
+## 사용자는 한 번만 질문했는데 벡터 DB는 왜 두 번 조회됩니까?
 
-把前面讲的检索和工具调用放到一起，就能拿到判断退货资格所需的两份信息了。一份是订单的签收时间，另一份是适用的退货规定。
+앞에서 다룬 검색과 도구 호출을 함께 놓고 보면, 반품 자격을 판단하는 데 필요한 두 가지 정보를 얻을 수 있습니다. 하나는 주문의 수령 시간이고, 다른 하나는 적용되는 반품 규정입니다.
 
-假设我们给 `ChatClient` 提供了一个查订单的工具，用 `QuestionAnswerAdvisor` 检索退货规定，两个 Advisor 都用默认顺序。先不考虑缓存、重试和查询改写。一次问答可能留下这样一组调用记录。
+`ChatClient`에 주문 조회 도구를 제공하고 `QuestionAnswerAdvisor`로 반품 규정을 검색하며, 두 Advisor 모두 기본 순서를 사용한다고 가정하겠습니다. 캐시, 재시도, 쿼리 재작성은 일단 고려하지 않습니다. 한 번의 질의응답에서는 다음과 같은 호출 기록이 남을 수 있습니다.
 
-| 调用了什么         | 调用次数 |
-| ------------------ | -------- |
-| 客服接口           | 1 次     |
-| 大模型             | 2 次     |
-| 订单查询接口       | 1 次     |
-| 向量数据库检索接口 | 2 次     |
+| 무엇을 호출했는지         | 호출 횟수 |
+| ------------------------- | --------- |
+| 고객센터 API              | 1회       |
+| 대규모 언어 모델          | 2회       |
+| 주문 조회 API             | 1회       |
+| 벡터 데이터베이스 검색 API | 2회       |
 
-第一次调用模型，模型要求查订单。拿到订单数据后，再调一次模型生成回答。**退货规定为什么也查了两次？** 我们把两个 Advisor 的执行顺序展开看看。
+처음 모델을 호출하면 모델이 주문 조회를 요청합니다. 주문 데이터를 받은 뒤 모델을 한 번 더 호출해 답변을 생성합니다. **그런데 반품 규정은 왜 두 번 조회되었을까요?** 두 Advisor의 실행 순서를 펼쳐서 살펴보겠습니다.
 
 ```text
 ChatClient
 └─ ToolCallingAdvisor
-   ├─ 第一轮
-   │  ├─ 检索退货政策
-   │  └─ 模型要求查订单
-   ├─ 执行订单查询工具
-   └─ 第二轮（带上查到的订单）
-      ├─ 再次检索退货政策
-      └─ 模型给出回答
+   ├─ 1라운드
+   │  ├─ 반품 정책 검색
+   │  └─ 모델이 주문 조회를 요청
+   ├─ 주문 조회 도구 실행
+   └─ 2라운드 (조회된 주문 포함)
+      ├─ 반품 정책 재검색
+      └─ 모델이 답변 생성
 ```
 
-`ToolCallingAdvisor` 拿到工具执行结果后，会再调用一次排在它后面的 Advisor。**检索 Advisor 恰好排在它后面，所以也跟着执行了两次。**
+`ToolCallingAdvisor`는 도구 실행 결과를 받으면, 자신보다 뒤에 있는 Advisor를 다시 한 번 호출합니다. **검색 Advisor가 마침 그 뒤에 있으므로 함께 두 번 실행됩니다.**
 
-如果你去看这两个 Advisor 的默认顺序值，会发现检索 Advisor 是 0，`ToolCallingAdvisor` 是 `Ordered.HIGHEST_PRECEDENCE + 300`。0 怎么还排在后面？
+두 Advisor의 기본 순서 값을 확인해 보면 검색 Advisor는 0이고 `ToolCallingAdvisor`는 `Ordered.HIGHEST_PRECEDENCE + 300`입니다. 0이 어떻게 뒤에 놓일까요?
 
-这里加 300 的起点是 `Integer.MIN_VALUE`。加完还是一个很小的负数，自然排在 0 前面。两种常用检索 Advisor 默认都在工具循环内，详见 [Spring AI 的 RAG 文档](https://docs.spring.io/spring-ai/reference/rag/index.html)。
+여기서 300을 더하는 기준점은 `Integer.MIN_VALUE`입니다. 더한 뒤에도 매우 작은 음수이므로 당연히 0보다 앞에 놓입니다. 자주 쓰는 두 가지 검색 Advisor는 기본적으로 모두 도구 루프 안쪽에 위치하며, 자세한 내용은 [Spring AI의 RAG 문서](https://docs.spring.io/spring-ai/reference/rag/index.html)를 참고하세요.
 
-那把检索 Advisor 的顺序值设得比 `ToolCallingAdvisor.DEFAULT_ORDER` 小，放到工具循环外，检索一次不就行了？
+그렇다면 검색 Advisor의 순서 값을 `ToolCallingAdvisor.DEFAULT_ORDER`보다 작게 설정해 도구 루프 바깥으로 빼면 검색이 한 번이면 되지 않을까요?
 
-![模型调用两轮时，放在工具循环内的检索执行两次，放在循环外的检索只执行一次](./images/spring-ai/advisor-retrieval-loop.svg)
+![모델이 두 라운드로 호출될 때, 도구 루프 안에 둔 검색은 두 번 실행되고 루프 밖에 둔 검색은 한 번만 실행됩니다](./images/spring-ai/advisor-retrieval-loop.svg)
 
-这取决于**第二次检索时，查询条件有没有变化**。
+이는 **두 번째 검색 시점에 질의 조건이 달라지는지**에 따라 결정됩니다.
 
-- 用户已经选好商品，店铺和政策版本都已确定，两轮需要的条款一样，可以考虑把检索放到循环外。
-- 第一次只知道用户买了耳机，查完订单才知道是哪家店。此时更合适的做法可能是先查订单，再按店铺检索。即使保留两次检索，也得让第二次检索用上新查到的店铺信息。
+- 사용자가 이미 상품을 선택해 매장과 정책 버전이 확정되었다면 두 라운드에서 필요한 조항이 같으므로, 검색을 루프 바깥으로 빼는 것을 고려할 수 있습니다.
+- 처음에는 사용자가 이어폰을 샀다는 것만 알고, 주문을 조회한 뒤에야 어느 매장인지 알게 됩니다. 이 경우에는 먼저 주문을 조회하고 매장 기준으로 검색하는 방식이 더 적합할 수 있습니다. 검색을 두 번 유지하더라도 두 번째 검색에는 새로 조회된 매장 정보가 반영되어야 합니다.
 
-模型能看到工具返回的店铺信息，检索器用的店铺过滤条件却还得由应用生成。排查时要看第二次检索到底用了哪些条件。
+모델은 도구가 반환한 매장 정보를 볼 수 있지만, 검색기가 사용하는 매장 필터 조건은 여전히 애플리케이션이 생성해야 합니다. 문제를 추적할 때는 두 번째 검색이 실제로 어떤 조건을 사용했는지 확인해야 합니다.
 
-对照一下 [LangChain4j 的同步 AI Services 调用](./langchain4j.md#工具执行完-还要再检索一次吗)。同样是查一次订单、调两次模型，代理在进入工具循环前就把资料补到了用户消息里，所以只做了一次检索增强。
+[LangChain4j의 동기 방식 AI Services 호출](./langchain4j.md#工具执行完-还要再检索一次吗)과 비교해 보겠습니다. 마찬가지로 주문을 한 번 조회하고 모델을 두 번 호출하지만, 프록시가 도구 루프에 들어가기 전에 자료를 사용자 메시지에 미리 채워 넣기 때문에 검색 증강이 한 번만 일어납니다.
 
-## ChatMemory 能当完整聊天记录吗？
+## ChatMemory를 완전한 채팅 기록으로 써도 됩니까?
 
-不能。比如会话窗口只保留最近 10 条消息，更早的消息已经被淘汰了，用户往上翻时还想看到它们。
+안 됩니다. 예를 들어 세션 윈도에 최근 10개 메시지만 남겨 두면 더 오래된 메시지는 이미 제거된 상태이고, 사용자가 위로 스크롤했을 때 그 메시지를 다시 보고 싶어 할 수 있습니다.
 
-原来的 `ChatMemory` 负责选择后续模型调用需要保留的消息，`ChatMemoryRepository` 负责存取这些消息。要让用户翻看完整的聊天记录，应用还得另外保存。
+기존 `ChatMemory`는 이후 모델 호출에 필요한 메시지를 골라 보관하는 역할을 하고, `ChatMemoryRepository`가 이 메시지의 저장과 조회를 담당합니다. 사용자가 완전한 채팅 기록을 넘겨 볼 수 있게 하려면 애플리케이션에서 별도로 저장해야 합니다.
 
-从 Spring AI 2.1.0 开始，[`ChatMemory` 和 `MessageChatMemoryAdvisor` 等已标记为弃用](https://docs.spring.io/spring-ai/reference/memory/chat-memory.html)，计划在 3.0.0 移除。新项目可以了解一下 Session Memory。它用事件日志保存会话，再从中选出本轮要发给模型的内容。使用 JDBC 存储的老项目迁移时要注意，新组件不会自动读取旧表里的聊天记录，详见[迁移说明](https://docs.spring.io/spring-ai/reference/upgrading/session-memory.html)。
+Spring AI 2.1.0부터 [`ChatMemory`와 `MessageChatMemoryAdvisor` 등이 deprecated로 표시](https://docs.spring.io/spring-ai/reference/memory/chat-memory.html)되었고, 3.0.0에서 제거될 계획입니다. 새 프로젝트라면 Session Memory를 살펴볼 만합니다. Session Memory는 이벤트 로그로 세션을 저장하고, 그 안에서 이번 턴에 모델로 보낼 내용을 골라냅니다. JDBC 저장소를 쓰는 기존 프로젝트를 마이그레이션할 때는 새 컴포넌트가 기존 테이블의 채팅 기록을 자동으로 읽지 않는다는 점에 주의해야 하며, 자세한 내용은 [마이그레이션 설명](https://docs.spring.io/spring-ai/reference/upgrading/session-memory.html)을 참고하세요.
 
-**刚才查到的订单，下一轮对话还能读到吗？**
+**방금 조회한 주문을 다음 대화에서도 읽을 수 있습니까?**
 
-还得看记忆组件放在工具循环的什么位置。沿用前面两次模型调用、一次查单的例子，比较两种配置各自的默认顺序。
+메모리 컴포넌트가 도구 루프의 어느 위치에 놓이는지에 따라 달라집니다. 앞에서 든 모델 호출 두 번, 주문 조회 한 번의 예를 이어서, 두 설정이 각각 기본 순서에서 어떻게 동작하는지 비교해 봅시다.
 
-- 旧的 `MessageChatMemoryAdvisor` 默认在**工具循环外**，只看到用户的提问和最终回复。也可以调整到循环内，这时还要看所用的存储能否保存工具消息。
-- 新的 [SessionAdvisors](https://docs.spring.io/spring-ai/reference/memory/session/chat-client.html) 把工作分给了两个 Advisor。`SessionTurnAdvisor` 在**工具循环外**，负责整轮会话的开始和收尾。`SessionMemoryAdvisor` 在**工具循环内**，每次调用模型时都会读取会话内容、记录消息，中间的工具请求和结果也能保存下来。
+- 기존 `MessageChatMemoryAdvisor`는 기본적으로 **도구 루프 바깥**에 있어서 사용자의 질문과 최종 응답만 봅니다. 루프 안쪽으로 조정할 수도 있지만, 이 경우 사용하는 저장소가 도구 메시지를 저장할 수 있는지도 확인해야 합니다.
+- 새 [SessionAdvisors](https://docs.spring.io/spring-ai/reference/memory/session/chat-client.html)는 작업을 두 개의 Advisor로 나눕니다. `SessionTurnAdvisor`는 **도구 루프 바깥**에서 한 턴 전체의 시작과 마무리를 맡습니다. `SessionMemoryAdvisor`는 **도구 루프 안쪽**에서 모델을 호출할 때마다 세션 내용을 읽고 메시지를 기록하므로, 중간의 도구 요청과 결과도 저장됩니다.
 
-假设订单接口返回了签收时间和快递公司，模型最后只答了一句“已经签收两天了”。用户接着问“哪家快递送的”，这时得看上轮的哪条消息？
+주문 API가 수령 시각과 택배사를 반환했고, 모델이 최종적으로 "이틀 전에 수령 완료되었습니다"라고만 답했다고 가정해 봅시다. 사용자가 이어서 "어느 택배사가 배송했어요?"라고 물으면, 지난 턴의 어떤 메시지를 봐야 할까요?
 
-![按默认顺序，MessageChatMemoryAdvisor 只记录用户提问和最终回复，SessionMemoryAdvisor 还能记录查单请求和包含快递公司的工具结果](./images/spring-ai/session-memory-messages.svg)
+![기본 순서에서 MessageChatMemoryAdvisor는 사용자 질문과 최종 응답만 기록하고, SessionMemoryAdvisor는 조회 요청과 택배사가 담긴 도구 결과까지 기록할 수 있습니다](./images/spring-ai/session-memory-messages.svg)
 
-快递公司的名字只出现在工具结果里。按旧组件的默认顺序，上次回答时模型明明看到了这个名字，这次从记忆里读出来的却只有一问一答。
+택배사 이름은 도구 결과에만 나타납니다. 기존 컴포넌트의 기본 순서에서는 지난번 답변 때 모델이 분명히 이 이름을 보았는데도, 이번에 메모리에서 읽어 오는 것은 질문 하나와 답변 하나뿐입니다.
 
-如果连“已经签收两天了”这句回答也找不到，先检查两次请求用的是不是同一个会话 ID。会话 ID 用来定位对话，服务端仍要校验当前用户能否访问这段对话。
+"이틀 전에 수령 완료되었습니다"라는 응답조차 찾을 수 없다면, 먼저 두 요청이 같은 세션 ID를 쓰고 있는지 확인하세요. 세션 ID는 대화를 찾는 데 쓰이며, 현재 사용자가 해당 대화에 접근할 수 있는지는 서버 측에서 여전히 검증해야 합니다.
 
-即使上次的工具结果还在，用户问“我的退货申请现在通过了吗”，也应该重新查售后系统。昨天保存的“审核中”回答不了今天的进度。
+지난번 도구 결과가 남아 있더라도, 사용자가 "제 반품 신청이 지금 승인되었나요?"라고 물으면 AS 시스템을 다시 조회해야 합니다. 어제 저장된 "심사 중"이라는 답변으로는 오늘의 진행 상황을 알 수 없기 때문입니다.
 
-### 把检索移到工具循环外，旧规定怎么也跟着回来了？
+### 검색을 도구 루프 밖으로 옮겼는데, 왜 옛 규정까지 함께 돌아올까요?
 
-假设昨天的退货规定是签收后 7 天内可以申请，今天商城把期限延长到了 15 天。知识库里只剩下新版，为什么这次发给模型的消息里，两版规定都有？
+어제의 반품 규정은 수령 후 7일 이내에 신청할 수 있었는데, 오늘 쇼핑몰이 기한을 15일로 늘렸다고 가정해 보겠습니다. 지식베이스에는 새 버전만 남아 있는데, 이번에는 왜 모델에 보내는 메시지에 두 버전의 규정이 모두 들어 있을까요?
 
-我们把 `QuestionAnswerAdvisor` 和前面介绍的 `SessionAdvisors` 放在一起，只看第一轮调用模型时，`SessionMemoryAdvisor` 读到的是哪条用户消息。
+`QuestionAnswerAdvisor`와 앞에서 소개한 `SessionAdvisors`를 함께 놓고, 모델을 처음 호출하는 라운드에서 `SessionMemoryAdvisor`가 읽는 사용자 메시지가 무엇인지만 살펴보겠습니다.
 
-| 检索 Advisor 的顺序                     | 先执行哪一个？     | 记忆组件读到的用户消息 |
-| --------------------------------------- | ------------------ | ---------------------- |
-| 默认值 0                                | 先读取会话，再检索 | 用户原来的问题         |
-| `ToolCallingAdvisor.DEFAULT_ORDER - 50` | 先检索，再读取会话 | 补充了退货规定的问题   |
+| 검색 Advisor의 순서                     | 먼저 실행되는 쪽           | 메모리 컴포넌트가 읽는 사용자 메시지 |
+| --------------------------------------- | -------------------------- | ------------------------------------ |
+| 기본값 0                                | 세션을 먼저 읽고, 그다음 검색 | 사용자의 원래 질문                   |
+| `ToolCallingAdvisor.DEFAULT_ORDER - 50` | 검색을 먼저 하고, 그다음 세션을 읽음 | 반품 규정이 보충된 질문              |
 
-`SessionMemoryAdvisor` 的默认顺序是 `Ordered.HIGHEST_PRECEDENCE + 1000`。把[检索提前到工具循环外](https://docs.spring.io/spring-ai/reference/rag/index.html)，检索 Advisor 也就排到了记忆组件前面。只要记忆组件照常保存这条用户消息，昨天查到的规定就可能随历史消息一起回来。今天替换知识库里的原文，改不了昨天存下来的消息。
+`SessionMemoryAdvisor`의 기본 순서는 `Ordered.HIGHEST_PRECEDENCE + 1000`입니다. [검색을 도구 루프 밖으로 앞당기면](https://docs.spring.io/spring-ai/reference/rag/index.html) 검색 Advisor도 메모리 컴포넌트보다 앞에 놓이게 됩니다. 메모리 컴포넌트가 이 사용자 메시지를 평소처럼 저장하면, 어제 검색된 규정이 히스토리 메시지와 함께 다시 돌아올 수 있습니다. 오늘 지식베이스의 원문을 교체하더라도, 어제 저장된 메시지는 바뀌지 않습니다.
 
-[LangChain4j 里也有类似的情况](./langchain4j.md#检索到的文档放在哪里)。排查时除了看今天检索到了什么，还可以翻翻昨天存下来的用户消息和模型回复，看看旧规定是从哪儿带进来的。
+[LangChain4j에도 비슷한 상황이 있습니다](./langchain4j.md#检索到的文档放在哪里). 문제를 추적할 때는 오늘 무엇이 검색되었는지만 볼 것이 아니라, 어제 저장된 사용자 메시지와 모델 응답도 살펴보면서 옛 규정이 어디서 딸려 들어왔는지 확인해 보시기 바랍니다.
 
-## 流式回答和任务完成有什么区别？
+## 스트리밍 응답과 작업 완료는 어떻게 다릅니까?
 
-`chatClient.prompt().user(question).stream().content()` 返回的是 `Flux<String>`。应用可以把陆续收到的文本发给页面。普通文本可以边生成边显示，如果要把整段 JSON 转成 Java 对象，得先收齐内容，再做转换和校验。
+`chatClient.prompt().user(question).stream().content()`는 `Flux<String>`을 반환합니다. 애플리케이션은 순차적으로 받은 텍스트를 페이지로 전달할 수 있습니다. 일반 텍스트는 생성되는 대로 표시할 수 있지만, JSON 전체를 Java 객체로 변환하려면 내용을 모두 받은 뒤에 변환과 검증을 해야 합니다.
 
-**换成 `stream()`，查订单的方法也会变成非阻塞的吗？** 不会。按照 [ChatClient 的实现说明](https://docs.spring.io/spring-ai/reference/chatclient/index.html)，流式调用中执行阻塞工具时，Spring AI 会把这部分工作安排到 Reactor 的 `boundedElastic` 调度器。订单接口要等两秒才能返回，依赖这个结果的回答还是得等。
+**`stream()`으로 바꾸면 주문을 조회하는 메서드도 논블로킹이 될까요?** 그렇지 않습니다. [ChatClient 구현 노트](https://docs.spring.io/spring-ai/reference/chatclient/index.html)에 따르면, 스트리밍 호출에서 블로킹 도구를 실행할 때 Spring AI는 이 작업을 Reactor의 `boundedElastic` 스케줄러에 배정합니다. 주문 인터페이스가 응답하는 데 2초가 걸린다면, 이 결과에 의존하는 답변은 여전히 기다려야 합니다.
 
-还有一种情况，页面已经显示“正在提交退货申请”，用户随后关掉了页面。申请到底提交成功没有？要按申请编号查业务记录。对于需要后台继续执行的长任务，可以把任务编号交给客户端，后续查询进度，具体见 [AI 应用系统设计](../system-design/ai-application-architecture.md#同步、流式、异步三种交互模式怎么选)。
+또 다른 경우로, 페이지에 "반품 신청을 제출하고 있습니다"가 이미 표시되었는데 사용자가 그 뒤에 페이지를 닫았다고 해 보겠습니다. 신청은 과연 제출에 성공했을까요? 신청 번호로 업무 기록을 조회해서 확인해야 합니다. 백그라운드에서 계속 실행해야 하는 장시간 작업은 작업 번호를 클라이언트에 넘겨 이후에 진행 상황을 조회하게 할 수 있으며, 구체적인 내용은 [AI 애플리케이션 시스템 설계](../system-design/ai-application-architecture.md#동기-스트리밍-비동기-세-가지-상호작용-모드를-어떻게-고를까)를 참고하세요.
 
-## 回答出错时，先看哪些记录？
+## 답변이 틀렸을 때 어떤 기록부터 봐야 합니까?
 
-假设助手把不支持退货的订单回答成了“可以退”，只看这句话，很难知道错在哪里。可以沿着这次请求往前查。
+어시스턴트가 반품이 불가능한 주문을 "반품할 수 있습니다"라고 답했다고 가정해 보겠습니다. 이 한 문장만 봐서는 어디가 잘못되었는지 알기 어렵습니다. 이번 요청을 거슬러 올라가며 확인할 수 있습니다.
 
-- 订单查询返回的是下单时间还是签收时间？是否查到了用户选中的那笔订单？
-- 两次检索分别用了什么查询词、店铺和政策版本？送给模型的条款是哪一份？
-- 如果订单和条款都对，业务系统的资格判断是什么？模型解释的时候有没有漏掉例外条件？
+- 주문 조회가 반환한 것은 주문 시각입니까, 수령 시각입니까? 사용자가 선택한 그 주문을 제대로 조회했습니까?
+- 두 번의 검색에서 각각 어떤 검색어, 매장, 정책 버전을 사용했습니까? 모델에 전달된 조항은 어느 문서입니까?
+- 주문과 조항이 모두 맞다면, 업무 시스템의 자격 판단은 무엇이었습니까? 모델이 설명하면서 예외 조건을 빠뜨리지는 않았습니까?
 
-[Spring AI 的可观测性组件](https://docs.spring.io/spring-ai/reference/observability/index.html)可以记录 `ChatClient`、Advisor、模型和向量存储等操作。默认情况下，Prompt、回答正文、工具参数和结果不会随观测数据一起导出。排查上面的问题时，应用可以另外记录脱敏后的订单标识、政策编号和业务判断结果，再按同一条 [Trace](../system-design/ai-observability.md) 查找。
+[Spring AI의 관측 가능성 컴포넌트](https://docs.spring.io/spring-ai/reference/observability/index.html)는 `ChatClient`, Advisor, 모델, 벡터 스토어 등의 작업을 기록할 수 있습니다. 기본적으로 Prompt, 답변 본문, 도구 파라미터와 결과는 관측 데이터와 함께 내보내지지 않습니다. 위와 같은 문제를 분석할 때는 애플리케이션이 마스킹한 주문 식별자, 정책 번호, 업무 판단 결과를 따로 기록해 두고, 같은 [Trace](../system-design/ai-observability.md)를 기준으로 찾아볼 수 있습니다.
 
-## Spring AI、LangChain4j 和模型 SDK 怎么选？
+## Spring AI, LangChain4j, 모델 SDK 중 무엇을 선택해야 할까요?
 
-只给工单做一次分类，用模型 SDK 就能满足要求，我会先用 SDK。已有 Spring Boot 项目里，问答、摘要、客服等多个入口都要复用消息处理、检索和工具管理，可以考虑 Spring AI。如果希望用 Java 接口声明输入和返回值，让框架生成代理对象，也可以看看 [LangChain4j 的 AI Services](https://docs.langchain4j.dev/tutorials/ai-services/)。
+티켓을 한 번 분류하는 작업만 필요하다면 모델 SDK만으로 충분하며, 저는 먼저 SDK를 사용하겠습니다. 이미 운영 중인 Spring Boot 프로젝트에서 질의응답, 요약, 고객 상담 등 여러 진입점이 메시지 처리, 검색, 도구 관리를 재사용해야 한다면 Spring AI를 고려할 수 있습니다. Java 인터페이스로 입력과 반환값을 선언하고, 프레임워크가 프록시 객체를 생성해 주기를 원한다면 [LangChain4j의 AI Services](https://docs.langchain4j.dev/tutorials/ai-services/)도 살펴볼 만합니다.
 
-两种框架都能复用现有的 Java 服务，调用方看到的接口差别比较大。具体可以对照 [LangChain4j 如何生成接口代理](./langchain4j.md#没有写实现类-接口的方法是谁执行的)和 [Java、Python 项目的框架选型](./ai-framework-selection.md#java-和-python-项目怎么选框架)。
+두 프레임워크 모두 기존 Java 서비스를 재사용할 수 있지만, 호출하는 쪽에서 보이는 인터페이스는 상당히 다릅니다. 자세한 내용은 [LangChain4j가 인터페이스 프록시를 생성하는 방식](./langchain4j.md#没有写实现类-接口的方法是谁执行的)과 [Java, Python 프로젝트의 프레임워크 선택](./ai-framework-selection.md#java-和-python-项目怎么选框架)을 참고하시기 바랍니다.
 
-## 总结
+## 정리
 
-Spring AI 用 `ChatModel` 统一了不同厂商的聊天模型接口。在此基础上，`ChatClient` 通过 Advisor 把历史消息、知识库检索和工具调用组织到一次问答里。
+Spring AI는 `ChatModel`로 여러 벤더의 채팅 모델 인터페이스를 통일했습니다. 그 위에서 `ChatClient`는 Advisor를 통해 이전 메시지, 지식 베이스 검색, 도구 호출을 한 번의 질의응답으로 엮어 냅니다.
 
-用户只问了一次，向量库却查了两次，原因就藏在 **Advisor 的执行顺序**里。检索 Advisor 放在工具循环里，每轮调用模型前都会经过它。移到循环外，几轮调用就可以复用同一份资料。
+사용자는 한 번만 질문했는데 벡터 저장소는 두 번 조회되는 원인이 바로 **Advisor의 실행 순서**에 있습니다. 검색 Advisor가 도구 루프 안쪽에 있으면, 모델을 호출하기 전마다 매번 검색 Advisor를 거치게 됩니다. 이를 루프 바깥으로 옮기면 여러 번의 모델 호출이 같은 자료를 재사용할 수 있습니다.
 
-调整顺序前，我会先看两件事。查完订单以后，检索条件会不会变？这次查到的条款，会不会跟着用户消息一起存进会话？
+순서를 조정하기 전에 저는 두 가지를 먼저 확인합니다. 주문 조회가 끝난 뒤에 검색 조건이 달라지는가? 이번에 조회된 약관이 사용자 메시지와 함께 세션에 저장되는가?

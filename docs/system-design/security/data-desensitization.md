@@ -1,185 +1,183 @@
 ---
-title: 数据脱敏方案总结
-description: 数据脱敏方案详解，涵盖手机号、身份证、银行卡等敏感数据的脱敏规则及Hutool工具实现方法。
-category: 系统设计
+title: 데이터 마스킹 방안 정리
+description: 휴대폰 번호, 주민등록번호, 은행 카드 등 민감 데이터의 마스킹 규칙과 Hutool 도구를 이용한 구현 방법을 상세히 설명하는 데이터 마스킹 방안입니다.
+category: 시스템 설계
 tag:
-  - 安全
+  - 보안
 head:
   - - meta
     - name: keywords
-      content: 数据脱敏,隐私保护,手机号脱敏,身份证脱敏,掩码规则,敏感数据,测试数据,合规
+      content: 데이터 마스킹,개인정보 보호,휴대폰 번호 마스킹,주민등록번호 마스킹,마스킹 규칙,민감 데이터,테스트 데이터,컴플라이언스
 ---
 
-<!-- @include: @article-header.snippet.md -->
+> 이 글은 [Hutool: 한 줄 코드로 해결하는 데이터 마스킹 - 징둥클라우드 개발자](https://mp.weixin.qq.com/s/1qFWczesU50ndPPLtABHFg) (중국어 글)를 전재하여 보완한 것입니다.
 
-> 本文转载完善自[Hutool：一行代码搞定数据脱敏 - 京东云开发者](https://mp.weixin.qq.com/s/1qFWczesU50ndPPLtABHFg)。
+## 데이터 마스킹이란
 
-## 什么是数据脱敏
+### 데이터 마스킹의 정의
 
-### 数据脱敏的定义
+바이두 백과에서는 데이터 마스킹을 다음과 같이 정의합니다.
 
-数据脱敏百度百科中是这样定义的：
+> 데이터 마스킹(Data Masking)은 일부 민감한 정보를 마스킹 규칙에 따라 변형함으로써 민감한 개인정보를 안정적으로 보호하는 것을 말합니다. 이렇게 하면 개발, 테스트 및 그 밖의 비운영 환경과 외주 환경에서도 마스킹된 실제 데이터 세트를 안전하게 사용할 수 있습니다. 고객 보안 데이터나 영업상 민감한 데이터가 관련된 경우, 시스템 규칙을 위반하지 않는 범위에서 실제 데이터를 가공해 테스트용으로 제공하며, 주민등록번호(중국 신분증 번호), 휴대폰 번호, 카드 번호, 고객 번호 등의 개인정보는 모두 데이터 마스킹이 필요합니다. 데이터베이스 보안 기술 중 하나입니다.
 
-> 数据脱敏，指对某些敏感信息通过脱敏规则进行数据的变形，实现敏感隐私数据的可靠保护。这样就可以在开发、测试和其它非生产环境以及外包环境中安全地使用脱敏后的真实数据集。在涉及客户安全数据或者一些商业性敏感数据的情况下，在不违反系统规则条件下，对真实数据进行改造并提供测试使用，如身份证号、手机号、卡号、客户号等个人信息都需要进行数据脱敏。是数据库安全技术之一。
+종합하면 데이터 마스킹은 일부 민감한 정보를 마스킹 규칙에 따라 변형해 민감한 개인정보를 안정적으로 보호하는 것입니다.
 
-总的来说，数据脱敏是指对某些敏感信息通过脱敏规则进行数据的变形，实现敏感隐私数据的可靠保护。
+데이터 마스킹 과정에서는 요구 사항과 상황에 맞게 데이터를 처리하기 위해 보통 서로 다른 알고리즘과 기술을 사용합니다. 예를 들어 주민등록번호는 마스킹 알고리즘(masking)으로 앞 몇 자리만 남기고 나머지 자리를 "X"나 "\*"로 대체할 수 있습니다. 이름은 가명화(pseudonymization) 알고리즘으로 실제 이름을 무작위로 생성한 가명으로 바꿀 수 있습니다.
 
-在数据脱敏过程中，通常会采用不同的算法和技术，以根据不同的需求和场景对数据进行处理。例如，对于身份证号码，可以使用掩码算法（masking）将前几位数字保留，其他位用 “X” 或 "\*" 代替；对于姓名，可以使用伪造（pseudonymization）算法，将真实姓名替换成随机生成的假名。
+### 자주 쓰는 마스킹 규칙
 
-### 常用脱敏规则
+자주 쓰는 마스킹 규칙은 민감한 데이터를 처리하고 저장할 때 그 안전성을 보호하기 위해 데이터를 변환하거나 수정하는 규칙입니다.
 
-常用脱敏规则是为了保护敏感数据的安全性，在处理和存储敏感数据时对其进行变换或修改。
+다음은 대표적인 마스킹 규칙입니다.
 
-下面是几种常见的脱敏规则：
-
-- 替换(常用)：将敏感数据中的特定字符或字符序列替换为其他字符。例如，将信用卡号中的中间几位数字替换为星号（\*）或其他字符。
-- 删除：将敏感数据中的部分内容随机删除。比如，将电话号码的随机 3 位数字进行删除。
-- 重排：将原始数据中的某些字符或字段的顺序打乱。例如，将身份证号码的随机位交错互换。
-- 加噪：在数据中注入一些误差或者噪音，达到对数据脱敏的效果。例如，在敏感数据中添加一些随机生成的字符。
-- 加密或令牌化（常用）：需要恢复原文时，可以使用带完整性保护的加密算法；不需要恢复原文时，可以根据用途选择截断、令牌化或带独立密钥的 HMAC。MD5、SHA-256 等哈希函数不是加密算法，直接对银行卡号这类结构化数据做无密钥哈希还可能被枚举。常见加密算法总结可以参考这篇文章：<https://javaguide.cn/system-design/security/encryption-algorithms.html> 。
+- 치환(자주 사용): 민감한 데이터의 특정 문자나 문자열을 다른 문자로 바꿉니다. 예를 들어 신용카드 번호의 가운데 몇 자리를 별표(\*)나 다른 문자로 바꿉니다.
+- 삭제: 민감한 데이터의 일부 내용을 무작위로 삭제합니다. 예를 들어 전화번호의 임의의 3자리 숫자를 삭제합니다.
+- 재배열: 원본 데이터의 일부 문자나 필드의 순서를 섞습니다. 예를 들어 주민등록번호의 임의 자리끼리 서로 바꿉니다.
+- 노이즈 추가: 데이터에 일부 오차나 노이즈를 주입해 마스킹 효과를 얻습니다. 예를 들어 민감한 데이터에 무작위로 생성한 문자를 추가합니다.
+- 암호화 또는 토큰화(자주 사용): 원문을 복원해야 할 때는 무결성 보호가 포함된 암호화 알고리즘을 사용할 수 있고, 원문을 복원할 필요가 없을 때는 용도에 따라 절단(Truncation), 토큰화 또는 별도의 키를 쓰는 HMAC을 선택할 수 있습니다. MD5, SHA-256 같은 해시 함수는 암호화 알고리즘이 아니며, 은행 카드 번호처럼 구조화된 데이터에 키 없이 해시를 바로 적용하면 전수 대입(Enumeration)으로 복원될 수도 있습니다. 자주 쓰는 암호화 알고리즘 정리는 이 글을 참고하세요: [자주 쓰는 암호화 알고리즘 정리](./encryption-algorithms.md).
 - ……
 
-## 常用脱敏工具
+## 자주 쓰는 마스킹 도구
 
 ### Hutool
 
-Hutool 一个 Java 基础工具类，对文件、流、加密解密、转码、正则、线程、XML 等 JDK 方法进行封装，组成各种 Util 工具类，同时提供以下组件：
+Hutool은 Java 기본 유틸리티 라이브러리로, 파일, 스트림, 암복호화, 인코딩 변환, 정규식, 스레드, XML 등 JDK 메서드를 래핑해 다양한 Util 클래스를 구성하며, 다음 컴포넌트도 함께 제공합니다.
 
-|        模块        |                                     介绍                                      |
+|        모듈        |                                     소개                                      |
 | :----------------: | :---------------------------------------------------------------------------: |
-|     hutool-aop     |                   JDK 动态代理封装，提供非 IOC 下的切面支持                   |
-| hutool-bloomFilter |                    布隆过滤，提供一些 Hash 算法的布隆过滤                     |
-|    hutool-cache    |                                 简单缓存实现                                  |
-|    hutool-core     |                   核心，包括 Bean 操作、日期、各种 Util 等                    |
-|    hutool-cron     |                 定时任务模块，提供类 Crontab 表达式的定时任务                 |
-|   hutool-crypto    |                 加密解密模块，提供对称、非对称和摘要算法封装                  |
-|     hutool-db      |                 JDBC 封装后的数据操作，基于 ActiveRecord 思想                 |
-|     hutool-dfa     |                          基于 DFA 模型的多关键字查找                          |
-|    hutool-extra    | 扩展模块，对第三方封装（模板引擎、邮件、Servlet、二维码、Emoji、FTP、分词等） |
-|    hutool-http     |                   基于 HttpUrlConnection 的 Http 客户端封装                   |
-|     hutool-log     |                          自动识别日志实现的日志门面                           |
-|   hutool-script    |                         脚本执行封装，例如 Javascript                         |
-|   hutool-setting   |                功能更强大的 Setting 配置文件和 Properties 封装                |
-|   hutool-system    |                        系统参数调用封装（JVM 信息等）                         |
-|    hutool-json     |                                   JSON 实现                                   |
-|   hutool-captcha   |                                图片验证码实现                                 |
-|     hutool-poi     |                       针对 POI 中 Excel 和 Word 的封装                        |
-|   hutool-socket    |                    基于 Java 的 NIO 和 AIO 的 Socket 封装                     |
-|     hutool-jwt     |                         JSON Web Token (JWT) 封装实现                         |
+|     hutool-aop     |             JDK 동적 프록시 래핑, IOC 없이도 사용할 수 있는 AOP 지원              |
+| hutool-bloomFilter |                  블룸 필터, 여러 Hash 알고리즘 기반 블룸 필터 제공                  |
+|    hutool-cache    |                                 간단한 캐시 구현                                  |
+|    hutool-core     |                  핵심 모듈, Bean 조작, 날짜, 각종 Util 등 포함                  |
+|    hutool-cron     |              스케줄 작업 모듈, Crontab 표현식과 유사한 스케줄 작업 제공              |
+|   hutool-crypto    |              암복호화 모듈, 대칭/비대칭/다이제스트 알고리즘 래핑 제공              |
+|     hutool-db      |               JDBC를 래핑한 데이터 조작, ActiveRecord 사상 기반               |
+|     hutool-dfa     |                       DFA 모델 기반 다중 키워드 검색                        |
+|    hutool-extra    | 확장 모듈, 서드파티 래핑(템플릿 엔진, 메일, Servlet, QR 코드, Emoji, FTP, 형태소 분석 등) |
+|    hutool-http     |                 HttpUrlConnection 기반 Http 클라이언트 래핑                 |
+|     hutool-log     |                      로그 구현체를 자동 식별하는 로그 퍼사드                      |
+|   hutool-script    |                    스크립트 실행 래핑, 예: Javascript                    |
+|   hutool-setting   |            더 강력한 Setting 설정 파일 및 Properties 래핑            |
+|   hutool-system    |                  시스템 파라미터 호출 래핑(JVM 정보 등)                  |
+|    hutool-json     |                                   JSON 구현                                   |
+|   hutool-captcha   |                              이미지 인증 코드 구현                              |
+|     hutool-poi     |                     POI의 Excel 및 Word 처리를 위한 래핑                     |
+|   hutool-socket    |                Java NIO 및 AIO 기반 Socket 래핑                |
+|     hutool-jwt     |                    JSON Web Token (JWT) 래핑 구현                     |
 
-可以根据需求对每个模块单独引入，也可以通过引入`hutool-all`方式引入所有模块，本文所使用的数据脱敏工具就是在 `hutool.core` 模块。
+필요에 따라 모듈을 개별적으로 가져올 수도 있고, `hutool-all`로 모든 모듈을 한 번에 가져올 수도 있습니다. 이 글에서 사용하는 데이터 마스킹 도구는 `hutool.core` 모듈에 있습니다.
 
-现阶段最新版本的 Hutool 支持的脱敏数据类型如下，基本覆盖了常见的敏感信息。
+현재 최신 버전의 Hutool이 지원하는 마스킹 데이터 유형은 다음과 같으며, 흔히 쓰이는 민감 정보를 대부분 포함합니다.
 
-1. 用户 id
-2. 中文姓名
-3. 身份证号
-4. 座机号
-5. 手机号
-6. 地址
-7. 电子邮件
-8. 密码
-9. 中国大陆车牌，包含普通车辆、新能源车辆
-10. 银行卡
+1. 사용자 id
+2. 중국어 이름
+3. 주민등록번호(신분증 번호)
+4. 유선 전화번호
+5. 휴대폰 번호
+6. 주소
+7. 이메일
+8. 비밀번호
+9. 중국 본토 차량 번호판(일반 차량, 신에너지 차량 포함)
+10. 은행 카드
 
-#### 一行代码实现脱敏
+#### 한 줄 코드로 마스킹 구현
 
-Hutool 提供的脱敏方法如下图所示：
+Hutool이 제공하는 마스킹 메서드는 다음 그림과 같습니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/system-design/security/2023-08-01-10-2119fnVCIDozqHgRGx.png)
 
-注意：Hutool 脱敏是通过 \* 来代替敏感信息的，具体实现是在 StrUtil.hide 方法中，如果我们想要自定义隐藏符号，则可以把 Hutool 的源码拷出来，重新实现即可。
+참고: Hutool의 마스킹은 민감 정보를 \*로 대체하며, 구체적인 구현은 StrUtil.hide 메서드에 있습니다. 마스킹 기호를 직접 지정하고 싶다면 Hutool 소스 코드를 복사해 다시 구현하면 됩니다.
 
-这里以手机号、银行卡号、身份证号、密码信息的脱敏为例，下面是对应的测试代码。
+여기서는 휴대폰 번호, 은행 카드 번호, 주민등록번호, 비밀번호 정보의 마스킹을 예로 들겠습니다. 다음은 해당 테스트 코드입니다.
 
 ```java
 import cn.hutool.core.util.DesensitizedUtil;
 import org.junit.Test;
-import org.springframework.boot.test.context.Spring BootTest;
+import org.springframework.boot.test.context.SpringBootTest;
 
 /**
  *
- * @description: Hutool实现数据脱敏
+ * @description: Hutool로 데이터 마스킹 구현
  */
-@Spring BootTest
+@SpringBootTest
 public class HuToolDesensitizationTest {
 
     @Test
     public void testPhoneDesensitization(){
         String phone="13723231234";
-        System.out.println(DesensitizedUtil.mobilePhone(phone)); //输出：137****1234
+        System.out.println(DesensitizedUtil.mobilePhone(phone)); //출력: 137****1234
     }
     @Test
     public void testBankCardDesensitization(){
         String bankCard="6217000130008255666";
-        System.out.println(DesensitizedUtil.bankCard(bankCard)); //输出：6217 **** **** *** 5666
+        System.out.println(DesensitizedUtil.bankCard(bankCard)); //출력: 6217 **** **** *** 5666
     }
 
     @Test
     public void testIdCardNumDesensitization(){
         String idCardNum="411021199901102321";
-        //只显示前4位和后2位
-        System.out.println(DesensitizedUtil.idCardNum(idCardNum,4,2)); //输出：4110************21
+        //앞 4자리와 뒤 2자리만 표시
+        System.out.println(DesensitizedUtil.idCardNum(idCardNum,4,2)); //출력: 4110************21
     }
     @Test
     public void testPasswordDesensitization(){
         String password="www.jd.com_35711";
-        System.out.println(DesensitizedUtil.password(password)); //输出：****************
+        System.out.println(DesensitizedUtil.password(password)); //출력: ****************
     }
 }
 ```
 
-以上就是使用 Hutool 封装好的工具类实现数据脱敏。
+이상이 Hutool이 제공하는 유틸리티 클래스를 사용한 데이터 마스킹입니다.
 
-需要特别注意：密码不属于“脱敏后还可以继续展示或存储”的普通字段。密码应在服务端入口尽快使用专门的密码哈希算法处理，不能明文存储、返回或记录到日志中。这里的 `password()` 只表示把字符串全部替换为 `*`，不能替代密码哈希。
+특히 주의할 점이 있습니다. 비밀번호는 "마스킹한 뒤에도 계속 표시하거나 저장할 수 있는" 일반 필드가 아닙니다. 비밀번호는 서버 진입 시점에 가능한 한 빨리 전용 비밀번호 해시 알고리즘으로 처리해야 하며, 평문으로 저장하거나 반환하거나 로그에 기록해서는 안 됩니다. 여기의 `password()`는 문자열 전체를 `*`로 바꾼다는 뜻일 뿐이며, 비밀번호 해시를 대체할 수 없습니다.
 
-#### 配合 JackSon 通过注解方式实现脱敏
+#### Jackson과 함께 애너테이션 방식으로 마스킹 구현
 
-现在有了数据脱敏工具类，如果前端需要显示数据数据的地方比较多，我们不可能在每个地方都调用一个工具类，这样就显得代码太冗余了，那我们如何通过注解的方式优雅的完成数据脱敏呢？
+이제 데이터 마스킹 유틸리티 클래스가 있지만, 프런트엔드에 데이터를 표시해야 하는 곳이 많다면 모든 곳에서 유틸리티 클래스를 호출할 수는 없습니다. 그러면 코드가 너무 중복되기 때문입니다. 그렇다면 애너테이션 방식으로 우아하게 데이터 마스킹을 처리하려면 어떻게 해야 할까요?
 
-如果项目是基于 Spring Boot 的 web 项目，则可以利用 Spring Boot 自带的 jackson 自定义序列化实现。它的实现原理其实就是在 json 进行序列化渲染给前端时，进行脱敏。
+프로젝트가 Spring Boot 기반 웹 프로젝트라면 Spring Boot에 내장된 Jackson의 커스텀 직렬화를 활용할 수 있습니다. 구현 원리는 json을 직렬화해 프런트엔드에 렌더링할 때 마스킹을 수행하는 것입니다.
 
-**第一步：脱敏策略的枚举。**
+**1단계: 마스킹 전략 Enum**
 
 ```java
 /**
  * @author
- * @description:脱敏策略枚举
+ * @description: 마스킹 전략 Enum
  */
 public enum DesensitizationTypeEnum {
-    //自定义
+    //사용자 정의
     MY_RULE,
-    //用户id
+    //사용자 id
     USER_ID,
-    //中文名
+    //중국어 이름
     CHINESE_NAME,
-    //身份证号
+    //주민등록번호
     ID_CARD,
-    //座机号
+    //유선 전화번호
     FIXED_PHONE,
-    //手机号
+    //휴대폰 번호
     MOBILE_PHONE,
-    //地址
+    //주소
     ADDRESS,
-    //电子邮件
+    //이메일
     EMAIL,
-    //密码
+    //비밀번호
     PASSWORD,
-    //中国大陆车牌，包含普通车辆、新能源车辆
+    //중국 본토 차량 번호판(일반 차량, 신에너지 차량 포함)
     CAR_LICENSE,
-    //银行卡
+    //은행 카드
     BANK_CARD
 }
 ```
 
-上面表示支持的脱敏类型。
+위 코드는 지원하는 마스킹 유형을 나타냅니다.
 
-**第二步：定义一个用于脱敏的 Desensitization 注解。**
+**2단계: 마스킹용 Desensitization 애너테이션 정의**
 
-- `@Retention (RetentionPolicy.RUNTIME)`：运行时生效。
-- `@Target (ElementType.FIELD)`：可用在字段上。
-- `@JacksonAnnotationsInside`：此注解可以点进去看一下是一个元注解，主要是用户打包其他注解一起使用。
-- `@JsonSerialize`：上面说到过，该注解的作用就是可自定义序列化，可以用在注解上，方法上，字段上，类上，运行时生效等等，根据提供的序列化类里面的重写方法实现自定义序列化。
+- `@Retention (RetentionPolicy.RUNTIME)`: 런타임에 유효합니다.
+- `@Target (ElementType.FIELD)`: 필드에 사용할 수 있습니다.
+- `@JacksonAnnotationsInside`: 이 애너테이션을 들여다보면 메타 애너테이션으로, 다른 애너테이션을 묶어서 함께 사용하게 해 줍니다.
+- `@JsonSerialize`: 앞에서 언급했듯이 이 애너테이션은 직렬화를 커스터마이징할 수 있게 하며, 애너테이션, 메서드, 필드, 클래스 등에 사용할 수 있고 런타임에 유효합니다. 제공된 직렬화 클래스에서 오버라이드한 메서드에 따라 커스텀 직렬화가 이루어집니다.
 
 ```java
 /**
@@ -191,32 +189,32 @@ public enum DesensitizationTypeEnum {
 @JsonSerialize(using = DesensitizationSerialize.class)
 public @interface Desensitization {
     /**
-     * 脱敏数据类型，在MY_RULE的时候，startInclude和endExclude生效
+     * 마스킹 데이터 유형, MY_RULE일 때 startInclude와 endExclude가 적용됨
      */
     DesensitizationTypeEnum type() default DesensitizationTypeEnum.MY_RULE;
 
     /**
-     * 脱敏开始位置（包含）
+     * 마스킹 시작 위치(포함)
      */
     int startInclude() default 0;
 
     /**
-     * 脱敏结束位置（不包含）
+     * 마스킹 종료 위치(미포함)
      */
     int endExclude() default 0;
 }
 ```
 
-注：只有使用了自定义的脱敏枚举 `MY_RULE` 的时候，开始位置和结束位置才生效。
+참고: 사용자 정의 마스킹 Enum인 `MY_RULE`을 사용할 때만 시작 위치와 종료 위치가 적용됩니다.
 
-**第三步：创建自定的序列化类**
+**3단계: 사용자 정의 직렬화 클래스 생성**
 
-这一步是我们实现数据脱敏的关键。自定义序列化类继承 `JsonSerializer`，实现 `ContextualSerializer` 接口，并重写两个方法。
+이 단계가 데이터 마스킹 구현의 핵심입니다. 사용자 정의 직렬화 클래스는 `JsonSerializer`를 상속하고 `ContextualSerializer` 인터페이스를 구현하며 두 메서드를 오버라이드합니다.
 
 ```java
 /**
  * @author
- * @description: 自定义序列化类
+ * @description: 사용자 정의 직렬화 클래스
  */
 @AllArgsConstructor
 @NoArgsConstructor
@@ -230,47 +228,47 @@ public class DesensitizationSerialize extends JsonSerializer<String> implements 
     @Override
     public void serialize(String str, JsonGenerator jsonGenerator, SerializerProvider serializerProvider) throws IOException {
         switch (type) {
-            // 自定义类型脱敏
+            // 사용자 정의 유형 마스킹
             case MY_RULE:
                 jsonGenerator.writeString(CharSequenceUtil.hide(str, startInclude, endExclude));
                 break;
-            // userId脱敏
+            // userId 마스킹
             case USER_ID:
                 jsonGenerator.writeString(String.valueOf(DesensitizedUtil.userId()));
                 break;
-            // 中文姓名脱敏
+            // 중국어 이름 마스킹
             case CHINESE_NAME:
                 jsonGenerator.writeString(DesensitizedUtil.chineseName(String.valueOf(str)));
                 break;
-            // 身份证脱敏
+            // 주민등록번호 마스킹
             case ID_CARD:
                 jsonGenerator.writeString(DesensitizedUtil.idCardNum(String.valueOf(str), 1, 2));
                 break;
-            // 固定电话脱敏
+            // 유선 전화번호 마스킹
             case FIXED_PHONE:
                 jsonGenerator.writeString(DesensitizedUtil.fixedPhone(String.valueOf(str)));
                 break;
-            // 手机号脱敏
+            // 휴대폰 번호 마스킹
             case MOBILE_PHONE:
                 jsonGenerator.writeString(DesensitizedUtil.mobilePhone(String.valueOf(str)));
                 break;
-            // 地址脱敏
+            // 주소 마스킹
             case ADDRESS:
                 jsonGenerator.writeString(DesensitizedUtil.address(String.valueOf(str), 8));
                 break;
-            // 邮箱脱敏
+            // 이메일 마스킹
             case EMAIL:
                 jsonGenerator.writeString(DesensitizedUtil.email(String.valueOf(str)));
                 break;
-            // 密码脱敏
+            // 비밀번호 마스킹
             case PASSWORD:
                 jsonGenerator.writeString(DesensitizedUtil.password(String.valueOf(str)));
                 break;
-            // 中国车牌脱敏
+            // 중국 차량 번호판 마스킹
             case CAR_LICENSE:
                 jsonGenerator.writeString(DesensitizedUtil.carLicense(String.valueOf(str)));
                 break;
-            // 银行卡脱敏
+            // 은행 카드 마스킹
             case BANK_CARD:
                 jsonGenerator.writeString(DesensitizedUtil.bankCard(String.valueOf(str)));
                 break;
@@ -282,17 +280,17 @@ public class DesensitizationSerialize extends JsonSerializer<String> implements 
     @Override
     public JsonSerializer<?> createContextual(SerializerProvider serializerProvider, BeanProperty beanProperty) throws JsonMappingException {
         if (beanProperty != null) {
-            // 判断数据类型是否为String类型
+            // 데이터 유형이 String 타입인지 확인
             if (Objects.equals(beanProperty.getType().getRawClass(), String.class)) {
-                // 获取定义的注解
+                // 정의된 애너테이션 가져오기
                 Desensitization desensitization = beanProperty.getAnnotation(Desensitization.class);
-                // 为null
+                // null인 경우
                 if (desensitization == null) {
                     desensitization = beanProperty.getContextAnnotation(Desensitization.class);
                 }
-                // 不为null
+                // null이 아닌 경우
                 if (desensitization != null) {
-                    // 创建定义的序列化类的实例并且返回，入参为注解定义的type,开始位置，结束位置。
+                    // 정의한 직렬화 클래스의 인스턴스를 생성해 반환. 인자는 애너테이션에 정의된 type, 시작 위치, 종료 위치.
                     return new DesensitizationSerialize(desensitization.type(), desensitization.startInclude(),
                             desensitization.endExclude());
                 }
@@ -305,9 +303,9 @@ public class DesensitizationSerialize extends JsonSerializer<String> implements 
 }
 ```
 
-经过上述三步，已经完成了通过注解实现数据脱敏了，下面我们来测试一下。
+위 세 단계를 거치면 애너테이션을 통한 데이터 마스킹 구현이 끝났습니다. 이제 테스트해 보겠습니다.
 
-首先定义一个要测试的 pojo，对应的字段加入要脱敏的策略。
+먼저 테스트할 pojo를 정의하고, 해당 필드에 마스킹 전략을 추가합니다.
 
 ```java
 /**
@@ -330,7 +328,7 @@ public class TestPojo {
 }
 ```
 
-接下来写一个测试的 controller
+다음으로 테스트용 controller를 작성합니다.
 
 ```java
 @RestController
@@ -339,8 +337,8 @@ public class TestController {
     @RequestMapping("/test")
     public TestPojo testDesensitization(){
         TestPojo testPojo = new TestPojo();
-        testPojo.setUserName("我是用户名");
-        testPojo.setAddress("地球中国-北京市通州区京东总部2号楼");
+        testPojo.setUserName("나는 사용자 이름");
+        testPojo.setAddress("지구 중국-베이징시 퉁저우구 징둥 본사 2호 건물");
         testPojo.setPhone("13782946666");
         return testPojo;
     }
@@ -348,38 +346,38 @@ public class TestController {
 }
 ```
 
-![](https://oss.javaguide.cn/github/javaguide/system-design/security/2023-08-02-16-497DdCBy8vbf2D69g.png)
+![](../../images/oss/github/javaguide/system-design/security/2023-08-02-16-497DdCBy8vbf2D69g.png)
 
-可以看到我们成功实现了数据脱敏。
+데이터 마스킹이 성공적으로 구현된 것을 확인할 수 있습니다.
 
 ### Apache ShardingSphere
 
-ShardingSphere 是一套开源的分布式数据库中间件解决方案组成的生态圈，它由 Sharding-JDBC、Sharding-Proxy 和 Sharding-Sidecar（计划中）这 3 款相互独立的产品组成。 他们均提供标准化的数据分片、分布式事务和数据库治理功能 。
+ShardingSphere는 오픈 소스 분산 데이터베이스 미들웨어 솔루션으로 이루어진 생태계이며, 서로 독립적인 제품인 Sharding-JDBC, Sharding-Proxy, Sharding-Sidecar(계획 중) 3가지로 구성됩니다. 이들은 모두 표준화된 데이터 샤딩, 분산 트랜잭션, 데이터베이스 거버넌스 기능을 제공합니다.
 
-Apache ShardingSphere 下面存在一个数据脱敏模块，此模块集成的常用的数据脱敏的功能。其基本原理是对用户输入的 SQL 进行解析拦截，并依靠用户的脱敏配置进行 SQL 的改写，从而实现对原文字段的加密及加密字段的解密。最终实现对用户无感的加解密存储、查询。
+Apache ShardingSphere에는 데이터 마스킹 모듈이 있으며, 이 모듈에는 자주 쓰는 데이터 마스킹 기능이 통합되어 있습니다. 기본 원리는 사용자가 입력한 SQL을 파싱해 가로채고, 사용자의 마스킹 설정에 따라 SQL을 재작성하여 원문 필드의 암호화와 암호화된 필드의 복호화를 구현하는 것입니다. 이를 통해 사용자가 의식하지 못하는 암복호화 저장과 조회를 구현합니다.
 
-通过 Apache ShardingSphere 可以自动化&透明化数据脱敏过程，用户无需关注脱敏中间实现细节。并且，提供了多种内置、第三方(AKS)的脱敏策略，用户仅需简单配置即可使用。
+Apache ShardingSphere를 사용하면 데이터 마스킹 과정을 자동화하고 투명하게 처리할 수 있어 사용자가 마스킹의 내부 구현 세부 사항을 신경 쓸 필요가 없습니다. 또한 내장 및 서드파티(AKS) 마스킹 전략을 여러 가지 제공하므로 간단한 설정만으로 사용할 수 있습니다.
 
-官方文档地址：<https://shardingsphere.apache.org/document/4.1.1/cn/features/orchestration/encrypt/> 。
+공식 문서 주소: <https://shardingsphere.apache.org/document/4.1.1/cn/features/orchestration/encrypt/>.
 
 ### FastJSON
 
-平时开发 Web 项目的时候，除了默认的 Spring 自带的序列化工具，FastJson 也是一个很常用的 Spring Web Restful 接口序列化的工具。
+웹 프로젝트를 개발할 때는 Spring 기본 직렬화 도구 외에 FastJson도 Spring Web Restful 인터페이스 직렬화 도구로 흔히 사용됩니다.
 
-FastJSON 实现数据脱敏的方式主要有两种：
+FastJSON으로 데이터 마스킹을 구현하는 방식은 크게 두 가지입니다.
 
-- 基于注解 `@JSONField` 实现：需要自定义一个用于脱敏的序列化的类，然后在需要脱敏的字段上通过 `@JSONField` 中的 `serializeUsing` 指定为我们自定义的序列化类型即可。
-- 基于序列化过滤器：需要实现 `ValueFilter` 接口，重写 `process` 方法完成自定义脱敏，然后在 JSON 转换时使用自定义的转换策略。具体实现可参考这篇文章： <https://juejin.cn/post/7067916686141161479>。
+- `@JSONField` 애너테이션 기반 구현: 마스킹용 직렬화 클래스를 직접 정의한 다음, 마스킹이 필요한 필드의 `@JSONField`에서 `serializeUsing`으로 우리가 정의한 직렬화 타입을 지정하면 됩니다.
+- 직렬화 필터 기반 구현: `ValueFilter` 인터페이스를 구현하고 `process` 메서드를 오버라이드해 사용자 정의 마스킹을 완성한 다음, JSON 변환 시 사용자 정의 변환 전략을 사용합니다. 구체적인 구현은 이 글을 참고하세요: <https://juejin.cn/post/7067916686141161479> (중국어).
 
 ### Mybatis-Mate
 
-先介绍一下 MyBatis、MyBatis-Plus 和 Mybatis-Mate 这三者的关系：
+먼저 MyBatis, MyBatis-Plus, Mybatis-Mate 세 가지의 관계를 소개합니다.
 
-- MyBatis 是一款优秀的持久层框架，它支持定制化 SQL、存储过程以及高级映射。
-- MyBatis-Plus 是一个 MyBatis 的增强工具，能够极大地简化持久层的开发工作。
-- Mybatis-Mate 是为 MyBatis-Plus 提供的企业级模块，旨在更敏捷优雅处理数据。不过，使用之前需要配置授权码（付费）。
+- MyBatis는 우수한 영속성 계층 프레임워크로, 사용자 정의 SQL, 스토어드 프로시저, 고급 매핑을 지원합니다.
+- MyBatis-Plus는 MyBatis의 확장 도구로, 영속성 계층 개발 작업을 크게 단순화합니다.
+- Mybatis-Mate는 MyBatis-Plus를 위한 엔터프라이즈급 모듈로, 데이터를 더 민첩하고 우아하게 처리하기 위한 것입니다. 다만 사용 전에 라이선스 코드(유료)를 설정해야 합니다.
 
-Mybatis-Mate 支持敏感词脱敏，内置手机号、邮箱、银行卡号等 9 种常用脱敏规则。
+Mybatis-Mate는 민감어 마스킹을 지원하며, 휴대폰 번호, 이메일, 은행 카드 번호 등 자주 쓰는 마스킹 규칙 9가지가 내장되어 있습니다.
 
 ```java
 @FieldSensitive("testStrategy")
@@ -389,71 +387,71 @@ private String username;
 public class SensitiveStrategyConfig {
 
     /**
-     * 注入脱敏策略
+     * 마스킹 전략 주입
      */
     @Bean
     public ISensitiveStrategy sensitiveStrategy() {
-        // 自定义 testStrategy 类型脱敏处理
+        // 사용자 정의 testStrategy 유형 마스킹 처리
         return new SensitiveStrategy().addStrategy("testStrategy", t -> t + "***test***");
     }
 }
 
-// 跳过脱密处理，用于编辑场景
+// 마스킹 해제 처리 건너뛰기, 편집 시나리오에서 사용
 RequestDataTransfer.skipSensitive();
 ```
 
 ### MyBatis-Flex
 
-类似于 MybatisPlus，MyBatis-Flex 也是一个 MyBatis 增强框架。MyBatis-Flex 同样提供了数据脱敏功能，并且是可以免费使用的。
+MybatisPlus와 비슷하게 MyBatis-Flex도 MyBatis 확장 프레임워크입니다. MyBatis-Flex 역시 데이터 마스킹 기능을 제공하며 무료로 사용할 수 있습니다.
 
-MyBatis-Flex 提供了 `@ColumnMask()` 注解，以及内置的 9 种脱敏规则，开箱即用：
+MyBatis-Flex는 `@ColumnMask()` 애너테이션과 내장 마스킹 규칙 9가지를 제공해 바로 사용할 수 있습니다.
 
 ```java
 /**
- * 内置的数据脱敏方式
+ * 내장된 데이터 마스킹 방식
  */
 public class Masks {
     /**
-     * 手机号脱敏
+     * 휴대폰 번호 마스킹
      */
     public static final String MOBILE = "mobile";
     /**
-     * 固定电话脱敏
+     * 유선 전화번호 마스킹
      */
     public static final String FIXED_PHONE = "fixed_phone";
     /**
-     * 身份证号脱敏
+     * 주민등록번호 마스킹
      */
     public static final String ID_CARD_NUMBER = "id_card_number";
     /**
-     * 中文名脱敏
+     * 중국어 이름 마스킹
      */
     public static final String CHINESE_NAME = "chinese_name";
     /**
-     * 地址脱敏
+     * 주소 마스킹
      */
     public static final String ADDRESS = "address";
     /**
-     * 邮件脱敏
+     * 이메일 마스킹
      */
     public static final String EMAIL = "email";
     /**
-     * 密码脱敏
+     * 비밀번호 마스킹
      */
     public static final String PASSWORD = "password";
     /**
-     * 车牌号脱敏
+     * 차량 번호판 마스킹
      */
     public static final String CAR_LICENSE = "car_license";
     /**
-     * 银行卡号脱敏
+     * 은행 카드 번호 마스킹
      */
     public static final String BANK_CARD_NUMBER = "bank_card_number";
     //...
 }
 ```
 
-使用示例：
+사용 예시:
 
 ```java
 @Table("tb_account")
@@ -471,18 +469,18 @@ public class Account {
 }
 ```
 
-如果这些内置的脱敏规则不满足你的要求的话，你还可以自定义脱敏规则。
+이런 내장 마스킹 규칙이 요구 사항에 맞지 않는다면 직접 마스킹 규칙을 정의할 수도 있습니다.
 
-1、通过 `MaskManager` 注册新的脱敏规则：
+1. `MaskManager`로 새 마스킹 규칙을 등록합니다.
 
 ```java
-MaskManager.registerMaskProcessor("自定义规则名称"
+MaskManager.registerMaskProcessor("사용자 정의 규칙 이름"
         , data -> {
             return data;
         })
 ```
 
-2、使用自定义的脱敏规则
+2. 사용자 정의 마스킹 규칙을 사용합니다.
 
 ```java
 @Table("tb_account")
@@ -491,18 +489,18 @@ public class Account {
     @Id(keyType = KeyType.Auto)
     private Long id;
 
-    @ColumnMask("自定义规则名称")
+    @ColumnMask("사용자 정의 규칙 이름")
     private String userName;
 }
 ```
 
-并且，对于需要跳过脱密处理的场景，例如进入编辑页面编辑用户数据，MyBatis-Flex 也提供了对应的支持：
+또한 편집 페이지에 들어가 사용자 데이터를 수정하는 경우처럼 마스킹 해제 처리를 건너뛰어야 하는 시나리오도 MyBatis-Flex가 지원합니다.
 
-1. **`MaskManager#execWithoutMask`**（推荐）：该方法使用了模版方法设计模式，保障跳过脱敏处理并执行相关逻辑后自动恢复脱敏处理。
-2. **`MaskManager#skipMask`**：跳过脱敏处理。
-3. **`MaskManager#restoreMask`**：恢复脱敏处理，确保后续的操作继续使用脱敏逻辑。
+1. **`MaskManager#execWithoutMask`**(권장): 이 메서드는 템플릿 메서드 디자인 패턴을 사용하며, 마스킹 처리를 건너뛰고 관련 로직을 실행한 뒤 자동으로 마스킹 처리를 복원하도록 보장합니다.
+2. **`MaskManager#skipMask`**: 마스킹 처리를 건너뜁니다.
+3. **`MaskManager#restoreMask`**: 마스킹 처리를 복원해 이후 작업에서도 계속 마스킹 로직이 적용되도록 합니다.
 
-`MaskManager#execWithoutMask`方法实现如下：
+`MaskManager#execWithoutMask` 메서드의 구현은 다음과 같습니다.
 
 ```java
 public static <T> T execWithoutMask(Supplier<T> supplier) {
@@ -515,22 +513,20 @@ public static <T> T execWithoutMask(Supplier<T> supplier) {
 }
 ```
 
-`MaskManager` 的`skipMask`和`restoreMask`方法一般配套使用，推荐`try{...}finally{...}`模式。
+`MaskManager`의 `skipMask`와 `restoreMask` 메서드는 보통 짝지어 사용하며, `try{...}finally{...}` 패턴을 권장합니다.
 
-## 总结
+## 정리
 
-这篇文章主要介绍了：
+이 글에서는 주로 다음 내용을 소개했습니다.
 
-- 数据脱敏的定义：数据脱敏是指对某些敏感信息通过脱敏规则进行数据的变形，实现敏感隐私数据的可靠保护。
-- 常用的脱敏规则：替换、删除、重排、加噪和加密。
-- 常用的脱敏工具：Hutool、Apache ShardingSphere、FastJSON、Mybatis-Mate 和 MyBatis-Flex。
+- 데이터 마스킹의 정의: 데이터 마스킹은 일부 민감한 정보를 마스킹 규칙에 따라 변형해 민감한 개인정보를 안정적으로 보호하는 것입니다.
+- 자주 쓰는 마스킹 규칙: 치환, 삭제, 재배열, 노이즈 추가, 암호화.
+- 자주 쓰는 마스킹 도구: Hutool, Apache ShardingSphere, FastJSON, Mybatis-Mate, MyBatis-Flex.
 
-## 参考
+## 참고
 
 - OWASP Cryptographic Storage Cheat Sheet：<https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html>
 - PCI SSC FAQ 1492 - PAN masking：<https://www.pcisecuritystandards.org/faqs/1492/>
-- Hutool 工具官网： <https://hutool.cn/docs/#/>
-- 聊聊如何自定义数据脱敏：<https://juejin.cn/post/7046567603971719204>
-- FastJSON 实现数据脱敏：<https://juejin.cn/post/7067916686141161479>
-
-<!-- @include: @article-footer.snippet.md -->
+- Hutool 공식 사이트 (중국어 문서)： <https://hutool.cn/docs/#/>
+- 사용자 정의 데이터 마스킹 이야기 (중국어 글)：<https://juejin.cn/post/7046567603971719204>
+- FastJSON으로 데이터 마스킹 구현 (중국어 글)：<https://juejin.cn/post/7067916686141161479>

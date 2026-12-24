@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="536" height="308" viewBox="0 0 536 308" role="img" lang="zh-CN" aria-labelledby="method-area-storage-title method-area-storage-desc">
-  <title id="method-area-storage-title">类加载后，元数据、静态字段和机器码分别放在哪里？</title>
-  <desc id="method-area-storage-desc">方法区是各线程共享的逻辑区域，具体实现因虚拟机而异。以 HotSpot 为例，JDK 8 起使用元空间存放类元数据。自 JDK 7 起，类静态变量和驻留的字符串对象位于堆中。JIT 编译生成的机器码位于独立的 Code Cache 中。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="536" height="308" viewBox="0 0 536 308" role="img" lang="ko" aria-labelledby="method-area-storage-title method-area-storage-desc">
+  <title id="method-area-storage-title">클래스 로딩 후 메타데이터, 정적 필드, 기계어 코드는 각각 어디에 저장되는가?</title>
+  <desc id="method-area-storage-desc">메서드 영역은 모든 스레드가 공유하는 논리적 영역이며, 구체적인 구현은 가상 머신마다 다르다. HotSpot의 경우 JDK 8부터 메타스페이스에 클래스 메타데이터를 저장한다. JDK 7부터 클래스 정적 변수와 인턴된 문자열 객체는 힙에 위치한다. JIT 컴파일로 생성된 기계어 코드는 별도의 Code Cache에 위치한다.</desc>
   <rect width="536" height="308" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="method-area-storage-heading">
-      <text x="20" y="32" font-size="17" font-weight="620">方法区</text>
-      <text x="516" y="32" text-anchor="end" font-size="15" fill="#535957">线程共享的逻辑区域</text>
+      <text x="20" y="32" font-size="17" font-weight="620">메서드</text>
+      <text x="516" y="32" text-anchor="end" font-size="15" fill="#535957">스레드 공유 논리 영역</text>
       <path d="M20 48H516" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
     </g>
     <g id="method-area-storage-loaded-class">
@@ -13,22 +13,22 @@
       <text x="83" y="100" text-anchor="middle" font-size="17" fill="#315570" font-weight="600" font-family="Menlo, Consolas, monospace">A.class</text>
       <path d="M150 94L218 94" fill="none" stroke="#315570" stroke-width="1.8" data-connector="true"/>
       <path d="M212 98L218 94 212 90" fill="none" stroke="#315570" stroke-width="1.8"/>
-      <text x="184" y="82" text-anchor="middle" font-size="15" fill="#315570">加载</text>
+      <text x="184" y="82" text-anchor="middle" font-size="15" fill="#315570">로딩</text>
       <rect x="224" y="63" width="292" height="137" rx="7" fill="#E3ECF2"/>
-      <text x="370" y="90" text-anchor="middle" font-size="17" fill="#315570" font-weight="620" data-text-role="key">方法区中的类数据</text>
+      <text x="370" y="90" text-anchor="middle" font-size="17" fill="#315570" font-weight="620" data-text-role="key">클래스 데이터</text>
       <path d="M243 101H496" fill="none" stroke="#AEC2CF" stroke-width="1.2"/>
-      <text x="244" y="126" font-size="15">类元数据（类、字段、方法信息）</text>
-      <text x="244" y="153" font-size="15">方法的字节码</text>
-      <text x="244" y="180" font-size="15">运行时常量池（字面量与符号引用）</text>
+      <text x="244" y="126" font-size="15">클래스 메타데이터(필드·메서드 정보)</text>
+      <text x="244" y="153" font-size="15">바이트코드</text>
+      <text x="244" y="180" font-size="15">런타임 상수 풀 (리터럴·심볼 참조)</text>
       <text x="22" y="153" font-weight="600" font-family="Menlo, Consolas, monospace">HotSpot</text>
-      <text x="22" y="177" font-size="15" fill="#535957">JDK 8 起使用元空间</text>
+      <text x="22" y="177" font-size="15" fill="#535957">JDK8+ 메타스페이스</text>
     </g>
     <g id="method-area-storage-other-regions">
       <path d="M20 216H516" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
-      <text x="20" y="246" fill="#216A53" font-weight="620">Java 堆</text>
-      <text x="514" y="246" text-anchor="end" font-size="15">静态字段值及驻留字符串对象（JDK 7 起）</text>
+      <text x="20" y="246" fill="#216A53" font-weight="620">Java 힙</text>
+      <text x="514" y="246" text-anchor="end" font-size="15">정적 필드 값, 인턴 문자열 객체 (JDK 7부터)</text>
       <text x="20" y="282" fill="#96550F" font-weight="620" font-family="Menlo, Consolas, monospace">Code Cache</text>
-      <text x="514" y="282" text-anchor="end" font-size="15">JIT 编译生成的机器码</text>
+      <text x="514" y="282" text-anchor="end" font-size="15">JIT 생성 기계어 코드</text>
     </g>
   </g>
 </svg>

@@ -1,7 +1,7 @@
 ---
-title: LangChain 核心概念与工作原理
-description: 介绍 LangChain 如何用 Runnable 组合提示词、模型和输出解析器，讲清 Chain 与 Agent 的区别、工具调用循环和中间件的工作原理，以及会话记忆、检索和结构化输出的作用。
-category: AI 应用开发
+title: "LangChain 핵심 개념과 동작 원리"
+description: LangChain이 Runnable로 프롬프트, 모델, 출력 파서를 조합하는 방식을 소개하고, Chain과 Agent의 차이, 도구 호출 루프와 미들웨어의 동작 원리, 그리고 세션 메모리·검색·구조화된 출력의 역할을 설명합니다.
+category: AI 애플리케이션 개발
 tag:
   - LangChain
   - Python
@@ -9,79 +9,79 @@ tag:
 head:
   - - meta
     - name: keywords
-      content: LangChain,LangGraph,create_agent,Runnable,LCEL,ToolMessage,ToolRuntime,Agent Loop,Middleware,Pydantic,结构化输出,RAG
+      content: LangChain,LangGraph,create_agent,Runnable,LCEL,ToolMessage,ToolRuntime,Agent Loop,Middleware,Pydantic,구조화된 출력,RAG
 ---
 
-看 Python 版 LangChain 的代码时，你可能见过这样的写法。
+Python 버전 LangChain의 코드를 보다 보면 이런 코드를 본 적이 있을 것입니다.
 
 ```python
 chain = prompt | model | parser
 ```
 
-用过 Linux 管道的同学应该对 `|` 很熟悉。前一个命令的输出，可以通过管道交给后一个命令处理。上面这行代码里的 `|` 也有类似的作用。
+Linux 파이프를 써 본 분이라면 `|`가 익숙할 것입니다. 앞 명령의 출력을 파이프를 통해 뒤 명령에 넘겨 처리할 수 있습니다. 위 코드의 `|`도 비슷한 역할을 합니다.
 
-不过，用 LangChain 开发 Agent 时，我们通常会把模型和工具交给 `create_agent`。至于先用哪个工具、用完以后还要不要接着查，写代码的时候可能根本定不下来。
+다만 LangChain으로 Agent를 개발할 때는 보통 모델과 도구를 `create_agent`에 넘깁니다. 어떤 도구를 먼저 쓸지, 쓰고 나서 계속 조회할지는 코드를 작성하는 시점에 정해 둘 수 없는 경우가 많습니다.
 
-**LangChain 这个名字里的 Chain（链）指的是什么？它和 Agent 有什么区别呢？**
+**LangChain이라는 이름의 Chain(체인)은 무엇을 가리킬까요? Agent와는 어떤 차이가 있을까요?**
 
-## 什么是 LangChain？
+## LangChain이란?
 
-**[LangChain](https://docs.langchain.com/oss/python/langchain/overview) 是一个开源的大模型应用开发框架。** 它为不同厂商的模型提供了统一的调用接口，还封装了提示词模板、消息、工具、检索器等常用组件。
+**[LangChain](https://docs.langchain.com/oss/python/langchain/overview)은 오픈소스 대규모 언어 모델 애플리케이션 개발 프레임워크입니다.** 여러 벤더의 모델에 대해 통일된 호출 인터페이스를 제공하고, 프롬프트 템플릿, 메시지, 도구, 검색기(retriever) 같은 자주 쓰는 컴포넌트를 함께 캡슐화해 둡니다.
 
-把几个组件连起来，前一个组件的输出作为后一个组件的输入，就组成了一条简单的 Chain。开头那行代码把提示词模板、聊天模型和输出解析器依次连了起来。
+여러 컴포넌트를 연결해 앞 컴포넌트의 출력을 뒤 컴포넌트의 입력으로 쓰면 간단한 Chain이 됩니다. 첫머리의 코드는 프롬프트 템플릿, 채팅 모델, 출력 파서를 차례로 연결한 것입니다.
 
-**执行完这行代码，模型已经收到请求了吗？** 还没有。我们只是把这条链组装好了。
+**이 코드를 실행하면 모델이 이미 요청을 받은 걸까요?** 아직 아닙니다. 이 체인을 조립해 두었을 뿐입니다.
 
-### Chain 是怎么把几个组件串起来的？
+### Chain은 어떻게 여러 컴포넌트를 엮을까?
 
-下面以 Python 版 LangChain 1.7.0 为例，配套使用 `langchain-core` 1.9.5 和 LangGraph 1.3.5。
+아래에서는 Python 버전 LangChain 1.7.0을 기준으로 하며, `langchain-core` 1.9.5와 LangGraph 1.3.5를 함께 사용합니다.
 
-假设商城的订单服务已经查出了用户的订单信息，保存在 `order_info` 里。要让大模型把查询结果整理成一段用户能看懂的话，可以把订单信息交给刚才那条链。
+쇼핑몰 주문 서비스가 사용자의 주문 정보를 조회해 `order_info`에 저장해 두었다고 해 봅시다. 대규모 언어 모델이 조회 결과를 사용자가 이해할 수 있는 문장으로 정리하게 하려면, 방금 만든 체인에 주문 정보를 넘기면 됩니다.
 
 ```python
 data = {"orders": order_info}
 reply = chain.invoke(data)
 ```
 
-假设开头那条链里的 `prompt` 是带有 `{orders}` 占位符的聊天提示词模板，`model` 是聊天模型，`parser` 用的是 `StrOutputParser`。调用一次 `chain.invoke(data)`，这三个组件会依次执行。
+첫머리 체인의 `prompt`는 `{orders}` 플레이스홀더가 있는 채팅 프롬프트 템플릿이고, `model`은 채팅 모델이며, `parser`는 `StrOutputParser`를 쓴다고 가정합니다. `chain.invoke(data)`를 한 번 호출하면 이 세 컴포넌트가 차례로 실행됩니다.
 
-- `prompt` 把订单信息填进模板，生成可以交给聊天模型的输入。
-- `model` 根据这些消息生成一条回复，里面除了正文，还可能有 Token 用量等信息。
-- `parser` 从回复中提取文本，最后拿到的 `reply` 就是字符串了。
+- `prompt`는 주문 정보를 템플릿에 채워 넣어 채팅 모델에 넘길 수 있는 입력을 만듭니다.
+- `model`은 이 메시지를 바탕으로 응답 하나를 생성합니다. 응답에는 본문 외에 Token 사용량 같은 정보도 들어 있을 수 있습니다.
+- `parser`는 응답에서 텍스트를 추출하므로, 최종적으로 얻는 `reply`는 문자열입니다.
 
-为什么这几个类型不同的对象可以用 `|` 连起来？它们都实现了 [Runnable](https://reference.langchain.com/python/langchain-core/runnables/base/Runnable) 接口。`|` 把它们组合成一个 `RunnableSequence`。组合后的对象本身也是一个 Runnable，还能接着往下组合。这种写法叫做 **LangChain Expression Language（LCEL）**。
+타입이 서로 다른 이 객체들을 왜 `|`로 연결할 수 있을까요? 모두 [Runnable](https://reference.langchain.com/python/langchain-core/runnables/base/Runnable) 인터페이스를 구현했기 때문입니다. `|`는 이들을 하나의 `RunnableSequence`로 조합합니다. 조합된 객체 자체도 Runnable이므로 계속 다른 것과 조합할 수 있습니다. 이런 작성 방식을 **LangChain Expression Language(LCEL)**라고 합니다.
 
-Runnable 提供了 `invoke`、`batch`、`stream` 等方法，分别用于单次调用、批量处理和流式返回。要分别给十位用户生成订单说明，可以把十份输入交给 `chain.batch`。这样每份输入都会单独走一遍这条链。要比较同一位用户的两笔订单，就得把两笔订单放进同一份输入里，模型才能同时看到它们。
+Runnable은 단일 호출, 배치 처리, 스트리밍 반환에 각각 쓰는 `invoke`, `batch`, `stream` 등의 메서드를 제공합니다. 열 명의 사용자에게 각각 주문 설명을 만들어 주려면 열 개의 입력을 `chain.batch`에 넘기면 됩니다. 그러면 각 입력이 이 체인을 따로따로 한 번씩 거칩니다. 한 사용자의 주문 두 건을 비교하려면 두 주문을 같은 입력에 넣어야 모델이 둘을 동시에 볼 수 있습니다.
 
-### 不同厂商的模型怎么用同一套接口调用？
+### 벤더가 다른 모델을 어떻게 같은 인터페이스로 호출할까?
 
-再看链中间的 `model`。假设我们要告诉模型“只能根据查到的订单信息回答”，再把用户的问题发给它，这两段话能不能拼成一个字符串？
+이제 체인 중간의 `model`을 봅시다. 모델에게 "조회된 주문 정보만 근거로 답변하라"고 알려 주고, 이어서 사용자의 질문을 보내야 한다면, 이 두 문장을 하나의 문자열로 이어 붙여도 될까요?
 
-拼在一起当然能发出去。不过，原来哪句话是应用给模型的要求，哪句话是用户说的，就得靠模型自己从这段文字里分辨了。用聊天模型时，可以把前一句放在 `SystemMessage` 里，后一句放在 `HumanMessage` 里。
+이어 붙여서 보낼 수는 있습니다. 하지만 어느 문장이 애플리케이션이 모델에게 한 요구이고 어느 문장이 사용자가 한 말인지는 모델이 이 텍스트에서 스스로 구분해야 합니다. 채팅 모델을 쓸 때는 앞 문장을 `SystemMessage`에, 뒤 문장을 `HumanMessage`에 넣을 수 있습니다.
 
-单独调用 `model.invoke(messages)` 时，LangChain 对应的模型适配器会把这些[消息](https://docs.langchain.com/oss/python/langchain/messages)转换成厂商 API 接受的格式，再把返回结果整理成 `AIMessage`。这样，换了模型，应用仍然可以从 `AIMessage.tool_calls` 里取出工具调用请求。
+`model.invoke(messages)`를 단독으로 호출하면, LangChain의 해당 모델 어댑터가 이 [메시지](https://docs.langchain.com/oss/python/langchain/messages)들을 벤더 API가 받아들이는 형식으로 변환하고, 반환 결과를 `AIMessage`로 정리합니다. 덕분에 모델을 바꿔도 애플리케이션은 여전히 `AIMessage.tool_calls`에서 도구 호출 요청을 꺼낼 수 있습니다.
 
-统一了调用方式，模型的能力还是有差别的。比如有的模型能在同一条回复里提出多个工具调用请求，有的模型一次只能提出一个。
+호출 방식이 통일되었더라도 모델의 능력에는 차이가 있습니다. 예를 들어 어떤 모델은 한 응답에서 여러 도구 호출 요청을 낼 수 있지만, 어떤 모델은 한 번에 하나만 낼 수 있습니다.
 
-### Chain 和 Agent 有什么区别？
+### Chain과 Agent는 무엇이 다를까?
 
-前面那条 Chain 和用 `create_agent` 创建的 [Agent](../agent/agent-basis.md) 都能调用模型，区别在于**谁来决定下一步做什么**。
+앞의 Chain과 `create_agent`로 만든 [Agent](../agent/agent-basis.md)는 모두 모델을 호출할 수 있습니다. 차이는 **다음에 무엇을 할지 누가 결정하느냐**에 있습니다.
 
-![顺序链按预先定义的步骤处理输入，Agent 中的模型可以直接回答，也可以请求执行工具，拿到结果后再做判断](https://oss.javaguide.cn/github/javaguide/ai/framework/chain-and-agent.webp)
+![순차 체인은 미리 정의된 단계대로 입력을 처리하고, Agent의 모델은 직접 답하거나 도구 실행을 요청할 수 있으며 결과를 받은 뒤 다시 판단합니다](../../images/oss/github/javaguide/ai/framework/chain-and-agent.webp)
 
-左边画的是一条顺序链。即使给它加上条件分支，程序也可以事先规定好在什么条件下走哪条路。右边的 Agent 每次拿到工具结果后，模型都可以据此决定接着调工具还是直接回答。
+왼쪽은 순차 체인입니다. 조건 분기를 추가하더라도 어떤 조건에서 어느 경로로 갈지는 프로그램이 미리 정해 둘 수 있습니다. 오른쪽 Agent는 도구 결과를 받을 때마다 모델이 이를 바탕으로 도구를 계속 호출할지, 바로 답할지 결정할 수 있습니다.
 
-前面那条 `prompt | model | parser` 有个前提，**订单已经查好了**。通用客服却得先弄清楚用户问的是什么。“通常几天发货”查规定就行，“我的耳机怎么还没发货”可能得查订单。查完发现已经发货了，接下来还可以查物流。
+앞의 `prompt | model | parser`에는 전제가 있었습니다. **주문이 이미 조회되어 있다**는 것입니다. 범용 고객 응대는 먼저 사용자가 무엇을 묻는지부터 파악해야 합니다. "보통 며칠 만에 발송되나요"는 규정을 찾아보면 되지만, "제 이어폰은 왜 아직 발송이 안 됐나요"는 주문을 조회해야 할 수 있습니다. 조회해 보니 이미 발송되었다면, 이어서 배송 정보를 조회할 수도 있습니다.
 
-用 `create_agent` 创建 Agent，LangChain 就能把“调用模型 → 执行工具 → 把结果交还给模型”这个循环组织起来。
+`create_agent`로 Agent를 만들면 LangChain이 "모델 호출 → 도구 실행 → 결과를 모델에 돌려주기"라는 루프를 구성해 줍니다.
 
-## LangChain 是怎么调用工具的？
+## LangChain은 도구를 어떻게 호출할까?
 
-拿查询订单的函数来说，得先让模型知道怎么调用它，再由程序接收调用请求、执行查询。
+주문 조회 함수를 예로 들면, 먼저 모델이 이 함수를 어떻게 호출하는지 알려 주고, 그다음 프로그램이 호출 요청을 받아 조회를 실행해야 합니다.
 
-### 大模型怎么知道有哪些工具可以用？
+### 대규모 언어 모델은 어떤 도구를 쓸 수 있는지 어떻게 알까?
 
-我们把查询订单的 Python 函数声明成一个 [Tool（工具）](https://docs.langchain.com/oss/python/langchain/tools)。假设 `Context` 里有当前登录用户的 ID，`orders` 是商城的订单服务。
+주문을 조회하는 Python 함수를 [Tool(도구)](https://docs.langchain.com/oss/python/langchain/tools)로 선언합니다. `Context`에는 현재 로그인한 사용자의 ID가 있고, `orders`는 쇼핑몰의 주문 서비스라고 가정합니다.
 
 ```python
 from langchain.tools import ToolRuntime, tool
@@ -91,36 +91,36 @@ def get_order(
     order_id: str,
     runtime: ToolRuntime[Context],
 ) -> dict:
-    """查询指定订单的发货状态。"""
+    """지정한 주문의 발송 상태를 조회합니다."""
     user_id = runtime.context.user_id
     return orders.get(user_id, order_id)
 ```
 
-LangChain 可以根据函数名、文档字符串和参数的类型标注生成工具描述。模型看到的工具名是 `get_order`，用途是查询指定订单的发货状态，需要提供一个字符串类型的 `order_id`。
+LangChain은 함수 이름, docstring, 매개변수 타입 어노테이션으로 도구 설명을 생성할 수 있습니다. 모델이 보는 도구 이름은 `get_order`이고, 용도는 지정한 주문의 발송 상태 조회이며, 문자열 타입의 `order_id`를 제공해야 합니다.
 
-**函数明明有两个参数，为什么模型只需要传一个？**
+**함수에는 매개변수가 두 개인데, 모델은 왜 하나만 전달하면 될까요?**
 
-`runtime` 由框架在执行工具时注入。应用把从登录态拿到的用户 ID 放进本次调用的 [Context](https://docs.langchain.com/oss/python/langchain/runtime)，工具通过 `runtime.context` 读取。这样即使用户在对话里说“我是用户 10086”，也改变不了传给订单服务的用户 ID。订单服务还要检查这笔订单是否属于当前用户。
+`runtime`은 프레임워크가 도구를 실행할 때 주입합니다. 애플리케이션이 로그인 상태에서 얻은 사용자 ID를 이번 호출의 [Context](https://docs.langchain.com/oss/python/langchain/runtime)에 넣어 두면, 도구는 `runtime.context`로 이를 읽습니다. 그러면 사용자가 대화에서 "저는 사용자 10086입니다"라고 말해도 주문 서비스에 전달되는 사용자 ID는 바뀌지 않습니다. 주문 서비스는 이 주문이 현재 사용자의 것인지도 검사해야 합니다.
 
-Java 项目里用 [Spring AI](./spring-ai.md) 的 `@Tool` 和 `ToolContext` 也可以把这两类参数分开。订单号可以从用户的问题里提取，谁有权查询这笔订单得由服务端确认。
+Java 프로젝트에서 [Spring AI](./spring-ai.md)의 `@Tool`과 `ToolContext`를 쓰는 경우에도 이 두 종류의 매개변수를 나눌 수 있습니다. 주문 번호는 사용자의 질문에서 추출할 수 있지만, 누가 이 주문을 조회할 권한이 있는지는 서버가 확인해야 합니다.
 
-### 模型返回了工具名，函数就执行了吗？
+### 모델이 도구 이름을 반환하면 함수가 실행될까?
 
-现在有位用户想一起查两笔订单。
+이제 한 사용자가 주문 두 건을 함께 조회하려고 합니다.
 
-> 订单 A 和 B，哪一单还没发货？
+> 주문 A와 B 중 어느 것이 아직 발송되지 않았나요?
 
-如果只用 [`bind_tools`](https://docs.langchain.com/oss/python/langchain/models#tool-calling) 给聊天模型绑定工具，再调用 `invoke`，即使模型要求查 A 和 B，拿到的也只是一条包含两次调用请求的 `AIMessage`。本地的 `get_order` 还得由程序来执行。查完后，程序还要把结果和对应的请求一起发给模型。
+[`bind_tools`](https://docs.langchain.com/oss/python/langchain/models#tool-calling)로 채팅 모델에 도구만 바인딩한 뒤 `invoke`를 호출하면, 모델이 A와 B를 조회하라고 요청하더라도 돌아오는 것은 호출 요청 두 개가 담긴 `AIMessage` 하나뿐입니다. 로컬의 `get_order`는 여전히 프로그램이 직접 실행해야 합니다. 조회가 끝나면 프로그램은 결과를 대응하는 요청과 함께 다시 모델에 보내야 합니다.
 
-只接一个工具，自己写这几步也不麻烦。再加上查物流、查库存、查售后进度等工具，解析请求、执行函数、回传结果的代码就要反复用到了。可以把这些工作交给 `create_agent` 创建的 Agent。
+도구가 하나뿐이라면 이 몇 단계를 직접 작성하는 것도 어렵지 않습니다. 하지만 배송 조회, 재고 조회, A/S 진행 상황 조회 같은 도구가 더해지면, 요청 파싱, 함수 실행, 결과 반환 코드를 반복해서 쓰게 됩니다. 이 작업은 `create_agent`로 만든 Agent에 맡길 수 있습니다.
 
-下面的 `model` 是支持工具调用的原始聊天模型，`user_id` 是服务端取得的当前用户 ID。
+아래의 `model`은 도구 호출을 지원하는 원본 채팅 모델이고, `user_id`는 서버가 얻은 현재 사용자 ID입니다.
 
 ```python
 from langchain.agents import create_agent
 from langchain.messages import HumanMessage
 
-question = "订单 A 和 B，哪一单还没发货？"
+question = "주문 A와 B 중 어느 것이 아직 발송되지 않았나요?"
 agent = create_agent(
     model,
     tools=[get_order],
@@ -132,15 +132,15 @@ result = agent.invoke(
 )
 ```
 
-注意，`model.invoke` 和 `agent.invoke` 虽然都叫 `invoke`，返回的内容却不一样。直接调用聊天模型通常拿到一条 `AIMessage`。上面的 Agent 执行完，拿到的是包含 `messages` 的状态。翻一下 `result["messages"]`，就能看到这次问答经历了哪些步骤。
+주의할 점이 있습니다. `model.invoke`와 `agent.invoke`는 둘 다 `invoke`라는 이름이지만 반환 내용은 다릅니다. 채팅 모델을 직접 호출하면 보통 `AIMessage` 하나를 얻습니다. 위의 Agent는 실행이 끝나면 `messages`가 포함된 상태를 돌려줍니다. `result["messages"]`를 살펴보면 이번 문답이 어떤 단계를 거쳤는지 볼 수 있습니다.
 
-### 同一个工具调用两次，结果怎么对应？
+### 같은 도구를 두 번 호출하면 결과를 어떻게 대응시킬까?
 
-假设模型在同一条回复里要求调用两次 `get_order`，第一条请求查 A，第二条查 B。程序并行执行这两次查询，B 先查完了，返回“待发货”。过了一会儿，A 也查完了，返回“已发货”。
+모델이 한 응답에서 `get_order` 호출을 두 번 요청했다고 가정합니다. 첫 번째 요청은 A를, 두 번째 요청은 B를 조회합니다. 프로그램은 이 두 조회를 병렬로 실행하고, B가 먼저 끝나서 "발송 대기"를 반환합니다. 잠시 뒤 A도 끝나서 "발송 완료"를 반환합니다.
 
-我们故意让查询接口只返回一个 `status` 字段，不返回订单号。**两次调用的工具名一样，模型怎么知道“待发货”说的是哪一单呢？**
+일부러 조회 인터페이스가 `status` 필드만 반환하고 주문 번호는 반환하지 않게 해 봅시다. **두 호출의 도구 이름이 같은데, 모델은 "발송 대기"가 어느 주문을 가리키는지 어떻게 알까요?**
 
-先看第一条 `AIMessage` 里的 `tool_calls`，只保留和查询有关的字段。
+먼저 첫 번째 `AIMessage`의 `tool_calls`를 봅시다. 조회와 관련된 필드만 남겼습니다.
 
 ```json
 [
@@ -157,108 +157,106 @@ result = agent.invoke(
 ]
 ```
 
-两次请求的工具名一样，不过每次调用都有各自的 ID。框架执行工具后，会把结果包装成 [ToolMessage](https://docs.langchain.com/oss/python/langchain/messages#tool-message)，其中的 `tool_call_id` 对应刚才那次工具调用的 `id`。
+두 요청의 도구 이름은 같지만 호출마다 고유한 ID가 있습니다. 프레임워크는 도구를 실행한 뒤 결과를 [ToolMessage](https://docs.langchain.com/oss/python/langchain/messages#tool-message)로 감싸는데, 여기의 `tool_call_id`가 방금 그 도구 호출의 `id`에 대응합니다.
 
-我们用一个模拟的聊天模型发出上面两个请求，特意让 B 先查完。下面是这次运行的消息记录，省略了和查单无关的字段。
+모의 채팅 모델로 위의 두 요청을 내보내고, 일부러 B가 먼저 끝나게 했습니다. 다음은 이번 실행의 메시지 기록이며, 주문 조회와 무관한 필드는 생략했습니다.
 
-| 消息类型     | 消息内容                      |
-| ------------ | ----------------------------- |
-| HumanMessage | 订单 A 和 B，哪一单还没发货？ |
-| AIMessage    | `call_7` 查 A，`call_8` 查 B  |
-| ToolMessage  | `call_7` 返回已发货           |
-| ToolMessage  | `call_8` 返回待发货           |
-| AIMessage    | B 还没发货。                  |
+| 메시지 타입  | 메시지 내용                                      |
+| ------------ | ------------------------------------------------ |
+| HumanMessage | 주문 A와 B 중 어느 것이 아직 발송되지 않았나요?  |
+| AIMessage    | `call_7`로 A 조회, `call_8`로 B 조회             |
+| ToolMessage  | `call_7` 결과: 발송 완료                         |
+| ToolMessage  | `call_8` 결과: 발송 대기                         |
+| AIMessage    | B가 아직 발송되지 않았습니다.                    |
 
-你看，B 先查完，这次消息列表里排在前面的却是 A 的结果。**把请求和结果对应起来，靠的是工具调用 ID，和哪个接口先返回没有关系。** 就算这两次查的都是 A，也得分别对应到各自的调用请求。
+보시다시피 B가 먼저 끝났는데도 이번 메시지 목록에서 앞에 놓인 것은 A의 결과입니다. **요청과 결과를 대응시키는 것은 도구 호출 ID이며, 어느 인터페이스가 먼저 반환했는지는 상관이 없습니다.** 이 두 번의 조회가 모두 A를 대상으로 한 것이라 해도, 각각 자신의 호출 요청에 대응시켜야 합니다.
 
-![订单 B 先查完，结果携带 call_8，订单 A 后查完，结果携带 call_7，分别与原请求的 ID 匹配](./images/langchain/tool-call-matching.svg)
+이제 두 번째로 모델을 호출할 때 어떤 메시지를 함께 보내야 하는지 봅시다. "발송 완료"와 "발송 대기"만 보내서는 당연히 부족하고, ID가 달린 도구 결과 두 개만 줘도 부족합니다. 앞의 그 `AIMessage`도 있어야 모델이 `call_8`이 당시 어느 주문 번호를 전달했는지(B였다는 것)를 볼 수 있습니다.
 
-再看第二次调用模型时要带上哪些消息。只把“已发货”和“待发货”发过去显然不够，光给它两条带 ID 的工具结果也不够。还得有前面那条 `AIMessage`，模型才能看到 `call_8` 当时传的订单号是 B。
+만약 고객 응대가 최종적으로 "A는 아직 발송되지 않았습니다"라고 답했다면, 저는 먼저 내용이 "발송 대기"인 그 `ToolMessage`를 확인할 것입니다. 그 `tool_call_id`가 `call_8`인가요? 프로그램이 두 호출의 ID를 반대로 채웠다면, 모델이 받은 메시지를 그대로 따라 답하더라도 주문을 뒤바꾸게 됩니다.
 
-假如客服最后答的是“A 还没发货”，我会先检查那条内容为“待发货”的 `ToolMessage`。它的 `tool_call_id` 是 `call_8` 吗？如果程序把两次调用的 ID 填反了，模型即使完全按照收到的消息回答，也会把订单弄反。
+그래서 대화 기록을 직접 관리할 때 최근 메시지 몇 개만 남기다가 하필 도구 호출을 시작한 그 메시지를 삭제하면, 남은 도구 결과는 대응하는 요청을 찾을 수 없게 됩니다. 일부 모델 인터페이스는 이런 요청을 아예 거부합니다. 기록을 잘라낼 때는 [도구 요청과 그에 대응하는 결과를 함께 고려](https://docs.langchain.com/oss/python/langchain/short-term-memory#delete-messages)해야 합니다.
 
-所以，自己管理对话历史时，如果只保留最近几条消息，刚好把发起工具调用的那条消息删了，剩下的工具结果就找不到对应的请求了。有些模型接口会直接拒绝这样的请求。裁剪历史时要把[工具请求和对应结果一起考虑](https://docs.langchain.com/oss/python/langchain/short-term-memory#delete-messages)。
+### 도구가 반환한 딕셔너리는 Agent의 상태에 자동으로 기록될까?
 
-### 工具返回的字典会自动写入 Agent 的状态吗？
+`get_order`가 반환하는 것은 `status`가 들어 있는 딕셔너리입니다. 주문 조회가 끝난 뒤 `result["status"]`를 바로 읽어도 될까요?
 
-`get_order` 返回的是个字典，里面有 `status`。查完订单以后，能直接读 `result["status"]` 吗？
+기본적으로는 안 됩니다. 앞의 메시지 기록을 보면 알 수 있습니다. A와 B를 조회해 각각 `ToolMessage` 하나씩을 얻었고, 두 주문의 상태는 이 두 메시지의 `content`에 들어 있습니다. Agent의 상태에서 갱신되는 것은 `messages`입니다. [도구가 반환한 딕셔너리](https://docs.langchain.com/oss/python/langchain/tools#return-an-object)에 `status`가 있다고 해서 같은 이름의 필드가 추가로 생기지는 않습니다.
 
-默认不行。翻一下前面的消息记录就知道了。查 A、查 B 各得到一条 `ToolMessage`，两个订单的状态分别在这两条消息的 `content` 里。Agent 的状态里更新了 `messages`，不会因为[工具返回的字典](https://docs.langchain.com/oss/python/langchain/tools#return-an-object)里有个 `status`，就多出一个同名字段。
+사용자가 주문 B를 선택했고 이후 노드가 모두 이 주문 번호를 써야 한다면, Agent의 상태에 `selected_order_id` 필드를 정의하고 도구가 [`Command(update=...)`](https://docs.langchain.com/oss/python/langchain/tools#return-a-command)를 반환해 이를 갱신하게 할 수 있습니다. 현재 그래프를 갱신할 때는 `messages`에 이번 호출에 대응하는 `ToolMessage`도 함께 담아야 합니다.
 
-如果用户选中了订单 B，后面的节点都要用到这个订单号，可以在 Agent 的状态里定义一个 `selected_order_id` 字段，让工具返回 [`Command(update=...)`](https://docs.langchain.com/oss/python/langchain/tools#return-a-command) 来更新它。更新当前图时，还要在 `messages` 里带上与这次调用对应的 `ToolMessage`。
+같은 `return {"selected_order_id": "B"}`라도, 이 코드가 [LangGraph의 일반 노드](./langgraph.md#node-要把整个-state-返回吗)에 있다면 노드가 이 상태 필드에 대한 갱신을 곧바로 커밋합니다.
 
-同样是 `return {"selected_order_id": "B"}`，如果这行代码写在 [LangGraph 的普通节点](./langgraph.md#node-要把整个-state-返回吗)里，节点就直接提交了对这个状态字段的更新。
+프로그램은 써야 하지만 모델에게는 필요 없는 정보도 있습니다. 예를 들어 쇼핑몰 규정을 조회할 때 모델은 약관을 읽어야 하고, 페이지는 문서 번호와 페이지 번호로 원문을 열어야 합니다. 약관은 `ToolMessage.content`에, 문서 번호와 페이지 번호는 [`artifact`](https://docs.langchain.com/oss/python/langchain/messages#artifact)에 넣을 수 있습니다. 애플리케이션은 도구 메시지에서 이 두 부분을 모두 읽을 수 있고, `artifact`는 메시지 본문과 함께 모델에 전송되지 않습니다. 구체적인 작성법은 [LlamaIndex에서 인용을 페이지에 전달하는 방법](./llamaindex.md#用-langchain-调用查询引擎-引用怎么交给页面)을 참고하세요.
 
-还有些信息，程序要用，模型却用不上。比如查询商城规定时，模型要读条款，页面要根据文档编号和页码打开原文。可以把条款放在 `ToolMessage.content` 里，把文档编号、页码放在 [`artifact`](https://docs.langchain.com/oss/python/langchain/messages#artifact) 里。应用能从工具消息里读到这两部分，`artifact` 不会随消息正文一起发给模型。具体写法可以看 [LlamaIndex 里怎样把引用交给页面](./llamaindex.md#用-langchain-调用查询引擎-引用怎么交给页面)。
+### 한 번의 질문에 모델은 실제로 몇 번 호출될까?
 
-### 一次提问到底会调用几次模型？
+A와 B를 조회할 때 모델은 첫 라운드에서 조회 요청 두 개를 냈습니다. 두 도구 결과가 모두 돌아온 뒤 두 번째로 모델을 호출해 답변을 냈습니다. 전체 과정에서 **사용자 질문은 1번, 모델 호출은 2번, 도구 실행은 2번**입니다.
 
-查 A 和 B 的时候，模型在第一轮就提出了两个查询请求。两个工具结果都返回后，第二次调用模型给出回答。整个过程中，**用户提问 1 次，模型调用 2 次，工具执行 2 次**。
+이제 `get_order`에 반환 필드를 하나 더 추가해서, 이미 발송된 주문은 운송장 번호를 함께 반환한다고 합시다. 사용자가 묻습니다. "주문 A의 택배가 어디쯤 왔는지 조회해 주세요."
 
-现在给 `get_order` 多加一个返回字段，已经发货的订单会一并返回运单号。用户问：“帮我查一下订单 A 的快递到哪了。”
+배송 조회 도구는 운송장 번호만 받는다고 가정합니다. 주문 조회와 배송 조회, 도구는 역시 두 번 실행됩니다. 아래 두 경우에서 모델은 각각 몇 번 호출될까요?
 
-假设查物流的工具只接受运单号。查订单、查物流，还是执行了两次工具。你数一下，下面两种情况各调用了几次模型？
+![두 주문을 조회할 때 모델은 한 라운드에 요청 두 개를 낼 수 있고, 배송을 조회할 때는 먼저 운송장 번호를 얻어야 하므로 모델 호출이 두 번에서 세 번으로 늘어납니다](../../images/oss/github/javaguide/ai/framework/tool-dependency-rounds.webp)
 
-![查两笔订单时模型一轮就能提出两个请求，查物流时要先拿到运单号，模型调用从两次变成三次](https://oss.javaguide.cn/github/javaguide/ai/framework/tool-dependency-rounds.webp)
+위의 A와 B 조회에서는 모델이 첫 호출에서 두 세트의 매개변수를 줄 수 있었습니다. 이번에는 아래의 노란색 운송장 번호 라벨을 보세요. 주문을 조회하고 나서야 모델이 두 번째 호출에서 운송장 번호를 얻고 이어서 배송 조회를 요청할 수 있습니다. 배송 정보가 돌아오면 사용자에게 줄 답변을 얻기 위해 **세 번째로 모델을 호출**합니다.
 
-上面查 A 和 B，模型第一次就能给出两组参数。再看下面那张黄色的运单号标签。查完订单，模型第二次才拿到运单号，能接着请求查物流。等物流信息返回，**第三次调用模型**才得到给用户的回答。
+배송을 조회할 때마다 반드시 먼저 주문을 조회해야 한다면, 주문 번호로 배송을 조회하는 도구를 모델에 제공해 두 번의 인터페이스 호출을 도구 내부에서 처리하게 할 수도 있습니다. 업무 인터페이스의 호출 횟수는 그대로인데, 모델 호출은 한 번 줄어듭니다.
 
-如果每次查物流都得先查订单，完全可以给模型提供一个按订单号查物流的工具，把两次接口调用放在工具内部完成。业务接口的调用次数没变，模型就可以少调用一次。
+## 미들웨어는 어떻게 동작할까?
 
-## 中间件是怎么工作的？
+모델 호출 전후에만 시간을 재면 주문 조회에 걸린 시간이 빠집니다. `agent.invoke` 전후에만 재면, 주문 조회가 느린 건지 모델 응답이 느린 건지 구분할 수 없습니다.
 
-只在调用模型的前后计时，会漏掉查订单的时间。只在 `agent.invoke` 前后计时，又分不清是查订单慢，还是模型回复慢。
+LangChain은 [Middleware(미들웨어)](https://docs.langchain.com/oss/python/langchain/middleware/custom)를 제공해, Agent 실행, 모델 호출, 도구 실행 같은 단계에 자신의 처리 로직을 끼워 넣을 수 있게 합니다.
 
-LangChain 提供了 [Middleware（中间件）](https://docs.langchain.com/oss/python/langchain/middleware/custom)，可以在 Agent 运行、调用模型、执行工具这些环节插入自己的处理逻辑。
+주문 A, B를 병렬로 조회하는 예로 돌아갑시다. 재시도와 중단이 없다고 가정하고 아래 몇 가지 메서드에 카운터를 달면, 각각 몇 번 실행되는지 볼 수 있습니다.
 
-回到并行查 A、B 两笔订单的例子。假设没有重试和中断，给下面几个方法加上计数器，就能看到它们各执行了几次。
+| 미들웨어 메서드               | 이번 주문 조회에서 무엇을 했나?                  |
+| ----------------------------- | ------------------------------------------------ |
+| `before_agent`, `after_agent` | 각각 1번 실행, 문답의 시작·종료 시간 기록        |
+| `before_model`, `after_model` | 각각 2번 실행, 라운드마다 입력과 응답을 검사     |
+| `wrap_model_call`             | 2번 실행, 두 라운드의 모델 호출 시간을 각각 측정 |
+| `wrap_tool_call`              | 2번 실행, A와 B의 조회 소요 시간을 각각 기록     |
 
-| 中间件方法                    | 这次查单时做了什么？                |
-| ----------------------------- | ----------------------------------- |
-| `before_agent`、`after_agent` | 各执行 1 次，记录问答的起止时间     |
-| `before_model`、`after_model` | 各执行 2 次，检查每轮的输入和回复   |
-| `wrap_model_call`             | 执行 2 次，分别给两轮模型调用计时   |
-| `wrap_tool_call`              | 执行 2 次，分别记录 A、B 的查询耗时 |
+똑같이 2번 실행되는데, `wrap_model_call`과 `wrap_tool_call`의 시간 측정 결과를 그대로 더해도 될까요? 모델이 먼저 주문 조회 요청을 내고, 두 주문의 조회가 모두 끝나면 답변합니다. 두 번의 모델 호출은 앞뒤로 일어나지만, 그 사이의 두 번의 주문 조회 시간은 겹칠 수 있습니다.
 
-同样是执行 2 次，`wrap_model_call` 和 `wrap_tool_call` 的计时结果能直接加起来吗？模型先提出查单请求，等两笔订单都查完了再回答。两次模型调用一前一后，中间两次查单的时间却可能重叠。
+![before_agent와 after_agent가 전체 실행을 감싸고, 두 번의 모델 호출은 각각 모델 미들웨어 한 세트를 거치며, 그 사이에 A와 B를 병렬로 조회할 때 각 도구 호출이 wrap_tool_call을 한 번씩 거칩니다](./images/langchain/middleware-scope.svg)
 
-![before_agent 和 after_agent 包围整次运行，两次模型调用各经过一组模型中间件，中间并行查 A 和 B 时每个工具调用各经过一次 wrap_tool_call](./images/langchain/middleware-scope.svg)
+`before_model`과 `wrap_model_call`은 둘 다 모델을 호출하기 전에 무언가를 할 수 있는데, 무슨 차이가 있을까요?
 
-`before_model` 和 `wrap_model_call` 都能在调用模型前做点事情，有什么区别呢？
+`before_model`은 모델 노드에 들어가기 전에 상태를 갱신할 수 있습니다. 예를 들어 너무 긴 대화 기록을 요약으로 정리하는 식입니다. `wrap_model_call`은 이번 라운드의 요청과 `handler` 하나를 받아, 이 호출을 어떻게 실행할지 결정할 수 있습니다. 재사용할 수 있는 캐시를 찾았다면 `handler`를 호출하지 않고 바로 반환하면 됩니다. 일시적인 오류가 나서 재시도해야 하면 `handler`를 여러 번 호출할 수도 있습니다.
 
-`before_model` 可以在进入模型节点前更新状态，比如把过长的历史消息整理成摘要。`wrap_model_call` 拿到这轮的请求和一个 `handler`，可以决定怎么执行这次调用。查到可以复用的缓存，直接返回，不用调 `handler`。遇到临时错误需要重试，就可能调多次。
+따라서 `wrap_model_call`이 두 번 실행되었다는 것만으로 모델 벤더가 요청을 두 번 받았다고 단정할 수는 없습니다. 또 다른 예로, 이번 한 번만 모델이 조회된 쇼핑몰 규정을 보게 하고 싶다면, 규정 전문을 채팅 기록에 써 넣을 필요 없이 래핑 메서드에서 이번 라운드의 요청을 수정하면 됩니다.
 
-所以，看到 `wrap_model_call` 执行了两次，还不能断定模型厂商收到了两次请求。再比如，我们只想让模型这一次看到查到的商城规定，可以在包装方法里修改本轮请求，不必把整份规定都写进聊天记录。
+## 모델은 지난번에 조회한 주문을 기억할까?
 
-## 模型记得上次查过的订单吗？
+사용자가 "B는 아직 발송되지 않았다"는 답변을 듣고 이어서 묻습니다. "그럼 이 주문은 배송지를 변경할 수 있나요?"
 
-用户听完“B 还没发货”，接着问：“那这一单还能改收货地址吗？”
+이 질문에 답하려면 먼저 "이 주문"이 어느 주문을 가리키는지 파악해야 합니다. 이어서 쇼핑몰이 어떤 경우에 배송지 변경을 허용하는지, 그리고 이 주문이 지금 어느 단계에 있는지도 알아야 합니다.
 
-要回答这个问题，得先弄清楚“这一单”指哪一单，商城在什么情况下允许改地址，以及这笔订单现在到了哪个环节。
+### 단기 메모리와 장기 메모리는 어떻게 다를까?
 
-### 短期记忆和长期记忆有什么区别？
+`create_agent`로 만든 Agent는 **State(상태)** 에 실행 중 생성된 데이터를 저장합니다. 앞에서 살펴본 `messages`가 상태의 필드 중 하나입니다. 처음 모델을 호출해 받은 도구 요청과 이어서 조회한 발송 상태는 같은 Agent 실행 안에서 모델이 계속 사용할 수 있습니다.
 
-`create_agent` 创建的 Agent 用 **State（状态）** 保存运行过程中产生的数据。前面我们翻看的 `messages` 就是状态里的一个字段。第一次调用模型得到的工具请求和随后查到的发货状态，都可以在同一次 Agent 运行中交给模型继续使用。
+사용자가 메시지를 한 번 더 보내면 프로그램은 `agent.invoke`를 다시 호출합니다. 앞의 코드에는 메모리 설정이 없습니다. 이번에 "그럼 이 주문은 배송지를 변경할 수 있나요"만 전달하면 Agent는 방금 전의 대화를 받을 수 없습니다. 애플리케이션이 이전 메시지를 직접 함께 전달할 수도 있고, Agent에 [체크포인트 저장기 `checkpointer`](./langgraph.md#检查点里保存了什么)를 설정해 같은 `thread_id`로 대화를 이어갈 수도 있습니다. 그러면 프레임워크가 저장된 상태에서 이전 메시지를 찾아옵니다. 이것이 LangChain이 [단기 메모리](https://docs.langchain.com/oss/python/langchain/short-term-memory)를 구현하는 방식 중 하나입니다.
 
-用户再发来一条消息，程序又会调用一次 `agent.invoke`。前面的代码没有配置记忆。如果这次只传“那这一单还能改收货地址吗”，Agent 就拿不到刚才那段对话了。应用可以自己把历史消息一起传进来，也可以给 Agent 配置[检查点保存器 `checkpointer`](./langgraph.md#检查点里保存了什么)，用同一个 `thread_id` 继续对话。框架就能从保存的状态里找回前面的消息。这是 LangChain 实现[短期记忆](https://docs.langchain.com/oss/python/langchain/short-term-memory)的一种方式。
+사용자가 새 세션을 열었는데도 상담원이 "한국어로 답변해 주세요"라는 요청을 기억하기를 원한다면, [Store](https://docs.langchain.com/oss/python/langchain/long-term-memory#memory-storage)로 사용자별 선호를 저장해 두고 필요할 때 프로그램이 읽어 오게 할 수 있습니다. 두 세션이 언어 선호는 공유하지만 각자 논의하는 주문은 서로 영향을 주지 않습니다. 이것이 [장기 메모리](../agent/agent-memory.md)의 한 가지 활용 방식입니다.
 
-如果用户新开了一个会话，仍希望客服记得“请用中文回复”，可以用 [Store](https://docs.langchain.com/oss/python/langchain/long-term-memory#memory-storage) 按用户保存这个偏好，再由程序在需要的时候读出来。两个会话可以共用语言偏好，各自讨论的订单却互不干扰。这就是[长期记忆](../agent/agent-memory.md)的一种用法。
+### 세션 메모리가 있는데 왜 검색이 필요할까?
 
-### 有了会话记忆，为什么还要检索？
+방금 전의 대화를 보면 "이 주문"이 B를 가리킨다고 추론할 수 있습니다. 하지만 "발송 대기 중인 주문은 배송지를 변경할 수 있는가"는 대화에서 언급된 적이 없습니다.
 
-靠刚才的对话，我们能推断“这一单”指 B。至于“待发货的订单能不能改地址”，对话里可没说过。
+쇼핑몰에 이런 규정이 있다고 가정해 봅시다. 창고에서 피킹을 시작한 뒤에는 페이지에 여전히 "발송 대기"로 표시되더라도 사용자가 직접 배송지를 수정할 수 없습니다.
 
-假设商城有这么一条规定，仓库开始拣货以后，即使页面还显示“待发货”，用户也不能自行修改地址。
+이런 질문에는 [RAG(검색 증강 생성)](../rag/rag-basis.md)를 쓸 수 있습니다. 먼저 "그럼 이 주문은 배송지를 변경할 수 있나요"를 "발송 대기 중인 주문은 어떤 경우에 배송지를 수정할 수 있는가"로 보완한 다음 검색기에 넘깁니다. LangChain의 [Retriever](https://docs.langchain.com/oss/python/langchain/retrieval)는 쿼리를 받아 관련 문서 목록을 반환합니다. 문서 본문은 모델이 답변할 때 근거로 삼을 수 있고, 문서의 출처나 시행일 같은 메타데이터는 어느 버전의 규정을 인용했는지 확인하는 데 쓸 수 있습니다.
 
-用 [RAG（检索增强生成）](../rag/rag-basis.md) 回答这类问题，可以先把“那这一单还能改收货地址吗”补充成“待发货的订单在什么情况下可以修改收货地址”，交给检索器。LangChain 的 [Retriever](https://docs.langchain.com/oss/python/langchain/retrieval) 接收查询，返回一组相关文档。文档正文可以给模型作为回答依据，文档的来源、生效日期等元数据还可以用来核对引用的是哪一版规定。
+검색은 배치하는 위치를 달리할 수도 있습니다. 쇼핑몰 규정만 전담해 답하는 어시스턴트라면 매번 먼저 검색한 뒤 답하면 됩니다. 범용 상담 Agent라면 검색을 도구로 감싸서, 발송 상태를 물을 때는 주문만 조회하고 배송지 변경 조건을 물을 때만 규정을 조회하게 할 수 있습니다. 후자의 방식은 검색을 빠뜨릴 수 있으므로, 업무상 반드시 확인해야 하는 조항은 프로그램이 검색을 수행하도록 구성하는 것이 좋습니다.
 
-检索也可以安排在不同的地方。专门回答商城规定的助手，每次都先检索再回答就行。通用客服可以把检索封装成工具，问发货状态时只查订单，问改地址的条件时再查规定。后一种做法有可能漏查，业务上要求必须核对的条款，建议由程序安排检索。
+이제 주문 번호와 규정은 확보했습니다. 하지만 **B의 피킹 상태는 아직 없습니다**. 방금 조회했더라도 사용자가 "주소 수정"을 누르는 시점에는 창고가 이미 피킹을 시작했을 수 있습니다. 최종적으로 변경 가능한지는 주문 서비스가 이번 수정 요청을 처리하면서 판단해야 합니다.
 
-现在订单号和规定都有了，**还缺 B 的拣货状态**。即使刚查过，等用户点“修改地址”时，仓库也可能已经开始拣货。最终能不能改，要由订单服务在处理这次修改时判断。
+## 구조화된 출력은 모델이 정확하게 답하도록 보장할 수 있을까?
 
-## 结构化输出能保证模型答对吗？
-
-假如客服页面要给每一笔订单显示一个状态标签，我们可以用 Python 的 Pydantic 来描述期望拿到的数据。为了方便说明，这里只考虑两种发货状态。
+상담 페이지에서 각 주문마다 상태 라벨을 보여 줘야 한다고 가정해 봅시다. 원하는 데이터를 Python의 Pydantic으로 기술할 수 있습니다. 설명을 쉽게 하기 위해 여기서는 발송 상태를 두 가지만 다룹니다.
 
 ```python
 from typing import Literal
@@ -272,18 +270,18 @@ class OrderReport(BaseModel):
     orders: list[OrderStatus]
 ```
 
-直接用聊天模型时，可以先用 `model.with_structured_output(OrderReport)` 包装模型，再调用返回对象的 `invoke` 方法。成功解析后，拿到的就是一个 `OrderReport` 对象。
+채팅 모델을 직접 쓸 때는 먼저 `model.with_structured_output(OrderReport)`로 모델을 감싼 뒤, 반환된 객체의 `invoke` 메서드를 호출하면 됩니다. 파싱에 성공하면 `OrderReport` 객체를 얻습니다.
 
-使用 Agent 时，可以给 `create_agent` 传入 `response_format=OrderReport`。成功获得结构化结果后，从 `result["structured_response"]` 里取出这个对象。这里直接传入了 Pydantic 类型，LangChain 会根据模型能力选择[结构化输出策略](https://docs.langchain.com/oss/python/langchain/structured-output)。
+Agent를 쓸 때는 `create_agent`에 `response_format=OrderReport`를 전달하면 됩니다. 구조화된 결과를 성공적으로 얻은 뒤에는 `result["structured_response"]`에서 이 객체를 꺼냅니다. 여기서는 Pydantic 타입을 직접 전달했으며, LangChain이 모델의 능력에 따라 [구조화된 출력 전략](https://docs.langchain.com/oss/python/langchain/structured-output)을 선택합니다.
 
-- **ProviderStrategy** 使用模型厂商原生的结构化输出能力，按给定的 Schema 返回数据。
-- **ToolStrategy** 借用工具调用机制，把要返回的字段描述成工具参数。模型填好这些参数，框架再解析、校验，得到结构化结果。
+- **ProviderStrategy** 는 모델 제공사의 네이티브 구조화 출력 기능을 사용해, 주어진 Schema에 맞춰 데이터를 반환합니다.
+- **ToolStrategy** 는 도구 호출 메커니즘을 빌려, 반환할 필드를 도구 파라미터로 기술합니다. 모델이 이 파라미터를 채우면 프레임워크가 파싱하고 검증해 구조화된 결과를 만듭니다.
 
-这也解释了为什么有时在调用记录里能看到一个名叫 `OrderReport` 的工具请求，自己却从来没写过这个函数。这里用工具调用收集最终答案，并没有再查一次订单。
+그래서 호출 기록에서 `OrderReport`라는 이름의 도구 요청이 보이는데도 그런 함수를 작성한 적이 없는 경우가 생깁니다. 이는 도구 호출로 최종 답변을 수집한 것일 뿐, 주문을 다시 조회한 것이 아닙니다.
 
-如果同时给这个 Agent 配置了查单工具，还得留意[换模型时容易忽略的一个问题](./ai-framework-selection.md#有了统一的模型接口-换模型就方便了吗)。工具调用和结构化输出分别测试都能通过，放到一起却可能失败。采用原生结构化输出时，得确认[模型和接口支持在同一个请求里同时使用工具和结构化输出](https://docs.langchain.com/oss/python/langchain/structured-output#provider-strategy)。
+이 Agent에 주문 조회 도구도 함께 설정했다면 [모델을 바꿀 때 놓치기 쉬운 문제](./ai-framework-selection.md#有了统一的模型接口-换模型就方便了吗)도 주의해야 합니다. 도구 호출과 구조화된 출력을 각각 테스트하면 통과하는데, 함께 쓰면 실패할 수 있습니다. 네이티브 구조화 출력을 사용할 때는 [모델과 API가 하나의 요청에서 도구와 구조화된 출력을 동시에 사용하는 것을 지원하는지](https://docs.langchain.com/oss/python/langchain/structured-output#provider-strategy) 확인해야 합니다.
 
-我们把 A 和 B 的发货状态对调一下。
+A와 B의 발송 상태를 서로 바꿔 보겠습니다.
 
 ```json
 {
@@ -294,24 +292,24 @@ class OrderReport(BaseModel):
 }
 ```
 
-这份结果能通过上面的 Pydantic 校验吗？**能。** 甚至把 A 写两遍，漏掉 B，也符合我们定义的类型。订单号是否重复，可以再加校验规则。至于 A 到底发没发货，得拿订单服务的结果来核对。
+이 결과는 위의 Pydantic 검증을 통과할까요? **통과합니다.** A를 두 번 쓰고 B를 빠뜨려도 우리가 정의한 타입에는 부합합니다. 주문 번호가 중복되는지는 검증 규칙을 추가로 걸 수 있습니다. 그러나 A가 정말 발송되었는지는 주문 서비스의 결과와 대조해 확인해야 합니다.
 
-![订单 A 和 B 的发货状态填反了，两个值仍在允许范围内，能通过 Pydantic 校验](https://oss.javaguide.cn/github/javaguide/ai/framework/order-report-validation.webp)
+![주문 A와 B의 발송 상태가 뒤바뀌어도 두 값 모두 허용 범위 안이라 Pydantic 검증을 통과한다](../../images/oss/github/javaguide/ai/framework/order-report-validation.webp)
 
-既然已经有准确的订单数据，页面上的状态标签直接用查询结果就好了。需要从“东西发出来了，地址还能改吗”这样的留言里提取用户诉求，才更适合交给模型做[结构化输出](../llm-basis/structured-output-function-calling.md)。
+이미 정확한 주문 데이터가 있다면 페이지의 상태 라벨은 조회 결과를 그대로 쓰면 됩니다. "물건이 발송됐다는데 주소를 바꿀 수 있나요?" 같은 문의에서 사용자의 요구를 추출해야 할 때가 모델에 [구조화된 출력](../llm-basis/structured-output-function-calling.md)을 맡기기에 더 적합합니다.
 
-## 有了 LangChain，什么时候还需要 LangGraph？
+## LangChain이 있는데 언제 LangGraph가 더 필요할까?
 
-实际上，用 [`create_agent`](https://reference.langchain.com/python/langchain/agents/factory/create_agent) 创建 Agent 的时候，就已经用上了 LangGraph。它返回的是一张编译好的图。模型节点给出工具请求，工具节点执行查询，查询结果写入状态，再回到模型节点。模型直接给出最终回答，这次循环就可以结束了。
+사실 [`create_agent`](https://reference.langchain.com/python/langchain/agents/factory/create_agent)로 Agent를 만들 때 이미 LangGraph를 사용하고 있습니다. 이 함수가 반환하는 것은 컴파일된 그래프입니다. 모델 노드가 도구 요청을 내면 도구 노드가 조회를 실행하고, 조회 결과가 상태에 기록된 뒤 다시 모델 노드로 돌아갑니다. 모델이 최종 답변을 바로 내놓으면 이 순환은 끝날 수 있습니다.
 
-如果只想多加一个查物流的工具，或者给工具调用加上计时，注册工具、配置中间件就够了。
+물류 조회 도구를 하나 더 추가하거나 도구 호출에 시간 측정을 붙이고 싶을 뿐이라면, 도구를 등록하고 미들웨어를 설정하는 것으로 충분합니다.
 
-改地址之前，商城要求并行核对拣货状态和新地址的配送范围，两项都通过再请用户确认。地址超出范围，只需让用户重新填写地址。要把这些依赖关系写清楚，可以用 [LangGraph 的节点和边](./langgraph.md#state、node-和-edge-分别是什么)安排检查顺序，也可以把已有的客服 Agent 放进其中一个节点。
+배송지를 변경하기 전에 쇼핑몰이 피킹 상태 확인과 새 주소의 배송 가능 지역 확인을 병렬로 수행하고, 두 항목이 모두 통과하면 사용자에게 확인을 요청하도록 요구한다고 해 봅시다. 주소가 배송 가능 지역을 벗어나면 사용자에게 주소를 다시 입력하게 하면 됩니다. 이런 의존 관계를 명확히 표현하려면 [LangGraph의 노드와 엣지](./langgraph.md#state、node-和-edge-分别是什么)로 점검 순서를 구성할 수 있고, 기존 상담 Agent를 그중 한 노드에 넣을 수도 있습니다.
 
-如果商城原本就有这套修改流程，让客服引导用户进入修改页面即可。更多框架之间的比较，可以看[《AI 应用框架核心概念与选型》](./ai-framework-selection.md)。
+쇼핑몰에 원래부터 이런 수정 절차가 있다면, 상담 Agent는 사용자를 수정 페이지로 안내하기만 하면 됩니다. 프레임워크 간의 더 자세한 비교는 [《AI 애플리케이션 프레임워크 핵심 개념과 선택》](./ai-framework-selection.md)을 참고하세요.
 
-## 总结
+## 정리
 
-开头那条 `prompt | model | parser` 把下一步写在了代码里，模型回复以后就由 `parser` 提取文本。换成 Agent，模型拿到订单信息后，既可以直接回答，也可以拿着运单号接着查物流。
+처음에 나온 `prompt | model | parser`는 다음 단계를 코드에 고정해 두었고, 모델이 응답하면 `parser`가 텍스트를 추출합니다. 이를 Agent로 바꾸면 모델이 주문 정보를 받은 뒤 바로 답할 수도 있고, 운송장 번호로 물류를 이어서 조회할 수도 있습니다.
 
-**同样叫 `invoke`，调用的对象不同，拿到的结果也不同。** 前面的 `model.invoke` 返回一条模型消息，`chain.invoke` 返回一个字符串，`agent.invoke` 返回这次运行的状态。想知道查了哪几笔订单，可以在 `messages` 里按 `tool_call_id` 把每次请求和结果对应起来。
+**같은 `invoke`라도 호출하는 대상에 따라 얻는 결과가 다릅니다.** 앞의 `model.invoke`는 모델 메시지 하나를, `chain.invoke`는 문자열 하나를, `agent.invoke`는 이번 실행의 상태를 반환합니다. 어떤 주문을 조회했는지 알고 싶다면 `messages`에서 `tool_call_id`로 각 요청과 결과를 짝지어 확인할 수 있습니다.

@@ -1,105 +1,105 @@
 ---
-title: Java 线程池详解
-description: Java线程池详解：深入讲解ThreadPoolExecutor核心参数配置、Executor框架体系、任务队列选择、拒绝策略、线程池工作原理及最佳实践。
+title: Java 스레드 풀 상세 해설
+description: Java 스레드 풀 상세 해설. ThreadPoolExecutor의 핵심 파라미터 설정, Executor 프레임워크 체계, 작업 큐 선택, 거부 정책, 스레드 풀의 동작 원리와 모범 사례를 깊이 있게 설명합니다.
 category: Java
 tag:
-  - Java并发
+  - Java동시성
 head:
   - - meta
     - name: keywords
-      content: Java线程池,ThreadPoolExecutor,Executor框架,线程池参数,拒绝策略,任务队列,线程池原理
+      content: Java스레드풀,ThreadPoolExecutor,Executor프레임워크,스레드 풀 파라미터,거부 정책,작업 큐,스레드 풀 원리
 ---
 
 <!-- markdownlint-disable MD024 -->
 
-池化技术想必大家已经屡见不鲜了，线程池、数据库连接池、HTTP 连接池等等都是对这个思想的应用。池化技术的思想主要是为了减少每次获取资源的消耗，提高对资源的利用率。
+풀링(Pooling) 기법은 이미 익숙하실 것입니다. 스레드 풀, 데이터베이스 커넥션 풀, HTTP 커넥션 풀 등이 모두 이 아이디어를 응용한 것입니다. 풀링 기법의 핵심 아이디어는 자원을 얻을 때마다 드는 비용을 줄이고 자원 활용률을 높이는 것입니다.
 
-这篇文章我会详细介绍一下线程池的基本概念以及核心原理。
+이 글에서는 스레드 풀의 기본 개념과 핵심 원리를 자세히 소개하겠습니다.
 
-## 线程池介绍
+## 스레드 풀 소개
 
-池化技术想必大家已经屡见不鲜了，线程池、数据库连接池、HTTP 连接池等等都是对这个思想的应用。池化技术的思想主要是为了减少每次获取资源的消耗，提高对资源的利用率。
+풀링(Pooling) 기법은 이미 익숙하실 것입니다. 스레드 풀, 데이터베이스 커넥션 풀, HTTP 커넥션 풀 등이 모두 이 아이디어를 응용한 것입니다. 풀링 기법의 핵심 아이디어는 자원을 얻을 때마다 드는 비용을 줄이고 자원 활용률을 높이는 것입니다.
 
-线程池提供了一种限制和管理资源（包括执行一个任务）的方式。 每个线程池还维护一些基本统计信息，例如已完成任务的数量。使用线程池主要带来以下几个好处：
+스레드 풀은 자원(작업 실행 포함)을 제한하고 관리하는 방법을 제공합니다. 각 스레드 풀은 완료된 작업 수 같은 기본적인 통계 정보도 유지합니다. 스레드 풀을 사용하면 주로 다음과 같은 이점이 있습니다.
 
-1. **降低资源消耗**：线程池里的线程是可以重复利用的。一旦线程完成了某个任务，它不会立即销毁，而是回到池子里等待下一个任务。这就避免了频繁创建和销毁线程带来的开销。
-2. **提高响应速度**：因为线程池里通常会维护一定数量的核心线程（或者说“常驻工人”），任务来了之后，可以直接交给这些已经存在的、空闲的线程去执行，省去了创建线程的时间，任务能够更快地得到处理。
-3. **提高线程的可管理性**：线程池允许我们统一管理池中的线程。我们可以配置线程池的大小（核心线程数、最大线程数）、任务队列的类型和大小、拒绝策略等。这样就能控制并发线程的总量，防止资源耗尽，保证系统的稳定性。同时，线程池通常也提供了监控接口，方便我们了解线程池的运行状态（比如有多少活跃线程、多少任务在排队等），便于调优。
+1. **자원 소모 감소**: 스레드 풀 안의 스레드는 재사용할 수 있습니다. 스레드가 어떤 작업을 마치더라도 즉시 소멸하지 않고 풀로 돌아가 다음 작업을 기다립니다. 덕분에 스레드를 빈번하게 생성하고 소멸하는 비용을 피할 수 있습니다.
+2. **응답 속도 향상**: 스레드 풀은 보통 일정 수의 코어 스레드(이른바 "상주 일꾼")를 유지하므로, 작업이 들어오면 이미 존재하는 유휴 스레드에 바로 넘겨 실행할 수 있습니다. 스레드를 생성하는 시간을 절약하므로 작업이 더 빨리 처리됩니다.
+3. **스레드 관리 용이성 향상**: 스레드 풀을 사용하면 풀 안의 스레드를 통합 관리할 수 있습니다. 스레드 풀의 크기(코어 스레드 수, 최대 스레드 수), 작업 큐의 종류와 크기, 거부 정책 등을 설정할 수 있습니다. 이를 통해 동시 스레드의 총량을 제어하고, 자원 고갈을 방지하며, 시스템의 안정성을 보장합니다. 또한 스레드 풀은 보통 모니터링 인터페이스도 제공하므로 스레드 풀의 실행 상태(활성 스레드가 몇 개인지, 대기 중인 작업이 몇 개인지 등)를 파악하고 튜닝하기 편리합니다.
 
-## Executor 框架介绍
+## Executor 프레임워크 소개
 
-`Executor` 框架是 Java5 之后引进的，在 Java 5 之后，通过 `Executor` 来启动线程比使用 `Thread` 的 `start` 方法更好，除了更易管理，效率更好（用线程池实现，节约开销）外，还有关键的一点：有助于避免 this 逃逸问题。
+`Executor` 프레임워크는 Java 5 이후에 도입되었습니다. Java 5 이후에는 `Executor`로 스레드를 시작하는 것이 `Thread`의 `start` 메서드를 쓰는 것보다 낫습니다. 관리가 더 쉽고 효율도 더 좋다는 점(스레드 풀로 구현되어 비용 절약) 외에도, this 탈출(this escape) 문제를 피하는 데 도움이 된다는 핵심적인 장점이 있습니다.
 
-> this 逃逸是指在构造函数返回之前其他线程就持有该对象的引用，调用尚未构造完全的对象的方法可能引发令人疑惑的错误。
+> this 탈출이란 생성자가 반환되기 전에 다른 스레드가 해당 객체의 참조를 갖게 되는 것을 말합니다. 아직 완전히 생성되지 않은 객체의 메서드를 호출하면 이해하기 어려운 오류가 발생할 수 있습니다.
 
-`Executor` 框架不仅包括了线程池的管理，还提供了线程工厂、队列以及拒绝策略等，`Executor` 框架让并发编程变得更加简单。
+`Executor` 프레임워크는 스레드 풀 관리뿐 아니라 스레드 팩토리, 큐, 거부 정책 등도 제공하며, 동시성 프로그래밍을 훨씬 간단하게 만들어 줍니다.
 
-`Executor` 框架结构主要由三大部分组成：
+`Executor` 프레임워크의 구조는 주로 세 부분으로 이루어집니다.
 
-**1、任务(`Runnable` /`Callable`)**
+**1. 작업(`Runnable` /`Callable`)**
 
-执行任务需要实现的 **`Runnable` 接口** 或 **`Callable` 接口**。**`Runnable` 接口**或 **`Callable` 接口** 实现类都可以被 **`ThreadPoolExecutor`** 或 **`ScheduledThreadPoolExecutor`** 执行。
+작업을 실행하려면 **`Runnable` 인터페이스** 또는 **`Callable` 인터페이스**를 구현해야 합니다. **`Runnable` 인터페이스**나 **`Callable` 인터페이스**의 구현 클래스는 모두 **`ThreadPoolExecutor`** 또는 **`ScheduledThreadPoolExecutor`**가 실행할 수 있습니다.
 
-**2、任务的执行(`Executor`)**
+**2. 작업의 실행(`Executor`)**
 
-如下图所示，包括任务执行机制的核心接口 **`Executor`**，以及继承自 `Executor` 接口的 **`ExecutorService` 接口。`ThreadPoolExecutor`** 和 **`ScheduledThreadPoolExecutor`** 这两个关键类实现了 **`ExecutorService`** 接口。
+아래 그림처럼 작업 실행 메커니즘의 핵심 인터페이스인 **`Executor`**와, `Executor` 인터페이스를 상속한 **`ExecutorService` 인터페이스**가 있습니다. **`ThreadPoolExecutor`**와 **`ScheduledThreadPoolExecutor`**라는 두 핵심 클래스가 **`ExecutorService`** 인터페이스를 구현합니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/java/concurrent/executor-class-diagram.png)
 
-这里提了很多底层的类关系，但是，实际上我们需要更多关注的是 `ThreadPoolExecutor` 这个类，这个类在我们实际使用线程池的过程中，使用频率还是非常高的。
+여기서 많은 하위 클래스 관계를 언급했지만, 실제로 더 주목해야 할 것은 `ThreadPoolExecutor` 클래스입니다. 이 클래스는 실제로 스레드 풀을 사용할 때 사용 빈도가 매우 높습니다.
 
-**注意：** 通过查看 `ScheduledThreadPoolExecutor` 源代码我们发现 `ScheduledThreadPoolExecutor` 实际上是继承了 `ThreadPoolExecutor` 并实现了 `ScheduledExecutorService`，而 `ScheduledExecutorService` 又实现了 `ExecutorService`，正如我们上面给出的类关系图显示的一样。
+**참고:** `ScheduledThreadPoolExecutor`의 소스 코드를 보면 `ScheduledThreadPoolExecutor`가 사실은 `ThreadPoolExecutor`를 상속하고 `ScheduledExecutorService`를 구현하며, `ScheduledExecutorService`는 다시 `ExecutorService`를 구현한다는 것을 알 수 있습니다. 위에 제시한 클래스 관계도가 보여 주는 그대로입니다.
 
-`ThreadPoolExecutor` 类描述:
+`ThreadPoolExecutor` 클래스 선언:
 
 ```java
-//AbstractExecutorService实现了ExecutorService接口
+//AbstractExecutorService는 ExecutorService 인터페이스를 구현한다
 public class ThreadPoolExecutor extends AbstractExecutorService
 ```
 
-`ScheduledThreadPoolExecutor` 类描述:
+`ScheduledThreadPoolExecutor` 클래스 선언:
 
 ```java
-//ScheduledExecutorService继承ExecutorService接口
+//ScheduledExecutorService는 ExecutorService 인터페이스를 상속한다
 public class ScheduledThreadPoolExecutor
         extends ThreadPoolExecutor
         implements ScheduledExecutorService
 ```
 
-**3、异步计算的结果(`Future`)**
+**3. 비동기 계산의 결과(`Future`)**
 
-**`Future`** 接口以及 `Future` 接口的实现类 **`FutureTask`** 类都可以代表异步计算的结果。
+**`Future`** 인터페이스와 `Future` 인터페이스의 구현 클래스인 **`FutureTask`** 클래스는 모두 비동기 계산의 결과를 나타낼 수 있습니다.
 
-当我们把 **`Runnable` 接口** 或 **`Callable` 接口** 的实现类提交给 **`ThreadPoolExecutor`** 或 **`ScheduledThreadPoolExecutor`** 执行时，调用 `submit()` 会返回一个实现了 `Future` 接口的对象。具体实现不一定是 `FutureTask`，例如定时线程池会返回相应的 `RunnableScheduledFuture` 实现。
+`Runnable` 인터페이스나 `Callable` 인터페이스의 구현 클래스를 **`ThreadPoolExecutor`** 또는 **`ScheduledThreadPoolExecutor`**에 제출해 실행하면, `submit()`을 호출했을 때 `Future` 인터페이스를 구현한 객체가 반환됩니다. 구체적인 구현이 반드시 `FutureTask`인 것은 아니며, 예를 들어 스케줄링 스레드 풀은 해당하는 `RunnableScheduledFuture` 구현을 반환합니다.
 
-**`Executor` 框架的使用示意图**：
+**`Executor` 프레임워크 사용 도식**:
 
-![主线程向 ExecutorService 提交任务，execute 接收 Runnable 并返回 void，submit 接收 Runnable 或 Callable 并返回 Future](./images/java-thread-pool-summary/executor-task-submission.svg)
+![메인 스레드가 ExecutorService에 작업을 제출하며, execute는 Runnable을 받아 void를 반환하고 submit은 Runnable 또는 Callable을 받아 Future를 반환합니다](./images/java-thread-pool-summary/executor-task-submission.svg)
 
-1. 主线程首先要创建实现 `Runnable` 或者 `Callable` 接口的任务对象。
-2. 把创建完成的实现 `Runnable`/`Callable` 接口的 对象直接交给 `ExecutorService` 执行: `ExecutorService.execute（Runnable command）`）或者也可以把 `Runnable` 对象或 `Callable` 对象提交给 `ExecutorService` 执行（`ExecutorService.submit（Runnable task）` 或 `ExecutorService.submit（Callable <T> task）`）。
-3. 如果执行 `ExecutorService.submit(...)`，`ExecutorService` 将返回一个实现 `Future` 接口的对象。由于 `FutureTask` 同时实现了 `Runnable` 和 `Future`，我们也可以自行创建 `FutureTask`，然后直接交给 `ExecutorService` 执行。
-4. 最后，主线程可以执行 `Future.get()` 方法来等待任务执行完成，也可以执行 `Future.cancel(boolean mayInterruptIfRunning)` 来尝试取消任务。
+1. 메인 스레드가 먼저 `Runnable` 또는 `Callable` 인터페이스를 구현한 작업 객체를 만들어야 합니다.
+2. 만들어진 `Runnable`/`Callable` 구현 객체를 `ExecutorService`에 직접 넘겨 실행합니다: `ExecutorService.execute（Runnable command）`). 또는 `Runnable` 객체나 `Callable` 객체를 `ExecutorService`에 제출해 실행할 수도 있습니다(`ExecutorService.submit（Runnable task）` 또는 `ExecutorService.submit（Callable <T> task）`).
+3. `ExecutorService.submit(...)`을 실행하면 `ExecutorService`는 `Future` 인터페이스를 구현한 객체를 반환합니다. `FutureTask`는 `Runnable`과 `Future`를 동시에 구현하므로, 직접 `FutureTask`를 만들어 `ExecutorService`에 바로 넘겨 실행할 수도 있습니다.
+4. 마지막으로 메인 스레드는 `Future.get()` 메서드를 실행해 작업 완료를 기다리거나, `Future.cancel(boolean mayInterruptIfRunning)`을 실행해 작업 취소를 시도할 수 있습니다.
 
-## ThreadPoolExecutor 类介绍（重要）
+## ThreadPoolExecutor 클래스 소개(중요)
 
-线程池实现类 `ThreadPoolExecutor` 是 `Executor` 框架最核心的类。
+스레드 풀 구현 클래스 `ThreadPoolExecutor`는 `Executor` 프레임워크에서 가장 핵심적인 클래스입니다.
 
-### 线程池参数分析
+### 스레드 풀 파라미터 분석
 
-`ThreadPoolExecutor` 类中提供的四个构造方法。我们来看最长的那个，其余三个都是在这个构造方法的基础上产生（其他几个构造方法说白点都是给定某些默认参数的构造方法比如默认制定拒绝策略是什么）。
+`ThreadPoolExecutor` 클래스는 네 개의 생성자를 제공합니다. 가장 긴 생성자를 살펴보겠습니다. 나머지 세 개는 모두 이 생성자를 바탕으로 만들어졌습니다(쉽게 말해 다른 생성자들은 일부 파라미터에 기본값을 준 생성자입니다. 예를 들어 기본 거부 정책을 무엇으로 지정할지 같은 것입니다).
 
 ```java
     /**
-     * 用给定的初始参数创建一个新的ThreadPoolExecutor。
+     * 주어진 초기 파라미터로 새로운 ThreadPoolExecutor를 생성한다.
      */
-    public ThreadPoolExecutor(int corePoolSize,//线程池的核心线程数量
-                              int maximumPoolSize,//线程池的最大线程数
-                              long keepAliveTime,//当线程数大于核心线程数时，多余的空闲线程存活的最长时间
-                              TimeUnit unit,//时间单位
-                              BlockingQueue<Runnable> workQueue,//任务队列，用来储存等待执行任务的队列
-                              ThreadFactory threadFactory,//线程工厂，用来创建线程，一般默认即可
-                              RejectedExecutionHandler handler//拒绝策略，当提交的任务过多而不能及时处理时，我们可以定制策略来处理任务
+    public ThreadPoolExecutor(int corePoolSize,//스레드 풀의 코어 스레드 수
+                              int maximumPoolSize,//스레드 풀의 최대 스레드 수
+                              long keepAliveTime,//스레드 수가 코어 스레드 수보다 많을 때, 초과된 유휴 스레드가 살아 있을 수 있는 최대 시간
+                              TimeUnit unit,//시간 단위
+                              BlockingQueue<Runnable> workQueue,//작업 큐. 실행 대기 중인 작업을 저장하는 큐
+                              ThreadFactory threadFactory,//스레드 팩토리. 스레드를 생성하는 데 쓰이며 보통 기본값이면 충분하다
+                              RejectedExecutionHandler handler//거부 정책. 제출된 작업이 너무 많아 제때 처리할 수 없을 때 작업을 처리할 정책을 직접 정의할 수 있다
                                ) {
         if (corePoolSize < 0 ||
             maximumPoolSize <= 0 ||
@@ -117,63 +117,63 @@ public class ScheduledThreadPoolExecutor
     }
 ```
 
-下面这些参数非常重要，在后面使用线程池的过程中你一定会用到！所以，务必拿着小本本记清楚。
+아래 파라미터들은 매우 중요하며, 이후 스레드 풀을 사용하는 과정에서 반드시 쓰게 됩니다! 그러니 수첩에 꼼꼼히 적어 두세요.
 
-`ThreadPoolExecutor` 3 个最重要的参数：
+`ThreadPoolExecutor`의 가장 중요한 3가지 파라미터:
 
-- `corePoolSize`：线程池优先维持的工作线程数量。默认情况下线程按需创建；工作线程数达到该值后，新任务通常先进入队列。
-- `maximumPoolSize` : 任务队列中存放的任务达到队列容量的时候，当前可以同时运行的线程数量变为最大线程数。
-- `workQueue`: 新任务来的时候会先判断当前运行的线程数量是否达到核心线程数，如果达到的话，新任务就会被存放在队列中。
+- `corePoolSize`: 스레드 풀이 우선적으로 유지하는 작업 스레드 수입니다. 기본적으로 스레드는 필요할 때 생성되며, 작업 스레드 수가 이 값에 도달하면 새 작업은 보통 먼저 큐에 들어갑니다.
+- `maximumPoolSize`: 작업 큐에 저장된 작업이 큐 용량에 도달했을 때, 현재 동시에 실행할 수 있는 스레드 수가 최대 스레드 수로 늘어납니다.
+- `workQueue`: 새 작업이 들어오면 먼저 현재 실행 중인 스레드 수가 코어 스레드 수에 도달했는지 판단하고, 도달했다면 새 작업은 큐에 저장됩니다.
 
-`ThreadPoolExecutor` 其他常见参数 :
+`ThreadPoolExecutor`의 그 밖의 주요 파라미터:
 
-- `keepAliveTime`:线程池中的线程数量大于 `corePoolSize` 的时候，如果这时没有新的任务提交，核心线程外的线程不会立即销毁，而是会等待，直到等待的时间超过了 `keepAliveTime` 才会被回收销毁。
-- `unit` : `keepAliveTime` 参数的时间单位。
-- `threadFactory` :executor 创建新线程的时候会用到。
-- `handler` :拒绝策略（后面会单独详细介绍一下）。
+- `keepAliveTime`: 스레드 풀의 스레드 수가 `corePoolSize`보다 많은 상태에서 새 작업이 제출되지 않으면, 코어 스레드 외의 스레드는 즉시 소멸하지 않고 대기하다가 대기 시간이 `keepAliveTime`을 넘으면 회수되어 소멸합니다.
+- `unit`: `keepAliveTime` 파라미터의 시간 단위입니다.
+- `threadFactory`: executor가 새 스레드를 만들 때 사용됩니다.
+- `handler`: 거부 정책입니다(뒤에서 따로 자세히 소개합니다).
 
-下面这张图可以加深你对线程池中各个参数的相互关系的理解（图片来源：《Java 性能调优实战》）：
+아래 그림은 스레드 풀의 각 파라미터가 서로 어떤 관계인지 이해하는 데 도움이 됩니다(그림 출처: 『Java 성능 튜닝 실전』(중국어 도서)).
 
-![线程池各个参数的关系](https://oss.javaguide.cn/github/javaguide/java/concurrent/relationship-between-thread-pool-parameters.png)
+![스레드 풀 각 파라미터의 관계](../../images/oss/github/javaguide/java/concurrent/relationship-between-thread-pool-parameters.png)
 
-### 线程池生命周期状态
+### 스레드 풀 생명주기 상태
 
-`ThreadPoolExecutor` 使用 `ctl` 变量（`AtomicInteger` 类型）同时管理线程池的运行状态和工作线程数量。线程池共有 5 种状态：
+`ThreadPoolExecutor`는 `ctl` 변수(`AtomicInteger` 타입)로 스레드 풀의 실행 상태와 작업 스레드 수를 함께 관리합니다. 스레드 풀에는 모두 5가지 상태가 있습니다.
 
-- **运行中（`RUNNING`）**：接受新任务，并处理队列中的任务。线程池创建后的初始状态。
-- **关闭（`SHUTDOWN`）**：不再接受新任务，但会继续处理队列中已有的任务。调用 `shutdown()` 后进入。
-- **停止（`STOP`）**：不接受新任务，不处理队列中的任务，并尝试中断正在执行的任务。调用 `shutdownNow()` 后进入。
-- **整理中（`TIDYING`）**：所有任务已终止，工作线程数为 0，即将执行 `terminated()` 钩子方法。
-- **已终止（`TERMINATED`）**：`terminated()` 方法执行完毕，线程池彻底终结。
+- **실행 중(`RUNNING`)**: 새 작업을 받고 큐의 작업을 처리합니다. 스레드 풀이 생성된 직후의 초기 상태입니다.
+- **종료 중(`SHUTDOWN`)**: 새 작업을 더 이상 받지 않지만, 큐에 이미 있는 작업은 계속 처리합니다. `shutdown()`을 호출하면 이 상태가 됩니다.
+- **정지(`STOP`)**: 새 작업을 받지 않고, 큐의 작업도 처리하지 않으며, 실행 중인 작업에 인터럽트를 시도합니다. `shutdownNow()`를 호출하면 이 상태가 됩니다.
+- **정리 중(`TIDYING`)**: 모든 작업이 종료되었고 작업 스레드 수가 0이며, 곧 `terminated()` 훅 메서드를 실행합니다.
+- **종료 완료(`TERMINATED`)**: `terminated()` 메서드 실행이 끝나 스레드 풀이 완전히 종료된 상태입니다.
 
-状态只能单向流转：运行中（`RUNNING`）→ 关闭（`SHUTDOWN`）→ 整理中（`TIDYING`）→ 已终止（`TERMINATED`），或者运行中（`RUNNING`）→ 停止（`STOP`）→ 整理中（`TIDYING`）→ 已终止（`TERMINATED`）。在关闭（`SHUTDOWN`）状态下再调用 `shutdownNow()` 也会转为停止（`STOP`）。
+상태는 한 방향으로만 전이됩니다. 실행 중(`RUNNING`) → 종료 중(`SHUTDOWN`) → 정리 중(`TIDYING`) → 종료 완료(`TERMINATED`), 또는 실행 중(`RUNNING`) → 정지(`STOP`) → 정리 중(`TIDYING`) → 종료 완료(`TERMINATED`)입니다. 종료 중(`SHUTDOWN`) 상태에서 `shutdownNow()`를 호출해도 정지(`STOP`) 상태로 바뀝니다.
 
-`shutdown()` 是“温和关闭”——中断空闲线程，但队列中的任务仍会执行完毕。`shutdownNow()` 是“强制关闭”——尝试中断所有正在运行的线程，并将队列中未执行的任务以 `List<Runnable>` 返回。`terminated()` 是一个空的钩子方法，可以通过继承 `ThreadPoolExecutor` 来重写它，用于在线程池终止后做清理工作。
+`shutdown()`은 "부드러운 종료"입니다. 유휴 스레드를 인터럽트하지만 큐의 작업은 끝까지 실행됩니다. `shutdownNow()`는 "강제 종료"입니다. 실행 중인 모든 스레드에 인터럽트를 시도하고, 큐에서 아직 실행되지 않은 작업을 `List<Runnable>`로 반환합니다. `terminated()`는 비어 있는 훅 메서드이며, `ThreadPoolExecutor`를 상속해 오버라이드하면 스레드 풀이 종료된 뒤의 정리 작업에 쓸 수 있습니다.
 
-### Worker 工作线程机制
+### Worker 작업 스레드 메커니즘
 
-`ThreadPoolExecutor` 将每个工作线程封装为内部类 `Worker`。`Worker` 继承了 AQS 并实现了 `Runnable` 接口。
+`ThreadPoolExecutor`는 각 작업 스레드를 내부 클래스 `Worker`로 감쌉니다. `Worker`는 AQS를 상속하고 `Runnable` 인터페이스를 구현합니다.
 
-**为什么 `Worker` 要继承 AQS？** `Worker` 实现了一个**不可重入的独占锁**，用于配合 `shutdown()` 区分线程是空闲还是正在工作——正在执行任务的 Worker 持有锁，`shutdown()` 对每个 Worker 尝试 `tryLock()`，失败则说明该线程正在工作，不会被中断。
+**`Worker`는 왜 AQS를 상속할까요?** `Worker`는 **재진입 불가능한 독점 락**을 구현하여 `shutdown()`과 함께 스레드가 유휴 상태인지 작업 중인지 구분하는 데 씁니다. 작업을 실행 중인 Worker는 락을 쥐고 있고, `shutdown()`은 각 Worker에 `tryLock()`을 시도해서 실패하면 그 스레드가 작업 중이라고 보고 인터럽트하지 않습니다.
 
-**Worker 的生命周期：**
+**Worker의 생명주기:**
 
-1. **创建**：`execute()` 判断需要新建线程时，调用 `addWorker()` 创建 `Worker` 实例，内部通过 `ThreadFactory` 创建线程。
-2. **运行**：线程启动后进入 `runWorker()` 的 `while` 循环，通过 `getTask()` 不断从队列取任务执行。Worker 并不会被永久标记为“核心”或“非核心”；当允许核心线程超时，或者当前工作线程数大于 `corePoolSize` 时，`getTask()` 才会使用带超时的 `workQueue.poll(keepAliveTime, unit)`，否则使用 `workQueue.take()` 阻塞等待。
-3. **退出**：`getTask()` 返回 `null` 时 Worker 退出循环并清理。返回 `null` 的情况包括：线程池处于停止（`STOP`）状态、线程池处于关闭（`SHUTDOWN`）状态且队列为空、非核心线程等待超时、或运行时缩小了 `maximumPoolSize`。如果退出后工作线程数低于核心数，会自动补充一个新线程。
+1. **생성**: `execute()`가 새 스레드가 필요하다고 판단하면 `addWorker()`를 호출해 `Worker` 인스턴스를 만들고, 내부에서 `ThreadFactory`로 스레드를 생성합니다.
+2. **실행**: 스레드가 시작되면 `runWorker()`의 `while` 루프에 들어가 `getTask()`로 큐에서 계속 작업을 꺼내 실행합니다. Worker가 영구적으로 "코어" 또는 "비코어"로 표시되는 것은 아닙니다. 코어 스레드의 타임아웃이 허용되거나 현재 작업 스레드 수가 `corePoolSize`보다 클 때만 `getTask()`가 타임아웃이 있는 `workQueue.poll(keepAliveTime, unit)`을 사용하고, 그렇지 않으면 `workQueue.take()`로 블로킹 대기합니다.
+3. **종료**: `getTask()`가 `null`을 반환하면 Worker는 루프를 빠져나와 정리됩니다. `null`을 반환하는 경우는 스레드 풀이 정지(`STOP`) 상태일 때, 스레드 풀이 종료 중(`SHUTDOWN`) 상태이면서 큐가 비어 있을 때, 비코어 스레드의 대기가 타임아웃되었을 때, 또는 실행 중에 `maximumPoolSize`가 줄었을 때입니다. 종료 후 작업 스레드 수가 코어 수보다 적어지면 새 스레드가 자동으로 보충됩니다.
 
-**`ThreadPoolExecutor` 拒绝策略定义:**
+**`ThreadPoolExecutor` 거부 정책 정의:**
 
-当线程池已经关闭，或者当前工作线程数达到上限且队列也无法接收新任务时，`ThreadPoolExecutor` 会调用拒绝策略：
+스레드 풀이 이미 종료되었거나, 현재 작업 스레드 수가 상한에 도달했고 큐도 새 작업을 받을 수 없을 때 `ThreadPoolExecutor`는 거부 정책을 호출합니다.
 
-- `ThreadPoolExecutor.AbortPolicy`：抛出 `RejectedExecutionException` 来拒绝新任务的处理。
-- `ThreadPoolExecutor.CallerRunsPolicy`：调用执行自己的线程运行任务，也就是直接在调用 `execute` 方法的线程中运行(`run`)被拒绝的任务，如果执行程序已关闭，则会丢弃该任务。因此这种策略会降低对于新任务提交速度，影响程序的整体性能。如果您的应用程序可以承受此延迟并且你要求任何一个任务请求都要被执行的话，你可以选择这个策略。
-- `ThreadPoolExecutor.DiscardPolicy`：不处理新任务，直接丢弃掉。
-- `ThreadPoolExecutor.DiscardOldestPolicy`：此策略将丢弃最早的未处理的任务请求。
+- `ThreadPoolExecutor.AbortPolicy`: `RejectedExecutionException`을 던져 새 작업의 처리를 거부합니다.
+- `ThreadPoolExecutor.CallerRunsPolicy`: 호출한 스레드가 직접 작업을 실행합니다. 즉 `execute` 메서드를 호출한 스레드에서 거부된 작업을 바로 실행(`run`)합니다. 실행기가 이미 종료되었다면 작업은 버려집니다. 따라서 이 정책은 새 작업의 제출 속도를 떨어뜨려 프로그램 전체 성능에 영향을 줍니다. 애플리케이션이 이 지연을 감당할 수 있고 모든 작업 요청이 반드시 실행되어야 한다면 이 정책을 선택할 수 있습니다.
+- `ThreadPoolExecutor.DiscardPolicy`: 새 작업을 처리하지 않고 그대로 버립니다.
+- `ThreadPoolExecutor.DiscardOldestPolicy`: 이 정책은 처리되지 않은 가장 오래된 작업 요청을 버립니다.
 
-举个例子：
+예를 들어 보겠습니다.
 
-举个例子：Spring 通过 `ThreadPoolTaskExecutor` 或者我们直接通过 `ThreadPoolExecutor` 的构造函数创建线程池的时候，当我们不指定 `RejectedExecutionHandler` 拒绝策略来配置线程池的时候，默认使用的是 `AbortPolicy`。在这种拒绝策略下，如果队列满了，`ThreadPoolExecutor` 将抛出 `RejectedExecutionException` 异常来拒绝新来的任务，这代表你将丢失对这个任务的处理。在线程池仍处于运行状态时，`CallerRunsPolicy` 会将被拒绝的任务交给调用者线程执行；线程池已经关闭时，该策略会直接丢弃任务。
+예를 들어 보겠습니다. Spring의 `ThreadPoolTaskExecutor`를 통해서든 `ThreadPoolExecutor`의 생성자를 직접 사용하든, 스레드 풀을 설정할 때 `RejectedExecutionHandler` 거부 정책을 지정하지 않으면 기본으로 `AbortPolicy`가 사용됩니다. 이 거부 정책에서는 큐가 가득 차면 `ThreadPoolExecutor`가 `RejectedExecutionException` 예외를 던져 새 작업을 거부하며, 이는 해당 작업에 대한 처리를 잃게 된다는 뜻입니다. 스레드 풀이 아직 실행 상태일 때 `CallerRunsPolicy`는 거부된 작업을 호출자 스레드에 넘겨 실행하고, 스레드 풀이 이미 종료되었을 때는 이 정책이 작업을 그대로 버립니다.
 
 ```java
 public static class CallerRunsPolicy implements RejectedExecutionHandler {
@@ -182,81 +182,81 @@ public static class CallerRunsPolicy implements RejectedExecutionHandler {
 
         public void rejectedExecution(Runnable r, ThreadPoolExecutor e) {
             if (!e.isShutdown()) {
-                // 直接主线程执行，而不是线程池中的线程执行
+                // 스레드 풀의 스레드가 아니라 메인 스레드에서 직접 실행한다
                 r.run();
             }
         }
     }
 ```
 
-### 4 种拒绝策略的实际应用场景
+### 4가지 거부 정책의 실제 적용 시나리오
 
-上面介绍了 4 种内置拒绝策略的基本行为，下面结合实际生产经验，说明它们各自适合什么场景：
+위에서 4가지 내장 거부 정책의 기본 동작을 소개했습니다. 이제 실제 운영 경험을 바탕으로 각각 어떤 시나리오에 적합한지 설명하겠습니다.
 
-**`AbortPolicy`**：适用于对任务丢失零容忍的核心业务（如支付、转账）。任务被拒绝时调用方会收到 `RejectedExecutionException`，必须在业务代码中捕获并做补偿（如重试或持久化到数据库后补偿执行）。《阿里巴巴 Java 开发手册》指出，如果不做任何配置，队列满时会直接抛异常，开发者必须显式处理。
+**`AbortPolicy`**: 작업 유실을 전혀 용납할 수 없는 핵심 업무(결제, 이체 등)에 적합합니다. 작업이 거부되면 호출자가 `RejectedExecutionException`을 받으며, 업무 코드에서 이를 잡아 보상 처리(재시도 또는 데이터베이스에 영속화한 뒤 보상 실행 등)를 해야 합니다. 『알리바바 Java 개발 매뉴얼』(중국어 도서)은 아무 설정도 하지 않으면 큐가 찼을 때 바로 예외가 던져지므로 개발자가 반드시 명시적으로 처리해야 한다고 지적합니다.
 
-**`CallerRunsPolicy`**：适用于不允许丢弃任务、且允许降低提交速度的场景。由于任务在调用者线程中执行，调用者在此期间无法提交新任务，形成了一种天然的**反压（back-pressure）**机制。美团技术团队在《Java 线程池实现原理及其在美团业务中的实践》中提到，这是他们线上业务中较常使用的拒绝策略。但需要注意：如果提交任务的线程是 Web 容器的请求处理线程（如 Tomcat 的 Worker 线程），会导致该请求响应时间显著增加，在延迟敏感的场景中需谨慎。
+**`CallerRunsPolicy`**: 작업을 버려서는 안 되고 제출 속도가 느려지는 것은 허용되는 시나리오에 적합합니다. 작업이 호출자 스레드에서 실행되므로 호출자는 그동안 새 작업을 제출할 수 없고, 이것이 자연스러운 **백프레셔(back-pressure)** 메커니즘이 됩니다. 메이퇀(중국의 배달·생활 서비스 기업) 기술팀은 『Java 스레드 풀 구현 원리와 메이퇀 업무에서의 실천』(중국어 글)에서 이것이 자신들의 운영 업무에서 비교적 자주 쓰는 거부 정책이라고 언급했습니다. 다만 작업을 제출하는 스레드가 웹 컨테이너의 요청 처리 스레드(예: Tomcat의 Worker 스레드)라면 해당 요청의 응답 시간이 크게 늘어나므로, 지연에 민감한 시나리오에서는 신중해야 합니다.
 
-**`DiscardPolicy`**：适用于任务允许丢失的非关键路径，如日志异步写入、监控指标上报。该策略完全静默（空实现），被拒绝的任务不会留下任何痕迹，排查问题时可能难以发现任务丢失。
+**`DiscardPolicy`**: 작업 유실이 허용되는 비핵심 경로, 예를 들어 로그 비동기 기록이나 모니터링 지표 보고에 적합합니다. 이 정책은 완전히 조용하게(빈 구현) 동작하므로 거부된 작업은 어떤 흔적도 남기지 않으며, 문제를 조사할 때 작업 유실을 발견하기 어려울 수 있습니다.
 
-**`DiscardOldestPolicy`**：适用于只关心最新数据、旧任务可被覆盖的场景，如实时行情推送、传感器数据采集。需要注意：如果使用了 `PriorityBlockingQueue`，`poll()` 弹出的是优先级最高的任务而非最旧的任务，可能导致重要任务被误丢。
+**`DiscardOldestPolicy`**: 최신 데이터만 중요하고 오래된 작업은 덮어써도 되는 시나리오, 예를 들어 실시간 시세 푸시나 센서 데이터 수집에 적합합니다. 주의할 점은 `PriorityBlockingQueue`를 사용하면 `poll()`이 가장 오래된 작업이 아니라 우선순위가 가장 높은 작업을 꺼내므로 중요한 작업이 잘못 버려질 수 있다는 것입니다.
 
-**生产环境中的常见做法**：以上 4 种内置策略往往不能完全满足需求。Dubbo 框架自定义了 `AbortPolicyWithReport` 策略，在抛异常之外还会将被拒绝的任务信息 dump 到本地文件，方便事后排查。美团技术团队建议对线程池的拒绝次数进行监控和告警。常见的自定义策略思路包括：将被拒绝的任务写入数据库或消息队列后续补偿消费、递增监控计数器上报 Prometheus、或者调用 `workQueue.put(r)` 阻塞等待队列有空位（Netty 中有类似实现）。
+**운영 환경의 일반적인 방식**: 위의 4가지 내장 정책만으로는 요구를 완전히 충족하지 못하는 경우가 많습니다. Dubbo 프레임워크는 `AbortPolicyWithReport` 정책을 직접 정의해, 예외를 던지는 것 외에 거부된 작업 정보를 로컬 파일로 dump해서 사후 조사에 도움이 되게 합니다. 메이퇀 기술팀은 스레드 풀의 거부 횟수를 모니터링하고 알림을 설정할 것을 권장합니다. 일반적인 사용자 정의 정책 아이디어로는 거부된 작업을 데이터베이스나 메시지 큐에 기록해 나중에 보상 소비하기, 모니터링 카운터를 증가시켜 Prometheus에 보고하기, `workQueue.put(r)`을 호출해 큐에 빈 자리가 생길 때까지 블로킹 대기하기(Netty에 비슷한 구현이 있음) 등이 있습니다.
 
-### 线程池创建的两种方式
+### 스레드 풀을 만드는 두 가지 방법
 
-在 Java 中，创建线程池主要有两种方式：
+Java에서 스레드 풀을 만드는 방법은 크게 두 가지입니다.
 
-**方式一：通过 `ThreadPoolExecutor` 构造函数直接创建（推荐）**
+**방법 1: `ThreadPoolExecutor` 생성자로 직접 만들기(권장)**
 
-![](https://oss.javaguide.cn/github/javaguide/java/concurrent/threadpoolexecutor-construtors.png)
+![](../../images/oss/github/javaguide/java/concurrent/threadpoolexecutor-construtors.png)
 
-图中的“默认线程工厂”和“默认拒绝策略”，指的是当前构造函数没有显式传入对应参数时，`ThreadPoolExecutor` 会使用默认实现，并不是方法和说明错位。
+그림의 "기본 스레드 팩토리"와 "기본 거부 정책"은 현재 생성자에 해당 파라미터를 명시적으로 전달하지 않았을 때 `ThreadPoolExecutor`가 기본 구현을 사용한다는 뜻이며, 메서드와 설명이 어긋난 것이 아닙니다.
 
-这是最推荐的方式，因为它允许开发者明确指定线程池的核心参数，对线程池的运行行为有更精细的控制，从而避免资源耗尽的风险。
+이 방법이 가장 권장되는데, 개발자가 스레드 풀의 핵심 파라미터를 명확히 지정할 수 있어 스레드 풀의 동작을 더 세밀하게 제어할 수 있고, 그 덕분에 자원 고갈 위험을 피할 수 있기 때문입니다.
 
-**方式二：通过 `Executors` 工具类创建（不推荐用于生产环境）**
+**방법 2: `Executors` 유틸리티 클래스로 만들기(운영 환경에서는 권장하지 않음)**
 
-`Executors` 工具类提供的创建线程池的方法如下图所示：
+`Executors` 유틸리티 클래스가 제공하는 스레드 풀 생성 메서드는 아래 그림과 같습니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/java/concurrent/executors-new-thread-pool-methods.png)
 
-可以看出，通过 `Executors` 工具类可以创建多种类型的线程池，包括：
+`Executors` 유틸리티 클래스로 다음과 같은 여러 종류의 스레드 풀을 만들 수 있습니다.
 
-- `FixedThreadPool`：正常运行时最多使用固定数量的工作线程。线程可以因异常终止后被替换，线程池关闭时也会退出，因此并非在整个生命周期中数量始终不变。当有一个新的任务提交时，线程池中若有空闲线程，则立即执行。若没有，则新的任务会被暂存在一个任务队列中，待有线程空闲时，便处理在任务队列中的任务。
-- `SingleThreadExecutor`： 只有一个线程的线程池。若多余一个任务被提交到该线程池，任务会被保存在一个任务队列中，待线程空闲，按先入先出的顺序执行队列中的任务。
-- `CachedThreadPool`： 可根据实际情况调整线程数量的线程池。线程池的线程数量不确定，但若有空闲线程可以复用，则会优先使用可复用的线程。若所有线程均在工作，又有新的任务提交，则会创建新的线程处理任务。所有线程在当前任务执行完毕后，将返回线程池进行复用。
-- `ScheduledThreadPool`：给定的延迟后运行任务或者定期执行任务的线程池。
+- `FixedThreadPool`: 정상 실행 중에는 최대 고정된 수의 작업 스레드를 사용합니다. 스레드가 예외로 종료된 뒤 교체될 수 있고 스레드 풀이 종료될 때도 스레드가 빠져나가므로, 전체 생명주기 동안 스레드 수가 항상 고정인 것은 아닙니다. 새 작업이 제출되었을 때 스레드 풀에 유휴 스레드가 있으면 즉시 실행합니다. 없으면 새 작업은 작업 큐에 임시 보관되었다가, 스레드가 한가해지면 작업 큐의 작업을 처리합니다.
+- `SingleThreadExecutor`: 스레드가 하나뿐인 스레드 풀입니다. 둘 이상의 작업이 이 스레드 풀에 제출되면 작업은 작업 큐에 보관되고, 스레드가 한가해지면 선입선출 순서로 큐의 작업을 실행합니다.
+- `CachedThreadPool`: 실제 상황에 따라 스레드 수를 조정하는 스레드 풀입니다. 스레드 수가 정해져 있지 않지만 재사용할 수 있는 유휴 스레드가 있으면 재사용 가능한 스레드를 우선 사용합니다. 모든 스레드가 작업 중인데 새 작업이 제출되면 새 스레드를 만들어 작업을 처리합니다. 모든 스레드는 현재 작업을 마친 뒤 스레드 풀로 돌아가 재사용됩니다.
+- `ScheduledThreadPool`: 주어진 지연 시간 뒤에 작업을 실행하거나 주기적으로 작업을 실행하는 스레드 풀입니다.
 
-《阿里巴巴 Java 开发手册》强制线程池不允许使用 `Executors` 去创建，而是通过 `ThreadPoolExecutor` 构造函数的方式，这样的处理方式让写的同学更加明确线程池的运行规则，规避资源耗尽的风险
+『알리바바 Java 개발 매뉴얼』(중국어 도서)은 스레드 풀을 `Executors`로 만들지 못하게 강제하고, `ThreadPoolExecutor` 생성자 방식으로 만들도록 합니다. 이렇게 하면 작성하는 개발자가 스레드 풀의 실행 규칙을 더 분명히 알게 되고 자원 고갈 위험을 피할 수 있습니다.
 
-`Executors` 返回线程池对象的弊端如下（后文会详细介绍到）：
+`Executors`가 반환하는 스레드 풀 객체의 단점은 다음과 같습니다(뒤에서 자세히 소개합니다).
 
-- `FixedThreadPool` 和 `SingleThreadExecutor`:使用的是阻塞队列 `LinkedBlockingQueue`，任务队列最大长度为 `Integer.MAX_VALUE`，可以看作是无界的，可能堆积大量的请求，从而导致 OOM。
-- `CachedThreadPool`:使用的是同步队列 `SynchronousQueue`, 允许创建的线程数量为 `Integer.MAX_VALUE`，如果任务数量过多且执行速度较慢，可能会创建大量的线程，从而导致 OOM。
-- `ScheduledThreadPool` 和 `SingleThreadScheduledExecutor`:使用的无界的延迟阻塞队列 `DelayedWorkQueue`，任务队列最大长度为 `Integer.MAX_VALUE`,可能堆积大量的请求，从而导致 OOM。
+- `FixedThreadPool`과 `SingleThreadExecutor`: 블로킹 큐 `LinkedBlockingQueue`를 사용하며 작업 큐의 최대 길이가 `Integer.MAX_VALUE`여서 사실상 무한으로 볼 수 있습니다. 대량의 요청이 쌓여 OOM이 발생할 수 있습니다.
+- `CachedThreadPool`: 동기 큐 `SynchronousQueue`를 사용하며 생성할 수 있는 스레드 수가 `Integer.MAX_VALUE`입니다. 작업 수가 너무 많고 실행 속도가 느리면 대량의 스레드가 생성되어 OOM이 발생할 수 있습니다.
+- `ScheduledThreadPool`과 `SingleThreadScheduledExecutor`: 무한 지연 블로킹 큐 `DelayedWorkQueue`를 사용하며 작업 큐의 최대 길이가 `Integer.MAX_VALUE`입니다. 대량의 요청이 쌓여 OOM이 발생할 수 있습니다.
 
 ```java
 public static ExecutorService newFixedThreadPool(int nThreads) {
-    // LinkedBlockingQueue 的默认长度为 Integer.MAX_VALUE，可以看作是无界的
+    // LinkedBlockingQueue의 기본 길이는 Integer.MAX_VALUE이므로 무한으로 볼 수 있다
     return new ThreadPoolExecutor(nThreads, nThreads,0L, TimeUnit.MILLISECONDS,new LinkedBlockingQueue<Runnable>());
 
 }
 
 public static ExecutorService newSingleThreadExecutor() {
-    // LinkedBlockingQueue 的默认长度为 Integer.MAX_VALUE，可以看作是无界的
+    // LinkedBlockingQueue의 기본 길이는 Integer.MAX_VALUE이므로 무한으로 볼 수 있다
     return new FinalizableDelegatedExecutorService (new ThreadPoolExecutor(1, 1,0L, TimeUnit.MILLISECONDS,new LinkedBlockingQueue<Runnable>()));
 
 }
 
-// 同步队列 SynchronousQueue，没有容量，最大线程数是 Integer.MAX_VALUE`
+// 동기 큐 SynchronousQueue는 용량이 없으며 최대 스레드 수는 Integer.MAX_VALUE`
 public static ExecutorService newCachedThreadPool() {
 
     return new ThreadPoolExecutor(0, Integer.MAX_VALUE,60L, TimeUnit.SECONDS,new SynchronousQueue<Runnable>());
 
 }
 
-// DelayedWorkQueue（延迟阻塞队列）
+// DelayedWorkQueue(지연 블로킹 큐)
 public static ScheduledExecutorService newScheduledThreadPool(int corePoolSize) {
     return new ScheduledThreadPoolExecutor(corePoolSize);
 }
@@ -266,23 +266,23 @@ public ScheduledThreadPoolExecutor(int corePoolSize) {
 }
 ```
 
-### 线程池常用的阻塞队列总结
+### 스레드 풀에서 자주 쓰는 블로킹 큐 정리
 
-新任务来的时候会先判断当前运行的线程数量是否达到核心线程数，如果达到的话，新任务就会被存放在队列中。
+새 작업이 들어오면 먼저 현재 실행 중인 스레드 수가 코어 스레드 수에 도달했는지 판단하고, 도달했다면 새 작업은 큐에 저장됩니다.
 
-不同的线程池会选用不同的阻塞队列，我们可以结合内置线程池来分析。
+스레드 풀마다 서로 다른 블로킹 큐를 선택하며, 내장 스레드 풀과 연결해서 분석해 볼 수 있습니다.
 
-- 容量为 `Integer.MAX_VALUE` 的 `LinkedBlockingQueue`（无界队列）：`FixedThreadPool` 和 `SingleThreadExecutor`。`FixedThreadPool` 最多只能创建核心线程数的线程（核心线程数和最大线程数相等），`SingleThreadExecutor` 只能创建一个线程（核心线程数和最大线程数都是 1），二者的任务队列在实际使用中几乎不会被放满。
-- `SynchronousQueue`（同步队列）：`CachedThreadPool`。`SynchronousQueue` 没有容量，不存储元素，目的是保证对于提交的任务，如果有空闲线程，则使用空闲线程来处理；否则新建一个线程来处理任务。也就是说，`CachedThreadPool` 的最大线程数是 `Integer.MAX_VALUE`，可以理解为线程数是可以无限扩展的，可能会创建大量线程，从而导致 OOM。
-- `DelayedWorkQueue`（延迟阻塞队列）：`ScheduledThreadPool` 和 `SingleThreadScheduledExecutor`。`DelayedWorkQueue` 的内部元素并不是按照放入的时间排序，而是会按照延迟的时间长短对任务进行排序，内部采用的是“堆”的数据结构，可以保证每次出队的任务都是当前队列中执行时间最靠前的。`DelayedWorkQueue` 添加元素满了之后会自动扩容原来容量的 1/2，即永远不会阻塞，最大扩容可达 `Integer.MAX_VALUE`，所以最多只能创建核心线程数的线程。
+- 용량이 `Integer.MAX_VALUE`인 `LinkedBlockingQueue`(무한 큐): `FixedThreadPool`과 `SingleThreadExecutor`. `FixedThreadPool`은 최대 코어 스레드 수만큼의 스레드만 만들 수 있고(코어 스레드 수와 최대 스레드 수가 같음), `SingleThreadExecutor`는 스레드를 하나만 만들 수 있습니다(코어 스레드 수와 최대 스레드 수가 모두 1). 둘 다 실제 사용에서 작업 큐가 가득 차는 일은 거의 없습니다.
+- `SynchronousQueue`(동기 큐): `CachedThreadPool`. `SynchronousQueue`는 용량이 없고 요소를 저장하지 않으며, 제출된 작업에 대해 유휴 스레드가 있으면 그 유휴 스레드로 처리하고, 없으면 새 스레드를 만들어 작업을 처리하도록 보장하는 것이 목적입니다. 즉 `CachedThreadPool`의 최대 스레드 수는 `Integer.MAX_VALUE`이며, 스레드 수가 무한히 늘어날 수 있다고 이해할 수 있고 대량의 스레드가 만들어져 OOM이 발생할 수 있습니다.
+- `DelayedWorkQueue`(지연 블로킹 큐): `ScheduledThreadPool`과 `SingleThreadScheduledExecutor`. `DelayedWorkQueue` 내부 요소는 넣은 시간 순서가 아니라 지연 시간의 길이에 따라 정렬되며, 내부적으로 "힙" 자료구조를 사용해 매번 꺼내는 작업이 현재 큐에서 실행 시각이 가장 빠른 작업임을 보장합니다. `DelayedWorkQueue`는 요소를 추가해 가득 차면 기존 용량의 1/2만큼 자동으로 확장하므로 절대 블로킹되지 않으며 최대 `Integer.MAX_VALUE`까지 확장될 수 있습니다. 그래서 최대 코어 스레드 수만큼의 스레드만 만들 수 있습니다.
 
-## 线程池原理分析（重要）
+## 스레드 풀 원리 분석(중요)
 
-我们上面讲解了 `Executor` 框架以及 `ThreadPoolExecutor` 类，下面让我们实战一下，来通过写一个 `ThreadPoolExecutor` 的小 Demo 来回顾上面的内容。
+앞에서 `Executor` 프레임워크와 `ThreadPoolExecutor` 클래스를 설명했습니다. 이제 `ThreadPoolExecutor`로 작은 데모를 작성해 보면서 앞의 내용을 실전으로 복습해 보겠습니다.
 
-### 线程池示例代码
+### 스레드 풀 예제 코드
 
-首先创建一个 `Runnable` 接口的实现类（当然也可以是 `Callable` 接口，我们后面会介绍两者的区别。）
+먼저 `Runnable` 인터페이스의 구현 클래스를 만듭니다(물론 `Callable` 인터페이스여도 되며, 둘의 차이는 뒤에서 소개합니다).
 
 `MyRunnable.java`
 
@@ -290,7 +290,7 @@ public ScheduledThreadPoolExecutor(int corePoolSize) {
 import java.util.Date;
 
 /**
- * 这是一个简单的Runnable类，需要大约5秒钟来执行其任务。
+ * 작업을 실행하는 데 약 5초가 걸리는 간단한 Runnable 클래스.
  * @author shuang.kou
  */
 public class MyRunnable implements Runnable {
@@ -324,7 +324,7 @@ public class MyRunnable implements Runnable {
 
 ```
 
-编写测试程序，我们这里以阿里巴巴推荐的使用 `ThreadPoolExecutor` 构造函数自定义参数的方式来创建线程池。
+테스트 프로그램을 작성합니다. 여기서는 알리바바가 권장하는, `ThreadPoolExecutor` 생성자로 파라미터를 직접 지정해 스레드 풀을 만드는 방식을 사용합니다.
 
 `ThreadPoolExecutorDemo.java`
 
@@ -341,8 +341,8 @@ public class ThreadPoolExecutorDemo {
     private static final Long KEEP_ALIVE_TIME = 1L;
     public static void main(String[] args) {
 
-        //使用阿里巴巴推荐的创建线程池的方式
-        //通过ThreadPoolExecutor构造函数自定义参数创建
+        //알리바바가 권장하는 스레드 풀 생성 방식을 사용
+        //ThreadPoolExecutor 생성자로 파라미터를 직접 지정해 생성
         ThreadPoolExecutor executor = new ThreadPoolExecutor(
                 CORE_POOL_SIZE,
                 MAX_POOL_SIZE,
@@ -352,12 +352,12 @@ public class ThreadPoolExecutorDemo {
                 new ThreadPoolExecutor.CallerRunsPolicy());
 
         for (int i = 0; i < 10; i++) {
-            //创建WorkerThread对象（WorkerThread类实现了Runnable 接口）
+            //WorkerThread 객체 생성(WorkerThread 클래스는 Runnable 인터페이스를 구현)
             Runnable worker = new MyRunnable("" + i);
-            //执行Runnable
+            //Runnable 실행
             executor.execute(worker);
         }
-        //终止线程池
+        //스레드 풀 종료
         executor.shutdown();
         while (!executor.isTerminated()) {
         }
@@ -367,16 +367,16 @@ public class ThreadPoolExecutorDemo {
 
 ```
 
-可以看到我们上面的代码指定了：
+위 코드에서 다음과 같이 지정한 것을 볼 수 있습니다.
 
-- `corePoolSize`: 核心线程数为 5。
-- `maximumPoolSize`：最大线程数 10
-- `keepAliveTime` : 等待时间为 1L。
-- `unit`: 等待时间的单位为 TimeUnit.SECONDS。
-- `workQueue`：任务队列为 `ArrayBlockingQueue`，并且容量为 100;
-- `handler`:拒绝策略为 `CallerRunsPolicy`。
+- `corePoolSize`: 코어 스레드 수는 5.
+- `maximumPoolSize`: 최대 스레드 수는 10.
+- `keepAliveTime`: 대기 시간은 1L.
+- `unit`: 대기 시간의 단위는 TimeUnit.SECONDS.
+- `workQueue`: 작업 큐는 `ArrayBlockingQueue`이며 용량은 100.
+- `handler`: 거부 정책은 `CallerRunsPolicy`.
 
-**输出结构**：
+**출력 결과**:
 
 ```plain
 pool-1-thread-3 Start. Time = Sun Apr 12 11:14:37 CST 2020
@@ -399,102 +399,102 @@ pool-1-thread-4 End. Time = Sun Apr 12 11:14:47 CST 2020
 pool-1-thread-5 End. Time = Sun Apr 12 11:14:47 CST 2020
 pool-1-thread-3 End. Time = Sun Apr 12 11:14:47 CST 2020
 pool-1-thread-2 End. Time = Sun Apr 12 11:14:47 CST 2020
-Finished all threads  // 任务全部执行完了才会跳出来，因为executor.isTerminated()判断为true了才会跳出while循环，当且仅当调用 shutdown() 方法后，并且所有提交的任务完成后返回为 true
+Finished all threads  // 작업이 전부 실행된 뒤에야 빠져나온다. executor.isTerminated()가 true가 되어야 while 루프를 벗어나기 때문이며, shutdown() 메서드를 호출한 뒤 제출된 모든 작업이 완료되었을 때에만 true를 반환한다
 
 ```
 
-### 线程池原理分析
+### 스레드 풀 원리 분석
 
-我们通过前面的代码输出结果可以看出：**线程池首先会先执行 5 个任务，然后这些任务有任务被执行完的话，就会去拿新的任务执行。** 大家可以先通过上面讲解的内容，分析一下到底是咋回事？（自己独立思考一会）
+앞의 코드 출력 결과를 보면 **스레드 풀은 먼저 5개의 작업을 실행하고, 그중 실행이 끝난 작업이 생기면 새 작업을 가져와 실행합니다.** 위에서 설명한 내용을 바탕으로 도대체 어떻게 된 일인지 먼저 직접 분석해 보세요(스스로 잠시 생각해 보기).
 
-现在，我们就分析上面的输出内容来简单分析一下线程池原理。
+이제 위의 출력 내용을 분석하면서 스레드 풀의 원리를 간단히 살펴보겠습니다.
 
-为了搞懂线程池的原理，我们需要首先分析一下 `execute` 方法。 在示例代码中，我们使用 `executor.execute(worker)` 来提交一个任务到线程池中去。
+스레드 풀의 원리를 이해하려면 먼저 `execute` 메서드를 분석해야 합니다. 예제 코드에서는 `executor.execute(worker)`로 스레드 풀에 작업 하나를 제출했습니다.
 
-这个方法非常重要，下面我们来看看它的源码：
+이 메서드는 매우 중요하므로 소스 코드를 살펴보겠습니다.
 
 ```java
-   // 存放线程池的运行状态 (runState) 和线程池内有效线程的数量 (workerCount)
+   // 스레드 풀의 실행 상태(runState)와 스레드 풀 안의 유효 스레드 수(workerCount)를 저장한다
    private final AtomicInteger ctl = new AtomicInteger(ctlOf(RUNNING, 0));
 
     private static int workerCountOf(int c) {
         return c & CAPACITY;
     }
-    //任务队列
+    //작업 큐
     private final BlockingQueue<Runnable> workQueue;
 
     public void execute(Runnable command) {
-        // 如果任务为null，则抛出异常。
+        // 작업이 null이면 예외를 던진다.
         if (command == null)
             throw new NullPointerException();
-        // ctl 中保存的线程池当前的一些状态信息
+        // ctl에는 스레드 풀의 현재 상태 정보가 저장되어 있다
         int c = ctl.get();
 
-        //  下面会涉及到 3 步 操作
-        // 1.首先判断当前线程池中的工作线程总数是否小于 corePoolSize
-        // 如果小于的话，通过addWorker(command, true)新建一个线程，并将任务(command)添加到该线程中；然后，启动该线程从而执行任务。
+        //  아래에는 3단계 동작이 있다
+        // 1. 먼저 현재 스레드 풀의 작업 스레드 총수가 corePoolSize보다 작은지 판단한다
+        // 작다면 addWorker(command, true)로 새 스레드를 만들고 작업(command)을 그 스레드에 추가한 뒤, 그 스레드를 시작해 작업을 실행한다.
         if (workerCountOf(c) < corePoolSize) {
             if (addWorker(command, true))
                 return;
             c = ctl.get();
         }
-        // 2.如果当前工作线程总数大于等于 corePoolSize 的时候就会走到这里，表明没有走核心线程的创建分支。
-        // 通过 isRunning 方法判断线程池状态，线程池处于 RUNNING 状态并且队列可以加入任务，该任务才会被加入进去
+        // 2. 현재 작업 스레드 총수가 corePoolSize 이상이면 여기로 오며, 코어 스레드 생성 분기를 타지 않았다는 뜻이다.
+        // isRunning 메서드로 스레드 풀 상태를 판단하고, 스레드 풀이 RUNNING 상태이면서 큐에 작업을 넣을 수 있어야 그 작업이 큐에 들어간다
         if (isRunning(c) && workQueue.offer(command)) {
             int recheck = ctl.get();
-            // 再次获取线程池状态，如果线程池状态不是 RUNNING 状态就需要从任务队列中移除任务，并尝试判断线程是否全部执行完毕。同时执行拒绝策略。
+            // 스레드 풀 상태를 다시 얻어, RUNNING 상태가 아니면 작업 큐에서 작업을 제거하고 스레드가 모두 실행을 마쳤는지 판단을 시도한다. 동시에 거부 정책을 실행한다.
             if (!isRunning(recheck) && remove(command))
                 reject(command);
-                // 如果当前工作线程数量为0，新创建一个线程并执行。
+                // 현재 작업 스레드 수가 0이면 새 스레드를 만들어 실행한다.
             else if (workerCountOf(recheck) == 0)
                 addWorker(null, false);
         }
-        //3. 通过addWorker(command, false)新建一个线程，并将任务(command)添加到该线程中；然后，启动该线程从而执行任务。
-        // 传入 false 代表增加线程时判断当前线程数是否少于 maxPoolSize
-        //如果addWorker(command, false)执行失败，则通过reject()执行相应的拒绝策略的内容。
+        //3. addWorker(command, false)로 새 스레드를 만들고 작업(command)을 그 스레드에 추가한 뒤, 그 스레드를 시작해 작업을 실행한다.
+        // false를 전달하면 스레드를 추가할 때 현재 스레드 수가 maxPoolSize보다 적은지 판단한다는 뜻이다
+        //addWorker(command, false)의 실행이 실패하면 reject()로 해당 거부 정책의 내용을 실행한다.
         else if (!addWorker(command, false))
             reject(command);
     }
 ```
 
-这里简单分析一下整个流程（对整个逻辑进行了简化，方便理解）：
+전체 흐름을 간단히 분석해 보겠습니다(이해하기 쉽도록 전체 로직을 단순화했습니다).
 
-1. 如果当前工作线程总数小于核心线程数，那么就会新建一个线程来执行任务。
-2. 如果当前工作线程总数已经达到核心线程数，先尝试把任务放入任务队列中等待执行。
-3. 如果向任务队列投放任务失败（任务队列已经满了），并且当前工作线程总数小于最大线程数，就新建一个非核心线程来执行任务。
-4. 如果当前工作线程总数已经等同于最大线程数，任务队列也无法继续接收任务，那么当前任务会被拒绝，拒绝策略会调用 `RejectedExecutionHandler.rejectedExecution()` 方法。
+1. 현재 작업 스레드 총수가 코어 스레드 수보다 작으면 새 스레드를 만들어 작업을 실행합니다.
+2. 현재 작업 스레드 총수가 이미 코어 스레드 수에 도달했다면, 먼저 작업을 작업 큐에 넣어 실행을 기다리게 합니다.
+3. 작업 큐에 작업을 넣는 데 실패하고(작업 큐가 가득 참) 현재 작업 스레드 총수가 최대 스레드 수보다 작으면, 새 비코어 스레드를 만들어 작업을 실행합니다.
+4. 현재 작업 스레드 총수가 이미 최대 스레드 수와 같고 작업 큐도 더 이상 작업을 받을 수 없다면, 현재 작업은 거부되며 거부 정책이 `RejectedExecutionHandler.rejectedExecution()` 메서드를 호출합니다.
 
-> **补充说明**：很多人误以为非核心线程只在任务队列满的时候才会被创建，之后就“闲着”等销毁。实际上，非核心线程执行完初始任务后，并不会立刻销毁，而是会**主动从任务队列中拉取任务执行**（通过 `getTask()` 方法）。具体来说，核心线程使用 `workQueue.take()` 阻塞等待任务，而非核心线程使用 `workQueue.poll(keepAliveTime, unit)` ——如果在存活时间内从队列中取到了任务，就会继续执行；只有超时没有取到任务，非核心线程才会被回收。这意味着，即使新任务被放入了队列，空闲的非核心线程也会抢先从队列中取走任务来执行，而不是等队列满了才被动响应。
+> **보충 설명**: 많은 사람이 비코어 스레드는 작업 큐가 가득 찼을 때만 만들어지고, 그 뒤에는 "놀면서" 소멸을 기다린다고 오해합니다. 실제로 비코어 스레드는 처음 받은 작업을 실행한 뒤에도 즉시 소멸하지 않고 **작업 큐에서 직접 작업을 가져와 실행**합니다(`getTask()` 메서드를 통해). 구체적으로 코어 스레드는 `workQueue.take()`로 블로킹 대기하며 작업을 기다리고, 비코어 스레드는 `workQueue.poll(keepAliveTime, unit)`을 사용합니다. 생존 시간 안에 큐에서 작업을 얻으면 계속 실행하고, 타임아웃되어 작업을 얻지 못했을 때에야 비코어 스레드가 회수됩니다. 즉 새 작업이 큐에 들어간 경우에도 유휴 상태의 비코어 스레드가 먼저 큐에서 작업을 가져가 실행하며, 큐가 가득 찰 때까지 수동적으로 기다리지 않습니다.
 
-![图解线程池实现原理](https://oss.javaguide.cn/github/javaguide/java/concurrent/thread-pool-principle.png)
+![스레드 풀 구현 원리 도해](../../images/oss/github/javaguide/java/concurrent/thread-pool-principle.png)
 
-在 `execute` 方法中，多次调用 `addWorker` 方法。`addWorker` 这个方法主要用来创建新的工作线程，如果返回 true 说明创建和启动工作线程成功，否则的话返回的就是 false。
+`execute` 메서드에서는 `addWorker` 메서드를 여러 번 호출합니다. `addWorker` 메서드는 주로 새 작업 스레드를 만드는 데 쓰이며, true를 반환하면 작업 스레드의 생성과 시작에 성공했다는 뜻이고, 아니면 false를 반환합니다.
 
 ```java
-    // 全局锁，并发操作必备
+    // 전역 락. 동시성 작업에 필수
     private final ReentrantLock mainLock = new ReentrantLock();
-    // 跟踪线程池的最大大小，只有在持有全局锁mainLock的前提下才能访问此集合
+    // 스레드 풀의 최대 크기를 추적한다. 전역 락 mainLock을 쥔 상태에서만 이 컬렉션에 접근할 수 있다
     private int largestPoolSize;
-    // 工作线程集合，存放线程池中所有的（活跃的）工作线程，只有在持有全局锁mainLock的前提下才能访问此集合
+    // 작업 스레드 컬렉션. 스레드 풀의 모든 (활성) 작업 스레드를 저장하며, 전역 락 mainLock을 쥔 상태에서만 이 컬렉션에 접근할 수 있다
     private final HashSet<Worker> workers = new HashSet<>();
-    //获取线程池状态
+    //스레드 풀 상태 얻기
     private static int runStateOf(int c)     { return c & ~CAPACITY; }
-    //判断线程池的状态是否为 Running
+    //스레드 풀의 상태가 Running인지 판단
     private static boolean isRunning(int c) {
         return c < SHUTDOWN;
     }
 
 
     /**
-     * 添加新的工作线程到线程池
-     * @param firstTask 要执行
-     * @param core参数为true的话表示使用线程池的基本大小，为false使用线程池最大大小
-     * @return 添加成功就返回true否则返回false
+     * 스레드 풀에 새 작업 스레드를 추가한다
+     * @param firstTask 실행할 작업
+     * @param core 파라미터가 true이면 스레드 풀의 기본 크기를 사용하고, false이면 스레드 풀의 최대 크기를 사용한다는 뜻
+     * @return 추가에 성공하면 true, 아니면 false를 반환
      */
    private boolean addWorker(Runnable firstTask, boolean core) {
         retry:
         for (;;) {
-            //这两句用来获取线程池的状态
+            //이 두 줄은 스레드 풀의 상태를 얻는 데 쓰인다
             int c = ctl.get();
             int rs = runStateOf(c);
 
@@ -506,25 +506,25 @@ Finished all threads  // 任务全部执行完了才会跳出来，因为executo
                 return false;
 
             for (;;) {
-               //获取线程池中工作的线程的数量
+               //스레드 풀에서 작업 중인 스레드 수를 얻는다
                 int wc = workerCountOf(c);
-                // core参数为false的话表明队列也满了，线程池大小变为 maximumPoolSize
+                // core 파라미터가 false이면 큐도 가득 찼다는 뜻이며, 스레드 풀 크기가 maximumPoolSize가 된다
                 if (wc >= CAPACITY ||
                     wc >= (core ? corePoolSize : maximumPoolSize))
                     return false;
-               //原子操作将workcount的数量加1
+               //원자적 연산으로 workcount를 1 증가시킨다
                 if (compareAndIncrementWorkerCount(c))
                     break retry;
-                // 如果线程的状态改变了就再次执行上述操作
+                // 스레드의 상태가 바뀌었다면 위 작업을 다시 실행한다
                 c = ctl.get();
                 if (runStateOf(c) != rs)
                     continue retry;
                 // else CAS failed due to workerCount change; retry inner loop
             }
         }
-        // 标记工作线程是否启动成功
+        // 작업 스레드가 성공적으로 시작되었는지 표시
         boolean workerStarted = false;
-        // 标记工作线程是否创建成功
+        // 작업 스레드가 성공적으로 생성되었는지 표시
         boolean workerAdded = false;
         Worker w = null;
         try {
@@ -532,40 +532,40 @@ Finished all threads  // 任务全部执行完了才会跳出来，因为executo
             w = new Worker(firstTask);
             final Thread t = w.thread;
             if (t != null) {
-              // 加锁
+              // 락 획득
                 final ReentrantLock mainLock = this.mainLock;
                 mainLock.lock();
                 try {
-                   //获取线程池状态
+                   //스레드 풀 상태 얻기
                     int rs = runStateOf(ctl.get());
-                   //rs < SHUTDOWN 如果线程池状态依然为RUNNING,并且线程的状态是存活的话，就会将工作线程添加到工作线程集合中
-                  //(rs=SHUTDOWN && firstTask == null)如果线程池状态小于STOP，也就是RUNNING或者SHUTDOWN状态下，同时传入的任务实例firstTask为null，则需要添加到工作线程集合和启动新的Worker
-                   // firstTask == null证明只新建线程而不执行任务
+                   //rs < SHUTDOWN: 스레드 풀 상태가 여전히 RUNNING이고 스레드의 상태가 살아 있다면 작업 스레드를 작업 스레드 컬렉션에 추가한다
+                  //(rs=SHUTDOWN && firstTask == null): 스레드 풀 상태가 STOP보다 작은, 즉 RUNNING 또는 SHUTDOWN 상태이면서 전달된 작업 인스턴스 firstTask가 null이면 작업 스레드 컬렉션에 추가하고 새 Worker를 시작해야 한다
+                   // firstTask == null은 작업을 실행하지 않고 스레드만 새로 만든다는 뜻이다
                     if (rs < SHUTDOWN ||
                         (rs == SHUTDOWN && firstTask == null)) {
                         if (t.isAlive()) // precheck that t is startable
                             throw new IllegalThreadStateException();
                         workers.add(w);
-                       //更新当前工作线程的最大容量
+                       //현재 작업 스레드의 최대 용량을 갱신한다
                         int s = workers.size();
                         if (s > largestPoolSize)
                             largestPoolSize = s;
-                      // 工作线程是否启动成功
+                      // 작업 스레드가 성공적으로 추가되었는지
                         workerAdded = true;
                     }
                 } finally {
-                    // 释放锁
+                    // 락 해제
                     mainLock.unlock();
                 }
-                //// 如果成功添加工作线程，则调用Worker内部的线程实例t的Thread#start()方法启动真实的线程实例
+                //// 작업 스레드가 성공적으로 추가되었다면 Worker 내부의 스레드 인스턴스 t의 Thread#start() 메서드를 호출해 실제 스레드 인스턴스를 시작한다
                 if (workerAdded) {
                     t.start();
-                  /// 标记线程启动成功
+                  /// 스레드 시작 성공을 표시
                     workerStarted = true;
                 }
             }
         } finally {
-           // 线程启动失败，需要从工作线程中移除对应的Worker
+           // 스레드 시작에 실패하면 작업 스레드에서 해당 Worker를 제거해야 한다
             if (! workerStarted)
                 addWorkerFailed(w);
         }
@@ -573,21 +573,21 @@ Finished all threads  // 任务全部执行完了才会跳出来，因为executo
     }
 ```
 
-更多关于线程池源码分析的内容推荐这篇文章：硬核干货：[4W 字从源码上分析 JUC 线程池 ThreadPoolExecutor 的实现原理](https://www.cnblogs.com/throwable/p/13574306.html)。
+스레드 풀 소스 코드 분석에 대한 더 많은 내용은 이 글을 추천합니다. 핵심 알짜 내용: [4W자로 소스 코드에서 분석하는 JUC 스레드 풀 ThreadPoolExecutor의 구현 원리](https://www.cnblogs.com/throwable/p/13574306.html) (중국어)(중국어 글).
 
-现在，让我们在回到示例代码， 现在应该是不是很容易就可以搞懂它的原理了呢？
+이제 예제 코드로 돌아가 보겠습니다. 이제는 그 원리를 쉽게 이해할 수 있지 않을까요?
 
-没搞懂的话，也没关系，可以看看我的分析：
+이해하지 못했더라도 괜찮습니다. 제 분석을 읽어 보세요.
 
-> 我们在代码中模拟了 10 个任务，我们配置的核心线程数为 5、等待队列容量为 100，所以每次只可能存在 5 个任务同时执行，剩下的 5 个任务会被放到等待队列中去。当前的 5 个任务中如果有任务被执行完了，线程池就会去拿新的任务执行。
+> 코드에서 10개의 작업을 시뮬레이션했고, 코어 스레드 수는 5, 대기 큐 용량은 100으로 설정했으므로 한 번에 5개의 작업만 동시에 실행될 수 있고 나머지 5개의 작업은 대기 큐에 들어갑니다. 현재 실행 중인 5개의 작업 중 하나가 끝나면 스레드 풀이 새 작업을 가져와 실행합니다.
 
-### 几个常见的对比
+### 몇 가지 자주 나오는 비교
 
 #### `Runnable` vs `Callable`
 
-`Runnable` 自 Java 1.0 以来一直存在，但 `Callable` 仅在 Java 1.5 中引入，目的就是为了来处理 `Runnable` 不支持的用例。`Runnable` 接口不会返回结果或抛出检查异常，但是 `Callable` 接口可以。所以，如果任务不需要返回结果或抛出异常推荐使用 `Runnable` 接口，这样代码看起来会更加简洁。
+`Runnable`은 Java 1.0부터 있었지만 `Callable`은 Java 1.5에서야 도입되었으며, `Runnable`이 지원하지 않는 사용 사례를 처리하려는 목적이었습니다. `Runnable` 인터페이스는 결과를 반환하거나 체크 예외를 던질 수 없지만 `Callable` 인터페이스는 가능합니다. 따라서 작업이 결과를 반환하거나 예외를 던질 필요가 없다면 `Runnable` 인터페이스를 쓰는 것이 코드가 더 간결해 보여서 권장됩니다.
 
-工具类 `Executors` 可以实现将 `Runnable` 对象转换成 `Callable` 对象。（`Executors.callable(Runnable task)` 或 `Executors.callable(Runnable task, Object result)`）。
+`Executors` 유틸리티 클래스로 `Runnable` 객체를 `Callable` 객체로 변환할 수 있습니다(`Executors.callable(Runnable task)` 또는 `Executors.callable(Runnable task, Object result)`).
 
 `Runnable.java`
 
@@ -595,7 +595,7 @@ Finished all threads  // 任务全部执行完了才会跳出来，因为executo
 @FunctionalInterface
 public interface Runnable {
    /**
-    * 被线程执行，没有返回值也无法抛出异常
+    * 스레드가 실행하며, 반환값이 없고 예외도 던질 수 없다
     */
     public abstract void run();
 }
@@ -607,9 +607,9 @@ public interface Runnable {
 @FunctionalInterface
 public interface Callable<V> {
     /**
-     * 计算结果，或在无法这样做时抛出异常。
-     * @return 计算得出的结果
-     * @throws 如果无法计算结果，则抛出异常
+     * 결과를 계산하며, 계산할 수 없으면 예외를 던진다.
+     * @return 계산된 결과
+     * @throws 결과를 계산할 수 없으면 예외를 던진다
      */
     V call() throws Exception;
 }
@@ -618,15 +618,15 @@ public interface Callable<V> {
 
 #### `execute()` vs `submit()`
 
-`execute()` 和 `submit()` 是两种提交任务到线程池的方法，有一些区别：
+`execute()`와 `submit()`은 스레드 풀에 작업을 제출하는 두 가지 메서드이며 몇 가지 차이가 있습니다.
 
-- **返回值**：`execute()` 方法用于提交不需要返回值的 `Runnable` 任务。`submit()` 可以提交 `Runnable` 或 `Callable` 任务，并返回一个 `Future` 对象。`Future.isDone()` 只能说明任务已经以正常完成、异常或取消中的某种状态结束；调用 `get()` 才能取得结果，或者获知任务抛出的异常（`get(long timeout, TimeUnit unit)` 在超时前未完成时会抛出 `TimeoutException`）。
-- **异常处理**：在使用 `submit()` 方法时，可以通过 `Future` 对象处理任务执行过程中抛出的异常；而在使用 `execute()` 方法时，异常处理需要通过自定义的 `ThreadFactory`（在线程工厂创建线程的时候设置 `UncaughtExceptionHandler` 对象来 处理异常）或 `ThreadPoolExecutor` 的 `afterExecute()` 方法来处理
+- **반환값**: `execute()` 메서드는 반환값이 필요 없는 `Runnable` 작업을 제출하는 데 쓰입니다. `submit()`은 `Runnable` 또는 `Callable` 작업을 제출할 수 있으며 `Future` 객체를 반환합니다. `Future.isDone()`은 작업이 정상 완료, 예외, 취소 중 어느 한 상태로 끝났다는 것만 알려 줍니다. 결과를 얻거나 작업이 던진 예외를 알려면 `get()`을 호출해야 합니다(`get(long timeout, TimeUnit unit)`은 타임아웃 전에 완료되지 않으면 `TimeoutException`을 던집니다).
+- **예외 처리**: `submit()` 메서드를 사용할 때는 `Future` 객체를 통해 작업 실행 중 던져진 예외를 처리할 수 있습니다. 반면 `execute()` 메서드를 사용할 때는 사용자 정의 `ThreadFactory`(스레드 팩토리가 스레드를 만들 때 `UncaughtExceptionHandler` 객체를 설정해 예외를 처리)나 `ThreadPoolExecutor`의 `afterExecute()` 메서드로 예외를 처리해야 합니다.
 
-示例 1：使用 `get()` 方法获取返回值。
+예제 1: `get()` 메서드로 반환값 얻기.
 
 ```java
-// 这里只是为了演示使用，推荐使用 `ThreadPoolExecutor` 构造方法来创建线程池。
+// 여기서는 사용법을 보여 주기 위한 것일 뿐이며, 스레드 풀은 `ThreadPoolExecutor` 생성자로 만드는 것을 권장합니다.
 ExecutorService executorService = Executors.newFixedThreadPool(3);
 
 Future<String> submit = executorService.submit(() -> {
@@ -643,13 +643,13 @@ System.out.println(s);
 executorService.shutdown();
 ```
 
-输出：
+출력:
 
 ```plain
 abc
 ```
 
-示例 2：使用 `get（long timeout，TimeUnit unit）` 方法获取返回值。
+예제 2: `get（long timeout，TimeUnit unit）` 메서드로 반환값 얻기.
 
 ```java
 ExecutorService executorService = Executors.newFixedThreadPool(3);
@@ -668,34 +668,34 @@ System.out.println(s);
 executorService.shutdown();
 ```
 
-输出：
+출력:
 
 ```plain
 Exception in thread "main" java.util.concurrent.TimeoutException
   at java.util.concurrent.FutureTask.get(FutureTask.java:205)
 ```
 
-#### `shutdown()`VS`shutdownNow()`
+#### `shutdown()` VS `shutdownNow()`
 
-- **`shutdown()`** :关闭线程池，线程池的状态变为 `SHUTDOWN`。线程池不再接受新任务了，但是队列里的任务得执行完毕。
-- **`shutdownNow()`**：关闭线程池，线程池的状态变为 `STOP`。线程池会尝试中断正在执行的任务，停止处理排队的任务并返回尚未开始执行的任务列表；任务不响应中断时，不能保证立即终止。
+- **`shutdown()`**: 스레드 풀을 종료하며 스레드 풀의 상태가 `SHUTDOWN`이 됩니다. 스레드 풀은 더 이상 새 작업을 받지 않지만 큐에 있는 작업은 끝까지 실행해야 합니다.
+- **`shutdownNow()`**: 스레드 풀을 종료하며 스레드 풀의 상태가 `STOP`이 됩니다. 스레드 풀은 실행 중인 작업에 인터럽트를 시도하고, 대기 중인 작업의 처리를 멈추며, 아직 실행을 시작하지 않은 작업 목록을 반환합니다. 작업이 인터럽트에 응답하지 않으면 즉시 종료된다고 보장할 수 없습니다.
 
 #### `isTerminated()` VS `isShutdown()`
 
-- **`isShutDown`** 当调用 `shutdown()` 方法后返回为 true。
-- **`isTerminated`** 当调用 `shutdown()` 方法后，并且所有提交的任务完成后返回为 true
+- **`isShutDown`**은 `shutdown()` 메서드를 호출한 뒤 true를 반환합니다.
+- **`isTerminated`**는 `shutdown()` 메서드를 호출한 뒤 제출된 모든 작업이 완료되면 true를 반환합니다.
 
-## 几种常见的内置线程池
+## 자주 쓰는 내장 스레드 풀
 
 ### FixedThreadPool
 
-#### 介绍
+#### 소개
 
-`FixedThreadPool` 被称为可重用固定线程数的线程池。通过 `Executors` 类中的相关源代码来看一下相关实现：
+`FixedThreadPool`은 스레드 수가 고정된 재사용 가능한 스레드 풀이라고 불립니다. `Executors` 클래스의 관련 소스 코드로 구현을 살펴보겠습니다.
 
 ```java
    /**
-     * 创建一个可重用固定数量线程的线程池
+     * 고정된 수의 스레드를 재사용하는 스레드 풀을 생성한다
      */
     public static ExecutorService newFixedThreadPool(int nThreads, ThreadFactory threadFactory) {
         return new ThreadPoolExecutor(nThreads, nThreads,
@@ -705,7 +705,7 @@ Exception in thread "main" java.util.concurrent.TimeoutException
     }
 ```
 
-另外还有一个 `FixedThreadPool` 的实现方法，和上面的类似，所以这里不多做阐述：
+이 밖에 `FixedThreadPool`의 구현 메서드가 하나 더 있으며 위와 비슷하므로 여기서는 자세히 설명하지 않습니다.
 
 ```java
     public static ExecutorService newFixedThreadPool(int nThreads) {
@@ -715,40 +715,40 @@ Exception in thread "main" java.util.concurrent.TimeoutException
     }
 ```
 
-从上面源代码可以看出新创建的 `FixedThreadPool` 的 `corePoolSize` 和 `maximumPoolSize` 都被设置为 `nThreads`，这个 `nThreads` 参数是我们使用的时候自己传递的。
+위 소스 코드에서 새로 생성된 `FixedThreadPool`의 `corePoolSize`와 `maximumPoolSize`가 모두 `nThreads`로 설정되는 것을 볼 수 있으며, 이 `nThreads` 파라미터는 사용할 때 직접 전달하는 값입니다.
 
-即使 `maximumPoolSize` 的值比 `corePoolSize` 大，也至多只会创建 `corePoolSize` 个线程。这是因为 `FixedThreadPool` 使用的是容量为 `Integer.MAX_VALUE` 的 `LinkedBlockingQueue`（无界队列），队列永远不会被放满。
+`maximumPoolSize`의 값이 `corePoolSize`보다 크더라도 최대 `corePoolSize`개의 스레드만 만들어집니다. `FixedThreadPool`이 용량이 `Integer.MAX_VALUE`인 `LinkedBlockingQueue`(무한 큐)를 사용하므로 큐가 절대 가득 차지 않기 때문입니다.
 
-#### 执行任务过程介绍
+#### 작업 실행 과정 소개
 
-以 `newFixedThreadPool(2)` 为例，依次提交 A、B、C、D 四个任务。假设 A 先完成，线程 1 接下来会从队首取出 C（下图参考《Java 并发编程的艺术》重绘）。
+`newFixedThreadPool(2)`를 예로 들어, A, B, C, D 네 개의 작업을 차례로 제출한다고 가정합니다. A가 먼저 완료되면 스레드 1은 다음으로 큐의 맨 앞에서 C를 꺼냅니다(아래 그림은 『Java 동시성 프로그래밍의 기술』(중국어 도서)을 참고하여 다시 그렸습니다).
 
-![两个工作线程分别执行 A 和 B，A 先完成后线程 1 取出 C，D 继续排队](./images/java-thread-pool-summary/fixed-thread-pool.svg)
+![두 개의 작업 스레드가 각각 A와 B를 실행하고, A가 먼저 완료되면 스레드 1이 C를 꺼내며 D는 계속 대기합니다](./images/java-thread-pool-summary/fixed-thread-pool.svg)
 
-**上图说明：**
+**위 그림 설명:**
 
-1. 如果当前工作线程总数小于 `corePoolSize`，如果再来新任务的话，就创建新的线程来执行任务；
-2. 当前工作线程总数达到 `corePoolSize` 后，如果再来新任务的话，会将任务加入 `LinkedBlockingQueue`；
-3. 线程池中的线程执行完 手头的任务后，会在循环中反复从 `LinkedBlockingQueue` 中获取任务来执行；
+1. 현재 작업 스레드 총수가 `corePoolSize`보다 작을 때 새 작업이 오면 새 스레드를 만들어 작업을 실행합니다.
+2. 현재 작업 스레드 총수가 `corePoolSize`에 도달한 뒤 새 작업이 오면 작업을 `LinkedBlockingQueue`에 넣습니다.
+3. 스레드 풀의 스레드는 맡은 작업을 마친 뒤 루프를 돌며 `LinkedBlockingQueue`에서 반복적으로 작업을 가져와 실행합니다.
 
-#### 为什么不推荐使用 `FixedThreadPool`？
+#### `FixedThreadPool`을 권장하지 않는 이유는?
 
-`FixedThreadPool` 使用无界队列 `LinkedBlockingQueue`（队列的容量为 Integer.MAX_VALUE）作为线程池的工作队列会对线程池带来如下影响：
+`FixedThreadPool`이 무한 큐 `LinkedBlockingQueue`(큐의 용량이 Integer.MAX_VALUE)를 스레드 풀의 작업 큐로 사용하면 스레드 풀에 다음과 같은 영향을 줍니다.
 
-1. 当线程池中的线程数达到 `corePoolSize` 后，新任务将在无界队列中等待，因此线程池中的线程数不会超过 `corePoolSize`；
-2. 由于使用无界队列时 `maximumPoolSize` 将是一个无效参数，因为不可能存在任务队列满的情况。所以，通过创建 `FixedThreadPool` 的源码可以看出创建的 `FixedThreadPool` 的 `corePoolSize` 和 `maximumPoolSize` 被设置为同一个值。
-3. 由于 1 和 2，使用无界队列时 `keepAliveTime` 将是一个无效参数；
-4. 运行中的 `FixedThreadPool`（未执行 `shutdown()` 或 `shutdownNow()`）不会拒绝任务，在任务比较多的时候会导致 OOM（内存溢出）。
+1. 스레드 풀의 스레드 수가 `corePoolSize`에 도달한 뒤 새 작업은 무한 큐에서 대기하므로, 스레드 풀의 스레드 수는 `corePoolSize`를 넘지 않습니다.
+2. 무한 큐를 사용하면 작업 큐가 가득 차는 일이 있을 수 없으므로 `maximumPoolSize`는 무의미한 파라미터가 됩니다. 그래서 `FixedThreadPool`을 생성하는 소스 코드에서 `corePoolSize`와 `maximumPoolSize`가 같은 값으로 설정되는 것을 볼 수 있습니다.
+3. 1과 2 때문에 무한 큐를 사용하면 `keepAliveTime`도 무의미한 파라미터가 됩니다.
+4. 실행 중인(`shutdown()`이나 `shutdownNow()`를 실행하지 않은) `FixedThreadPool`은 작업을 거부하지 않으며, 작업이 많아지면 OOM(메모리 부족)이 발생할 수 있습니다.
 
 ### SingleThreadExecutor
 
-#### 介绍
+#### 소개
 
-`SingleThreadExecutor` 是只有一个线程的线程池。下面看看**SingleThreadExecutor 的实现：**
+`SingleThreadExecutor`는 스레드가 하나뿐인 스레드 풀입니다. **SingleThreadExecutor의 구현**을 살펴보겠습니다.
 
 ```java
    /**
-     *返回只有一个线程的线程池
+     *스레드가 하나뿐인 스레드 풀을 반환한다
      */
     public static ExecutorService newSingleThreadExecutor(ThreadFactory threadFactory) {
         return new FinalizableDelegatedExecutorService
@@ -768,33 +768,33 @@ Exception in thread "main" java.util.concurrent.TimeoutException
     }
 ```
 
-从上面源代码可以看出新创建的 `SingleThreadExecutor` 的 `corePoolSize` 和 `maximumPoolSize` 都被设置为 1，其他参数和 `FixedThreadPool` 相同。
+위 소스 코드에서 새로 생성된 `SingleThreadExecutor`의 `corePoolSize`와 `maximumPoolSize`가 모두 1로 설정되고, 나머지 파라미터는 `FixedThreadPool`과 같다는 것을 볼 수 있습니다.
 
-#### 执行任务过程介绍
+#### 작업 실행 과정 소개
 
-同样依次提交 A、B、C、D 四个任务，`SingleThreadExecutor` 只有一个工作线程。A 完成后，排在队首的是 B（下图参考《Java 并发编程的艺术》重绘）。
+마찬가지로 A, B, C, D 네 개의 작업을 차례로 제출하면, `SingleThreadExecutor`에는 작업 스레드가 하나뿐입니다. A가 완료되면 큐의 맨 앞에는 B가 있습니다(아래 그림은 『Java 동시성 프로그래밍의 기술』(중국어 도서)을 참고해 다시 그렸습니다).
 
-![单个工作线程执行完 A 后取出 B，C 和 D 继续排队](./images/java-thread-pool-summary/single-thread-executor.svg)
+![단일 작업 스레드가 A를 완료한 뒤 B를 꺼내고, C와 D는 계속 대기하는 모습](./images/java-thread-pool-summary/single-thread-executor.svg)
 
-**上图说明** :
+**위 그림 설명** :
 
-1. 如果当前运行的线程数少于 `corePoolSize`，则创建一个新的线程执行任务；
-2. 当前线程池中有一个运行的线程后，将任务加入 `LinkedBlockingQueue`
-3. 线程执行完当前的任务后，会在循环中反复从 `LinkedBlockingQueue` 中获取任务来执行；
+1. 현재 실행 중인 스레드 수가 `corePoolSize`보다 적으면 새 스레드를 만들어 작업을 실행합니다.
+2. 현재 스레드 풀에 실행 중인 스레드가 하나 있으면 작업을 `LinkedBlockingQueue`에 넣습니다.
+3. 스레드는 현재 작업을 마친 뒤 루프를 돌며 `LinkedBlockingQueue`에서 반복적으로 작업을 가져와 실행합니다.
 
-#### 为什么不推荐使用 `SingleThreadExecutor`？
+#### `SingleThreadExecutor`를 권장하지 않는 이유는?
 
-`SingleThreadExecutor` 和 `FixedThreadPool` 一样，使用的都是容量为 `Integer.MAX_VALUE` 的 `LinkedBlockingQueue`（无界队列）。`SingleThreadExecutor` 使用无界队列作为线程池的工作队列会对线程池带来的影响与 `FixedThreadPool` 相同。说简单点，就是可能会导致 OOM。
+`SingleThreadExecutor`는 `FixedThreadPool`과 마찬가지로 용량이 `Integer.MAX_VALUE`인 `LinkedBlockingQueue`(무한 큐)를 사용합니다. `SingleThreadExecutor`가 무한 큐를 스레드 풀의 작업 큐로 사용할 때 스레드 풀에 주는 영향은 `FixedThreadPool`과 같습니다. 간단히 말해 OOM이 발생할 수 있다는 것입니다.
 
 ### CachedThreadPool
 
-#### 介绍
+#### 소개
 
-`CachedThreadPool` 是一个会根据需要创建新线程的线程池。下面通过源码来看看 `CachedThreadPool` 的实现：
+`CachedThreadPool`은 필요에 따라 새 스레드를 만드는 스레드 풀입니다. 소스 코드로 `CachedThreadPool`의 구현을 살펴보겠습니다.
 
 ```java
     /**
-     * 创建一个线程池，根据需要创建新线程，但会在先前构建的线程可用时重用它。
+     * 필요에 따라 새 스레드를 만들되, 이전에 만든 스레드를 사용할 수 있게 되면 재사용하는 스레드 풀을 생성한다.
      */
     public static ExecutorService newCachedThreadPool(ThreadFactory threadFactory) {
         return new ThreadPoolExecutor(0, Integer.MAX_VALUE,
@@ -813,28 +813,28 @@ Exception in thread "main" java.util.concurrent.TimeoutException
     }
 ```
 
-`CachedThreadPool` 的 `corePoolSize` 被设置为空（0），`maximumPoolSize` 被设置为 `Integer.MAX_VALUE`，即它是无界的，这也就意味着如果主线程提交任务的速度高于 `maximumPool` 中线程处理任务的速度时，`CachedThreadPool` 会不断创建新的线程。极端情况下，这样会导致耗尽 cpu 和内存资源。
+`CachedThreadPool`의 `corePoolSize`는 비어 있음(0)으로, `maximumPoolSize`는 `Integer.MAX_VALUE`로 설정됩니다. 즉 무한이라는 뜻이며, 메인 스레드가 작업을 제출하는 속도가 `maximumPool`의 스레드가 작업을 처리하는 속도보다 빠르면 `CachedThreadPool`은 새 스레드를 계속 만들어 낸다는 의미입니다. 극단적인 경우에는 CPU와 메모리 자원을 모두 소진할 수 있습니다.
 
-#### 执行任务过程介绍
+#### 작업 실행 과정 소개
 
-向 `CachedThreadPool` 提交任务 C 时，线程池会先尝试把它直接交给正在等待任务的工作线程（下图参考《Java 并发编程的艺术》重绘）。
+`CachedThreadPool`에 작업 C를 제출하면, 스레드 풀은 먼저 작업을 대기 중인 워커 스레드에 직접 넘기려고 시도합니다(아래 그림은 『Java 동시성 프로그래밍의 기술』(중국어 도서)을 참고하여 다시 그렸습니다).
 
-![SynchronousQueue 的 offer 成功时复用等待中的线程，失败时线程池尝试新建线程执行任务](./images/java-thread-pool-summary/cached-thread-pool.svg)
+![SynchronousQueue의 offer가 성공하면 대기 중인 스레드를 재사용하고, 실패하면 스레드 풀이 새 스레드를 만들어 작업을 실행합니다](./images/java-thread-pool-summary/cached-thread-pool.svg)
 
-**上图说明：**
+**위 그림 설명:**
 
-1. 首先执行 `SynchronousQueue.offer(Runnable task)` 提交任务到任务队列。如果当前 `maximumPool` 中有闲线程正在执行 `SynchronousQueue.poll(keepAliveTime,TimeUnit.NANOSECONDS)`，那么主线程执行 offer 操作与空闲线程执行的 `poll` 操作配对成功，主线程把任务交给空闲线程执行，`execute()` 方法执行完成，否则执行下面的步骤 2；
-2. 当初始 `maximumPool` 为空，或者 `maximumPool` 中没有空闲线程时，将没有线程执行 `SynchronousQueue.poll(keepAliveTime,TimeUnit.NANOSECONDS)`。这种情况下，步骤 1 将失败，此时 `CachedThreadPool` 会创建新线程执行任务，execute 方法执行完成；
+1. 먼저 `SynchronousQueue.offer(Runnable task)`를 실행해 작업 큐에 작업을 제출합니다. 현재 `maximumPool`에 `SynchronousQueue.poll(keepAliveTime,TimeUnit.NANOSECONDS)`를 실행 중인 유휴 스레드가 있다면, 메인 스레드가 실행한 offer 연산과 유휴 스레드가 실행한 `poll` 연산이 짝을 이루는 데 성공하여 메인 스레드가 작업을 유휴 스레드에 넘겨 실행하고 `execute()` 메서드 실행이 완료됩니다. 그렇지 않으면 아래의 2단계를 실행합니다.
+2. 초기 `maximumPool`이 비어 있거나 `maximumPool`에 유휴 스레드가 없으면 `SynchronousQueue.poll(keepAliveTime,TimeUnit.NANOSECONDS)`를 실행하는 스레드가 없습니다. 이 경우 1단계는 실패하며, 이때 `CachedThreadPool`은 새 스레드를 만들어 작업을 실행하고 execute 메서드 실행이 완료됩니다.
 
-#### 为什么不推荐使用 `CachedThreadPool`？
+#### `CachedThreadPool`을 권장하지 않는 이유는?
 
-`CachedThreadPool` 使用的是同步队列 `SynchronousQueue`, 允许创建的线程数量为 `Integer.MAX_VALUE`，可能会创建大量线程，从而导致 OOM。
+`CachedThreadPool`은 동기 큐 `SynchronousQueue`를 사용하며 생성할 수 있는 스레드 수가 `Integer.MAX_VALUE`여서, 대량의 스레드가 만들어져 OOM이 발생할 수 있습니다.
 
 ### ScheduledThreadPool
 
-#### 介绍
+#### 소개
 
-`ScheduledThreadPool` 用来在给定的延迟后运行任务或者定期执行任务。这个在实际项目中基本不会被用到，也不推荐使用，大家只需要简单了解一下即可。
+`ScheduledThreadPool`은 주어진 지연 시간 뒤에 작업을 실행하거나 주기적으로 작업을 실행하는 데 쓰입니다. 실제 프로젝트에서는 거의 쓰이지 않고 권장하지도 않으므로, 간단히 알아 두는 정도면 충분합니다.
 
 ```java
 public static ScheduledExecutorService newScheduledThreadPool(int corePoolSize) {
@@ -846,11 +846,11 @@ public ScheduledThreadPoolExecutor(int corePoolSize) {
 }
 ```
 
-`ScheduledThreadPool` 是通过 `ScheduledThreadPoolExecutor` 创建的，使用的 `DelayedWorkQueue`（延迟阻塞队列）作为线程池的任务队列。
+`ScheduledThreadPool`은 `ScheduledThreadPoolExecutor`로 생성되며, `DelayedWorkQueue`(지연 블로킹 큐)를 스레드 풀의 작업 큐로 사용합니다.
 
-`DelayedWorkQueue` 的内部元素并不是按照放入的时间排序，而是会按照延迟的时间长短对任务进行排序，内部采用的是“堆”的数据结构，可以保证每次出队的任务都是当前队列中执行时间最靠前的。`DelayedWorkQueue` 添加元素满了之后会自动扩容原来容量的 1/2，即永远不会阻塞，最大扩容可达 `Integer.MAX_VALUE`，所以最多只能创建核心线程数的线程。
+`DelayedWorkQueue` 내부 요소는 넣은 시간 순서가 아니라 지연 시간의 길이에 따라 정렬되며, 내부적으로 "힙" 자료구조를 사용해 매번 꺼내는 작업이 현재 큐에서 실행 시각이 가장 빠른 작업임을 보장합니다. `DelayedWorkQueue`는 요소를 추가해 가득 차면 기존 용량의 1/2만큼 자동으로 확장하므로 절대 블로킹되지 않으며 최대 `Integer.MAX_VALUE`까지 확장될 수 있습니다. 그래서 최대 코어 스레드 수만큼의 스레드만 만들 수 있습니다.
 
-`ScheduledThreadPoolExecutor` 继承了 `ThreadPoolExecutor`，所以创建 `ScheduledThreadExecutor` 本质也是创建一个 `ThreadPoolExecutor` 线程池，只是传入的参数不相同。
+`ScheduledThreadPoolExecutor`는 `ThreadPoolExecutor`를 상속하므로 `ScheduledThreadExecutor`를 만드는 것도 본질적으로는 `ThreadPoolExecutor` 스레드 풀을 만드는 것이며, 전달하는 파라미터만 다릅니다.
 
 ```java
 public class ScheduledThreadPoolExecutor
@@ -858,23 +858,21 @@ public class ScheduledThreadPoolExecutor
         implements ScheduledExecutorService
 ```
 
-#### ScheduledThreadPoolExecutor 和 Timer 对比
+#### ScheduledThreadPoolExecutor와 Timer 비교
 
-- `Timer` 对系统时钟的变化敏感，`ScheduledThreadPoolExecutor` 不是；
-- `Timer` 只有一个执行线程，因此长时间运行的任务可以延迟其他任务。 `ScheduledThreadPoolExecutor` 可以配置任意数量的线程。 此外，如果你想（通过提供 `ThreadFactory`），你可以完全控制创建的线程;
-- 在 `TimerTask` 中抛出的运行时异常会终止 `Timer` 的唯一线程，后续计划任务也无法继续运行。`ScheduledThreadPoolExecutor` 中某个任务抛出异常不会终止其他任务；周期任务抛出异常后，后续执行会被抑制。通过 `submit()` 或定时调度方法提交的任务通常会把异常保存在 `Future` 中，调用方可通过 `Future.get()` 获取；若在 `afterExecute()` 中统一检查，也需要从传入的 `Future` 中读取异常。
+- `Timer`는 시스템 시계의 변화에 민감하지만 `ScheduledThreadPoolExecutor`는 그렇지 않습니다.
+- `Timer`는 실행 스레드가 하나뿐이어서 오래 실행되는 작업이 다른 작업을 지연시킬 수 있습니다. `ScheduledThreadPoolExecutor`는 원하는 수만큼 스레드를 설정할 수 있습니다. 또한 원한다면(`ThreadFactory`를 제공해) 생성되는 스레드를 완전히 제어할 수 있습니다.
+- `TimerTask`에서 던져진 런타임 예외는 `Timer`의 유일한 스레드를 종료시켜 이후 예약된 작업도 계속 실행되지 못합니다. `ScheduledThreadPoolExecutor`에서는 어떤 작업이 예외를 던져도 다른 작업이 종료되지 않습니다. 주기 작업이 예외를 던지면 이후 실행은 억제됩니다. `submit()`이나 스케줄링 메서드로 제출한 작업은 보통 예외를 `Future`에 저장하며, 호출자는 `Future.get()`으로 이를 얻을 수 있습니다. `afterExecute()`에서 일괄 점검하려는 경우에도 전달된 `Future`에서 예외를 읽어야 합니다.
 
-关于定时任务的详细介绍，可以看这篇文章：[Java 定时任务详解](https://javaguide.cn/system-design/schedule-task.html)。
+스케줄 작업에 대한 자세한 소개는 이 글을 참고하세요: [Java 스케줄 작업 상세 해설](../../system-design/schedule-task.md).
 
-## 线程池最佳实践
+## 스레드 풀 모범 사례
 
-[Java 线程池最佳实践](https://javaguide.cn/java/concurrent/java-thread-pool-best-practices.html)这篇文章总结了一些使用线程池的时候应该注意的东西，实际项目使用线程池之前可以看看。
+[Java 스레드 풀 모범 사례](./java-thread-pool-best-practices.md) 글은 스레드 풀을 사용할 때 주의해야 할 점들을 정리했습니다. 실제 프로젝트에서 스레드 풀을 사용하기 전에 읽어 보면 좋습니다.
 
-## 参考
+## 참고
 
-- 《Java 并发编程的艺术》
+- Java 동시성 프로그래밍의 기술 (중국어 도서)
 - [Java Scheduler ScheduledExecutorService ScheduledThreadPoolExecutor Example](https://www.journaldev.com/2340/java-scheduler-scheduledexecutorservice-scheduledthreadpoolexecutor-example "Java Scheduler ScheduledExecutorService ScheduledThreadPoolExecutor Example")
 - [java.util.concurrent.ScheduledThreadPoolExecutor Example](https://examples.javacodegeeks.com/core-java/util/concurrent/scheduledthreadpoolexecutor/java-util-concurrent-scheduledthreadpoolexecutor-example/ "java.util.concurrent.ScheduledThreadPoolExecutor Example")
 - [ThreadPoolExecutor – Java Thread Pool Example](https://www.journaldev.com/1069/threadpoolexecutor-java-thread-pool-example-executorservice "ThreadPoolExecutor – Java Thread Pool Example")
-
-<!-- @include: @article-footer.snippet.md -->

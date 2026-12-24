@@ -1,32 +1,32 @@
 ---
-title: Redis为什么用跳表实现有序集合
-description: 深入讲解Redis有序集合Zset为何选择跳表而非红黑树、B+树实现，详解跳表的数据结构原理、时间复杂度分析和Redis源码实现。
-category: 数据库
+title: Redis는 왜 Skip List로 Sorted Set을 구현할까
+description: Redis Sorted Set(Zset)이 왜 Red-Black Tree나 B+Tree가 아니라 Skip List를 선택했는지 깊이 있게 설명합니다. Skip List의 데이터 구조 원리, 시간 복잡도 분석, Redis 소스 코드 구현을 상세히 다룹니다.
+category: 데이터베이스
 tag:
   - Redis
 head:
   - - meta
     - name: keywords
-      content: Redis跳表,SkipList,有序集合,Zset,跳表原理,平衡树对比,Redis数据结构
+      content: Redis Skip List,SkipList,Sorted Set,Zset,Skip List 원리,균형 트리 비교,Redis 데이터 구조
 ---
 
-## 前言
+## 들어가며
 
-近几年针对 Redis 面试时会涉及常见数据结构的底层设计，其中就有这么一道比较有意思的面试题：“Redis 的有序集合底层为什么要用跳表，而不用平衡树、红黑树或者 B+树？”。
+최근 몇 년간 중국 IT 기업의 Redis 면접에서는 자주 쓰이는 데이터 구조의 내부 설계를 묻는 경우가 많은데, 그중 꽤 흥미로운 질문이 하나 있습니다. “Redis의 Sorted Set은 내부적으로 왜 균형 트리, Red-Black Tree, B+Tree가 아니라 Skip List를 사용할까요?”
 
-本文就以这道大厂常问的面试题为切入点，带大家详细了解一下跳表这个数据结构。
+이 글은 이 면접 질문을 출발점으로 삼아 Skip List라는 데이터 구조를 자세히 알아보겠습니다.
 
-如果你只是想先快速了解跳表的多级索引、查询复杂度和面试回答框架，可以先看 [跳表面试题总结](../../cs-basics/data-structure/skip-list.md)，再回到本文看 Redis ZSet 的源码实现。
+Skip List의 다단계 인덱스, 조회 복잡도, 면접 답변 틀만 먼저 빠르게 파악하고 싶다면 [Skip List 면접 문제 정리](../../cs-basics/data-structure/skip-list.md)를 먼저 본 뒤, 이 글로 돌아와 Redis ZSet의 소스 코드 구현을 살펴보시기 바랍니다.
 
-本文整体脉络如下图所示，笔者会从有序集合的基本使用到跳表的源码分析和实现，让你会对 Redis 的有序集合底层实现的跳表有着更深刻的理解和掌握。
+이 글의 전체 흐름은 아래 그림과 같습니다. 필자는 Sorted Set의 기본 사용법부터 Skip List의 소스 코드 분석과 구현까지 설명하여, Redis Sorted Set의 내부 구현인 Skip List를 더 깊이 이해하고 익히실 수 있도록 하겠습니다.
 
-![](https://oss.javaguide.cn/javaguide/database/redis/skiplist/202401222005468.png)
+![](../../images/oss/javaguide/database/redis/skiplist/202401222005468.png)
 
-## 跳表在 Redis 中的运用
+## Redis에서 Skip List의 활용
 
-这里我们需要先了解一下 Redis 用到跳表的数据结构有序集合的使用，Redis 有个比较常用的数据结构叫**有序集合(sorted set，简称 zset)**，正如其名它是一个可以保证有序且元素唯一的集合，所以它经常用于排行榜等需要进行统计排列的场景。
+먼저 Redis가 Skip List를 사용하는 데이터 구조인 Sorted Set의 사용법을 알아봐야 합니다. Redis에는 자주 쓰이는 데이터 구조로 **Sorted Set(sorted set, 줄여서 zset)** 이 있습니다. 이름 그대로 순서가 보장되고 원소가 유일한 집합이어서, 랭킹처럼 통계와 정렬이 필요한 시나리오에 자주 사용됩니다.
 
-这里我们通过命令行的形式演示一下排行榜的实现，可以看到笔者分别输入 3 名用户：**xiaoming**、**xiaohong**、**xiaowang**，它们的**score**分别是 60、80、60，最终按照成绩升级降序排列。
+여기서는 명령줄로 랭킹 기능을 구현해 보겠습니다. 필자가 사용자 3명 **xiaoming**, **xiaohong**, **xiaowang**을 입력했고, 이들의 **score**는 각각 60, 80, 60이며, 최종적으로 점수 기준 내림차순으로 정렬된 것을 볼 수 있습니다.
 
 ```bash
 
@@ -37,7 +37,7 @@ head:
 127.0.0.1:6379> zadd rankList 60 xiaowang
 (integer) 1
 
-# 返回有序集中指定区间内的成员，通过索引，分数从高到低
+# 정렬된 집합에서 지정한 구간의 멤버를 인덱스로 반환하며, 점수가 높은 순서
 127.0.0.1:6379> ZREVRANGE rankList 0 100 WITHSCORES
 1) "xiaohong"
 2) "80"
@@ -47,95 +47,95 @@ head:
 6) "60"
 ```
 
-此时我们通过 `object` 指令查看 zset 的数据结构，可以看到当前有序集合存储的还是**ziplist(压缩列表)**。
+이때 `object` 명령으로 zset의 데이터 구조를 확인해 보면, 현재 Sorted Set이 여전히 **ziplist(압축 리스트)** 로 저장되어 있음을 알 수 있습니다.
 
 ```bash
 127.0.0.1:6379> object encoding rankList
 "ziplist"
 ```
 
-因为设计者考虑到 Redis 数据存放于内存，为了节约宝贵的内存空间，在有序集合元素小于 64 字节且个数小于 128 的时候，会使用 ziplist，而这个阈值的默认值的设置就来自下面这两个配置项。
+설계자는 Redis의 데이터가 메모리에 저장된다는 점을 고려하여 귀중한 메모리 공간을 아끼기 위해, Sorted Set의 원소가 64바이트 미만이고 개수가 128개 미만일 때는 ziplist를 사용합니다. 이 임계값의 기본값은 아래 두 설정 항목에서 가져온 것입니다.
 
 ```bash
 zset-max-ziplist-value 64
 zset-max-ziplist-entries 128
 ```
 
-一旦有序集合中的某个元素超出这两个其中的一个阈值它就会转为 **skiplist**（实际是 dict+skiplist，还会借用字典来提高获取指定元素的效率）。
+Sorted Set의 원소 중 하나라도 이 두 임계값 중 하나를 넘으면 **skiplist**로 전환됩니다(실제로는 dict+skiplist이며, 지정한 원소를 가져오는 효율을 높이기 위해 딕셔너리도 함께 사용합니다).
 
-我们不妨在添加一个大于 64 字节的元素，可以看到有序集合的底层存储转为 skiplist。
+64바이트보다 큰 원소를 하나 추가해 보면, Sorted Set의 내부 저장 방식이 skiplist로 바뀌는 것을 볼 수 있습니다.
 
 ```bash
 127.0.0.1:6379> zadd rankList 90 yigemingzihuichaoguo64zijiedeyonghumingchengyongyuceshitiaobiaodeshijiyunyong
 (integer) 1
 
-# 超过阈值，转为跳表
+# 임계값을 넘어 Skip List로 전환됨
 127.0.0.1:6379> object encoding rankList
 "skiplist"
 ```
 
-也就是说，ZSet 有两种不同的实现，分别是 ziplist 和 skiplist，具体使用哪种结构进行存储的规则如下：
+즉 ZSet에는 ziplist와 skiplist라는 두 가지 구현이 있으며, 어느 구조로 저장할지 결정하는 규칙은 다음과 같습니다.
 
-- 当有序集合对象同时满足以下两个条件时，使用 ziplist：
-  1. ZSet 保存的键值对数量少于 128 个；
-  2. 每个元素的长度小于 64 字节。
-- 如果不满足上述两个条件，那么使用 skiplist 。
+- Sorted Set 객체가 다음 두 조건을 동시에 만족하면 ziplist를 사용합니다.
+  1. ZSet에 저장된 키-값 쌍의 개수가 128개 미만입니다.
+  2. 각 원소의 길이가 64바이트 미만입니다.
+- 위 두 조건을 만족하지 않으면 skiplist를 사용합니다.
 
-## 手写一个跳表
+## Skip List 직접 구현해 보기
 
-为了更好的回答上述问题以及更好的理解和掌握跳表，这里可以通过手写一个简单的跳表的形式来帮助读者理解跳表这个数据结构。
+앞의 질문에 더 잘 답하고 Skip List를 더 잘 이해하고 익힐 수 있도록, 간단한 Skip List를 직접 구현하면서 이 데이터 구조를 이해해 보겠습니다.
 
-我们都知道有序链表在添加、查询、删除的平均时间复杂都都是 **O(n)** 即线性增长，所以一旦节点数量达到一定体量后其性能表现就会非常差劲。而跳表我们完全可以理解为在原始链表基础上，建立多级索引，通过多级索引检索定位将增删改查的时间复杂度变为 **O(log n)** 。
+정렬된 연결 리스트는 추가, 조회, 삭제의 평균 시간 복잡도가 모두 **O(n)**, 즉 선형으로 증가한다는 것은 잘 아실 겁니다. 그래서 노드 수가 일정 규모에 이르면 성능이 매우 나빠집니다. 반면 Skip List는 원래 연결 리스트 위에 다단계 인덱스를 만들고, 이 다단계 인덱스로 검색하고 위치를 찾아 추가/삭제/수정/조회의 시간 복잡도를 **O(log n)** 으로 만든 것이라고 이해하면 됩니다.
 
-可能这里说的有些抽象，我们举个例子，以下图跳表为例，其原始链表存储按序存储 1-10，有 2 级索引，每级索引的索引个数都是基于下层元素个数的一半。
+다소 추상적으로 들릴 수 있으니 예를 들어 보겠습니다. 아래 그림의 Skip List는 원래 연결 리스트에 1~10이 순서대로 저장되어 있고 2단계 인덱스가 있으며, 각 단계의 인덱스 개수는 아래 단계 원소 개수의 절반입니다.
 
 ![](https://oss.javaguide.cn/javaguide/database/redis/skiplist/202401222005436.png)
 
-假如我们需要查询元素 6，其工作流程如下：
+원소 6을 조회한다고 가정하면 작동 과정은 다음과 같습니다.
 
-1. 从 2 级索引开始，先来到节点 4。
-2. 查看 4 的后继节点，是 8 的 2 级索引，这个值大于 6，说明 2 级索引后续的索引都是大于 6 的，没有再往后搜寻的必要，我们索引向下查找。
-3. 来到 4 的 1 级索引，比对其后继节点为 6，查找结束。
+1. 2단계 인덱스에서 시작해 먼저 노드 4에 도착합니다.
+2. 4의 후속 노드를 보면 8의 2단계 인덱스이고, 이 값은 6보다 큽니다. 2단계 인덱스의 뒤쪽 인덱스는 모두 6보다 크다는 뜻이므로 더 뒤로 찾을 필요가 없어서 아래 단계로 내려갑니다.
+3. 4의 1단계 인덱스에 도착해 후속 노드를 비교하면 6이므로 조회가 끝납니다.
 
-相较于原始有序链表需要 6 次，我们的跳表通过建立多级索引，我们只需两次就直接定位到了目标元素，其查寻的复杂度被直接优化为**O(log n)**。
+원래의 정렬된 연결 리스트에서는 6번이 필요하지만, Skip List는 다단계 인덱스를 만들어 두 번 만에 대상 원소를 바로 찾았으며, 조회 복잡도가 **O(log n)** 으로 곧바로 최적화되었습니다.
 
 ![](https://oss.javaguide.cn/javaguide/database/redis/skiplist/202401222005524.png)
 
-对应的添加也是一个道理，假如我们需要在这个有序集合中添加一个元素 7，那么我们就需要通过跳表找到**小于元素 7 的最大值**，也就是下图元素 6 的位置，将其插入到元素 6 的后面，让元素 6 的索引指向新插入的节点 7，其工作流程如下：
+추가도 같은 원리입니다. 이 Sorted Set에 원소 7을 추가한다고 하면, Skip List를 통해 **원소 7보다 작은 값 중 최댓값**, 즉 아래 그림에서 원소 6의 위치를 찾아 그 뒤에 삽입하고, 원소 6의 인덱스가 새로 삽입된 노드 7을 가리키게 해야 합니다. 작동 과정은 다음과 같습니다.
 
-1. 从 2 级索引开始定位到了元素 4 的索引。
-2. 查看索引 4 的后继索引为 8，索引向下推进。
-3. 来到 1 级索引，发现索引 4 后继索引为 6，小于插入元素 7，指针推进到索引 6 位置。
-4. 继续比较 6 的后继节点为索引 8，大于元素 7，索引继续向下。
-5. 最终我们来到 6 的原始节点，发现其后继节点为 7，指针没有继续向下的空间，自此我们可知元素 6 就是小于插入元素 7 的最大值，于是便将元素 7 插入。
+1. 2단계 인덱스에서 시작해 원소 4의 인덱스를 찾습니다.
+2. 인덱스 4의 후속 인덱스가 8이므로 아래 단계로 내려갑니다.
+3. 1단계 인덱스에 도착해 보니 인덱스 4의 후속 인덱스는 6이고 삽입할 원소 7보다 작으므로, 포인터를 인덱스 6 위치로 이동합니다.
+4. 이어서 6의 후속 노드를 비교하면 인덱스 8이고 원소 7보다 크므로 다시 아래로 내려갑니다.
+5. 마지막으로 6의 원래 노드에 도착하면 후속 노드가 7이고 포인터가 더 내려갈 곳이 없습니다. 이로써 원소 6이 삽입할 원소 7보다 작은 값 중 최댓값임을 알 수 있으므로 원소 7을 삽입합니다.
 
-![](https://oss.javaguide.cn/javaguide/database/redis/skiplist/202401222005480.png)
+![](../../images/oss/javaguide/database/redis/skiplist/202401222005480.png)
 
-这里我们又面临一个问题，我们是否需要为元素 7 建立索引，索引多高合适？
+여기서 또 문제가 생깁니다. 원소 7에 인덱스를 만들어야 할까요? 인덱스는 어느 정도 높이가 적당할까요?
 
-我们上文提到，理想情况是每一层索引是下一层元素个数的二分之一，假设我们的总共有 16 个元素，对应各级索引元素个数应该是：
-
-```bash
-1. 一级索引:16/2=8
-2. 二级索引:8/2 =4
-3. 三级索引:4/2=2
-```
-
-由此我们用数学归纳法可知：
+앞에서 말했듯이 이상적인 경우에는 각 단계의 인덱스가 아래 단계 원소 개수의 2분의 1입니다. 전체 원소가 16개라고 가정하면 각 단계 인덱스의 원소 개수는 다음과 같아야 합니다.
 
 ```bash
-1. 一级索引:16/2=16/2^1=8
-2. 二级索引:8/2 => 16/2^2 =4
-3. 三级索引:4/2=>16/2^3=2
+1. 1단계 인덱스:16/2=8
+2. 2단계 인덱스:8/2 =4
+3. 3단계 인덱스:4/2=2
 ```
 
-假设元素个数为 n，那么对应 k 层索引的元素个数 r 计算公式为:
+수학적 귀납법으로 정리하면 다음과 같습니다.
+
+```bash
+1. 1단계 인덱스:16/2=16/2^1=8
+2. 2단계 인덱스:8/2 => 16/2^2 =4
+3. 3단계 인덱스:4/2=>16/2^3=2
+```
+
+원소 개수를 n이라고 하면, k단계 인덱스의 원소 개수 r을 구하는 공식은 다음과 같습니다.
 
 ```bash
 r=n/2^k
 ```
 
-同理我们再来推断以下索引的最大高度，一般来说最高级索引的元素个数为 2，我们设元素总个数为 n，索引高度为 h，代入上述公式可得：
+같은 방식으로 인덱스의 최대 높이를 추론해 보겠습니다. 일반적으로 최상위 인덱스의 원소 개수는 2이므로, 전체 원소 개수를 n, 인덱스 높이를 h라고 하고 위 공식에 대입하면 다음과 같습니다.
 
 ```bash
 2= n/2^h
@@ -145,49 +145,49 @@ r=n/2^k
 => h=log2^n -1
 ```
 
-而 Redis 又是内存数据库，我们假设元素最大个数是**65536**，我们把**65536**代入上述公式可知最大高度为 16。所以我们建议添加一个元素后为其建立的索引高度不超过 16。
+그런데 Redis는 인메모리 데이터베이스이므로 원소의 최대 개수를 **65536**이라고 가정하고, **65536**을 위 공식에 대입하면 최대 높이가 16임을 알 수 있습니다. 따라서 원소를 추가한 뒤 그 원소에 만드는 인덱스 높이는 16을 넘지 않도록 하는 것을 권장합니다.
 
-因为我们要求尽可能保证每一个上级索引都是下级索引的一半，在实现高度生成算法时，我们可以这样设计：
+각 상위 인덱스가 하위 인덱스의 절반이 되도록 최대한 보장해야 하므로, 높이 생성 알고리즘은 다음과 같이 설계할 수 있습니다.
 
-1. 跳表的高度计算从原始链表开始，即默认情况下插入的元素的高度为 1，代表没有索引，只有元素节点。
-2. 设计一个为插入元素生成节点索引高度 level 的方法。
-3. 进行一次随机运算，随机数值范围为 0-1 之间。
-4. 如果随机数大于 0.5 则为当前元素添加一级索引，自此我们保证生成一级索引的概率为 **50%** ，这也就保证了 1 级索引理想情况下只有一半的元素会生成索引。
-5. 同理后续每次随机算法得到的值大于 0.5 时，我们的索引高度就加 1，这样就可以保证节点生成的 2 级索引概率为 **25%** ，3 级索引为 **12.5%** ……
+1. Skip List의 높이 계산은 원래 연결 리스트에서 시작합니다. 즉, 기본적으로 삽입되는 원소의 높이는 1이며, 이는 인덱스 없이 원소 노드만 있다는 뜻입니다.
+2. 삽입하는 원소의 노드 인덱스 높이 level을 생성하는 메서드를 설계합니다.
+3. 0과 1 사이의 난수를 한 번 생성합니다.
+4. 난수가 0.5보다 크면 현재 원소에 1단계 인덱스를 추가합니다. 이렇게 하면 1단계 인덱스가 생성될 확률이 **50%** 가 되고, 이상적인 경우 1단계 인덱스는 원소의 절반에만 생성됩니다.
+5. 같은 방식으로 이후 난수 알고리즘의 값이 0.5보다 클 때마다 인덱스 높이에 1을 더하면, 노드에 2단계 인덱스가 생성될 확률은 **25%**, 3단계 인덱스는 **12.5%** ...가 됩니다.
 
-我们回过头，上述插入 7 之后，我们通过随机算法得到 2，即要为其建立 1 级索引：
+다시 돌아와서, 위에서 7을 삽입한 뒤 난수 알고리즘으로 2를 얻었다고 하면 1단계 인덱스를 만들어 주어야 합니다.
 
-![](https://oss.javaguide.cn/javaguide/database/redis/skiplist/202401222005505.png)
+![](../../images/oss/javaguide/database/redis/skiplist/202401222005505.png)
 
-最后我们再来说说删除，假设我们这里要删除元素 10，我们必须定位到当前跳表**各层**元素小于 10 的最大值，索引执行步骤为：
+마지막으로 삭제를 설명하겠습니다. 원소 10을 삭제한다고 하면, 현재 Skip List의 **각 단계**에서 10보다 작은 값 중 최댓값을 찾아야 합니다. 인덱스 실행 단계는 다음과 같습니다.
 
-1. 2 级索引 4 的后继节点为 8，指针推进。
-2. 索引 8 无后继节点，该层无要删除的元素，指针直接向下。
-3. 1 级索引 8 后继节点为 10，说明 1 级索引 8 在进行删除时需要将自己的指针和 1 级索引 10 断开联系，将 10 删除。
-4. 1 级索引完成定位后，指针向下，后继节点为 9，指针推进。
-5. 9 的后继节点为 10，同理需要让其指向 null，将 10 删除。
+1. 2단계 인덱스 4의 후속 노드가 8이므로 포인터를 앞으로 이동합니다.
+2. 인덱스 8에는 후속 노드가 없으므로 이 단계에는 삭제할 원소가 없고, 포인터는 곧바로 아래로 내려갑니다.
+3. 1단계 인덱스 8의 후속 노드가 10이므로, 1단계 인덱스 8은 삭제할 때 자신의 포인터와 1단계 인덱스 10의 연결을 끊고 10을 삭제해야 합니다.
+4. 1단계 인덱스에서 위치 확인이 끝나면 포인터는 아래로 내려가고, 후속 노드는 9이므로 포인터를 이동합니다.
+5. 9의 후속 노드가 10이므로 마찬가지로 null을 가리키게 하여 10을 삭제합니다.
 
-![](https://oss.javaguide.cn/javaguide/database/redis/skiplist/202401222005503.png)
+![](../../images/oss/javaguide/database/redis/skiplist/202401222005503.png)
 
-### 模板定义
+### 템플릿 정의
 
-有了整体的思路之后，我们可以开始实现一个跳表了，首先定义一下跳表中的节点**Node**，从上文的演示中可以看出每一个**Node**它都包含以下几个元素：
+전체적인 아이디어가 잡혔으니 Skip List 구현을 시작할 수 있습니다. 먼저 Skip List의 노드 **Node**를 정의하겠습니다. 위의 시연에서 보았듯이 각 **Node**에는 다음 요소가 들어 있습니다.
 
-1. 存储的**value**值。
-2. 后继节点的地址。
-3. 多级索引。
+1. 저장되는 **value** 값.
+2. 후속 노드의 주소.
+3. 다단계 인덱스.
 
-为了更方便统一管理**Node**后继节点地址和多级索引指向的元素地址，笔者在**Node**中设置了一个**forwards**数组，用于记录原始链表节点的后继节点和多级索引的后继节点指向。
+**Node**의 후속 노드 주소와 다단계 인덱스가 가리키는 원소 주소를 더 편리하게 통합 관리하기 위해, 필자는 **Node**에 **forwards** 배열을 두어 원래 연결 리스트 노드의 후속 노드와 다단계 인덱스의 후속 노드 지점을 기록하도록 했습니다.
 
-以下图为例，我们**forwards**数组长度为 5，其中**索引 0**记录的是原始链表节点的后继节点地址，而其余自底向上表示从 1 级索引到 4 级索引的后继节点指向。
+아래 그림을 예로 들면, **forwards** 배열의 길이는 5이고, **인덱스 0**에는 원래 연결 리스트 노드의 후속 노드 주소가 기록되며, 나머지는 아래에서 위로 1단계 인덱스부터 4단계 인덱스까지의 후속 노드 지점을 나타냅니다.
 
-![](https://oss.javaguide.cn/javaguide/database/redis/skiplist/202401222005347.png)
+![](../../images/oss/javaguide/database/redis/skiplist/202401222005347.png)
 
-于是我们的就有了这样一个代码定义，可以看出笔者对于数组的长度设置为固定的 16**(上文的推算最大高度建议是 16)**，默认**data**为-1，节点最大高度**maxLevel**初始化为 1，注意这个**maxLevel**的值代表原始链表加上索引的总高度。
+이렇게 해서 다음과 같은 코드 정의가 나옵니다. 필자는 배열의 길이를 16으로 고정했고(앞에서 추정한 최대 높이 권장값이 16입니다), 기본 **data**는 -1, 노드의 최대 높이 **maxLevel**은 1로 초기화했습니다. 이 **maxLevel**의 값은 원래 연결 리스트에 인덱스를 더한 전체 높이를 뜻한다는 점에 유의하세요.
 
 ```java
 /**
- * 跳表索引最大高度为16
+ * Skip List 인덱스의 최대 높이는 16
  */
 private static final int MAX_LEVEL = 16;
 
@@ -199,20 +199,20 @@ class Node {
 }
 ```
 
-### 元素添加
+### 원소 추가
 
-定义好节点之后，我们先实现以下元素的添加，添加元素时首先自然是设置**data**这一步我们直接根据将传入的**value**设置到**data**上即可。
+노드를 정의했으니 먼저 원소 추가를 구현하겠습니다. 원소를 추가할 때 가장 먼저 할 일은 당연히 **data**를 설정하는 것인데, 이 단계에서는 전달받은 **value**를 그대로 **data**에 설정하면 됩니다.
 
-然后就是高度**maxLevel**的设置 ，我们在上文也已经给出了思路，默认高度为 1，即只有一个原始链表节点，通过随机算法每次大于 0.5 索引高度加 1，由此我们得出高度计算的算法`randomLevel()`：
+그다음은 높이 **maxLevel**의 설정입니다. 이 역시 앞에서 방법을 제시했습니다. 기본 높이는 1, 즉 원래 연결 리스트 노드 하나뿐이며, 난수 알고리즘으로 값이 0.5보다 클 때마다 인덱스 높이에 1을 더합니다. 이렇게 해서 높이를 계산하는 알고리즘 `randomLevel()`을 얻습니다.
 
 ```java
 /**
- * 理论来讲，一级索引中元素个数应该占原始数据的 50%，二级索引中元素个数占 25%，三级索引12.5% ，一直到最顶层。
- * 因为这里每一层的晋升概率是 50%。对于每一个新插入的节点，都需要调用 randomLevel 生成一个合理的层数。
- * 该 randomLevel 方法会随机生成 1~MAX_LEVEL 之间的数，且 ：
- * 50%的概率返回 1
- * 25%的概率返回 2
- *  12.5%的概率返回 3 ...
+ * 이론상 1단계 인덱스의 원소 개수는 원본 데이터의 50%, 2단계 인덱스는 25%, 3단계 인덱스는 12.5%이고, 최상위 층까지 계속 이어져야 합니다.
+ * 여기서는 각 층의 승급 확률이 50%이기 때문입니다. 새로 삽입되는 노드마다 randomLevel을 호출해 적절한 층 수를 생성해야 합니다.
+ * 이 randomLevel 메서드는 1~MAX_LEVEL 사이의 수를 무작위로 생성하며,
+ * 50%의 확률로 1을 반환
+ * 25%의 확률로 2를 반환
+ *  12.5%의 확률로 3을 반환 ...
  * @return
  */
 private int randomLevel() {
@@ -224,128 +224,128 @@ private int randomLevel() {
 }
 ```
 
-然后再设置当前要插入的**Node**和**Node**索引的后继节点地址，这一步稍微复杂一点，我们假设当前节点的高度为 4，即 1 个节点加 3 个索引，所以我们创建一个长度为 4 的数组**maxOfMinArr** ，遍历各级索引节点中小于当前**value**的最大值。
+그다음 삽입할 **Node**와 **Node** 인덱스의 후속 노드 주소를 설정하는데, 이 단계는 조금 더 복잡합니다. 현재 노드의 높이가 4, 즉 노드 1개와 인덱스 3개라고 가정하면, 길이 4인 배열 **maxOfMinArr**를 만들고 각 단계 인덱스 노드 중 현재 **value**보다 작은 값의 최댓값을 순회하며 찾습니다.
 
-假设我们要插入的**value**为 5，我们的数组查找结果当前节点的前驱节点和 1 级索引、2 级索引的前驱节点都为 4，三级索引为空。
+삽입할 **value**가 5라고 가정하면, 배열 조회 결과 현재 노드의 선행 노드와 1단계 인덱스, 2단계 인덱스의 선행 노드는 모두 4이고, 3단계 인덱스는 비어 있습니다.
 
 ![](https://oss.javaguide.cn/javaguide/database/redis/skiplist/202401222005299.png)
 
-然后我们基于这个数组**maxOfMinArr** 定位到各级的后继节点，让插入的元素 5 指向这些后继节点，而**maxOfMinArr**指向 5，结果如下图：
+그런 다음 이 배열 **maxOfMinArr**를 기반으로 각 단계의 후속 노드를 찾아 삽입한 원소 5가 이 후속 노드들을 가리키게 하고, **maxOfMinArr**는 5를 가리키게 합니다. 결과는 아래 그림과 같습니다.
 
 ![](https://oss.javaguide.cn/javaguide/database/redis/skiplist/202401222005369.png)
 
-转化成代码就是下面这个形式，是不是很简单呢？我们继续：
+이를 코드로 옮기면 아래와 같습니다. 정말 간단하지 않나요? 계속 진행해 보겠습니다.
 
 ```java
 /**
- * 默认情况下的高度为1，即只有自己一个节点
+ * 기본 높이는 1, 즉 자기 자신 노드 하나뿐
  */
 private int levelCount = 1;
 
 /**
- * 跳表最底层的节点，即头节点
+ * Skip List 최하위 층의 노드, 즉 헤드 노드
  */
 private Node h = new Node();
 
 public void add(int value) {
-    int level = randomLevel(); // 新节点的随机高度
+    int level = randomLevel(); // 새 노드의 무작위 높이
 
     Node newNode = new Node();
     newNode.data = value;
     newNode.maxLevel = level;
 
-    // 用于记录每层前驱节点的数组
+    // 각 층의 선행 노드를 기록하는 배열
     Node[] update = new Node[level];
     for (int i = 0; i < level; i++) {
         update[i] = h;
     }
 
     Node p = h;
-    // 关键修正：从跳表的当前最高层开始查找
+    // 핵심 수정: Skip List의 현재 최상위 층부터 조회 시작
     for (int i = levelCount - 1; i >= 0; i--) {
         while (p.forwards[i] != null && p.forwards[i].data < value) {
             p = p.forwards[i];
         }
-        // 只记录需要更新的层的前驱节点
+        // 업데이트가 필요한 층의 선행 노드만 기록
         if (i < level) {
             update[i] = p;
         }
     }
 
-    // 插入新节点
+    // 새 노드 삽입
     for (int i = 0; i < level; i++) {
         newNode.forwards[i] = update[i].forwards[i];
         update[i].forwards[i] = newNode;
     }
 
-    // 更新跳表的总高度
+    // Skip List의 전체 높이 갱신
     if (levelCount < level) {
         levelCount = level;
     }
 }
 ```
 
-### 元素查询
+### 원소 조회
 
-查询逻辑比较简单，从跳表最高级的索引开始定位找到小于要查的 value 的最大值，以下图为例，我们希望查找到节点 8：
+조회 로직은 비교적 간단합니다. Skip List의 최상위 인덱스에서 시작하여 찾으려는 value보다 작은 값 중 최댓값을 찾습니다. 아래 그림에서 노드 8을 찾으려 한다고 가정해 보겠습니다.
 
-![](https://oss.javaguide.cn/javaguide/database/redis/skiplist/202401222005323.png)
+![](../../images/oss/javaguide/database/redis/skiplist/202401222005323.png)
 
-- **从最高层级开始 (3 级索引)** ：查找指针 `p` 从头节点开始。在 3 级索引上，`p` 的后继 `forwards[2]`（假设最高 3 层，索引从 0 开始）指向节点 `5`。由于 `5 < 8`，指针 `p` 向右移动到节点 `5`。节点 `5` 在 3 级索引上的后继 `forwards[2]` 为 `null`（或指向一个大于 `8` 的节点，图中未画出）。当前层级向右查找结束，指针 `p` 保持在节点 `5`，**向下移动到 2 级索引**。
-- **在 2 级索引**：当前指针 `p` 为节点 `5`。`p` 的后继 `forwards[1]` 指向节点 `8`。由于 `8` 不小于 `8`（即 `8 < 8` 为 `false`），当前层级向右查找结束（`p` 不会移动到节点 `8`）。指针 `p` 保持在节点 `5`，**向下移动到 1 级索引**。
-- **在 1 级索引** ：当前指针 `p` 为节点 `5`。`p` 的后继 `forwards[0]` 指向最底层的节点 `5`。由于 `5 < 8`，指针 `p` 向右移动到最底层的节点 `5`。此时，当前指针 `p` 为最底层的节点 `5`。其后继 `forwards[0]` 指向最底层的节点 `6`。由于 `6 < 8`，指针 `p` 向右移动到最底层的节点 `6`。当前指针 `p` 为最底层的节点 `6`。其后继 `forwards[0]` 指向最底层的节点 `7`。由于 `7 < 8`，指针 `p` 向右移动到最底层的节点 `7`。当前指针 `p` 为最底层的节点 `7`。其后继 `forwards[0]` 指向最底层的节点 `8`。由于 `8` 不小于 `8`（即 `8 < 8` 为 `false`），当前层级向右查找结束。此时，已经遍历完所有层级，`for` 循环结束。
-- **最终定位与检查** ：经过所有层级的查找，指针 `p` 最终停留在最底层（0 级索引）的节点 `7`。这个节点是整个跳表中值小于目标值 `8` 的那个最大的节点。检查节点 `7` 的**后继节点**（即 `p.forwards[0]`）：`p.forwards[0]` 指向节点 `8`。判断 `p.forwards[0].data`（即节点 `8` 的值）是否等于目标值 `8`。条件满足（`8 == 8`），**查找成功，找到节点 `8`**。
+- **최상위 레벨(3단계 인덱스)에서 시작**: 조회 포인터 `p`는 헤드 노드에서 출발합니다. 3단계 인덱스에서 `p`의 후속 `forwards[2]`(최대 3층이고 인덱스는 0부터 시작한다고 가정)는 노드 `5`를 가리킵니다. `5 < 8`이므로 포인터 `p`는 노드 `5`로 오른쪽 이동합니다. 노드 `5`의 3단계 인덱스 후속 `forwards[2]`는 `null`(또는 `8`보다 큰 노드를 가리키지만 그림에는 나와 있지 않음)입니다. 현재 레벨에서 오른쪽 탐색이 끝나고, 포인터 `p`는 노드 `5`에 머문 채 **2단계 인덱스로 내려갑니다**.
+- **2단계 인덱스에서**: 현재 포인터 `p`는 노드 `5`입니다. `p`의 후속 `forwards[1]`은 노드 `8`을 가리킵니다. `8`은 `8`보다 작지 않으므로(즉 `8 < 8`이 `false`), 현재 레벨에서 오른쪽 탐색이 끝납니다(`p`는 노드 `8`로 이동하지 않습니다). 포인터 `p`는 노드 `5`에 머문 채 **1단계 인덱스로 내려갑니다**.
+- **1단계 인덱스에서**: 현재 포인터 `p`는 노드 `5`입니다. `p`의 후속 `forwards[0]`은 최하위 층의 노드 `5`를 가리킵니다. `5 < 8`이므로 포인터 `p`는 최하위 층의 노드 `5`로 오른쪽 이동합니다. 이제 현재 포인터 `p`는 최하위 층의 노드 `5`입니다. 그 후속 `forwards[0]`은 최하위 층의 노드 `6`을 가리킵니다. `6 < 8`이므로 포인터 `p`는 최하위 층의 노드 `6`으로 오른쪽 이동합니다. 현재 포인터 `p`는 최하위 층의 노드 `6`이고, 그 후속 `forwards[0]`은 최하위 층의 노드 `7`을 가리킵니다. `7 < 8`이므로 포인터 `p`는 최하위 층의 노드 `7`로 오른쪽 이동합니다. 현재 포인터 `p`는 최하위 층의 노드 `7`이고, 그 후속 `forwards[0]`은 최하위 층의 노드 `8`을 가리킵니다. `8`은 `8`보다 작지 않으므로(즉 `8 < 8`이 `false`), 현재 레벨에서 오른쪽 탐색이 끝납니다. 이제 모든 레벨을 다 순회했으므로 `for` 루프가 종료됩니다.
+- **최종 위치 확인과 검사**: 모든 레벨의 탐색을 마치면 포인터 `p`는 최하위 층(0단계 인덱스)의 노드 `7`에 머뭅니다. 이 노드는 Skip List 전체에서 값이 목표값 `8`보다 작은 노드 중 가장 큰 노드입니다. 노드 `7`의 **후속 노드**(즉 `p.forwards[0]`)를 검사합니다. `p.forwards[0]`은 노드 `8`을 가리킵니다. `p.forwards[0].data`(즉 노드 `8`의 값)가 목표값 `8`과 같은지 판단합니다. 조건이 만족되므로(`8 == 8`) **조회에 성공하여 노드 `8`을 찾았습니다**.
 
-所以我们的代码实现也很上述步骤差不多，从最高级索引开始向前查找，如果不为空且小于要查找的值，则继续向前搜寻，遇到不小于的节点则继续向下，如此往复，直到得到当前跳表中小于查找值的最大节点，查看其前驱是否等于要查找的值：
+코드 구현도 위 단계와 거의 같습니다. 최상위 인덱스에서 시작해 앞으로 탐색하며, null이 아니고 찾는 값보다 작으면 계속 앞으로 탐색하고, 작지 않은 노드를 만나면 아래로 내려갑니다. 이를 반복하여 현재 Skip List에서 찾는 값보다 작은 최대 노드를 얻은 뒤, 그 다음 노드가 찾는 값과 같은지 확인합니다.
 
 ```java
 public Node get(int value) {
-    Node p = h; // 从头节点开始
+    Node p = h; // 헤드 노드에서 시작
 
-    // 从最高层级索引开始，逐层向下
+    // 최상위 레벨 인덱스에서 시작해 한 층씩 아래로
     for (int i = levelCount - 1; i >= 0; i--) {
-        // 在当前层级向右查找，直到 p.forwards[i] 为 null
-        // 或者 p.forwards[i].data 大于等于目标值 value
+        // 현재 레벨에서 p.forwards[i]가 null이 되거나
+        // p.forwards[i].data가 목표값 value 이상이 될 때까지 오른쪽으로 탐색
         while (p.forwards[i] != null && p.forwards[i].data < value) {
-            p = p.forwards[i]; // 向右移动
+            p = p.forwards[i]; // 오른쪽으로 이동
         }
-        // 此时 p.forwards[i] 为 null，或者 p.forwards[i].data >= value
-        // 或者 p 是当前层级中小于 value 的最大节点（如果存在这样的节点）
+        // 이 시점에서 p.forwards[i]는 null이거나 p.forwards[i].data >= value입니다.
+        // 또는 p가 현재 레벨에서 value보다 작은 최대 노드입니다(그런 노드가 존재하는 경우).
     }
 
-    // 经过所有层级的查找，p 现在是原始链表（0级索引）中
-    // 小于目标值 value 的最大节点（或者头节点，如果所有元素都大于等于 value）
+    // 모든 레벨의 탐색을 마치면 p는 원래 연결 리스트(0단계 인덱스)에서
+    // 목표값 value보다 작은 최대 노드입니다(모든 원소가 value 이상이면 헤드 노드).
 
-    // 检查 p 在原始链表中的下一个节点是否是目标值
+    // 원래 연결 리스트에서 p의 다음 노드가 목표값인지 검사
     if (p.forwards[0] != null && p.forwards[0].data == value) {
-        return p.forwards[0]; // 找到了，返回该节点
+        return p.forwards[0]; // 찾음, 해당 노드 반환
     }
 
-    return null; // 未找到
+    return null; // 찾지 못함
 }
 ```
 
-### 元素删除
+### 원소 삭제
 
-最后是删除逻辑，需要查找各层级小于要删除节点的最大值，假设我们要删除 10：
+마지막은 삭제 로직입니다. 삭제할 노드보다 작은 각 레벨의 최댓값을 찾아야 합니다. 10을 삭제한다고 가정해 보겠습니다.
 
-1. 3 级索引得到小于 10 的最大值为 5，继续向下。
-2. 2 级索引从索引 5 开始查找，发现小于 10 的最大值为 8，继续向下。
-3. 同理 1 级索引得到 8，继续向下。
-4. 原始节点找到 9。
-5. 从最高级索引开始，查看每个小于 10 的节点后继节点是否为 10，如果等于 10，则让这个节点指向 10 的后继节点，将节点 10 及其索引交由 GC 回收。
+1. 3단계 인덱스에서 10보다 작은 최댓값 5를 얻고, 계속 아래로 내려갑니다.
+2. 2단계 인덱스에서는 인덱스 5부터 찾아 10보다 작은 최댓값 8을 확인하고, 계속 아래로 내려갑니다.
+3. 마찬가지로 1단계 인덱스에서 8을 얻고, 계속 아래로 내려갑니다.
+4. 원래 노드에서 9를 찾습니다.
+5. 최상위 인덱스부터 10보다 작은 각 노드의 후속 노드가 10인지 확인하여, 10이면 이 노드가 10의 후속 노드를 가리키게 하고, 노드 10과 그 인덱스는 GC가 회수하도록 맡깁니다.
 
-![](https://oss.javaguide.cn/javaguide/database/redis/skiplist/202401222005350.png)
+![](../../images/oss/javaguide/database/redis/skiplist/202401222005350.png)
 
 ```java
 /**
- * 删除
+ * 삭제
  *
  * @param value
  */
 public void delete(int value) {
     Node p = h;
-    //找到各级节点小于value的最大值
+    //각 레벨에서 value보다 작은 최댓값을 찾음
     Node[] updateArr = new Node[levelCount];
     for (int i = levelCount - 1; i >= 0; i--) {
         while (p.forwards[i] != null && p.forwards[i].data < value) {
@@ -353,9 +353,9 @@ public void delete(int value) {
         }
         updateArr[i] = p;
     }
-    //查看原始层节点前驱是否等于value，若等于则说明存在要删除的值
+    //원래 층 노드의 다음 노드가 value와 같은지 확인하여, 같으면 삭제할 값이 존재한다는 뜻
     if (p.forwards[0] != null && p.forwards[0].data == value) {
-        //从最高级索引开始查看其前驱是否等于value，若等于则将当前节点指向value节点的后继节点
+        //최상위 인덱스부터 그 다음 노드가 value와 같은지 확인하여, 같으면 현재 노드가 value 노드의 후속 노드를 가리키게 함
         for (int i = levelCount - 1; i >= 0; i--) {
             if (updateArr[i].forwards[i] != null && updateArr[i].forwards[i].data == value) {
                 updateArr[i].forwards[i] = updateArr[i].forwards[i].forwards[i];
@@ -363,7 +363,7 @@ public void delete(int value) {
         }
     }
 
-    //从最高级开始查看是否有一级索引为空，若为空则层级减1
+    //최상위부터 비어 있는 인덱스 레벨이 있는지 확인하여, 비어 있으면 층 수를 1 감소
     while (levelCount > 1 && h.forwards[levelCount - 1] == null) {
         levelCount--;
     }
@@ -371,30 +371,30 @@ public void delete(int value) {
 }
 ```
 
-### 完整代码以及测试
+### 전체 코드와 테스트
 
-完整代码如下，读者可自行参阅:
+전체 코드는 아래와 같으니 필요하신 분은 직접 참고하시기 바랍니다.
 
 ```java
 public class SkipList {
 
     /**
-     * 跳表索引最大高度为16
+     * Skip List 인덱스의 최대 높이는 16
      */
     private static final int MAX_LEVEL = 16;
 
     /**
-     * 每个节点添加一层索引高度的概率为二分之一
+     * 각 노드가 인덱스 높이를 한 층 더 얻을 확률은 2분의 1
      */
     private static final float PROB = 0.5f;
 
     /**
-     * 默认情况下的高度为1，即只有自己一个节点
+     * 기본 높이는 1, 즉 자기 자신 노드 하나뿐
      */
     private int levelCount = 1;
 
     /**
-     * 跳表最底层的节点，即头节点
+     * Skip List 최하위 층의 노드, 즉 헤드 노드
      */
     private Node h = new Node();
 
@@ -420,46 +420,46 @@ public class SkipList {
     }
 
     public void add(int value) {
-        int level = randomLevel(); // 新节点的随机高度
+        int level = randomLevel(); // 새 노드의 무작위 높이
 
         Node newNode = new Node();
         newNode.data = value;
         newNode.maxLevel = level;
 
-        // 用于记录每层前驱节点的数组
+        // 각 층의 선행 노드를 기록하는 배열
         Node[] update = new Node[level];
         for (int i = 0; i < level; i++) {
             update[i] = h;
         }
 
         Node p = h;
-        // 关键修正：从跳表的当前最高层开始查找
+        // 핵심 수정: Skip List의 현재 최상위 층부터 조회 시작
         for (int i = levelCount - 1; i >= 0; i--) {
             while (p.forwards[i] != null && p.forwards[i].data < value) {
                 p = p.forwards[i];
             }
-            // 只记录需要更新的层的前驱节点
+            // 업데이트가 필요한 층의 선행 노드만 기록
             if (i < level) {
                 update[i] = p;
             }
         }
 
-        // 插入新节点
+        // 새 노드 삽입
         for (int i = 0; i < level; i++) {
             newNode.forwards[i] = update[i].forwards[i];
             update[i].forwards[i] = newNode;
         }
 
-        // 更新跳表的总高度
+        // Skip List의 전체 높이 갱신
         if (levelCount < level) {
             levelCount = level;
         }
     }
 
     /**
-     * 理论来讲，一级索引中元素个数应该占原始数据的 50%，二级索引中元素个数占 25%，三级索引12.5% ，一直到最顶层。
-     * 因为这里每一层的晋升概率是 50%。对于每一个新插入的节点，都需要调用 randomLevel 生成一个合理的层数。 该 randomLevel
-     * 方法会随机生成 1~MAX_LEVEL 之间的数，且 ： 50%的概率返回 1 25%的概率返回 2 12.5%的概率返回 3 ...
+     * 이론상 1단계 인덱스의 원소 개수는 원본 데이터의 50%, 2단계 인덱스는 25%, 3단계 인덱스는 12.5%이고, 최상위 층까지 계속 이어져야 합니다.
+     * 여기서는 각 층의 승급 확률이 50%이기 때문입니다. 새로 삽입되는 노드마다 randomLevel을 호출해 적절한 층 수를 생성해야 합니다. 이 randomLevel
+     * 메서드는 1~MAX_LEVEL 사이의 수를 무작위로 생성하며, 50%의 확률로 1을 반환 25%의 확률로 2를 반환 12.5%의 확률로 3을 반환 ...
      *
      * @return
      */
@@ -473,13 +473,13 @@ public class SkipList {
 
     public Node get(int value) {
         Node p = h;
-        //找到小于value的最大值
+        //value보다 작은 최댓값을 찾음
         for (int i = levelCount - 1; i >= 0; i--) {
             while (p.forwards[i] != null && p.forwards[i].data < value) {
                 p = p.forwards[i];
             }
         }
-        //如果p的前驱节点等于value则直接返回
+        //p의 다음 노드가 value와 같으면 바로 반환
         if (p.forwards[0] != null && p.forwards[0].data == value) {
             return p.forwards[0];
         }
@@ -488,13 +488,13 @@ public class SkipList {
     }
 
     /**
-     * 删除
+     * 삭제
      *
      * @param value
      */
     public void delete(int value) {
         Node p = h;
-        //找到各级节点小于value的最大值
+        //각 레벨에서 value보다 작은 최댓값을 찾음
         Node[] updateArr = new Node[levelCount];
         for (int i = levelCount - 1; i >= 0; i--) {
             while (p.forwards[i] != null && p.forwards[i].data < value) {
@@ -502,9 +502,9 @@ public class SkipList {
             }
             updateArr[i] = p;
         }
-        //查看原始层节点前驱是否等于value，若等于则说明存在要删除的值
+        //원래 층 노드의 다음 노드가 value와 같은지 확인하여, 같으면 삭제할 값이 존재한다는 뜻
         if (p.forwards[0] != null && p.forwards[0].data == value) {
-            //从最高级索引开始查看其前驱是否等于value，若等于则将当前节点指向value节点的后继节点
+            //최상위 인덱스부터 그 다음 노드가 value와 같은지 확인하여, 같으면 현재 노드가 value 노드의 후속 노드를 가리키게 함
             for (int i = levelCount - 1; i >= 0; i--) {
                 if (updateArr[i].forwards[i] != null && updateArr[i].forwards[i].data == value) {
                     updateArr[i].forwards[i] = updateArr[i].forwards[i].forwards[i];
@@ -512,7 +512,7 @@ public class SkipList {
             }
         }
 
-        //从最高级开始查看是否有一级索引为空，若为空则层级减1
+        //최상위부터 비어 있는 인덱스 레벨이 있는지 확인하여, 비어 있으면 층 수를 1 감소
         while (levelCount > 1 && h.forwards[levelCount - 1] == null) {
             levelCount--;
         }
@@ -521,7 +521,7 @@ public class SkipList {
 
     public void printAll() {
         Node p = h;
-        //基于最底层的非索引层进行遍历，只要后继节点不为空，则速速出当前节点，并移动到后继节点
+        //비인덱스인 최하위 층을 기준으로 순회하며, 후속 노드가 null이 아닌 동안 현재 노드를 출력하고 후속 노드로 이동
         while (p.forwards[0] != null) {
             System.out.println(p.forwards[0]);
             p = p.forwards[0];
@@ -532,7 +532,7 @@ public class SkipList {
 
 ```
 
-测试代码：
+테스트 코드:
 
 ```java
 public static void main(String[] args) {
@@ -541,56 +541,56 @@ public static void main(String[] args) {
             skipList.add(i);
         }
 
-        System.out.println("**********输出添加结果**********");
+        System.out.println("**********추가 결과 출력**********");
         skipList.printAll();
 
         SkipList.Node node = skipList.get(22);
-        System.out.println("**********查询结果:" + node+" **********");
+        System.out.println("**********조회 결과:" + node+" **********");
 
         skipList.delete(22);
-        System.out.println("**********删除结果**********");
+        System.out.println("**********삭제 결과**********");
         skipList.printAll();
 
 
     }
 ```
 
-**Redis 跳表的特点**：
+**Redis Skip List의 특징**:
 
-1. 采用**双向链表**，不同于上面的示例，存在一个回退指针。主要用于简化操作，例如删除某个元素时，还需要找到该元素的前驱节点，使用回退指针会非常方便。
-2. `score` 值可以重复，如果 `score` 值一样，则按照 ele（节点存储的值，为 sds）字典排序
-3. Redis 跳跃表默认允许最大的层数是 32，被源码中 `ZSKIPLIST_MAXLEVEL` 定义。
+1. **이중 연결 리스트**를 사용합니다. 위의 예시와 달리 후퇴 포인터(backward pointer)가 존재합니다. 주로 작업을 단순화하기 위한 것으로, 예를 들어 어떤 원소를 삭제할 때 그 원소의 선행 노드도 찾아야 하는데 후퇴 포인터를 사용하면 매우 편리합니다.
+2. `score` 값은 중복될 수 있으며, `score` 값이 같으면 ele(노드에 저장된 값으로, sds)의 사전순으로 정렬합니다.
+3. Redis Skip List가 기본적으로 허용하는 최대 층 수는 32이며, 소스 코드의 `ZSKIPLIST_MAXLEVEL`로 정의되어 있습니다.
 
-## 和其余三种数据结构的比较
+## 나머지 세 가지 데이터 구조와의 비교
 
-最后，我们再来回答一下文章开头的那道面试题: “Redis 的有序集合底层为什么要用跳表，而不用平衡树、红黑树或者 B+树？”。
+마지막으로 글 첫머리의 면접 질문에 답해 보겠습니다. “Redis의 Sorted Set은 내부적으로 왜 균형 트리, Red-Black Tree, B+Tree가 아니라 Skip List를 사용할까요?”
 
-### 平衡树 vs 跳表
+### 균형 트리 vs Skip List
 
-先来说说它和平衡树的比较，平衡树我们又会称之为 **AVL 树**，是一个严格的平衡二叉树，平衡条件必须满足（所有节点的左右子树高度差不超过 1，即平衡因子为范围为 `[-1,1]`）。平衡树的插入、删除和查询的时间复杂度和跳表一样都是 **O(log n)** 。
+먼저 균형 트리와의 비교입니다. 균형 트리는 **AVL 트리**라고도 하며, 엄격한 균형 이진 트리로 균형 조건(모든 노드의 좌우 서브트리 높이 차이가 1을 넘지 않아야 하며, 즉 균형 계수의 범위가 `[-1,1]`)을 반드시 만족해야 합니다. 균형 트리의 삽입, 삭제, 조회 시간 복잡도는 Skip List와 마찬가지로 모두 **O(log n)** 입니다.
 
-对于范围查询来说，它也可以通过中序遍历的方式达到和跳表一样的效果。但是它的每一次插入或者删除操作都需要保证整颗树左右节点的绝对平衡，只要不平衡就要通过旋转操作来保持平衡，这个过程是比较耗时的。
+범위 조회의 경우에도 중위 순회로 Skip List와 같은 효과를 낼 수 있습니다. 하지만 삽입이나 삭제를 할 때마다 트리 전체의 좌우 노드가 완전히 균형을 이루도록 보장해야 하며, 균형이 깨지면 회전 연산으로 균형을 유지해야 하는데 이 과정은 비교적 시간이 많이 듭니다.
 
-![](https://oss.javaguide.cn/javaguide/database/redis/skiplist/202401222005312.png)
+![](../../images/oss/javaguide/database/redis/skiplist/202401222005312.png)
 
-跳表诞生的初衷就是为了克服平衡树的一些缺点，跳表的发明者在论文[《Skip lists: a probabilistic alternative to balanced trees》](https://15721.courses.cs.cmu.edu/spring2018/papers/08-oltpindexes1/pugh-skiplists-cacm1990.pdf)中有详细提到：
+Skip List는 애초에 균형 트리의 몇 가지 단점을 극복하기 위해 탄생했으며, Skip List의 발명자는 논문 [《Skip lists: a probabilistic alternative to balanced trees》](https://15721.courses.cs.cmu.edu/spring2018/papers/08-oltpindexes1/pugh-skiplists-cacm1990.pdf)에서 이를 자세히 언급했습니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/database/redis/skiplist-a-probabilistic-alternative-to-balanced-trees.png)
 
 > Skip lists are a data structure that can be used in place of balanced trees. Skip lists use probabilistic balancing rather than strictly enforced balancing and as a result the algorithms for insertion and deletion in skip lists are much simpler and significantly faster than equivalent algorithms for balanced trees.
 >
-> 跳表是一种可以用来代替平衡树的数据结构。跳表使用概率平衡而不是严格强制的平衡，因此，跳表中的插入和删除算法比平衡树的等效算法简单得多，速度也快得多。
+> Skip List는 균형 트리를 대체하는 데 쓸 수 있는 데이터 구조입니다. Skip List는 엄격하게 강제되는 균형 대신 확률적 균형을 사용하므로, Skip List의 삽입과 삭제 알고리즘은 균형 트리의 동등한 알고리즘보다 훨씬 간단하고 속도도 훨씬 빠릅니다.
 
-笔者这里也贴出了 AVL 树插入操作的核心代码，可以看出每一次添加操作都需要进行一次递归定位插入位置，然后还需要根据回溯到根节点检查沿途的各层节点是否失衡，再通过旋转节点的方式进行调整。
+필자는 AVL 트리의 삽입 연산 핵심 코드도 함께 올려 두었습니다. 추가 연산마다 재귀로 삽입 위치를 찾아야 하고, 루트 노드까지 거슬러 올라가며 경로상의 각 층 노드가 균형을 잃었는지 검사한 뒤 노드 회전으로 조정해야 한다는 것을 볼 수 있습니다.
 
 ```java
-// 向二分搜索树中添加新的元素(key, value)
+// 이진 탐색 트리에 새 원소(key, value) 추가
 public void add(K key, V value) {
     root = add(root, key, value);
 }
 
-// 向以node为根的二分搜索树中插入元素(key, value)，递归算法
-// 返回插入新节点后二分搜索树的根
+// node를 루트로 하는 이진 탐색 트리에 원소(key, value)를 삽입하는 재귀 알고리즘
+// 새 노드를 삽입한 뒤의 이진 탐색 트리의 루트를 반환
 private Node add(Node node, K key, V value) {
 
     if (node == null) {
@@ -609,17 +609,17 @@ private Node add(Node node, K key, V value) {
 
     int balanceFactor = getBalanceFactor(node);
 
-    // LL型需要右旋
+    // LL형은 우회전 필요
     if (balanceFactor > 1 && getBalanceFactor(node.left) >= 0) {
         return rightRotate(node);
     }
 
-    //RR型失衡需要左旋
+    //RR형 불균형은 좌회전 필요
     if (balanceFactor < -1 && getBalanceFactor(node.right) <= 0) {
         return leftRotate(node);
     }
 
-    //LR需要先左旋成LL型，然后再右旋
+    //LR은 먼저 좌회전하여 LL형으로 만든 뒤 우회전
     if (balanceFactor > 1 && getBalanceFactor(node.left) < 0) {
         node.left = leftRotate(node.left);
         return rightRotate(node);
@@ -634,17 +634,17 @@ private Node add(Node node, K key, V value) {
 }
 ```
 
-### 红黑树 vs 跳表
+### Red-Black Tree vs Skip List
 
-红黑树（Red Black Tree）也是一种自平衡二叉查找树，它的查询性能略微逊色于 AVL 树，但插入和删除效率更高。红黑树的插入、删除和查询的时间复杂度和跳表一样都是 **O(log n)** 。
+Red-Black Tree(Red Black Tree)도 자가 균형 이진 탐색 트리입니다. 조회 성능은 AVL 트리보다 약간 떨어지지만 삽입과 삭제 효율은 더 높습니다. Red-Black Tree의 삽입, 삭제, 조회 시간 복잡도는 Skip List와 마찬가지로 모두 **O(log n)** 입니다.
 
-红黑树是一个**黑平衡树**，即从任意节点到另外一个叶子叶子节点，它所经过的黑节点是一样的。当对它进行插入操作时，需要通过旋转和染色（红黑变换）来保证黑平衡。不过，相较于 AVL 树为了维持平衡的开销要小一些。关于红黑树的详细介绍，可以查看这篇文章：[红黑树](https://javaguide.cn/cs-basics/data-structure/red-black-tree.html)。
+Red-Black Tree는 **블랙 균형 트리**로, 임의의 노드에서 다른 리프 노드까지 지나는 블랙 노드의 수가 같습니다. 삽입 연산을 할 때는 회전과 색 변경(레드-블랙 변환)으로 블랙 균형을 유지해야 합니다. 다만 AVL 트리가 균형을 유지하는 데 드는 비용보다는 작습니다. Red-Black Tree에 대한 자세한 소개는 이 글을 참고하세요: [Red-Black Tree](../../cs-basics/data-structure/red-black-tree.md).
 
-相比较于红黑树来说，跳表的实现也更简单一些。并且，按照区间来查找数据这个操作，红黑树的效率没有跳表高。
+Red-Black Tree에 비해 Skip List는 구현도 더 간단합니다. 또한 구간으로 데이터를 조회하는 연산에서는 Red-Black Tree의 효율이 Skip List만큼 높지 않습니다.
 
-![](https://oss.javaguide.cn/javaguide/database/redis/skiplist/202401222005709.png)
+![](../../images/oss/javaguide/database/redis/skiplist/202401222005709.png)
 
-对应红黑树添加的核心代码如下，读者可自行参阅理解：
+Red-Black Tree의 추가 연산 핵심 코드는 다음과 같으며, 독자께서 직접 참고하여 이해하시기 바랍니다.
 
 ```java
 private Node < K, V > add(Node < K, V > node, K key, V val) {
@@ -663,17 +663,17 @@ private Node < K, V > add(Node < K, V > node, K key, V val) {
         node.val = val;
     }
 
-    //左节点不为红，右节点为红，左旋
+    //왼쪽 노드가 레드가 아니고 오른쪽 노드가 레드이면 좌회전
     if (isRed(node.right) && !isRed(node.left)) {
         node = leftRotate(node);
     }
 
-    //左链右旋
+    //왼쪽 연속 링크는 우회전
     if (isRed(node.left) && isRed(node.left.left)) {
         node = rightRotate(node);
     }
 
-    //颜色翻转
+    //색 뒤집기
     if (isRed(node.left) && isRed(node.right)) {
         flipColors(node);
     }
@@ -682,52 +682,52 @@ private Node < K, V > add(Node < K, V > node, K key, V val) {
 }
 ```
 
-### B+树 vs 跳表
+### B+Tree vs Skip List
 
-想必使用 MySQL 的读者都知道 B+树这个数据结构，B+树是一种常用的数据结构，具有以下特点：
+MySQL을 사용하는 독자라면 B+Tree라는 데이터 구조를 알고 계실 것입니다. B+Tree는 자주 쓰이는 데이터 구조로 다음과 같은 특징이 있습니다.
 
-1. **多叉树结构**：它是一棵多叉树，每个节点可以包含多个子节点，减小了树的高度，查询效率高。
-2. **存储效率高**:其中非叶子节点存储多个 key，叶子节点存储 value，使得每个节点更够存储更多的键，根据索引进行范围查询时查询效率更高。-
-3. **平衡性**：它是绝对的平衡，即树的各个分支高度相差不大，确保查询和插入时间复杂度为 **O(log n)** 。
-4. **顺序访问**：叶子节点间通过链表指针相连，范围查询表现出色。
-5. **数据均匀分布**：B+树插入时可能会导致数据重新分布，使得数据在整棵树分布更加均匀，保证范围查询和删除效率。
+1. **다진 트리 구조**: 각 노드가 여러 자식 노드를 가질 수 있는 다진 트리로, 트리의 높이가 줄어들어 조회 효율이 높습니다.
+2. **높은 저장 효율**: 리프가 아닌 노드는 여러 key를 저장하고 리프 노드는 value를 저장하므로, 각 노드에 더 많은 키를 저장할 수 있어 인덱스로 범위 조회를 할 때 조회 효율이 더 높습니다.
+3. **균형성**: 절대적으로 균형이 잡혀 있어 트리의 각 가지 높이 차이가 크지 않으며, 조회와 삽입의 시간 복잡도가 **O(log n)** 임을 보장합니다.
+4. **순차 접근**: 리프 노드끼리 연결 리스트 포인터로 이어져 있어 범위 조회 성능이 뛰어납니다.
+5. **데이터의 균등 분포**: B+Tree는 삽입 시 데이터가 재분배되어 데이터가 트리 전체에 더 고르게 분포하게 되며, 이로써 범위 조회와 삭제 효율이 보장됩니다.
 
 ![](https://oss.javaguide.cn/javaguide/database/redis/skiplist/202401222005649.png)
 
-所以，B+树更适合作为数据库和文件系统中常用的索引结构之一，它的核心思想是通过可能少的 IO 定位到尽可能多的索引来获得查询数据。对于 Redis 这种内存数据库来说，它对这些并不感冒，因为 Redis 作为内存数据库它不可能存储大量的数据，所以对于索引不需要通过 B+树这种方式进行维护，只需按照概率进行随机维护即可，节约内存。而且使用跳表实现 zset 时相较前者来说更简单一些，在进行插入时只需通过索引将数据插入到链表中合适的位置再随机维护一定高度的索引即可，也不需要像 B+树那样插入时发现失衡时还需要对节点分裂与合并。
+따라서 B+Tree는 데이터베이스와 파일 시스템에서 흔히 쓰는 인덱스 구조로 더 적합합니다. 핵심 아이디어는 가능한 한 적은 IO로 가능한 한 많은 인덱스를 찾아내 조회할 데이터를 얻는 것입니다. 인메모리 데이터베이스인 Redis는 이런 점에 큰 관심이 없습니다. Redis는 인메모리 데이터베이스이므로 대량의 데이터를 저장할 수 없고, 따라서 인덱스를 B+Tree 방식으로 유지할 필요 없이 확률에 따라 무작위로 유지하기만 하면 되어 메모리도 절약됩니다. 또한 Skip List로 zset을 구현하면 B+Tree보다 더 간단합니다. 삽입할 때 인덱스를 통해 데이터를 연결 리스트의 적절한 위치에 넣고 일정 높이의 인덱스를 무작위로 유지하기만 하면 되며, B+Tree처럼 삽입 시 불균형이 발견되면 노드를 분할하고 병합할 필요도 없습니다.
 
-### Redis 作者给出的理由
+### Redis 작성자가 제시한 이유
 
-当然我们也可以通过 Redis 的作者自己给出的理由:
+물론 Redis의 작성자 본인이 제시한 이유를 통해서도 알 수 있습니다.
 
 > There are a few reasons:
 > 1、They are not very memory intensive. It's up to you basically. Changing parameters about the probability of a node to have a given number of levels will make then less memory intensive than btrees.
 > 2、A sorted set is often target of many ZRANGE or ZREVRANGE operations, that is, traversing the skip list as a linked list. With this operation the cache locality of skip lists is at least as good as with other kind of balanced trees.
 > 3、They are simpler to implement, debug, and so forth. For instance thanks to the skip list simplicity I received a patch (already in Redis master) with augmented skip lists implementing ZRANK in O(log(N)). It required little changes to the code.
 
-翻译过来的意思就是:
+번역하면 다음과 같습니다.
 
-> 有几个原因：
+> 몇 가지 이유가 있습니다.
 >
-> 1、它们不是很占用内存。这主要取决于你。改变节点拥有给定层数的概率的参数，会使它们比 B 树更节省内存。
+> 1、메모리를 많이 차지하지 않습니다. 이는 기본적으로 여러분에게 달려 있습니다. 노드가 특정 개수의 층을 가질 확률에 관한 파라미터를 바꾸면 B-Tree보다 메모리를 덜 사용하게 만들 수 있습니다.
 >
-> 2、有序集合经常是许多 ZRANGE 或 ZREVRANGE 操作的目标，也就是说，以链表的方式遍历跳表。通过这种操作，跳表的缓存局部性至少和其他类型的平衡树一样好。
+> 2、Sorted Set은 ZRANGE나 ZREVRANGE 연산의 대상이 되는 경우가 많습니다. 즉 Skip List를 연결 리스트처럼 순회하는 것입니다. 이런 연산에서 Skip List의 캐시 지역성은 다른 종류의 균형 트리만큼은 좋습니다.
 >
-> 3、它们更容易实现、调试等等。例如，由于跳表的简单性，我收到了一个补丁（已经在 Redis 主分支中），用增强的跳表实现了 O(log(N))的 ZRANK。它只需要对代码做很少的修改。
+> 3、구현하고 디버깅하는 등의 작업이 더 쉽습니다. 예를 들어 Skip List가 단순한 덕분에, 증강된 Skip List로 O(log(N))의 ZRANK를 구현한 패치(이미 Redis 마스터 브랜치에 들어 있음)를 받았습니다. 코드를 거의 수정할 필요가 없었습니다.
 
-## 小结
+## 정리
 
-本文通过大量篇幅介绍跳表的工作原理和实现，帮助读者更进一步的熟悉跳表这一数据结构的优劣，最后再结合各个数据结构操作的特点进行比对，从而帮助读者更好的理解这道面试题，建议读者实现理解跳表时，尽可能配合执笔模拟来了解跳表的增删改查详细过程。
+이 글에서는 많은 분량을 들여 Skip List의 작동 원리와 구현을 소개하여, 독자가 Skip List라는 데이터 구조의 장단점을 더 깊이 이해하도록 했습니다. 마지막으로 각 데이터 구조의 연산 특성을 비교하여 이 면접 질문을 더 잘 이해할 수 있게 했습니다. Skip List를 이해할 때는 가능하다면 직접 손으로 써 가며 추가, 삭제, 수정, 조회의 구체적인 과정을 시뮬레이션해 보시기를 권장합니다.
 
-## 数据结构延伸阅读
+## 데이터 구조 더 읽어 보기
 
-如果想从面试角度快速复盘跳表，可以看 [跳表面试题总结](../../cs-basics/data-structure/skip-list.md)。如果想对比 Redis ZSet 背后的其他结构，也可以顺手复习 [红黑树详解](../../cs-basics/data-structure/red-black-tree.md) 和 [哈希表面试题总结](../../cs-basics/data-structure/hash-table.md)。
+면접 관점에서 Skip List를 빠르게 복습하고 싶다면 [Skip List 면접 문제 정리](../../cs-basics/data-structure/skip-list.md)를 보세요. Redis ZSet 뒤에 있는 다른 구조와 비교하고 싶다면 [Red-Black Tree 상세 설명](../../cs-basics/data-structure/red-black-tree.md)과 [해시 테이블 면접 문제 정리](../../cs-basics/data-structure/hash-table.md)도 함께 복습해 보시기 바랍니다.
 
-## 参考
+## 참고
 
-- 为啥 redis 使用跳表(skiplist)而不是使用 red-black？:<https://www.zhihu.com/question/20202931/answer/16086538>
-- Skip List--跳表（全网最详细的跳表文章没有之一）:<https://www.jianshu.com/p/9d8296562806>
-- Redis 对象与底层数据结构详解:<https://blog.csdn.net/shark_chili3007/article/details/104171986>
-- Redis 有序集合(sorted set):<https://www.runoob.com/redis/redis-sorted-sets.html>
-- 红黑树和跳表比较:<https://zhuanlan.zhihu.com/p/576984787>
-- 为什么 redis 的 zset 用跳跃表而不用 b+ tree？:<https://blog.csdn.net/f80407515/article/details/129136998>
+- 왜 Redis는 Red-Black Tree가 아니라 Skip List(skiplist)를 사용할까?(중국어 글):<https://www.zhihu.com/question/20202931/answer/16086538>
+- Skip List -- 스킵 리스트(전 인터넷에서 가장 자세한 Skip List 글이라 해도 과언이 아님)(중국어 글):<https://www.jianshu.com/p/9d8296562806>
+- Redis 객체와 내부 데이터 구조 상세 설명(중국어 글):<https://blog.csdn.net/shark_chili3007/article/details/104171986>
+- Redis Sorted Set(sorted set)(중국어 글):<https://www.runoob.com/redis/redis-sorted-sets.html>
+- Red-Black Tree와 Skip List 비교(중국어 글):<https://zhuanlan.zhihu.com/p/576984787>
+- 왜 Redis의 zset은 B+ tree가 아니라 Skip List를 사용할까?(중국어 글):<https://blog.csdn.net/f80407515/article/details/129136998>

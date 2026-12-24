@@ -1,247 +1,235 @@
 ---
-title: Java 必读经典书籍
-description: Java程序员必读书籍推荐，Java基础、并发编程、JVM虚拟机、Spring/SpringBoot框架、Netty网络编程、性能调优等经典书籍精选。
-category: 计算机书籍
+title: Java 필독 고전 도서
+description: Java 프로그래머 필독서 추천입니다. Java 기초, 동시성 프로그래밍, JVM, Spring/SpringBoot 프레임워크, Netty 네트워크 프로그래밍, 성능 튜닝 등의 고전 도서를 엄선했습니다.
+category: 컴퓨터 도서
 icon: "mdi:language-java"
 ---
 
-## Java 基础
+> 이 목록은 원작자가 중국 독자를 기준으로 고른 책입니다. 중국 저자의 중국어 도서와 한국에서 구하기 어려운 책이 섞여 있습니다. 한국에서 구할 수 있는 책은 [한국 독자를 위한 Java 추천 도서](./korean/java.md)를 보세요.
 
-**[《Head First Java》](https://book.douban.com/subject/2000732/)**
+## Java 기초
 
-![《Head First Java》-豆瓣](https://oss.javaguide.cn/github/javaguide/books/image-20220424103035793.png)
+**[『헤드 퍼스트 자바(3판)』(한빛미디어)](https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=331021617)**(원서 *Head First Java*)
 
-《Head First Java》这本书的内容很轻松有趣，可以说是我学习编程初期最喜欢的几本书之一了。同时，这本书也是我的 Java 启蒙书籍。我在学习 Java 的初期多亏了这本书的帮助，自己才算是跨进 Java 语言的大门。
+![『Head First Java』-Douban](../images/oss/github/javaguide/books/image-20220424103035793.png)
 
-我觉得我在 Java 这块能够坚持下来，这本书有很大的功劳。我身边的很多朋友学习 Java 初期都是看的这本书。
+『Head First Java』는 내용이 가볍고 재미있어서, 제가 프로그래밍을 배우던 초기에 가장 좋아했던 몇 권 중 하나라고 할 수 있습니다. 동시에 제 Java 입문서이기도 합니다. Java를 배우던 초기에 이 책의 도움 덕분에 비로소 Java 언어의 문턱을 넘을 수 있었습니다.
 
-有很多小伙伴就会问了：**这本书适不适合编程新手阅读呢？**
+제가 Java 분야에서 꾸준히 버틸 수 있었던 데에는 이 책의 공이 크다고 생각합니다. 제 주변의 많은 친구도 Java 학습 초기에 이 책을 보았습니다.
 
-我个人觉得这本书还是挺适合编程新手阅读的，毕竟是 “Head First” 系列。
+많은 분이 이렇게 물을 것입니다. **이 책은 프로그래밍 초보자가 읽기에 적합한가요?**
 
-**[《Java 核心技术卷 1 + 卷 2》](https://book.douban.com/subject/34898994/)**
+저는 "Head First" 시리즈이니만큼 프로그래밍 초보자가 읽기에 꽤 적합하다고 생각합니다.
 
-![《Java 核心技术卷 1》-豆瓣](https://oss.javaguide.cn/github/javaguide/books/image-20220424101217849.png)
+**[『카이 호스트만의 코어 자바 8』(길벗)](https://www.ypbooks.co.kr/books/202308234730809707)**(원서 *Core Java*)
 
-这两本书也非常不错。不过，这两本书的内容很多，全看的话比较费时间。我现在是把这两本书当做工具书来用，就比如我平时写文章的时候，碰到一些 Java 基础方面的问题，经常就翻看这两本来当做参考！
+![『Java 핵심 기술 1권』-Douban](../images/oss/github/javaguide/books/image-20220424101217849.png)
 
-我当时在大学的时候就买了两本放在寝室，没事的时候就翻翻。建议有点 Java 基础之后再读，介绍的还是比较深入和全面的，非常推荐。
+이 책도 매우 좋습니다. 다만 내용이 많아서 전부 읽으려면 시간이 꽤 걸립니다. 저는 평소 글을 쓰다가 Java 기초와 관련된 문제를 만나면 관련 서적을 자주 찾아봅니다!
 
-**[《Java 编程思想》](https://book.douban.com/subject/2130190/)**
+Java 기초를 어느 정도 익힌 뒤에 읽기를 권합니다. 꽤 깊이 있고 포괄적으로 소개하므로 매우 추천합니다.
 
-![《Java 编程思想》-豆瓣](https://oss.javaguide.cn/github/javaguide/books/image-20220424103124893.png)
+**[『Thinking in JAVA(개정4판)』(사이텍미디어)](https://product.kyobobook.co.kr/detail/S000000803001)**(원서 *Thinking in Java*)
 
-另外，这本书的作者去年新出版了[《On Java》](https://book.douban.com/subject/35751619/)，我更推荐这本，内容更新，介绍了 Java 的 3 个长期支持版（Java 8、11、17）。
+![『Java 프로그래밍 사상』-Douban](../images/oss/github/javaguide/books/image-20220424103124893.png)
 
-![](https://oss.javaguide.cn/github/javaguide/books/on-java/6171657600353_.pic_hd.jpg)
+또한 이 책의 저자가 이후에 [『On Java 8』(Leanpub)](https://leanpub.com/onjava8)을 새로 출간했는데, 저는 이쪽을 더 추천합니다. 내용이 더 최신이며 Java의 장기 지원 버전(LTS) 3개(Java 8, 11, 17)를 소개합니다.
 
-毕竟，这是市面上目前唯一一本介绍了 Java 的 3 个长期支持版（Java 8、11、17）的技术书籍。
+![](../images/oss/github/javaguide/books/on-java/6171657600353_.pic_hd.jpg)
 
-**[《Java 8 实战》](https://book.douban.com/subject/26772632/)**
+Java 8, 11, 17 세 LTS 버전을 함께 다루는 드문 책입니다.
 
-![《Java 8实战》-豆瓣](https://oss.javaguide.cn/github/javaguide/books/image-20220424103202625.png)
+**[『모던 자바 인 액션』(한빛미디어)](https://product.kyobobook.co.kr/detail/S000001810171)**(원서 *Modern Java in Action*)
 
-Java 8 算是一个里程碑式的版本，现在一般企业还是用 Java 8 比较多。掌握 Java 8 的一些新特性比如 Lambda、Stream API 还是挺有必要的。这块的话，我推荐 **[《Java 8 实战》](https://book.douban.com/subject/26772632/)** 这本书。
+![『Java 8 인 액션』-Douban](../images/oss/github/javaguide/books/image-20220424103202625.png)
 
-**[《Java 编程的逻辑》](https://book.douban.com/subject/30133440/)**
+Java 8은 이정표와 같은 버전이며, 기존 시스템에서는 여전히 Java 8을 많이 사용합니다. Lambda, Stream API 같은 Java 8의 새로운 기능을 익혀 두는 것은 꽤 필요합니다. 이 분야에서는 **[『모던 자바 인 액션』(한빛미디어)](https://product.kyobobook.co.kr/detail/S000001810171)** 을 추천합니다.
 
-![《Java编程的逻辑》](https://oss.javaguide.cn/github/javaguide/books/image-20230721153650488.png)
+**[『Java 프로그래밍의 논리』(중국어 도서)](https://book.douban.com/subject/30133440/)**
 
-一本非常低调的好书，相比于入门书来说，内容更有深度。适合初学者，同时也适合大家拿来复习 Java 基础知识。
+![『Java 프로그래밍의 논리』](../images/oss/github/javaguide/books/image-20230721153650488.png)
 
-## Java 并发
+매우 눈에 띄지 않는 좋은 책으로, 입문서에 비해 내용이 더 깊이 있습니다. 초보자에게 적합하고, Java 기초 지식을 복습하는 데에도 적합합니다.
 
-**[《Java 并发编程之美》](https://book.douban.com/subject/30351286/)**
+## Java 동시성
 
-![《Java 并发编程之美》-豆瓣](https://oss.javaguide.cn/github/javaguide/books/image-20220424112413660.png)
+**[『Java 동시성 프로그래밍의 미학』(중국어 도서)](https://book.douban.com/subject/30351286/)**
 
-这本书还是非常适合我们用来学习 Java 多线程的，讲解非常通俗易懂，作者从并发编程基础到实战都是信手拈来。
+![『Java 동시성 프로그래밍의 미학』-Douban](../images/oss/github/javaguide/books/image-20220424112413660.png)
 
-另外，这本书的作者加多自身也会经常在网上发布各种技术文章。这本书也是加多大佬这么多年在多线程领域的沉淀所得的结果吧！他书中的内容基本都是结合代码讲解，非常有说服力！
+이 책은 Java 멀티스레드를 배우는 데 매우 적합하며, 설명이 아주 쉽고 이해하기 편합니다. 저자는 동시성 프로그래밍의 기초부터 실전까지 막힘없이 풀어냅니다.
 
-**[《实战 Java 高并发程序设计》](https://book.douban.com/subject/30358019/)**
+또한 이 책의 저자 자둬는 온라인에 다양한 기술 글을 자주 올립니다. 이 책도 자둬 님이 멀티스레드 분야에서 오랜 세월 쌓아 온 내공의 결과물일 것입니다! 책의 내용은 대부분 코드와 함께 설명되어 있어 설득력이 매우 높습니다!
 
-![《实战 Java 高并发程序设计》-豆瓣](https://oss.javaguide.cn/github/javaguide/books/image-20220424112554830.png)
+**[『실전 Java 고동시성 프로그램 설계』(중국어 도서)](https://book.douban.com/subject/30358019/)**
 
-这个是我第二本要推荐的书籍，比较适合作为多线程入门/进阶书籍来看。这本书内容同样是理论结合实战，对于每个知识点的讲解也比较通俗易懂，整体结构也比较清。
+![『실전 Java 고동시성 프로그램 설계』-Douban](../images/oss/github/javaguide/books/image-20220424112554830.png)
 
-**[《深入浅出 Java 多线程》](https://github.com/RedSpider1/concurrent)**
+제가 두 번째로 추천하는 책으로, 멀티스레드 입문/심화서로 보기에 적합합니다. 이 책도 이론과 실전을 결합했고, 각 지식 포인트의 설명이 비교적 쉽고 이해하기 편하며, 전체 구조도 꽤 명확합니다.
 
-![《深入浅出 Java 多线程》在线阅读](https://oss.javaguide.cn/github/javaguide/books/image-20220424112927759.png)
+**[『쉽게 배우는 Java 멀티스레드』(중국어 도서)](https://github.com/RedSpider1/concurrent)**
 
-这本开源书籍是几位大厂的大佬开源的。这几位作者为了写好《深入浅出 Java 多线程》这本书阅读了大量的 Java 多线程方面的书籍和博客，然后再加上他们的经验总结、Demo 实例、源码解析，最终才形成了这本书。
+![『쉽게 배우는 Java 멀티스레드』 온라인 읽기](../images/oss/github/javaguide/books/image-20220424112927759.png)
 
-这本书的质量也是非常过硬！给作者们点个赞！这本书有统一的排版规则和语言风格、清晰的表达方式和逻辑。并且每篇文章初稿写完后，作者们就会互相审校，合并到主分支时所有成员会再次审校，最后再通篇修订了三遍。
+이 오픈소스 도서는 중국 대형 IT 기업 개발자 몇몇이 공개한 것입니다. 저자들은 『쉽게 배우는 Java 멀티스레드』를 잘 쓰기 위해 Java 멀티스레드 관련 책과 블로그를 대량으로 읽었고, 여기에 자신들의 경험 정리, Demo 예제, 소스 코드 분석을 더해 마침내 이 책을 완성했습니다.
 
-在线阅读：<https://redspider.gitbook.io/concurrent/>。
+이 책의 품질도 매우 탄탄합니다! 저자분들께 박수를 보냅니다! 이 책은 통일된 편집 규칙과 문체, 명확한 표현과 논리를 갖추고 있습니다. 또한 각 글의 초고가 완성되면 저자들이 서로 교정을 보고, 메인 브랜치에 병합할 때 모든 구성원이 다시 교정하며, 마지막에는 전체를 세 번 더 수정했습니다.
 
-**[《Java 并发实现原理：JDK 源码剖析》](https://book.douban.com/subject/35013531/)**
+온라인 읽기(중국어): <https://redspider.gitbook.io/concurrent/>.
 
-![《Java 并发实现原理：JDK 源码剖析》-豆瓣](https://oss.javaguide.cn/github/javaguide/books/0b1b046af81f4c94a03e292e66dd6f7d.png)
+**[『Java 동시성 구현 원리: JDK 소스 코드 분석』(중국어 도서)](https://book.douban.com/subject/35013531/)**
 
-这本书主要是对 Java Concurrent 包中一些比较重要的源码进行了讲解，另外，像 JMM、happen-before、CAS 等等比较重要的并发知识这本书也都会一并介绍到。
+![『Java 동시성 구현 원리: JDK 소스 코드 분석』-Douban](../images/oss/github/javaguide/books/0b1b046af81f4c94a03e292e66dd6f7d.png)
 
-不论是你想要深入研究 Java 并发，还是说要准备面试，你都可以看看这本书。
+이 책은 Java Concurrent 패키지의 비교적 중요한 소스 코드를 설명하며, JMM, happens-before, CAS 등 중요한 동시성 지식도 함께 소개합니다.
+
+Java 동시성을 깊이 연구하고 싶은 분이든 면접을 준비하는 분이든 이 책을 볼 만합니다.
 
 ## JVM
 
-**[《深入理解 Java 虚拟机》](https://book.douban.com/subject/34907497/)**
+**[『JVM 밑바닥까지 파헤치기』(중국어 도서)](https://book.douban.com/subject/34907497/)**
 
-![《深入理解 Java 虚拟机》-豆瓣](https://oss.javaguide.cn/github/javaguide/books/20210710104655705.png)
+![『JVM 밑바닥까지 파헤치기』-Douban](../images/oss/github/javaguide/books/20210710104655705.png)
 
-这本书就一句话形容：**国产书籍中的战斗机，实实在在的优秀！** （真心希望国内能有更多这样的优质书籍出现！加油！💪）
+이 책은 한 문장으로 표현할 수 있습니다. **중국 도서 중 전투기 같은 책, 정말로 훌륭합니다!** (이런 양질의 책이 중국에서 더 많이 나오기를 진심으로 바랍니다! 파이팅! 💪)
 
-这本书的第 3 版 2019 年底已经出来了，新增了很多实在的内容比如 ZGC 等新一代 GC 的原理剖析。目前豆瓣上是 9.5 的高分，🐂 不 🐂 我就不多说了！
+이 책의 제3판은 2019년 말에 나왔으며, ZGC 등 차세대 GC의 원리 분석처럼 실속 있는 내용이 많이 추가되었습니다. 현재 Douban에서 9.5라는 높은 평점을 받고 있습니다. 대단한지는 굳이 더 말하지 않겠습니다!
 
-不论是你面试还是你想要在 Java 领域学习的更深，你都离不开这本书籍。这本书不光要看，你还要多看几遍，里面都是干货。这本书里面还有一些需要自己实践的东西，我建议你也跟着实践一下。
+면접을 준비하든 Java 분야에서 더 깊이 배우고 싶든 이 책은 빼놓을 수 없습니다. 이 책은 읽기만 해서는 안 되고 여러 번 읽어야 합니다. 알짜 내용만 담겨 있습니다. 책에는 직접 실습해 봐야 하는 부분도 있는데, 따라서 실습해 보시길 권합니다.
 
-类似的书籍还有 **[《实战 Java 虚拟机》](https://book.douban.com/subject/26354292/)**、**[《虚拟机设计与实现:以 JVM 为例》](https://book.douban.com/subject/34935105/)** ，这两本都是非常不错的！
+비슷한 책으로 **[『실전 Java 가상 머신』(중국어 도서)](https://book.douban.com/subject/26354292/)**, **[『가상 머신 설계와 구현: JVM을 예로』(중국어 도서)](https://book.douban.com/subject/34935105/)** 가 있으며, 두 권 모두 매우 훌륭합니다!
 
-![《实战 Java 虚拟机》-豆瓣](https://oss.javaguide.cn/github/javaguide/books/image-20220424113158144.png)
+![『실전 Java 가상 머신』-Douban](../images/oss/github/javaguide/books/image-20220424113158144.png)
 
-![《虚拟机设计与实现:以 JVM 为例》-豆瓣](https://oss.javaguide.cn/github/javaguide/books/image-20220424113210153.png)
+![『가상 머신 설계와 구현: JVM을 예로』-Douban](../images/oss/github/javaguide/books/image-20220424113210153.png)
 
-如果你对实战比较感兴趣，想要自己动手写一个简易的 JVM 的话，可以看看 **[《自己动手写 Java 虚拟机》](https://book.douban.com/subject/26802084/)** 这本书。
+실전에 관심이 많아 간단한 JVM을 직접 만들어 보고 싶다면 **[『직접 만드는 Java 가상 머신』(중국어 도서)](https://book.douban.com/subject/26802084/)** 를 볼 수 있습니다.
 
-![《自己动手写 Java 虚拟机》-豆瓣](https://oss.javaguide.cn/github/javaguide/books/image-20220424113445246.png)
+![『직접 만드는 Java 가상 머신』-Douban](../images/oss/github/javaguide/books/image-20220424113445246.png)
 
-书中的代码是基于 Go 语言实现的，搞懂了原理之后，你可以使用 Java 语言模仿着写一个，也算是练练手！ 如果你当前没有能力独立使用 Java 语言模仿着写一个的话，你也可以在网上找到很多基于 Java 语言版本的实现，比如[《zachaxy 的手写 JVM 系列》](https://zachaxy.github.io/tags/JVM/) 。
+책의 코드는 Go 언어로 구현되어 있으니, 원리를 이해한 뒤에는 Java 언어로 따라서 하나 작성해 보면 연습도 됩니다! 아직 Java로 혼자 따라 작성할 능력이 없다면, 온라인에서 Java 버전 구현을 많이 찾을 수 있습니다. 예를 들어 [『zachaxy의 직접 만드는 JVM 시리즈』(중국어 글)](https://zachaxy.github.io/tags/JVM/)가 있습니다.
 
-这本书目前在豆瓣有 8.2 的评分，我个人觉得张秀宏老师写的挺好的，这本书值得更高的评分。
+이 책은 현재 Douban에서 평점이 8.2인데, 저는 개인적으로 장슈훙 선생님이 꽤 잘 쓰셨다고 생각하며 이 책은 더 높은 평점을 받을 만하다고 생각합니다.
 
-另外，R 大在豆瓣发的[《从表到里学习 JVM 实现》](https://www.douban.com/doulist/2545443/)这篇文章中也推荐了很多不错的 JVM 相关的书籍，推荐小伙伴们去看看。
+또한 R 선생님(RednaxelaFX)이 중국 도서 평점 사이트 Douban에 올린 [『겉에서 속까지 JVM 구현 배우기』(중국어 글)](https://www.douban.com/doulist/2545443/)에서도 괜찮은 JVM 관련 도서를 많이 추천했으니 한번 보시길 추천합니다.
 
-## 常用工具
+## 자주 쓰는 도구
 
-非常重要！非常重要！特别是 Git 和 Docker。
+매우 중요합니다! 매우 중요합니다! 특히 Git과 Docker가 그렇습니다.
 
-- **IDEA**：熟悉基本操作以及常用快捷。相关资料： [《IntelliJ IDEA 简体中文专题教程》](https://github.com/judasn/IntelliJ-IDEA-Tutorial) 。
-- **Maven**：强烈建议学习常用框架之前可以提前花几天时间学习一下**Maven**的使用。（到处找 Jar 包，下载 Jar 包是真的麻烦费事，使用 Maven 可以为你省很多事情）。相关阅读：[Maven 核心概念总结](https://javaguide.cn/tools/maven/maven-core-concepts.html)。
-- **Git**：基本的 Git 技能也是必备的，试着在学习的过程中将自己的代码托管在 Github 上。相关阅读：[Git 核心概念总结](https://javaguide.cn/tools/git/git-intro.html)。
-- **Docker**：学着用 Docker 安装学习中需要用到的软件比如 MySQL ,这样方便很多，可以为你节省不少时间。相关资料：[《Docker - 从入门到实践》](https://yeasy.gitbook.io/docker_practice/) 。
+- **IDEA**: 기본 조작과 자주 쓰는 단축키에 익숙해지세요. 관련 자료: [『IntelliJ IDEA 중국어 간체 주제별 튜토리얼』(중국어 자료)](https://github.com/judasn/IntelliJ-IDEA-Tutorial) .
+- **Maven**: 자주 쓰는 프레임워크를 배우기 전에 며칠 시간을 들여 **Maven** 사용법을 미리 익혀 두는 것을 강력히 권합니다. (Jar 파일을 여기저기서 찾고 다운로드하는 것은 정말 번거롭고 시간이 많이 드는 일인데, Maven을 쓰면 많은 수고를 덜 수 있습니다.) 관련 글: [Maven 핵심 개념 정리(중국어 글)](../tools/maven/maven-core-concepts.md).
+- **Git**: 기본적인 Git 기술도 필수입니다. 학습 과정에서 자신의 코드를 Github에 올려 보세요. 관련 글: [Git 핵심 개념 정리(중국어 글)](../tools/git/git-intro.md).
+- **Docker**: 학습에 필요한 MySQL 같은 소프트웨어를 Docker로 설치하는 법을 익히면 훨씬 편리하고 많은 시간을 절약할 수 있습니다. 관련 자료: [『Docker - 입문에서 실전까지』(중국어 도서)](https://yeasy.gitbook.io/docker_practice/) .
 
-除了这些工具之外，我强烈建议你一定要搞懂 GitHub 的使用。一些使用 GitHub 的小技巧，你可以看[Github 实用小技巧总结](https://javaguide.cn/tools/git/github-tips.html)这篇文章。
+이런 도구 외에도 GitHub 사용법은 꼭 이해해 두시길 강력히 권합니다. GitHub를 사용하는 몇 가지 작은 팁은 [Github 실용 팁 정리(중국어 글)](../tools/git/github-tips.md) 글을 참고하세요.
 
-## 常用框架
+## 자주 쓰는 프레임워크
 
-框架部分建议找官方文档或者博客来看。
+프레임워크 부분은 공식 문서나 블로그를 찾아서 보시길 권합니다.
 
 ### Spring/SpringBoot
 
-**Spring 和 SpringBoot 真的很重要！**
+**Spring과 SpringBoot는 정말 중요합니다!**
 
-一定要搞懂 AOP 和 IOC 这两个概念。Spring 中 bean 的作用域与生命周期、SpringMVC 工作原理详解等等知识点都是非常重要的，一定要搞懂。
+AOP와 IOC 두 개념은 반드시 이해해야 합니다. Spring에서 bean의 스코프와 생명주기, SpringMVC 동작 원리 상세 설명 등의 지식 포인트는 모두 매우 중요하니 꼭 이해하세요.
 
-企业中做 Java 后端，你一定离不开 SpringBoot ，这个是必备的技能了！一定一定一定要学好！
+기업에서 Java 백엔드를 한다면 SpringBoot 없이는 불가능하며, 이는 필수 기술입니다! 꼭 꼭 꼭 잘 배우세요!
 
-像 SpringBoot 和一些常见技术的整合你也要知识怎么做，比如 SpringBoot 整合 MyBatis、 ElasticSearch、SpringSecurity、Redis 等等。
+SpringBoot와 몇 가지 자주 쓰는 기술의 통합 방법도 알아야 합니다. 예를 들어 SpringBoot와 MyBatis, ElasticSearch, SpringSecurity, Redis 등의 통합이 있습니다.
 
-下面是一些比较推荐的书籍/专栏。
+아래는 추천할 만한 책입니다.
 
-**[《Spring 实战》](https://book.douban.com/subject/34949443/)**
+**[『스프링 인 액션』(제이펍)](https://www.yes24.com/product/goods/90180239)**(원서 *Spring in Action*)
 
-![《Spring 实战》-豆瓣](https://oss.javaguide.cn/github/javaguide/books/image-20220424113512453.png)
+![『Spring 인 액션』-Douban](../images/oss/github/javaguide/books/image-20220424113512453.png)
 
-不建议当做入门书籍读，入门的话可以找点国人的书或者视频看。这本定位就相当于是关于 Spring 的一个概览，只有一些基本概念的介绍和示例，涵盖了 Spring 的各个方面，但都不够深入。就像作者在最后一页写的那样：“学习 Spring，这才刚刚开始”。
+입문서로 읽는 것은 권하지 않으며, 입문은 한국어나 영어로 된 책이나 영상으로 하는 것이 좋습니다. 이 책의 위상은 Spring에 대한 개요서에 해당하며, 기본 개념의 소개와 예제만 있고 Spring의 여러 측면을 다루지만 깊이는 부족합니다. 저자가 마지막 페이지에 쓴 것처럼 "Spring 학습은 이제 막 시작일 뿐"입니다.
 
-**[《Spring 5 高级编程》](https://book.douban.com/subject/30452637/)**
+**[『전문가를 위한 스프링 5』(길벗)](https://www.gilbut.co.kr/book/view?bookcode=BN002504)**(원서 *Pro Spring 5*)
 
-![](https://oss.javaguide.cn/github/javaguide/books/20210328171223638.png)
+![](../images/oss/github/javaguide/books/20210328171223638.png)
 
-对于 Spring5 的新特性介绍的比较详细，也说不上好。另外，感觉全书翻译的有一点蹩脚的味道，还有一点枯燥。全书的内容比较多，我一般拿来当做工具书参考。
+Spring 5의 새로운 기능을 비교적 자세히 소개하지만 좋다고 하기는 어렵습니다. 책 분량이 많아서 저는 보통 레퍼런스 도서로 참고합니다.
 
-**[《Spring Boot 编程思想（核心篇）》](https://book.douban.com/subject/33390560/)**
+**[『Spring Boot 프로그래밍 사상(핵심편)』(중국어 도서)](https://book.douban.com/subject/33390560/)**
 
-![《Spring Boot 编程思想（核心篇）》-豆瓣](https://oss.javaguide.cn/github/javaguide/books/image-20220424113546513.png)
+![『Spring Boot 프로그래밍 사상(핵심편)』-Douban](../images/oss/github/javaguide/books/image-20220424113546513.png)
 
-_稍微有点啰嗦，但是原理介绍的比较清楚。_
+_조금 장황하지만 원리 소개는 비교적 분명합니다._
 
-SpringBoot 解析，不适合初学者。我是去年入手的，现在就看了几章，后面没看下去。书很厚，感觉很多很多知识点的讲解过于啰嗦和拖沓，不过，这本书对于 SpringBoot 内部原理讲解的还是很清楚。
+SpringBoot 해설서로, 초보자에게는 적합하지 않습니다. 저는 구입한 뒤 지금까지 몇 장만 읽고 그 뒤로는 읽지 못했습니다. 책이 매우 두껍고 많은 지식 포인트의 설명이 지나치게 장황하고 늘어지는 느낌이지만, SpringBoot 내부 원리에 대한 설명만큼은 여전히 분명합니다.
 
-**[《Spring Boot 实战》](https://book.douban.com/subject/26857423/)**
+**[『스프링 부트 코딩 공작소』(길벗)](https://product.kyobobook.co.kr/detail/S000001900577)**(원서 *Spring Boot in Action*)
 
-![《Spring Boot 实战》-豆瓣](https://oss.javaguide.cn/github/javaguide/books/image-20220424113614768.png)
+![『Spring Boot 실전』-Douban](../images/oss/github/javaguide/books/image-20220424113614768.png)
 
-比较一般的一本书，可以简单拿来看一下。
+비교적 평범한 책으로, 가볍게 한번 볼 만합니다.
 
 ### MyBatis
 
-MyBatis 国内用的挺多的，我的建议是不需要花太多时间在上面。当然了，MyBatis 的源码还是非常值得学习的，里面有很多不错的编码实践。这里推荐两本讲解 MyBatis 源码的书籍。
+MyBatis는 중국에서 꽤 많이 쓰이지만, 제 의견으로는 여기에 너무 많은 시간을 쓸 필요는 없습니다. 물론 MyBatis의 소스 코드는 여전히 배울 가치가 큽니다. 좋은 코딩 실천 사례가 많이 있기 때문입니다. 여기서는 MyBatis 소스 코드를 설명하는 책 두 권을 추천합니다.
 
-**[《手写 MyBatis：渐进式源码实践》](https://book.douban.com/subject/36243250/)**
+**[『직접 구현하는 MyBatis: 점진적 소스 코드 실습』(중국어 도서)](https://book.douban.com/subject/36243250/)**
 
-![《手写MyBatis：渐进式源码实践》](https://oss.javaguide.cn/github/javaguide/books/image-20230724123402784.png)
+![『직접 구현하는 MyBatis: 점진적 소스 코드 실습』](../images/oss/github/javaguide/books/image-20230724123402784.png)
 
-我的好朋友小傅哥出版的一本书。这本书以实践为核心，摒弃 MyBatis 源码中繁杂的内容，聚焦于 MyBaits 中的核心逻辑，简化代码实现过程，以渐进式的开发方式，逐步实现 MyBaits 中的核心功能。
+제 좋은 친구 샤오푸거(중국 개발자 커뮤니티의 닉네임)가 출간한 책입니다. 이 책은 실습을 핵심으로 하며, MyBatis 소스 코드의 복잡한 내용을 덜어 내고 MyBatis의 핵심 로직에 집중하여 코드 구현 과정을 단순화하고, 점진적인 개발 방식으로 MyBatis의 핵심 기능을 단계적으로 구현합니다.
 
-这本书的配套项目的仓库地址：<https://github.com/fuzhengwei/small-mybatis> 。
+이 책의 예제 프로젝트 저장소 주소: <https://github.com/fuzhengwei/small-mybatis> .
 
-**[《通用源码阅读指导书――MyBatis 源码详解》](https://book.douban.com/subject/35138963/)**
+**[『범용 소스 코드 읽기 지침서 - MyBatis 소스 코드 상세 해설』(중국어 도서)](https://book.douban.com/subject/35138963/)**
 
-![《通用源码阅读指导书――MyBatis源码详解》](https://oss.javaguide.cn/github/javaguide/books/image-20230724123416741.png)
+![『범용 소스 코드 읽기 지침서 - MyBatis 소스 코드 상세 해설』](../images/oss/github/javaguide/books/image-20230724123416741.png)
 
-这本书通过 MyBatis 开源代码讲解源码阅读的流程和方法！一共对 MyBatis 源码中的 300 多个类进行了详细解析，包括其背景知识、组织方式、逻辑结构、实现细节。
+이 책은 MyBatis 오픈소스 코드를 통해 소스 코드를 읽는 절차와 방법을 설명합니다! MyBatis 소스 코드의 300여 개 클래스를 배경 지식, 구성 방식, 논리 구조, 구현 세부 사항까지 상세히 분석합니다.
 
-这本书的配套示例仓库地址：<https://github.com/yeecode/MyBatisDemo> 。
+이 책의 예제 저장소 주소: <https://github.com/yeecode/MyBatisDemo> .
 
 ### Netty
 
-**[《Netty 实战》](https://book.douban.com/subject/27038538/)**
+**[『네티 인 액션』(위키북스)](https://wikibook.co.kr/netty-in-action/)**(원서 *Netty in Action*)
 
-![《Netty 实战》-豆瓣](https://oss.javaguide.cn/github/javaguide/books/image-20220424113715369.png)
+![『Netty 인 액션』-Douban](../images/oss/github/javaguide/books/image-20220424113715369.png)
 
-这本书可以用来入门 Netty ，内容从 BIO 聊到了 NIO、之后才详细介绍为什么有 Netty、Netty 为什么好用以及 Netty 重要的知识点讲解。
+이 책은 Netty 입문용으로 볼 수 있으며, 내용이 BIO에서 시작해 NIO를 거쳐, 이후 왜 Netty가 있는지, Netty가 왜 쓸 만한지, 그리고 Netty의 중요한 지식 포인트를 자세히 소개합니다.
 
-这本书基本把 Netty 一些重要的知识点都介绍到了，而且基本都是通过实战的形式讲解。
+이 책은 Netty의 중요한 지식 포인트를 거의 모두 소개하며, 대부분 실전 방식으로 설명합니다.
 
-**[《Netty 进阶之路：跟着案例学 Netty》](https://book.douban.com/subject/30381214/)**
+**[『Netty 심화의 길: 사례로 배우는 Netty』(중국어 도서)](https://book.douban.com/subject/30381214/)**
 
-![《Netty 进阶之路：跟着案例学 Netty》-豆瓣](https://oss.javaguide.cn/github/javaguide/books/image-20220424113747345.png)
+![『Netty 심화의 길: 사례로 배우는 Netty』-Douban](../images/oss/github/javaguide/books/image-20220424113747345.png)
 
-内容都是关于使用 Netty 的实践案例比如内存泄露这些东西。如果你觉得你的 Netty 已经完全入门了，并且你想要对 Netty 掌握的更深的话，推荐你看一下这本书。
+내용은 모두 메모리 누수 같은 Netty 사용 실전 사례에 관한 것입니다. Netty 입문은 완전히 마쳤다고 생각하고 Netty를 더 깊이 익히고 싶다면 이 책을 추천합니다.
 
-**[《跟闪电侠学 Netty：Netty 即时聊天实战与底层原理》](https://book.douban.com/subject/35752082/)**
+**[『번개맨과 함께 배우는 Netty: Netty 실시간 채팅 실전과 내부 원리』(중국어 도서)](https://book.douban.com/subject/35752082/)**
 
-![](https://oss.javaguide.cn/github/javaguide/open-source-project/image-20220503085034268.png)
+![](../images/oss/github/javaguide/open-source-project/image-20220503085034268.png)
 
-2022 年 3 月出版的一本书。这本书分为上下两篇，上篇通过一个即时聊天系统的实战案例带你入门 Netty，下篇通过 Netty 源码分析带你搞清 Netty 比较重要的底层原理。
+2022년 3월에 출간된 책입니다. 상·하 두 편으로 나뉘며, 상편은 실시간 채팅 시스템 실전 사례로 Netty 입문을 이끌고, 하편은 Netty 소스 코드 분석을 통해 Netty의 비교적 중요한 내부 원리를 이해하게 해 줍니다.
 
-## 性能调优
+## 성능 튜닝
 
-**[《Java 性能权威指南》](https://book.douban.com/subject/26740520/)**
+**[『Java 성능, 제2판』(O'Reilly Media)](https://www.oreilly.com/library/view/java/9798341654631/)**(원서 *Java Performance*)
 
-![《Java 性能权威指南》-豆瓣](https://oss.javaguide.cn/github/javaguide/books/image-20220424113809644.png)
+![『Java 성능 권위 가이드』-Douban](../images/oss/github/javaguide/books/image-20220424113809644.png)
 
-_希望能有更多这 Java 性能优化方面的好书！_
+_Java 성능 최적화 분야의 좋은 책이 더 많아지기를 바랍니다!_
 
-O'Reilly 家族书，性能调优的入门书，我个人觉得性能调优是每个 Java 从业者必备知识。
+O'Reilly 계열 책으로 성능 튜닝 입문서이며, 저는 성능 튜닝이 모든 Java 종사자에게 필수 지식이라고 생각합니다.
 
-这本书介绍的实战内容很不错，尤其是 JVM 调优，缺点也比较明显，就是内容稍微有点老。市面上这种书很少。这本书不适合初学者，建议对 Java 语言已经比价掌握了再看。另外，阅读之前，最好先看看周志明大佬的《深入理解 Java 虚拟机》。
+이 책이 소개하는 실전 내용은 매우 좋으며, 특히 JVM 튜닝이 그렇습니다. 단점도 비교적 뚜렷한데 내용이 조금 오래되었다는 점입니다. 시중에 이런 책은 드뭅니다. 이 책은 초보자에게는 적합하지 않으며 Java 언어를 어느 정도 익힌 뒤에 보시길 권합니다. 또한 읽기 전에 저우즈밍 선생님의 『JVM 밑바닥까지 파헤치기』를 먼저 읽어 보는 것이 좋습니다.
 
-## 网站架构
+## 웹사이트 아키텍처
 
-看过很多网站架构方面的书籍，比如《大型网站技术架构：核心原理与案例分析》、《亿级流量网站架构核心技术》、《架构修炼之道——亿级网关、平台开放、分布式、微服务、容错等核心技术修炼实践》等等。
+『대형 웹사이트 기술 아키텍처: 핵심 원리와 사례 분석』, 『억 단위 트래픽 웹사이트 아키텍처 핵심 기술』, 『아키텍처 수련의 길: 억 단위 게이트웨이, 플랫폼 개방, 분산, 마이크로서비스, 내결함성 등 핵심 기술 수련 실전』(모두 중국어 도서) 등 웹사이트 아키텍처 관련 책을 많이 보았습니다.
 
-目前我觉得能推荐的只有李运华老师的 **[《从零开始学架构》](https://book.douban.com/subject/30335935/)** 和 余春龙老师的 **[《软件架构设计：大型网站技术架构与业务架构融合之道》](https://book.douban.com/subject/30443578/ "《软件架构设计：大型网站技术架构与业务架构融合之道》")** 。
+지금 제가 추천할 만하다고 생각하는 것은 리윈화 선생님의 **[『제로부터 배우는 아키텍처』(중국어 도서)](https://book.douban.com/subject/30335935/)** 와 위춘룽 선생님의 **[『소프트웨어 아키텍처 설계: 대형 웹사이트 기술 아키텍처와 비즈니스 아키텍처 융합의 길』(중국어 도서)](https://book.douban.com/subject/30443578/ "『소프트웨어 아키텍처 설계: 대형 웹사이트 기술 아키텍처와 비즈니스 아키텍처 융합의 길』")** 뿐입니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/books/20210412224443177.png)
 
-《从零开始学架构》这本书对应的有一个极客时间的专栏—《从零开始学架构》，里面的很多内容都是这个专栏里面的，两者买其一就可以了。我看了很小一部分，内容挺全面的，是一本真正在讲如何做架构的书籍。
+저는 아주 일부만 보았는데 내용이 꽤 포괄적이고, 아키텍처를 어떻게 하는지를 진짜로 다루는 책입니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/books/20210412232441459.png)
 
-事务与锁、分布式（CAP、分布式事务……）、高并发、高可用 《软件架构设计：大型网站技术架构与业务架构融合之道》 这本书都有介绍到。
-
-## 面试
-
-**《JavaGuide 面试突击版》**
-
-![](https://oss.javaguide.cn/github/javaguide-mianshituji/image-20220830103023493.png)
-
-![](https://oss.javaguide.cn/github/javaguide-mianshituji/image-20220830102925775.png)
-
-[JavaGuide](https://javaguide.cn/) 的面试版本，涵盖了 Java 后端方面的大部分知识点比如 集合、JVM、多线程还有数据库 MySQL 等内容。
-
-公众号后台回复：“**面试突击**” 即可免费获取，无任何套路。
-
-![JavaGuide 官方公众号](https://oss.javaguide.cn/github/javaguide/gongzhonghaoxuanchuan.png)
+트랜잭션과 락, 분산(CAP, 분산 트랜잭션 등), 고동시성, 고가용성은 『소프트웨어 아키텍처 설계: 대형 웹사이트 기술 아키텍처와 비즈니스 아키텍처 융합의 길』에서 모두 다룹니다.

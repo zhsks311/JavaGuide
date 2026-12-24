@@ -1,21 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="340" viewBox="0 0 520 260" role="img" aria-labelledby="response-phases-title response-phases-desc" lang="zh-CN">
-  <title id="response-phases-title">收到首字节后，浏览器还等了多久？</title>
-  <desc id="response-phases-desc">以点击为计时起点。浏览器在 2.1 毫秒开始发送请求，104.7 毫秒收到首字节，186.2 毫秒收完响应。两个阶段分别用了 102.6 和 81.5 毫秒。这次服务端把 JSON 分两次发送，中间停了 80 毫秒。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="340" viewBox="0 0 520 260" role="img" aria-labelledby="response-phases-title response-phases-desc" lang="ko">
+  <title id="response-phases-title">첫 바이트를 받은 뒤 브라우저는 얼마나 더 기다렸을까?</title>
+  <desc id="response-phases-desc">클릭한 시점을 기준으로 잰 시간이다. 브라우저는 2.1ms에 요청을 보내기 시작하고, 104.7ms에 첫 바이트를 받고, 186.2ms에 응답을 모두 받았다. 두 구간은 각각 102.6ms와 81.5ms가 걸렸다. 이번에는 서버가 JSON을 두 번에 나누어 보냈고, 그 사이에 80ms 동안 멈춰 있었다.</desc>
   <rect width="520" height="260" rx="14" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="response-phases-heading">
       <g transform="translate(24 13)" fill="none" stroke="#315570" stroke-width="2">
         <circle cx="14" cy="16" r="11" fill="#E4EEF5"/>
         <path d="M10 1h8m-4 0v4m8 3 3-3m-11 5v6l5 3"/>
       </g>
-      <text x="65" y="37" font-size="22" font-weight="650">收到首字节后，还要等多久？</text>
-      <text x="496" y="36" text-anchor="end" font-size="17" fill="#545F60">从点击开始计时</text>
+      <text x="65" y="37" font-size="19.4" font-weight="650">첫 바이트 이후 얼마나 더 기다릴까?</text>
+      <text x="496" y="36" text-anchor="end" font-size="15.1" fill="#545F60">클릭 시점부터 측정</text>
     </g>
     <g id="response-phases-events">
       <g font-size="18" font-weight="550">
-        <text x="24" y="75">开始发送请求</text>
-        <text x="287.05" y="75" text-anchor="middle">收到首字节</text>
-        <text x="496" y="75" text-anchor="end">收完响应</text>
+        <text x="24" y="75">요청 전송 시작</text>
+        <text x="287.05" y="75" text-anchor="middle" font-size="16.6">첫바이트수신</text>
+        <text x="496" y="75" text-anchor="end">응답 완료</text>
       </g>
       <g font-family="Menlo, Consolas, monospace" font-size="21" font-weight="600" data-text-role="key">
         <text x="24" y="103">2.1 ms</text>
@@ -34,8 +34,8 @@
         <circle cx="496" cy="124" r="5"/>
       </g>
       <g font-size="18" font-weight="550">
-        <text x="155.52" y="151" fill="#315570">等待首字节</text>
-        <text x="391.52" y="151" fill="#894613">接收剩余内容</text>
+        <text x="155.52" y="151" fill="#315570" font-size="16.6">첫바이트대기</text>
+        <text x="391.52" y="151" fill="#894613">나머지 수신</text>
       </g>
       <g font-family="Menlo, Consolas, monospace" font-size="23" font-weight="650" data-text-role="key">
         <text x="155.52" y="181" fill="#315570">102.6 ms</text>
@@ -48,7 +48,7 @@
         <rect y="13" width="26" height="10" rx="2"/>
         <path d="M5 5h3m-3 13h3"/>
       </g>
-      <text x="61" y="233" font-size="18" font-weight="520">服务端分两次发送 JSON，中间停了 <tspan fill="#894613" font-weight="650" font-size="21" data-text-role="key">80 ms</tspan></text>
+      <text x="61" y="233" font-size="15.6" font-weight="520">서버가 JSON을 두 번에 나눠 전송, 사이에 <tspan fill="#894613" font-weight="650" font-size="21" data-text-role="key">80 ms</tspan> 정지</text>
     </g>
   </g>
 </svg>

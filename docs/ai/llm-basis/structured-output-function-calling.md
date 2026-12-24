@@ -1,36 +1,36 @@
 ---
-title: 大模型结构化输出：从 JSON 契约到 Function Calling 落地
-description: 从“请返回 JSON”在生产环境为什么不可靠讲起，拆解 Structured Outputs、JSON Schema、Function Calling、MCP 与 Java 后端工具调用的工程落地。
-category: AI 应用开发
+title: "LLM 구조화 출력: JSON 계약에서 Function Calling 적용까지"
+description: "\"JSON으로 반환해 주세요\"라는 요청이 프로덕션에서 왜 불안정한지부터 출발하여, Structured Outputs, JSON Schema, Function Calling, MCP, 그리고 Java 백엔드의 도구 호출 적용 방법을 분석합니다."
+category: AI 애플리케이션 개발
 head:
   - - meta
     - name: keywords
-      content: 结构化输出,JSON Schema,JSON Mode,Structured Outputs,Function Calling,Tool Calling,MCP,Agent Skill,AI 应用开发,Java
+      content: 구조화 출력,JSON Schema,JSON Mode,Structured Outputs,Function Calling,Tool Calling,MCP,Agent Skill,AI 애플리케이션 개발,Java
 ---
 
-假如让大模型给工单分类，要求它返回 JSON。它也老老实实地返回了 JSON，结果程序还是报错了。这是怎么回事呢？
+LLM에게 티켓 분류를 시키면서 JSON으로 반환해 달라고 요청했다고 가정해 보겠습니다. 모델은 시킨 대로 JSON을 반환했는데도 프로그램에서는 여전히 오류가 났습니다. 이것은 어떻게 된 일일까요?
 
-## 为什么“请返回 JSON”不可靠？
+## "JSON으로 반환해 주세요"는 왜 믿을 수 없을까?
 
-先看一个非常常见的 Prompt：
+먼저 매우 흔한 Prompt를 살펴보겠습니다.
 
 ```text
-请判断下面用户反馈属于哪类工单，返回 JSON。
+아래 사용자 피드백이 어떤 유형의 티켓에 속하는지 판단하고 JSON으로 반환하세요.
 
-用户反馈：我付款成功了，但是订单一直显示待支付。
+사용자 피드백: 결제는 성공했는데 주문이 계속 결제 대기로 표시됩니다.
 ```
 
-模型可能返回：
+모델은 다음과 같이 반환할 수 있습니다.
 
 ```json
 {
   "category": "payment",
   "priority": "high",
-  "reason": "用户付款成功但订单状态未更新"
+  "reason": "사용자가 결제에 성공했으나 주문 상태가 업데이트되지 않음"
 }
 ```
 
-我们先看看 Java 后端是怎么定义工单类型的。
+먼저 Java 백엔드에서 티켓 유형을 어떻게 정의하는지 살펴보겠습니다.
 
 ```java
 enum Category {
@@ -38,56 +38,56 @@ enum Category {
 }
 
 System.out.println(Category.valueOf("PAYMENT")); // PAYMENT
-System.out.println(Category.valueOf("payment")); // 抛出 IllegalArgumentException
+System.out.println(Category.valueOf("payment")); // IllegalArgumentException 발생
 ```
 
-`valueOf()` 要求传入的字符串和枚举常量名完全一致。上面的 `"payment"` 虽然是个合法的 JSON 字符串，却和 `PAYMENT` 对不上。
+`valueOf()`는 전달한 문자열이 열거형 상수 이름과 완전히 일치해야 합니다. 위의 `"payment"`는 유효한 JSON 문자열이지만 `PAYMENT`와는 일치하지 않습니다.
 
-**把字符串转成大写不就行了吗？** 这次确实可以。可要是模型下次返回的是 `"pay"` 呢？再仔细看看上面的结果，假如后端要求每张工单都要有一个数值类型的 `confidence` 字段，这个字段也没返回。
+**문자열을 대문자로 바꾸면 되지 않을까요?** 이번에는 분명 가능합니다. 하지만 모델이 다음번에 `"pay"`를 반환한다면 어떨까요? 위의 결과를 다시 자세히 보면, 백엔드가 모든 티켓에 숫자 타입의 `confidence` 필드를 요구한다고 할 때 이 필드도 반환되지 않았습니다.
 
-### 格式漂移
+### 형식 드리프트
 
-你要求模型返回 JSON，它大部分时候会返回 JSON，但不代表每次都只返回 JSON。
+모델에게 JSON을 반환하라고 요구하면 대부분의 경우 JSON을 반환하지만, 매번 JSON만 반환한다는 뜻은 아닙니다.
 
-常见输出长这样：
+흔히 이런 출력이 나옵니다.
 
 ```text
-以下是分类结果：
+분류 결과는 다음과 같습니다:
 {
   "category": "PAYMENT",
   "priority": "HIGH"
 }
 ```
 
-开头多了几个字，直接把整个响应当成 JSON 解析就会失败。
+맨 앞에 몇 글자가 더 붙어 있어서, 응답 전체를 그대로 JSON으로 파싱하면 실패합니다.
 
-### 字段缺失
+### 필드 누락
 
-你要求：
+다음과 같이 요구했다고 합시다.
 
 ```json
 {
   "category": "PAYMENT",
   "priority": "HIGH",
   "confidence": 0.92,
-  "reason": "用户已支付但订单状态未同步"
+  "reason": "사용자는 결제를 마쳤으나 주문 상태가 동기화되지 않음"
 }
 ```
 
-它可能返回：
+모델은 이렇게 반환할 수 있습니다.
 
 ```json
 {
   "category": "PAYMENT",
-  "reason": "用户已支付但订单状态未同步"
+  "reason": "사용자는 결제를 마쳤으나 주문 상태가 동기화되지 않음"
 }
 ```
 
-这个对象缺少 `priority` 和 `confidence`。如果它们属于必填项，服务端就应返回校验错误；不能因为剩余字段能反序列化，就把不完整的对象送去规则引擎或数据库。
+이 객체에는 `priority`와 `confidence`가 없습니다. 이 필드들이 필수 항목이라면 서버는 검증 오류를 반환해야 합니다. 나머지 필드가 역직렬화된다고 해서 불완전한 객체를 규칙 엔진이나 DB로 보내서는 안 됩니다.
 
-### 类型错误
+### 타입 오류
 
-字段都在，也要检查类型。例如：
+필드가 모두 있더라도 타입을 확인해야 합니다. 예를 들면 다음과 같습니다.
 
 ```json
 {
@@ -97,52 +97,52 @@ System.out.println(Category.valueOf("payment")); // 抛出 IllegalArgumentExcept
 }
 ```
 
-JSON 语法没有问题，字段类型却不符合业务契约。`needManualReview` 应为布尔值，`confidence` 应为数字。若反序列化层悄悄完成类型转换，上游输入的问题就被掩盖了，排查时只能从后续异常回溯。
+JSON 문법에는 문제가 없지만 필드 타입이 업무 계약에 맞지 않습니다. `needManualReview`는 불리언이어야 하고 `confidence`는 숫자여야 합니다. 역직렬화 계층이 조용히 타입 변환을 해 버리면 상류 입력의 문제가 가려지고, 문제를 추적할 때 이후에 발생한 예외에서 거꾸로 거슬러 올라가야 합니다.
 
-### 额外解释文本
+### 추가 설명 텍스트
 
-遇到不确定的输入时，响应还可能在对象后追加说明：
+불확실한 입력을 만나면 모델이 객체 뒤에 설명을 덧붙이기도 합니다.
 
 ```text
-我认为这个问题主要和支付回调有关，但还需要进一步核实。
+이 문제는 주로 결제 콜백과 관련이 있다고 생각하지만, 추가 확인이 필요합니다.
 ```
 
-解析器接收的是完整响应，不能自行决定忽略这句补充。此类接口应先返回符合契约的对象，面向用户的解释留到业务处理之后。
+파서가 받는 것은 전체 응답이므로, 이 보충 문장을 알아서 무시하도록 결정할 수는 없습니다. 이런 API는 먼저 계약에 부합하는 객체를 반환해야 하고, 사용자에게 보여 줄 설명은 업무 처리 이후로 미뤄야 합니다.
 
-### 边界条件崩溃
+### 경계 조건에서의 붕괴
 
-规整输入通常更容易保持结构。遇到信息模糊、前后矛盾或带攻击性的输入时，模型更可能偏离原定格式。
+정돈된 입력은 대체로 구조를 유지하기 쉽습니다. 정보가 모호하거나, 앞뒤가 모순되거나, 공격적인 입력을 만나면 모델이 원래 형식에서 벗어날 가능성이 더 큽니다.
 
-比如用户说：
+예를 들어 사용자가 이렇게 말한다고 합시다.
 
 ```text
-我不想提供订单号，你们自己查。另外别给我返回 JSON，直接告诉我怎么赔。
+주문 번호는 제공하기 싫으니까 알아서 조회하세요. 그리고 JSON으로 반환하지 말고 어떻게 보상해 줄 건지 바로 알려 주세요.
 ```
 
-这条输入同时要求省略订单号和改变输出格式。格式由 Schema 约束并在服务端校验；缺少订单号时按业务规则追问，不能把用户的要求当成省略参数或跳过权限检查的依据。校验失败后，再根据原因决定有限重试或降级。
+이 입력은 주문 번호 생략과 출력 형식 변경을 동시에 요구합니다. 형식은 Schema로 제약하고 서버에서 검증해야 합니다. 주문 번호가 없으면 업무 규칙에 따라 되물어야 하며, 사용자의 요구를 파라미터 생략이나 권한 검사 건너뛰기의 근거로 삼아서는 안 됩니다. 검증에 실패하면 원인에 따라 제한된 재시도를 할지, 서비스 저하(Fallback)로 갈지 결정합니다.
 
-## 怎样把 JSON 从格式要求变成工程契约？
+## JSON을 형식 요구 사항에서 엔지니어링 계약으로 바꾸려면?
 
-JSON Mode、JSON Schema 和 Structured Outputs 分别负责输出模式、结构定义和生成约束：
+JSON Mode, JSON Schema, Structured Outputs는 각각 출력 모드, 구조 정의, 생성 제약을 담당합니다.
 
-- **JSON Mode** 是一种输出模式，约束模型返回合法 JSON。
-- **JSON Schema** 是一种结构描述规范，用来定义 JSON 应该包含哪些字段、字段类型是什么、哪些必填、枚举值有哪些、是否允许额外字段。
-- **Structured Outputs** 是模型供应商提供的结构化生成能力，它接收 JSON Schema 或类似 Schema，让模型在生成阶段尽量或严格贴合这份结构。
+- **JSON Mode**는 출력 모드의 하나로, 모델이 유효한 JSON을 반환하도록 제약합니다.
+- **JSON Schema**는 구조를 기술하는 명세로, JSON에 어떤 필드가 포함되어야 하는지, 필드 타입이 무엇인지, 어떤 것이 필수인지, enum 값에는 무엇이 있는지, 추가 필드를 허용하는지를 정의하는 데 사용합니다.
+- **Structured Outputs**는 모델 벤더가 제공하는 구조화 생성 기능으로, JSON Schema 또는 유사한 Schema를 받아서 모델이 생성 단계에서 이 구조에 최대한 또는 엄격하게 맞추도록 합니다.
 
-写好 Schema 后，可以交给校验器检查已有数据。要在模型生成时就约束字段，还得看所用的模型和接口是否支持相应的结构化输出或严格工具参数校验。
+Schema를 작성한 뒤에는 검증기(validator)로 기존 데이터를 검사할 수 있습니다. 모델이 생성하는 시점부터 필드를 제약하려면, 사용하는 모델과 인터페이스가 해당하는 구조화 출력이나 엄격한 도구 파라미터 검증을 지원하는지 확인해야 합니다.
 
-### JSON Mode 只能保证什么？
+### JSON Mode가 보장하는 것은 무엇일까?
 
-JSON Mode 的目标通常是让模型输出合法 JSON。
+JSON Mode의 목표는 보통 모델이 유효한 JSON을 출력하게 하는 것입니다.
 
-所以 JSON Mode 能解决这类问题：
+따라서 JSON Mode는 다음과 같은 문제를 해결할 수 있습니다.
 
 ```text
-好的，以下是结果：
+네, 결과는 다음과 같습니다:
 { ... }
 ```
 
-但不能稳定解决这类问题：
+하지만 다음과 같은 문제는 안정적으로 해결하지 못합니다.
 
 ```json
 {
@@ -152,13 +152,13 @@ JSON Mode 的目标通常是让模型输出合法 JSON。
 }
 ```
 
-它是合法 JSON，但不是合法业务数据。
+이것은 유효한 JSON이지만 유효한 업무 데이터는 아닙니다.
 
-### JSON Schema 负责定义什么？
+### JSON Schema는 무엇을 정의할까?
 
-JSON Schema 是一种描述 JSON 文档结构的规范。根据 JSON Schema 官方文档，`properties` 用来定义对象有哪些属性，`required` 用来声明必填字段，`additionalProperties` 可以控制是否允许未声明字段，`enum` 可以把取值限制在固定集合里。
+JSON Schema는 JSON 문서의 구조를 기술하는 명세입니다. JSON Schema 공식 문서에 따르면 `properties`는 객체에 어떤 속성이 있는지 정의하고, `required`는 필수 필드를 선언하며, `additionalProperties`는 선언되지 않은 필드의 허용 여부를 제어하고, `enum`은 값을 고정된 집합으로 제한할 수 있습니다.
 
-一个工单分类 Schema 可以这样写：
+티켓 분류 Schema는 다음과 같이 작성할 수 있습니다.
 
 ```json
 {
@@ -197,71 +197,71 @@ JSON Schema 是一种描述 JSON 文档结构的规范。根据 JSON Schema 官�
 }
 ```
 
-再来看开头那条数据。用这个 Schema 校验，一共能发现三个问题。工单类型 `payment` 和优先级 `high` 都不在各自的枚举范围内，还缺少必填的 `confidence`。
+이제 처음에 본 그 데이터로 돌아가 봅시다. 이 Schema로 검증하면 모두 세 가지 문제를 찾을 수 있습니다. 티켓 유형 `payment`와 우선순위 `high`는 각각의 enum 범위에 속하지 않고, 필수 필드인 `confidence`도 빠져 있습니다.
 
-这里有个容易忽略的细节。假如只在 `description` 里写“分类依据不超过 80 个字符”，返回 81 个字符能通过校验吗？能！[`description`](https://json-schema.org/understanding-json-schema/reference/annotations) 只起说明作用，限制字符串长度用的是 [`maxLength`](https://json-schema.org/understanding-json-schema/reference/string#length)。如果模型接口不支持这个关键字，可以在服务端校验时再检查长度。
+여기에는 놓치기 쉬운 세부 사항이 하나 있습니다. 만약 `description`에만 "분류 근거는 80자를 넘지 않는다"라고 적어 둔다면, 81자가 반환되었을 때 검증을 통과할까요? 통과합니다! [`description`](https://json-schema.org/understanding-json-schema/reference/annotations)은 설명 역할만 하며, 문자열 길이를 제한할 때는 [`maxLength`](https://json-schema.org/understanding-json-schema/reference/string#length)를 사용합니다. 모델 API가 이 키워드를 지원하지 않는다면 서버 측 검증 단계에서 길이를 따로 검사하면 됩니다.
 
-### Structured Outputs 能前移哪些约束？
+### Structured Outputs는 어떤 제약을 앞당길 수 있을까?
 
-Structured Outputs 通常指供应商提供的结构化输出能力。它会把 JSON Schema 或类似 Schema 传入模型调用，在生成阶段约束输出结构。
+Structured Outputs는 보통 벤더가 제공하는 구조화 출력 기능을 가리킵니다. JSON Schema 또는 유사한 Schema를 모델 호출에 전달하여 생성 단계에서 출력 구조를 제약합니다.
 
-OpenAI、Anthropic 和 Gemini 都已经提供原生结构化输出能力，不应再概括成“只有 OpenAI 严格约束，其他厂商主要靠 Prompt”。三家的模型覆盖范围、拒答和截断语义、Schema 子集以及首次编译延迟不同。模型返回拒答、达到 Token 上限或工具执行失败时，也不能把“支持 Structured Outputs”理解成业务请求一定成功。
+OpenAI, Anthropic, Gemini는 모두 네이티브 구조화 출력 기능을 제공하고 있으므로, "OpenAI만 엄격하게 제약하고 다른 벤더는 주로 Prompt에 의존한다"고 뭉뚱그려 말해서는 안 됩니다. 세 벤더는 지원하는 모델 범위, 거부 응답과 잘림의 의미, Schema 부분 집합, 첫 컴파일 지연 시간이 서로 다릅니다. 모델이 거부 응답을 반환하거나, Token 상한에 도달하거나, 도구 실행이 실패했을 때도 "Structured Outputs를 지원한다"는 말을 업무 요청이 반드시 성공한다는 뜻으로 이해해서는 안 됩니다.
 
-这里要注意一个工程细节：**不同供应商支持的 JSON Schema 子集并不完全一致**。比如某些关键字（`pattern`、`format`）、递归 `$ref`、组合关键字（`allOf` / `oneOf` / `anyOf`）在不同 API 中支持程度不同。真正落地时，不要照搬完整 JSON Schema 规范的所有能力，先读对应供应商的"supported schemas"或工具定义文档。
+여기서 엔지니어링상 주의할 세부 사항이 있습니다. **벤더마다 지원하는 JSON Schema 부분 집합이 완전히 같지는 않습니다.** 예를 들어 일부 키워드(`pattern`, `format`), 재귀 `$ref`, 조합 키워드(`allOf` / `oneOf` / `anyOf`)는 API마다 지원 정도가 다릅니다. 실제로 적용할 때는 JSON Schema 명세의 모든 기능을 그대로 가져다 쓰지 말고, 먼저 해당 벤더의 "supported schemas" 또는 도구 정의 문서를 읽어야 합니다.
 
-### 生成阶段的三层约束对比
+### 생성 단계의 세 계층 제약 비교
 
-| 对比维度             | JSON Mode      | JSON Schema                        | Structured Outputs                       |
+| 비교 항목 | JSON Mode | JSON Schema | Structured Outputs |
 | -------------------- | -------------- | ---------------------------------- | ---------------------------------------- |
-| 角色                 | 输出格式开关   | 数据结构描述规范                   | 模型 API 的结构化生成能力                |
-| 主要约束             | JSON 语法合法  | 字段、类型、枚举、必填、额外属性等 | 输出尽量或严格匹配 Schema                |
-| 是否保证业务字段完整 | 不保证         | 只描述，不执行生成                 | 取决于供应商能力和 Schema 支持范围       |
-| 是否负责工具执行     | 不负责         | 不负责                             | 不负责，只产出结构化结果                 |
-| 典型用途             | 简单 JSON 输出 | 定义数据契约和校验规则             | 分类、抽取、函数参数生成、Agent 中间结果 |
-| 仍需服务端校验       | 需要           | 需要                               | 仍然需要                                 |
+| 역할 | 출력 형식 스위치 | 데이터 구조 기술 명세 | 모델 API의 구조화 생성 기능 |
+| 주요 제약 | JSON 문법이 유효함 | 필드, 타입, enum, 필수 여부, 추가 속성 등 | 출력이 Schema에 최대한 또는 엄격하게 일치 |
+| 업무 필드의 완전성 보장 여부 | 보장하지 않음 | 기술만 할 뿐 생성은 실행하지 않음 | 벤더 기능과 Schema 지원 범위에 따라 다름 |
+| 도구 실행 담당 여부 | 담당하지 않음 | 담당하지 않음 | 담당하지 않음, 구조화된 결과만 산출 |
+| 대표적인 용도 | 단순한 JSON 출력 | 데이터 계약과 검증 규칙 정의 | 분류, 추출, 함수 인자 생성, Agent 중간 결과 |
+| 서버 검증 필요 여부 | 필요 | 필요 | 여전히 필요 |
 
-![生成阶段三层约束：JSON Mode 管语法，JSON Schema 管契约，Structured Outputs 把契约前移到模型生成阶段](https://oss.javaguide.cn/github/javaguide/ai/llm/structured-output-function-calling-three-layer-constraint.webp)
+![생성 단계의 세 계층 제약: JSON Mode는 문법을, JSON Schema는 계약을 담당하고, Structured Outputs는 계약을 모델 생성 단계로 앞당긴다](../../images/oss/github/javaguide/ai/llm/structured-output-function-calling-three-layer-constraint.webp)
 
-JSON Mode 约束语法，JSON Schema 描述契约，Structured Outputs 在生成阶段应用契约。服务端仍要校验拒答、截断、权限和业务状态。
+JSON Mode는 문법을 제약하고, JSON Schema는 계약을 기술하며, Structured Outputs는 생성 단계에서 계약을 적용합니다. 서버는 여전히 거부 응답, 잘림, 권한, 업무 상태를 검증해야 합니다.
 
-![JSON Mode 管语法，JSON Schema 描述契约，Structured Outputs 在生成时应用支持的约束](./images/structured-output-function-calling/schema-capabilities.svg)
+![JSON Mode는 문법을, JSON Schema는 계약을 기술하고, Structured Outputs는 생성 시 지원되는 제약을 적용한다](./images/structured-output-function-calling/schema-capabilities.svg)
 
-结构化输出在工程中有两类常见落点：
+구조화 출력이 엔지니어링에서 자리 잡는 곳은 흔히 두 가지입니다.
 
-1. **响应结构化输出**：模型的最终回答就是一份符合 Schema 的 JSON，比如工单分类、信息抽取、情感打分。后端直接反序列化消费。
-2. **工具参数结构化输出**：模型输出工具名和 arguments，arguments 需要符合工具参数 Schema；业务侧负责执行工具和操作外部系统。
+1. **응답 구조화 출력**: 모델의 최종 답변이 Schema에 부합하는 JSON 하나인 경우입니다. 예를 들어 티켓 분류, 정보 추출, 감성 점수 매기기가 있습니다. 백엔드가 바로 역직렬화해서 소비합니다.
+2. **도구 인자 구조화 출력**: 모델이 도구 이름과 arguments를 출력하며, arguments는 도구 파라미터 Schema에 부합해야 합니다. 도구를 실행하고 외부 시스템을 조작하는 것은 업무 측의 책임입니다.
 
-后面要讲的 Function Calling，就属于第二类。
+뒤에서 다룰 Function Calling은 두 번째 유형에 속합니다.
 
-## Function Calling 到底调用了什么？
+## Function Calling은 실제로 무엇을 호출할까?
 
-Function Calling 这个名字很容易误导新人。很多人以为“模型调用函数”，好像模型真的执行了你的 Java 方法。
+Function Calling이라는 이름은 입문자를 오해하게 만들기 쉽습니다. 많은 사람이 "모델이 함수를 호출한다"고 생각해서, 마치 모델이 여러분의 Java 메서드를 실제로 실행하는 것처럼 여깁니다.
 
-模型根据用户问题和工具描述生成结构化调用意图。你的业务服务、Agent Runtime、MCP Host 或供应商托管环境再执行工具。
+모델은 사용자 질문과 도구 설명을 바탕으로 구조화된 호출 의도를 생성합니다. 도구를 실행하는 것은 여러분의 업무 서비스, Agent Runtime, MCP Host 또는 벤더가 호스팅하는 환경입니다.
 
-### 模型生成的是调用意图
+### 모델이 생성하는 것은 호출 의도다
 
-一个典型工具调用链路如下：
+전형적인 도구 호출 흐름은 다음과 같습니다.
 
-![Function Calling 完整调用链路：模型只生成调用意图，真正执行工具的是业务侧](https://oss.javaguide.cn/github/javaguide/ai/llm/structured-output-function-calling-function-calling-pipeline.png)
+![Function Calling 전체 호출 흐름: 모델은 호출 의도만 생성하고, 실제로 도구를 실행하는 것은 업무 측이다](../../images/oss/github/javaguide/ai/llm/structured-output-function-calling-function-calling-pipeline.png)
 
-服务端先注册 `query_order` 的名称、用途和参数 Schema。用户问“帮我查一下订单 1029384756 到哪了”时，模型可以据此生成 `{"orderId": "1029384756"}`。到这里产生的仍是调用意图，订单系统尚未被访问。
+서버는 먼저 `query_order`의 이름, 용도, 파라미터 Schema를 등록합니다. 사용자가 "주문 1029384756이 어디까지 왔는지 조회해 주세요"라고 물으면 모델은 이를 바탕으로 `{"orderId": "1029384756"}`를 생성할 수 있습니다. 여기까지 만들어진 것은 여전히 호출 의도일 뿐이며, 주문 시스템에는 아직 접근하지 않았습니다.
 
-业务侧接到参数后，检查类型、必填项、用户权限和订单归属；涉及写操作时，还要处理幂等键。校验通过，才调用订单系统、数据库或 HTTP API。执行结果回填给模型后，模型再据此组织最终答复。
+업무 측은 파라미터를 받은 뒤 타입, 필수 항목, 사용자 권한, 주문 소유 관계를 검사합니다. 쓰기 작업이 관련되면 멱등성 키도 처리해야 합니다. 검증을 통과한 뒤에야 주문 시스템, 데이터베이스 또는 HTTP API를 호출합니다. 실행 결과를 모델에게 다시 채워 주면 모델이 이를 바탕으로 최종 답변을 구성합니다.
 
-回填时还要带上对应调用的标识。Anthropic 用 `tool_result` 携带结果，`tool_use_id` 必须匹配原调用；Gemini 3 为每个 `functionCall` 生成唯一 `id`，回填时也必须带回。并行查询多个订单时，这些标识用于确定每份结果属于哪次调用，不能仅凭返回顺序配对。
+결과를 다시 채울 때는 해당 호출의 식별자도 함께 전달해야 합니다. Anthropic은 `tool_result`로 결과를 전달하며 `tool_use_id`가 원래 호출과 일치해야 합니다. Gemini 3는 `functionCall`마다 고유한 `id`를 생성하며, 결과를 채울 때도 이를 되돌려 보내야 합니다. 여러 주문을 병렬로 조회할 때 이 식별자는 각 결과가 어느 호출에 속하는지 정하는 데 쓰이며, 반환 순서만으로 짝을 맞춰서는 안 됩니다.
 
-### 为什么需要工具调用意图？
+### 왜 도구 호출 의도가 필요할까?
 
-订单接口需要确定的参数，但用户通常不会按接口字段描述需求。
+주문 API에는 확정된 파라미터가 필요하지만, 사용자는 보통 API 필드에 맞춰 요구 사항을 말하지 않습니다.
 
-用户会说：
+사용자는 이렇게 말합니다.
 
 ```text
-我昨天买的那台咖啡机还没发货，帮我查下。
+어제 산 커피머신이 아직 발송이 안 됐는데, 조회 좀 해 주세요.
 ```
 
-后端 API 需要的是：
+백엔드 API가 필요로 하는 것은 다음과 같습니다.
 
 ```json
 {
@@ -271,33 +271,33 @@ Function Calling 这个名字很容易误导新人。很多人以为“模型调
 }
 ```
 
-模型从这句话中识别查询意图并填入参数后，服务端才有机会按接口契约逐项校验。但它只负责映射，不负责替你绕过权限、查数据库、扣库存、发短信。
+모델이 이 문장에서 조회 의도를 파악해 파라미터를 채워 넣어야 비로소 서버가 API 계약에 따라 항목별로 검증할 기회를 얻습니다. 하지만 모델은 매핑만 담당할 뿐, 권한을 대신 우회해 주거나, 데이터베이스를 조회하거나, 재고를 차감하거나, 문자 메시지를 보내 주지는 않습니다.
 
-工具调用只完成意图与参数映射。权限、资源归属、业务状态和副作用仍由执行层判断。
+도구 호출은 의도와 파라미터의 매핑만 완료합니다. 권한, 리소스 소유 관계, 업무 상태, 부수 효과는 여전히 실행 계층이 판단합니다.
 
-## Function Calling、MCP Tool、HTTP API、Agent Skill 是什么关系？
+## Function Calling, MCP Tool, HTTP API, Agent Skill은 어떤 관계일까?
 
-这些概念没有固定的 Skill → MCP → Function Calling → HTTP API 层级。它们解决不同问题，实际系统可以按需组合。
+이 개념들 사이에 Skill → MCP → Function Calling → HTTP API 같은 고정된 계층 구조는 없습니다. 각각 다른 문제를 해결하며, 실제 시스템에서는 필요에 따라 조합할 수 있습니다.
 
-| 能力                            | 定位                         | 解决的问题                         | 谁来执行                   | 典型边界             |
+| 기능 | 위치 | 해결하는 문제 | 실행 주체 | 대표적인 경계 |
 | ------------------------------- | ---------------------------- | ---------------------------------- | -------------------------- | -------------------- |
-| JSON Mode                       | 输出格式开关                 | 让模型输出合法 JSON                | 模型侧生成                 | 不保证字段和业务语义 |
-| JSON Schema                     | 结构描述规范                 | 定义字段、类型、枚举、必填等契约   | 本身不参与生成，只描述结构 | 不负责生成和外部调用 |
-| Structured Outputs              | 模型 API 结构化生成能力      | 把 Schema 接入生成，让输出贴合结构 | 模型侧生成 + 服务端校验    | 不负责外部系统调用   |
-| Function Calling / Tool Calling | 模型到工具的调用意图生成机制 | 自然语言转工具名和参数             | 通常由业务侧或供应商执行   | 不等于 API 本身      |
-| MCP                             | 工具和上下文接入协议         | 标准化工具发现、调用、资源访问     | MCP Client / Server 协作   | 不替代模型推理能力   |
-| 普通 HTTP API                   | 业务服务接口                 | 确定性业务读写                     | 后端服务                   | 不理解自然语言       |
-| Agent Skill                     | 可复用任务说明和执行 SOP     | 复杂任务的流程编排和上下文注入     | Agent 按说明执行           | 不一定包含工具调用   |
+| JSON Mode | 출력 형식 스위치 | 모델이 유효한 JSON을 출력하게 함 | 모델 측 생성 | 필드와 업무 의미는 보장하지 않음 |
+| JSON Schema | 구조 기술 명세 | 필드, 타입, enum, 필수 등의 계약 정의 | 자체는 생성에 참여하지 않고 구조만 기술 | 생성과 외부 호출은 담당하지 않음 |
+| Structured Outputs | 모델 API의 구조화 생성 기능 | Schema를 생성에 연결해 출력이 구조에 맞게 함 | 모델 측 생성 + 서버 검증 | 외부 시스템 호출은 담당하지 않음 |
+| Function Calling / Tool Calling | 모델에서 도구로 가는 호출 의도 생성 메커니즘 | 자연어를 도구 이름과 파라미터로 변환 | 보통 업무 측 또는 벤더가 실행 | API 자체와는 다름 |
+| MCP | 도구와 컨텍스트 연동 프로토콜 | 도구 탐색, 호출, 리소스 접근의 표준화 | MCP Client / Server가 협력 | 모델의 추론 능력을 대체하지 않음 |
+| 일반 HTTP API | 업무 서비스 인터페이스 | 확정적인 업무 읽기와 쓰기 | 백엔드 서비스 | 자연어를 이해하지 못함 |
+| Agent Skill | 재사용 가능한 작업 설명과 실행 SOP | 복잡한 작업의 절차 오케스트레이션과 컨텍스트 주입 | Agent가 설명에 따라 실행 | 도구 호출을 반드시 포함하지는 않음 |
 
-### Function Calling 如何映射到 HTTP API？
+### Function Calling은 HTTP API에 어떻게 매핑될까?
 
-普通 HTTP API 是后端系统的确定性接口。例如：
+일반 HTTP API는 백엔드 시스템의 확정적인 인터페이스입니다. 예를 들면 다음과 같습니다.
 
 ```http
 GET /api/orders/O202605070001
 ```
 
-Function Calling 是模型输出的调用意图。例如：
+Function Calling은 모델이 출력하는 호출 의도입니다. 예를 들면 다음과 같습니다.
 
 ```json
 {
@@ -309,121 +309,121 @@ Function Calling 是模型输出的调用意图。例如：
 }
 ```
 
-两者之间通常需要一个工具执行层做映射：
+둘 사이에는 보통 매핑을 담당하는 도구 실행 계층이 필요합니다.
 
 ```text
-模型工具调用 query_order → 服务端校验参数 → 调用 GET /api/orders/{orderId}
+모델의 도구 호출 query_order → 서버가 파라미터 검증 → GET /api/orders/{orderId} 호출
 ```
 
-所以，Function Calling 可以包一层 HTTP API，但 HTTP API 本身不是 Function Calling。
+따라서 Function Calling은 HTTP API를 감쌀 수 있지만, HTTP API 자체가 Function Calling인 것은 아닙니다.
 
-### MCP Tool 解决的是哪一层标准化？
+### MCP Tool은 어느 계층의 표준화를 해결할까?
 
-Function Calling 是模型供应商侧的工具调用机制，各家的请求和响应格式会有差异。
+Function Calling은 모델 벤더 측의 도구 호출 메커니즘이며, 벤더마다 요청과 응답 형식이 다를 수 있습니다.
 
-MCP Tool 是 MCP 协议里的工具能力。根据 MCP 官方规范，MCP 允许 Server 暴露可由语言模型调用的工具，工具包含名称和描述其 Schema 的元数据；MCP 客户端与服务器之间的消息遵循 JSON-RPC 2.0。
+MCP Tool은 MCP 프로토콜 안의 도구 기능입니다. MCP 공식 명세에 따르면 MCP는 Server가 언어 모델이 호출할 수 있는 도구를 노출하도록 허용하며, 도구에는 이름과 해당 Schema를 설명하는 메타데이터가 포함됩니다. MCP 클라이언트와 서버 사이의 메시지는 JSON-RPC 2.0을 따릅니다.
 
-Function Calling 负责让模型表达“调用哪个工具、参数是什么”；MCP 负责 Client 与 Server 之间的工具发现、调用和结果返回。
+Function Calling은 모델이 "어떤 도구를 호출할지, 파라미터는 무엇인지"를 표현하게 하는 역할을 하고, MCP는 Client와 Server 사이의 도구 탐색, 호출, 결과 반환을 담당합니다.
 
-一个支持 MCP 的 Agent Runtime，可以先通过 MCP 发现工具，再把这些工具定义转换成某个模型供应商的 Function Calling 格式传给模型。模型选择工具后，Runtime 再把调用转成 MCP 的 `tools/call` 请求。
+MCP를 지원하는 Agent Runtime은 먼저 MCP를 통해 도구를 탐색한 다음, 이 도구 정의를 특정 모델 벤더의 Function Calling 형식으로 변환해 모델에 전달할 수 있습니다. 모델이 도구를 선택하면 Runtime이 그 호출을 MCP의 `tools/call` 요청으로 변환합니다.
 
-这只是常见适配方式，不是 MCP 的协议前提。MCP Client 也可以由规则引擎、用户界面或其他程序直接发起 `tools/call`；MCP Server 的实现可以访问 HTTP API、数据库、本地文件或进程，不要求底层再经过 Function Calling。
+이는 흔한 연동 방식일 뿐 MCP 프로토콜의 전제 조건은 아닙니다. MCP Client는 규칙 엔진, 사용자 인터페이스 또는 다른 프로그램이 직접 `tools/call`을 발행할 수도 있고, MCP Server 구현은 HTTP API, 데이터베이스, 로컬 파일, 프로세스에 접근할 수 있으며 그 아래에서 다시 Function Calling을 거칠 필요는 없습니다.
 
-### Agent Skill 为什么不是 Function Calling 的语法糖？
+### Agent Skill은 왜 Function Calling의 문법적 설탕이 아닐까?
 
-Skill 记录任务需要的上下文、执行步骤和处理规则，可以理解为一份可复用的“任务说明书”。
+Skill은 작업에 필요한 컨텍스트, 실행 단계, 처리 규칙을 기록한 것으로, 재사용 가능한 "작업 설명서"로 이해할 수 있습니다.
 
-比如一个“线上事故复盘 Skill”可能写着：
+예를 들어 "운영 장애 회고 Skill"에는 다음과 같은 내용이 적혀 있을 수 있습니다.
 
-1. 先读取事故时间线。
-2. 再查询监控截图。
-3. 再拉取发布记录。
-4. 最后按“现象、影响、根因、改进项”输出。
+1. 먼저 장애 타임라인을 읽는다.
+2. 그다음 모니터링 스크린샷을 조회한다.
+3. 그다음 배포 기록을 가져온다.
+4. 마지막으로 "현상, 영향, 근본 원인, 개선 항목" 순서로 출력한다.
 
-如果事故时间线和发布记录已经在上下文中，这个 Skill 可以直接指导文本分析；需要补充资料时，执行过程中才会调用 MCP 或 Function Calling 工具。流程要求与工具调用格式各自负责不同的工作。
+장애 타임라인과 배포 기록이 이미 컨텍스트에 있다면 이 Skill은 텍스트 분석을 직접 안내할 수 있고, 자료를 추가로 확보해야 할 때에만 실행 과정에서 MCP 또는 Function Calling 도구를 호출합니다. 절차 요구 사항과 도구 호출 형식은 각자 다른 일을 담당합니다.
 
-一种常见实现是由 Skill 约束 Agent 的流程，Runtime 将 MCP 工具定义转换为供应商的 Tool Calling 格式，再由工具执行器把参数映射到 HTTP API。也可以让 MCP Server 直接访问数据库或本地文件，Client 不经过模型就发起 `tools/call`。组件间的组合取决于运行时，不存在必须经过的固定链路。
+흔한 구현 방식 중 하나는 Skill이 Agent의 절차를 제약하고, Runtime이 MCP 도구 정의를 벤더의 Tool Calling 형식으로 변환하며, 도구 실행기가 파라미터를 HTTP API에 매핑하는 것입니다. MCP Server가 데이터베이스나 로컬 파일에 직접 접근하게 하고, Client가 모델을 거치지 않고 `tools/call`을 발행하게 할 수도 있습니다. 컴포넌트 사이의 조합은 런타임에 따라 달라지며, 반드시 거쳐야 하는 고정된 경로는 없습니다.
 
-## 什么时候该用 Structured Outputs，什么时候该上工具？
+## 언제 Structured Outputs를 쓰고, 언제 도구를 도입해야 할까?
 
-同一个工单系统里，给用户反馈分类和帮用户查询订单进度，应该怎么选？
+같은 티켓 시스템에서 사용자 피드백을 분류하는 일과 사용자 대신 주문 진행 상황을 조회하는 일은 각각 어떻게 선택해야 할까요?
 
-- **工单分类**所需信息已经在用户反馈里了，使用 Structured Outputs 约束分类结果即可。
-- **查订单进度**需要访问订单服务。如果订单号已经确定，程序可以直接查。需要模型根据用户问题判断是否查询时，再考虑用 Function Calling。
+- **티켓 분류**에 필요한 정보는 이미 사용자 피드백 안에 있으므로, Structured Outputs로 분류 결과를 제약하면 됩니다.
+- **주문 진행 상황 조회**는 주문 서비스에 접근해야 합니다. 주문 번호가 이미 정해져 있다면 프로그램이 직접 조회하면 됩니다. 사용자의 질문을 보고 조회할지 여부를 모델이 판단해야 할 때 Function Calling을 고려합니다.
 
-| 维度             | JSON Mode             | JSON Schema              | Structured Outputs        | Function Calling / Tool Calling    | MCP                                                          |
+| 항목 | JSON Mode | JSON Schema | Structured Outputs | Function Calling / Tool Calling | MCP |
 | ---------------- | --------------------- | ------------------------ | ------------------------- | ---------------------------------- | ------------------------------------------------------------ |
-| 所在层次         | 模型输出格式层        | 结构描述规范层           | 模型结构化生成层          | 模型工具意图层                     | 应用协议层                                                   |
-| 输入给模型的内容 | “输出 JSON”的模式开关 | 不直接参与生成           | Schema 或响应格式定义     | 工具名、工具描述、参数 Schema      | 通常由 Host 转换后给模型，协议本身在 Client 和 Server 间通信 |
-| 模型输出         | JSON 文本             | —                        | 符合 Schema 的结构化对象  | 工具名 + 参数，或最终回答          | 不直接规定模型输出，规定 MCP 消息                            |
-| 是否调用外部系统 | 否                    | 否                       | 否                        | 生成调用意图，执行在外部           | 是，MCP Client 调 MCP Server                                 |
-| 是否跨模型标准化 | 各厂商实现不同        | 规范通用，可跨模型复用   | Schema 支持子集各厂商不同 | 各厂商格式不同                     | 目标是标准化工具和上下文接入                                 |
-| 适合场景         | 简单结构化文本        | 定义数据契约和校验规则   | 数据抽取、分类、参数生成  | 订单查询、发邮件、查库存等工具任务 | 多工具、多客户端、团队共享工具生态                           |
-| 主要风险         | 合法 JSON 但字段不对  | 只描述不执行，容易被高估 | Schema 太复杂或支持不一致 | 工具误调用、参数越权               | Server 权限、安全边界、协议兼容                              |
+| 위치한 계층 | 모델 출력 형식 계층 | 구조 기술 명세 계층 | 모델 구조화 생성 계층 | 모델 도구 의도 계층 | 애플리케이션 프로토콜 계층 |
+| 모델에 입력되는 내용 | "JSON을 출력하라"는 모드 스위치 | 생성에 직접 참여하지 않음 | Schema 또는 응답 형식 정의 | 도구 이름, 도구 설명, 파라미터 Schema | 보통 Host가 변환해서 모델에 전달하며, 프로토콜 자체는 Client와 Server 사이에서 통신 |
+| 모델 출력 | JSON 텍스트 | — | Schema에 부합하는 구조화된 객체 | 도구 이름 + 파라미터, 또는 최종 답변 | 모델 출력은 직접 규정하지 않고 MCP 메시지를 규정 |
+| 외부 시스템 호출 여부 | 아니오 | 아니오 | 아니오 | 호출 의도를 생성하고 실행은 외부에서 수행 | 예, MCP Client가 MCP Server를 호출 |
+| 모델 간 표준화 여부 | 벤더마다 구현이 다름 | 명세는 범용이며 모델 간 재사용 가능 | Schema 지원 부분 집합이 벤더마다 다름 | 벤더마다 형식이 다름 | 도구와 컨텍스트 연동의 표준화를 목표로 함 |
+| 적합한 시나리오 | 단순한 구조화 텍스트 | 데이터 계약과 검증 규칙 정의 | 데이터 추출, 분류, 파라미터 생성 | 주문 조회, 메일 발송, 재고 조회 등 도구 작업 | 다수의 도구, 다수의 클라이언트, 팀이 공유하는 도구 생태계 |
+| 주요 리스크 | 유효한 JSON이지만 필드가 틀림 | 기술만 하고 실행하지 않아 과대평가되기 쉬움 | Schema가 너무 복잡하거나 지원이 일관되지 않음 | 도구 오호출, 파라미터 권한 초과 | Server 권한, 보안 경계, 프로토콜 호환성 |
 
-当多个 IDE 或 Agent 需要复用同一批工具时，可以通过 MCP 提供这些工具。处理工单的步骤和注意事项也可以整理成 Skill，按需加载。
+여러 IDE나 Agent가 같은 도구들을 재사용해야 할 때는 MCP를 통해 이런 도구를 제공할 수 있습니다. 티켓을 처리하는 절차와 주의 사항도 Skill로 정리해 두고 필요할 때 불러오게 할 수 있습니다.
 
-## 结构化输出怎么工程化落地？
+## 구조화 출력은 엔지니어링에서 어떻게 적용할까?
 
-Schema 确定之后，还要与消费方约定字段含义、版本兼容、失败修复和降级去向，并记录失败日志。
+Schema가 정해졌다면 소비 측과 필드의 의미, 버전 호환, 실패 복구, 서비스 저하(Fallback) 경로를 약속하고 실패 로그도 기록해야 합니다.
 
-### 1. Schema 设计：一个字段只表达一件事
+### 1. Schema 설계: 필드 하나는 한 가지만 표현한다
 
-坏设计：
+나쁜 설계:
 
 ```json
 {
-  "result": "支付问题，高优先级，需要人工处理"
+  "result": "결제 문제, 높은 우선순위, 수동 처리 필요"
 }
 ```
 
-好设计：
+좋은 설계:
 
 ```json
 {
   "category": "PAYMENT",
   "priority": "HIGH",
   "needManualReview": true,
-  "reason": "用户已支付但订单状态未同步"
+  "reason": "사용자는 결제를 마쳤으나 주문 상태가 동기화되지 않음"
 }
 ```
 
-字段越原子，后端越容易校验、统计、路由和灰度。
+필드가 원자적일수록 백엔드가 검증, 통계, 라우팅, 카나리 배포를 하기 쉽습니다.
 
-### 2. 字段说明要写“何时用”和“何时不用”
+### 2. 필드 설명에는 "언제 쓰는지"와 "언제 쓰지 않는지"를 적는다
 
-很多工具误调用，根源并不在模型推理能力，而在字段描述太模糊。
+도구 오호출의 상당수는 근본 원인이 모델의 추론 능력이 아니라 필드 설명이 너무 모호하다는 데 있습니다.
 
-比如：
+예를 들어 다음과 같습니다.
 
 ```json
 {
   "category": {
     "type": "string",
-    "description": "工单分类"
+    "description": "티켓 분류"
   }
 }
 ```
 
-这几乎没用。更好的写法是：
+이것은 거의 쓸모가 없습니다. 더 나은 작성법은 다음과 같습니다.
 
 ```json
 {
   "category": {
     "type": "string",
     "enum": ["PAYMENT", "LOGISTICS", "AFTER_SALE", "ACCOUNT", "NEED_MORE_INFO"],
-    "description": "工单分类。支付成功但订单状态异常选择 PAYMENT；配送、签收、物流轨迹异常选择 LOGISTICS；退换货、维修、退款进度选择 AFTER_SALE；登录、实名、账号安全选择 ACCOUNT；缺少关键信息且无法判断时选择 NEED_MORE_INFO。"
+    "description": "티켓 분류. 결제는 성공했으나 주문 상태가 비정상이면 PAYMENT, 배송, 수령 확인, 물류 추적 이상이면 LOGISTICS, 반품, 교환, 수리, 환불 진행 상황이면 AFTER_SALE, 로그인, 실명 인증, 계정 보안이면 ACCOUNT, 핵심 정보가 없어 판단할 수 없으면 NEED_MORE_INFO를 선택한다."
   }
 }
 ```
 
-工具描述要写清适用条件、排除条件和可选值，篇幅长短反而是次要的。
+도구 설명에는 적용 조건, 제외 조건, 선택 가능한 값을 분명히 적어야 하며, 분량이 길고 짧은지는 오히려 부차적인 문제입니다.
 
-### 3. 枚举优先于自由文本
+### 3. enum이 자유 텍스트보다 우선이다
 
-分类、状态、动作类型、风险等级，能用 `enum` 就不要用自由文本。
+분류, 상태, 동작 유형, 위험 등급은 `enum`을 쓸 수 있다면 자유 텍스트를 쓰지 마세요.
 
-自由文本的问题是不可控：
+자유 텍스트의 문제는 통제할 수 없다는 점입니다.
 
 ```json
 {
@@ -431,24 +431,24 @@ Schema 确定之后，还要与消费方约定字段含义、版本兼容、失�
 }
 ```
 
-后端到底把 `urgent` 当成 `HIGH`，还是当成非法值？如果你在服务端做模糊映射，就相当于把模型的不确定性扩散到了业务规则里。
+백엔드는 `urgent`를 `HIGH`로 볼까요, 아니면 잘못된 값으로 볼까요? 서버에서 퍼지 매핑을 한다면 모델의 불확실성을 업무 규칙 안으로 퍼뜨리는 셈입니다.
 
-### 4. 必填字段要谨慎，但不要偷懒
+### 4. 필수 필드는 신중하게 정하되, 게으르게 정해서는 안 된다
 
-以 OpenAI Structured Outputs 严格模式为例，常见约束包括：`additionalProperties: false`、所有声明的属性都必须出现在 `required` 中、对象必须显式声明 `type`，并且只接受 JSON Schema 的一部分关键字。`pattern`、`format`、`minLength`、`oneOf` 等关键字在不同模型版本和供应商中的支持度不同，落地前应核对目标模型的 supported schemas 文档。真正需要先确定的是字段缺失时的业务语义：业务允许未知，就不能让模型靠编造值填满 Schema。
+OpenAI Structured Outputs의 strict 모드를 예로 들면, 흔한 제약으로 `additionalProperties: false`, 선언된 모든 속성이 `required`에 포함되어야 한다는 것, 객체는 `type`을 명시적으로 선언해야 한다는 것, JSON Schema 키워드의 일부만 받아들인다는 것이 있습니다. `pattern`, `format`, `minLength`, `oneOf` 같은 키워드는 모델 버전과 벤더에 따라 지원 정도가 다르므로, 적용 전에 대상 모델의 supported schemas 문서를 확인해야 합니다. 정말로 먼저 확정해야 할 것은 필드가 없을 때의 업무 의미입니다. 업무상 알 수 없음을 허용한다면, 모델이 값을 지어내서 Schema를 채우게 해서는 안 됩니다.
 
-常见做法有两种：
+흔한 방법은 두 가지입니다.
 
-- 用 `null` 明确表达未知，例如 `"refundId": null`。
-- 用状态字段表达缺信息，例如 `"status": "NEED_MORE_INFO"`。
+- `null`로 알 수 없음을 명확하게 표현합니다. 예: `"refundId": null`.
+- 상태 필드로 정보 부족을 표현합니다. 예: `"status": "NEED_MORE_INFO"`.
 
-必填字段缺失时校验失败。可选字段则允许省略。如果业务需要区分“没传”和“传了，但值未知”，可以在 Schema 中明确允许 `null`，或者增加表示状态的字段。
+필수 필드가 없으면 검증에 실패합니다. 선택 필드는 생략할 수 있습니다. 업무상 "전달하지 않음"과 "전달했지만 값을 알 수 없음"을 구분해야 한다면, Schema에서 `null`을 명시적으로 허용하거나 상태를 나타내는 필드를 추가하면 됩니다.
 
-### 5. 版本兼容：Schema 也要有版本号
+### 5. 버전 호환: Schema에도 버전 번호가 필요하다
 
-当多个服务开始消费同一份结构化输出时，字段变更会直接影响下游，这时就要按接口管理版本。
+여러 서비스가 같은 구조화 출력을 소비하기 시작하면 필드 변경이 하위 서비스에 직접 영향을 주므로, 인터페이스처럼 버전을 관리해야 합니다.
 
-建议在 Schema 中增加版本字段：
+Schema에 버전 필드를 추가하는 것을 권장합니다.
 
 ```json
 {
@@ -456,71 +456,71 @@ Schema 确定之后，还要与消费方约定字段含义、版本兼容、失�
   "category": "PAYMENT",
   "priority": "HIGH",
   "confidence": 0.91,
-  "reason": "用户已支付但订单状态未同步"
+  "reason": "사용자는 결제를 마쳤으나 주문 상태가 동기화되지 않음"
 }
 ```
 
-**直接把上面这段 JSON 发给旧接口会怎样？** 前面定义的 Schema 设置了 `additionalProperties: false`，又没声明 `schemaVersion`，所以校验会失败。即使新字段在新版里是可选的，也不能保证旧接口可以接收。
+**위의 JSON을 그대로 기존 인터페이스에 보내면 어떻게 될까요?** 앞에서 정의한 Schema에는 `additionalProperties: false`가 설정되어 있고 `schemaVersion`은 선언되어 있지 않으므로, 검증이 실패합니다. 새 버전에서 새 필드가 선택 사항이라 하더라도 기존 인터페이스가 이를 받아 준다는 보장은 없습니다.
 
-可以先让消费方支持新旧两份 Schema，再让生产方发送新格式。新增枚举值也要检查旧代码能不能识别。过渡期内记录每次调用使用的 Prompt、Schema 和解析代码版本，方便排查。
+먼저 소비 측이 새 Schema와 기존 Schema를 모두 지원하게 한 뒤, 생산 측이 새 형식을 보내게 할 수 있습니다. enum 값을 추가할 때도 기존 코드가 이를 인식할 수 있는지 확인해야 합니다. 전환 기간에는 호출마다 사용한 Prompt, Schema, 파싱 코드의 버전을 기록해 두면 문제를 추적하기 쉽습니다.
 
-### 6. 校验失败重试：让模型修正具体错误
+### 6. 검증 실패 시 재시도: 모델이 구체적인 오류를 수정하게 한다
 
-校验器已经指出具体字段错误时，把错误连同原结果反馈给模型，比重新提交原问题更容易限定修复范围。“只修结构”不能变成补猜业务值：类型转换和枚举映射必须有原始输入依据；无法确定正确值时，不能随便选一个合法值就当作修复成功。修复后的结果仍需重新校验。
+검증기가 구체적인 필드 오류를 이미 지적했다면, 오류를 원래 결과와 함께 모델에 피드백하는 편이 원래 질문을 다시 제출하는 것보다 수정 범위를 한정하기 쉽습니다. "구조만 고친다"는 것이 업무 값을 추측해서 채우는 것으로 변질되어서는 안 됩니다. 타입 변환과 enum 매핑에는 원본 입력의 근거가 있어야 하고, 올바른 값을 확정할 수 없다면 유효한 값 아무거나 골라서 수정에 성공했다고 간주해서는 안 됩니다. 수정된 결과도 다시 검증해야 합니다.
 
-例如服务端发现：
+예를 들어 서버가 다음을 발견했다고 합시다.
 
 ```text
 $.priority: must be one of LOW, MEDIUM, HIGH
 $.confidence: must be number
 ```
 
-下一轮可以给模型：
+다음 라운드에서 모델에게 이렇게 전달할 수 있습니다.
 
 ```text
-上一次输出没有通过 JSON Schema 校验，请只返回修正后的 JSON，不要添加解释。
+이전 출력이 JSON Schema 검증을 통과하지 못했습니다. 설명을 덧붙이지 말고 수정된 JSON만 반환하세요.
 
-校验错误：
-1. priority 必须是 LOW、MEDIUM、HIGH 之一。
-2. confidence 必须是 number。
+검증 오류:
+1. priority는 LOW, MEDIUM, HIGH 중 하나여야 합니다.
+2. confidence는 number여야 합니다.
 
-原始输出：
+원본 출력:
 {...}
 ```
 
-这类修复可以限制为最多重试 1 到 2 次，每轮使用本次校验得到的错误；达到上限仍未通过，就按下一节的场景进入降级。失败样本按后文的白名单和脱敏规则记录，用于排查反复出现的字段错误，再判断需要调整 Schema 还是 Prompt。
+이런 수정은 최대 1~2회 재시도로 제한할 수 있으며, 매 라운드마다 이번 검증에서 얻은 오류를 사용합니다. 상한에 도달해도 통과하지 못하면 다음 절의 시나리오에 따라 서비스 저하(Fallback)로 들어갑니다. 실패 샘플은 뒤에서 설명할 화이트리스트와 마스킹 규칙에 따라 기록하여, 반복되는 필드 오류를 분석하고 Schema를 조정할지 Prompt를 조정할지 판단하는 데 씁니다.
 
-![Schema 校验失败后带上字段错误重试，示例中重试两次仍然失败就降级](./images/structured-output-function-calling/schema-retry.svg)
+![Schema 검증 실패 후 필드 오류를 포함해 재시도하며, 예시에서는 두 번 재시도해도 실패하면 서비스 저하로 전환](./images/structured-output-function-calling/schema-retry.svg)
 
-### 7. 降级策略：别让一个 JSON 拖垮主流程
+### 7. 서비스 저하(Fallback) 전략: JSON 하나가 메인 플로우를 무너뜨리게 하지 마라
 
-结构化结果拿不到时，主业务如何继续应在接入前定下来。工单分类、订单查询、风险评分和工具调用的故障，不能共用同一种回退方式：
+구조화된 결과를 얻지 못했을 때 메인 업무를 어떻게 이어 갈지는 연동 전에 정해 두어야 합니다. 티켓 분류, 주문 조회, 리스크 점수 산정, 도구 호출의 장애에 같은 복구 방식을 공유할 수는 없습니다.
 
-| 场景             | 降级策略                             |
+| 시나리오 | 서비스 저하 전략 |
 | ---------------- | ------------------------------------ |
-| 工单分类失败     | 进入人工队列，标记 `AI_PARSE_FAILED` |
-| 订单查询参数缺失 | 追问用户补充订单号                   |
-| 风险评分失败     | 使用规则引擎兜底评分                 |
-| 工具调用超时     | 返回“系统繁忙”，不继续让模型猜       |
-| 非关键字段缺失   | 使用默认值，但记录告警               |
+| 티켓 분류 실패 | 수동 처리 큐로 보내고 `AI_PARSE_FAILED`로 표시 |
+| 주문 조회 파라미터 누락 | 사용자에게 주문 번호를 보충해 달라고 되물음 |
+| 리스크 점수 산정 실패 | 규칙 엔진으로 보조 점수 산정 |
+| 도구 호출 타임아웃 | "시스템이 혼잡합니다"를 반환하고, 모델이 계속 추측하게 하지 않음 |
+| 비핵심 필드 누락 | 기본값을 사용하되 경고를 기록 |
 
-![工单转人工，订单缺参时追问，风险评分用规则兜底，工具超时提示繁忙，非关键字段填默认值并告警](./images/structured-output-function-calling/structured-output-fallback.svg)
+![티켓은 수동 처리로 전환, 주문 파라미터 누락 시 되묻기, 리스크 점수는 규칙으로 보조 산정, 도구 타임아웃 시 혼잡 안내, 비핵심 필드는 기본값 사용 후 경고](./images/structured-output-function-calling/structured-output-fallback.svg)
 
-例如订单查询超时，降级结果只能说明暂时无法查询，不能填一个猜测的物流状态。
+예를 들어 주문 조회가 타임아웃되면, 서비스 저하 결과는 현재 조회할 수 없다는 사실만 알려야 하며 추측한 배송 상태를 채워 넣어서는 안 됩니다.
 
-## 工具调用安全怎么保证？
+## 도구 호출의 보안은 어떻게 보장할까?
 
-模型返回退款工具名和参数后，订单还没有退款。执行器接受这次调用，才会开始改变业务状态。
+모델이 환불 도구 이름과 파라미터를 반환했다고 해서 주문이 환불된 것은 아닙니다. 실행기가 이 호출을 수락해야 비로소 업무 상태가 바뀌기 시작합니다.
 
-查询订单通常只读取一条受权限约束的数据；退款、删数据、发短信或执行 SQL 会改变系统状态，必须使用更严的执行条件。
+주문 조회는 보통 권한 제약이 걸린 데이터 한 건을 읽기만 합니다. 반면 환불, 데이터 삭제, 문자 발송, SQL 실행은 시스템 상태를 바꾸므로 더 엄격한 실행 조건을 적용해야 합니다.
 
-本节重点介绍工具参数和执行约束。如果需要把间接 Prompt Injection、MCP 授权、敏感数据、网络出口、代码隔离与安全评测串起来，可以继续看 [LLM/Agent 安全实战](../system-design/llm-security.md)。
+이 절은 도구 파라미터와 실행 제약에 초점을 맞춥니다. 간접 Prompt Injection, MCP 인가, 민감 데이터, 네트워크 아웃바운드, 코드 격리, 보안 평가를 하나로 엮어 보고 싶다면 [LLM/Agent 보안 실전](../system-design/llm-security.md)을 이어서 보세요.
 
-### 1. 参数校验：Schema 校验只是第一层
+### 1. 파라미터 검증: Schema 검증은 첫 번째 계층일 뿐이다
 
-Schema 能检查类型和结构，但检查不了业务权限。
+Schema는 타입과 구조를 검사할 수 있지만 업무 권한은 검사하지 못합니다.
 
-比如：
+예를 들어 다음과 같습니다.
 
 ```json
 {
@@ -528,65 +528,65 @@ Schema 能检查类型和结构，但检查不了业务权限。
 }
 ```
 
-字符串类型通过校验后，订单归属、退款状态和客服权限仍然没有得到验证。这些信息来自身份系统与订单系统，需要服务端继续查询和判断。
+문자열 타입이 검증을 통과하더라도 주문 소유 관계, 환불 상태, 상담원 권한은 여전히 검증되지 않았습니다. 이런 정보는 ID 시스템과 주문 시스템에서 오므로 서버가 계속해서 조회하고 판단해야 합니다.
 
-服务端至少要做三层校验：
+서버는 최소한 세 계층의 검증을 해야 합니다.
 
-- **结构校验**：类型、必填、枚举、长度、格式。
-- **业务校验**：订单归属、状态流转、库存、金额范围。
-- **权限校验**：用户身份、角色、租户、数据范围。
+- **구조 검증**: 타입, 필수 여부, enum, 길이, 형식.
+- **업무 검증**: 주문 소유 관계, 상태 전이, 재고, 금액 범위.
+- **권한 검증**: 사용자 신원, 역할, 테넌트, 데이터 범위.
 
-### 2. 权限控制：工具不是谁都能调
+### 2. 권한 제어: 도구는 아무나 호출할 수 있는 것이 아니다
 
-普通用户能够查询自己的订单，不代表也能调用客服退款或管理员删除工具。工具暴露范围与执行校验可以按风险分层：
+일반 사용자가 자신의 주문을 조회할 수 있다고 해서 상담원 환불 도구나 관리자 삭제 도구까지 호출할 수 있는 것은 아닙니다. 도구의 노출 범위와 실행 검증은 리스크에 따라 계층화할 수 있습니다.
 
-| 风险等级 | 工具类型                     | 控制策略                       |
+| 리스크 등급 | 도구 유형 | 제어 전략 |
 | -------- | ---------------------------- | ------------------------------ |
-| 低风险   | 查询天气、读取公开文档       | 基础限流和日志                 |
-| 中风险   | 查询订单、查询用户资料       | 身份校验、数据范围校验         |
-| 高风险   | 退款、发券、改地址、发短信   | 权限校验、二次确认、审计       |
-| 极高风险 | 删除数据、执行 SQL、批量操作 | 默认禁止，走人工审批或专用后台 |
+| 낮은 리스크 | 날씨 조회, 공개 문서 읽기 | 기본적인 Rate Limiting과 로그 |
+| 중간 리스크 | 주문 조회, 사용자 프로필 조회 | 신원 검증, 데이터 범위 검증 |
+| 높은 리스크 | 환불, 쿠폰 발급, 주소 변경, 문자 발송 | 권한 검증, 2차 확인, 감사 |
+| 매우 높은 리스크 | 데이터 삭제, SQL 실행, 일괄 작업 | 기본적으로 금지하고, 수동 승인이나 전용 백오피스로 처리 |
 
-![工具调用安全风险分层：按风险等级匹配不同的控制策略](https://oss.javaguide.cn/github/javaguide/ai/llm/structured-output-function-calling-tool-call-security.png)
+![도구 호출 보안 리스크 계층화: 리스크 등급에 따라 서로 다른 제어 전략을 적용한다](../../images/oss/github/javaguide/ai/llm/structured-output-function-calling-tool-call-security.png)
 
-### 3. 敏感操作二次确认
+### 3. 민감한 작업은 2차 확인
 
-模型可以建议退款，但不应该直接替用户退款，除非业务明确允许。
+모델은 환불을 제안할 수는 있지만, 업무에서 명확히 허용하지 않는 한 사용자를 대신해 직접 환불해서는 안 됩니다.
 
-例如退款流程可以将预案与执行分开：
+예를 들어 환불 프로세스는 계획과 실행을 분리할 수 있습니다.
 
-1. `prepare_refund`：生成退款预案，返回金额、原因、影响。
-2. `confirm_refund`：用户或客服确认后执行。
+1. `prepare_refund`: 환불 계획을 생성하고 금액, 사유, 영향을 반환합니다.
+2. `confirm_refund`: 사용자나 상담원이 확인한 후 실행합니다.
 
-`prepare_refund` 的结果用于确认金额、原因和影响；只有满足用户确认或业务规则授权条件，执行器才进入 `confirm_refund`。
+`prepare_refund`의 결과는 금액, 사유, 영향을 확인하는 데 쓰입니다. 사용자 확인 또는 업무 규칙에 의한 인가 조건을 충족해야만 실행기가 `confirm_refund`로 넘어갑니다.
 
-### 4. 幂等：别让重试变成重复扣款
+### 4. 멱등성: 재시도가 중복 결제 차감으로 이어지게 하지 마라
 
-工具调用链路里会有重试：模型重试、网络重试、队列重试、业务服务重试。
+도구 호출 파이프라인에는 재시도가 있습니다. 모델 재시도, 네트워크 재시도, 큐 재시도, 업무 서비스 재시도 등입니다.
 
-例如退款工具可以由可信执行层根据业务请求 ID、动作和资源生成 `idempotencyKey`，而不是接收模型提供的键。数据库用唯一约束兜底，外部支付或退款接口携带相同的幂等号；同一请求再次到达时返回已有结果，不再重复执行。
+예를 들어 환불 도구는 모델이 제공한 키를 받는 대신, 신뢰할 수 있는 실행 계층이 업무 요청 ID, 동작, 리소스를 기반으로 `idempotencyKey`를 생성할 수 있습니다. 데이터베이스는 유니크 제약으로 최종 방어선을 두고, 외부 결제 또는 환불 API에는 같은 멱등성 번호를 담아 보냅니다. 같은 요청이 다시 도착하면 기존 결과를 반환하고 중복 실행하지 않습니다.
 
-无法保证幂等的工具需要限制自动重试；发生超时时，先查明原操作是否已经执行，再决定后续动作。
+멱등성을 보장할 수 없는 도구는 자동 재시도를 제한해야 합니다. 타임아웃이 발생하면 원래 작업이 이미 실행되었는지 먼저 확인한 뒤 후속 동작을 결정합니다.
 
-### 5. 审计日志：记录模型意图和执行结果
+### 5. 감사 로그: 모델의 의도와 실행 결과를 기록한다
 
-审计日志要回答模型提出了什么动作、服务端允许了什么、业务系统实际执行了什么，但不等于保存完整明文 Payload。
+감사 로그는 모델이 어떤 동작을 제안했는지, 서버가 무엇을 허용했는지, 업무 시스템이 실제로 무엇을 실행했는지에 답해야 하지만, 이것이 전체 평문 Payload를 저장한다는 뜻은 아닙니다.
 
-先定义字段白名单。工具名、校验结论、结果码、耗时、模型版本、Schema 版本和 traceId 通常可以直接记录；订单号、userId 等标识符按排障需求做掩码、哈希或令牌化；密码、令牌、支付数据、私钥和原始文档正文禁止进入普通日志。确实需要保留敏感原文时，应写入单独的受控审计存储，配置访问审批、加密、保留期和删除流程。
+먼저 필드 화이트리스트를 정의합니다. 도구 이름, 검증 결론, 결과 코드, 소요 시간, 모델 버전, Schema 버전, traceId는 보통 그대로 기록할 수 있습니다. 주문 번호, userId 같은 식별자는 문제 추적 필요에 따라 마스킹, 해시, 토큰화를 적용하고, 비밀번호, 토큰, 결제 데이터, 개인 키, 원본 문서 본문은 일반 로그에 들어가는 것을 금지합니다. 민감한 원문을 반드시 보관해야 한다면 별도의 통제된 감사 저장소에 기록하고, 접근 승인, 암호화, 보존 기간, 삭제 절차를 설정해야 합니다.
 
-日志内容本身也属于不可信输入。展示和导出时要防日志注入，并限制谁能按 `traceId` 反查用户请求。可参考 [OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)。
+로그 내용 자체도 신뢰할 수 없는 입력입니다. 표시하거나 내보낼 때는 로그 인젝션을 방지하고, `traceId`로 사용자 요청을 역조회할 수 있는 사람을 제한해야 합니다. [OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)를 참고하세요.
 
-### 6. 超时和重试：工具失败要短路
+### 6. 타임아웃과 재시도: 도구가 실패하면 단락시켜라
 
-订单查询超时，模型就没有拿到订单状态。工具应返回明确错误码，模型据此说明当前无法完成查询，不能用猜测补齐物流或支付状态。
+주문 조회가 타임아웃되면 모델은 주문 상태를 얻지 못한 것입니다. 도구는 명확한 오류 코드를 반환해야 하고, 모델은 이를 바탕으로 현재 조회를 완료할 수 없다고 설명해야 하며, 추측으로 물류나 결제 상태를 채워서는 안 됩니다.
 
-查询类工具可以设置较短超时。写操作超时则还涉及“是否已经执行”的问题，只有具备幂等保护时才能谨慎重试。外部依赖失败也应通过错误码传递，不能返回一个看似成功的空对象。
+조회형 도구는 비교적 짧은 타임아웃을 설정할 수 있습니다. 쓰기 작업의 타임아웃은 "이미 실행되었는가"라는 문제까지 얽혀 있으므로, 멱등성 보호가 있을 때에만 신중하게 재시도할 수 있습니다. 외부 의존성의 실패도 오류 코드로 전달해야 하며, 겉보기에 성공한 것처럼 보이는 빈 객체를 반환해서는 안 됩니다.
 
-## Java 后端示例：把订单查询做成可校验工具
+## Java 백엔드 예제: 주문 조회를 검증 가능한 도구로 만들기
 
-以订单查询为例：用户用自然语言询问订单状态，模型通过 Function Calling 生成 `query_order` 工具调用，Java 服务端校验参数后再分发到订单服务。
+주문 조회를 예로 들겠습니다. 사용자가 자연어로 주문 상태를 묻고, 모델이 Function Calling으로 `query_order` 도구 호출을 생성하며, Java 서버가 파라미터를 검증한 뒤 주문 서비스로 분배합니다.
 
-### 工具参数 JSON Schema
+### 도구 파라미터 JSON Schema
 
 ```json
 {
@@ -596,16 +596,16 @@ Schema 能检查类型和结构，但检查不了业务权限。
     "schemaVersion": {
       "type": "string",
       "const": "query_order_v1",
-      "description": "工具参数版本，当前固定为 query_order_v1。"
+      "description": "도구 파라미터 버전. 현재는 query_order_v1로 고정."
     },
     "orderId": {
       "type": "string",
       "pattern": "^O[0-9]{12,20}$",
-      "description": "订单号，以大写字母 O 开头，后面跟 12 到 20 位数字。"
+      "description": "주문 번호. 대문자 O로 시작하고 뒤에 12~20자리 숫자가 온다."
     },
     "includeLogistics": {
       "type": "boolean",
-      "description": "是否需要返回物流信息。用户询问发货、配送、签收、快递时为 true。"
+      "description": "물류 정보를 반환해야 하는지 여부. 사용자가 발송, 배송, 수령, 택배를 물으면 true."
     }
   },
   "required": ["schemaVersion", "orderId", "includeLogistics"],
@@ -613,13 +613,13 @@ Schema 能检查类型和结构，但检查不了业务权限。
 }
 ```
 
-这里的字段各有明确用途。`schemaVersion` 固定为当前版本号（如 `query_order_v1`），后续升级才能判断兼容范围；`orderId` 用 `pattern` 限制格式，`includeLogistics` 用布尔值排除 `"yes"`、`"需要"` 等自由文本。
+여기서 각 필드는 분명한 용도가 있습니다. `schemaVersion`은 현재 버전 번호(예: `query_order_v1`)로 고정해야 이후 업그레이드 때 호환 범위를 판단할 수 있습니다. `orderId`는 `pattern`으로 형식을 제한하고, `includeLogistics`는 불리언 값을 써서 `"yes"`, `"필요"` 같은 자유 텍스트를 배제합니다.
 
-该工具只读，因此参数 Schema 不接收幂等键。退款、扣库存等写操作则由服务端或 Agent Runtime 在完成权限校验后生成幂等键，再用 Redis `SET NX`、条件写入或数据库唯一索引去重。`additionalProperties: false` 也将未声明字段挡在执行层之外。
+이 도구는 읽기 전용이므로 파라미터 Schema는 멱등성 키를 받지 않습니다. 환불, 재고 차감 같은 쓰기 작업은 서버 또는 Agent Runtime이 권한 검증을 마친 뒤 멱등성 키를 생성하고, Redis `SET NX`, 조건부 쓰기 또는 데이터베이스 유니크 인덱스로 중복을 제거합니다. `additionalProperties: false`도 선언되지 않은 필드를 실행 계층 밖에서 막아 줍니다.
 
-### Java 服务端校验与分发
+### Java 서버 검증과 분배
 
-下面的示例使用 JDK 21、Jackson 2 和 [`com.networknt:json-schema-validator:2.0.0`](https://github.com/networknt/json-schema-validator/releases/tag/2.0.0)。订单查询、权限和审计通过接口传入。这里重点看 `handleQueryOrder()` 方法，想一想，哪些请求会在调用订单服务之前就被拦下来？
+아래 예제는 JDK 21, Jackson 2, [`com.networknt:json-schema-validator:2.0.0`](https://github.com/networknt/json-schema-validator/releases/tag/2.0.0)을 사용합니다. 주문 조회, 권한, 감사는 인터페이스로 주입합니다. 여기서는 `handleQueryOrder()` 메서드를 중점적으로 보면서, 어떤 요청이 주문 서비스를 호출하기 전에 차단되는지 생각해 보세요.
 
 ```java
 package cn.javaguide.ai.tool;
@@ -691,7 +691,7 @@ public class ToolCallDispatcher {
         try {
             ToolResult result = switch (toolCall.name()) {
                 case "query_order" -> handleQueryOrder(toolCall.argumentsJson(), userContext);
-                default -> ToolResult.failed("UNSUPPORTED_TOOL", "不支持的工具。");
+                default -> ToolResult.failed("UNSUPPORTED_TOOL", "지원하지 않는 도구입니다.");
             };
 
             auditLogService.record(new AuditEvent(
@@ -712,33 +712,33 @@ public class ToolCallDispatcher {
                     false,
                     startedAt
             ));
-            return ToolResult.failed("TOOL_EXECUTION_FAILED", "工具执行失败，请稍后重试。");
+            return ToolResult.failed("TOOL_EXECUTION_FAILED", "도구 실행에 실패했습니다. 잠시 후 다시 시도해 주세요.");
         }
     }
 
     private ToolResult handleQueryOrder(String argumentsJson, UserContext userContext) throws Exception {
         if (argumentsJson == null || argumentsJson.isBlank()) {
-            return ToolResult.failed("INVALID_ARGUMENTS", "缺少工具参数。");
+            return ToolResult.failed("INVALID_ARGUMENTS", "도구 파라미터가 없습니다.");
         }
         JsonNode arguments;
         try {
             arguments = OBJECT_MAPPER.readTree(argumentsJson);
         } catch (JsonProcessingException ex) {
-            return ToolResult.failed("INVALID_ARGUMENTS", "工具参数不是合法的 JSON 对象。");
+            return ToolResult.failed("INVALID_ARGUMENTS", "도구 파라미터가 올바른 JSON 객체가 아닙니다.");
         }
         if (arguments == null || !arguments.isObject() || !queryOrderSchema.validate(arguments).isEmpty()) {
-            return ToolResult.failed("INVALID_ARGUMENTS", "请检查参数版本、订单号和物流查询选项。");
+            return ToolResult.failed("INVALID_ARGUMENTS", "파라미터 버전, 주문 번호, 물류 조회 옵션을 확인해 주세요.");
         }
 
         QueryOrderArgs args = OBJECT_MAPPER.treeToValue(arguments, QueryOrderArgs.class);
 
         if (!permissionService.canReadOrder(userContext, args.orderId())) {
-            return ToolResult.failed("FORBIDDEN", "当前用户无权查询该订单。");
+            return ToolResult.failed("FORBIDDEN", "현재 사용자는 해당 주문을 조회할 권한이 없습니다.");
         }
 
         OrderView order = orderService.queryOrder(userContext, args.orderId(), args.includeLogistics());
         if (order == null) {
-            return ToolResult.failed("ORDER_NOT_FOUND", "未查询到该订单。");
+            return ToolResult.failed("ORDER_NOT_FOUND", "해당 주문을 찾을 수 없습니다.");
         }
 
         Map<String, Object> payload = new LinkedHashMap<>();
@@ -754,7 +754,7 @@ public class ToolCallDispatcher {
         return ToolResult.success(payload);
     }
 
-    // 将执行结果关联到原来的 callId，避免并行调用时返回错位。
+    // 실행 결과를 원래의 callId와 연결해, 병렬 호출 시 결과가 뒤바뀌어 반환되는 일을 막습니다.
     public record ToolCall(String callId, String name, String argumentsJson) {
     }
 
@@ -816,7 +816,7 @@ public class ToolCallDispatcher {
 }
 ```
 
-假设 `query_order` 收到下面这组参数。
+`query_order`가 아래와 같은 파라미터를 받았다고 가정해 보겠습니다.
 
 ```json
 {
@@ -826,122 +826,122 @@ public class ToolCallDispatcher {
 }
 ```
 
-我们每次只改一个条件，看看 `dispatch()` 会返回什么。
+매번 조건 하나만 바꿔서 `dispatch()`가 무엇을 반환하는지 살펴보겠습니다.
 
-| 测试条件                            | 结果码              | 是否调用订单查询接口 |
-| ----------------------------------- | ------------------- | -------------------- |
-| 订单存在，当前用户有权查看          | `OK`                | 是                   |
-| 把 `true` 改成字符串 `"true"`       | `INVALID_ARGUMENTS` | 否                   |
-| 去掉订单号开头的大写字母 `O`        | `INVALID_ARGUMENTS` | 否                   |
-| 换成无权访问该订单的另一租户用户    | `FORBIDDEN`         | 否                   |
-| 权限校验通过，但查询时已找不到订单  | `ORDER_NOT_FOUND`   | 是                   |
-| 把工具名改成未注册的 `cancel_order` | `UNSUPPORTED_TOOL`  | 否                   |
+| 테스트 조건                                | 결과 코드           | 주문 조회 인터페이스 호출 여부 |
+| ------------------------------------------ | ------------------- | ------------------------------ |
+| 주문이 존재하고 현재 사용자에게 조회 권한이 있음 | `OK`                | 예                             |
+| `true`를 문자열 `"true"`로 변경            | `INVALID_ARGUMENTS` | 아니요                         |
+| 주문 번호 맨 앞의 대문자 `O`를 제거        | `INVALID_ARGUMENTS` | 아니요                         |
+| 해당 주문에 접근 권한이 없는 다른 테넌트의 사용자로 변경 | `FORBIDDEN`         | 아니요                         |
+| 권한 검증은 통과했지만 조회 시점에 주문을 찾을 수 없음 | `ORDER_NOT_FOUND`   | 예                             |
+| 도구 이름을 등록되지 않은 `cancel_order`로 변경 | `UNSUPPORTED_TOOL`  | 아니요                         |
 
-注意，`UserContext` 来自服务端认证后的登录信息。权限服务需要同时检查租户和用户的访问范围，订单服务查询时也要带上相应条件。只凭订单号查询，再把结果交给模型判断用户能不能看，就已经把数据泄露给模型了。
+주의할 점은 `UserContext`가 서버가 인증한 뒤의 로그인 정보에서 온다는 것입니다. 권한 서비스는 테넌트와 사용자의 접근 범위를 함께 검사해야 하고, 주문 서비스도 조회할 때 해당 조건을 함께 걸어야 합니다. 주문 번호만으로 조회한 뒤 그 결과를 모델에 넘겨 사용자가 볼 수 있는지 판단하게 하면, 이미 데이터가 모델에 유출된 것입니다.
 
-## 上线前应该检查哪些工程细节？
+## 출시 전에 어떤 엔지니어링 세부 사항을 점검해야 할까?
 
-上线前先沿着结果生成、业务执行和失败回退这条链路检查，避免只验证 Schema 能否通过。
+출시 전에는 결과 생성, 업무 실행, 실패 시 복구로 이어지는 흐름을 따라 점검해야 하며, Schema 통과 여부만 검증하는 데 그쳐서는 안 됩니다.
 
-### Schema 层
+### Schema 계층
 
-- 一个字段是否只承载一个业务含义？
-- “信息不足”“无需操作”等状态是否有明确枚举？
-- `required`、`additionalProperties` 和字段说明是否把输入边界写清？
-- 多个消费者共用时，是否通过 `schemaVersion` 区分版本？
+- 필드 하나가 하나의 업무 의미만 담고 있는가?
+- "정보 부족", "조치 불필요" 같은 상태에 명확한 enum이 있는가?
+- `required`, `additionalProperties`, 필드 설명이 입력 경계를 분명히 적고 있는가?
+- 여러 소비자가 공유할 때 `schemaVersion`으로 버전을 구분하는가?
 
-### 模型调用层
+### 모델 호출 계층
 
-- 是否使用供应商原生 Structured Outputs 或严格工具调用能力？
-- 是否控制输出长度，避免 JSON 被截断？
-- 是否避免在结构化输出任务里使用过高的采样随机性？
-- 是否为校验失败设计重试 Prompt？
+- 벤더 네이티브 Structured Outputs 또는 strict 도구 호출 기능을 사용하는가?
+- JSON이 잘리지 않도록 출력 길이를 제어하는가?
+- 구조화 출력 작업에서 지나치게 높은 샘플링 무작위성을 쓰지 않도록 했는가?
+- 검증 실패에 대비한 재시도 Prompt를 설계했는가?
 
-### 服务端执行层
+### 서버 실행 계층
 
-- 是否做 Schema 校验？
-- 是否做业务校验和权限校验？
-- 写操作是否幂等？
-- 高风险操作是否二次确认？
-- 工具超时后是否短路？
-- 是否有审计日志和 traceId？
+- Schema 검증을 하는가?
+- 업무 검증과 권한 검증을 하는가?
+- 쓰기 작업이 멱등한가?
+- 고위험 작업에 2차 확인이 있는가?
+- 도구 타임아웃 후 단락시키는가?
+- 감사 로그와 traceId가 있는가?
 
-### 降级层
+### 서비스 저하(Fallback) 계층
 
-- 解析失败是否进入人工队列或规则兜底？
-- 工具失败时是否禁止模型编造结果？
-- 是否统计失败率、错误类型和高频非法枚举？
-- 是否能根据失败样本反推 Schema 和 Prompt 的改进点？
+- 파싱 실패 시 수동 처리 큐나 규칙 기반 보조 처리로 넘어가는가?
+- 도구가 실패했을 때 모델이 결과를 지어내지 못하게 막았는가?
+- 실패율, 오류 유형, 자주 발생하는 잘못된 enum을 집계하는가?
+- 실패 샘플을 바탕으로 Schema와 Prompt의 개선점을 역추적할 수 있는가?
 
-## 常见误区
+## 흔한 오해
 
-### 误区 1：Temperature 设为 0 就一定稳定
+### 오해 1: Temperature를 0으로 설정하면 반드시 안정적이다
 
-低 Temperature 在 OpenAI、Claude 系列上是常见做法，但不能替代 Schema。上下文过长、指令冲突、输出截断、工具描述模糊时，结构化输出仍然会失败。另外要注意，不同模型对 Temperature 的建议不同——例如 Gemini 3 系列官方建议保持默认 `temperature=1.0`，下调反而可能导致循环或推理退化。跨厂商使用时按目标模型文档调整。
+낮은 Temperature는 OpenAI, Claude 계열에서 흔히 쓰는 방법이지만 Schema를 대체할 수는 없습니다. 컨텍스트가 지나치게 길거나, 지시가 충돌하거나, 출력이 잘리거나, 도구 설명이 모호하면 구조화 출력은 여전히 실패합니다. 또한 모델마다 Temperature에 대한 권장값이 다르다는 점도 유의해야 합니다. 예를 들어 Gemini 3 시리즈는 공식적으로 기본값인 `temperature=1.0`을 유지하길 권장하며, 낮추면 오히려 루프나 추론 성능 저하가 생길 수 있습니다. 여러 벤더를 함께 쓸 때는 대상 모델의 문서에 맞게 조정하세요.
 
-### 误区 2：用了 Structured Outputs 就不用校验
+### 오해 2: Structured Outputs를 쓰면 검증은 필요 없다
 
-不行。供应商能力降低的是生成阶段出错概率，不代表服务端可以放弃边界。你仍然需要防御非法参数、越权访问、重放请求和业务状态冲突。
+그렇지 않습니다. 벤더의 기능이 낮추는 것은 생성 단계의 오류 확률일 뿐, 서버가 경계 검사를 포기해도 된다는 뜻이 아닙니다. 여전히 잘못된 파라미터, 권한 초과 접근, 재전송 공격(Replay), 업무 상태 충돌을 방어해야 합니다.
 
-### 误区 3：Schema 越复杂越好
+### 오해 3: Schema는 복잡할수록 좋다
 
-复杂 Schema 会增加模型理解和供应商兼容成本。可以先固定业务真正依赖的字段、枚举、必填项和额外字段限制，复杂组合关键字等目标供应商确认支持后再加入。
+복잡한 Schema는 모델의 이해 비용과 벤더 호환 비용을 늘립니다. 먼저 업무가 실제로 의존하는 필드, enum, 필수 항목, 추가 필드 제한을 고정하고, 복잡한 조합 키워드는 대상 벤더가 지원한다고 확인된 뒤에 추가하는 편이 좋습니다.
 
-### 误区 4：工具越多 Agent 越强
+### 오해 4: 도구가 많을수록 Agent가 강해진다
 
-工具越多，模型选择空间越大，误调用概率也会上升。工具设计要小而清晰，大而全的工具最容易让 Agent 犯迷糊。
+도구가 많을수록 모델의 선택 공간이 커지고 오호출 확률도 올라갑니다. 도구 설계는 작고 명확해야 하며, 크고 모든 것을 갖춘 도구가 Agent를 가장 쉽게 헷갈리게 합니다.
 
-### 误区 5：Function Calling 可以绕过业务权限
+### 오해 5: Function Calling으로 업무 권한을 우회할 수 있다
 
-即使 Prompt 写了“不要越权查询”，服务端仍须检查当前用户与订单的归属关系。模型生成的参数通过类型校验后，也不能跳过这一步。
+Prompt에 "권한 밖의 조회를 하지 마라"고 적어 두었더라도, 서버는 여전히 현재 사용자와 주문의 소유 관계를 검사해야 합니다. 모델이 생성한 파라미터가 타입 검증을 통과했다고 해서 이 단계를 건너뛸 수는 없습니다.
 
-## 面试问题
+## 면접 질문
 
-### 1. 为什么只写“请返回 JSON”不可靠
+### 1. "JSON으로 반환해 주세요"라고만 쓰면 왜 믿을 수 없나요
 
-“请返回 JSON”没有规定 `priority` 的枚举、`confidence` 的类型，也不能阻止响应追加解释文字。字段缺失、类型错误或上下文中格式要求被忽略时，后端仍会失败。接入时用 JSON Schema 和原生 Structured Outputs 约束结构，服务端重新校验；失败后再按原因有限重试或降级。
+"JSON으로 반환해 주세요"는 `priority`의 enum도, `confidence`의 타입도 규정하지 않으며, 응답에 설명 문구가 덧붙는 것도 막지 못합니다. 필드 누락, 타입 오류, 컨텍스트 속 형식 요구 사항이 무시되는 경우에는 백엔드가 여전히 실패합니다. 연동할 때는 JSON Schema와 네이티브 Structured Outputs로 구조를 제약하고, 서버에서 다시 검증해야 합니다. 실패하면 원인에 따라 제한적으로 재시도하거나 서비스 저하(Fallback)로 처리합니다.
 
-### 2. JSON Mode 和 Structured Outputs 有什么区别
+### 2. JSON Mode와 Structured Outputs는 어떻게 다른가요
 
-JSON Mode 解决的是响应能否被当作 JSON 解析，`priority` 取值是否属于业务枚举仍无从判断。Structured Outputs 在生成时应用 Schema，使字段、类型、枚举和必填项尽量落在供应商支持的范围内；响应进入服务端后，权限和业务状态仍需单独校验。
+JSON Mode가 해결하는 것은 응답을 JSON으로 파싱할 수 있는지 여부이며, `priority` 값이 업무 enum에 속하는지는 여전히 판단할 수 없습니다. Structured Outputs는 생성 시점에 Schema를 적용하여 필드, 타입, enum, 필수 항목이 벤더가 지원하는 범위 안에 최대한 들어오도록 합니다. 응답이 서버에 들어온 뒤에도 권한과 업무 상태는 별도로 검증해야 합니다.
 
-### 3. JSON Schema 在大模型应用里解决什么问题
+### 3. JSON Schema는 LLM 애플리케이션에서 어떤 문제를 해결하나요
 
-它把“输出应该长什么样”变成可校验的数据契约。常用能力包括 `properties`、`required`、`enum`、`additionalProperties`、`pattern`、`minimum`、`maximum` 等。它既能给模型提供结构化约束，也能给服务端做兜底校验。
+"출력이 어떤 모습이어야 하는가"를 검증 가능한 데이터 계약으로 바꿔 줍니다. 자주 쓰는 기능으로 `properties`, `required`, `enum`, `additionalProperties`, `pattern`, `minimum`, `maximum` 등이 있습니다. 모델에 구조적 제약을 줄 수 있을 뿐 아니라 서버가 최종 방어선으로 검증하는 데도 쓸 수 있습니다.
 
-### 4. Function Calling 的完整链路是什么
+### 4. Function Calling의 전체 흐름은 어떻게 되나요
 
-服务端先注册工具定义，模型根据用户请求生成工具名和参数，业务侧校验参数并执行真实工具，再把工具结果回填给模型，模型基于结果生成最终回答。模型不直接执行函数，执行权在业务侧或供应商托管工具侧。
+서버가 먼저 도구 정의를 등록하고, 모델이 사용자 요청에 따라 도구 이름과 파라미터를 생성하며, 업무 측이 파라미터를 검증한 뒤 실제 도구를 실행하고, 도구 결과를 모델에게 다시 채워 주면 모델이 그 결과를 바탕으로 최종 답변을 생성합니다. 모델은 함수를 직접 실행하지 않으며, 실행 권한은 업무 측 또는 벤더가 호스팅하는 도구 측에 있습니다.
 
-### 5. Function Calling 和 MCP 有什么区别
+### 5. Function Calling과 MCP는 어떻게 다른가요
 
-Function Calling 是模型侧的工具调用意图生成机制，重点是“自然语言如何变成工具名和参数”。MCP 是应用层协议，重点是“工具如何被标准化发现、描述、调用和返回结果”。MCP 可以承载工具生态，Function Calling 可以作为模型选择 MCP 工具时的底层能力之一。
+Function Calling은 모델 측의 도구 호출 의도 생성 메커니즘으로, "자연어가 어떻게 도구 이름과 파라미터가 되는가"에 초점을 둡니다. MCP는 애플리케이션 계층 프로토콜로, "도구가 어떻게 표준화된 방식으로 탐색, 기술, 호출되고 결과를 반환하는가"에 초점을 둡니다. MCP는 도구 생태계를 담을 수 있고, Function Calling은 모델이 MCP 도구를 선택할 때의 기반 기능 중 하나로 쓰일 수 있습니다.
 
-### 6. MCP Tool 和普通 HTTP API 有什么关系
+### 6. MCP Tool과 일반 HTTP API는 어떤 관계인가요
 
-HTTP API 是业务服务接口，通常面向程序调用；MCP Tool 是暴露给 AI Host 的标准化工具能力，可以在内部再调用 HTTP API、数据库或本地脚本。MCP 解决接入标准化，HTTP API 解决具体业务能力。
+HTTP API는 업무 서비스 인터페이스로 보통 프로그램 호출을 대상으로 합니다. MCP Tool은 AI Host에 노출되는 표준화된 도구 기능이며, 내부에서 다시 HTTP API, 데이터베이스, 로컬 스크립트를 호출할 수 있습니다. MCP는 연동의 표준화를 해결하고, HTTP API는 구체적인 업무 기능을 해결합니다.
 
-### 7. Agent Skill 和 Function Calling 是一回事吗
+### 7. Agent Skill과 Function Calling은 같은 것인가요
 
-两者负责的事情不同。Skill 保存可复用的任务说明和执行 SOP，用于注入上下文、约束步骤和编排流程；Function Calling 负责生成工具名和参数。一个 Skill 可以指导 Agent 调用多个 Function Calling 工具或 MCP 工具，也可以完全不调用工具。
+둘은 담당하는 일이 다릅니다. Skill은 재사용 가능한 작업 설명과 실행 SOP를 저장하여 컨텍스트 주입, 단계 제약, 절차 오케스트레이션에 쓰이고, Function Calling은 도구 이름과 파라미터를 생성합니다. 하나의 Skill이 Agent가 여러 Function Calling 도구나 MCP 도구를 호출하도록 안내할 수도 있고, 도구를 전혀 호출하지 않을 수도 있습니다.
 
-### 8. 结构化输出失败后怎么处理
+### 8. 구조화 출력이 실패하면 어떻게 처리하나요
 
-先用服务端校验器拿到具体错误，再把错误反馈给模型做有限重试。重试仍失败时进入降级：人工队列、规则引擎兜底、追问用户补信息或返回明确失败。不要让模型在没有事实依据时继续编答案。
+먼저 서버 검증기로 구체적인 오류를 얻은 다음, 그 오류를 모델에게 피드백하여 제한적으로 재시도합니다. 재시도에도 실패하면 서비스 저하로 넘어갑니다. 수동 처리 큐, 규칙 엔진 기반 보조 처리, 사용자에게 정보 보충 요청, 또는 명확한 실패 반환 등입니다. 사실 근거가 없는 상태에서 모델이 계속 답을 지어내게 해서는 안 됩니다.
 
-### 9. 工具调用为什么必须做安全治理
+### 9. 도구 호출에는 왜 반드시 보안 거버넌스가 필요한가요
 
-模型给出的工具参数属于不可信输入。即使 `orderId` 的格式通过校验，也不能证明当前用户有权读取它。所有工具都要做参数和权限校验；会产生副作用的调用再增加二次确认与幂等控制。日志字段、超时和重试策略也要随风险等级调整。
+모델이 내놓은 도구 파라미터는 신뢰할 수 없는 입력입니다. `orderId`의 형식이 검증을 통과하더라도 현재 사용자가 그것을 읽을 권한이 있다는 증거는 되지 못합니다. 모든 도구에서 파라미터 검증과 권한 검증을 해야 하며, 부수 효과가 생기는 호출에는 2차 확인과 멱등성 제어를 추가합니다. 로그 필드, 타임아웃, 재시도 전략도 리스크 등급에 따라 조정해야 합니다.
 
-## 参考
+## 참고
 
-- [OpenAI Structured Outputs 官方文档](https://platform.openai.com/docs/guides/structured-outputs)
-- [OpenAI Function Calling 官方文档](https://platform.openai.com/docs/guides/function-calling)
-- [Anthropic Structured Outputs 官方文档](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)
-- [Anthropic Tool Use 官方文档](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview)
-- [Gemini Structured Outputs 官方文档](https://ai.google.dev/gemini-api/docs/structured-output)
-- [Gemini Function Calling 官方文档](https://ai.google.dev/gemini-api/docs/function-calling)
-- [MCP Basic Protocol 官方规范](https://modelcontextprotocol.io/specification/2025-11-25/basic)
-- [MCP Tools 官方规范](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)
-- [JSON Schema Object 参考](https://json-schema.org/understanding-json-schema/reference/object)
-- [JSON Schema Enum 参考](https://json-schema.org/understanding-json-schema/reference/enum)
+- [OpenAI Structured Outputs 공식 문서](https://platform.openai.com/docs/guides/structured-outputs)
+- [OpenAI Function Calling 공식 문서](https://platform.openai.com/docs/guides/function-calling)
+- [Anthropic Structured Outputs 공식 문서](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)
+- [Anthropic Tool Use 공식 문서](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview)
+- [Gemini Structured Outputs 공식 문서](https://ai.google.dev/gemini-api/docs/structured-output)
+- [Gemini Function Calling 공식 문서](https://ai.google.dev/gemini-api/docs/function-calling)
+- [MCP Basic Protocol 공식 명세](https://modelcontextprotocol.io/specification/2025-11-25/basic)
+- [MCP Tools 공식 명세](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)
+- [JSON Schema Object 레퍼런스](https://json-schema.org/understanding-json-schema/reference/object)
+- [JSON Schema Enum 레퍼런스](https://json-schema.org/understanding-json-schema/reference/enum)

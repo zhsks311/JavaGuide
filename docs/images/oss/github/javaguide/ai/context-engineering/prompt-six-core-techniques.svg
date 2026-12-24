@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 510" style="background-color:#F8FAFC;font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR','PingFang SC','Microsoft YaHei',sans-serif">
+<defs>
+<pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
+<path d="M30 0 L0 0 0 30" fill="none" stroke="#E2E8F0" stroke-width="1"/>
+</pattern>
+<filter id="cs"><feDropShadow dx="2" dy="6" stdDeviation="10" flood-color="#005D7B" flood-opacity="0.08"/></filter>
+<clipPath id="ca"><rect x="40" y="75" width="260" height="185" rx="10"/></clipPath>
+<clipPath id="cb"><rect x="320" y="75" width="260" height="185" rx="10"/></clipPath>
+<clipPath id="cc"><rect x="600" y="75" width="260" height="185" rx="10"/></clipPath>
+<clipPath id="cd"><rect x="40" y="280" width="260" height="185" rx="10"/></clipPath>
+<clipPath id="ce"><rect x="320" y="280" width="260" height="185" rx="10"/></clipPath>
+<clipPath id="cf"><rect x="600" y="280" width="260" height="185" rx="10"/></clipPath>
+</defs>
+<rect width="100%" height="100%" fill="url(#grid)"/>
+
+<text x="450" y="48" text-anchor="middle" font-size="21.9" font-weight="bold" fill="#005D7B">6대 핵심 기법 한눈에</text>
+
+<!-- Row 1 -->
+<!-- 角色扮演 -->
+<rect x="40" y="75" width="260" height="185" rx="10" fill="#FFF" filter="url(#cs)"/>
+<rect x="40" y="75" width="6" height="185" fill="#4CA497" clip-path="url(#ca)"/>
+<text x="60" y="102" font-size="16" font-weight="bold" fill="#2D3748">역할 부여</text>
+<text x="150" y="102" font-size="11" fill="#94A3B8">Role-Playing</text>
+<text x="60" y="128" font-size="12" fill="#64748B">모델에 전문가 신분을 지정해</text>
+<text x="60" y="145" font-size="9.6" fill="#64748B" textLength="93.3" lengthAdjust="spacingAndGlyphs">해당 지식 영역 활성화</text>
+<line x1="60" y1="158" x2="280" y2="158" stroke="#E2E8F0" stroke-width="1"/>
+<text x="60" y="178" font-size="11" fill="#94A3B8">구체적일수록 효과 상승</text>
+<rect x="60" y="220" width="84" height="22" rx="11" fill="#E6F7ED"/>
+<text x="102" y="235" text-anchor="middle" font-size="8.2" font-weight="bold" fill="#4CA497">전 시나리오</text>
+
+<!-- 思维链 CoT -->
+<rect x="320" y="75" width="260" height="185" rx="10" fill="#FFF" filter="url(#cs)"/>
+<rect x="320" y="75" width="6" height="185" fill="#005D7B" clip-path="url(#cb)"/>
+<text x="340" y="102" font-size="14.0" font-weight="bold" fill="#2D3748">사고 사슬 CoT</text>
+<text x="440" y="102" font-size="11" fill="#94A3B8">Chain-of-Thought</text>
+<text x="340" y="128" font-size="12" fill="#64748B">추론 단계를 드러내게 해</text>
+<text x="340" y="145" font-size="12" fill="#64748B">논리 정확도↑, 환각 억제</text>
+<line x1="340" y1="158" x2="560" y2="158" stroke="#E2E8F0" stroke-width="1"/>
+<text x="340" y="178" font-size="11" fill="#94A3B8">기본 / 유도 / 구조화 3가지 형태</text>
+<rect x="340" y="220" width="108" height="22" rx="11" fill="#E0F2F8"/>
+<text x="394" y="235" text-anchor="middle" font-size="8.8" font-weight="bold" fill="#005D7B">복잡한 추론 작업</text>
+
+<!-- 少样本学习 -->
+<rect x="600" y="75" width="260" height="185" rx="10" fill="#FFF" filter="url(#cs)"/>
+<rect x="600" y="75" width="6" height="185" fill="#E99151" clip-path="url(#cc)"/>
+<text x="620" y="102" font-size="16" font-weight="bold" fill="#2D3748">퓨샷 학습</text>
+<text x="720" y="102" font-size="11" fill="#94A3B8">Few-Shot</text>
+<text x="620" y="128" font-size="12" fill="#64748B">예시 1~3개를 주어 모델이</text>
+<text x="620" y="145" font-size="12" fill="#64748B">출력 형식·스타일 학습</text>
+<line x1="620" y1="158" x2="840" y2="158" stroke="#E2E8F0" stroke-width="1"/>
+<text x="620" y="178" font-size="10.1" fill="#94A3B8">예시 3개 초과 시 효과 체감</text>
+<rect x="620" y="220" width="108" height="22" rx="11" fill="#FFF3E0"/>
+<text x="674" y="235" text-anchor="middle" font-size="8.7" font-weight="bold" fill="#E99151">엄격한 형식 작업</text>
+
+<!-- Row 2 -->
+<!-- 任务分解 -->
+<rect x="40" y="280" width="260" height="185" rx="10" fill="#FFF" filter="url(#cs)"/>
+<rect x="40" y="280" width="6" height="185" fill="#7C3AED" clip-path="url(#cd)"/>
+<text x="60" y="307" font-size="16" font-weight="bold" fill="#2D3748">작업 분해</text>
+<text x="150" y="307" font-size="11" fill="#94A3B8">Decomposition</text>
+<text x="60" y="333" font-size="12" fill="#64748B">복잡한 작업을 하위 작업으로</text>
+<text x="60" y="350" font-size="12" fill="#64748B">분할 처리 후 취합</text>
+<line x1="60" y1="363" x2="280" y2="363" stroke="#E2E8F0" stroke-width="1"/>
+<text x="60" y="383" font-size="11" fill="#94A3B8">정적 분해 vs 동적 분해</text>
+<rect x="60" y="425" width="118" height="22" rx="11" fill="#EDE9FE"/>
+<text x="119" y="440" text-anchor="middle" font-size="10" font-weight="bold" fill="#7C3AED">다단계 복잡 작업</text>
+
+<!-- 结构化输出 -->
+<rect x="320" y="280" width="260" height="185" rx="10" fill="#FFF" filter="url(#cs)"/>
+<rect x="320" y="280" width="6" height="185" fill="#0891B2" clip-path="url(#ce)"/>
+<text x="340" y="307" font-size="16" font-weight="bold" fill="#2D3748">구조화 출력</text>
+<text x="440" y="307" font-size="11" fill="#94A3B8">Structured Output</text>
+<text x="340" y="333" font-size="12" fill="#64748B">JSON Schema / XML로</text>
+<text x="340" y="350" font-size="12" fill="#64748B">출력을 정의해 파싱 보장</text>
+<line x1="340" y1="363" x2="560" y2="363" stroke="#E2E8F0" stroke-width="1"/>
+<text x="340" y="383" font-size="9.5" fill="#94A3B8">네이티브 구조화 출력 API 우선</text>
+<rect x="340" y="425" width="118" height="22" rx="11" fill="#E0F7FA"/>
+<text x="399" y="440" text-anchor="middle" font-size="8.3" font-weight="bold" fill="#0891B2">API 연동 엔지니어링</text>
+
+<!-- XML 标签与预填充 -->
+<rect x="600" y="280" width="260" height="185" rx="10" fill="#FFF" filter="url(#cs)"/>
+<rect x="600" y="280" width="6" height="185" fill="#DC2626" clip-path="url(#cf)"/>
+<text x="620" y="307" font-size="16" font-weight="bold" fill="#2D3748">XML 태그와 프리필</text>
+<text x="620" y="333" font-size="11.1" fill="#64748B">XML 태그로 입력을 구조화,</text>
+<text x="620" y="350" font-size="9.9" fill="#64748B">프리필로 서론 없이 본론 시작</text>
+<line x1="620" y1="363" x2="840" y2="363" stroke="#E2E8F0" stroke-width="1"/>
+<text x="620" y="383" font-size="9.9" fill="#94A3B8">의미 있는 이름 + 중첩 + 일관성</text>
+<rect x="620" y="425" width="128" height="22" rx="11" fill="#FEE2E2"/>
+<text x="684" y="440" text-anchor="middle" font-size="10" font-weight="bold" fill="#DC2626">형식 일관성 제어</text>
+
+<!-- Watermark -->
+<g transform="translate(735,480) rotate(-5)">
+<text x="0" y="0" font-size="13.4" font-weight="bold" fill="#94A3B8">공식 계정：<tspan fill="#005D7B">JavaGuide</tspan></text>
+<text x="0" y="20" font-size="12.6" font-weight="bold" fill="#94A3B8">웹사이트：<tspan fill="#005D7B">javaguide.cn</tspan></text>
+</g>
+</svg>

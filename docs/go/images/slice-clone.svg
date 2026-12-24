@@ -1,16 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="229" viewBox="0 0 720 229" role="img" lang="zh-CN" aria-labelledby="slice-clone-title slice-clone-desc">
-  <title id="slice-clone-title">用 slices.Clone 复制二维切片后，为什么修改 b 也会影响 a？</title>
-  <desc id="slice-clone-desc">b 和 a 各有一份外层元素。a[0] 和 b[0] 指向同一个存放 1 和 2 的数组，a[1] 和 b[1] 指向另一个存放 3 和 4 的数组。执行 b[0][0] = 9 改写了第一个数组的首元素，因此 a[0] 也读到 [9 2]。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="229" viewBox="0 0 720 229" role="img" lang="ko" aria-labelledby="slice-clone-title slice-clone-desc">
+  <title id="slice-clone-title">slices.Clone으로 2차원 슬라이스를 복사한 뒤 b를 수정하면 왜 a에도 영향이 갈까?</title>
+  <desc id="slice-clone-desc">b와 a는 각각 바깥쪽 요소를 따로 가지고 있다. a[0]과 b[0]은 1과 2가 들어 있는 같은 배열을 가리키고, a[1]과 b[1]은 3과 4가 들어 있는 다른 배열을 가리킨다. b[0][0] = 9를 실행하면 첫 번째 배열의 첫 요소가 바뀌므로 a[0]도 [9 2]로 읽힌다.</desc>
   <rect width="720" height="229" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-weight="550" font-size="16" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-weight="550" font-size="16" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="slice-clone-header">
       <text x="22" y="32" fill="#315570" font-size="17" font-family="Menlo, Consolas, monospace" font-weight="650" data-text-role="key">b := slices.Clone(a)</text>
-      <text x="698" y="32" text-anchor="end" fill="#536360" font-size="15">外层切片独立，内层数组共享</text>
+      <text x="698" y="32" text-anchor="end" fill="#536360" font-size="12.0" textLength="214.5" lengthAdjust="spacingAndGlyphs">바깥 슬라이스는 독립, 안쪽 배열은 공유</text>
       <path d="M22 47H698" fill="none" stroke="#D3DCD8" stroke-width="1.25"/>
     </g>
-      <text x="107" y="73" text-anchor="middle" fill="#315570">原切片 a</text>
-      <text x="613" y="73" text-anchor="middle" fill="#216A53">副本 b</text>
-      <text x="360" y="73" text-anchor="middle" fill="#536360">共享的底层数组</text>
+      <text x="107" y="73" text-anchor="middle" fill="#315570">원본 a</text>
+      <text x="613" y="73" text-anchor="middle" fill="#216A53">복사 b</text>
+      <text x="360" y="73" text-anchor="middle" fill="#536360" font-size="14.3">공유되는 기반 배열</text>
     <g id="slice-clone-row-0">
       <rect x="22" y="85" width="170" height="41" rx="7" fill="#E3ECF2"/>
       <rect x="528" y="85" width="170" height="41" rx="7" fill="#DDEFE5"/>

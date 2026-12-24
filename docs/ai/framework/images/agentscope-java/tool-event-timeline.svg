@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="520" height="272" viewBox="0 0 520 272" role="img" lang="zh-CN" aria-labelledby="tool-event-timeline-title tool-event-timeline-desc">
-  <title id="tool-event-timeline-title">工具请求生成完了，补寄单就创建好了吗？</title>
-  <desc id="tool-event-timeline-desc">ToolCallEndEvent 表示模型已输出工具请求，随后程序才进入 submit，ToolResultEndEvent 只说明结果已输出完，还要看结果里有没有补寄单号。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="272" viewBox="0 0 520 272" role="img" lang="ko" aria-labelledby="tool-event-timeline-title tool-event-timeline-desc">
+  <title id="tool-event-timeline-title">도구 요청 생성이 끝났다고 재발송 건이 만들어진 것일까?</title>
+  <desc id="tool-event-timeline-desc">ToolCallEndEvent는 모델이 도구 요청 출력을 마쳤다는 뜻이며, 그 뒤에야 프로그램이 submit에 들어간다. ToolResultEndEvent는 결과 출력이 끝났다는 것만 알려 주므로, 결과에 재발송 번호가 있는지 따로 확인해야 한다.</desc>
   <rect width="520" height="272" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="tool-event-timeline-events">
-      <text x="18" y="30" text-anchor="start" font-size="17" font-weight="650" fill="#232A2B">这次调用的关键事件</text>
-      <text x="502" y="30" text-anchor="end" font-size="15" font-weight="550" fill="#535E60">此时发生了什么？</text>
+      <text x="18" y="30" text-anchor="start" font-size="17" font-weight="650" fill="#232A2B">호출 핵심 이벤트</text>
+      <text x="502" y="30" text-anchor="end" font-size="15" font-weight="550" fill="#535E60">무슨 일이 일어났나?</text>
       <path d="M18 44H502" stroke="#D8D9D1" stroke-width="1.3" fill="none"/>
       <path d="M27 74V173" stroke="#D8D9D1" stroke-width="2" fill="none"/>
       <circle cx="27" cy="72" r="10" fill="#FAF9F6"/>
@@ -13,27 +13,27 @@
       <text x="46" y="78" text-anchor="start" font-size="17" font-weight="640" fill="#315570">ToolCallEndEvent</text>
       <path d="M232 72H265" stroke="#315570" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M260 68.4L265 72L260 75.6" stroke="#315570" stroke-width="1.9" fill="none"/>
-      <text x="284" y="78" text-anchor="start" font-size="16" font-weight="550" fill="#232A2B">模型已给出工具名和参数</text>
+      <text x="284" y="78" text-anchor="start" font-size="16" font-weight="550" fill="#232A2B">모델이 도구명·인자 출력</text>
       <circle cx="27" cy="120" r="10" fill="#FAF9F6"/>
       <circle cx="27" cy="120" r="6" fill="#815619"/>
-      <text x="46" y="126" text-anchor="start" font-size="17" font-weight="640" fill="#815619">进入 submit 方法</text>
+      <text x="46" y="126" text-anchor="start" font-size="17" font-weight="640" fill="#815619">submit 메서드 진입</text>
       <path d="M232 120H265" stroke="#815619" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M260 116.4L265 120L260 123.6" stroke="#815619" stroke-width="1.9" fill="none"/>
-      <text x="284" y="126" text-anchor="start" font-size="16" font-weight="550" fill="#232A2B">程序开始提交确认单 D17</text>
+      <text x="284" y="126" text-anchor="start" font-size="16" font-weight="550" fill="#232A2B">확인서 D17 제출 시작</text>
       <circle cx="27" cy="168" r="10" fill="#FAF9F6"/>
       <circle cx="27" cy="168" r="6" fill="#216A53"/>
       <text x="46" y="174" text-anchor="start" font-size="17" font-weight="640" fill="#216A53">ToolResultEndEvent</text>
       <path d="M232 168H265" stroke="#216A53" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M260 164.4L265 168L260 171.6" stroke="#216A53" stroke-width="1.9" fill="none"/>
-      <text x="284" y="174" text-anchor="start" font-size="16" font-weight="550" fill="#232A2B">工具结果已输出完</text>
+      <text x="284" y="174" text-anchor="start" font-size="16" font-weight="550" fill="#232A2B">도구 결과 출력 완료</text>
     </g>
     <g id="tool-event-timeline-outcomes">
       <path d="M363 182V194H136V206M363 194H385V206" stroke="#535E60" stroke-width="1.5" fill="none" data-connector="true"/>
       <path d="M132 201l4 5 4 -5M381 201l4 5 4 -5" stroke="#535E60" stroke-width="1.7" fill="none"/>
       <rect x="18" y="211" width="236" height="43" rx="7" fill="#DDEFE5"/>
       <rect x="266" y="211" width="236" height="43" rx="7" fill="#F9EDCF"/>
-      <text x="136" y="239" text-anchor="middle" font-size="18" font-weight="650" fill="#216A53" data-text-role="key">返回 B26 · 已建单</text>
-      <text x="384" y="239" text-anchor="middle" font-size="18" font-weight="650" fill="#815619" data-text-role="key">确认单过期 · 提交失败</text>
+      <text x="136" y="239" text-anchor="middle" font-size="18" font-weight="650" fill="#216A53" data-text-role="key">B26 반환·건 생성됨</text>
+      <text x="384" y="239" text-anchor="middle" font-size="18" font-weight="650" fill="#815619" data-text-role="key">확인서 만료 · 제출 실패</text>
     </g>
   </g>
 </svg>

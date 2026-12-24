@@ -1,101 +1,101 @@
 ---
-title: AI 工作流中的 Workflow、Graph 与 Loop：从概念到实现
-description: 解析 AI 工作流中 Workflow、Graph、Loop 三个概念，对比传统工作流与 AI 工作流的差异，并用 Spring AI Alibaba Graph 展示状态、条件边和循环的实现方式。
-category: AI 应用开发
+title: "AI 워크플로의 Workflow, Graph, Loop: 개념부터 구현까지"
+description: AI 워크플로의 Workflow, Graph, Loop 세 가지 개념을 해설하고, 전통적인 워크플로와 AI 워크플로의 차이를 비교하며, Spring AI Alibaba Graph로 State, 조건부 Edge, 루프의 구현 방식을 보여 줍니다.
+category: AI 애플리케이션 개발
 icon: "mdi:robot-outline"
 head:
   - - meta
     - name: keywords
-      content: AI Workflow,Graph,Loop,AI工作流,Spring AI Alibaba,LangGraph,状态机,Agent,工作流引擎
+      content: AI Workflow,Graph,Loop,AI 워크플로,Spring AI Alibaba,LangGraph,상태 머신,Agent,워크플로 엔진
 ---
 
-模型已经给出了初稿，审核却说“缺少参考资料”。接下来把审核意见发给模型就行了吗？还得带上需要修改的稿件，否则它可能又从头写一篇。改完以后，也要重新审核，不能直接把这次输出当成成稿。
+모델이 초안을 내놓았는데 검수에서 "참고 자료가 부족하다"는 의견이 나왔습니다. 그렇다면 검수 의견을 모델에게 그대로 전달하면 될까요? 수정이 필요한 원고도 함께 보내야 합니다. 그렇지 않으면 모델이 처음부터 다시 새 글을 쓸 수 있습니다. 수정이 끝난 뒤에는 다시 검수해야 하며, 이번 출력을 곧바로 완성본으로 취급해서는 안 됩니다.
 
-这样的任务包含多次调用。Workflow、Graph 和 Loop 用来描述这些调用怎么组织，下面用一个文章审核流程说明。
+이런 작업에는 여러 번의 호출이 포함됩니다. Workflow, Graph, Loop는 이 호출들을 어떻게 조직할지를 설명하는 개념이며, 아래에서는 글 검수 흐름을 예로 들어 설명합니다.
 
-## 为什么 AI 系统需要工作流？
+## AI 시스템에는 왜 워크플로가 필요한가?
 
-程序可以按“生成初稿 → 审核 → 修改 → 再审核”运行。每次审核后，把评分和意见保存下来，再判断要不要继续修改。这就是一个工作流。
+프로그램은 "초안 생성 → 검수 → 수정 → 재검수" 순서로 실행될 수 있습니다. 검수가 끝날 때마다 점수와 의견을 저장하고, 계속 수정할지 판단합니다. 이것이 바로 워크플로입니다.
 
-假设要求评分达到 80 分，最多审核 3 次。第一次得了 65 分，就带着反馈修改；第二次得了 82 分，直接结束。如果一直没达标，第三次仍只有 70 分，也得停下来，把当前稿和没解决的问题交给调用方。**审核通过与次数用完，是两种不同的结束原因。**
+점수 80점 이상을 요구하고, 검수는 최대 3회까지 한다고 가정해 봅시다. 첫 검수에서 65점을 받으면 피드백을 반영해 수정하고, 두 번째에 82점을 받으면 곧바로 종료합니다. 계속 기준에 미치지 못해 세 번째에도 70점에 그쳤다면 역시 멈추고, 현재 원고와 해결되지 않은 문제를 호출자에게 넘겨야 합니다. **검수 통과와 횟수 소진은 서로 다른 종료 사유입니다.**
 
-这里的 3 次指审核次数，包含初稿的第一次审核，所以最多修改 2 次。后面的 Java 代码也按这个口径计数。工作流能让程序照着这些规则执行，至于模型给出的评分是否可靠，还要另外验证。
+여기서 3회는 검수 횟수를 뜻하며 초안에 대한 첫 검수를 포함하므로, 수정은 최대 2회입니다. 뒤에 나오는 Java 코드도 같은 기준으로 횟수를 셉니다. 워크플로는 프로그램이 이런 규칙대로 실행되게 해 줄 뿐이며, 모델이 준 점수가 신뢰할 만한지는 따로 검증해야 합니다.
 
-## 传统工作流和 AI 工作流有什么区别？
+## 전통적인 워크플로와 AI 워크플로는 어떻게 다른가?
 
-![传统 Workflow 与 AI Workflow 对比](https://oss.javaguide.cn/github/javaguide/ai/workflow/traditional-vs-ai-workflow.svg)
+![전통적인 Workflow와 AI Workflow 비교](../../images/oss/github/javaguide/ai/workflow/traditional-vs-ai-workflow.svg)
 
-看到图中的回边，容易以为循环是 AI 工作流才有的能力。订单被驳回后重新提交，也是循环。两类流程的区别，要看里面是否有模型参与，以及程序怎样使用模型的输出。
+그림의 회귀 Edge를 보면 루프가 AI 워크플로에만 있는 능력이라고 생각하기 쉽습니다. 하지만 주문이 반려된 뒤 다시 제출하는 것도 루프입니다. 두 종류의 흐름이 다른 점은 모델이 참여하는지, 그리고 프로그램이 모델의 출력을 어떻게 사용하는지에 있습니다.
 
-### 传统工作流的特点
+### 전통적인 워크플로의 특징
 
-**Workflow（工作流）** 规定任务有哪些步骤、先后依赖和分支条件。文章审核是工作流，订单审批也是。
+**Workflow(워크플로)** 는 작업에 어떤 단계가 있는지, 선후 의존 관계와 분기 조건이 무엇인지를 규정합니다. 글 검수도 워크플로이고, 주문 승인도 워크플로입니다.
 
-传统工作流通常先定义活动和候选分支，再根据业务数据决定走哪条路。它也能等待人工审批、调用外部 API，节点结果并不一定完全确定。BPMN 2.0、Camunda、Temporal、Apache Airflow 都支持比顺序执行更复杂的流程，不能把传统工作流理解成一串固定的函数调用。
+전통적인 워크플로는 보통 먼저 액티비티와 후보 분기를 정의한 다음, 비즈니스 데이터에 따라 어느 경로로 갈지 결정합니다. 사람의 승인을 기다리거나 외부 API를 호출할 수도 있으며, 노드의 결과가 반드시 완전히 확정적인 것은 아닙니다. BPMN 2.0, Camunda, Temporal, Apache Airflow는 모두 순차 실행보다 복잡한 흐름을 지원하므로, 전통적인 워크플로를 고정된 함수 호출의 나열로 이해해서는 안 됩니다.
 
-订单金额大于 10000，进入高级审批，这个条件可以直接用代码判断。换成“文章质量是否达到 80 分”，评分通常还要依赖模型或人工。同一篇文章可能两次得分不同，程序不能因为拿到了一个数字，就认定它准确衡量了质量。
+주문 금액이 10000을 넘으면 고급 승인으로 넘어가는 조건은 코드로 바로 판단할 수 있습니다. 반면 "글의 품질이 80점에 도달했는가"로 바꾸면, 점수 평가는 대개 모델이나 사람에게 의존해야 합니다. 같은 글이라도 두 번 채점하면 점수가 다를 수 있으므로, 프로그램이 숫자 하나를 받았다고 해서 그것이 품질을 정확히 측정했다고 단정해서는 안 됩니다.
 
-### AI 工作流的特点
+### AI 워크플로의 특징
 
-文章审核中的草稿、评分、反馈和轮次都要随执行保存。模型返回的评分如果不是数字，应先处理格式错误；只有拿到有效评分，才能判断是否需要改稿。
+글 검수에서 초안, 점수, 피드백, 라운드는 모두 실행과 함께 저장되어야 합니다. 모델이 반환한 점수가 숫자가 아니라면 먼저 형식 오류를 처리해야 하며, 유효한 점수를 얻은 뒤에야 수정이 필요한지 판단할 수 있습니다.
 
-格式合法的评分也未必准确。可以先用代码检查字数和必填部分，再用模型评估内容，并保留人工抽查。重试、降级和状态管理沿用工作流已有机制，评测规则则需要围绕模型输出设计。
+형식이 올바른 점수라도 정확하다고는 할 수 없습니다. 먼저 코드로 글자 수와 필수 항목을 검사하고, 그다음에 모델로 내용을 평가하며, 사람이 표본 점검을 하도록 남겨 둘 수 있습니다. 재시도, 서비스 저하(Fallback), 상태 관리는 워크플로에 이미 있는 메커니즘을 그대로 쓰고, 평가 규칙은 모델 출력을 중심으로 설계해야 합니다.
 
-需要表达“下一步不唯一”或者“不满意就再来一轮”时，可以用 Graph 表达分支，用 Loop 表达重复执行。这些结构也适用于不含 LLM 的流程。
+"다음 단계가 하나가 아니다" 또는 "마음에 들지 않으면 한 번 더 한다"를 표현해야 할 때는 Graph로 분기를, Loop로 반복 실행을 나타낼 수 있습니다. 이런 구조는 LLM이 없는 흐름에도 적용됩니다.
 
-## Graph 和 Loop 是什么？
+## Graph와 Loop란 무엇인가?
 
-### Graph：工作流的结构
+### Graph: 워크플로의 구조
 
-把刚才的审核流程画出来，会看到几个执行步骤，以及步骤之间的连线。在图框架中，它们分别叫 **Node（节点）** 和 **Edge（边）**。草稿、评分等需要传给后续步骤的数据，则保存在 **State（状态）** 里。
+앞의 검수 흐름을 그려 보면 몇 개의 실행 단계와 단계 사이의 연결선이 보입니다. 그래프 프레임워크에서는 이를 각각 **Node(노드)** 와 **Edge(엣지)** 라고 부릅니다. 초안, 점수처럼 이후 단계에 전달해야 하는 데이터는 **State(상태)** 에 저장됩니다.
 
-节点可以是一个普通函数。例如审核节点读取当前稿，调用模型，返回评分和反馈。节点不必都调用 LLM：检查标题长度、查询订单、等待人工审批，也可以各自作为一个节点。
+노드는 평범한 함수일 수 있습니다. 예를 들어 검수 노드는 현재 원고를 읽고, 모델을 호출하고, 점수와 피드백을 반환합니다. 노드가 모두 LLM을 호출할 필요는 없습니다. 제목 길이 검사, 주문 조회, 사람의 승인 대기도 각각 하나의 노드가 될 수 있습니다.
 
-边决定执行完这个节点以后去哪里。初稿生成后一定进入审核，用顺序边即可；审核后可能修改，也可能退出，就需要条件边。Spring AI Alibaba 中的 `addConditionalEdges()` 接收路由函数，由它根据状态选择已配置的下一跳。
+Edge는 이 노드를 실행한 뒤 어디로 갈지를 결정합니다. 초안이 생성되면 반드시 검수로 들어가므로 순차 Edge로 충분합니다. 검수 후에는 수정할 수도, 종료할 수도 있으므로 조건부 Edge가 필요합니다. Spring AI Alibaba의 `addConditionalEdges()`는 라우팅 함수를 받으며, 이 함수가 상태에 따라 미리 설정된 다음 경로를 선택합니다.
 
-还会遇到这些连接方式：
+이 밖에도 다음과 같은 연결 방식이 있습니다.
 
-- 一个节点同时启动多个后续节点，用于并行处理。
-- 审核后回到修改节点，再回来审核，形成循环。
-- 当前分支没有后续工作，连接到终止位置。
-- 输入中有多少项待处理，就分发多少次节点调用。LangGraph 的 `Send` API 可以表达这种动态分发。
+- 한 노드가 여러 후속 노드를 동시에 시작합니다. 병렬 처리에 쓰입니다.
+- 검수 후 수정 노드로 돌아가고, 다시 검수로 돌아와 루프를 이룹니다.
+- 현재 분기에 후속 작업이 없으면 종료 지점에 연결합니다.
+- 입력에 처리할 항목이 몇 개 있는지에 따라 그 횟수만큼 노드 호출을 분배합니다. LangGraph의 `Send` API로 이런 동적 분배를 표현할 수 있습니다.
 
-> 条件边本身也能实现动态路由，不必把两者当作互斥的边类型。[LangGraph 的 `Send`](https://docs.langchain.com/oss/python/langgraph/graph-api#send) 可以从条件边返回，为已注册的节点创建多次调用，并分别传入状态。动态变化的是调用次数与输入，不是运行时凭空新增节点定义。map-reduce 这类任务可以用它根据数据量展开并行分支。
+> 조건부 Edge만으로도 동적 라우팅을 구현할 수 있으므로, 두 가지를 서로 배타적인 Edge 유형으로 볼 필요는 없습니다. [LangGraph의 `Send`](https://docs.langchain.com/oss/python/langgraph/graph-api#send)는 조건부 Edge에서 반환할 수 있으며, 이미 등록된 노드에 대한 여러 번의 호출을 만들고 각각에 상태를 전달합니다. 동적으로 바뀌는 것은 호출 횟수와 입력이며, 런타임에 없던 노드 정의가 새로 생기는 것은 아닙니다. map-reduce 같은 작업에서는 이를 이용해 데이터 양에 따라 병렬 분기를 펼칠 수 있습니다.
 
-**State 可以先理解为节点共同使用的一份数据。** Java 中常见的形式类似 `Map<String, Object>`，Python 中类似 `dict`，TypeScript 中可以用 `Record<string, any>` 表示这种宽泛结构；实际应用应进一步约束字段类型。节点读取自己需要的字段，返回要更新的部分，不必把整个状态都交给模型。
+**State는 우선 노드들이 함께 쓰는 하나의 데이터로 이해하면 됩니다.** Java에서는 흔히 `Map<String, Object>` 같은 형태이고, Python에서는 `dict`와 비슷하며, TypeScript에서는 `Record<string, any>`로 이런 폭넓은 구조를 나타낼 수 있습니다. 실제 애플리케이션에서는 필드 타입을 더 엄격히 제한해야 합니다. 노드는 자신에게 필요한 필드를 읽고 갱신할 부분만 반환하며, 전체 상태를 모델에 넘길 필요는 없습니다.
 
-文章修改后，`current_draft` 应替换为新稿；需要保留的审核记录则可以追加到列表。字段用途不同，更新方式也不同：
+글을 수정하고 나면 `current_draft`는 새 원고로 교체되어야 하고, 보존해야 하는 검수 기록은 리스트에 추가할 수 있습니다. 필드의 용도가 다르면 갱신 방식도 다릅니다.
 
-- **覆盖（Replace）**：新值直接替换旧值。适用于单值字段，如分类结果、当前状态。在 Spring AI Alibaba 中对应 `ReplaceStrategy`，在 LangGraph 中对应无 reducer 的默认行为。
-- **追加（Append）**：新值追加到已有列表。适用于累积型字段，如对话历史（messages）。在 Spring AI Alibaba 中对应 `AppendStrategy`，在 LangGraph 中对应 `Annotated[list, operator.add]`。
-- **自定义合并（Custom Reducer）**：通过自定义函数决定合并逻辑，例如 LangGraph 的 `add_messages` 会根据消息 ID 进行追加或更新。
+- **덮어쓰기(Replace)**: 새 값이 이전 값을 그대로 대체합니다. 분류 결과, 현재 상태 같은 단일 값 필드에 적합합니다. Spring AI Alibaba에서는 `ReplaceStrategy`, LangGraph에서는 reducer가 없을 때의 기본 동작에 해당합니다.
+- **추가(Append)**: 새 값이 기존 리스트에 추가됩니다. 대화 기록(messages) 같은 누적형 필드에 적합합니다. Spring AI Alibaba에서는 `AppendStrategy`, LangGraph에서는 `Annotated[list, operator.add]`에 해당합니다.
+- **사용자 정의 병합(Custom Reducer)**: 사용자 정의 함수로 병합 로직을 결정합니다. 예를 들어 LangGraph의 `add_messages`는 메시지 ID에 따라 추가하거나 갱신합니다.
 
-如果并行审核节点都写入 `review_feedback`，直接覆盖就没有说明应保留哪份意见。LangGraph 在同一执行步内收到对无合并策略字段的多个更新时，会抛出 `INVALID_CONCURRENT_GRAPH_UPDATE`。可以把反馈设计成带来源的集合并定义合并规则，或让节点分别写入不同字段。
+병렬 검수 노드가 모두 `review_feedback`에 쓴다면, 단순 덮어쓰기로는 어느 의견을 남겨야 하는지 알 수 없습니다. LangGraph는 같은 실행 단계에서 병합 전략이 없는 필드에 대한 여러 갱신을 받으면 `INVALID_CONCURRENT_GRAPH_UPDATE`를 던집니다. 피드백을 출처가 있는 컬렉션으로 설계하고 병합 규칙을 정의하거나, 노드마다 다른 필드에 쓰게 할 수 있습니다.
 
-实际项目中常用的状态字段（可根据业务需求调整）：
+실제 프로젝트에서 자주 쓰는 상태 필드는 다음과 같습니다(비즈니스 요구에 따라 조정할 수 있습니다).
 
-- `input`：用户输入，全流程保留
-- `messages`：对话历史，用追加策略
-- `retrieval_result`：RAG 检索结果，中间状态
-- `tool_result`：工具调用结果，中间状态
-- `llm_response`：LLM 原始输出，中间状态
-- `intermediate_steps`：中间执行步骤记录，全流程保留
-- `next_step`：可选的路由结果字段，供条件边读取；字段名由应用定义，也可以直接在条件边函数中计算下一跳
-- `output`：最终输出结果
+- `input`: 사용자 입력, 전체 흐름에서 유지
+- `messages`: 대화 기록, 추가 전략 사용
+- `retrieval_result`: RAG 검색 결과, 중간 상태
+- `tool_result`: 도구 호출 결과, 중간 상태
+- `llm_response`: LLM 원본 출력, 중간 상태
+- `intermediate_steps`: 중간 실행 단계 기록, 전체 흐름에서 유지
+- `next_step`: 선택적인 라우팅 결과 필드로, 조건부 Edge가 읽습니다. 필드 이름은 애플리케이션이 정의하며, 조건부 Edge 함수 안에서 다음 경로를 직접 계산해도 됩니다
+- `output`: 최종 출력 결과
 
-节点写入的状态还会影响下一条边。例如审核节点更新 `review_score`，条件边读取它后选择修改或退出。普通 `if-else` 也能表达这个判断；Graph 把节点、跳转和状态组织在一起，方便查看和管理较复杂的执行路径。
+노드가 쓴 상태는 다음 Edge에도 영향을 줍니다. 예를 들어 검수 노드가 `review_score`를 갱신하면, 조건부 Edge가 이를 읽고 수정 또는 종료를 선택합니다. 일반적인 `if-else`로도 이런 판단을 표현할 수 있지만, Graph는 노드, 전이, 상태를 한데 묶어서 조직하므로 복잡한 실행 경로를 확인하고 관리하기 쉽습니다.
 
-### Loop：Graph 上的回溯
+### Loop: Graph 위에서의 되돌아가기
 
-审核未通过且仍有修改额度时，流程可以回到修改节点，再执行审核。这条回到先前节点的路径形成 **Loop**，图中通常用回边表示。
+검수를 통과하지 못했고 수정 횟수가 남아 있다면, 흐름은 수정 노드로 돌아가 다시 검수를 실행할 수 있습니다. 이전 노드로 돌아가는 이 경로가 **Loop**를 이루며, 그림에서는 보통 회귀 Edge로 나타냅니다.
 
-> **Agent Loop** 描述“推理 → 行动 → 观察”的运行过程，本文的 **Graph Loop** 则描述节点通过回边重复执行的控制结构。两者没有固定的内外层关系：可以用 Graph 实现 Agent Loop，也可以让一个图节点运行完整的 Agent，或者让 Agent 调用含有循环的子图。[LangGraph 官方示例](https://docs.langchain.com/oss/python/langgraph/workflows-agents)就用模型节点、工具节点和条件边组成 Agent。
+> **Agent Loop**는 "추론 → 행동 → 관찰"의 실행 과정을 가리키고, 이 글의 **Graph Loop**는 노드가 회귀 Edge를 통해 반복 실행되는 제어 구조를 가리킵니다. 둘 사이에는 고정된 안팎 관계가 없습니다. Graph로 Agent Loop를 구현할 수도 있고, 그래프 노드 하나가 완전한 Agent를 실행하게 할 수도 있으며, Agent가 루프를 포함한 서브그래프를 호출하게 할 수도 있습니다. [LangGraph 공식 예제](https://docs.langchain.com/oss/python/langgraph/workflows-agents)는 모델 노드, 도구 노드, 조건부 Edge로 Agent를 구성합니다.
 
-![Loop 概览：循环机制示意](https://oss.javaguide.cn/github/javaguide/ai/workflow/loop-mechanism.svg)
+![Loop 개요: 루프 메커니즘 도식](../../images/oss/github/javaguide/ai/workflow/loop-mechanism.svg)
 
-这张图用评分判断是否继续，但循环本身不依赖 LLM。批处理程序检查列表是否处理完、部署脚本检查外部任务是否完成，用的也是条件判断。
+이 그림은 점수로 계속할지 판단하지만, 루프 자체는 LLM에 의존하지 않습니다. 배치 프로그램이 목록을 모두 처리했는지 검사하거나, 배포 스크립트가 외부 작업이 끝났는지 확인하는 것도 조건 판단을 사용합니다.
 
-**不用图框架，直接写一个 `for` 循环行不行？** 当然可以。先看一下 Java 代码，假设 `review()` 返回已经校验过的评分和反馈，`revise()` 负责修改稿件。
+**그래프 프레임워크 없이 그냥 `for` 루프를 써도 될까요?** 물론 됩니다. 먼저 Java 코드를 보겠습니다. `review()`는 검증을 마친 점수와 피드백을 반환하고, `revise()`는 원고를 수정한다고 가정합니다.
 
 ```java
 for (int count = 1; count <= 3; count++) {
@@ -111,100 +111,100 @@ for (int count = 1; count <= 3; count++) {
 return "review_limit_reached";
 ```
 
-大家可以想一下，去掉 `if (count == 3)` 这一段会有什么问题？
+`if (count == 3)` 부분을 빼면 어떤 문제가 생길지 한번 생각해 보세요.
 
-要是第 3 次审核仍然没通过，程序就又修改了一次稿件，紧接着退出循环。这样一来，**最后交出去的稿件连一次审核都没经过**，上一次的评分和反馈也对不上这篇稿件。
+3번째 검수에서도 통과하지 못했는데 프로그램이 원고를 한 번 더 수정하고, 곧바로 루프를 빠져나가게 됩니다. 그러면 **최종적으로 내보내는 원고는 검수를 한 번도 거치지 않은 것**이고, 직전의 점수와 피드백도 이 원고와 맞지 않습니다.
 
-还有一种容易漏掉的情况：修改节点调用 API，网络超时了，于是在节点内重试。外层正在数修改轮次，内层又有一个请求重试计数器，形成了嵌套循环。
+놓치기 쉬운 상황이 하나 더 있습니다. 수정 노드가 API를 호출했는데 네트워크 타임아웃이 발생해 노드 안에서 재시도하는 경우입니다. 바깥에서는 수정 라운드를 세고 있고, 안쪽에는 또 요청 재시도 카운터가 있어서 중첩 루프가 만들어집니다.
 
-**内层重试也要消耗整项任务的预算。** 假如总时限已经用完，不能因为工具还有两次重试额度就继续等。收到取消信号时也是如此。内层用完额度以后，应把失败返回给外层，由外层选择报错或交接；再次进入节点时是否允许重试，必须遵守同一份总预算。
+**내부 재시도도 작업 전체의 예산을 소모합니다.** 전체 제한 시간을 이미 다 썼다면, 도구에 재시도 기회가 두 번 남아 있다는 이유로 계속 기다려서는 안 됩니다. 취소 신호를 받았을 때도 마찬가지입니다. 내부 재시도 한도를 다 쓰면 실패를 바깥으로 반환하고, 바깥에서 오류 처리나 인계를 선택해야 합니다. 노드에 다시 진입했을 때 재시도를 허용할지도 같은 전체 예산을 따라야 합니다.
 
-因此，低分可以走回边，解析失败和超时却不能自动当作低分处理。进入 `ReviseNode` 的前提是已经拿到有效评分、评分未达标，而且还有修改额度。达标与耗尽额度都能结束流程，但要分别返回原因。
+따라서 낮은 점수는 회귀 Edge를 탈 수 있지만, 파싱 실패와 타임아웃을 자동으로 낮은 점수로 취급해서는 안 됩니다. `ReviseNode`에 진입하는 전제는 유효한 점수를 받았고, 점수가 기준에 미달하며, 수정 횟수가 남아 있다는 것입니다. 기준 달성과 횟수 소진은 모두 흐름을 종료시킬 수 있지만, 각각 사유를 구분해서 반환해야 합니다.
 
-## Workflow、Graph 和 Loop 有什么关系？
+## Workflow, Graph, Loop는 어떤 관계인가?
 
-![Workflow、Graph、Loop 三者关系概览](https://oss.javaguide.cn/github/javaguide/ai/workflow/workflow-graph-loop-relation.svg)
+![Workflow, Graph, Loop 세 가지의 관계 개요](../../images/oss/github/javaguide/ai/workflow/workflow-graph-loop-relation.svg)
 
-**Workflow 描述处理流程，Graph 用节点和边表达流程，Loop 表示其中重复执行的路径。**
+**Workflow는 처리 흐름을 설명하고, Graph는 노드와 Edge로 흐름을 표현하며, Loop는 그 안에서 반복 실행되는 경로를 나타냅니다.**
 
-在前面的例子中，“先写、再审、不通过就改”是工作流要求。把生成、审核、修改连接起来，并约定它们读写哪些状态，就得到了 Graph。审核和修改之间重复执行的部分，就是 Loop。
+앞의 예에서 "먼저 쓰고, 검수하고, 통과하지 못하면 고친다"는 워크플로의 요구 사항입니다. 생성, 검수, 수정을 연결하고 이들이 어떤 상태를 읽고 쓸지 정하면 Graph가 됩니다. 검수와 수정 사이에서 반복 실행되는 부분이 Loop입니다.
 
-这三个词说的是同一项任务的不同方面，不是三个需要一起安装的组件。只有两次顺序调用的工作流，直接写在服务方法里也可以；不需要反复执行的流程，自然也就没有 Loop。
+이 세 단어는 같은 작업의 서로 다른 측면을 가리키는 것이지, 함께 설치해야 하는 세 개의 컴포넌트가 아닙니다. 순차 호출이 두 번뿐인 워크플로라면 서비스 메서드에 직접 작성해도 되고, 반복 실행이 필요 없는 흐름에는 당연히 Loop도 없습니다.
 
-## 项目为什么选择 Graph 编排？
+## 프로젝트에서는 왜 Graph 오케스트레이션을 선택하는가?
 
-**流程包含多个分支、需要等待外部输入，还要从中断处继续时，Graph 有明确的使用理由。** 只有“检索资料后生成答案”的顺序流程，用普通服务编排也能表达，不必为使用框架增加节点。
+**흐름에 여러 분기가 있고, 외부 입력을 기다려야 하며, 중단된 지점에서 이어서 실행해야 할 때 Graph를 쓸 명확한 이유가 생깁니다.** "자료를 검색한 뒤 답변을 생성한다"는 순차 흐름뿐이라면 일반 서비스 오케스트레이션으로도 표현할 수 있으며, 프레임워크를 쓰기 위해 노드를 늘릴 필요는 없습니다.
 
-以售后申请为例：先检查材料，缺少凭证时等待用户补充；材料齐全后判断是否需要人工审核；审核通过后调用业务服务创建售后单，最后通知用户。
+A/S 신청을 예로 들어 보겠습니다. 먼저 서류를 점검하고, 증빙이 없으면 사용자가 보완하기를 기다립니다. 서류가 갖춰지면 사람의 검토가 필요한지 판단하고, 검토를 통과하면 비즈니스 서비스를 호출해 A/S 접수 건을 생성하며, 마지막으로 사용자에게 알립니다.
 
-| 节点       | 读取或更新的 State             | 后续去向                                         |
-| ---------- | ------------------------------ | ------------------------------------------------ |
-| 检查材料   | 申请标识、材料版本、缺失项     | 材料齐全则审核，否则等待补充                     |
-| 审核申请   | 当前政策版本、审核结论、原因   | 通过后创建售后单，拒绝则结束，需要人工判断则暂停 |
-| 创建售后单 | 业务操作标识、已创建的售后单号 | 成功后通知；结果不确定时先查询                   |
-| 通知结果   | 售后单号、通知状态             | 完成或记录待重试通知                             |
+| 노드           | 읽거나 갱신하는 State                  | 이후 경로                                                    |
+| -------------- | -------------------------------------- | ------------------------------------------------------------ |
+| 서류 점검      | 신청 식별자, 서류 버전, 누락 항목      | 서류가 갖춰지면 검토, 아니면 보완 대기                       |
+| 신청 검토      | 현재 정책 버전, 검토 결론, 사유        | 통과 시 A/S 접수 건 생성, 거절 시 종료, 사람의 판단이 필요하면 일시 중지 |
+| A/S 접수 건 생성 | 비즈니스 작업 식별자, 생성된 A/S 접수 번호 | 성공 시 알림, 결과가 불확실하면 먼저 조회                    |
+| 결과 알림      | A/S 접수 번호, 알림 상태               | 완료 또는 재시도 대기 알림 기록                              |
 
-用户可能隔天才补交材料，审核人也未必马上处理，所以当前申请和执行位置需要保存到持久化 State 与检查点中。例如审核人批准的是第一版申请，用户等待期间又改了退款金额。这时即使程序找回了原来的执行位置，也不能拿旧审批继续创建新金额的售后单。恢复流程还要核对材料版本和授权。
+사용자는 이튿날에야 서류를 보완해서 제출할 수도 있고, 검토자도 바로 처리하지 못할 수 있습니다. 그래서 현재 신청과 실행 위치를 영속화된 State와 체크포인트에 저장해야 합니다. 예를 들어 검토자가 승인한 것은 첫 번째 버전의 신청서인데, 사용자가 기다리는 동안 환불 금액을 수정했다고 해 봅시다. 이때는 프로그램이 원래의 실행 위치를 찾았더라도 이전 승인으로 새 금액의 A/S 접수 건을 계속 생성해서는 안 됩니다. 흐름을 복구할 때는 서류 버전과 권한도 다시 확인해야 합니다.
 
-还要考虑请求超时：创建售后单的接口没有返回，不代表单据没有创建。重跑节点前，可以用同一个业务操作标识查询结果；创建接口本身也可以用这个标识做幂等。否则工作流恢复了，业务侧却多了一张单。
+요청 타임아웃도 고려해야 합니다. A/S 접수 건을 생성하는 인터페이스가 응답을 반환하지 않았다고 해서 접수 건이 만들어지지 않았다는 뜻은 아닙니다. 노드를 다시 실행하기 전에 같은 비즈니스 작업 식별자로 결과를 조회할 수 있고, 생성 인터페이스 자체도 이 식별자로 멱등성을 보장할 수 있습니다. 그렇지 않으면 워크플로는 복구되었는데 비즈니스 쪽에는 접수 건이 하나 더 생기게 됩니다.
 
-以 LangGraph 为例，[Interrupts 官方文档](https://docs.langchain.com/oss/python/langgraph/interrupts)说明了暂停、保存状态与恢复的使用方式，也提醒恢复时节点会从头执行。因此不能把“有 Checkpoint”理解成节点内每条操作都恰好执行一次。
+LangGraph를 예로 들면, [Interrupts 공식 문서](https://docs.langchain.com/oss/python/langgraph/interrupts)는 일시 중지, 상태 저장, 복구의 사용 방법을 설명하며, 복구 시 노드가 처음부터 다시 실행된다는 점도 상기시킵니다. 따라서 "Checkpoint가 있다"를 노드 안의 모든 작업이 정확히 한 번씩만 실행된다는 뜻으로 이해해서는 안 됩니다.
 
-这个例子里，Graph 的价值是把等待、分支和恢复位置组织起来。选择框架时，应沿着这些需求检查 API。至于退款金额是否仍有效、单据是否已经创建，框架并不了解业务，仍然需要应用查询和判断。
+이 예에서 Graph의 가치는 대기, 분기, 복구 위치를 조직해 준다는 데 있습니다. 프레임워크를 고를 때는 이런 요구 사항을 따라 API를 점검해야 합니다. 환불 금액이 여전히 유효한지, 접수 건이 이미 생성되었는지는 프레임워크가 비즈니스를 알지 못하므로 애플리케이션이 직접 조회하고 판단해야 합니다.
 
-## 代码实现
+## 코드 구현
 
-Spring AI Alibaba Graph 和 LangGraph 都提供了节点、状态和边的 API。这里先对照名称，再用 Java 实现文章审核流程。
+Spring AI Alibaba Graph와 LangGraph는 모두 노드, 상태, Edge API를 제공합니다. 여기서는 먼저 이름을 대조한 다음, Java로 글 검수 흐름을 구현합니다.
 
-### 框架概念对照
+### 프레임워크 개념 대조
 
-Spring AI Alibaba 和 LangGraph 里几个关键概念的对应关系：
+Spring AI Alibaba와 LangGraph에서 주요 개념의 대응 관계는 다음과 같습니다.
 
-- **状态**：Spring AI Alibaba 用 `OverAllState` + `KeyStrategyFactory`；LangGraph 用 `TypedDict` + `Annotated[type, reducer]`
-- **覆盖语义**：Spring AI Alibaba 是 `ReplaceStrategy`，LangGraph 默认就是这样
-- **追加语义**：Spring AI Alibaba 用 `AppendStrategy`，LangGraph 用 `Annotated[list, operator.add]`
-- **节点**：Spring AI Alibaba 是 `NodeAction` 接口，LangGraph 就是普通函数
-- **顺序边**：Spring AI Alibaba `addEdge(source, target)` 对应 LangGraph 的 `add_edge(source, target)`
-- **条件边**：Spring AI Alibaba `addConditionalEdges(source, fn, map)` 对应 LangGraph 的 `add_conditional_edges(source, fn)`
-- **循环**：都能通过条件边回到先前节点，条件函数可以读次数、评分或错误状态；Spring AI Alibaba 还提供了 `LoopAgent`
-- **编译执行**：Spring AI Alibaba 使用 `StateGraph.compile(CompileConfig)`，LangGraph 使用 `StateGraph.compile()`，需要检查点时传入相应配置
+- **상태**: Spring AI Alibaba는 `OverAllState` + `KeyStrategyFactory`를, LangGraph는 `TypedDict` + `Annotated[type, reducer]`를 사용합니다
+- **덮어쓰기 시맨틱**: Spring AI Alibaba는 `ReplaceStrategy`이고, LangGraph는 기본 동작이 이렇습니다
+- **추가 시맨틱**: Spring AI Alibaba는 `AppendStrategy`를, LangGraph는 `Annotated[list, operator.add]`를 사용합니다
+- **노드**: Spring AI Alibaba는 `NodeAction` 인터페이스이고, LangGraph는 평범한 함수입니다
+- **순차 Edge**: Spring AI Alibaba의 `addEdge(source, target)`는 LangGraph의 `add_edge(source, target)`에 대응합니다
+- **조건부 Edge**: Spring AI Alibaba의 `addConditionalEdges(source, fn, map)`는 LangGraph의 `add_conditional_edges(source, fn)`에 대응합니다
+- **루프**: 둘 다 조건부 Edge로 이전 노드로 돌아갈 수 있고, 조건 함수는 횟수, 점수, 오류 상태를 읽을 수 있습니다. Spring AI Alibaba는 `LoopAgent`도 제공합니다
+- **컴파일 및 실행**: Spring AI Alibaba는 `StateGraph.compile(CompileConfig)`를, LangGraph는 `StateGraph.compile()`을 사용하며, 체크포인트가 필요하면 해당 설정을 전달합니다
 
-检查点和人工中断值得单独看，光对照方法名容易用错。
+체크포인트와 사람의 중단은 따로 살펴볼 만합니다. 메서드 이름만 대조하면 잘못 쓰기 쉽습니다.
 
-Spring AI Alibaba 的 `MemorySaver` 与 LangGraph 的 `InMemorySaver`（也有 `MemorySaver` 名称）都把记录放在内存里。进程还在时能恢复，不代表重启以后也行。需要落盘时，前者可以选 `RedisSaver`，后者可以选 `SqliteSaver`、`PostgresSaver` 等实现；具体部署还要配置相应存储。[LangGraph 的持久化文档](https://docs.langchain.com/oss/python/langgraph/persistence)专门说明了内存 Saver 重启后丢失记录的问题。
+Spring AI Alibaba의 `MemorySaver`와 LangGraph의 `InMemorySaver`(`MemorySaver`라는 이름도 있음)는 모두 기록을 메모리에 둡니다. 프로세스가 살아 있을 때는 복구할 수 있지만, 재시작 후에도 된다는 뜻은 아닙니다. 디스크에 저장해야 한다면 전자는 `RedisSaver`를, 후자는 `SqliteSaver`, `PostgresSaver` 등의 구현을 선택할 수 있으며, 실제 배포에서는 해당 스토리지도 설정해야 합니다. [LangGraph의 영속성 문서](https://docs.langchain.com/oss/python/langgraph/persistence)에서 인메모리 Saver가 재시작 후 기록을 잃는 문제를 별도로 설명합니다.
 
-人工中断也有不同用法。Spring AI Alibaba 的 `interruptBefore()` 在指定节点之前暂停，节点内需要按状态决定是否中断时，可以实现 `InterruptableAction` 并返回 `InterruptionMetadata`，见[人类反馈文档](https://java2ai.com/docs/frameworks/graph-core/examples/human-in-the-loop/)。LangGraph 中，`interrupt_before` 同样属于静态断点；动态等待用户回答用 `interrupt()`，恢复时传 `Command(resume=...)`。`update_state()` 只负责改状态，不能拿来替代这个回答。
+사람의 중단도 사용법이 다양합니다. Spring AI Alibaba의 `interruptBefore()`는 지정한 노드 앞에서 일시 중지하며, 노드 안에서 상태에 따라 중단 여부를 결정해야 할 때는 `InterruptableAction`을 구현하고 `InterruptionMetadata`를 반환할 수 있습니다. [휴먼 피드백 문서](https://java2ai.com/docs/frameworks/graph-core/examples/human-in-the-loop/)를 참고하세요. LangGraph에서 `interrupt_before`도 정적 브레이크포인트에 속하고, 사용자의 답변을 동적으로 기다릴 때는 `interrupt()`를 쓰며, 복구할 때 `Command(resume=...)`를 전달합니다. `update_state()`는 상태만 바꾸는 용도이므로 이 답변을 대신할 수 없습니다.
 
-### 实现示例：用 Spring AI Alibaba 构建文章审核工作流
+### 구현 예제: Spring AI Alibaba로 글 검수 워크플로 만들기
 
-下面用 Spring AI Alibaba Graph 把前面的文章审核串起来。生成、审核、修改和输出各写一个节点，再把它们连接起来。import、依赖注入和模型供应商配置在这里省略，接入项目时需要按所用版本补齐。
+아래에서는 Spring AI Alibaba Graph로 앞의 글 검수를 엮어 보겠습니다. 생성, 검수, 수정, 출력 노드를 각각 하나씩 작성한 다음 이를 연결합니다. import, 의존성 주입, 모델 공급자 설정은 여기서 생략했으므로, 프로젝트에 적용할 때는 사용하는 버전에 맞게 채워야 합니다.
 
-**第一步：定义状态和更新策略**
+**1단계: 상태와 갱신 전략 정의**
 
 ```java
-// 配置状态键策略：控制每个字段如何更新
+// 상태 키 전략 설정: 각 필드를 어떻게 갱신할지 제어
 public static KeyStrategyFactory createKeyStrategyFactory() {
     return () -> {
         HashMap<String, KeyStrategy> strategies = new HashMap<>();
-        strategies.put("input", new ReplaceStrategy());          // 用户输入
-        strategies.put("current_draft", new ReplaceStrategy());  // 当前草稿（覆盖）
-        strategies.put("review_score", new ReplaceStrategy());   // 审核评分（覆盖）
-        strategies.put("review_feedback", new ReplaceStrategy()); // 审核反馈
-        strategies.put("iteration_count", new ReplaceStrategy()); // 迭代计数
-        strategies.put("output", new ReplaceStrategy());         // 最终输出
-        strategies.put("exit_reason", new ReplaceStrategy());    // 结束原因
-        strategies.put("next_node", new ReplaceStrategy());      // 路由控制
+        strategies.put("input", new ReplaceStrategy());          // 사용자 입력
+        strategies.put("current_draft", new ReplaceStrategy());  // 현재 초안(덮어쓰기)
+        strategies.put("review_score", new ReplaceStrategy());   // 검수 점수(덮어쓰기)
+        strategies.put("review_feedback", new ReplaceStrategy()); // 검수 피드백
+        strategies.put("iteration_count", new ReplaceStrategy()); // 반복 횟수
+        strategies.put("output", new ReplaceStrategy());         // 최종 출력
+        strategies.put("exit_reason", new ReplaceStrategy());    // 종료 사유
+        strategies.put("next_node", new ReplaceStrategy());      // 라우팅 제어
         return strategies;
     };
 }
 ```
 
-这里最容易选错的是 `current_draft`：它保存当前稿，应当覆盖，不能把新旧两篇追加到一起。如果希望保留每一轮的审核意见，可以单独增加一个列表字段，采用追加策略。
+여기서 가장 잘못 고르기 쉬운 것은 `current_draft`입니다. 이 필드는 현재 원고를 저장하므로 덮어써야 하며, 새 원고와 옛 원고를 함께 추가해서는 안 됩니다. 매 라운드의 검수 의견을 남기고 싶다면, 별도의 리스트 필드를 추가하고 추가 전략을 쓰면 됩니다.
 
-**第二步：实现节点**
+**2단계: 노드 구현**
 
 ```java
-// 生成初稿节点
+// 초안 생성 노드
 public static class DraftNode implements NodeAction {
     private final ChatClient chatClient;
 
@@ -217,17 +217,17 @@ public static class DraftNode implements NodeAction {
         String input = state.value("input").map(v -> (String) v).orElseThrow();
 
         String draft = chatClient.prompt()
-            .user(String.format("请根据以下要求撰写文章：%s", input))
+            .user(String.format("다음 요구 사항에 따라 글을 작성해 주세요: %s", input))
             .call().content();
 
         if (draft == null || draft.isBlank()) {
-            throw new IllegalStateException("初稿为空");
+            throw new IllegalStateException("초안이 비어 있습니다");
         }
         return Map.of("current_draft", draft);
     }
 }
 
-// 质量审核节点
+// 품질 검수 노드
 public static class ReviewNode implements NodeAction {
     private final ChatClient chatClient;
 
@@ -243,8 +243,8 @@ public static class ReviewNode implements NodeAction {
         int count = state.value("iteration_count").map(v -> (Integer) v).orElse(0);
 
         String prompt = String.format(
-            "请评估以下文章质量，给出 0-100 的评分和改进建议。\n" +
-            "以JSON格式返回：{\"score\": 85, \"feedback\": \"...\"}\n\n%s", draft);
+            "다음 글의 품질을 평가하여 0-100점의 점수와 개선 제안을 주세요.\n" +
+            "JSON 형식으로 반환하세요: {\"score\": 85, \"feedback\": \"...\"}\n\n%s", draft);
 
         ReviewResult result = chatClient.prompt()
             .user(prompt)
@@ -256,7 +256,7 @@ public static class ReviewNode implements NodeAction {
                 || result.score() < 0 || result.score() > 100
                 || result.feedback() == null
                 || (result.score() < 80 && result.feedback().isBlank())) {
-            throw new IllegalStateException("审核响应缺少字段或评分不合法");
+            throw new IllegalStateException("검수 응답에 필드가 없거나 점수가 올바르지 않습니다");
         }
 
         int nextCount = count + 1;
@@ -271,7 +271,7 @@ public static class ReviewNode implements NodeAction {
     }
 }
 
-// 修改节点：根据审核反馈修正内容
+// 수정 노드: 검수 피드백에 따라 내용을 수정
 public static class ReviseNode implements NodeAction {
     private final ChatClient chatClient;
 
@@ -285,17 +285,17 @@ public static class ReviseNode implements NodeAction {
         String feedback = state.value("review_feedback").map(v -> (String) v).orElse("");
 
         String revised = chatClient.prompt()
-            .user(String.format("请根据反馈修改文章。\n\n原文：%s\n\n反馈意见：%s", draft, feedback))
+            .user(String.format("피드백에 따라 글을 수정해 주세요.\n\n원문: %s\n\n피드백 의견: %s", draft, feedback))
             .call().content();
 
         if (revised == null || revised.isBlank()) {
-            throw new IllegalStateException("修改后的稿件为空");
+            throw new IllegalStateException("수정한 원고가 비어 있습니다");
         }
         return Map.of("current_draft", revised);
     }
 }
 
-// 输出节点
+// 출력 노드
 public static class ExitNode implements NodeAction {
     @Override
     public Map<String, Object> apply(OverAllState state) throws Exception {
@@ -310,7 +310,7 @@ public static class ExitNode implements NodeAction {
 }
 ```
 
-**第三步：组装 Graph**
+**3단계: Graph 조립**
 
 ```java
 public static CompiledGraph buildWorkflow(ChatModel chatModel) throws GraphStateException {
@@ -327,25 +327,25 @@ public static CompiledGraph buildWorkflow(ChatModel chatModel) throws GraphState
         .addNode("revise", revise)
         .addNode("exit", exit);
 
-    // 顺序边
+    // 순차 Edge
     workflow.addEdge(START, "draft");
 
     workflow.addEdge("draft", "review");
 
-    // 只有审核节点需要判断下一步是修改还是退出
+    // 검수 노드만 다음 단계가 수정인지 종료인지 판단하면 됨
     workflow.addConditionalEdges("review",
         edge_async(state ->
             (String) state.value("next_node").orElseThrow()),
         Map.of(
-            "revise", "revise",   // 审核不通过 → 修改
-            "exit", "exit"        // 审核通过或达到上限 → 输出
+            "revise", "revise",   // 검수 미통과 → 수정
+            "exit", "exit"        // 검수 통과 또는 한도 도달 → 출력
         ));
 
-    // 修改后回到审核节点，形成循环
+    // 수정 후 검수 노드로 돌아가 루프 형성
     workflow.addEdge("revise", "review");
     workflow.addEdge("exit", END);
 
-    // MemorySaver 只保存当前进程内的 checkpoint
+    // MemorySaver는 현재 프로세스 안의 checkpoint만 저장
     var saver = new MemorySaver();
     var compileConfig = CompileConfig.builder()
         .saverConfig(SaverConfig.builder().register(saver).build())
@@ -355,106 +355,106 @@ public static CompiledGraph buildWorkflow(ChatModel chatModel) throws GraphState
 }
 ```
 
-初稿生成后一定进入审核，修改后也一定回到审核，所以这两处直接用 `addEdge()`。只有 `review` 节点需要根据审核结果选择下一步，才用到了 `addConditionalEdges()`。
+초안이 생성되면 반드시 검수로 들어가고, 수정 후에도 반드시 검수로 돌아가므로, 이 두 곳은 `addEdge()`를 바로 사용합니다. `review` 노드만 검수 결과에 따라 다음 단계를 선택해야 하므로 `addConditionalEdges()`를 사용했습니다.
 
-对照前面的 `for` 循环，大家可以用下面几组评分检查一下执行结果。
+앞의 `for` 루프와 대조하면서, 아래 몇 가지 점수 조합으로 실행 결과를 확인해 보세요.
 
-| 依次得到的评分 | 审核次数 | 修改次数 | `exit_reason`          |
+| 차례로 받은 점수 | 검수 횟수 | 수정 횟수 | `exit_reason`          |
 | -------------- | -------- | -------- | ---------------------- |
 | 80             | 1        | 0        | `passed`               |
-| 65、82         | 2        | 1        | `passed`               |
-| 65、70、80     | 3        | 2        | `passed`               |
-| 65、70、79     | 3        | 2        | `review_limit_reached` |
+| 65, 82         | 2        | 1        | `passed`               |
+| 65, 70, 80     | 3        | 2        | `passed`               |
+| 65, 70, 79     | 3        | 2        | `review_limit_reached` |
 
-注意最后两组，都是审核了 3 次才退出，但一个通过了，一个没通过。所以，调用方得看 `exit_reason` 才能确定审核结果。
+마지막 두 행에 주목하세요. 둘 다 검수를 3번 거친 뒤 종료하지만, 하나는 통과했고 하나는 통과하지 못했습니다. 따라서 호출자는 `exit_reason`을 확인해야 검수 결과를 알 수 있습니다.
 
-`ReviewResult` 的评分使用 `Double`，便于识别缺失值。解析出对象以后，还要检查评分是否有限、是否在 0～100 内，以及反馈字段是否存在。无法解析的响应会抛出异常，字段校验失败也会中断，不会被当成低分继续改稿。
+`ReviewResult`의 점수에는 누락 값을 식별하기 쉽도록 `Double`을 사용했습니다. 객체를 파싱한 뒤에는 점수가 유한한 값인지, 0~100 범위 안에 있는지, 피드백 필드가 있는지도 검사해야 합니다. 파싱할 수 없는 응답은 예외를 던지고, 필드 검증에 실패해도 중단되므로, 낮은 점수로 취급되어 계속 수정이 이어지지 않습니다.
 
-示例中的 `MemorySaver` 只能在当前进程和同一 Saver 实例内保留 checkpoint。恢复时还要使用稳定的线程或会话标识定位记录。需要在进程重启后恢复时，应换成 Redis 或数据库 Saver，并验证 checkpoint 的序列化、过期和并发更新行为。
+예제의 `MemorySaver`는 현재 프로세스와 같은 Saver 인스턴스 안에서만 checkpoint를 유지할 수 있습니다. 복구할 때는 안정적인 스레드 또는 세션 식별자로 기록을 찾아야 합니다. 프로세스 재시작 후에도 복구해야 한다면 Redis나 데이터베이스 Saver로 바꾸고, checkpoint의 직렬화, 만료, 동시 갱신 동작을 검증해야 합니다.
 
-> 更完整的示例（包括人机协同、持久化、流式输出）可参考 [Spring AI Alibaba Graph 官方文档](https://java2ai.com/docs/frameworks/graph-core/quick-start/)。
+> 휴먼 인 더 루프, 영속화, 스트리밍 출력을 포함한 더 완전한 예제는 [Spring AI Alibaba Graph 공식 문서](https://java2ai.com/docs/frameworks/graph-core/quick-start/)를 참고하세요.
 
-## 工作流抽象能力
+## 워크플로의 추상화 능력
 
-![高抽象与低抽象工作流对比](https://oss.javaguide.cn/github/javaguide/ai/workflow/abstraction-comparison.svg)
+![높은 추상화와 낮은 추상화 워크플로 비교](../../images/oss/github/javaguide/ai/workflow/abstraction-comparison.svg)
 
-图中把几个判断合成一个审核节点。这样改动审核规则时，可以集中修改一处，但也会减少图上可单独观察和重试的步骤。节点更少并不天然更好。
+그림에서는 여러 판단을 하나의 검수 노드로 합쳤습니다. 이렇게 하면 검수 규칙을 바꿀 때 한 곳만 수정하면 되지만, 그래프에서 따로 관찰하고 재시도할 수 있는 단계는 줄어듭니다. 노드가 적다고 해서 본질적으로 더 좋은 것은 아닙니다.
 
-例如标题长度检查只是一个本地函数，可以放在 `ReviewNode` 内；外部资料核查如果耗时较长、需要独立重试，就可以拆成另一个节点。划分时分别看三个部分：
+예를 들어 제목 길이 검사는 로컬 함수일 뿐이므로 `ReviewNode` 안에 넣을 수 있습니다. 반면 외부 자료 검증처럼 시간이 오래 걸리고 독립적인 재시도가 필요하다면 다른 노드로 분리할 수 있습니다. 나눌 때는 세 부분을 각각 살펴봅니다.
 
-1. **Node**：一次执行交付什么结果，失败后是否需要单独重试。
-2. **Edge**：读取哪些状态来选择下一步，哪些分支不允许发生。
-3. **State**：后续节点和恢复流程还需要哪些字段，例如审核结论、稿件版本与错误码。
+1. **Node**: 한 번의 실행이 어떤 결과를 전달하는지, 실패 후 따로 재시도해야 하는지.
+2. **Edge**: 어떤 상태를 읽어 다음 단계를 선택하는지, 어떤 분기는 발생해서는 안 되는지.
+3. **State**: 후속 노드와 복구 흐름에 어떤 필드가 더 필요한지. 예를 들어 검수 결론, 원고 버전, 오류 코드가 있습니다.
 
-生成、审核、修改、输出在代码中各有一个类，已经能看出职责，不必继续按每个校验条件拆节点。需要调整粒度时，先看失败以后想单独重跑哪一步，以及能否清楚地定义它的输入、输出。
+생성, 검수, 수정, 출력이 코드에서 각각 하나의 클래스로 존재하는 것만으로도 책임이 드러나므로, 검증 조건마다 노드를 더 쪼갤 필요는 없습니다. 입도를 조정해야 할 때는 실패한 뒤 어느 단계만 따로 다시 실행하고 싶은지, 그리고 그 단계의 입력과 출력을 명확히 정의할 수 있는지를 먼저 보세요.
 
-![Graph 核心元素：Node、Edge、State](https://oss.javaguide.cn/github/javaguide/ai/workflow/graph-core-elements.svg)
+![Graph의 핵심 요소: Node, Edge, State](../../images/oss/github/javaguide/ai/workflow/graph-core-elements.svg)
 
-## 工作流落地的时候有没有遇到什么坑？
+## 워크플로를 실제로 적용할 때 겪은 함정이 있는가?
 
-上面的代码已经检查了空稿件和不合法的评分。实际接入时，还得考虑调用超时、审核响应无法解析、修改失败等情况，下面分别介绍。
+위 코드는 이미 빈 원고와 올바르지 않은 점수를 검사했습니다. 실제로 적용할 때는 호출 타임아웃, 검수 응답을 파싱할 수 없는 경우, 수정 실패 등도 고려해야 하며, 아래에서 하나씩 소개합니다.
 
-### State 设计的粒度
+### State 설계의 입도
 
-假如 State 只有一个 `text` 字段，里面同时放草稿、反馈和轮次，修改节点每次都要从文本中找出稿件，审核节点也得猜哪里是旧反馈。将 `current_draft`、`review_feedback`、`iteration_count` 分开，字段的读写关系就明确了。
+State에 `text` 필드 하나만 있고 초안, 피드백, 라운드를 모두 그 안에 넣었다고 해 봅시다. 수정 노드는 매번 텍스트에서 원고를 찾아내야 하고, 검수 노드도 어디가 이전 피드백인지 추측해야 합니다. `current_draft`, `review_feedback`, `iteration_count`를 분리하면 필드의 읽기/쓰기 관계가 분명해집니다.
 
-完整请求日志可以放在日志系统中，State 留下查询标识。要交给下一节点的草稿和评分则必须保存到状态里。节点的局部变量只在本次执行中存在，恢复时不能指望还能读到。
+전체 요청 로그는 로그 시스템에 두고, State에는 조회 식별자만 남기면 됩니다. 다음 노드에 넘겨야 하는 초안과 점수는 반드시 상태에 저장해야 합니다. 노드의 지역 변수는 이번 실행 중에만 존재하므로, 복구할 때 읽을 수 있기를 기대해서는 안 됩니다.
 
-### 循环终止条件
+### 루프 종료 조건
 
-代码中 `review_score >= 80` 和 `iteration_count >= 3` 都会结束流程，含义却不同。调用方显示“审核通过”前，应读取 `exit_reason`，不能只判断 Graph 是否正常返回。
+코드의 `review_score >= 80`과 `iteration_count >= 3`은 모두 흐름을 종료시키지만 의미는 다릅니다. 호출자가 "검수 통과"를 표시하기 전에는 `exit_reason`을 읽어야 하며, Graph가 정상적으로 반환되었는지만 판단해서는 안 됩니다.
 
-不同框架的计数单位还可能不同。[OpenAI Agents SDK 的 `max_turns`](https://openai.github.io/openai-agents-python/running_agents/#the-agent-loop)按 Agent Loop 中的模型调用轮次计数，超出时默认抛出 `MaxTurnsExceeded`。一次模型输出可能请求多个工具，所以设置 `max_turns=3` 不能理解成“最多调用 3 次工具”。本文自己维护的 `iteration_count` 只数审核，生成和修改也会调用模型，但不增加这个审核计数。
+프레임워크마다 카운트 단위도 다를 수 있습니다. [OpenAI Agents SDK의 `max_turns`](https://openai.github.io/openai-agents-python/running_agents/#the-agent-loop)는 Agent Loop에서 모델 호출 라운드를 기준으로 세며, 초과하면 기본적으로 `MaxTurnsExceeded`를 던집니다. 모델 출력 한 번에 여러 도구를 요청할 수 있으므로, `max_turns=3`을 "도구를 최대 3번 호출한다"로 이해해서는 안 됩니다. 이 글에서 직접 관리하는 `iteration_count`는 검수만 세며, 생성과 수정도 모델을 호출하지만 이 검수 카운트는 증가시키지 않습니다.
 
-### 错误处理与降级
+### 오류 처리와 서비스 저하(Fallback)
 
-审核请求超时与文章得了低分，需要的处理完全不同。超时后可以尝试重发审核请求；低分才需要把当前稿送去修改。若所有异常都指向 `ReviseNode`，程序连审核意见都没有，就会开始改稿。
+검수 요청이 타임아웃되는 것과 글이 낮은 점수를 받는 것은 필요한 처리가 완전히 다릅니다. 타임아웃이 발생하면 검수 요청을 다시 보내 볼 수 있고, 낮은 점수일 때만 현재 원고를 수정으로 보내야 합니다. 모든 예외가 `ReviseNode`로 향한다면, 프로그램은 검수 의견조차 없는 상태에서 원고를 고치기 시작할 것입니다.
 
-[LangGraph 的设计指南](https://docs.langchain.com/oss/python/langgraph/thinking-in-langgraph)按错误由谁处理来区分恢复方式。网络抖动、临时限流通常由程序重试；模型漏了评分字段，可以告诉它缺少哪个字段，让它有限次地修正输出。缺少用户资料时要暂停等输入，未知异常则保留堆栈交给开发者。鉴权失败尤其不适合反复让模型尝试，应停止相关分支，重新认证或转人工。
+[LangGraph의 설계 가이드](https://docs.langchain.com/oss/python/langgraph/thinking-in-langgraph)는 오류를 누가 처리하는지에 따라 복구 방식을 구분합니다. 네트워크 일시 장애나 일시적인 Rate Limiting은 보통 프로그램이 재시도하고, 모델이 점수 필드를 빠뜨렸다면 어떤 필드가 없는지 알려 주고 횟수를 제한해 출력을 고치게 할 수 있습니다. 사용자 자료가 없으면 일시 중지하고 입력을 기다리며, 알 수 없는 예외는 스택을 남겨 개발자에게 넘깁니다. 인증 실패는 특히 모델에게 반복해서 시도하게 하기에 적합하지 않으므로, 관련 분기를 중단하고 재인증하거나 사람에게 넘겨야 합니다.
 
-重试可以用框架策略，也可以封装在节点或中间件里。例如间隔按 1s、2s、4s 退避，同时限制次数和总时长。需要跨中断恢复的重试计数、失败原因，应随状态保存，避免恢复后又从零计数。对会产生副作用的调用，重试前还得核对幂等机制。
+재시도는 프레임워크 정책을 쓸 수도 있고, 노드나 미들웨어 안에 캡슐화할 수도 있습니다. 예를 들어 1초, 2초, 4초로 간격을 늘리는 백오프를 적용하면서 횟수와 전체 시간을 함께 제한합니다. 중단을 넘어 복구해야 하는 재시도 카운트와 실패 원인은 상태와 함께 저장해야, 복구 후 다시 0부터 세는 일이 없습니다. 부작용이 있는 호출은 재시도 전에 멱등성 메커니즘도 확인해야 합니다.
 
-服务持续不可用时，可以用**熔断器**暂时停止调用，返回降级结果或交给人处理。换一个模型不是无条件的降级方案，还要检查它是否支持所需能力和输出 Schema。
+서비스가 계속 이용 불가능한 상태라면 **Circuit Breaker**로 호출을 잠시 중단하고, 서비스 저하(Fallback) 결과를 반환하거나 사람에게 넘길 수 있습니다. 모델을 바꾸는 것이 무조건적인 서비스 저하(Fallback) 방안은 아니며, 필요한 기능과 출력 Schema를 지원하는지도 확인해야 합니다.
 
-慢服务拖住整个线程池，则是另一类问题。可以用 **舱壁隔离**给不同 API 分配并发额度，Java 中可使用 `Semaphore` 或 Resilience4j。这样某个服务占满自己的额度后，其他调用仍有机会执行。
+느린 서비스가 스레드 풀 전체를 붙잡는 것은 또 다른 종류의 문제입니다. **벌크헤드 격리**로 API마다 동시 실행 할당량을 나눌 수 있으며, Java에서는 `Semaphore`나 Resilience4j를 쓸 수 있습니다. 그러면 어떤 서비스가 자기 몫을 모두 차지하더라도 다른 호출은 계속 실행될 기회를 얻습니다.
 
-多步骤业务还可能需要 **补偿事务（Saga）**。比如前面的业务写入已经成功，后续步骤却失败，单纯把图跳回去不会撤销之前的写入。应用要记录已完成操作，按业务依赖执行补偿，并保存补偿结果；有些副作用无法原样撤销，不能把补偿理解成数据库事务的回滚。
+여러 단계로 이루어진 비즈니스에서는 **보상 트랜잭션(Saga)** 이 필요할 수도 있습니다. 예를 들어 앞선 비즈니스 쓰기는 이미 성공했는데 후속 단계가 실패했다면, 그래프를 단순히 되돌려 보내는 것만으로는 이전의 쓰기가 취소되지 않습니다. 애플리케이션은 완료된 작업을 기록하고, 비즈니스 의존 관계에 따라 보상을 실행하며, 보상 결과를 저장해야 합니다. 일부 부작용은 원래대로 되돌릴 수 없으므로, 보상을 데이터베이스 트랜잭션의 롤백처럼 이해해서는 안 됩니다.
 
-### Token 与成本控制
+### Token과 비용 제어
 
-一次修改要生成新稿，随后还要再次审核，两步都会消耗 Token。标题超长、缺少必填部分这类代码能确定的问题，可以先检查出来，再把内容质量交给模型。记录成本时应累计整项任务的消耗，包括失败请求和重试；不能在进入修改节点时把预算重新置零。
+수정 한 번에 새 원고를 생성해야 하고 이어서 다시 검수해야 하므로, 두 단계 모두 Token을 소비합니다. 제목이 너무 길거나 필수 항목이 빠진 것처럼 코드로 확정할 수 있는 문제는 먼저 검사하고, 내용 품질은 모델에게 맡길 수 있습니다. 비용을 기록할 때는 실패한 요청과 재시도를 포함해 작업 전체의 소모량을 누적해야 하며, 수정 노드에 진입할 때 예산을 다시 0으로 되돌려서는 안 됩니다.
 
-### 节点间数据传递
+### 노드 간 데이터 전달
 
-审核节点读取 `current_draft`，修改节点读取 `review_feedback`，这两个字段的类型和含义应由节点契约约定。Java 项目可以用 DTO 和校验规则，Python 项目可以用 Pydantic，跨接口则可用 JSON Schema。不要让每个节点临时猜上一节点返回的字段名。
+검수 노드는 `current_draft`를 읽고 수정 노드는 `review_feedback`을 읽는데, 이 두 필드의 타입과 의미는 노드 계약으로 약속해야 합니다. Java 프로젝트에서는 DTO와 검증 규칙을, Python 프로젝트에서는 Pydantic을, 인터페이스 간에는 JSON Schema를 사용할 수 있습니다. 각 노드가 이전 노드가 반환한 필드 이름을 그때그때 추측하게 해서는 안 됩니다.
 
-## 上线前检查 State 和 Loop
+## 배포 전 State와 Loop 점검
 
-工作流中的 LLM 输出仍是不可信数据。进入数据库、前端模板、Shell 命令或下游工具前，要做对应类型的校验和编码；每个节点只获得当前任务所需的工具权限，删除、发送、付款等高风险操作通过审批节点控制。
+워크플로 안의 LLM 출력은 여전히 신뢰할 수 없는 데이터입니다. 데이터베이스, 프런트엔드 템플릿, Shell 명령, 하위 도구에 들어가기 전에 해당 타입에 맞는 검증과 인코딩을 해야 합니다. 각 노드에는 현재 작업에 필요한 도구 권한만 주고, 삭제, 전송, 결제 같은 고위험 작업은 승인 노드로 제어합니다.
 
-Graph 还要额外检查两类问题：
+Graph에서는 다음 두 가지 문제도 추가로 점검해야 합니다.
 
-- **State 污染**：如果直接把模型返回的 JSON 合并到 State，里面的 `next_node` 可能覆盖程序设置的路由。只检查它是不是合法节点名还不够：`exit` 名称合法，也不表示当前步骤有权跳到那里。应限定模型能更新的业务字段，由可信代码根据校验结果计算路由，并检查当前节点允许的跳转。本文的 `next_node` 就由节点代码写入。
-- **Loop 放大攻击**：恶意输入构造使 ReviewNode 永远返回低分，导致 Loop 达到最大轮次才退出，消耗大量 Token。防御：除了 `iteration_count` 上限外，增加 Token 消耗预算作为独立的安全边界。
+- **State 오염**: 모델이 반환한 JSON을 State에 그대로 병합하면, 그 안의 `next_node`가 프로그램이 설정한 라우팅을 덮어쓸 수 있습니다. 유효한 노드 이름인지만 검사하는 것으로는 부족합니다. `exit`이라는 이름이 유효하다고 해서 현재 단계가 그곳으로 점프할 권한이 있다는 뜻은 아닙니다. 모델이 갱신할 수 있는 비즈니스 필드를 제한하고, 신뢰할 수 있는 코드가 검증 결과에 따라 라우팅을 계산하게 하며, 현재 노드에서 허용되는 전이인지 검사해야 합니다. 이 글의 `next_node`는 노드 코드가 직접 씁니다.
+- **Loop 증폭 공격**: 악의적인 입력으로 ReviewNode가 계속 낮은 점수만 반환하게 만들면, Loop가 최대 라운드에 도달해서야 종료하면서 대량의 Token을 소모합니다. 방어책: `iteration_count` 상한 외에, Token 소모 예산을 독립적인 안전 경계로 추가합니다.
 
-测试也应覆盖异常路径。除了正常通过，还要检查耗尽次数、工具超时、认证失败以后停在哪里；人工中断和 checkpoint 恢复后，哪些节点会重跑。升级框架时，可以用同一批输入回放，确认节点职责、合法跳转和状态更新仍符合预期。
+테스트도 예외 경로를 다뤄야 합니다. 정상 통과 외에도 횟수 소진, 도구 타임아웃, 인증 실패 이후에 어디서 멈추는지, 그리고 사람의 중단과 checkpoint 복구 후 어떤 노드가 다시 실행되는지 점검해야 합니다. 프레임워크를 업그레이드할 때는 같은 입력 묶음으로 재생해 보고, 노드의 책임, 허용되는 전이, 상태 갱신이 여전히 기대와 일치하는지 확인할 수 있습니다.
 
-## 面试准备要点
+## 면접 준비 포인트
 
-**工作流能用 `for` 循环和 `if-else` 实现，为什么还要引入 Graph？**
+**워크플로를 `for` 루프와 `if-else`로 구현할 수 있는데, 왜 Graph를 도입해야 하는가?**
 
-只有上面这几个步骤，用普通 Java 方法就能写得很清楚。换成售后审批，用户可能明天才补齐材料，人工审核还可能驳回申请。这时就要记录停在哪个节点、补完材料从哪里继续，以及哪几个节点可以重试。可以结合[前面的售后申请](#项目为什么选择-graph-编排)来解释引入 Graph 的原因。
+위에서 본 몇 가지 단계만 있다면 일반적인 Java 메서드로도 충분히 명확하게 쓸 수 있습니다. 이를 A/S 승인으로 바꾸면, 사용자가 내일에야 자료를 보완할 수도 있고 사람의 심사에서 신청이 반려될 수도 있습니다. 이때는 어느 노드에서 멈췄는지, 자료를 다 채운 뒤 어디서부터 이어 가야 하는지, 어떤 노드를 재시도할 수 있는지를 기록해야 합니다. [앞에서 본 A/S 신청](#프로젝트에서는-왜-graph-오케스트레이션을-선택하는가)과 연결해 Graph를 도입하는 이유를 설명할 수 있습니다.
 
-**最多审核 3 次，是不是最多调用 3 次大模型？**
+**최대 3번 심사한다는 것은 대형 모델을 최대 3번 호출한다는 뜻인가?**
 
-假设生成、审核和修改每次各调用一次模型，并且没有重试。最坏情况下要生成 1 次、审核 3 次、修改 2 次，一共调用 6 次模型。节点内部还有重试的话，实际调用次数可能更多。
+생성, 심사, 수정이 각각 모델을 한 번씩 호출하고 재시도는 없다고 가정합니다. 최악의 경우 생성 1번, 심사 3번, 수정 2번으로 모델을 모두 6번 호출합니다. 노드 내부에 재시도까지 있다면 실제 호출 횟수는 더 많아질 수 있습니다.
 
-**有了检查点，节点里的操作就只会执行一次吗？**
+**체크포인트가 있으면 노드 안의 작업은 딱 한 번만 실행되는가?**
 
-假如创建售后单成功了，保存检查点之前进程却退出了。恢复后重跑这个节点，就可能又创建一张售后单。要避免重复创建，需要给这次业务操作分配稳定的标识，由售后服务做幂等处理。
+A/S 접수 건 생성은 성공했는데 체크포인트를 저장하기 전에 프로세스가 종료되었다고 가정합니다. 복구한 뒤 이 노드를 다시 실행하면 A/S 접수 건이 또 하나 만들어질 수 있습니다. 중복 생성을 막으려면 이 비즈니스 작업에 안정적인 식별자를 부여하고, A/S 서비스에서 멱등 처리를 해야 합니다.
 
-## 总结
+## 정리
 
-Workflow 规定怎么处理任务，Graph 把步骤与跳转组织起来，Loop 让其中一段可以重复执行。本文的 `review → revise → review` 就是一个带次数限制的循环。
+Workflow는 작업을 어떻게 처리할지 규정하고, Graph는 단계와 전이를 조직하며, Loop는 그중 한 구간을 반복 실행할 수 있게 합니다. 이 글의 `review → revise → review`가 바로 횟수 제한이 있는 루프입니다.
 
-能循环还不够，调用方也得知道为什么结束。`exit_reason` 区分审核通过和次数耗尽；外部写操作则需要幂等或结果查询，防止恢复节点时重复写入。这些处理都要结合业务实现，画出一张图并不会自动获得它们。
+루프가 가능하다는 것만으로는 부족하며, 호출자는 왜 종료되었는지도 알아야 합니다. `exit_reason`은 검수 통과와 횟수 소진을 구분합니다. 외부 쓰기 작업에는 멱등성이나 결과 조회가 필요해서, 노드를 복구할 때 중복 쓰기가 일어나지 않게 해야 합니다. 이런 처리는 모두 비즈니스에 맞게 구현해야 하며, 그래프 하나를 그렸다고 해서 자동으로 얻어지지는 않습니다.

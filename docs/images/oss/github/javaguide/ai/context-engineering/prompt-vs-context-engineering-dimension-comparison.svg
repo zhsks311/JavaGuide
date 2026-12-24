@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" style="background-color: #F8FAFC; font-family: system-ui, sans-serif;">
+    <defs>
+        <pattern id="dot-bg-1" width="24" height="24" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1.5" fill="#E2E8F0" />
+        </pattern>
+        <filter id="shadow-soft" x="-10%" y="-10%" width="120%" height="120%">
+            <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#005D7B" flood-opacity="0.06" />
+        </filter>
+    </defs>
+
+    <rect width="100%" height="100%" fill="url(#dot-bg-1)" />
+    
+    <text x="400" y="50" text-anchor="middle" font-size="24" font-weight="bold" fill="#005D7B">Prompt vs Context 엔지니어링 비교</text>
+
+    <g transform="translate(80, 100)">
+        <rect width="300" height="280" rx="16" fill="#FFFFFF" filter="url(#shadow-soft)" />
+        <rect width="300" height="6" rx="3" fill="#E99151" />
+        <text x="150" y="45" text-anchor="middle" font-size="18" font-weight="bold" fill="#E99151">Prompt Engineering</text>
+        <text x="150" y="70" text-anchor="middle" font-size="14" fill="#64748B">“요리사 비법서”</text>
+        <line x1="30" y1="90" x2="270" y2="90" stroke="#E2E8F0" stroke-width="1" />
+        
+        <rect x="50" y="120" width="200" height="36" rx="6" fill="#FFF5ED" stroke="#E99151" stroke-width="1" />
+        <text x="150" y="143" text-anchor="middle" font-size="13.2" fill="#E99151">시스템 지시 (System)</text>
+        
+        <rect x="50" y="170" width="200" height="36" rx="6" fill="#FFF5ED" stroke="#E99151" stroke-width="1" />
+        <text x="150" y="193" text-anchor="middle" font-size="14" fill="#E99151">소수 예시 (Few-Shot)</text>
+        
+        <rect x="50" y="220" width="200" height="36" rx="6" fill="#FFF5ED" stroke="#E99151" stroke-width="1" />
+        <text x="150" y="243" text-anchor="middle" font-size="12.6" fill="#E99151">사고 사슬 유도 (CoT)</text>
+    </g>
+
+    <circle cx="400" cy="240" r="20" fill="#F8FAFC" stroke="#005D7B" stroke-width="2" />
+    <text x="400" y="246" text-anchor="middle" font-size="14" font-weight="bold" fill="#005D7B">VS</text>
+
+    <g transform="translate(420, 100)">
+        <rect width="300" height="280" rx="16" fill="#FFFFFF" filter="url(#shadow-soft)" />
+        <rect width="300" height="6" rx="3" fill="#4CA497" />
+        <text x="150" y="45" text-anchor="middle" font-size="18" font-weight="bold" fill="#4CA497">Context Engineering</text>
+        <text x="150" y="70" text-anchor="middle" font-size="12.7" fill="#64748B">“완벽히 갖춘 주방 생태계”</text>
+        <line x1="30" y1="90" x2="270" y2="90" stroke="#E2E8F0" stroke-width="1" />
+        
+        <g transform="translate(50, 110)">
+            <rect width="95" height="70" rx="8" fill="#F2FAF8" stroke="#4CA497" stroke-width="1" />
+            <text x="47" y="35" text-anchor="middle" font-size="13" font-weight="bold" fill="#4CA497">메모리</text>
+            <text x="47" y="55" text-anchor="middle" font-size="11" fill="#64748B">장단기 상태</text>
+        </g>
+        <g transform="translate(155, 110)">
+            <rect width="95" height="70" rx="8" fill="#F2FAF8" stroke="#4CA497" stroke-width="1" />
+            <text x="47" y="35" text-anchor="middle" font-size="13" font-weight="bold" fill="#4CA497">RAG 검색</text>
+            <text x="47" y="55" text-anchor="middle" font-size="11" fill="#64748B">동적 사실 공급</text>
+        </g>
+        <g transform="translate(50, 190)">
+            <rect width="95" height="70" rx="8" fill="#F2FAF8" stroke="#4CA497" stroke-width="1" />
+            <text x="47" y="35" text-anchor="middle" font-size="13" font-weight="bold" fill="#4CA497">도구 연결</text>
+            <text x="47" y="55" text-anchor="middle" font-size="11" fill="#64748B">MCP 온디맨드</text>
+        </g>
+        <g transform="translate(155, 190)">
+            <rect width="95" height="70" rx="8" fill="#F2FAF8" stroke="#4CA497" stroke-width="1" />
+            <text x="47" y="35" text-anchor="middle" font-size="12.0" font-weight="bold" fill="#4CA497">Token 최적화</text>
+            <text x="47" y="55" text-anchor="middle" font-size="11" fill="#64748B">압축·가비지 수집</text>
+        </g>
+    </g>
+
+    <g transform="translate(620, 400) rotate(-5)">
+        <text x="0" y="0" font-size="13.4" font-weight="bold" fill="#94A3B8">공식 계정：<tspan fill="#005D7B">JavaGuide</tspan></text>
+        <text x="0" y="20" font-size="12.6" font-weight="bold" fill="#94A3B8">웹사이트：<tspan fill="#005D7B">javaguide.cn</tspan></text>
+    </g>
+</svg>

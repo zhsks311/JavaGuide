@@ -1,50 +1,50 @@
 ---
-title: Java 语法糖详解
-description: 深入剖析Java语法糖原理：详解自动装箱拆箱、泛型擦除、增强for、可变参数、枚举、Lambda等语法糖的编译期实现机制，避免使用误区。
+title: Java 문법적 설탕(Syntactic Sugar) 상세 설명
+description: Java 문법적 설탕의 원리를 깊이 있게 분석합니다. 오토박싱/언박싱, 제네릭 소거, 향상된 for, 가변 인자, 열거형, Lambda 등 문법적 설탕의 컴파일 시점 구현 메커니즘을 상세히 설명하고, 사용상의 오해를 피하는 방법을 다룹니다.
 category: Java
 tag:
-  - Java基础
+  - Java 기초
 head:
   - - meta
     - name: keywords
-      content: Java语法糖,自动装箱拆箱,泛型擦除,增强for循环,可变参数,枚举,内部类,Lambda表达式,语法糖原理
+      content: Java 문법적 설탕,오토박싱 언박싱,제네릭 소거,향상된 for 루프,가변 인자,열거형,내부 클래스,Lambda 표현식,문법적 설탕 원리
 ---
 
-> 作者：Hollis
+> 저자: Hollis
 >
-> 原文：<https://mp.weixin.qq.com/s/o4XdEMq1DL-nBS-f8Za5Aw>
+> 원문: <https://mp.weixin.qq.com/s/o4XdEMq1DL-nBS-f8Za5Aw> (중국어)
 
-语法糖是大厂 Java 面试常问的一个知识点。
+문법적 설탕은 대기업 Java 면접에서 자주 묻는 지식입니다.
 
-本文从 Java 编译原理角度，深入字节码及 class 文件，抽丝剥茧，了解 Java 中的语法糖原理及用法，帮助大家在学会如何使用 Java 语法糖的同时，了解这些语法糖背后的原理。
+이 글은 Java 컴파일 원리의 관점에서 바이트코드와 class 파일까지 파고들어 하나씩 풀어내며, Java의 문법적 설탕의 원리와 사용법을 알아봅니다. Java 문법적 설탕을 사용하는 방법을 익히는 동시에 그 배후의 원리까지 이해하도록 돕습니다.
 
-## 什么是语法糖？
+## 문법적 설탕이란?
 
-**语法糖（Syntactic Sugar）** 也称糖衣语法，是英国计算机学家 Peter.J.Landin 发明的一个术语，指在计算机语言中添加的某种语法，这种语法对语言的功能并没有影响，但是更方便程序员使用。简而言之，语法糖让程序更加简洁，有更高的可读性。
+**문법적 설탕(Syntactic Sugar)** 은 당의(sugar coating) 문법이라고도 하며, 영국의 컴퓨터 과학자 Peter.J.Landin이 만든 용어입니다. 컴퓨터 언어에 추가된 어떤 문법으로, 이 문법은 언어의 기능에는 영향을 주지 않지만 프로그래머가 더 편리하게 사용할 수 있게 해 줍니다. 간단히 말해 문법적 설탕은 프로그램을 더 간결하게 만들고 가독성을 높입니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/java/basis/syntactic-sugar/image-20220818175953954.png)
 
-> 有意思的是，在编程领域，除了语法糖，还有语法盐和语法糖精的说法，篇幅有限这里不做扩展了。
+> 재미있게도 프로그래밍 분야에는 문법적 설탕 외에 문법적 소금(syntactic salt)과 문법적 사카린(syntactic saccharin)이라는 개념도 있지만, 지면 관계상 여기서는 더 다루지 않습니다.
 
-我们所熟知的编程语言中几乎都有语法糖。作者认为，语法糖的多少是评判一个语言够不够牛逼的标准之一。很多人说 Java 是一个“低糖语言”，其实从 Java 7 开始 Java 语言层面上一直在添加各种糖，主要是在“Project Coin”项目下研发。尽管现在 Java 有人还是认为现在的 Java 是低糖，未来还会持续向着“高糖”的方向发展。
+우리가 아는 프로그래밍 언어에는 거의 모두 문법적 설탕이 있습니다. 저자는 문법적 설탕의 많고 적음이 언어가 얼마나 뛰어난지를 판단하는 기준 중 하나라고 생각합니다. 많은 사람들이 Java를 "저당(low sugar) 언어"라고 하지만, 사실 Java 7부터 Java 언어 수준에서 계속 여러 설탕을 추가해 왔으며, 주로 "Project Coin" 프로젝트 아래에서 개발되었습니다. 지금도 Java가 저당이라고 생각하는 사람이 있지만, 앞으로도 계속 "고당(high sugar)" 방향으로 발전할 것입니다.
 
-## Java 中有哪些常见的语法糖？
+## Java에는 어떤 대표적인 문법적 설탕이 있을까?
 
-前面提到过，语法糖的存在主要是方便开发人员使用。但其实， **Java 虚拟机并不支持这些语法糖。这些语法糖在编译阶段就会被还原成简单的基础语法结构，这个过程就是解语法糖。**
+앞서 언급했듯이 문법적 설탕은 주로 개발자가 편리하게 사용하도록 존재합니다. 하지만 사실 **Java 가상 머신은 이런 문법적 설탕을 지원하지 않습니다. 이런 문법적 설탕은 컴파일 단계에서 단순한 기본 문법 구조로 환원되며, 이 과정이 바로 디슈가링(desugar, 문법적 설탕 해제)입니다.**
 
-说到编译，大家肯定都知道，Java 语言中，`javac` 命令可以将后缀名为 `.java` 的源文件编译为后缀名为 `.class` 的可以运行于 Java 虚拟机的字节码。如果你去看 `com.sun.tools.javac.main.JavaCompiler` 的源码，你会发现在 `compile()` 中有一个步骤就是调用 `desugar()`，这个方法就是负责解语法糖的实现的。
+컴파일 이야기가 나왔으니 다들 아시겠지만, Java 언어에서 `javac` 명령은 확장자가 `.java`인 소스 파일을 Java 가상 머신에서 실행할 수 있는 확장자 `.class`의 바이트코드로 컴파일합니다. `com.sun.tools.javac.main.JavaCompiler`의 소스 코드를 보면 `compile()` 안에 `desugar()`를 호출하는 단계가 있는데, 이 메서드가 바로 디슈가링의 구현을 담당합니다.
 
-Java 中最常用的语法糖主要有泛型、变长参数、条件编译、自动拆装箱、内部类等。本文主要来分析下这些语法糖背后的原理。一步一步剥去糖衣，看看其本质。
+Java에서 가장 많이 쓰이는 문법적 설탕에는 주로 제네릭, 가변 길이 인자, 조건부 컴파일, 오토박싱/언박싱, 내부 클래스 등이 있습니다. 이 글에서는 이런 문법적 설탕 뒤에 숨은 원리를 분석합니다. 설탕 옷을 한 겹씩 벗겨 그 본질을 살펴보겠습니다.
 
-我们这里会用到[反编译](https://mp.weixin.qq.com/s?__biz=MzI3NzE0NjcwMg==&mid=2650120609&idx=1&sn=5659f96310963ad57d55b48cee63c788&chksm=f36bbc80c41c3596a1e4bf9501c6280481f1b9e06d07af354474e6f3ed366fef016df673a7ba&scene=21#wechat_redirect)，你可以通过 [Decompilers online](http://www.javadecompilers.com/) 对 Class 文件进行在线反编译。
+여기서는 [디컴파일](https://mp.weixin.qq.com/s?__biz=MzI3NzE0NjcwMg==&mid=2650120609&idx=1&sn=5659f96310963ad57d55b48cee63c788&chksm=f36bbc80c41c3596a1e4bf9501c6280481f1b9e06d07af354474e6f3ed366fef016df673a7ba&scene=21#wechat_redirect) (중국어)을 사용하며, [Decompilers online](http://www.javadecompilers.com/)에서 Class 파일을 온라인으로 디컴파일할 수 있습니다.
 
-### switch 支持 String 与枚举
+### switch의 String과 열거형 지원
 
-前面提到过，从 Java 7 开始，Java 语言中的语法糖在逐渐丰富，其中一个比较重要的就是 Java 7 中 `switch` 开始支持 `String`。
+앞서 언급했듯이 Java 7부터 Java 언어의 문법적 설탕이 점차 풍부해졌는데, 그중 비교적 중요한 것이 Java 7에서 `switch`가 `String`을 지원하기 시작한 것입니다.
 
-在开始之前先科普下，早期 Java 的 `switch` 支持 `byte`、`short`、`char`、`int` 以及对应的包装类型，不支持 `boolean`、`long`、`float`、`double`。`char` 表示 UTF-16 代码单元，并不是 ASCII 类型。之后，Java 又增加了对枚举和 `String` 等引用类型的支持。
+시작하기 전에 짚고 넘어가면, 초기 Java의 `switch`는 `byte`, `short`, `char`, `int`와 그에 대응하는 래퍼 타입을 지원했으며 `boolean`, `long`, `float`, `double`은 지원하지 않았습니다. `char`는 UTF-16 코드 단위를 나타내며 ASCII 타입이 아닙니다. 이후 Java는 열거형과 `String` 같은 참조 타입에 대한 지원을 추가했습니다.
 
-那么接下来看下 `switch` 对 `String` 的支持，有以下代码：
+그럼 `switch`의 `String` 지원을 살펴보겠습니다. 다음 코드가 있습니다.
 
 ```java
 public class switchDemoString {
@@ -64,7 +64,7 @@ public class switchDemoString {
 }
 ```
 
-反编译后内容如下：
+디컴파일한 내용은 다음과 같습니다.
 
 ```java
 public class switchDemoString
@@ -93,21 +93,21 @@ public class switchDemoString
 }
 ```
 
-从这份特定版本 `javac` 生成并反编译的代码可以看到，**字符串 `switch` 被转换成了 `hashCode()` 分派和 `equals()` 校验。** 这是编译器实现策略，不是 JLS 强制规定的字节码形式。
+특정 버전의 `javac`가 생성하고 디컴파일한 이 코드에서 볼 수 있듯이, **문자열 `switch`는 `hashCode()` 분기와 `equals()` 검증으로 변환되었습니다.** 이것은 컴파일러의 구현 전략이며, JLS가 강제하는 바이트코드 형태가 아닙니다.
 
-仔细看下可以发现，进行 `switch` 的实际是哈希值，然后通过使用 `equals` 方法比较进行安全检查，这个检查是必要的，因为哈希可能会发生碰撞。因此它的性能是不如使用枚举进行 `switch` 或者使用纯整数常量，但这也不是很差。
+자세히 보면 실제로 `switch`를 수행하는 것은 해시값이고, 그다음 `equals` 메서드로 비교하여 안전성을 검사한다는 것을 알 수 있습니다. 해시 충돌이 발생할 수 있으므로 이 검사는 필수입니다. 따라서 성능은 열거형이나 순수 정수 상수로 `switch`하는 것만 못하지만, 그렇게 나쁘지도 않습니다.
 
-### 泛型
+### 제네릭
 
-我们都知道，很多语言都是支持泛型的，但是很多人不知道的是，不同的编译器对于泛型的处理方式是不同的，通常情况下，一个编译器处理泛型有两种方式：`Code specialization` 和 `Code sharing`。C++和 C#是使用 `Code specialization` 的处理机制，而 Java 使用的是 `Code sharing` 的机制。
+많은 언어가 제네릭을 지원하지만, 컴파일러마다 제네릭을 처리하는 방식이 다르다는 것은 많은 분들이 모릅니다. 일반적으로 컴파일러가 제네릭을 처리하는 방식은 `Code specialization`과 `Code sharing` 두 가지입니다. C++와 C#은 `Code specialization` 처리 메커니즘을 사용하고, Java는 `Code sharing` 메커니즘을 사용합니다.
 
-> Code sharing 方式为每个泛型类型创建唯一的字节码表示，并且将该泛型类型的实例都映射到这个唯一的字节码表示上。将多种泛型类形实例映射到唯一的字节码表示是通过类型擦除（`type erasure`）实现的。
+> Code sharing 방식은 각 제네릭 타입마다 유일한 바이트코드 표현을 만들고, 그 제네릭 타입의 인스턴스를 모두 이 유일한 바이트코드 표현에 매핑합니다. 여러 제네릭 클래스 인스턴스를 유일한 바이트코드 표현에 매핑하는 것은 타입 소거(`type erasure`)를 통해 구현됩니다.
 
-也就是说，**对于 Java 虚拟机来说，他根本不认识 `Map<String, String> map` 这样的语法。需要在编译阶段通过类型擦除的方式进行解语法糖。**
+즉, **Java 가상 머신은 `Map<String, String> map` 같은 문법을 아예 알지 못합니다. 컴파일 단계에서 타입 소거 방식으로 디슈가링해야 합니다.**
 
-类型擦除的主要过程如下：1.将所有的泛型参数用其最左边界（最顶级的父类型）类型替换。 2.移除所有的类型参数。
+타입 소거의 주요 과정은 다음과 같습니다. 1. 모든 제네릭 매개변수를 가장 왼쪽 경계(가장 상위 부모 타입) 타입으로 대체합니다. 2. 모든 타입 매개변수를 제거합니다.
 
-以下代码：
+다음 코드는
 
 ```java
 Map<String, String> map = new HashMap<String, String>();
@@ -116,7 +116,7 @@ map.put("wechat", "Hollis");
 map.put("blog", "www.hollischuang.com");
 ```
 
-解语法糖之后会变成：
+디슈가링 후 다음과 같이 바뀝니다.
 
 ```java
 Map map = new HashMap();
@@ -125,7 +125,7 @@ map.put("wechat", "Hollis");
 map.put("blog", "www.hollischuang.com");
 ```
 
-以下代码：
+다음 코드는
 
 ```java
 public static <A extends Comparable<A>> A max(Collection<A> xs) {
@@ -140,7 +140,7 @@ public static <A extends Comparable<A>> A max(Collection<A> xs) {
 }
 ```
 
-类型擦除后会变成：
+타입 소거 후 다음과 같이 바뀝니다.
 
 ```java
  public static Comparable max(Collection xs){
@@ -156,13 +156,13 @@ public static <A extends Comparable<A>> A max(Collection<A> xs) {
 }
 ```
 
-**虚拟机中没有泛型，只有普通类和普通方法，所有泛型类的类型参数在编译时都会被擦除，泛型类并没有自己独有的 `Class` 类对象。比如并不存在 `List<String>.class` 或是 `List<Integer>.class`，而只有 `List.class`。**
+**가상 머신에는 제네릭이 없고 일반 클래스와 일반 메서드만 있습니다. 모든 제네릭 클래스의 타입 매개변수는 컴파일 시점에 소거되며, 제네릭 클래스는 자신만의 `Class` 클래스 객체를 갖지 않습니다. 예를 들어 `List<String>.class`나 `List<Integer>.class`는 존재하지 않고 `List.class`만 있습니다.**
 
-### 自动装箱与拆箱
+### 오토박싱과 언박싱
 
-自动装箱就是 Java 自动将原始类型值转换成对应的对象，比如将 int 的变量转换成 Integer 对象，这个过程叫做装箱，反之将 Integer 对象转换成 int 类型值，这个过程叫做拆箱。因为这里的装箱和拆箱是自动进行的非人为转换，所以就称作为自动装箱和拆箱。原始类型 byte, short, char, int, long, float, double 和 boolean 对应的封装类为 Byte, Short, Character, Integer, Long, Float, Double, Boolean。
+오토박싱은 Java가 원시 타입 값을 대응하는 객체로 자동 변환하는 것입니다. 예를 들어 int 변수를 Integer 객체로 변환하는 이 과정을 박싱이라 하고, 반대로 Integer 객체를 int 타입 값으로 변환하는 과정을 언박싱이라 합니다. 여기서의 박싱과 언박싱은 사람이 하지 않고 자동으로 이루어지는 변환이므로 오토박싱과 오토언박싱이라고 부릅니다. 원시 타입 byte, short, char, int, long, float, double, boolean에 대응하는 래퍼 클래스는 Byte, Short, Character, Integer, Long, Float, Double, Boolean입니다.
 
-先来看个自动装箱的代码：
+먼저 오토박싱 코드를 보겠습니다.
 
 ```java
  public static void main(String[] args) {
@@ -171,7 +171,7 @@ public static <A extends Comparable<A>> A max(Collection<A> xs) {
 }
 ```
 
-反编译后代码如下:
+디컴파일한 코드는 다음과 같습니다.
 
 ```java
 public static void main(String args[])
@@ -181,7 +181,7 @@ public static void main(String args[])
 }
 ```
 
-再来看个自动拆箱的代码：
+이번에는 오토언박싱 코드를 보겠습니다.
 
 ```java
 public static void main(String[] args) {
@@ -191,7 +191,7 @@ public static void main(String[] args) {
 }
 ```
 
-反编译后代码如下：
+디컴파일한 코드는 다음과 같습니다.
 
 ```java
 public static void main(String args[])
@@ -201,20 +201,20 @@ public static void main(String args[])
 }
 ```
 
-从反编译得到内容可以看出，在装箱的时候自动调用的是 `Integer` 的 `valueOf(int)` 方法。而在拆箱的时候自动调用的是 `Integer` 的 `intValue` 方法。
+디컴파일된 내용을 보면 박싱할 때 자동으로 호출되는 것은 `Integer`의 `valueOf(int)` 메서드이고, 언박싱할 때 자동으로 호출되는 것은 `Integer`의 `intValue` 메서드임을 알 수 있습니다.
 
-所以，**装箱过程是通过调用包装器的 valueOf 方法实现的，而拆箱过程是通过调用包装器的 xxxValue 方法实现的。**
+따라서 **박싱 과정은 래퍼 클래스의 valueOf 메서드를 호출하여 구현되고, 언박싱 과정은 래퍼 클래스의 xxxValue 메서드를 호출하여 구현됩니다.**
 
-### 可变长参数
+### 가변 길이 인자
 
-可变参数(`variable arguments`)是在 Java 1.5 中引入的一个特性。它允许一个方法把任意数量的值作为参数。
+가변 인자(`variable arguments`)는 Java 1.5에서 도입된 기능입니다. 메서드가 임의 개수의 값을 인자로 받을 수 있게 해 줍니다.
 
-看下以下可变参数代码，其中 `print` 方法接收可变参数：
+다음 가변 인자 코드를 보겠습니다. `print` 메서드가 가변 인자를 받습니다.
 
 ```java
 public static void main(String[] args)
     {
-        print("Holis", "公众号:Hollis", "博客：www.hollischuang.com", "QQ：907607222");
+        print("Holis", "공식 계정:Hollis", "블로그：www.hollischuang.com", "QQ：907607222");
     }
 
 public static void print(String... strs)
@@ -226,13 +226,13 @@ public static void print(String... strs)
 }
 ```
 
-反编译后代码：
+디컴파일한 코드:
 
 ```java
  public static void main(String args[])
 {
     print(new String[] {
-        "Holis", "\u516C\u4F17\u53F7:Hollis", "\u535A\u5BA2\uFF1Awww.hollischuang.com", "QQ\uFF1A907607222"
+        "Holis", "\uACF5\uC2DD\u0020\uACC4\uC815:Hollis", "\uBE14\uB85C\uADF8\uFF1Awww.hollischuang.com", "QQ\uFF1A907607222"
     });
 }
 
@@ -244,13 +244,13 @@ public static transient void print(String strs[])
 }
 ```
 
-从反编译后代码可以看出，可变参数在被使用的时候，他首先会创建一个数组，数组的长度就是调用该方法是传递的实参的个数，然后再把参数值全部放到这个数组当中，然后再把这个数组作为参数传递到被调用的方法中。（注：`transient` 仅在修饰成员变量时有意义，此处 “修饰方法” 是由于在 javassist 中使用相同数值分别表示 `transient` 以及 `vararg`，见 [此处](https://github.com/jboss-javassist/javassist/blob/7302b8b0a09f04d344a26ebe57f29f3db43f2a3e/src/main/javassist/bytecode/AccessFlag.java#L32)。）
+디컴파일된 코드를 보면, 가변 인자를 사용할 때 먼저 배열을 만들고 그 배열의 길이는 메서드를 호출할 때 전달한 실제 인자의 개수이며, 그다음 인자 값을 모두 이 배열에 넣고, 이 배열을 호출되는 메서드의 인자로 전달합니다. (참고: `transient`는 멤버 변수를 수식할 때만 의미가 있습니다. 여기서 "메서드를 수식"하는 것처럼 보이는 이유는 javassist에서 `transient`와 `vararg`를 같은 수치로 나타내기 때문입니다. [여기](https://github.com/jboss-javassist/javassist/blob/7302b8b0a09f04d344a26ebe57f29f3db43f2a3e/src/main/javassist/bytecode/AccessFlag.java#L32)를 참고하세요.)
 
-### 枚举
+### 열거형
 
-Java SE5 提供了一种新的类型-Java 的枚举类型，关键字 `enum` 可以将一组具名的值的有限集合创建为一种新的类型，而这些具名的值可以作为常规的程序组件使用，这是一种非常有用的功能。
+Java SE5는 새로운 타입인 Java의 열거형 타입을 제공했습니다. `enum` 키워드로 이름이 붙은 값의 유한 집합을 하나의 새로운 타입으로 만들 수 있고, 이 이름 붙은 값들을 일반적인 프로그램 구성 요소로 사용할 수 있습니다. 매우 유용한 기능입니다.
 
-要想看源码，首先得有一个类吧，那么枚举类型到底是什么类呢？是 `enum` 吗？答案很明显不是，`enum` 就和 `class` 一样，只是一个关键字，他并不是一个类，那么枚举是由什么类维护的呢，我们简单的写一个枚举：
+소스 코드를 보려면 먼저 클래스가 있어야 하는데, 열거형 타입은 도대체 어떤 클래스일까요? `enum`일까요? 답은 분명히 아닙니다. `enum`은 `class`처럼 단지 키워드일 뿐이며 클래스가 아닙니다. 그렇다면 열거형은 어떤 클래스가 관리할까요? 간단히 열거형을 하나 작성해 보겠습니다.
 
 ```java
 public enum t {
@@ -258,10 +258,10 @@ public enum t {
 }
 ```
 
-然后我们使用反编译，看看这段代码到底是怎么实现的，反编译后代码内容如下：
+그런 다음 디컴파일을 사용해 이 코드가 실제로 어떻게 구현되어 있는지 보겠습니다. 디컴파일한 코드 내용은 다음과 같습니다.
 
 ```java
-// 枚举的二进制名称仍为 t，Java 标识符区分大小写
+// 열거형의 바이너리 이름은 여전히 t이며, Java 식별자는 대소문자를 구분합니다
 public final class t extends Enum
 {
     private t(String s, int i)
@@ -296,15 +296,15 @@ public final class t extends Enum
 }
 ```
 
-通过反编译后代码我们可以看到，`public final class t extends Enum`，说明，该类继承了 `Enum` 类；当前枚举没有包含常量专属类体，因此它隐式为 `final`。
+디컴파일된 코드를 보면 `public final class t extends Enum`이므로 이 클래스가 `Enum` 클래스를 상속함을 알 수 있습니다. 현재 열거형은 상수별 클래스 본문을 포함하지 않으므로 암묵적으로 `final`입니다.
 
-**使用 `enum` 定义的枚举类会直接继承 `Enum`，因此不能显式继承其他类，也不能被普通类继承。没有常量专属类体的枚举类隐式为 `final`；只要有枚举常量声明了专属类体，枚举类就隐式为 `sealed`，这些专属类体对应其许可的匿名子类。**
+**`enum`으로 정의한 열거형 클래스는 `Enum`을 직접 상속하므로 다른 클래스를 명시적으로 상속할 수 없고, 일반 클래스가 이를 상속할 수도 없습니다. 상수별 클래스 본문이 없는 열거형 클래스는 암묵적으로 `final`입니다. 상수별 클래스 본문을 가진 열거 상수가 하나라도 선언되면 열거형 클래스는 암묵적으로 `sealed`가 되며, 이 상수별 클래스 본문은 허용된(permitted) 익명 하위 클래스에 대응합니다.**
 
-### 内部类
+### 내부 클래스
 
-内部类又称为嵌套类，可以把内部类理解为外部类的一个普通成员。
+내부 클래스는 중첩 클래스라고도 하며, 내부 클래스를 외부 클래스의 일반 멤버로 이해하면 됩니다.
 
-**内部类之所以也是语法糖，是因为它仅仅是一个编译时的概念，`outer.java` 里面定义了一个内部类 `inner`，一旦编译成功，就会生成两个完全不同的 `.class` 文件，分别是 `outer.class` 和 `outer$inner.class`。不过，JLS 明确禁止嵌套类与任一外围类或接口具有相同的简单名称。**
+**내부 클래스도 문법적 설탕인 이유는 컴파일 시점의 개념일 뿐이기 때문입니다. `outer.java`에 내부 클래스 `inner`를 정의하고 컴파일에 성공하면 완전히 다른 두 개의 `.class` 파일, 즉 `outer.class`와 `outer$inner.class`가 생성됩니다. 다만 JLS는 중첩 클래스가 어떤 바깥 클래스나 인터페이스와도 같은 단순 이름을 갖는 것을 명시적으로 금지합니다.**
 
 ```java
 public class OuterClass {
@@ -336,7 +336,7 @@ public class OuterClass {
 }
 ```
 
-以上代码编译后会生成两个 class 文件：`OuterClass$InnerClass.class`、`OuterClass.class`。当我们尝试对 `OuterClass.class` 文件进行反编译的时候，命令行会打印以下内容：`Parsing OuterClass.class...Parsing inner class OuterClass$InnerClass.class... Generating OuterClass.jad`。他会把两个文件全部进行反编译，然后一起生成一个 `OuterClass.jad` 文件。文件内容如下：
+위 코드를 컴파일하면 class 파일 두 개 `OuterClass$InnerClass.class`, `OuterClass.class`가 생성됩니다. `OuterClass.class` 파일을 디컴파일하려고 하면 명령줄에 다음 내용이 출력됩니다: `Parsing OuterClass.class...Parsing inner class OuterClass$InnerClass.class... Generating OuterClass.jad`. 두 파일을 모두 디컴파일하여 하나의 `OuterClass.jad` 파일로 함께 생성합니다. 파일 내용은 다음과 같습니다.
 
 ```java
 public class OuterClass
@@ -378,12 +378,12 @@ public class OuterClass
 }
 ```
 
-**为什么内部类可以使用外部类的 private 属性**：
+**내부 클래스가 외부 클래스의 private 속성을 사용할 수 있는 이유**:
 
-我们在 InnerClass 中增加一个方法，打印外部类的 userName 属性
+InnerClass에 외부 클래스의 userName 속성을 출력하는 메서드를 추가해 보겠습니다.
 
 ```java
-//省略其他属性
+//다른 속성은 생략
 public class OuterClass {
     private String userName;
     ......
@@ -395,13 +395,13 @@ public class OuterClass {
     }
 }
 
-// 此时，使用javap -p命令对OuterClass反编译结果：
+// 이때 javap -p 명령으로 OuterClass를 디컴파일한 결과:
 public classOuterClass {
     private String userName;
     ......
     static String access$000(OuterClass);
 }
-// 此时，InnerClass的反编译结果：
+// 이때 InnerClass의 디컴파일 결과:
 class OuterClass$InnerClass {
     final OuterClass this$0;
     ......
@@ -410,7 +410,7 @@ class OuterClass$InnerClass {
 
 ```
 
-实际上，在编译完成之后，inner 实例内部通常会有指向 outer 实例的引用 `this$0`。在 JDK 10 及更早版本生成的 class 文件中，编译器通常通过类似 `access$000` 的合成访问方法实现嵌套类之间的 private 成员访问，因此反编译后的 `printOut()` 方法大致如下。JDK 11 起引入基于 nest 的访问控制，同一 nest 中的类可以直接访问彼此的 private 成员，通常不再需要这类合成访问方法：
+실제로 컴파일이 끝난 뒤 inner 인스턴스 내부에는 보통 outer 인스턴스를 가리키는 참조 `this$0`가 있습니다. JDK 10 및 그 이전 버전이 생성한 class 파일에서는 컴파일러가 보통 `access$000` 같은 합성(synthetic) 접근 메서드를 통해 중첩 클래스 사이의 private 멤버 접근을 구현하므로, 디컴파일한 `printOut()` 메서드는 대략 다음과 같습니다. JDK 11부터는 nest 기반 접근 제어가 도입되어, 같은 nest 안의 클래스는 서로의 private 멤버에 직접 접근할 수 있으므로 보통 이런 합성 접근 메서드가 필요하지 않습니다.
 
 ```java
 public void printOut() {
@@ -418,18 +418,18 @@ public void printOut() {
 }
 ```
 
-补充：
+보충:
 
-1. 在 JDK 10 及更早版本的典型 `javac` 输出中，匿名内部类、局部内部类、静态内部类也可能通过合成访问方法获取 private 属性；JDK 11 起通常使用 nest-based access control。
-2. 静态内部类没有 `this$0` 的引用
-3. 匿名内部类、局部内部类通过复制使用局部变量，该变量初始化之后就不能被修改。以下是一个案例：
+1. JDK 10 및 그 이전 버전의 전형적인 `javac` 출력에서는 익명 내부 클래스, 지역 내부 클래스, 정적 내부 클래스도 합성 접근 메서드를 통해 private 속성을 얻을 수 있습니다. JDK 11부터는 보통 nest 기반 접근 제어를 사용합니다.
+2. 정적 내부 클래스에는 `this$0` 참조가 없습니다.
+3. 익명 내부 클래스와 지역 내부 클래스는 지역 변수를 복사해서 사용하며, 이 변수는 초기화된 뒤에는 수정할 수 없습니다. 다음은 예시입니다.
 
 ```java
 public class OuterClass {
     private String userName;
 
     public void test(){
-        //这里i初始化为1后就不能再被修改
+        //여기서 i는 1로 초기화된 뒤에는 더 이상 수정할 수 없습니다
         int i=1;
         class Inner{
             public void printName(){
@@ -441,11 +441,11 @@ public class OuterClass {
 }
 ```
 
-反编译后：
+디컴파일 후:
 
 ```java
-//javap命令反编译Inner的结果
-//i被复制进内部类，且为final
+//javap 명령으로 Inner를 디컴파일한 결과
+//i가 내부 클래스로 복사되며 final임
 class OuterClass$1Inner {
   final int val$i;
   final OuterClass this$0;
@@ -455,11 +455,11 @@ class OuterClass$1Inner {
 
 ```
 
-### 条件编译
+### 조건부 컴파일
 
-—般情况下，程序中的每一行代码都要参加编译。但有时候出于对程序代码优化的考虑，希望只对其中一部分内容进行编译，此时就需要在程序中加上条件，让编译器只对满足条件的代码进行编译，将不满足条件的代码舍弃，这就是条件编译。
+일반적으로 프로그램의 모든 코드 줄은 컴파일에 참여합니다. 하지만 때로는 프로그램 코드 최적화를 위해 그중 일부만 컴파일하고 싶을 때가 있습니다. 이때 프로그램에 조건을 추가하여 컴파일러가 조건을 만족하는 코드만 컴파일하고 만족하지 않는 코드는 버리도록 하는데, 이것이 조건부 컴파일입니다.
 
-如在 C 或 CPP 中，可以通过预处理语句来实现条件编译。其实在 Java 中也可实现条件编译。我们先来看一段代码：
+C나 CPP에서는 전처리문으로 조건부 컴파일을 구현할 수 있습니다. 사실 Java에서도 조건부 컴파일을 구현할 수 있습니다. 먼저 코드를 보겠습니다.
 
 ```java
 public class ConditionalCompilation {
@@ -478,7 +478,7 @@ public class ConditionalCompilation {
 }
 ```
 
-反编译后代码如下：
+디컴파일한 코드는 다음과 같습니다.
 
 ```java
 public class ConditionalCompilation
@@ -497,15 +497,15 @@ public class ConditionalCompilation
 }
 ```
 
-首先，我们发现，在反编译后的代码中没有 `System.out.println("Hello, ONLINE!");`，这其实就是条件编译。当 `if(ONLINE)` 为 false 的时候，编译器就没有对其内的代码进行编译。
+먼저 디컴파일된 코드에 `System.out.println("Hello, ONLINE!");`이 없다는 것을 알 수 있는데, 이것이 바로 조건부 컴파일입니다. `if(ONLINE)`이 false일 때 컴파일러는 그 안의 코드를 컴파일하지 않았습니다.
 
-所以，**Java 语法的条件编译，是通过判断条件为常量的 if 语句实现的。其原理也是 Java 语言的语法糖。根据 if 判断条件的真假，编译器直接把分支为 false 的代码块消除。通过该方式实现的条件编译，必须在方法体内实现，而无法在整个 Java 类的结构或者类的属性上进行条件编译，这与 C/C++的条件编译相比，确实更有局限性。在 Java 语言设计之初并没有引入条件编译的功能，虽有局限，但是总比没有更强。**
+따라서 **Java 문법의 조건부 컴파일은 조건이 상수인 if 문을 통해 구현됩니다. 그 원리도 Java 언어의 문법적 설탕입니다. if 판단 조건의 참/거짓에 따라 컴파일러가 false인 분기의 코드 블록을 직접 제거합니다. 이 방식으로 구현한 조건부 컴파일은 반드시 메서드 본문 안에서 구현해야 하며, Java 클래스 전체 구조나 클래스의 속성에 대해서는 조건부 컴파일을 할 수 없습니다. 이는 C/C++의 조건부 컴파일과 비교하면 확실히 제약이 더 많습니다. Java 언어 설계 초기에는 조건부 컴파일 기능을 도입하지 않았는데, 제약이 있더라도 없는 것보다는 낫습니다.**
 
-### 断言
+### 단언문(assert)
 
-在 Java 中，`assert` 关键字是从 JAVA SE 1.4 引入的，为了避免和老版本的 Java 代码中使用了 `assert` 关键字导致错误，Java 在执行的时候默认是不启动断言检查的（这个时候，所有的断言语句都将忽略！），如果要开启断言检查，则需要用开关 `-enableassertions` 或 `-ea` 来开启。
+Java에서 `assert` 키워드는 JAVA SE 1.4부터 도입되었습니다. 이전 버전의 Java 코드에서 `assert`를 식별자로 사용해 오류가 나는 것을 피하기 위해, Java는 실행 시 기본적으로 단언 검사를 활성화하지 않습니다(이때 모든 단언문은 무시됩니다!). 단언 검사를 켜려면 `-enableassertions` 또는 `-ea` 스위치로 활성화해야 합니다.
 
-看一段包含断言的代码：
+단언을 포함한 코드를 보겠습니다.
 
 ```java
 public class AssertTest {
@@ -513,14 +513,14 @@ public class AssertTest {
         int a = 1;
         int b = 1;
         assert a == b;
-        System.out.println("公众号：Hollis");
+        System.out.println("공식 계정：Hollis");
         assert a != b : "Hollis";
-        System.out.println("博客：www.hollischuang.com");
+        System.out.println("블로그：www.hollischuang.com");
     }
 }
 ```
 
-反编译后代码如下：
+디컴파일한 코드는 다음과 같습니다.
 
 ```java
 public class AssertTest {
@@ -533,13 +533,13 @@ public class AssertTest {
     int b = 1;
     if(!$assertionsDisabled && a != b)
         throw new AssertionError();
-    System.out.println("\u516C\u4F17\u53F7\uFF1AHollis");
+    System.out.println("\uACF5\uC2DD\u0020\uACC4\uC815\uFF1AHollis");
     if(!$assertionsDisabled && a == b)
     {
         throw new AssertionError("Hollis");
     } else
     {
-        System.out.println("\u535A\u5BA2\uFF1Awww.hollischuang.com");
+        System.out.println("\uBE14\uB85C\uADF8\uFF1Awww.hollischuang.com");
         return;
     }
 }
@@ -549,13 +549,13 @@ static final boolean $assertionsDisabled = !com/hollis/suguar/AssertTest.desired
 }
 ```
 
-很明显，反编译之后的代码要比我们自己的代码复杂的多。所以，使用了 assert 这个语法糖我们节省了很多代码。**其实断言的底层实现就是 if 语句，如果断言结果为 true，则什么都不做，程序继续执行，如果断言结果为 false，则程序抛出 `AssertionError` 来打断程序的执行。**`-enableassertions` 会设置\$assertionsDisabled 字段的值。
+디컴파일된 코드가 우리가 작성한 코드보다 훨씬 복잡한 것이 분명합니다. 따라서 assert라는 문법적 설탕을 사용해 많은 코드를 아낄 수 있습니다. **사실 단언의 내부 구현은 if 문입니다. 단언 결과가 true이면 아무것도 하지 않고 프로그램이 계속 실행되며, 단언 결과가 false이면 프로그램이 `AssertionError`를 던져 실행을 중단시킵니다.** `-enableassertions`는 \$assertionsDisabled 필드의 값을 설정합니다.
 
-### 数值字面量
+### 숫자 리터럴
 
-在 java 7 中，数值字面量，不管是整数还是浮点数，都允许在数字之间插入任意多个下划线。这些下划线不会对字面量的数值产生影响，目的就是方便阅读。
+Java 7에서는 숫자 리터럴이 정수든 부동 소수점이든 숫자 사이에 임의 개수의 밑줄을 넣을 수 있습니다. 이 밑줄은 리터럴의 값에 영향을 주지 않으며, 읽기 편하게 하기 위한 것입니다.
 
-比如：
+예를 들면 다음과 같습니다.
 
 ```java
 public class Test {
@@ -566,7 +566,7 @@ public class Test {
 }
 ```
 
-反编译后：
+디컴파일 후:
 
 ```java
 public class Test
@@ -579,32 +579,32 @@ public class Test
 }
 ```
 
-反编译结果中看不到 `_`，是因为它只是源代码中字面量语法的一部分，不会影响数值，也不会被记录到 class 文件中。**编译器必须识别并校验 `_` 的位置，然后把字面量的数值写入字节码。**
+디컴파일 결과에서 `_`가 보이지 않는 것은, 이것이 소스 코드의 리터럴 문법의 일부일 뿐 값에 영향을 주지 않고 class 파일에도 기록되지 않기 때문입니다. **컴파일러는 `_`의 위치를 식별하고 검증한 다음, 리터럴의 값을 바이트코드에 써야 합니다.**
 
 ### for-each
 
-增强 for 循环（`for-each`）相信大家都不陌生，日常开发经常会用到的，他会比 for 循环要少写很多代码，那么这个语法糖背后是如何实现的呢？
+향상된 for 루프(`for-each`)는 다들 낯설지 않을 것입니다. 일상 개발에서 자주 사용하며, for 루프보다 훨씬 적은 코드를 작성하면 됩니다. 이 문법적 설탕은 뒤에서 어떻게 구현될까요?
 
 ```java
 public static void main(String... args) {
-    String[] strs = {"Hollis", "公众号：Hollis", "博客：www.hollischuang.com"};
+    String[] strs = {"Hollis", "공식 계정：Hollis", "블로그：www.hollischuang.com"};
     for (String s : strs) {
         System.out.println(s);
     }
-    List<String> strList = ImmutableList.of("Hollis", "公众号：Hollis", "博客：www.hollischuang.com");
+    List<String> strList = ImmutableList.of("Hollis", "공식 계정：Hollis", "블로그：www.hollischuang.com");
     for (String s : strList) {
         System.out.println(s);
     }
 }
 ```
 
-反编译后代码如下：
+디컴파일한 코드는 다음과 같습니다.
 
 ```java
 public static transient void main(String args[])
 {
     String strs[] = {
-        "Hollis", "\u516C\u4F17\u53F7\uFF1AHollis", "\u535A\u5BA2\uFF1Awww.hollischuang.com"
+        "Hollis", "\uACF5\uC2DD\u0020\uACC4\uC815\uFF1AHollis", "\uBE14\uB85C\uADF8\uFF1Awww.hollischuang.com"
     };
     String args1[] = strs;
     int i = args1.length;
@@ -614,7 +614,7 @@ public static transient void main(String args[])
         System.out.println(s);
     }
 
-    List strList = ImmutableList.of("Hollis", "\u516C\u4F17\u53F7\uFF1AHollis", "\u535A\u5BA2\uFF1Awww.hollischuang.com");
+    List strList = ImmutableList.of("Hollis", "\uACF5\uC2DD\u0020\uACC4\uC815\uFF1AHollis", "\uBE14\uB85C\uADF8\uFF1Awww.hollischuang.com");
     String s;
     for(Iterator iterator = strList.iterator(); iterator.hasNext(); System.out.println(s))
         s = (String)iterator.next();
@@ -622,13 +622,13 @@ public static transient void main(String args[])
 }
 ```
 
-代码很简单，**for-each 的实现原理其实就是使用了普通的 for 循环和迭代器。**
+코드는 매우 간단합니다. **for-each의 구현 원리는 사실 일반 for 루프와 이터레이터를 사용하는 것입니다.**
 
 ### try-with-resource
 
-Java 里，对于文件操作 IO 流、数据库连接等开销非常昂贵的资源，用完之后必须及时通过 close 方法将其关闭，否则资源会一直处于打开状态，可能会导致内存泄露等问题。
+Java에서 파일 조작 IO 스트림, 데이터베이스 연결처럼 비용이 매우 큰 리소스는 사용 후 반드시 제때 close 메서드로 닫아야 합니다. 그렇지 않으면 리소스가 계속 열린 상태로 남아 메모리 누수 등의 문제를 일으킬 수 있습니다.
 
-关闭资源的常用方式就是在 `finally` 块里是释放，即调用 `close` 方法。比如，我们经常会写这样的代码：
+리소스를 닫는 일반적인 방식은 `finally` 블록에서 해제하는 것, 즉 `close` 메서드를 호출하는 것입니다. 예를 들어 우리는 자주 이런 코드를 작성합니다.
 
 ```java
 public static void main(String[] args) {
@@ -653,7 +653,7 @@ public static void main(String[] args) {
 }
 ```
 
-从 Java 7 开始，jdk 提供了一种更好的方式关闭资源，使用 `try-with-resources` 语句，改写一下上面的代码，效果如下：
+Java 7부터 jdk는 리소스를 닫는 더 나은 방식인 `try-with-resources` 문을 제공합니다. 위 코드를 고쳐 쓰면 다음과 같습니다.
 
 ```java
 public static void main(String... args) {
@@ -668,7 +668,7 @@ public static void main(String... args) {
 }
 ```
 
-看，这简直是一大福音啊，虽然我之前一般使用 `IOUtils` 去关闭流，并不会使用在 `finally` 中写很多代码的方式，但是这种新的语法糖看上去好像优雅很多呢。看下他的背后：
+보세요, 이건 정말 큰 복음입니다. 예전에는 보통 `IOUtils`로 스트림을 닫았고 `finally`에 많은 코드를 쓰는 방식은 쓰지 않았지만, 이 새로운 문법적 설탕은 훨씬 우아해 보입니다. 그 뒷모습을 살펴보겠습니다.
 
 ```java
 public static transient void main(String args[])
@@ -707,29 +707,29 @@ public static transient void main(String args[])
 }
 ```
 
-**其实背后的原理也很简单，那些我们没有做的关闭资源的操作，编译器都帮我们做了。所以，再次印证了，语法糖的作用就是方便程序员的使用，但最终还是要转成编译器认识的语言。**
+**사실 뒤의 원리도 간단합니다. 우리가 하지 않은 리소스 닫기 작업을 컴파일러가 모두 대신해 줍니다. 다시 한번 확인되는 것은, 문법적 설탕의 역할은 프로그래머가 편리하게 사용하도록 하는 것이지만 결국에는 컴파일러가 알아보는 언어로 변환되어야 한다는 점입니다.**
 
-### Lambda 表达式
+### Lambda 표현식
 
-关于 lambda 表达式，有人可能会有质疑，因为网上有人说他并不是语法糖。其实我想纠正下这个说法。**Lambda 表达式不是匿名内部类的语法糖，但是他也是一个语法糖。实现方式其实是依赖了几个 JVM 底层提供的 lambda 相关 api。**
+lambda 표현식에 대해서는 의문을 제기하는 사람이 있을 수 있습니다. 인터넷에서 lambda 표현식은 문법적 설탕이 아니라고 말하는 사람이 있기 때문입니다. 이 주장을 바로잡고 싶습니다. **Lambda 표현식은 익명 내부 클래스의 문법적 설탕은 아니지만, 그래도 문법적 설탕입니다. 구현 방식은 JVM 밑단이 제공하는 lambda 관련 api 몇 가지에 의존합니다.**
 
-先来看一个简单的 lambda 表达式。遍历一个 list：
+먼저 간단한 lambda 표현식을 보겠습니다. list를 순회합니다.
 
 ```java
 public static void main(String... args) {
-    List<String> strList = ImmutableList.of("Hollis", "公众号：Hollis", "博客：www.hollischuang.com");
+    List<String> strList = ImmutableList.of("Hollis", "공식 계정：Hollis", "블로그：www.hollischuang.com");
 
     strList.forEach( s -> { System.out.println(s); } );
 }
 ```
 
-为啥说他并不是内部类的语法糖呢，前面讲内部类我们说过，内部类在编译之后会有两个 class 文件，但是，包含 lambda 表达式的类编译后只有一个文件。
+내부 클래스의 문법적 설탕이 아니라고 하는 이유는, 앞서 내부 클래스를 설명할 때 내부 클래스는 컴파일 후 class 파일이 두 개 생긴다고 했지만, lambda 표현식을 포함한 클래스는 컴파일 후 파일이 하나뿐이기 때문입니다.
 
-反编译后代码如下:
+디컴파일한 코드는 다음과 같습니다.
 
 ```java
 public static /* varargs */ void main(String ... args) {
-    ImmutableList strList = ImmutableList.of((Object)"Hollis", (Object)"\u516c\u4f17\u53f7\uff1aHollis", (Object)"\u535a\u5ba2\uff1awww.hollischuang.com");
+    ImmutableList strList = ImmutableList.of((Object)"Hollis", (Object)"\uacf5\uc2dd \uacc4\uc815\uff1aHollis", (Object)"\ube14\ub85c\uadf8\uff1awww.hollischuang.com");
     strList.forEach((Consumer<String>)LambdaMetafactory.metafactory(null, null, null, (Ljava/lang/Object;)V, lambda$main$0(java.lang.String ), (Ljava/lang/String;)V)());
 }
 
@@ -738,13 +738,13 @@ private static /* synthetic */ void lambda$main$0(String s) {
 }
 ```
 
-可以看到，在 `forEach` 方法中，其实是调用了 `java.lang.invoke.LambdaMetafactory#metafactory` 方法，该方法的第四个参数 `implMethod` 指定了方法实现。可以看到这里其实是调用了一个 `lambda$main$0` 方法进行了输出。
+`forEach` 메서드에서 실제로는 `java.lang.invoke.LambdaMetafactory#metafactory` 메서드를 호출하고 있고, 이 메서드의 네 번째 매개변수 `implMethod`가 메서드 구현을 지정하는 것을 볼 수 있습니다. 여기서는 실제로 `lambda$main$0` 메서드를 호출해 출력합니다.
 
-再来看一个稍微复杂一点的，先对 List 进行过滤，然后再输出：
+조금 더 복잡한 예를 보겠습니다. List를 먼저 필터링한 다음 출력합니다.
 
 ```java
 public static void main(String... args) {
-    List<String> strList = ImmutableList.of("Hollis", "公众号：Hollis", "博客：www.hollischuang.com");
+    List<String> strList = ImmutableList.of("Hollis", "공식 계정：Hollis", "블로그：www.hollischuang.com");
 
     List HollisList = strList.stream().filter(string -> string.contains("Hollis")).collect(Collectors.toList());
 
@@ -752,11 +752,11 @@ public static void main(String... args) {
 }
 ```
 
-反编译后代码如下：
+디컴파일한 코드는 다음과 같습니다.
 
 ```java
 public static /* varargs */ void main(String ... args) {
-    ImmutableList strList = ImmutableList.of((Object)"Hollis", (Object)"\u516c\u4f17\u53f7\uff1aHollis", (Object)"\u535a\u5ba2\uff1awww.hollischuang.com");
+    ImmutableList strList = ImmutableList.of((Object)"Hollis", (Object)"\uacf5\uc2dd \uacc4\uc815\uff1aHollis", (Object)"\ube14\ub85c\uadf8\uff1awww.hollischuang.com");
     List<Object> HollisList = strList.stream().filter((Predicate<String>)LambdaMetafactory.metafactory(null, null, null, (Ljava/lang/Object;)Z, lambda$main$0(java.lang.String ), (Ljava/lang/String;)Z)()).collect(Collectors.toList());
     HollisList.forEach((Consumer<Object>)LambdaMetafactory.metafactory(null, null, null, (Ljava/lang/Object;)V, lambda$main$1(java.lang.Object ), (Ljava/lang/Object;)V)());
 }
@@ -770,15 +770,15 @@ private static /* synthetic */ boolean lambda$main$0(String string) {
 }
 ```
 
-两个 lambda 表达式分别调用了 `lambda$main$1` 和 `lambda$main$0` 两个方法。
+두 lambda 표현식은 각각 `lambda$main$1`과 `lambda$main$0` 두 메서드를 호출합니다.
 
-**所以，lambda 表达式的实现其实是依赖了一些底层的 api，在编译阶段，编译器会把 lambda 表达式进行解糖，转换成调用内部 api 的方式。**
+**따라서 lambda 표현식의 구현은 사실 몇 가지 하위 api에 의존하며, 컴파일 단계에서 컴파일러가 lambda 표현식을 디슈가링하여 내부 api를 호출하는 방식으로 변환합니다.**
 
-## 可能遇到的坑
+## 빠지기 쉬운 함정
 
-### 泛型
+### 제네릭
 
-**一、当泛型遇到重载**
+**하나. 제네릭이 오버로딩을 만날 때**
 
 ```java
 public class GenericTypes {
@@ -793,13 +793,13 @@ public class GenericTypes {
 }
 ```
 
-上面这段代码，有两个重载的函数，因为他们的参数类型不同，一个是 `List<String>` 另一个是 `List<Integer>`，但是，这段代码是编译通不过的。因为我们前面讲过，参数 `List<Integer>` 和 `List<String>` 编译之后都被擦除了，变成了一样的原生类型 List，擦除动作导致这两个方法的特征签名变得一模一样。
+위 코드에는 오버로딩된 함수 두 개가 있고 매개변수 타입이 각각 `List<String>`과 `List<Integer>`로 다르지만, 이 코드는 컴파일되지 않습니다. 앞에서 설명했듯이 매개변수 `List<Integer>`와 `List<String>`은 컴파일 후 모두 소거되어 똑같은 원시 타입 List가 되며, 소거 때문에 이 두 메서드의 시그니처가 완전히 같아지기 때문입니다.
 
-**二、当泛型遇到 catch**
+**둘. 제네릭이 catch를 만날 때**
 
-泛型的类型参数不能用在 Java 异常处理的 catch 语句中。因为异常处理是由 JVM 在运行时刻来进行的。由于类型信息被擦除，JVM 是无法区分两个异常类型 `MyException<String>` 和 `MyException<Integer>` 的
+제네릭의 타입 매개변수는 Java 예외 처리의 catch 문에서 사용할 수 없습니다. 예외 처리는 JVM이 런타임에 수행하는데, 타입 정보가 소거되기 때문에 JVM은 `MyException<String>`과 `MyException<Integer>` 두 예외 타입을 구분할 수 없습니다.
 
-**三、当泛型内包含静态变量**
+**셋. 제네릭 안에 정적 변수가 있을 때**
 
 ```java
 public class StaticTest{
@@ -817,14 +817,14 @@ class GT<T>{
 }
 ```
 
-以上代码输出结果为：2！
+위 코드의 출력 결과는 2입니다!
 
-有些同学可能会误认为泛型类是不同的类，对应不同的字节码，其实
-由于经过类型擦除，所有的泛型类实例都关联到同一份字节码上，泛型类的静态变量是共享的。上面例子里的 `GT<Integer>.var` 和 `GT<String>.var` 其实是一个变量。
+일부 분들은 제네릭 클래스가 서로 다른 클래스이고 서로 다른 바이트코드에 대응한다고 오해할 수 있지만, 사실
+타입 소거를 거치기 때문에 모든 제네릭 클래스 인스턴스는 같은 바이트코드에 연결되고, 제네릭 클래스의 정적 변수는 공유됩니다. 위 예제의 `GT<Integer>.var`와 `GT<String>.var`는 사실 하나의 변수입니다.
 
-### 自动装箱与拆箱
+### 오토박싱과 언박싱
 
-**对象相等比较**
+**객체 동등 비교**
 
 ```java
 public static void main(String[] args) {
@@ -837,20 +837,20 @@ public static void main(String[] args) {
 }
 ```
 
-输出结果：
+출력 결과:
 
 ```plain
 a == b is false
 c == d is true
 ```
 
-在 Java 5 中，在 Integer 的操作上引入了一个新功能来节省内存和提高性能。整型对象通过使用相同的对象引用实现了缓存和重用。
+Java 5에서는 메모리를 절약하고 성능을 높이기 위해 Integer 연산에 새로운 기능이 도입되었습니다. 정수 객체가 같은 객체 참조를 사용하여 캐시되고 재사용됩니다.
 
-> 适用于整数值区间-128 至 +127。
+> 정수 값 범위 -128부터 +127까지 적용됩니다.
 >
-> 只适用于自动装箱。使用构造函数创建对象不适用。
+> 오토박싱에만 적용됩니다. 생성자로 객체를 만드는 경우에는 적용되지 않습니다.
 
-### 增强 for 循环
+### 향상된 for 루프
 
 ```java
 for (Student stu : students) {
@@ -859,16 +859,14 @@ for (Student stu : students) {
 }
 ```
 
-会抛出 `ConcurrentModificationException` 异常。
+`ConcurrentModificationException` 예외가 발생합니다.
 
-这里涉及集合的 **fail-fast（快速失败）** 机制。以 `ArrayList` 为例，其内部维护了一个 `modCount` 计数器，每次对集合结构进行修改（如添加、删除）时都会递增该计数器。当创建 `Iterator` 时，会将当前的 `modCount` 记录为 `expectedModCount`。在每次调用 `next()` 时，`Iterator` 都会检查 `modCount` 是否等于 `expectedModCount`，如果不等，说明集合在遍历期间被其他方式修改了，就会抛出 `java.util.ConcurrentModificationException` 异常。
+여기에는 컬렉션의 **fail-fast(빠른 실패)** 메커니즘이 관련됩니다. `ArrayList`를 예로 들면, 내부에 `modCount` 카운터를 유지하며 컬렉션 구조를 수정할 때마다(추가, 삭제 등) 이 카운터를 증가시킵니다. `Iterator`를 생성할 때 현재의 `modCount`를 `expectedModCount`로 기록합니다. `next()`를 호출할 때마다 `Iterator`는 `modCount`가 `expectedModCount`와 같은지 검사하고, 다르면 순회 중에 컬렉션이 다른 방식으로 수정되었다는 뜻이므로 `java.util.ConcurrentModificationException` 예외를 던집니다.
 
-所以 `Iterator` 在工作的时候是不允许被迭代的对象被改变的。但你可以使用 `Iterator` 本身的方法 `remove()` 来删除对象，`Iterator.remove()` 方法会在删除元素后同步更新 `expectedModCount`，从而避免触发该异常。
+따라서 `Iterator`가 동작하는 동안에는 순회 대상 객체가 변경되는 것이 허용되지 않습니다. 하지만 `Iterator` 자체의 메서드 `remove()`로 객체를 삭제할 수는 있습니다. `Iterator.remove()` 메서드는 요소를 삭제한 뒤 `expectedModCount`를 함께 갱신하므로 이 예외가 발생하지 않습니다.
 
-## 总结
+## 정리
 
-前面介绍了 12 种 Java 中常用的语法糖。所谓语法糖就是提供给开发人员便于开发的一种语法而已。但是这种语法只有开发人员认识。要想被执行，需要进行解糖，即转成 JVM 认识的语法。当我们把语法糖解糖之后，你就会发现其实我们日常使用的这些方便的语法，其实都是一些其他更简单的语法构成的。
+앞에서 Java에서 흔히 쓰이는 12가지 문법적 설탕을 소개했습니다. 문법적 설탕이란 개발자의 개발을 편리하게 하려고 제공되는 문법일 뿐입니다. 하지만 이 문법은 개발자만 알아봅니다. 실행되려면 디슈가링, 즉 JVM이 알아보는 문법으로 변환되어야 합니다. 문법적 설탕을 디슈가링해 보면, 우리가 일상적으로 사용하는 이 편리한 문법들이 사실은 다른 더 단순한 문법들로 이루어져 있음을 알게 됩니다.
 
-有了这些语法糖，我们在日常开发的时候可以大大提升效率，但是同时也要避过度使用。使用之前最好了解下原理，避免掉坑。
-
-<!-- @include: @article-footer.snippet.md -->
+이런 문법적 설탕 덕분에 일상 개발에서 효율을 크게 높일 수 있지만, 동시에 과도한 사용은 피해야 합니다. 사용하기 전에 원리를 이해해 두면 함정에 빠지는 것을 피할 수 있습니다.

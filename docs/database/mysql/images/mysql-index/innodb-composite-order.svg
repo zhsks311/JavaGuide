@@ -1,16 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="640" height="232" viewBox="0 0 640 232" role="img" lang="zh-CN" aria-labelledby="innodb-composite-order-title innodb-composite-order-desc">
-  <title id="innodb-composite-order-title">联合索引 (score, name) 的叶子页如何排序？</title>
-  <desc id="innodb-composite-order-desc">非唯一联合索引先按分数再按名字排序，记录还含主键 id。分数同为 90 时，Ada 排在 Cy 前，即使 Ada 的主键值更大。相邻叶子页双向连接。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="232" viewBox="0 0 640 232" role="img" lang="ko" aria-labelledby="innodb-composite-order-title innodb-composite-order-desc">
+  <title id="innodb-composite-order-title">복합 인덱스 (score, name)의 리프 페이지는 어떻게 정렬되는가?</title>
+  <desc id="innodb-composite-order-desc">비유니크 복합 인덱스는 점수 순으로 먼저 정렬한 뒤 이름 순으로 정렬하며, 레코드에는 기본 키 id도 포함된다. 점수가 모두 90일 때는 Ada의 기본 키 값이 더 크더라도 Ada가 Cy보다 앞에 놓인다. 인접한 리프 페이지는 양방향으로 연결된다.</desc>
   <defs>
     <marker id="innodb-composite-order-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
       <path d="M0 0L8 4L0 8Z" fill="#315570"/>
     </marker>
   </defs>
   <rect width="640" height="232" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" text-anchor="middle" fill="#232A2B" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" text-anchor="middle" fill="#232A2B" stroke-linejoin="round">
     <g id="innodb-composite-order-ordering">
-      <text x="16" y="31" fill="#315570" font-size="18" font-weight="600" text-anchor="start">联合索引 (score, name)</text>
-      <text x="624" y="31" fill="#536360" text-anchor="end">先按 score，再按 name</text>
+      <text x="16" y="31" fill="#315570" font-size="18" font-weight="600" text-anchor="start">복합 인덱스 (score, name)</text>
+      <text x="624" y="31" fill="#536360" text-anchor="end">score 우선, name 순</text>
     </g>
     <g id="innodb-composite-order-composite1">
       <rect id="innodb-composite-order-composite1-page" data-node="true" x="16" y="51" width="174" height="98" rx="8" fill="#FFFEFA" stroke="#B8C9D0"/>
@@ -67,7 +67,7 @@
     </g>
     <g id="innodb-composite-order-ties">
       <path d="M459 156v9h142v-9" fill="none" stroke="#176653" stroke-width="1.8"/>
-      <text x="320" y="201" fill="#176653" font-size="17" font-weight="600">同为 90 分，先比较名字，Ada (13) 排在 Cy (11) 前。</text>
+      <text x="320" y="201" fill="#176653" font-size="17" font-weight="600">같은 90점이면 이름 비교, Ada (13)가 Cy (11)보다 앞</text>
     </g>
   </g>
 </svg>

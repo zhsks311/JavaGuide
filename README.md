@@ -1,7 +1,10 @@
-**[English](./README_EN.md)** | **[日本語](./README_JA.md)** | **简体中文**
+**[English](./README_EN.md)** | **[日本語](./README_JA.md)** | **한국어**
 
-- 推荐在线阅读（体验更好，速度更快）：[javaguide.cn](https://javaguide.cn/)
-- 面试突击版本（只保留重点，附带精美 PDF 下载）：[interview.javaguide.cn](https://interview.javaguide.cn/)
+> 이  문서는 Snailclimb 의 JavaGuide 를 한국어 번역한 저장소입니다.
+> 번역 기준 원문 커밋은 `fa20ae6`이며, 원본 저장소는 https://github.com/Snailclimb/JavaGuide 입니다.
+
+- 원본(중국어) 사이트: [javaguide.cn](https://javaguide.cn/)
+- 한국어판 사이트: [zhsks311.github.io/JavaGuide](https://zhsks311.github.io/JavaGuide/)
 
 <div align="center">
 
@@ -13,491 +16,477 @@
 
 </div>
 
-> - **大模型实战项目**： [⭐AI 智能面试辅助平台 + RAG 知识库](https://javaguide.cn/zhuanlan/interview-guide.html)（基于 Spring Boot 4.0 + Java 21 + Spring AI 2.0，非常适合作为学习和简历项目，学习门槛低）。
-> - **面试资料补充**：
->   - [《Java 面试指北》](https://javaguide.cn/zhuanlan/java-mian-shi-zhi-bei.html)：四年打磨，和 [JavaGuide 开源版](https://javaguide.cn/)的内容互补，带你从零开始系统准备面试！
->   - [《后端面试高频系统设计&场景题》](https://javaguide.cn/zhuanlan/back-end-interview-high-frequency-system-design-and-scenario-questions.html)：30+ 道高频系统设计和场景面试，助你应对当下中大厂面试趋势。
-> - **使用建议** ：如果你想要系统准备 Java 后端面试但又不知道如何开始的，可以参考 [Java 后端面试通关计划（后端通用）](https://javaguide.cn/interview-preparation/backend-interview-plan.html)。
-> - **求个 Star**：如果觉得 JavaGuide 的内容对你有帮助的话，还请点个免费的 Star，这是对我最大的鼓励，感谢各位一起同行，共勉！传送门：[GitHub](https://github.com/Snailclimb/JavaGuide) | [Gitee](https://gitee.com/SnailClimb/JavaGuide)。
-> - **转载须知**：以下所有文章如非文首说明为转载皆为 JavaGuide 原创，转载请在文首注明出处。如发现恶意抄袭/搬运，会动用法律武器维护自己的权益。让我们一起维护一个良好的技术创作环境！
+> - **사용 팁**: Java 백엔드 면접을 체계적으로 준비하고 싶은데 어디서부터 시작해야 할지 모르겠다면 [Java 백엔드 면접 통과 계획(백엔드 공통)](https://zhsks311.github.io/JavaGuide/interview-preparation/backend-interview-plan)을 참고하세요.
 
 <!-- #region home -->
 
-## AI 应用开发面试指南
+## AI 애플리케이션 개발 면접 가이드
 
-面向后端开发者的 AI 应用开发、AI 编程实战与面试指南已开源，涵盖 LLM、Agent、RAG、MCP、Claude Code、Codex 等核心技术与工程实践。对标 JavaGuide！有帮助的话，欢迎 Star！
+백엔드 개발자를 위한 AI 애플리케이션 개발, AI 코딩 실전 및 면접 가이드가 오픈소스로 공개되었습니다. LLM, Agent, RAG, MCP, Claude Code, Codex 등 핵심 기술과 엔지니어링 실무를 다룹니다. JavaGuide에 견줄 만한 가이드를 목표로 합니다.
 
-- **项目地址**：[https://github.com/Snailclimb/AIGuide](https://github.com/Snailclimb/AIGuide)
-- **在线阅读**：[https://javaguide.cn/ai/](https://javaguide.cn/ai/)
+- **원본 프로젝트 주소**: [https://github.com/Snailclimb/AIGuide](https://github.com/Snailclimb/AIGuide)
+- **온라인 읽기(한국판)**: [https://zhsks311.github.io/JavaGuide/ai/](https://zhsks311.github.io/JavaGuide/ai/)
 
-## 后端面试准备
+## 백엔드 면접 준비
 
-- [⭐Java 后端面试通关计划（涵盖后端通用体系）](./docs/interview-preparation/backend-interview-plan.md) (一定要看 :+1:)
-- [如何高效准备 Java 面试？](./docs/interview-preparation/teach-you-how-to-prepare-for-the-interview-hand-in-hand.md)
-- [Java 后端面试重点总结](./docs/interview-preparation/key-points-of-interview.md)
-- [Java 学习路线（最新版，4w+ 字）](./docs/interview-preparation/java-roadmap.md)
-- [程序员简历编写指南](./docs/interview-preparation/resume-guide.md)
-- [项目经验指南](./docs/interview-preparation/project-experience-guide.md)
-- [面试太紧张怎么办？](./docs/interview-preparation/how-to-handle-interview-nerves.md)
-- [校招没有实习经历怎么办？实习经历怎么写？](./docs/interview-preparation/internship-experience.md)
+- [⭐Java 백엔드 면접 통과 계획(백엔드 공통 체계 포함)](https://zhsks311.github.io/JavaGuide/interview-preparation/backend-interview-plan) (꼭 읽어 보세요 :+1:)
+- [Java 면접을 효율적으로 준비하는 방법은?](https://zhsks311.github.io/JavaGuide/interview-preparation/teach-you-how-to-prepare-for-the-interview-hand-in-hand)
+- [Java 백엔드 면접 핵심 요약](https://zhsks311.github.io/JavaGuide/interview-preparation/key-points-of-interview)
+- [Java 학습 로드맵(최신판, 4만 자 이상)](https://zhsks311.github.io/JavaGuide/interview-preparation/java-roadmap)
+- [개발자 이력서 작성 가이드](https://zhsks311.github.io/JavaGuide/interview-preparation/resume-guide)
+- [프로젝트 경험 가이드](https://zhsks311.github.io/JavaGuide/interview-preparation/project-experience-guide)
+- [면접에서 너무 긴장될 때는 어떻게 해야 할까요?](https://zhsks311.github.io/JavaGuide/interview-preparation/how-to-handle-interview-nerves)
+- [신입 공채에서 인턴 경험이 없다면? 인턴 경험은 어떻게 쓸까요?](https://zhsks311.github.io/JavaGuide/interview-preparation/internship-experience)
 
 ## Java
 
-### 基础
+### 기초
 
-**知识点/面试题总结**（必看:+1:）：
+**핵심 지식/면접 질문 정리**(필독 :+1:):
 
-- [Java 基础常见知识点&面试题总结(上)](./docs/java/basis/java-basic-questions-01.md)
-- [Java 基础常见知识点&面试题总结(中)](./docs/java/basis/java-basic-questions-02.md)
-- [Java 基础常见知识点&面试题总结(下)](./docs/java/basis/java-basic-questions-03.md)
+- [Java 기초 핵심 지식 & 면접 질문 정리(상)](https://zhsks311.github.io/JavaGuide/java/basis/java-basic-questions-01)
+- [Java 기초 핵심 지식 & 면접 질문 정리(중)](https://zhsks311.github.io/JavaGuide/java/basis/java-basic-questions-02)
+- [Java 기초 핵심 지식 & 면접 질문 정리(하)](https://zhsks311.github.io/JavaGuide/java/basis/java-basic-questions-03)
 
-**重要知识点详解**：
+**중요 지식 상세 해설**:
 
-- [为什么 Java 中只有值传递？](./docs/java/basis/why-there-only-value-passing-in-java.md)
-- [Java 序列化详解](./docs/java/basis/serialization.md)
-- [泛型&通配符详解](./docs/java/basis/generics-and-wildcards.md)
-- [Java 反射机制详解](./docs/java/basis/reflection.md)
-- [Java 代理模式详解](./docs/java/basis/proxy.md)
-- [BigDecimal 详解](./docs/java/basis/bigdecimal.md)
-- [Java 魔法类 Unsafe 详解](./docs/java/basis/unsafe.md)
-- [Java SPI 机制详解](./docs/java/basis/spi.md)
-- [Java 语法糖详解](./docs/java/basis/syntactic-sugar.md)
+- [Java에는 왜 값 전달만 있을까?](https://zhsks311.github.io/JavaGuide/java/basis/why-there-only-value-passing-in-java)
+- [Java 직렬화 상세 해설](https://zhsks311.github.io/JavaGuide/java/basis/serialization)
+- [제네릭 & 와일드카드 상세 해설](https://zhsks311.github.io/JavaGuide/java/basis/generics-and-wildcards)
+- [Java 리플렉션 메커니즘 상세 해설](https://zhsks311.github.io/JavaGuide/java/basis/reflection)
+- [Java 프록시 패턴 상세 해설](https://zhsks311.github.io/JavaGuide/java/basis/proxy)
+- [BigDecimal 상세 해설](https://zhsks311.github.io/JavaGuide/java/basis/bigdecimal)
+- [Java 매직 클래스 Unsafe 상세 해설](https://zhsks311.github.io/JavaGuide/java/basis/unsafe)
+- [Java SPI 메커니즘 상세 해설](https://zhsks311.github.io/JavaGuide/java/basis/spi)
+- [Java 문법적 설탕(Syntactic Sugar) 상세 해설](https://zhsks311.github.io/JavaGuide/java/basis/syntactic-sugar)
 
-### 集合
+### 컬렉션
 
-**知识点/面试题总结**：
+**핵심 지식/면접 질문 정리**:
 
-- [Java 集合常见知识点&面试题总结(上)](./docs/java/collection/java-collection-questions-01.md) （必看 :+1:）
-- [Java 集合常见知识点&面试题总结(下)](./docs/java/collection/java-collection-questions-02.md) （必看 :+1:）
-- [Java 容器使用注意事项总结](./docs/java/collection/java-collection-precautions-for-use.md)
+- [Java 컬렉션 핵심 지식 & 면접 질문 정리(상)](https://zhsks311.github.io/JavaGuide/java/collection/java-collection-questions-01) (필독 :+1:)
+- [Java 컬렉션 핵심 지식 & 면접 질문 정리(하)](https://zhsks311.github.io/JavaGuide/java/collection/java-collection-questions-02) (필독 :+1:)
+- [Java 컨테이너 사용 시 주의사항 정리](https://zhsks311.github.io/JavaGuide/java/collection/java-collection-precautions-for-use)
 
-**源码分析**：
+**소스 코드 분석**:
 
-- [ArrayList 核心源码+扩容机制分析](./docs/java/collection/arraylist-source-code.md)
-- [LinkedList 核心源码分析](./docs/java/collection/linkedlist-source-code.md)
-- [HashMap 核心源码+底层数据结构分析](./docs/java/collection/hashmap-source-code.md)
-- [ConcurrentHashMap 核心源码+底层数据结构分析](./docs/java/collection/concurrent-hash-map-source-code.md)
-- [LinkedHashMap 核心源码分析](./docs/java/collection/linkedhashmap-source-code.md)
-- [CopyOnWriteArrayList 核心源码分析](./docs/java/collection/copyonwritearraylist-source-code.md)
-- [ArrayBlockingQueue 核心源码分析](./docs/java/collection/arrayblockingqueue-source-code.md)
-- [PriorityQueue 核心源码分析](./docs/java/collection/priorityqueue-source-code.md)
-- [DelayQueue 核心源码分析](./docs/java/collection/delayqueue-source-code.md)
+- [ArrayList 핵심 소스 코드 + 확장 메커니즘 분석](https://zhsks311.github.io/JavaGuide/java/collection/arraylist-source-code)
+- [LinkedList 핵심 소스 코드 분석](https://zhsks311.github.io/JavaGuide/java/collection/linkedlist-source-code)
+- [HashMap 핵심 소스 코드 + 내부 자료구조 분석](https://zhsks311.github.io/JavaGuide/java/collection/hashmap-source-code)
+- [ConcurrentHashMap 핵심 소스 코드 + 내부 자료구조 분석](https://zhsks311.github.io/JavaGuide/java/collection/concurrent-hash-map-source-code)
+- [LinkedHashMap 핵심 소스 코드 분석](https://zhsks311.github.io/JavaGuide/java/collection/linkedhashmap-source-code)
+- [CopyOnWriteArrayList 핵심 소스 코드 분석](https://zhsks311.github.io/JavaGuide/java/collection/copyonwritearraylist-source-code)
+- [ArrayBlockingQueue 핵심 소스 코드 분석](https://zhsks311.github.io/JavaGuide/java/collection/arrayblockingqueue-source-code)
+- [PriorityQueue 핵심 소스 코드 분석](https://javaguide.cn/java/collection/priorityqueue-source-code.html) (원본, 중국어)
+- [DelayQueue 핵심 소스 코드 분석](https://zhsks311.github.io/JavaGuide/java/collection/delayqueue-source-code)
 
 ### IO
 
-- [IO 基础知识总结](./docs/java/io/io-basis.md)
-- [IO 设计模式总结](./docs/java/io/io-design-patterns.md)
-- [IO 模型详解](./docs/java/io/io-model.md)
-- [NIO 核心知识总结](./docs/java/io/nio-basis.md)
+- [IO 기초 지식 정리](https://zhsks311.github.io/JavaGuide/java/io/io-basis)
+- [IO 디자인 패턴 정리](https://zhsks311.github.io/JavaGuide/java/io/io-design-patterns)
+- [IO 모델 상세 해설](https://zhsks311.github.io/JavaGuide/java/io/io-model)
+- [NIO 핵심 지식 정리](https://zhsks311.github.io/JavaGuide/java/io/nio-basis)
 
-### 并发
+### 동시성
 
-**知识点/面试题总结**（必看 :+1:）
+**핵심 지식/면접 질문 정리**(필독 :+1:)
 
-- [Java 并发常见知识点&面试题总结（上）](./docs/java/concurrent/java-concurrent-questions-01.md)
-- [Java 并发常见知识点&面试题总结（中）](./docs/java/concurrent/java-concurrent-questions-02.md)
-- [Java 并发常见知识点&面试题总结（下）](./docs/java/concurrent/java-concurrent-questions-03.md)
+- [Java 동시성 핵심 지식 & 면접 질문 정리(상)](https://zhsks311.github.io/JavaGuide/java/concurrent/java-concurrent-questions-01)
+- [Java 동시성 핵심 지식 & 면접 질문 정리(중)](https://zhsks311.github.io/JavaGuide/java/concurrent/java-concurrent-questions-02)
+- [Java 동시성 핵심 지식 & 면접 질문 정리(하)](https://zhsks311.github.io/JavaGuide/java/concurrent/java-concurrent-questions-03)
 
-**重要知识点详解**：
+**중요 지식 상세 해설**:
 
-- [Java 锁详解](./docs/java/concurrent/java-lock.md)
-- [乐观锁和悲观锁详解](./docs/java/concurrent/optimistic-lock-and-pessimistic-lock.md)
-- [CAS 详解](./docs/java/concurrent/cas.md)
-- [JMM（Java 内存模型）详解](./docs/java/concurrent/jmm.md)
-- **线程池**：[Java 线程池详解](./docs/java/concurrent/java-thread-pool-summary.md)、[Java 线程池最佳实践](./docs/java/concurrent/java-thread-pool-best-practices.md)
-- [ThreadLocal 详解](./docs/java/concurrent/threadlocal.md)
-- [Java 并发容器总结](./docs/java/concurrent/java-concurrent-collections.md)
-- [Atomic 原子类总结](./docs/java/concurrent/atomic-classes.md)
-- [AQS 详解](./docs/java/concurrent/aqs.md)
-- [CompletableFuture 详解](./docs/java/concurrent/completablefuture-intro.md)
+- [Java Lock 상세 해설](https://zhsks311.github.io/JavaGuide/java/concurrent/java-lock)
+- [낙관적 락과 비관적 락 상세 해설](https://zhsks311.github.io/JavaGuide/java/concurrent/optimistic-lock-and-pessimistic-lock)
+- [CAS 상세 해설](https://zhsks311.github.io/JavaGuide/java/concurrent/cas)
+- [JMM(Java 메모리 모델) 상세 해설](https://zhsks311.github.io/JavaGuide/java/concurrent/jmm)
+- **스레드 풀**: [Java 스레드 풀 상세 해설](https://zhsks311.github.io/JavaGuide/java/concurrent/java-thread-pool-summary), [Java 스레드 풀 베스트 프랙티스](https://zhsks311.github.io/JavaGuide/java/concurrent/java-thread-pool-best-practices)
+- [ThreadLocal 상세 해설](https://zhsks311.github.io/JavaGuide/java/concurrent/threadlocal)
+- [Java 동시성 컨테이너 정리](https://zhsks311.github.io/JavaGuide/java/concurrent/java-concurrent-collections)
+- [Atomic 원자 클래스 정리](https://zhsks311.github.io/JavaGuide/java/concurrent/atomic-classes)
+- [AQS 상세 해설](https://zhsks311.github.io/JavaGuide/java/concurrent/aqs)
+- [CompletableFuture 상세 해설](https://zhsks311.github.io/JavaGuide/java/concurrent/completablefuture-intro)
 
-### JVM（必看 :+1:）
+### JVM(필독 :+1:)
 
-JVM 这部分内容主要参考 [JVM 虚拟机规范-Java8](https://docs.oracle.com/javase/specs/jvms/se8/html/index.html) 和周志明老师的[《深入理解 Java 虚拟机（第 3 版）》](https://book.douban.com/subject/34907497/) （强烈建议阅读多遍！）。
+JVM 파트는 주로 [JVM 사양서 - Java8](https://docs.oracle.com/javase/specs/jvms/se8/html/index.html)과 저우즈밍 선생님의 [『심층 이해 Java 가상 머신(제3판)』(중국어 도서)](https://book.douban.com/subject/34907497/)을 참고했습니다(여러 번 읽기를 강력히 권합니다!).
 
-- **[Java 内存区域](./docs/java/jvm/memory-area.md)**
-- **[JVM 垃圾回收](./docs/java/jvm/jvm-garbage-collection.md)**
-- [类文件结构](./docs/java/jvm/class-file-structure.md)
-- **[类加载过程](./docs/java/jvm/class-loading-process.md)**
-- [类加载器](./docs/java/jvm/classloader.md)
-- [【待完成】最重要的 JVM 参数总结（翻译完善了一半）](./docs/java/jvm/jvm-parameters-intro.md)
-- [【加餐】大白话带你认识 JVM](./docs/java/jvm/jvm-intro.md)
-- [JDK 监控和故障处理工具](./docs/java/jvm/jdk-monitoring-and-troubleshooting-tools.md)
+- **[Java 메모리 영역](https://zhsks311.github.io/JavaGuide/java/jvm/memory-area)**
+- **[JVM 가비지 컬렉션](https://zhsks311.github.io/JavaGuide/java/jvm/jvm-garbage-collection)**
+- [클래스 파일 구조](https://zhsks311.github.io/JavaGuide/java/jvm/class-file-structure)
+- **[클래스 로딩 과정](https://zhsks311.github.io/JavaGuide/java/jvm/class-loading-process)**
+- [클래스 로더](https://zhsks311.github.io/JavaGuide/java/jvm/classloader)
+- [[작성 예정] 가장 중요한 JVM 파라미터 정리(번역 절반 완료)](https://zhsks311.github.io/JavaGuide/java/jvm/jvm-parameters-intro)
+- [[보너스] 쉬운 말로 알아보는 JVM](https://zhsks311.github.io/JavaGuide/java/jvm/jvm-intro)
+- [JDK 모니터링 및 장애 처리 도구](https://zhsks311.github.io/JavaGuide/java/jvm/jdk-monitoring-and-troubleshooting-tools)
 
-### 新特性
+### 새로운 기능
 
-- **Java 8**：[Java 8 新特性总结（翻译）](./docs/java/new-features/java8-tutorial-translate.md)、[Java8 常用新特性总结](./docs/java/new-features/java8-common-new-features.md)
-- [Java 9 新特性概览](./docs/java/new-features/java9.md)
-- [Java 10 新特性概览](./docs/java/new-features/java10.md)
-- [Java 11 新特性概览](./docs/java/new-features/java11.md)
-- [Java 12 & 13 新特性概览](./docs/java/new-features/java12-13.md)
-- [Java 14 & 15 新特性概览](./docs/java/new-features/java14-15.md)
-- [Java 16 新特性概览](./docs/java/new-features/java16.md)
-- [Java 17 新特性概览](./docs/java/new-features/java17.md)
-- [Java 18 新特性概览](./docs/java/new-features/java18.md)
-- [Java 19 新特性概览](./docs/java/new-features/java19.md)
-- [Java 20 新特性概览](./docs/java/new-features/java20.md)
-- [Java 21 新特性概览](./docs/java/new-features/java21.md)
-- [Java 22 & 23 新特性概览](./docs/java/new-features/java22-23.md)
-- [Java 24 新特性概览](./docs/java/new-features/java24.md)
-- [Java 25 新特性概览](./docs/java/new-features/java25.md)
+- **Java 8**: [Java 8 새로운 기능 정리(번역)](https://zhsks311.github.io/JavaGuide/java/new-features/java8-tutorial-translate), [Java8 주요 새로운 기능 정리](https://zhsks311.github.io/JavaGuide/java/new-features/java8-common-new-features)
+- [Java 9 새로운 기능 개요](https://zhsks311.github.io/JavaGuide/java/new-features/java9)
+- [Java 10 새로운 기능 개요](https://zhsks311.github.io/JavaGuide/java/new-features/java10)
+- [Java 11 새로운 기능 개요](https://zhsks311.github.io/JavaGuide/java/new-features/java11)
+- [Java 12 & 13 새로운 기능 개요](https://zhsks311.github.io/JavaGuide/java/new-features/java12-13)
+- [Java 14 & 15 새로운 기능 개요](https://zhsks311.github.io/JavaGuide/java/new-features/java14-15)
+- [Java 16 새로운 기능 개요](https://zhsks311.github.io/JavaGuide/java/new-features/java16)
+- [Java 17 새로운 기능 개요](https://zhsks311.github.io/JavaGuide/java/new-features/java17)
+- [Java 18 새로운 기능 개요](https://zhsks311.github.io/JavaGuide/java/new-features/java18)
+- [Java 19 새로운 기능 개요](https://zhsks311.github.io/JavaGuide/java/new-features/java19)
+- [Java 20 새로운 기능 개요](https://zhsks311.github.io/JavaGuide/java/new-features/java20)
+- [Java 21 새로운 기능 개요](https://zhsks311.github.io/JavaGuide/java/new-features/java21)
+- [Java 22 & 23 새로운 기능 개요](https://zhsks311.github.io/JavaGuide/java/new-features/java22-23)
+- [Java 24 새로운 기능 개요](https://zhsks311.github.io/JavaGuide/java/new-features/java24)
+- [Java 25 새로운 기능 개요](https://zhsks311.github.io/JavaGuide/java/new-features/java25)
 
 ## Go
 
-- [Go 基础常见面试题总结](./docs/go/go-basic-questions.md)
-- [Go 并发编程常见面试题总结](./docs/go/go-concurrency-questions.md)
-- [Go 运行时常见面试题总结](./docs/go/go-runtime-questions.md)
-- [Go 后端开发常见面试题总结](./docs/go/go-backend-questions.md)
+- [Go 기초 자주 나오는 면접 질문 정리](https://zhsks311.github.io/JavaGuide/go/go-basic-questions)
+- [Go 동시성 프로그래밍 자주 나오는 면접 질문 정리](https://zhsks311.github.io/JavaGuide/go/go-concurrency-questions)
+- [Go 런타임 자주 나오는 면접 질문 정리](https://zhsks311.github.io/JavaGuide/go/go-runtime-questions)
+- [Go 백엔드 개발 자주 나오는 면접 질문 정리](https://zhsks311.github.io/JavaGuide/go/go-backend-questions)
 
 ## Python
 
-- [Python 后端面试指南](./docs/python/README.md)
-- [Python 基础常见面试题总结](./docs/python/python-basic-questions.md)
-- [Python 并发编程常见面试题总结](./docs/python/python-concurrency-questions.md)
-- [Python 运行时常见面试题总结](./docs/python/python-runtime-questions.md)
-- [Python 后端开发常见面试题总结](./docs/python/python-backend-questions.md)
+- [Python 백엔드 면접 가이드](https://zhsks311.github.io/JavaGuide/python/)
+- [Python 기초 자주 나오는 면접 질문 정리](https://zhsks311.github.io/JavaGuide/python/python-basic-questions)
+- [Python 동시성 프로그래밍 자주 나오는 면접 질문 정리](https://zhsks311.github.io/JavaGuide/python/python-concurrency-questions)
+- [Python 런타임 자주 나오는 면접 질문 정리](https://zhsks311.github.io/JavaGuide/python/python-runtime-questions)
+- [Python 백엔드 개발 자주 나오는 면접 질문 정리](https://zhsks311.github.io/JavaGuide/python/python-backend-questions)
 
-## 计算机基础
+## 컴퓨터 기초
 
-### 操作系统
+### 운영체제
 
-- [操作系统常见知识点&面试题总结(上)](./docs/cs-basics/operating-system/operating-system-basic-questions-01.md)
-- [操作系统常见知识点&面试题总结(下)](./docs/cs-basics/operating-system/operating-system-basic-questions-02.md)
-- [进程与线程详解：区别、状态、通信、上下文切换与虚拟线程](./docs/cs-basics/operating-system/process-and-thread.md)
-- [进程间通信（IPC）详解：管道、消息队列、共享内存、Socket 与 Binder](./docs/cs-basics/operating-system/ipc.md)
-- [死锁详解：四个必要条件、Java 死锁排查与数据库死锁处理](./docs/cs-basics/operating-system/dead-lock.md)
-- [操作系统内存管理详解：分页、分段、页面置换、Swap 与 OOM](./docs/cs-basics/operating-system/memory-management.md)
-- [虚拟内存详解：地址转换、TLB、缺页中断与页面置换](./docs/cs-basics/operating-system/virtual-memory.md)
-- [操作系统文件系统详解：inode、VFS、Page Cache 与日志机制](./docs/cs-basics/operating-system/file-system.md)
-- [I/O 多路复用详解：select、poll、epoll 原理与区别](./docs/cs-basics/operating-system/io-multiplexing.md)
-- [零拷贝详解：mmap、sendfile 与 splice](./docs/cs-basics/operating-system/zero-copy.md)
-- **Linux**：
-  - [后端程序员必备的 Linux 基础知识总结](./docs/cs-basics/operating-system/linux-intro.md)
-  - [Shell 编程基础知识总结](./docs/cs-basics/operating-system/shell-intro.md)
+- [운영체제 핵심 지식 & 면접 질문 정리(상)](https://zhsks311.github.io/JavaGuide/cs-basics/operating-system/operating-system-basic-questions-01)
+- [운영체제 핵심 지식 & 면접 질문 정리(하)](https://zhsks311.github.io/JavaGuide/cs-basics/operating-system/operating-system-basic-questions-02)
+- [프로세스와 스레드 상세 해설: 차이, 상태, 통신, 컨텍스트 스위칭, 가상 스레드](https://zhsks311.github.io/JavaGuide/cs-basics/operating-system/process-and-thread)
+- [프로세스 간 통신(IPC) 상세 해설: 파이프, 메시지 큐, 공유 메모리, Socket, Binder](https://zhsks311.github.io/JavaGuide/cs-basics/operating-system/ipc)
+- [데드락 상세 해설: 네 가지 필요 조건, Java 데드락 진단, 데이터베이스 데드락 처리](https://zhsks311.github.io/JavaGuide/cs-basics/operating-system/dead-lock)
+- [운영체제 메모리 관리 상세 해설: 페이징, 세그멘테이션, 페이지 교체, Swap, OOM](https://zhsks311.github.io/JavaGuide/cs-basics/operating-system/memory-management)
+- [가상 메모리 상세 해설: 주소 변환, TLB, 페이지 폴트, 페이지 교체](https://zhsks311.github.io/JavaGuide/cs-basics/operating-system/virtual-memory)
+- [운영체제 파일 시스템 상세 해설: inode, VFS, Page Cache, 저널링 메커니즘](https://zhsks311.github.io/JavaGuide/cs-basics/operating-system/file-system)
+- [I/O 멀티플렉싱 상세 해설: select, poll, epoll의 원리와 차이](https://zhsks311.github.io/JavaGuide/cs-basics/operating-system/io-multiplexing)
+- [제로 카피 상세 해설: mmap, sendfile, splice](https://zhsks311.github.io/JavaGuide/cs-basics/operating-system/zero-copy)
+- **Linux**:
+  - [백엔드 개발자 필수 Linux 기초 지식 정리](https://zhsks311.github.io/JavaGuide/cs-basics/operating-system/linux-intro)
+  - [Shell 프로그래밍 기초 지식 정리](https://zhsks311.github.io/JavaGuide/cs-basics/operating-system/shell-intro)
 
-### 网络
+### 네트워크
 
-**知识点/面试题总结**：
+**핵심 지식/면접 질문 정리**:
 
-- [计算机网络常见知识点&面试题总结(上)](./docs/cs-basics/network/other-network-questions.md)
-- [计算机网络常见知识点&面试题总结(下)](./docs/cs-basics/network/other-network-questions2.md)
-- [谢希仁老师的《计算机网络》内容总结（补充）](./docs/cs-basics/network/computer-network-xiexiren-summary.md)
+- [컴퓨터 네트워크 핵심 지식 & 면접 질문 정리(상)](https://zhsks311.github.io/JavaGuide/cs-basics/network/other-network-questions)
+- [컴퓨터 네트워크 핵심 지식 & 면접 질문 정리(하)](https://zhsks311.github.io/JavaGuide/cs-basics/network/other-network-questions2)
+- [시에시런 교수의 『컴퓨터 네트워크』(중국어 도서) 내용 정리(보충)](https://zhsks311.github.io/JavaGuide/cs-basics/network/computer-network-xiexiren-summary)
 
-**重要知识点详解**：
+**중요 지식 상세 해설**:
 
-- [OSI 和 TCP/IP 网络分层模型详解（基础）](./docs/cs-basics/network/osi-and-tcp-ip-model.md)
-- [应用层常见协议总结（应用层）](./docs/cs-basics/network/application-layer-protocol.md)
-- [HTTP vs HTTPS（应用层）](./docs/cs-basics/network/http-vs-https.md)
-- [HTTP 1.0 vs HTTP 1.1（应用层）](./docs/cs-basics/network/http1.0-vs-http1.1.md)
-- [HTTP 常见状态码（应用层）](./docs/cs-basics/network/http-status-codes.md)
-- [DNS 域名系统详解（应用层）](./docs/cs-basics/network/dns.md)
-- [TCP 三次握手和四次挥手（传输层）](./docs/cs-basics/network/tcp-connection-and-disconnection.md)
-- [TCP Keepalive 和 HTTP Keep-Alive 有什么区别？（传输层）](./docs/cs-basics/network/tcp-keepalive-vs-http-keepalive.md)
-- [TCP 传输可靠性保障（传输层）](./docs/cs-basics/network/tcp-reliability-guarantee.md)
-- [能 Ping 通，TCP 就一定能连通吗？（传输层）](./docs/cs-basics/network/can-ping-but-tcp-may-not-connect.md)
-- [TCP 和 UDP 可以使用同一个端口吗？（传输层）](./docs/cs-basics/network/can-tcp-and-udp-use-the-same-port.md)
-- [一台主机最多能保持多少个 TCP 连接？（传输层）](./docs/cs-basics/network/maximum-number-of-tcp-connections-per-host.md)
-- [ARP 协议详解(网络层)](./docs/cs-basics/network/arp.md)
-- [NAT 协议详解(网络层)](./docs/cs-basics/network/nat.md)
-- [网络攻击常见手段总结（安全）](./docs/cs-basics/network/network-attack-means.md)
+- [OSI와 TCP/IP 네트워크 계층 모델 상세 해설(기초)](https://zhsks311.github.io/JavaGuide/cs-basics/network/osi-and-tcp-ip-model)
+- [애플리케이션 계층 주요 프로토콜 정리(애플리케이션 계층)](https://zhsks311.github.io/JavaGuide/cs-basics/network/application-layer-protocol)
+- [HTTP vs HTTPS(애플리케이션 계층)](https://zhsks311.github.io/JavaGuide/cs-basics/network/http-vs-https)
+- [HTTP 1.0 vs HTTP 1.1(애플리케이션 계층)](https://zhsks311.github.io/JavaGuide/cs-basics/network/http1.0-vs-http1.1)
+- [HTTP 주요 상태 코드(애플리케이션 계층)](https://zhsks311.github.io/JavaGuide/cs-basics/network/http-status-codes)
+- [DNS 도메인 네임 시스템 상세 해설(애플리케이션 계층)](https://zhsks311.github.io/JavaGuide/cs-basics/network/dns)
+- [TCP 3-way 핸드셰이크와 4-way 핸드셰이크(전송 계층)](https://zhsks311.github.io/JavaGuide/cs-basics/network/tcp-connection-and-disconnection)
+- [TCP Keepalive와 HTTP Keep-Alive는 어떻게 다를까요?(전송 계층)](https://zhsks311.github.io/JavaGuide/cs-basics/network/tcp-keepalive-vs-http-keepalive)
+- [TCP 전송 신뢰성 보장(전송 계층)](https://zhsks311.github.io/JavaGuide/cs-basics/network/tcp-reliability-guarantee)
+- [Ping이 통하면 TCP도 반드시 연결될까요?(전송 계층)](https://zhsks311.github.io/JavaGuide/cs-basics/network/can-ping-but-tcp-may-not-connect)
+- [TCP와 UDP는 같은 포트를 사용할 수 있을까요?(전송 계층)](https://zhsks311.github.io/JavaGuide/cs-basics/network/can-tcp-and-udp-use-the-same-port)
+- [한 호스트가 유지할 수 있는 TCP 연결은 최대 몇 개일까요?(전송 계층)](https://zhsks311.github.io/JavaGuide/cs-basics/network/maximum-number-of-tcp-connections-per-host)
+- [ARP 프로토콜 상세 해설(네트워크 계층)](https://zhsks311.github.io/JavaGuide/cs-basics/network/arp)
+- [NAT 프로토콜 상세 해설(네트워크 계층)](https://zhsks311.github.io/JavaGuide/cs-basics/network/nat)
+- [주요 네트워크 공격 수법 정리(보안)](https://zhsks311.github.io/JavaGuide/cs-basics/network/network-attack-means)
 
-### 数据结构
+### 자료구조
 
-**图解数据结构：**
+**그림으로 보는 자료구조:**
 
-- [线性数据结构 :数组、链表、栈、队列](./docs/cs-basics/data-structure/linear-data-structure.md)
-- [图](./docs/cs-basics/data-structure/graph.md)
-- [堆](./docs/cs-basics/data-structure/heap.md)
-- [树](./docs/cs-basics/data-structure/tree.md)：重点关注[红黑树](./docs/cs-basics/data-structure/red-black-tree.md)、B-，B+，B\*树、LSM 树
+- [선형 자료구조: 배열, 연결 리스트, 스택, 큐](https://zhsks311.github.io/JavaGuide/cs-basics/data-structure/linear-data-structure)
+- [그래프](https://zhsks311.github.io/JavaGuide/cs-basics/data-structure/graph)
+- [힙](https://zhsks311.github.io/JavaGuide/cs-basics/data-structure/heap)
+- [트리](https://zhsks311.github.io/JavaGuide/cs-basics/data-structure/tree): [레드-블랙 트리](https://zhsks311.github.io/JavaGuide/cs-basics/data-structure/red-black-tree), B-트리, B+트리, B\*트리, LSM 트리에 특히 주목하세요
 
-其他常用数据结构：
+기타 자주 쓰는 자료구조:
 
-- [布隆过滤器](./docs/cs-basics/data-structure/bloom-filter.md)
+- [블룸 필터](https://zhsks311.github.io/JavaGuide/cs-basics/data-structure/bloom-filter)
 
-### 算法
+### 알고리즘
 
-算法这部分内容非常重要，如果你不知道如何学习算法的话，可以看下我写的：
+알고리즘 파트는 매우 중요합니다. 알고리즘을 어떻게 공부해야 할지 모르겠다면 제가 쓴 다음 글을 참고하세요:
 
-- [算法学习书籍+资源推荐](https://www.zhihu.com/question/323359308/answer/1545320858)。
-- [如何刷 Leetcode?](https://www.zhihu.com/question/31092580/answer/1534887374)
+- [알고리즘 학습 도서 + 자료 추천(중국어 글)](https://www.zhihu.com/question/323359308/answer/1545320858).
+- [Leetcode는 어떻게 풀어야 할까?(중국어 글)](https://www.zhihu.com/question/31092580/answer/1534887374)
 
-**常见算法问题总结**：
+**자주 나오는 알고리즘 문제 정리**:
 
-- [几道常见的字符串算法题总结](./docs/cs-basics/algorithms/string-algorithm-problems.md)
-- [几道常见的链表算法题总结](./docs/cs-basics/algorithms/linkedlist-algorithm-problems.md)
-- [剑指 offer 部分编程题](./docs/cs-basics/algorithms/the-sword-refers-to-offer.md)
-- [十大经典排序算法](./docs/cs-basics/algorithms/10-classical-sorting-algorithms.md)
+- [자주 나오는 문자열 알고리즘 문제 몇 가지 정리](https://zhsks311.github.io/JavaGuide/cs-basics/algorithms/string-algorithm-problems)
+- [자주 나오는 연결 리스트 알고리즘 문제 몇 가지 정리](https://zhsks311.github.io/JavaGuide/cs-basics/algorithms/linkedlist-algorithm-problems)
+- [검지 Offer(Sword Offer) 일부 코딩 문제](https://zhsks311.github.io/JavaGuide/cs-basics/algorithms/the-sword-refers-to-offer)
+- [10대 고전 정렬 알고리즘](https://zhsks311.github.io/JavaGuide/cs-basics/algorithms/10-classical-sorting-algorithms)
 
-另外，[GeeksforGeeks](https://www.geeksforgeeks.org/fundamentals-of-algorithms/) 这个网站总结了常见的算法，比较全面系统。
+그 밖에 [GeeksforGeeks](https://www.geeksforgeeks.org/fundamentals-of-algorithms/) 사이트도 주요 알고리즘을 비교적 전면적이고 체계적으로 정리해 두었습니다.
 
-## 数据库
+## 데이터베이스
 
-### 基础
+### 기초
 
-- [数据库基础知识总结](./docs/database/basis.md)
-- [NoSQL 基础知识总结](./docs/database/nosql.md)
-- [字符集详解](./docs/database/character-set.md)
+- [데이터베이스 기초 지식 정리](https://zhsks311.github.io/JavaGuide/database/basis)
+- [NoSQL 기초 지식 정리](https://zhsks311.github.io/JavaGuide/database/nosql)
+- [문자 집합 상세 해설](https://zhsks311.github.io/JavaGuide/database/character-set)
 - SQL :
-  - [SQL 语法基础知识总结](./docs/database/sql/sql-syntax-summary.md)
-  - [SQL 常见面试题总结](./docs/database/sql/sql-questions-01.md)
+  - [SQL 문법 기초 지식 정리](https://zhsks311.github.io/JavaGuide/database/sql/sql-syntax-summary)
+  - [SQL 주요 면접 질문 정리](https://zhsks311.github.io/JavaGuide/database/sql/sql-questions-01)
 
 ### MySQL
 
-**知识点/面试题总结：**
+**핵심 지식/면접 질문 정리:**
 
-- **[MySQL 常见知识点&面试题总结](./docs/database/mysql/mysql-questions-01.md)** （必看 :+1:）
-- [MySQL 高性能优化规范建议总结](./docs/database/mysql/mysql-high-performance-optimization-specification-recommendations.md)
+- **[MySQL 핵심 지식 & 면접 질문 정리](https://zhsks311.github.io/JavaGuide/database/mysql/mysql-questions-01)** (필독 :+1:)
+- [MySQL 고성능 최적화 규범 및 권장 사항 정리](https://zhsks311.github.io/JavaGuide/database/mysql/mysql-high-performance-optimization-specification-recommendations)
 
-**重要知识点：**
+**중요 지식:**
 
-- [MySQL 索引详解](./docs/database/mysql/mysql-index.md)
-- [MySQL 索引失效场景总结](./docs/database/mysql/mysql-index-invalidation.md)
-- [MySQL 事务隔离级别图文详解](./docs/database/mysql/transaction-isolation-level.md)
-- [MySQL 三大日志(binlog、redo log 和 undo log)详解](./docs/database/mysql/mysql-logs.md)
-- [MySQL 备份与恢复详解](./docs/database/mysql/mysql-backup-and-restore.md)
-- [InnoDB 存储引擎对 MVCC 的实现](./docs/database/mysql/innodb-implementation-of-mvcc.md)
-- [SQL 语句在 MySQL 中的执行过程](./docs/database/mysql/how-sql-executed-in-mysql.md)
-- [MySQL 查询缓存详解](./docs/database/mysql/mysql-query-cache.md)
-- [MySQL 执行计划分析](./docs/database/mysql/mysql-query-execution-plan.md)
-- [MySQL 自增主键一定是连续的吗](./docs/database/mysql/mysql-auto-increment-primary-key-continuous.md)
-- [MySQL 时间类型数据存储建议](./docs/database/mysql/some-thoughts-on-database-storage-time.md)
-- [MySQL 隐式转换造成索引失效](./docs/database/mysql/index-invalidation-caused-by-implicit-conversion.md)
+- [MySQL 인덱스 상세 해설](https://zhsks311.github.io/JavaGuide/database/mysql/mysql-index)
+- [MySQL 인덱스가 무효화되는 상황 정리](https://zhsks311.github.io/JavaGuide/database/mysql/mysql-index-invalidation)
+- [MySQL 트랜잭션 격리 수준 그림으로 보는 상세 해설](https://zhsks311.github.io/JavaGuide/database/mysql/transaction-isolation-level)
+- [MySQL 3대 로그(binlog, redo log, undo log) 상세 해설](https://zhsks311.github.io/JavaGuide/database/mysql/mysql-logs)
+- [MySQL 백업과 복구 상세 해설](https://zhsks311.github.io/JavaGuide/database/mysql/mysql-backup-and-restore)
+- [InnoDB 스토리지 엔진의 MVCC 구현](https://zhsks311.github.io/JavaGuide/database/mysql/innodb-implementation-of-mvcc)
+- [MySQL에서 SQL 문이 실행되는 과정](https://zhsks311.github.io/JavaGuide/database/mysql/how-sql-executed-in-mysql)
+- [MySQL 쿼리 캐시 상세 해설](https://zhsks311.github.io/JavaGuide/database/mysql/mysql-query-cache)
+- [MySQL 실행 계획 분석](https://zhsks311.github.io/JavaGuide/database/mysql/mysql-query-execution-plan)
+- [MySQL 자동 증가 기본 키는 반드시 연속적일까요?](https://zhsks311.github.io/JavaGuide/database/mysql/mysql-auto-increment-primary-key-continuous)
+- [MySQL 시간 타입 데이터 저장 권장 사항](https://zhsks311.github.io/JavaGuide/database/mysql/some-thoughts-on-database-storage-time)
+- [MySQL 암묵적 형변환으로 인한 인덱스 무효화](https://zhsks311.github.io/JavaGuide/database/mysql/index-invalidation-caused-by-implicit-conversion)
 
 ### Redis
 
-**知识点/面试题总结**（必看:+1:）：
+**핵심 지식/면접 질문 정리**(필독 :+1:):
 
-- [Redis 常见知识点&面试题总结(上)](./docs/database/redis/redis-questions-01.md)
-- [Redis 常见知识点&面试题总结(下)](./docs/database/redis/redis-questions-02.md)
+- [Redis 핵심 지식 & 면접 질문 정리(상)](https://zhsks311.github.io/JavaGuide/database/redis/redis-questions-01)
+- [Redis 핵심 지식 & 면접 질문 정리(하)](https://zhsks311.github.io/JavaGuide/database/redis/redis-questions-02)
 
-**重要知识点：**
+**중요 지식:**
 
-- [3 种常用的缓存读写策略详解](./docs/database/redis/3-commonly-used-cache-read-and-write-strategies.md)
-- [Redis 能做消息队列吗？怎么实现？](./docs/database/redis/redis-stream-mq.md)
-- [Redis 5 种基本数据结构详解](./docs/database/redis/redis-data-structures-01.md)
-- [Redis 3 种特殊数据结构详解](./docs/database/redis/redis-data-structures-02.md)
-- [Redis 持久化机制详解](./docs/database/redis/redis-persistence.md)
-- [Redis 内存碎片详解](./docs/database/redis/redis-memory-fragmentation.md)
-- [Redis 常见阻塞原因总结](./docs/database/redis/redis-common-blocking-problems-summary.md)
-- [Redis 集群详解](./docs/database/redis/redis-cluster.md)
+- [자주 쓰는 3가지 캐시 읽기/쓰기 전략 상세 해설](https://zhsks311.github.io/JavaGuide/database/redis/3-commonly-used-cache-read-and-write-strategies)
+- [Redis로 메시지 큐를 만들 수 있을까요? 어떻게 구현할까요?](https://zhsks311.github.io/JavaGuide/database/redis/redis-stream-mq)
+- [Redis 5가지 기본 데이터 구조 상세 해설](https://zhsks311.github.io/JavaGuide/database/redis/redis-data-structures-01)
+- [Redis 3가지 특수 데이터 구조 상세 해설](https://zhsks311.github.io/JavaGuide/database/redis/redis-data-structures-02)
+- [Redis 영속화 메커니즘 상세 해설](https://zhsks311.github.io/JavaGuide/database/redis/redis-persistence)
+- [Redis 메모리 단편화 상세 해설](https://zhsks311.github.io/JavaGuide/database/redis/redis-memory-fragmentation)
+- [Redis 주요 블로킹 원인 정리](https://zhsks311.github.io/JavaGuide/database/redis/redis-common-blocking-problems-summary)
+- [Redis 클러스터 상세 해설](https://javaguide.cn/database/redis/redis-cluster.html) (원본, 중국어)
 
 ### MongoDB
 
-- [MongoDB 常见知识点&面试题总结(上)](./docs/database/mongodb/mongodb-questions-01.md)
-- [MongoDB 常见知识点&面试题总结(下)](./docs/database/mongodb/mongodb-questions-02.md)
+- [MongoDB 핵심 지식 & 면접 질문 정리(상)](https://zhsks311.github.io/JavaGuide/database/mongodb/mongodb-questions-01)
+- [MongoDB 핵심 지식 & 면접 질문 정리(하)](https://zhsks311.github.io/JavaGuide/database/mongodb/mongodb-questions-02)
 
-## 搜索引擎
+## 검색 엔진
 
-[Elasticsearch 常见面试题总结(付费)](./docs/database/elasticsearch/elasticsearch-questions-01.md)
+[Elasticsearch 주요 면접 질문 정리(유료)](https://javaguide.cn/database/elasticsearch/elasticsearch-questions-01.html) (원본, 중국어)
 
-![JavaGuide 官方公众号](https://oss.javaguide.cn/github/javaguide/gongzhonghaoxuanchuan.png)
-
-## 开发工具
+## 개발 도구
 
 ### Maven
 
-- [Maven 核心概念总结](./docs/tools/maven/maven-core-concepts.md)
-- [Maven 最佳实践](./docs/tools/maven/maven-best-practices.md)
+- [Maven 핵심 개념 정리](https://zhsks311.github.io/JavaGuide/tools/maven/maven-core-concepts)
+- [Maven 베스트 프랙티스](https://zhsks311.github.io/JavaGuide/tools/maven/maven-best-practices)
 
 ### Gradle
 
-[Gradle 核心概念总结](./docs/tools/gradle/gradle-core-concepts.md)（可选，目前国内还是使用 Maven 普遍一些）
+[Gradle 핵심 개념 정리](https://zhsks311.github.io/JavaGuide/tools/gradle/gradle-core-concepts)(선택 사항입니다. 현재 중국 국내에서는 Maven을 사용하는 경우가 더 일반적입니다)
 
 ### Docker
 
-- [Docker 核心概念总结](./docs/tools/docker/docker-intro.md)
-- [Docker 实战](./docs/tools/docker/docker-in-action.md)
+- [Docker 핵심 개념 정리](https://zhsks311.github.io/JavaGuide/tools/docker/docker-intro)
+- [Docker 실전](https://zhsks311.github.io/JavaGuide/tools/docker/docker-in-action)
 
 ### Git
 
-- [Git 核心概念总结](./docs/tools/git/git-intro.md)
-- [GitHub 实用小技巧总结](./docs/tools/git/github-tips.md)
+- [Git 핵심 개념 정리](https://zhsks311.github.io/JavaGuide/tools/git/git-intro)
+- [GitHub 실용 팁 정리](https://zhsks311.github.io/JavaGuide/tools/git/github-tips)
 
-## 全栈开发实战
+## 풀스택 개발 실전
 
-- [后端开发者的全栈开发实战（导读）](./docs/full-stack/README.md)
-- [后端开发者如何选择前端技术栈？Vue 还是 React？](./docs/full-stack/frontend-stack-selection.md)
-- [后端开发者全栈学习路线](./docs/roadmap/full-stack-roadmap.md)
-- [后端开发者必知的前后端交互常见面试题](./docs/full-stack/frontend-backend-interaction-interview-questions.md)
+- [백엔드 개발자를 위한 풀스택 개발 실전(안내)](https://zhsks311.github.io/JavaGuide/full-stack/)
+- [백엔드 개발자는 프론트엔드 기술 스택을 어떻게 선택해야 할까? Vue vs React](https://zhsks311.github.io/JavaGuide/full-stack/frontend-stack-selection)
+- [백엔드 개발자를 위한 풀스택 학습 로드맵](https://zhsks311.github.io/JavaGuide/roadmap/full-stack-roadmap)
+- [백엔드 개발자가 꼭 알아야 할 프론트엔드·백엔드 연동 면접 질문](https://zhsks311.github.io/JavaGuide/full-stack/frontend-backend-interaction-interview-questions)
 
-## 系统设计
+## 시스템 설계
 
-- [⭐系统设计常见面试题总结](./docs/system-design/system-design-questions.md)
-- [⭐设计模式常见面试题总结](https://interview.javaguide.cn/system-design/design-pattern.html)
+- [⭐시스템 설계 주요 면접 질문 정리](https://javaguide.cn/system-design/system-design-questions.html) (원본, 중국어)
+- [⭐디자인 패턴 주요 면접 질문 정리](https://interview.javaguide.cn/system-design/design-pattern.html) (원본, 중국어)
 
-### 基础
+### 기초
 
-- [RestFul API 简明教程](./docs/system-design/basis/RESTfulAPI.md)
-- [软件工程简明教程](./docs/system-design/basis/software-engineering.md)
-- [代码命名指南](./docs/system-design/basis/naming.md)
-- [代码重构指南](./docs/system-design/basis/refactoring.md)
-- [单元测试指南](./docs/system-design/basis/unit-test.md)
+- [RESTful API 간단 튜토리얼](https://zhsks311.github.io/JavaGuide/system-design/basis/RESTfulAPI)
+- [소프트웨어 공학 간단 튜토리얼](https://zhsks311.github.io/JavaGuide/system-design/basis/software-engineering)
+- [코드 네이밍 가이드](https://zhsks311.github.io/JavaGuide/system-design/basis/naming)
+- [코드 리팩터링 가이드](https://zhsks311.github.io/JavaGuide/system-design/basis/refactoring)
+- [단위 테스트 가이드](https://zhsks311.github.io/JavaGuide/system-design/basis/unit-test)
 
-### 常用框架
+### 주요 프레임워크
 
-#### Spring/SpringBoot（必看 :+1:）
+#### Spring/SpringBoot(필독 :+1:)
 
-**知识点/面试题总结** :
+**핵심 지식/면접 질문 정리** :
 
-- [Spring 常见知识点&面试题总结](./docs/system-design/framework/spring/spring-knowledge-and-questions-summary.md)
-- [SpringBoot 常见知识点&面试题总结](./docs/system-design/framework/spring/springboot-knowledge-and-questions-summary.md)
-- [Spring/Spring Boot 常用注解总结](./docs/system-design/framework/spring/spring-common-annotations.md)
-- [SpringBoot 入门指南](https://github.com/Snailclimb/springboot-guide)
+- [Spring 핵심 지식 & 면접 질문 정리](https://zhsks311.github.io/JavaGuide/system-design/framework/spring/spring-knowledge-and-questions-summary)
+- [SpringBoot 핵심 지식 & 면접 질문 정리](https://javaguide.cn/system-design/framework/spring/springboot-knowledge-and-questions-summary.html) (원본, 중국어)
+- [Spring/Spring Boot 주요 애너테이션 정리](https://zhsks311.github.io/JavaGuide/system-design/framework/spring/spring-common-annotations)
+- [SpringBoot 입문 가이드](https://github.com/Snailclimb/springboot-guide) (중국어)
 
-**重要知识点详解**：
+**중요 지식 상세 해설**:
 
-- [IoC & AOP 详解（快速搞懂）](./docs/system-design/framework/spring/ioc-and-aop.md)
-- [Spring 事务详解](./docs/system-design/framework/spring/spring-transaction.md)
-- [Spring 中的设计模式详解](./docs/system-design/framework/spring/spring-design-patterns-summary.md)
-- [SpringBoot 自动装配原理详解](./docs/system-design/framework/spring/spring-boot-auto-assembly-principles.md)
+- [IoC & AOP 상세 해설(빠르게 이해하기)](https://zhsks311.github.io/JavaGuide/system-design/framework/spring/ioc-and-aop)
+- [Spring 트랜잭션 상세 해설](https://zhsks311.github.io/JavaGuide/system-design/framework/spring/spring-transaction)
+- [Spring에서 사용된 디자인 패턴 상세 해설](https://zhsks311.github.io/JavaGuide/system-design/framework/spring/spring-design-patterns-summary)
+- [SpringBoot 자동 구성 원리 상세 해설](https://zhsks311.github.io/JavaGuide/system-design/framework/spring/spring-boot-auto-assembly-principles)
 
 #### MyBatis
 
-[MyBatis 常见面试题总结](./docs/system-design/framework/mybatis/mybatis-interview.md)
+[MyBatis 주요 면접 질문 정리](https://zhsks311.github.io/JavaGuide/system-design/framework/mybatis/mybatis-interview)
 
-### 安全
+### 보안
 
-#### 认证授权
+#### 인증과 인가
 
-- [认证授权基础概念详解](./docs/system-design/security/basis-of-authority-certification.md)
-- [JWT 基础概念详解](./docs/system-design/security/jwt-intro.md)
-- [JWT 优缺点分析以及常见问题解决方案](./docs/system-design/security/advantages-and-disadvantages-of-jwt.md)
-- [SSO 单点登录详解](./docs/system-design/security/sso-intro.md)
-- [权限系统设计详解](./docs/system-design/security/design-of-authority-system.md)
+- [인증과 인가 기본 개념 상세 해설](https://zhsks311.github.io/JavaGuide/system-design/security/basis-of-authority-certification)
+- [JWT 기본 개념 상세 해설](https://zhsks311.github.io/JavaGuide/system-design/security/jwt-intro)
+- [JWT의 장단점 분석 및 주요 문제 해결 방안](https://zhsks311.github.io/JavaGuide/system-design/security/advantages-and-disadvantages-of-jwt)
+- [SSO 싱글 사인온 상세 해설](https://zhsks311.github.io/JavaGuide/system-design/security/sso-intro)
+- [권한 시스템 설계 상세 해설](https://zhsks311.github.io/JavaGuide/system-design/security/design-of-authority-system)
 
-#### 数据安全
+#### 데이터 보안
 
-- [常见加密算法总结](./docs/system-design/security/encryption-algorithms.md)
-- [敏感词过滤方案总结](./docs/system-design/security/sentive-words-filter.md)
-- [数据脱敏方案总结](./docs/system-design/security/data-desensitization.md)
-- [为什么前后端都要做数据校验](./docs/system-design/security/data-validation.md)
-- [为什么忘记密码时只能重置，不能告诉你原密码？](./docs/system-design/security/why-password-reset-instead-of-retrieval.md)
+- [주요 암호화 알고리즘 정리](https://zhsks311.github.io/JavaGuide/system-design/security/encryption-algorithms)
+- [민감어 필터링 방안 정리](https://zhsks311.github.io/JavaGuide/system-design/security/sentive-words-filter)
+- [데이터 마스킹 방안 정리](https://zhsks311.github.io/JavaGuide/system-design/security/data-desensitization)
+- [프런트엔드와 백엔드 모두에서 데이터 검증을 해야 하는 이유](https://zhsks311.github.io/JavaGuide/system-design/security/data-validation)
+- [비밀번호를 잊었을 때 왜 재설정만 가능하고 기존 비밀번호는 알려 주지 않을까요?](https://zhsks311.github.io/JavaGuide/system-design/security/why-password-reset-instead-of-retrieval)
 
-### 定时任务
+### 스케줄 작업
 
-[Java 定时任务详解](./docs/system-design/schedule-task.md)
+[Java 스케줄 작업 상세 해설](https://zhsks311.github.io/JavaGuide/system-design/schedule-task)
 
-### Web 实时消息推送
+### Web 실시간 메시지 푸시
 
-[Web 实时消息推送详解](./docs/system-design/web-real-time-message-push.md)
+[Web 실시간 메시지 푸시 상세 해설](https://zhsks311.github.io/JavaGuide/system-design/web-real-time-message-push)
 
-## 分布式
+## 분산
 
-- [⭐分布式高频面试题](https://interview.javaguide.cn/distributed-system/distributed-system.html)
-- [分布式系统入门](https://javaguide.cn/distributed-system/distributed-system-intro.html)
+- [⭐분산 시스템 고빈출 면접 질문](https://interview.javaguide.cn/distributed-system/distributed-system.html) (원본, 중국어)
+- [분산 시스템 입문](https://zhsks311.github.io/JavaGuide/distributed-system/distributed-system-intro)
 
-### 理论&算法&协议
+### 이론 & 알고리즘 & 프로토콜
 
-- [CAP 理论和 BASE 理论解读](https://javaguide.cn/distributed-system/protocol/cap-and-base-theorem.html)
-- [分布式协调详解](https://javaguide.cn/distributed-system/protocol/centralized-and-decentralized.html)
-- [拜占庭将军问题详解](https://javaguide.cn/distributed-system/protocol/byzantine-generals-problem.html)
-- [Paxos 算法解读](https://javaguide.cn/distributed-system/protocol/paxos-algorithm.html)
-- [Raft 算法解读](https://javaguide.cn/distributed-system/protocol/raft-algorithm.html)
-- [ZAB 协议解读](https://javaguide.cn/distributed-system/protocol/zab.html)
-- [Gossip 协议详解](https://javaguide.cn/distributed-system/protocol/gossip-protocol.html)
-- [一致性哈希算法详解](https://javaguide.cn/distributed-system/protocol/consistent-hashing.html)
+- [CAP 이론과 BASE 이론 해설](https://zhsks311.github.io/JavaGuide/distributed-system/protocol/cap-and-base-theorem)
+- [분산 코디네이션 상세 해설](https://zhsks311.github.io/JavaGuide/distributed-system/protocol/centralized-and-decentralized)
+- [비잔틴 장군 문제 상세 해설](https://zhsks311.github.io/JavaGuide/distributed-system/protocol/byzantine-generals-problem)
+- [Paxos 알고리즘 해설](https://zhsks311.github.io/JavaGuide/distributed-system/protocol/paxos-algorithm)
+- [Raft 알고리즘 해설](https://zhsks311.github.io/JavaGuide/distributed-system/protocol/raft-algorithm)
+- [ZAB 프로토콜 해설](https://zhsks311.github.io/JavaGuide/distributed-system/protocol/zab)
+- [Gossip 프로토콜 상세 해설](https://zhsks311.github.io/JavaGuide/distributed-system/protocol/gossip-protocol)
+- [일관된 해싱(Consistent Hashing) 알고리즘 상세 해설](https://zhsks311.github.io/JavaGuide/distributed-system/protocol/consistent-hashing)
 
 ### RPC
 
-- [RPC 基础知识总结](https://javaguide.cn/distributed-system/rpc/rpc-intro.html)
-- [Dubbo 常见知识点&面试题总结](https://javaguide.cn/distributed-system/rpc/dubbo.html)
+- [RPC 기초 지식 정리](https://zhsks311.github.io/JavaGuide/distributed-system/rpc/rpc-intro)
+- [Dubbo 핵심 지식 & 면접 질문 정리](https://zhsks311.github.io/JavaGuide/distributed-system/rpc/dubbo)
 
 ### ZooKeeper
 
-> 这两篇文章可能有内容重合部分，推荐都看一遍。
+> 이 두 글은 내용이 일부 겹칠 수 있으니 둘 다 한 번씩 읽어 보시길 권합니다.
 
-- [ZooKeeper 相关概念总结(入门)](https://javaguide.cn/distributed-system/distributed-process-coordination/zookeeper/zookeeper-intro.html)
-- [ZooKeeper 相关概念总结(进阶)](https://javaguide.cn/distributed-system/distributed-process-coordination/zookeeper/zookeeper-plus.html)
+- [ZooKeeper 관련 개념 정리(입문)](https://zhsks311.github.io/JavaGuide/distributed-system/distributed-process-coordination/zookeeper/zookeeper-intro)
+- [ZooKeeper 관련 개념 정리(심화)](https://zhsks311.github.io/JavaGuide/distributed-system/distributed-process-coordination/zookeeper/zookeeper-plus)
 
-### API 网关
+### API 게이트웨이
 
-- [API 网关基础知识总结](https://javaguide.cn/distributed-system/api-gateway.html)
-- [Spring Cloud Gateway 常见知识点&面试题总结](./docs/distributed-system/spring-cloud-gateway-questions.md)
+- [API 게이트웨이 기초 지식 정리](https://zhsks311.github.io/JavaGuide/distributed-system/api-gateway)
+- [Spring Cloud Gateway 핵심 지식 & 면접 질문 정리](https://zhsks311.github.io/JavaGuide/distributed-system/spring-cloud-gateway-questions)
 
-### 分布式 ID
+### 분산 ID
 
-- [分布式ID介绍&实现方案总结](https://javaguide.cn/distributed-system/distributed-id.html)
-- [分布式 ID 设计指南](https://javaguide.cn/distributed-system/distributed-id-design.html)
+- [분산 ID 소개 & 구현 방안 정리](https://zhsks311.github.io/JavaGuide/distributed-system/distributed-id)
+- [분산 ID 설계 가이드](https://zhsks311.github.io/JavaGuide/distributed-system/distributed-id-design)
 
-### 分布式锁
+### 분산 락
 
-- [分布式锁介绍](https://javaguide.cn/distributed-system/distributed-lock.html)
-- [分布式锁常见实现方案总结](https://javaguide.cn/distributed-system/distributed-lock-implementations.html)
+- [분산 락 소개](https://zhsks311.github.io/JavaGuide/distributed-system/distributed-lock)
+- [분산 락의 주요 구현 방안 정리](https://zhsks311.github.io/JavaGuide/distributed-system/distributed-lock-implementations)
 
-### 分布式事务
+### 분산 트랜잭션
 
-[分布式事务常见知识点&面试题总结](https://javaguide.cn/distributed-system/distributed-transaction.html)
+[분산 트랜잭션 핵심 지식 & 면접 질문 정리](https://zhsks311.github.io/JavaGuide/distributed-system/distributed-transaction)
 
-### 分布式配置中心
+### 분산 설정 센터
 
-[分布式配置中心常见知识点&面试题总结](./docs/distributed-system/distributed-configuration-center.md)
+[분산 설정 센터 핵심 지식 & 면접 질문 정리](https://zhsks311.github.io/JavaGuide/distributed-system/distributed-configuration-center)
 
-## 高性能
+## 고성능
 
-### 数据库优化
+### 데이터베이스 최적화
 
-- [数据库读写分离和分库分表](./docs/high-performance/read-and-write-separation-and-library-subtable.md)
-- [数据冷热分离](./docs/high-performance/data-cold-hot-separation.md)
-- [常见 SQL 优化手段总结](./docs/high-performance/sql-optimization.md)
-- [深度分页介绍及优化建议](./docs/high-performance/deep-pagination-optimization.md)
+- [데이터베이스 읽기/쓰기 분리와 샤딩(분할)](https://zhsks311.github.io/JavaGuide/high-performance/read-and-write-separation-and-library-subtable)
+- [데이터 핫/콜드 분리](https://zhsks311.github.io/JavaGuide/high-performance/data-cold-hot-separation)
+- [주요 SQL 최적화 기법 정리](https://zhsks311.github.io/JavaGuide/high-performance/sql-optimization)
+- [딥 페이지네이션 소개 및 최적화 권장 사항](https://zhsks311.github.io/JavaGuide/high-performance/deep-pagination-optimization)
 
-### 负载均衡
+### 로드 밸런싱
 
-[负载均衡常见知识点&面试题总结](./docs/high-performance/load-balancing.md)
+[로드 밸런싱 핵심 지식 & 면접 질문 정리](https://zhsks311.github.io/JavaGuide/high-performance/load-balancing)
 
 ### CDN
 
-[CDN（内容分发网络）常见知识点&面试题总结](./docs/high-performance/cdn.md)
+[CDN(콘텐츠 전송 네트워크) 핵심 지식 & 면접 질문 정리](https://zhsks311.github.io/JavaGuide/high-performance/cdn)
 
-### 消息队列
+### 메시지 큐
 
-- [消息队列基础知识总结](./docs/high-performance/message-queue/message-queue.md)
-- [Disruptor 常见知识点&面试题总结](./docs/high-performance/message-queue/disruptor-questions.md)
-- [RabbitMQ 常见知识点&面试题总结](./docs/high-performance/message-queue/rabbitmq-questions.md)
-- [RocketMQ 常见知识点&面试题总结](./docs/high-performance/message-queue/rocketmq-questions.md)
-- [Kafka 常见知识点&面试题总结](./docs/high-performance/message-queue/kafka-questions-01.md)
+- [메시지 큐 기초 지식 정리](https://zhsks311.github.io/JavaGuide/high-performance/message-queue/message-queue)
+- [Disruptor 핵심 지식 & 면접 질문 정리](https://zhsks311.github.io/JavaGuide/high-performance/message-queue/disruptor-questions)
+- [RabbitMQ 핵심 지식 & 면접 질문 정리](https://zhsks311.github.io/JavaGuide/high-performance/message-queue/rabbitmq-questions)
+- [RocketMQ 핵심 지식 & 면접 질문 정리](https://zhsks311.github.io/JavaGuide/high-performance/message-queue/rocketmq-questions)
+- [Kafka 핵심 지식 & 면접 질문 정리](https://zhsks311.github.io/JavaGuide/high-performance/message-queue/kafka-questions-01)
 
-## 高可用
+## 고가용성
 
-[高可用系统设计指南](./docs/high-availability/high-availability-system-design.md)
+[고가용성 시스템 설계 가이드](https://zhsks311.github.io/JavaGuide/high-availability/high-availability-system-design)
 
-### 冗余设计
+### 이중화 설계
 
-[冗余设计详解](./docs/high-availability/redundancy.md)
+[이중화 설계 상세 해설](https://zhsks311.github.io/JavaGuide/high-availability/redundancy)
 
-### 限流
+### Rate Limiting(요청 제한)
 
-[服务限流详解](./docs/high-availability/limit-request.md)
+[서비스 Rate Limiting 상세 해설](https://zhsks311.github.io/JavaGuide/high-availability/limit-request)
 
-### 降级&熔断
+### 서비스 저하(Fallback) & Circuit Breaker
 
-[降级&熔断详解](./docs/high-availability/fallback-and-circuit-breaker.md)
+[서비스 저하(Fallback) & Circuit Breaker 상세 해설](https://zhsks311.github.io/JavaGuide/high-availability/fallback-and-circuit-breaker)
 
-### 超时&重试
+### 타임아웃 & 재시도
 
-[超时&重试详解](./docs/high-availability/timeout-and-retry.md)
+[타임아웃 & 재시도 상세 해설](https://zhsks311.github.io/JavaGuide/high-availability/timeout-and-retry)
 
-### 集群
+### 클러스터
 
-相同的服务部署多份，避免单点故障。
+동일한 서비스를 여러 개 배포하여 단일 장애 지점(SPOF)을 피합니다.
 
-### 灾备设计和异地多活
+### 재해 복구 설계와 지역 간 Active-Active
 
-**灾备** = 容灾 + 备份。
+**재해 복구** = 재해 대비(Disaster Tolerance) + 백업.
 
-- **备份**：将系统所产生的所有重要数据多备份几份。
-- **容灾**：在异地建立两个完全相同的系统。当某个地方的系统突然挂掉，整个应用系统可以切换到另一个，这样系统就可以正常提供服务了。
+- **백업**: 시스템에서 생성된 모든 중요한 데이터를 여러 벌 백업해 둡니다.
+- **재해 대비**: 다른 지역에 완전히 동일한 시스템을 구축합니다. 한 지역의 시스템이 갑자기 중단되더라도 전체 애플리케이션 시스템을 다른 쪽으로 전환할 수 있으므로 시스템이 계속 정상적으로 서비스를 제공할 수 있습니다.
 
-**异地多活** 描述的是将服务部署在异地并且服务同时对外提供服务。和传统的灾备设计的最主要区别在于“多活”，即所有站点都是同时在对外提供服务的。异地多活是为了应对突发状况比如火灾、地震等自然或者人为灾害。
+**지역 간 Active-Active(멀티 액티브)**는 서비스를 여러 지역에 배포하고 모든 지역이 동시에 외부에 서비스를 제공하는 방식을 말합니다. 기존 재해 복구 설계와의 가장 큰 차이는 "Active-Active"에 있습니다. 즉, 모든 사이트가 동시에 외부에 서비스를 제공합니다. 지역 간 Active-Active는 화재, 지진 같은 자연재해나 인재 등 돌발 상황에 대응하기 위한 것입니다.
 
-## Star 趋势
+## Star 추이
 
 [![Star History Chart](https://star-history.dera.page/svg?repos=Snailclimb/JavaGuide&type=date&legend=top-left)](https://star-history.dera.page/#Snailclimb/JavaGuide&type=date&legend=top-left)
-
-## 公众号
-
-如果大家想要实时关注我更新的文章以及分享的干货的话，可以关注我的公众号。
-
-<img src="https://oss.javaguide.cn/github/javaguide/gongzhonghao-javaguide.png" alt="JavaGuide 公众号"  style="zoom: 43%; display: block; margin: 0 auto;" />
 
 <!-- #endregion home -->

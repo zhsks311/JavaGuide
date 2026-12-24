@@ -1,128 +1,126 @@
 ---
-title: Java基础常见面试题总结(中)
-description: Java面向对象编程核心知识点总结：涵盖封装继承多态三大特性、接口与抽象类区别、Object类方法详解、深拷贝浅拷贝、String/StringBuffer/StringBuilder对比等，帮助快速掌握Java OOP精髓。
+title: Java 기본 면접 질문 총정리(중)
+description: Java 객체지향 프로그래밍 핵심 지식 정리. 캡슐화·상속·다형성 3대 특징, 인터페이스와 추상 클래스의 차이, Object 클래스 메서드 상세, 깊은 복사와 얕은 복사, String/StringBuffer/StringBuilder 비교 등을 다루어 Java OOP의 핵심을 빠르게 익히도록 돕습니다.
 category: Java
 tag:
-  - Java基础
+  - Java 기초
 head:
   - - meta
     - name: keywords
-      content: 面向对象,封装继承多态,接口,抽象类,深拷贝浅拷贝,Object类,equals,hashCode,String,字符串常量池,Java面试题
+      content: 객체지향,캡슐화 상속 다형성,인터페이스,추상 클래스,깊은 복사 얕은 복사,Object 클래스,equals,hashCode,String,문자열 상수 풀,Java 면접 질문
 ---
 
-<!-- @include: @article-header.snippet.md -->
+## 객체지향 기초
 
-## 面向对象基础
+### ⭐️ 객체지향과 절차지향의 차이
 
-### ⭐️ 面向对象和面向过程的区别
+절차지향 프로그래밍(Procedural-Oriented Programming, POP)과 객체지향 프로그래밍(Object-Oriented Programming, OOP)은 대표적인 두 가지 프로그래밍 패러다임이며, 두 방식의 가장 큰 차이는 문제를 해결하는 방식에 있습니다.
 
-面向过程编程（Procedural-Oriented Programming，POP）和面向对象编程（Object-Oriented Programming，OOP）是两种常见的编程范式，两者的主要区别在于解决问题的方式不同：
+- **절차지향 프로그래밍(POP)**: 절차지향은 문제를 해결하는 과정을 여러 개의 메서드로 나누고, 그 메서드들을 차례로 실행해 문제를 해결합니다.
+- **객체지향 프로그래밍(OOP)**: 객체지향은 먼저 객체를 추상화한 다음, 그 객체가 메서드를 실행하는 방식으로 문제를 해결합니다.
 
-- **面向过程编程（POP）**：面向过程把解决问题的过程拆成一个个方法，通过一个个方法的执行解决问题。
-- **面向对象编程（OOP）**：面向对象会先抽象出对象，然后用对象执行方法的方式解决问题。
+POP와 비교했을 때 OOP로 개발한 프로그램은 일반적으로 다음과 같은 장점이 있습니다.
 
-相比较于 POP，OOP 开发的程序一般具有下面这些优点：
+- **유지보수 용이**: 구조가 잘 잡혀 있고 캡슐화되어 있어 OOP 프로그램은 대체로 유지보수하기 쉽습니다.
+- **재사용 용이**: 상속과 다형성 덕분에 OOP 설계는 코드 재사용성이 높고 기능을 확장하기 편리합니다.
+- **확장 용이**: 모듈화된 설계 덕분에 시스템을 더 쉽고 유연하게 확장할 수 있습니다.
 
-- **易维护**：由于良好的结构和封装性，OOP 程序通常更容易维护。
-- **易复用**：通过继承和多态，OOP 设计使得代码更具复用性，方便扩展功能。
-- **易扩展**：模块化设计使得系统扩展变得更加容易和灵活。
+POP의 프로그래밍 방식은 보통 더 단순하고 직관적이어서 비교적 간단한 작업을 처리하는 데 적합합니다.
 
-POP 的编程方式通常更为简单和直接，适合处理一些较简单的任务。
+POP와 OOP의 성능 차이는 프로그래밍 패러다임 자체보다 주로 실행 메커니즘에 좌우됩니다. 따라서 두 방식의 성능을 단순 비교하는 것은 흔한 오해입니다(관련 issue: [절차지향이 객체지향보다 성능이 높다?](https://github.com/Snailclimb/JavaGuide/issues/431), 중국어 글).
 
-POP 和 OOP 的性能差异主要取决于它们的运行机制，而不仅仅是编程范式本身。因此，简单地比较两者的性能是一个常见的误区（相关 issue : [面向过程：面向过程性能比面向对象高？？](https://github.com/Snailclimb/JavaGuide/issues/431)）。
+![POP와 OOP 성능 비교는 적절하지 않음](../../images/oss/github/javaguide/java/basis/pop-vs-oop-performance.png)
 
-![ POP 和 OOP  性能比较不合适](https://oss.javaguide.cn/github/javaguide/java/basis/pop-vs-oop-performance.png)
+프로그래밍 패러다임을 선택할 때 성능이 유일한 고려 사항은 아닙니다. 코드의 유지보수성, 확장성, 개발 효율도 똑같이 중요합니다.
 
-在选择编程范式时，性能并不是唯一的考虑因素。代码的可维护性、可扩展性和开发效率同样重要。
+현대 프로그래밍 언어는 대부분 여러 프로그래밍 패러다임을 지원하므로, 절차지향 프로그래밍과 객체지향 프로그래밍을 모두 할 수 있습니다.
 
-现代编程语言基本都支持多种编程范式，既可以用来进行面向过程编程，也可以进行面向对象编程。
+다음은 원의 넓이와 둘레를 구하는 예제로, 객체지향과 절차지향이라는 두 가지 해결 방식을 간단히 비교해 보여 줍니다.
 
-下面是一个求圆的面积和周长的示例，简单分别展示了面向对象和面向过程两种不同的解决方案。
-
-**面向对象**：
+**객체지향**:
 
 ```java
 public class Circle {
-    // 定义圆的半径
+    // 원의 반지름 정의
     private double radius;
 
-    // 构造函数
+    // 생성자
     public Circle(double radius) {
         this.radius = radius;
     }
 
-    // 计算圆的面积
+    // 원의 넓이 계산
     public double getArea() {
         return Math.PI * radius * radius;
     }
 
-    // 计算圆的周长
+    // 원의 둘레 계산
     public double getPerimeter() {
         return 2 * Math.PI * radius;
     }
 
     public static void main(String[] args) {
-        // 创建一个半径为3的圆
+        // 반지름이 3인 원 생성
         Circle circle = new Circle(3.0);
 
-        // 输出圆的面积和周长
-        System.out.println("圆的面积为：" + circle.getArea());
-        System.out.println("圆的周长为：" + circle.getPerimeter());
+        // 원의 넓이와 둘레 출력
+        System.out.println("원의 넓이: " + circle.getArea());
+        System.out.println("원의 둘레: " + circle.getPerimeter());
     }
 }
 ```
 
-我们定义了一个 `Circle` 类来表示圆，该类包含了圆的半径属性和计算面积、周长的方法。
+원을 나타내는 `Circle` 클래스를 정의했고, 이 클래스에는 원의 반지름 속성과 넓이·둘레를 계산하는 메서드가 들어 있습니다.
 
-**面向过程**：
+**절차지향**:
 
 ```java
 public class Main {
     public static void main(String[] args) {
-        // 定义圆的半径
+        // 원의 반지름 정의
         double radius = 3.0;
 
-        // 计算圆的面积和周长
+        // 원의 넓이와 둘레 계산
         double area = Math.PI * radius * radius;
         double perimeter = 2 * Math.PI * radius;
 
-        // 输出圆的面积和周长
-        System.out.println("圆的面积为：" + area);
-        System.out.println("圆的周长为：" + perimeter);
+        // 원의 넓이와 둘레 출력
+        System.out.println("원의 넓이: " + area);
+        System.out.println("원의 둘레: " + perimeter);
     }
 }
 ```
 
-我们直接定义了圆的半径，并使用该半径直接计算出圆的面积和周长。
+원의 반지름을 직접 정의하고, 그 반지름으로 원의 넓이와 둘레를 곧바로 계산했습니다.
 
-### 创建一个对象用什么运算符？对象实例与对象引用有何不同？
+### 객체를 생성할 때 사용하는 연산자는? 객체 인스턴스와 객체 참조는 어떻게 다른가?
 
-使用 `new` 运算符可以创建对象实例。JVM 的堆用于分配类实例和数组；引用值可以保存在局部变量、对象字段、静态字段或数组元素中，并不一定存放在栈中。
+`new` 연산자로 객체 인스턴스를 생성할 수 있습니다. JVM의 힙은 클래스 인스턴스와 배열을 할당하는 데 쓰이며, 참조 값은 지역 변수, 객체 필드, static 필드, 배열 요소 등에 저장될 수 있으므로 반드시 스택에 있는 것은 아닙니다.
 
-- 一个对象引用可以指向 0 个或 1 个对象（一根绳子可以不系气球，也可以系一个气球）；
-- 一个对象可以有 n 个引用指向它（可以用 n 条绳子系住一个气球）。
+- 하나의 객체 참조는 0개 또는 1개의 객체를 가리킬 수 있습니다(끈 하나에 풍선을 묶지 않을 수도 있고, 풍선 하나를 묶을 수도 있는 것과 같습니다).
+- 하나의 객체에는 n개의 참조가 그 객체를 가리킬 수 있습니다(풍선 하나를 n개의 끈으로 묶을 수 있는 것과 같습니다).
 
-### ⭐️ 对象的相等和引用相等的区别
+### ⭐️ 객체의 동등성과 참조의 동일성은 어떻게 다른가?
 
-- 对象相等通常由 `equals()` 定义，用于比较类型约定的逻辑状态或值。
-- 引用相等由 `==` 判断，表示两个引用是否指向同一个对象（或都为 `null`），Java 语言并不暴露或比较物理内存地址。
+- 객체의 동등성은 보통 `equals()`로 정의하며, 타입이 약속한 논리적 상태나 값을 비교하는 데 쓰입니다.
+- 참조의 동일성은 `==`로 판단하며, 두 참조가 같은 객체를 가리키는지(또는 둘 다 `null`인지)를 나타냅니다. Java 언어는 물리적 메모리 주소를 노출하거나 비교하지 않습니다.
 
-这里举一个例子：
+예를 하나 들어 보겠습니다.
 
 ```java
 String str1 = "hello";
 String str2 = new String("hello");
 String str3 = "hello";
-// 使用 == 比较字符串的引用相等
+// == 로 문자열의 참조 동일성 비교
 System.out.println(str1 == str2);
 System.out.println(str1 == str3);
-// 使用 equals 方法比较字符串的相等
+// equals 메서드로 문자열의 동등성 비교
 System.out.println(str1.equals(str2));
 System.out.println(str1.equals(str3));
 
 ```
 
-输出结果：
+출력 결과:
 
 ```plain
 false
@@ -131,104 +129,104 @@ true
 true
 ```
 
-从上面的代码输出结果可以看出：
+위 코드의 출력 결과를 보면 다음을 알 수 있습니다.
 
-- `str1` 和 `str2` 不相等，而 `str1` 和 `str3` 相等。这是因为 `==` 运算符比较的是字符串的引用是否相等。
-- `str1`、 `str2`、`str3` 三者的内容都相等。这是因为 `equals` 方法比较的是字符串的内容，即使这些字符串的对象引用不同，只要它们的内容相等，就认为它们是相等的。
+- `str1`과 `str2`는 같지 않지만 `str1`과 `str3`은 같습니다. `==` 연산자는 문자열의 참조가 같은지를 비교하기 때문입니다.
+- `str1`, `str2`, `str3` 세 문자열의 내용은 모두 같습니다. `equals` 메서드는 문자열의 내용을 비교하므로, 문자열 객체의 참조가 달라도 내용이 같으면 같은 것으로 간주합니다.
 
-### 如果一个类没有声明构造方法，该程序能正确执行吗？
+### 클래스에 생성자를 선언하지 않으면 프로그램이 정상 실행될까?
 
-构造方法是一种特殊的方法，主要作用是完成对象的初始化工作。
+생성자는 특수한 메서드로, 주된 역할은 객체의 초기화 작업을 수행하는 것입니다.
 
-如果一个类没有声明构造方法，也可以执行！因为一个类即使没有声明构造方法也会有默认的不带参数的构造方法。如果我们自己添加了类的构造方法（无论是否有参），Java 就不会添加默认的无参数的构造方法了。
+클래스에 생성자를 선언하지 않아도 실행됩니다! 생성자를 선언하지 않더라도 클래스에는 매개변수가 없는 기본 생성자가 자동으로 생기기 때문입니다. 다만 우리가 직접 생성자를 추가하면(매개변수가 있든 없든) Java는 기본 무인자 생성자를 추가하지 않습니다.
 
-我们一直在不知不觉地使用构造方法，这也是为什么我们在创建对象的时候后面要加一个括号（因为要调用无参的构造方法）。如果我们重载了有参的构造方法，记得都要把无参的构造方法也写出来（无论是否用到），因为这可以帮助我们在创建对象的时候少踩坑。
+우리는 알게 모르게 계속 생성자를 사용하고 있습니다. 객체를 생성할 때 뒤에 괄호를 붙이는 것도 그 때문입니다(무인자 생성자를 호출하기 때문입니다). 매개변수가 있는 생성자를 오버로딩했다면, 쓰든 안 쓰든 무인자 생성자도 함께 작성해 두는 것을 잊지 마세요. 객체를 생성할 때 시행착오를 줄이는 데 도움이 됩니다.
 
-### 构造方法有哪些特点？是否可被 override?
+### 생성자의 특징은? override가 가능한가?
 
-构造方法具有以下特点：
+생성자에는 다음과 같은 특징이 있습니다.
 
-- **名称与类名相同**：构造方法的名称必须与类名完全一致。
-- **没有返回值**：构造方法没有返回类型，且不能使用 `void` 声明。
-- **自动执行**：在生成类的对象时，构造方法会自动执行，无需显式调用。
+- **이름이 클래스 이름과 같음**: 생성자의 이름은 클래스 이름과 정확히 일치해야 합니다.
+- **반환값이 없음**: 생성자에는 반환 타입이 없으며 `void`로 선언할 수도 없습니다.
+- **자동 실행**: 클래스의 객체를 생성할 때 생성자가 자동으로 실행되므로 명시적으로 호출할 필요가 없습니다.
 
-构造方法**不能被重写（override）**，但**可以被重载（overload）**。因此，一个类中可以有多个构造方法，这些构造方法可以具有不同的参数列表，以提供不同的对象初始化方式。
+생성자는 **재정의(override)할 수 없지만** **오버로딩(overload)은 할 수 있습니다**. 따라서 한 클래스에 여러 생성자가 있을 수 있고, 이 생성자들은 서로 다른 매개변수 목록을 가져 다양한 방식의 객체 초기화를 제공할 수 있습니다.
 
-### ⭐️ 面向对象三大特征
+### ⭐️ 객체지향의 3대 특징
 
-#### 封装
+#### 캡슐화
 
-封装是指把一个对象的状态信息（也就是属性）隐藏在对象内部，不允许外部对象直接访问对象的内部信息。但是可以提供一些可以被外界访问的方法来操作属性。就好像我们看不到挂在墙上的空调的内部的零件信息（也就是属性），但是可以通过遥控器（方法）来控制空调。如果属性不想被外界访问，我们大可不必提供方法给外界访问。但是如果一个类没有提供给外界访问的方法，那么这个类也没有什么意义了。就好像如果没有空调遥控器，那么我们就无法操控空凋制冷，空调本身就没有意义了（当然现在还有很多其他方法，这里只是为了举例子）。
+캡슐화란 객체의 상태 정보(즉 속성)를 객체 내부에 숨기고, 외부 객체가 객체의 내부 정보에 직접 접근하지 못하게 하는 것입니다. 대신 외부에서 접근할 수 있는 메서드를 제공해 속성을 조작하게 할 수 있습니다. 벽에 걸린 에어컨 내부의 부품 정보(즉 속성)는 볼 수 없지만 리모컨(메서드)으로 에어컨을 제어할 수 있는 것과 같습니다. 속성을 외부에서 접근하지 못하게 하고 싶다면 외부에 접근용 메서드를 굳이 제공하지 않아도 됩니다. 하지만 외부에서 접근할 수 있는 메서드가 하나도 없다면 그 클래스는 별 의미가 없습니다. 에어컨 리모컨이 없으면 에어컨의 냉방을 제어할 수 없어 에어컨 자체가 의미 없어지는 것과 같습니다(물론 요즘은 다른 방법도 많지만 여기서는 예를 들기 위한 것입니다).
 
 ```java
 public class Student {
-    private int id;//id属性私有化
-    private String name;//name属性私有化
+    private int id;//id 속성을 private으로 지정
+    private String name;//name 속성을 private으로 지정
 
-    //获取id的方法
+    //id를 가져오는 메서드
     public int getId() {
         return id;
     }
 
-    //设置id的方法
+    //id를 설정하는 메서드
     public void setId(int id) {
         this.id = id;
     }
 
-    //获取name的方法
+    //name을 가져오는 메서드
     public String getName() {
         return name;
     }
 
-    //设置name的方法
+    //name을 설정하는 메서드
     public void setName(String name) {
         this.name = name;
     }
 }
 ```
 
-#### 继承
+#### 상속
 
-不同类型的对象，相互之间经常有一定数量的共同点。例如，小明同学、小红同学、小李同学，都共享学生的特性（班级、学号等）。同时，每一个对象还定义了额外的特性使得他们与众不同。例如小明的数学比较好，小红的性格惹人喜爱；小李的力气比较大。继承是使用已存在的类的定义作为基础建立新类的技术，新类的定义可以增加新的数据或新的功能，也可以用父类的功能，但不能选择性地继承父类。通过使用继承，可以快速地创建新的类，可以提高代码的重用，程序的可维护性，节省大量创建新类的时间，提高我们的开发效率。
+서로 다른 유형의 객체들은 서로 어느 정도 공통점을 가지는 경우가 많습니다. 예를 들어 민수, 지영, 철수는 모두 학생의 특성(반, 학번 등)을 공유합니다. 동시에 각 객체는 서로를 구별하는 고유한 특성도 따로 정의합니다. 예를 들어 민수는 수학을 잘하고, 지영은 성격이 사랑스럽고, 철수는 힘이 셉니다. 상속은 이미 존재하는 클래스의 정의를 기반으로 새 클래스를 만드는 기법입니다. 새 클래스는 새로운 데이터나 기능을 추가할 수 있고 부모 클래스의 기능을 사용할 수도 있지만, 부모 클래스를 선택적으로 상속할 수는 없습니다. 상속을 사용하면 새 클래스를 빠르게 만들 수 있고, 코드 재사용성과 프로그램의 유지보수성을 높이며, 새 클래스를 만드는 시간을 많이 절약해 개발 효율을 높일 수 있습니다.
 
-**关于继承如下 3 点请记住：**
+**상속에 관해 다음 3가지를 기억하세요.**
 
-1. 子类对象包含由父类声明的实例状态，但父类的 `private` 成员不会被子类继承，子类也不能直接访问这些成员。
-2. 子类可以拥有自己属性和方法，即子类可以对父类进行扩展。
-3. 子类可以用自己的方式实现父类的方法。（以后介绍）。
+1. 자식 클래스의 객체는 부모 클래스가 선언한 인스턴스 상태를 포함하지만, 부모 클래스의 `private` 멤버는 자식 클래스에 상속되지 않으며 자식 클래스가 이 멤버에 직접 접근할 수도 없습니다.
+2. 자식 클래스는 자신만의 속성과 메서드를 가질 수 있습니다. 즉 자식 클래스는 부모 클래스를 확장할 수 있습니다.
+3. 자식 클래스는 부모 클래스의 메서드를 자신만의 방식으로 구현할 수 있습니다(뒤에서 소개합니다).
 
-#### 多态
+#### 다형성
 
-多态，顾名思义，表示一个对象具有多种的状态，具体表现为父类的引用指向子类的实例。
+다형성은 이름 그대로 하나의 객체가 여러 가지 상태를 가질 수 있다는 뜻이며, 구체적으로는 부모 클래스의 참조가 자식 클래스의 인스턴스를 가리키는 형태로 나타납니다.
 
-**多态的特点:**
+**다형성의 특징:**
 
-- 对象类型和引用类型之间具有继承（类）/实现（接口）的关系；
-- 引用类型变量发出的方法调用的到底是哪个类中的方法，必须在程序运行期间才能确定；
-- 多态不能调用“只在子类存在但在父类不存在”的方法；
-- 如果子类重写了父类的方法，真正执行的是子类重写的方法，如果子类没有重写父类的方法，执行的是父类的方法。
+- 객체 타입과 참조 타입 사이에는 상속(클래스) 또는 구현(인터페이스) 관계가 있습니다.
+- 참조 타입 변수가 호출한 메서드가 실제로 어느 클래스의 메서드인지는 프로그램 실행 중에만 결정할 수 있습니다.
+- 다형성으로는 "자식 클래스에만 있고 부모 클래스에는 없는" 메서드를 호출할 수 없습니다.
+- 자식 클래스가 부모 클래스의 메서드를 재정의했다면 실제로 실행되는 것은 자식 클래스가 재정의한 메서드이고, 재정의하지 않았다면 부모 클래스의 메서드가 실행됩니다.
 
-![Student 封装私有字段并继承 Person，父类引用指向 Student 时会调用子类重写的方法](./images/java-basic-questions-02/object-oriented-features.svg)
+![Student가 private 필드를 캡슐화하고 Person을 상속하며, 부모 참조가 Student를 가리킬 때 자식이 재정의한 메서드가 호출됩니다](./images/java-basic-questions-02/object-oriented-features.svg)
 
-### ⭐️ 接口和抽象类有什么共同点和区别？
+### ⭐️ 인터페이스와 추상 클래스의 공통점과 차이점은?
 
-#### 接口和抽象类的共同点
+#### 인터페이스와 추상 클래스의 공통점
 
-- **实例化**：接口和抽象类都不能直接实例化，只能被实现（接口）或继承（抽象类）后才能创建具体的对象。
-- **抽象方法**：接口和抽象类都可以包含抽象方法。抽象方法没有方法体，必须在子类或实现类中实现。
+- **인스턴스화**: 인터페이스와 추상 클래스는 모두 직접 인스턴스화할 수 없으며, 구현(인터페이스)되거나 상속(추상 클래스)된 뒤에야 구체적인 객체를 만들 수 있습니다.
+- **추상 메서드**: 인터페이스와 추상 클래스는 모두 추상 메서드를 포함할 수 있습니다. 추상 메서드는 메서드 본문이 없으며 자식 클래스나 구현 클래스에서 반드시 구현해야 합니다.
 
-#### 接口和抽象类的区别
+#### 인터페이스와 추상 클래스의 차이점
 
-- **设计目的**：接口主要用于对类的行为进行约束，你实现了某个接口就具有了对应的行为。抽象类主要用于代码复用，强调的是所属关系。
-- **继承和实现**：一个类只能继承一个类（包括抽象类），因为 Java 不支持多继承。但一个类可以实现多个接口，一个接口也可以继承多个其他接口。
-- **成员变量**：接口中的成员变量只能是 `public static final` 类型的，不能被修改且必须有初始值。抽象类的成员变量可以有任何修饰符（`private`, `protected`, `public`），可以在子类中被重新定义或赋值。
-- **方法**：
-  - Java 8 之前，接口中的方法默认是 `public abstract`，也就是只能有方法声明。自 Java 8 起，可以在接口中定义 `default`（默认） 方法和 `static`（静态）方法。 自 Java 9 起，接口可以包含 `private` 方法。
-  - 抽象类可以包含抽象方法和非抽象方法。抽象方法没有方法体，必须在子类中实现。非抽象方法有具体实现，可以直接在抽象类中使用或在子类中重写。
+- **설계 목적**: 인터페이스는 주로 클래스의 행위를 제약하는 데 쓰이며, 어떤 인터페이스를 구현하면 그에 해당하는 행위를 갖게 됩니다. 추상 클래스는 주로 코드 재사용을 위한 것이며 소속 관계(is-a)를 강조합니다.
+- **상속과 구현**: Java는 다중 상속을 지원하지 않으므로 클래스는 (추상 클래스를 포함해) 하나의 클래스만 상속할 수 있습니다. 하지만 클래스는 여러 인터페이스를 구현할 수 있고, 인터페이스도 여러 다른 인터페이스를 상속할 수 있습니다.
+- **멤버 변수**: 인터페이스의 멤버 변수는 `public static final` 타입만 가능하며 값을 변경할 수 없고 반드시 초기값이 있어야 합니다. 추상 클래스의 멤버 변수는 어떤 접근 제어자(`private`, `protected`, `public`)든 가질 수 있고 자식 클래스에서 재정의하거나 값을 할당할 수 있습니다.
+- **메서드**:
+  - Java 8 이전에는 인터페이스의 메서드가 기본적으로 `public abstract`여서 메서드 선언만 가질 수 있었습니다. Java 8부터는 인터페이스에 `default`(기본) 메서드와 `static`(정적) 메서드를 정의할 수 있습니다. Java 9부터는 인터페이스에 `private` 메서드를 둘 수 있습니다.
+  - 추상 클래스는 추상 메서드와 비추상 메서드를 모두 포함할 수 있습니다. 추상 메서드는 메서드 본문이 없으며 자식 클래스에서 구현해야 합니다. 비추상 메서드는 구체적인 구현이 있어서 추상 클래스에서 직접 사용하거나 자식 클래스에서 재정의할 수 있습니다.
 
-Java 8 为接口引入了 `default` 方法和 `static` 方法，Java 9 又允许接口声明 `private` 方法。这些方法让接口的使用更加灵活。
+Java 8은 인터페이스에 `default` 메서드와 `static` 메서드를 도입했고, Java 9는 인터페이스에 `private` 메서드를 선언하는 것도 허용했습니다. 이러한 메서드 덕분에 인터페이스를 더 유연하게 사용할 수 있습니다.
 
-Java 8 引入的 `default` 方法用于提供接口方法的默认实现，可以在实现类中被覆盖。这样就可以在不修改实现类的情况下向现有接口添加新功能，从而增强接口的扩展性和向后兼容性。
+Java 8에서 도입된 `default` 메서드는 인터페이스 메서드의 기본 구현을 제공하며, 구현 클래스에서 오버라이드할 수 있습니다. 이를 통해 구현 클래스를 수정하지 않고도 기존 인터페이스에 새 기능을 추가할 수 있어 인터페이스의 확장성과 하위 호환성이 향상됩니다.
 
 ```java
 public interface MyInterface {
@@ -238,7 +236,7 @@ public interface MyInterface {
 }
 ```
 
-Java 8 引入的 `static` 方法无法在实现类中被覆盖，只能通过接口名直接调用（`MyInterface.staticMethod()`），类似于类中的静态方法。`static` 方法通常用于定义一些通用的、与接口相关的工具方法，一般很少用。
+Java 8에서 도입된 `static` 메서드는 구현 클래스에서 오버라이드할 수 없고 인터페이스 이름으로만 직접 호출할 수 있으며(`MyInterface.staticMethod()`), 클래스의 정적 메서드와 비슷합니다. `static` 메서드는 보통 인터페이스와 관련된 범용 유틸리티 메서드를 정의하는 데 쓰이지만, 실제로는 거의 쓰이지 않습니다.
 
 ```java
 public interface MyInterface {
@@ -248,53 +246,53 @@ public interface MyInterface {
 }
 ```
 
-Java 9 允许在接口中使用 `private` 方法。`private` 方法可以用于在接口内部共享代码，不对外暴露。
+Java 9에서는 인터페이스에서 `private` 메서드를 사용할 수 있습니다. `private` 메서드는 인터페이스 내부에서 코드를 공유하는 데 쓸 수 있으며 외부에는 노출되지 않습니다.
 
 ```java
 public interface MyInterface {
-    // default 方法
+    // default 메서드
     default void defaultMethod() {
         commonMethod();
     }
 
-    // static 方法
+    // static 메서드
     static void staticMethod() {
         commonMethod();
     }
 
-    // 私有静态方法，可以被 static 和 default 方法调用
+    // private 정적 메서드: static 메서드와 default 메서드에서 호출 가능
     private static void commonMethod() {
         System.out.println("This is a private method used internally.");
     }
 
-      // 实例私有方法，只能被 default 方法调用。
+      // 인스턴스 private 메서드: default 메서드에서만 호출 가능
     private void instanceCommonMethod() {
         System.out.println("This is a private instance method used internally.");
     }
 }
 ```
 
-### 深拷贝和浅拷贝区别了解吗？什么是引用拷贝？
+### 깊은 복사와 얕은 복사의 차이를 알고 있나? 참조 복사란 무엇인가?
 
-![引用拷贝共享 Person，浅拷贝仅共享内部的 Address，深拷贝连 Address 也复制一份](./images/java-basic-questions-02/person-copy.svg)
+![참조 복사는 Person을 공유하고, 얕은 복사는 내부의 Address만 공유하며, 깊은 복사는 Address까지 복사합니다](./images/java-basic-questions-02/person-copy.svg)
 
-关于深拷贝和浅拷贝区别，我这里先给结论：
+깊은 복사와 얕은 복사의 차이에 대해서는 먼저 결론부터 말씀드리겠습니다.
 
-- **浅拷贝**：浅拷贝会在堆上创建一个新的对象（区别于引用拷贝的一点），不过，如果原对象内部的属性是引用类型的话，浅拷贝会直接复制内部对象的引用地址，也就是说拷贝对象和原对象共用同一个内部对象。
-- **深拷贝**：深拷贝会完全复制整个对象，包括这个对象所包含的内部对象。
+- **얕은 복사**: 얕은 복사는 힙에 새로운 객체를 생성합니다(참조 복사와 구별되는 점입니다). 다만 원본 객체 내부의 속성이 참조 타입이면, 얕은 복사는 내부 객체의 참조 주소를 그대로 복사합니다. 즉 복사본 객체와 원본 객체가 같은 내부 객체를 공유합니다.
+- **깊은 복사**: 깊은 복사는 객체 전체를 완전히 복사하며, 그 객체가 포함하고 있는 내부 객체까지 모두 복사합니다.
 
-上面的结论没有完全理解的话也没关系，我们来看一个具体的案例！
+위 결론이 완전히 이해되지 않아도 괜찮습니다. 구체적인 사례를 살펴보겠습니다!
 
-#### 浅拷贝
+#### 얕은 복사
 
-浅拷贝的示例代码如下，我们这里实现了 `Cloneable` 接口，并重写了 `clone()` 方法。
+얕은 복사의 예제 코드는 다음과 같습니다. 여기서는 `Cloneable` 인터페이스를 구현하고 `clone()` 메서드를 재정의했습니다.
 
-`clone()` 方法的实现很简单，直接调用的是父类 `Object` 的 `clone()` 方法。
+`clone()` 메서드의 구현은 간단합니다. 부모 클래스 `Object`의 `clone()` 메서드를 그대로 호출합니다.
 
 ```java
 public class Address implements Cloneable{
     private String name;
-    // 省略构造函数、Getter&Setter方法
+    // 생성자, Getter&Setter 메서드 생략
     @Override
     public Address clone() {
         try {
@@ -307,7 +305,7 @@ public class Address implements Cloneable{
 
 public class Person implements Cloneable {
     private Address address;
-    // 省略构造函数、Getter&Setter方法
+    // 생성자, Getter&Setter 메서드 생략
     @Override
     public Person clone() {
         try {
@@ -320,20 +318,20 @@ public class Person implements Cloneable {
 }
 ```
 
-测试：
+테스트:
 
 ```java
-Person person1 = new Person(new Address("武汉"));
+Person person1 = new Person(new Address("우한"));
 Person person1Copy = person1.clone();
 // true
 System.out.println(person1.getAddress() == person1Copy.getAddress());
 ```
 
-从输出结构就可以看出， `person1` 的克隆对象和 `person1` 使用的仍然是同一个 `Address` 对象。
+출력 결과를 보면 `person1`의 복제 객체와 `person1`이 여전히 같은 `Address` 객체를 사용하고 있음을 알 수 있습니다.
 
-#### 深拷贝
+#### 깊은 복사
 
-这里我们简单对 `Person` 类的 `clone()` 方法进行修改，连带着要把 `Person` 对象内部的 `Address` 对象一起复制。
+여기서는 `Person` 클래스의 `clone()` 메서드를 간단히 수정해, `Person` 객체 내부의 `Address` 객체까지 함께 복사하도록 합니다.
 
 ```java
 @Override
@@ -348,88 +346,88 @@ public Person clone() {
 }
 ```
 
-测试：
+테스트:
 
 ```java
-Person person1 = new Person(new Address("武汉"));
+Person person1 = new Person(new Address("우한"));
 Person person1Copy = person1.clone();
 // false
 System.out.println(person1.getAddress() == person1Copy.getAddress());
 ```
 
-从输出结构就可以看出，显然 `person1` 的克隆对象和 `person1` 包含的 `Address` 对象已经是不同的了。
+출력 결과를 보면 `person1`의 복제 객체와 `person1`이 포함한 `Address` 객체가 이제 서로 다른 객체임을 분명히 알 수 있습니다.
 
-**那什么是引用拷贝呢？** 简单来说，引用拷贝就是两个不同的引用指向同一个对象。
+**그렇다면 참조 복사란 무엇일까요?** 간단히 말해 참조 복사는 서로 다른 두 참조가 같은 객체를 가리키는 것입니다.
 
-我专门画了一张图来描述浅拷贝、深拷贝和引用拷贝：
+얕은 복사, 깊은 복사, 참조 복사를 설명하기 위해 따로 그림을 하나 그렸습니다.
 
-![图解浅拷贝、深拷贝和引用拷贝](https://oss.javaguide.cn/github/javaguide/java/basis/shallow&deep-copy.png)
+![얕은 복사, 깊은 복사, 참조 복사 도해](../../images/oss/github/javaguide/java/basis/shallow&deep-copy.png)
 
 ## ⭐️ Object
 
-### Object 类的常见方法有哪些？
+### Object 클래스의 주요 메서드는?
 
-Object 类是一个特殊的类，是所有类的父类，主要提供了以下方法。需要注意，`finalize()` 自 JDK 9 起已被弃用，并在 JDK 18 中被标记为待移除，不应在新代码中使用：
+Object 클래스는 모든 클래스의 부모 클래스인 특수한 클래스로, 주로 다음 메서드를 제공합니다. `finalize()`는 JDK 9부터 deprecated되었고 JDK 18에서 제거 예정으로 표시되었으므로 새 코드에서는 사용하지 말아야 합니다.
 
 ```java
 /**
- * native 方法，用于返回当前运行时对象的 Class 对象，使用了 final 关键字修饰，故不允许子类重写。
+ * native 메서드로, 현재 런타임 객체의 Class 객체를 반환합니다. final 키워드로 수식되어 있으므로 자식 클래스가 재정의할 수 없습니다.
  */
 public final native Class<?> getClass()
 /**
- * native 方法，用于返回对象的哈希码，主要使用在哈希表中，比如 JDK 中的HashMap。
+ * native 메서드로, 객체의 해시 코드를 반환합니다. 주로 해시 테이블에서 사용되며, 예를 들어 JDK의 HashMap이 있습니다.
  */
 public native int hashCode()
 /**
- * 用于比较 2 个引用是否指向同一个对象，String 类对该方法进行了重写以用于比较字符串的值是否相等。
+ * 두 참조가 같은 객체를 가리키는지 비교합니다. String 클래스는 이 메서드를 재정의하여 문자열의 값이 같은지 비교합니다.
  */
 public boolean equals(Object obj)
 /**
- * native 方法，用于创建并返回当前对象的一份拷贝。
+ * native 메서드로, 현재 객체의 복사본을 생성하여 반환합니다.
  */
 protected native Object clone() throws CloneNotSupportedException
 /**
- * 返回类的名字实例的哈希码的 16 进制的字符串。建议 Object 所有的子类都重写这个方法。
+ * 클래스 이름과 인스턴스 해시 코드의 16진수 문자열을 반환합니다. Object의 모든 자식 클래스가 이 메서드를 재정의할 것을 권장합니다.
  */
 public String toString()
 /**
- * native 方法，并且不能重写。唤醒一个在此对象监视器上等待的线程(监视器相当于就是锁的概念)。如果有多个线程在等待只会任意唤醒一个。
+ * native 메서드이며 재정의할 수 없습니다. 이 객체의 모니터에서 대기 중인 스레드 하나를 깨웁니다(모니터는 락과 같은 개념입니다). 대기 중인 스레드가 여러 개이면 그중 임의의 하나만 깨웁니다.
  */
 public final native void notify()
 /**
- * native 方法，并且不能重写。跟 notify 一样，唯一的区别就是会唤醒在此对象监视器上等待的所有线程，而不是一个线程。
+ * native 메서드이며 재정의할 수 없습니다. notify와 같지만, 하나의 스레드가 아니라 이 객체의 모니터에서 대기 중인 모든 스레드를 깨운다는 점만 다릅니다.
  */
 public final native void notifyAll()
 /**
- * native方法，并且不能重写。暂停线程的执行。注意：sleep 方法没有释放锁，而 wait 方法释放了锁 ，timeout 是等待时间。
+ * native 메서드이며 재정의할 수 없습니다. 스레드의 실행을 일시 중지합니다. 주의: sleep 메서드는 락을 해제하지 않지만 wait 메서드는 락을 해제합니다. timeout은 대기 시간입니다.
  */
 public final native void wait(long timeout) throws InterruptedException
 /**
- * 多了 nanos 参数，这个参数表示额外时间（以纳秒为单位，范围是 0-999999）。 所以超时的时间还需要加上 nanos 纳秒。。
+ * nanos 매개변수가 추가되었으며, 이 매개변수는 추가 시간(나노초 단위, 범위는 0-999999)을 의미합니다. 따라서 타임아웃 시간에 nanos 나노초를 더해야 합니다.
  */
 public final void wait(long timeout, int nanos) throws InterruptedException
 /**
- * 跟之前的2个wait方法一样，只不过该方法一直等待，没有超时时间这个概念
+ * 앞의 두 wait 메서드와 같지만, 이 메서드는 타임아웃 개념 없이 계속 대기합니다.
  */
 public final void wait() throws InterruptedException
 /**
- * 实例被垃圾回收器回收的时候触发的操作
+ * 인스턴스가 가비지 컬렉터에 의해 회수될 때 실행되는 동작
  */
 protected void finalize() throws Throwable { }
 ```
 
-### == 和 equals() 的区别
+### == 와 equals()의 차이
 
-**`==`** 对于基本类型和引用类型的作用效果是不同的：
+**`==`** 는 기본 타입과 참조 타입에서 동작 방식이 다릅니다.
 
-- 对于基本数据类型来说，`==` 比较的是值。
-- 对于引用数据类型来说，`==` 比较引用是否指向同一个对象（或都为 `null`），不是比较物理内存地址。
+- 기본 데이터 타입에서 `==` 는 값을 비교합니다.
+- 참조 데이터 타입에서 `==` 는 참조가 같은 객체를 가리키는지(또는 둘 다 `null`인지)를 비교하며, 물리적 메모리 주소를 비교하는 것이 아닙니다.
 
-> 对于 `==` 来说，不管比较基本类型还是引用类型，其比较的都是操作数的值；引用值描述其所指向的对象，但 Java 语言不把它定义为可见的物理内存地址。
+> `==` 는 기본 타입을 비교하든 참조 타입을 비교하든 항상 피연산자의 값을 비교합니다. 참조 값은 그것이 가리키는 객체를 나타내지만, Java 언어는 이를 눈에 보이는 물리적 메모리 주소로 정의하지 않습니다.
 
-**`equals()`** 不能用于判断基本数据类型的变量，只能用来判断两个对象是否相等。`equals()` 方法存在于 `Object` 类中，而 `Object` 类是所有类的直接或间接父类，因此所有的类都有 `equals()` 方法。
+**`equals()`** 는 기본 데이터 타입 변수를 판단하는 데 쓸 수 없고, 두 객체가 같은지 판단하는 데만 쓸 수 있습니다. `equals()` 메서드는 `Object` 클래스에 있으며, `Object` 클래스는 모든 클래스의 직접 또는 간접 부모 클래스이므로 모든 클래스에 `equals()` 메서드가 있습니다.
 
-`Object` 类 `equals()` 方法：
+`Object` 클래스의 `equals()` 메서드:
 
 ```java
 public boolean equals(Object obj) {
@@ -437,29 +435,29 @@ public boolean equals(Object obj) {
 }
 ```
 
-`equals()` 方法存在两种使用情况：
+`equals()` 메서드는 두 가지 경우로 사용됩니다.
 
-- **类没有重写 `equals()` 方法**：通过 `equals()` 比较该类的两个对象时，等价于通过“==”比较这两个对象，使用的默认是 `Object` 类 `equals()` 方法。
-- **类重写了 `equals()` 方法**：一般我们都重写 `equals()` 方法来比较两个对象中的属性是否相等；若它们的属性相等，则返回 true（即，认为这两个对象相等）。
+- **클래스가 `equals()` 메서드를 재정의하지 않은 경우**: `equals()`로 해당 클래스의 두 객체를 비교하면 "==" 로 두 객체를 비교하는 것과 같습니다. 기본으로 `Object` 클래스의 `equals()` 메서드가 사용되기 때문입니다.
+- **클래스가 `equals()` 메서드를 재정의한 경우**: 보통 두 객체의 속성이 같은지 비교하기 위해 `equals()` 메서드를 재정의합니다. 속성이 같으면 true를 반환합니다(즉 두 객체가 같다고 봅니다).
 
-举个例子（这里只是为了举例。实际上，你按照下面这种写法的话，像 IDEA 这种比较智能的 IDE 都会提示你将 `==` 换成 `equals()`）：
+예를 하나 들어 보겠습니다(예시를 위한 것일 뿐입니다. 실제로 아래와 같이 작성하면 IDEA처럼 똑똑한 IDE는 `==` 를 `equals()` 로 바꾸라고 알려 줍니다).
 
 ```java
-String a = new String("ab"); // a 为一个引用
-String b = new String("ab"); // b为另一个引用,对象的内容一样
-String aa = "ab"; // 放在常量池中
-String bb = "ab"; // 从常量池中查找
+String a = new String("ab"); // a는 하나의 참조
+String b = new String("ab"); // b는 또 다른 참조이며 객체의 내용은 같음
+String aa = "ab"; // 상수 풀에 저장
+String bb = "ab"; // 상수 풀에서 조회
 System.out.println(aa == bb);// true
 System.out.println(a == b);// false
 System.out.println(a.equals(b));// true
 System.out.println(42 == 42.0);// true
 ```
 
-`String` 中的 `equals` 方法是被重写过的，因为 `Object` 的 `equals` 方法判断两个引用是否指向同一个对象，而 `String` 的 `equals` 方法比较的是字符串的值。
+`String`의 `equals` 메서드는 재정의된 것입니다. `Object`의 `equals` 메서드는 두 참조가 같은 객체를 가리키는지 판단하지만, `String`의 `equals` 메서드는 문자열의 값을 비교하기 때문입니다.
 
-当使用字符串字面量创建 `String` 类型的对象（如 `String aa = "ab"`）时，虚拟机会在常量池中查找有没有已经存在的值和要创建的值相同的对象，如果有就把它赋给当前引用；如果没有，就在常量池中创建一个 `String` 对象并赋给当前引用。但当使用 `new` 关键字创建对象（如 `String a = new String("ab")`）时，虚拟机总是会在堆内存中**创建一个新的对象**并使用常量池中的值（如果没有，会先在字符串常量池中创建字符串对象 "ab"）进行初始化，然后赋给当前引用。
+문자열 리터럴로 `String` 타입 객체를 생성할 때(예: `String aa = "ab"`)는, 가상 머신이 상수 풀에서 생성하려는 값과 같은 값을 가진 객체가 이미 있는지 찾아서 있으면 그것을 현재 참조에 할당합니다. 없으면 상수 풀에 `String` 객체를 생성해 현재 참조에 할당합니다. 반면 `new` 키워드로 객체를 생성할 때(예: `String a = new String("ab")`)는, 가상 머신이 항상 힙 메모리에 **새로운 객체를 생성**하고 상수 풀의 값(없으면 먼저 문자열 상수 풀에 문자열 객체 "ab"를 생성합니다)으로 초기화한 다음 현재 참조에 할당합니다.
 
-`String` 类 `equals()` 方法：
+`String` 클래스의 `equals()` 메서드:
 
 ```java
 public boolean equals(Object anObject) {
@@ -485,86 +483,86 @@ public boolean equals(Object anObject) {
 }
 ```
 
-### hashCode() 有什么用？
+### hashCode()는 어디에 쓰나?
 
-`hashCode()` 的作用是获取哈希码（`int` 整数），也称为散列码。这个哈希码的作用是确定该对象在哈希表中的索引位置。
+`hashCode()`의 역할은 해시 코드(`int` 정수)를 얻는 것입니다. 이 해시 코드는 해당 객체가 해시 테이블에서 위치할 인덱스를 결정하는 데 쓰입니다.
 
-![hashCode() 方法](https://oss.javaguide.cn/github/javaguide/java/basis/java-hashcode-method.png)
+![hashCode() 메서드](https://oss.javaguide.cn/github/javaguide/java/basis/java-hashcode-method.png)
 
-`hashCode()` 定义在 JDK 的 `Object` 类中，这就意味着 Java 中的任何类都包含有 `hashCode()` 函数。另外需要注意的是：`Object` 的 `hashCode()` 方法是本地方法，也就是用 C 语言或 C++ 实现的。
+`hashCode()`는 JDK의 `Object` 클래스에 정의되어 있으므로 Java의 모든 클래스가 `hashCode()` 함수를 가지고 있습니다. 또한 `Object`의 `hashCode()` 메서드는 네이티브 메서드, 즉 C 또는 C++로 구현되어 있다는 점에 유의하세요.
 
-> ⚠️ 注意：该方法在 **Oracle OpenJDK8** 中默认是 “使用线程局部状态来实现 Marsaglia's xor-shift 随机数生成”, 并不是 “地址” 或者 “地址转换而来”, 不同 JDK/VM 可能不同。在 **Oracle OpenJDK8** 中有六种生成方式（其中第五种是返回地址）, 通过添加 VM 参数: -XX:hashCode=4 启用第五种。参考源码:
+> ⚠️ 주의: 이 메서드는 **Oracle OpenJDK8**에서 기본적으로 "스레드 로컬 상태를 이용해 Marsaglia의 xor-shift 난수 생성을 구현"하며, "주소"나 "주소를 변환한 값"이 아닙니다. JDK/VM에 따라 다를 수 있습니다. **Oracle OpenJDK8**에는 여섯 가지 생성 방식이 있으며(그중 다섯 번째가 주소를 반환하는 방식), VM 매개변수 -XX:hashCode=4를 추가하면 다섯 번째 방식이 활성화됩니다. 참고한 소스 코드:
 >
-> - <https://hg.openjdk.org/jdk8u/jdk8u/hotspot/file/87ee5ee27509/src/share/vm/runtime/globals.hpp>（1127 行）
-> - <https://hg.openjdk.org/jdk8u/jdk8u/hotspot/file/87ee5ee27509/src/share/vm/runtime/synchronizer.cpp>（537 行开始）
+> - <https://hg.openjdk.org/jdk8u/jdk8u/hotspot/file/87ee5ee27509/src/share/vm/runtime/globals.hpp>（1127 행）
+> - <https://hg.openjdk.org/jdk8u/jdk8u/hotspot/file/87ee5ee27509/src/share/vm/runtime/synchronizer.cpp>（537 행부터）
 
 ```java
 public native int hashCode();
 ```
 
-散列表存储的是键值对(key-value)，它的特点是：**能根据“键”快速的检索出对应的“值”。这其中就利用到了散列码！（可以快速找到所需要的对象）**
+해시 테이블은 키-값 쌍(key-value)을 저장하며, **"키"로 대응하는 "값"을 빠르게 찾을 수 있다**는 것이 특징입니다. 여기에 해시 코드가 활용됩니다! (필요한 객체를 빠르게 찾을 수 있습니다.)
 
-### 为什么要有 hashCode？
+### 왜 hashCode가 필요한가?
 
-我们以“HashSet 如何检查重复”为例子来说明为什么要有 hashCode？
+"HashSet이 중복을 검사하는 방법"을 예로 들어 hashCode가 왜 필요한지 설명하겠습니다.
 
-当我们把对象加入 HashSet 时，HashSet 会先调用对象的 `hashCode()` 方法，得到一个“哈希值”，并通过内部散列函数对这个哈希值再做一次简单的转换（比如取余），决定这条数据应该放进底层数组的哪一个桶（bucket，对应到底层数组的某个位置）：
+객체를 HashSet에 추가할 때 HashSet은 먼저 객체의 `hashCode()` 메서드를 호출해 "해시 값"을 얻고, 내부 해시 함수로 이 해시 값에 간단한 변환(예: 나머지 연산)을 한 번 더 적용해 이 데이터를 내부 배열의 어느 버킷(bucket, 내부 배열의 특정 위치에 해당)에 넣을지 결정합니다.
 
-1. 如果该桶当前是空的，就直接将对象对应的节点插入到这个桶中。
-2. 如果该桶中已经有其他元素，HashSet 会在这个桶对应的链表或红黑树中逐个比较：
-   - 对于**哈希值不同**的节点，直接跳过；
-   - 对于**哈希值相同**的节点，则会进一步调用 equals() 方法来检查这两个对象是否“相等”：
-     – 如果 `equals()` 返回 true，说明集合中已经存在与当前对象等价的元素，`HashSet` 就不会再次加入它；
-     – 如果返回 false， 则认为是新元素，会将该对象作为一个新节点加入到**同一个桶**的链表或红黑树中。
+1. 해당 버킷이 현재 비어 있으면 객체에 해당하는 노드를 그 버킷에 바로 삽입합니다.
+2. 해당 버킷에 이미 다른 요소가 있으면 HashSet은 그 버킷에 연결된 링크드 리스트나 레드-블랙 트리에서 하나씩 비교합니다.
+   - **해시 값이 다른** 노드는 그냥 건너뜁니다.
+   - **해시 값이 같은** 노드는 `equals()` 메서드를 추가로 호출해 두 객체가 "같은지" 검사합니다.
+     – `equals()`가 true를 반환하면 컬렉션에 이미 현재 객체와 동등한 요소가 존재한다는 뜻이므로 `HashSet`은 이를 다시 추가하지 않습니다.
+     – false를 반환하면 새 요소로 간주하여 이 객체를 **같은 버킷**의 링크드 리스트나 레드-블랙 트리에 새 노드로 추가합니다.
 
-通过先利用 `hashCode()` 将候选范围缩小到同一个桶内，再在桶内少量元素上调用 `equals()` 做精确判断，`HashSet` 大大减少了 `equals()` 的调用次数，从而提高了查找和插入的执行效率。
+먼저 `hashCode()`로 후보 범위를 같은 버킷 안으로 좁힌 뒤, 버킷 안의 소수 요소에 대해서만 `equals()`로 정밀하게 판단하기 때문에 `HashSet`은 `equals()` 호출 횟수를 크게 줄여 조회와 삽입의 실행 효율을 높입니다.
 
-**那为什么 JDK 还要同时提供这两个方法呢？**
+**그런데 JDK는 왜 이 두 메서드를 모두 제공할까요?**
 
-这是因为在一些容器（比如 `HashMap`、`HashSet`）中，有了 `hashCode()` 之后，判断元素是否在对应容器中的效率会更高（参考添加元素进 `HashSet` 的过程）！
+`HashMap`, `HashSet` 같은 일부 컨테이너에서는 `hashCode()`가 있으면 요소가 해당 컨테이너에 있는지 판단하는 효율이 더 높아지기 때문입니다(`HashSet`에 요소를 추가하는 과정을 참고하세요)!
 
-我们在前面也提到了添加元素进 `HashSet` 的过程，如果 `HashSet` 在对比的时候，同样的 `hashCode` 有多个对象，它会继续使用 `equals()` 来判断是否真的相同。也就是说 `hashCode` 帮助我们大大缩小了查找成本。
+앞에서 `HashSet`에 요소를 추가하는 과정도 언급했듯이, `HashSet`이 비교할 때 같은 `hashCode`를 가진 객체가 여러 개이면 `equals()`를 계속 사용해 정말 같은지 판단합니다. 즉 `hashCode`는 검색 비용을 크게 줄여 줍니다.
 
-**那为什么不只提供 `hashCode()` 方法呢？**
+**그러면 왜 `hashCode()` 메서드만 제공하지 않을까요?**
 
-这是因为两个对象的 `hashCode` 值相等并不代表两个对象就相等。
+두 객체의 `hashCode` 값이 같다고 해서 두 객체가 같다는 뜻은 아니기 때문입니다.
 
-**那为什么两个对象有相同的 `hashCode` 值，它们也不一定是相等的？**
+**그렇다면 두 객체의 `hashCode` 값이 같아도 왜 반드시 같은 객체는 아닐까요?**
 
-因为 `hashCode()` 所使用的哈希算法也许刚好会让多个对象传回相同的哈希值。越糟糕的哈希算法越容易碰撞，但这也与数据值域分布的特性有关（所谓哈希碰撞就是指不同的对象得到相同的 `hashCode` )。
+`hashCode()`가 사용하는 해시 알고리즘이 우연히 여러 객체에 같은 해시 값을 반환할 수 있기 때문입니다. 해시 알고리즘이 나쁠수록 충돌이 더 쉽게 일어나지만, 이는 데이터 값 도메인의 분포 특성과도 관련이 있습니다(해시 충돌이란 서로 다른 객체가 같은 `hashCode`를 얻는 것을 말합니다).
 
-总结下来就是：
+정리하면 다음과 같습니다.
 
-- 如果两个对象的 `hashCode` 值相等，那这两个对象不一定相等（哈希碰撞）。
-- 如果两个对象的 `hashCode` 值相等并且 `equals()` 方法也返回 `true`，我们才认为这两个对象相等。
-- 如果两个对象的 `hashCode` 值不相等，我们就可以直接认为这两个对象不相等。
+- 두 객체의 `hashCode` 값이 같아도 두 객체가 반드시 같은 것은 아닙니다(해시 충돌).
+- 두 객체의 `hashCode` 값이 같고 `equals()` 메서드도 `true`를 반환해야 두 객체가 같다고 봅니다.
+- 두 객체의 `hashCode` 값이 다르면 두 객체는 다르다고 바로 판단할 수 있습니다.
 
-相信大家看了我前面对 `hashCode()` 和 `equals()` 的介绍之后，下面这个问题已经难不倒你们了。
+앞에서 `hashCode()`와 `equals()`를 설명한 내용을 읽으셨다면, 아래 질문은 이제 어렵지 않을 것입니다.
 
-### 为什么重写 equals() 时必须重写 hashCode() 方法？
+### equals()를 재정의할 때 왜 hashCode() 메서드도 반드시 재정의해야 하나?
 
-因为两个相等的对象的 `hashCode` 值必须是相等。也就是说如果 `equals` 方法判断两个对象是相等的，那这两个对象的 `hashCode` 值也要相等。
+서로 같은 두 객체의 `hashCode` 값은 반드시 같아야 하기 때문입니다. 즉 `equals` 메서드가 두 객체를 같다고 판단했다면, 두 객체의 `hashCode` 값도 같아야 합니다.
 
-如果重写 `equals()` 时没有重写 `hashCode()` 方法的话就可能会导致 `equals` 方法判断是相等的两个对象，`hashCode` 值却不相等。
+`equals()`를 재정의하면서 `hashCode()` 메서드를 재정의하지 않으면, `equals` 메서드로는 같다고 판단되는 두 객체의 `hashCode` 값이 다를 수 있습니다.
 
-**思考**：重写 `equals()` 时没有重写 `hashCode()` 方法的话，使用 `HashMap` 可能会出现什么问题。
+**생각해 보기**: `equals()`를 재정의하면서 `hashCode()` 메서드를 재정의하지 않으면 `HashMap`을 사용할 때 어떤 문제가 생길 수 있을까요?
 
-**总结**：
+**정리**:
 
-- `equals` 方法判断两个对象是相等的，那这两个对象的 `hashCode` 值也要相等。
-- 两个对象有相同的 `hashCode` 值，他们也不一定是相等的（哈希碰撞）。
+- `equals` 메서드가 두 객체를 같다고 판단하면 두 객체의 `hashCode` 값도 같아야 합니다.
+- 두 객체의 `hashCode` 값이 같아도 반드시 같은 객체는 아닙니다(해시 충돌).
 
-更多关于 `hashCode()` 和 `equals()` 的内容可以查看：[Java hashCode() 和 equals()的若干问题解答](https://www.cnblogs.com/skywang12345/p/3324958.html)
+`hashCode()`와 `equals()`에 관한 더 많은 내용은 [Java hashCode()와 equals()에 관한 여러 문제 해설](https://www.cnblogs.com/skywang12345/p/3324958.html) (중국어)(중국어 글)에서 볼 수 있습니다.
 
 ## String
 
-### ⭐️ String、StringBuffer、StringBuilder 的区别？
+### ⭐️ String, StringBuffer, StringBuilder의 차이는?
 
-**可变性**
+**가변성**
 
-`String` 是不可变的（后面会详细分析原因），每次修改都会生成新的对象，并将引用指向新的实例，而 `StringBuffer` 和 `StringBuilder` 都是可变的，它们在修改字符串时不会创建新对象，而是直接在原有字符数组上进行操作。
+`String`은 불변입니다(이유는 뒤에서 자세히 분석합니다). 수정할 때마다 새 객체를 생성하고 참조가 새 인스턴스를 가리키게 합니다. 반면 `StringBuffer`와 `StringBuilder`는 모두 가변이어서, 문자열을 수정할 때 새 객체를 만들지 않고 기존 문자 배열에서 직접 작업합니다.
 
-`StringBuilder` 与 `StringBuffer` 都继承自 `AbstractStringBuilder` 类，在 `AbstractStringBuilder` 中也是使用字符数组保存字符串，不过没有使用 `final` 和 `private` 关键字修饰，最关键的是这个 `AbstractStringBuilder` 类还提供了很多修改字符串的方法比如 `append` 方法。
+`StringBuilder`와 `StringBuffer`는 모두 `AbstractStringBuilder` 클래스를 상속합니다. `AbstractStringBuilder`에서도 문자 배열로 문자열을 저장하지만 `final`과 `private` 키워드로 수식하지 않았고, 가장 중요한 점은 이 `AbstractStringBuilder` 클래스가 `append` 메서드처럼 문자열을 수정하는 여러 메서드를 제공한다는 것입니다.
 
 ```java
 abstract class AbstractStringBuilder implements Appendable, CharSequence {
@@ -582,30 +580,30 @@ abstract class AbstractStringBuilder implements Appendable, CharSequence {
 }
 ```
 
-**线程安全性**
+**스레드 안전성**
 
-`String` 中的对象是不可变的，也就可以理解为常量，线程安全。`AbstractStringBuilder` 是 `StringBuilder` 与 `StringBuffer` 的公共父类，定义了一些字符串的基本操作，如 `expandCapacity`、`append`、`insert`、`indexOf` 等公共方法。`StringBuffer` 对方法加了同步锁或者对调用的方法加了同步锁，所以是线程安全的。`StringBuilder` 并没有对方法进行加同步锁，所以是非线程安全的。
+`String`의 객체는 불변이므로 상수로 볼 수 있어 스레드 안전합니다. `AbstractStringBuilder`는 `StringBuilder`와 `StringBuffer`의 공통 부모 클래스로, `expandCapacity`, `append`, `insert`, `indexOf` 등 문자열의 기본 연산을 공통 메서드로 정의합니다. `StringBuffer`는 메서드에 동기화 락을 걸거나 호출하는 메서드에 동기화 락을 걸어 두었으므로 스레드 안전합니다. `StringBuilder`는 메서드에 동기화 락을 걸지 않았으므로 스레드 안전하지 않습니다.
 
 <img src="https://oss.javaguide.cn/github/javaguide/java/basis/stringbuffer-methods.png" style="zoom:50%;" />
 
-**性能**
+**성능**
 
-两者的性能差异主要来源于线程安全机制：
+두 클래스의 성능 차이는 주로 스레드 안전 메커니즘에서 비롯됩니다.
 
-- `StringBuffer` 的方法通常是同步的（线程安全），因此会带来一定的性能开销；
-- `StringBuilder` 没有同步开销（非线程安全），在单线程场景下通常具有更好的性能表现。
-  相同情况下使用 `StringBuilder` 相比使用 `StringBuffer` 仅能获得 10%~15% 左右的性能提升，但却要冒多线程不安全的风险。
-  另外，具体的性能差异并不是固定的，在现代 JVM 中由于锁优化（如锁消除），两者在某些场景下性能差距可能较小。
+- `StringBuffer`의 메서드는 보통 동기화되어 있어(스레드 안전) 일정한 성능 오버헤드가 있습니다.
+- `StringBuilder`는 동기화 오버헤드가 없어서(스레드 안전하지 않음) 단일 스레드 환경에서는 보통 더 나은 성능을 보입니다.
+  같은 조건에서 `StringBuilder`를 `StringBuffer` 대신 사용해 얻을 수 있는 성능 향상은 10%~15% 정도에 불과하지만, 멀티스레드에서 안전하지 않다는 위험을 감수해야 합니다.
+  또한 구체적인 성능 차이는 고정된 것이 아니며, 최신 JVM에서는 락 최적화(락 제거 등) 덕분에 일부 상황에서 두 클래스의 성능 차이가 크지 않을 수 있습니다.
 
-**对于三者使用的总结：**
+**세 클래스 사용 정리:**
 
-- 操作少量的数据: 适用 `String`
-- 单线程操作字符串缓冲区下操作大量数据: 适用 `StringBuilder`
-- 多线程操作字符串缓冲区下操作大量数据: 适用 `StringBuffer`
+- 소량의 데이터를 다룰 때: `String` 사용
+- 단일 스레드에서 문자열 버퍼로 대량의 데이터를 다룰 때: `StringBuilder` 사용
+- 멀티스레드에서 문자열 버퍼로 대량의 데이터를 다룰 때: `StringBuffer` 사용
 
-### ⭐️ String 为什么是不可变的？
+### ⭐️ String은 왜 불변인가?
 
-`String` 类中使用 `final` 关键字修饰字符数组来保存字符串，~~所以 `String` 对象是不可变的。~~
+`String` 클래스는 `final` 키워드로 수식한 문자 배열로 문자열을 저장하므로, ~~`String` 객체는 불변입니다.~~
 
 ```java
 public final class String implements java.io.Serializable, Comparable<String>, CharSequence {
@@ -614,20 +612,20 @@ public final class String implements java.io.Serializable, Comparable<String>, C
 }
 ```
 
-> 🐛 修正：我们知道被 `final` 关键字修饰的类不能被继承，修饰的方法不能被重写，修饰的变量是基本数据类型则值不能改变，修饰的变量是引用类型则不能再指向其他对象。因此，`final` 关键字修饰的数组保存字符串并不是 `String` 不可变的根本原因，因为这个数组保存的字符串是可变的（`final` 修饰引用类型变量的情况）。
+> 🐛 정정: `final` 키워드로 수식한 클래스는 상속할 수 없고, 수식한 메서드는 재정의할 수 없으며, 수식한 변수가 기본 데이터 타입이면 값을 바꿀 수 없고, 참조 타입이면 다른 객체를 가리키도록 다시 지정할 수 없습니다. 따라서 `final`로 수식한 배열에 문자열을 저장한다는 것이 `String`이 불변인 근본 이유는 아닙니다. 이 배열에 저장된 문자열 내용은 바뀔 수 있기 때문입니다(`final`로 참조 타입 변수를 수식한 경우입니다).
 >
-> `String` 真正不可变有下面几点原因：
+> `String`이 진짜로 불변인 이유는 다음과 같습니다.
 >
-> 1. 保存字符串的数组被 `final` 修饰且为私有的，并且 `String` 类没有提供/暴露修改这个字符串的方法。
-> 2. `String` 类被 `final` 修饰导致其不能被继承，进而避免了子类破坏 `String` 不可变。
+> 1. 문자열을 저장하는 배열이 `final`로 수식되고 private이며, `String` 클래스가 이 문자열을 수정하는 메서드를 제공/노출하지 않습니다.
+> 2. `String` 클래스가 `final`로 수식되어 상속할 수 없으므로, 자식 클래스가 `String`의 불변성을 깨뜨리는 것을 방지합니다.
 >
-> 相关阅读：[如何理解 String 类型值的不可变？ - 知乎提问](https://www.zhihu.com/question/20618891/answer/114125846)
+> 관련 읽을거리: [String 타입 값의 불변성은 어떻게 이해해야 할까? - 즈후 질문](https://www.zhihu.com/question/20618891/answer/114125846) (중국어)(중국어 글)
 >
-> 补充（来自[issue 675](https://github.com/Snailclimb/JavaGuide/issues/675)）：在 Java 9 之后，`String`、`StringBuilder` 与 `StringBuffer` 的实现改用 `byte` 数组存储字符串。
+> 보충([issue 675](https://github.com/Snailclimb/JavaGuide/issues/675) 참고): Java 9 이후 `String`, `StringBuilder`, `StringBuffer`의 구현은 문자열을 `byte` 배열로 저장하는 방식으로 바뀌었습니다.
 >
 > ```java
 > public final class String implements java.io.Serializable,Comparable<String>, CharSequence {
->     // @Stable 注解表示变量最多被修改一次，称为“稳定的”。
+>     // @Stable 어노테이션은 변수가 최대 한 번만 수정됨을 뜻하며 "안정적(stable)"이라고 부릅니다.
 >     @Stable
 >     private final byte[] value;
 > }
@@ -638,21 +636,21 @@ public final class String implements java.io.Serializable, Comparable<String>, C
 > }
 > ```
 >
-> **Java 9 为何要将 `String` 的底层实现由 `char[]` 改成了 `byte[]` ?**
+> **Java 9는 왜 `String`의 내부 구현을 `char[]`에서 `byte[]`로 바꿨을까요?**
 >
-> 新版的 String 内部支持两种编码方案：Latin-1 和 UTF-16。如果字符串中的所有字符都能用 Latin-1 表示，就使用 Latin-1；否则使用 UTF-16。汉字不在 Latin-1 的字符范围内。Latin-1 方案下，每个字符内容使用一个字节存储，相比原来的 `char[]` 可以节省一半的字符数据空间。
+> 새 버전의 String은 내부적으로 Latin-1과 UTF-16 두 가지 인코딩 방식을 지원합니다. 문자열의 모든 문자를 Latin-1로 표현할 수 있으면 Latin-1을 사용하고, 그렇지 않으면 UTF-16을 사용합니다. 한자는 Latin-1의 문자 범위에 속하지 않습니다. Latin-1 방식에서는 각 문자 내용을 1바이트로 저장하므로, 기존 `char[]`에 비해 문자 데이터 공간을 절반 절약할 수 있습니다.
 >
-> JDK 官方就说了绝大部分字符串对象只包含 Latin-1 可表示的字符。
+> JDK 공식 문서도 대부분의 문자열 객체가 Latin-1로 표현 가능한 문자만 포함한다고 밝히고 있습니다.
 >
 > ![](https://oss.javaguide.cn/github/javaguide/jdk9-string-latin1.png)
 >
-> 如果字符串包含 Latin-1 无法表示的字符（例如汉字），内部会使用 UTF-16，每个代码单元使用两个字节。
+> 문자열에 Latin-1로 표현할 수 없는 문자(예: 한자)가 있으면 내부적으로 UTF-16을 사용하며, 코드 단위마다 2바이트를 사용합니다.
 >
-> 这是官方的介绍：<https://openjdk.java.net/jeps/254>。
+> 공식 소개는 다음과 같습니다: <https://openjdk.java.net/jeps/254>.
 
-### ⭐️ 字符串拼接用“+” 还是 StringBuilder?
+### ⭐️ 문자열 연결에는 "+"를 쓸까, StringBuilder를 쓸까?
 
-Java 不支持用户自定义运算符重载，但语言规范为字符串连接专门定义了 `+` 和 `+=` 运算符。
+Java는 사용자 정의 연산자 오버로딩을 지원하지 않지만, 언어 명세는 문자열 연결을 위해 `+`와 `+=` 연산자를 특별히 정의해 두었습니다.
 
 ```java
 String str1 = "he";
@@ -661,13 +659,13 @@ String str3 = "world";
 String str4 = str1 + str2 + str3;
 ```
 
-上面的代码对应的字节码如下：
+위 코드에 대응하는 바이트코드는 다음과 같습니다.
 
-![](https://oss.javaguide.cn/github/javaguide/java/image-20220422161637929.png)
+![](../../images/oss/github/javaguide/java/image-20220422161637929.png)
 
-对于这里展示的 JDK 8 字节码，字符串“+”拼接被 `javac` 转换为 `StringBuilder.append()` 调用。JDK 9 起，`javac` 默认改用 `invokedynamic` 和 `StringConcatFactory`，因此不能把 `StringBuilder` 视为所有版本都必须采用的实现方式。
+여기에 보이는 JDK 8 바이트코드에서는 문자열 "+" 연결이 `javac`에 의해 `StringBuilder.append()` 호출로 변환됩니다. JDK 9부터 `javac`는 기본적으로 `invokedynamic`과 `StringConcatFactory`를 사용하므로, `StringBuilder`가 모든 버전에서 반드시 쓰이는 구현 방식이라고 볼 수는 없습니다.
 
-不过，在循环内使用“+”进行字符串的拼接的话，存在比较明显的缺陷：**编译器不会创建单个 `StringBuilder` 以复用，会导致创建过多的 `StringBuilder` 对象**。
+그렇지만 반복문 안에서 "+"로 문자열을 연결하면 눈에 띄는 단점이 있습니다. **컴파일러가 재사용할 단일 `StringBuilder`를 만들지 않아 `StringBuilder` 객체가 지나치게 많이 생성됩니다.**
 
 ```java
 String[] arr = {"he", "llo", "world"};
@@ -678,11 +676,11 @@ for (int i = 0; i < arr.length; i++) {
 System.out.println(s);
 ```
 
-`StringBuilder` 对象是在循环内部被创建的，这意味着每循环一次就会创建一个 `StringBuilder` 对象。
+`StringBuilder` 객체가 반복문 내부에서 생성되므로, 반복할 때마다 `StringBuilder` 객체가 하나씩 생성된다는 뜻입니다.
 
-![](https://oss.javaguide.cn/github/javaguide/java/image-20220422161320823.png)
+![](../../images/oss/github/javaguide/java/image-20220422161320823.png)
 
-如果直接使用 `StringBuilder` 对象进行字符串拼接的话，就不会存在这个问题了。
+`StringBuilder` 객체를 직접 사용해 문자열을 연결하면 이런 문제가 없습니다.
 
 ```java
 String[] arr = {"he", "llo", "world"};
@@ -695,88 +693,88 @@ System.out.println(s);
 
 ![](https://oss.javaguide.cn/github/javaguide/java/image-20220422162327415.png)
 
-如果你使用 IDEA 的话，IDEA 自带的代码检查机制也会提示你修改代码。
+IDEA를 사용한다면 IDEA에 내장된 코드 검사 기능도 코드를 수정하라고 알려 줍니다.
 
-在 JDK 9 中，字符串相加“+”改为用动态方法 `makeConcatWithConstants()` 来实现，通过提前分配空间从而减少了部分临时对象的创建。然而这种优化主要针对简单的字符串拼接，如： `a+b+c`。对于循环中的大量拼接操作，仍然会逐个动态分配内存（类似于两个两个 append 的概念），并不如手动使用 StringBuilder 来进行拼接效率高。这个改进是 JDK9 的 [JEP 280](https://openjdk.org/jeps/280) 提出的，关于这部分改进的详细介绍，推荐阅读这篇文章： [还在无脑用 StringBuilder？来重温一下字符串拼接吧](https://juejin.cn/post/7182872058743750715) 以及参考 [issue#2442](https://github.com/Snailclimb/JavaGuide/issues/2442)。
+JDK 9에서는 문자열 덧셈 "+"가 동적 메서드 `makeConcatWithConstants()`로 구현되며, 공간을 미리 할당해 임시 객체 생성을 일부 줄였습니다. 하지만 이 최적화는 `a+b+c` 같은 단순한 문자열 연결을 주된 대상으로 합니다. 반복문 안의 대량 연결 작업에서는 여전히 하나씩 동적으로 메모리를 할당하므로(두 개씩 append하는 개념과 비슷합니다), 직접 StringBuilder를 사용해 연결하는 것만큼 효율적이지 않습니다. 이 개선은 JDK 9의 [JEP 280](https://openjdk.org/jeps/280)에서 제안되었으며, 이 개선에 대한 자세한 설명은 [아직도 무작정 StringBuilder를 쓰나요? 문자열 연결을 다시 짚어 봅시다](https://juejin.cn/post/7182872058743750715) (중국어)(중국어 글) 글을 읽어 보시길 권하고, [issue#2442](https://github.com/Snailclimb/JavaGuide/issues/2442)도 참고하세요.
 
-### String#equals() 和 Object#equals() 有何区别？
+### String#equals()와 Object#equals()는 어떻게 다른가?
 
-`String` 中的 `equals` 方法是被重写过的，比较的是 String 字符串的值是否相等。`Object` 的 `equals` 方法判断两个引用是否指向同一个对象。
+`String`의 `equals` 메서드는 재정의되어 있으며 String 문자열의 값이 같은지 비교합니다. `Object`의 `equals` 메서드는 두 참조가 같은 객체를 가리키는지 판단합니다.
 
-### ⭐️ 字符串常量池的作用了解吗？
+### ⭐️ 문자열 상수 풀의 역할을 알고 있나?
 
-**字符串常量池** 是 JVM 为了提升性能和减少内存消耗针对字符串（String 类）专门开辟的一块区域，主要目的是为了避免字符串的重复创建。
+**문자열 상수 풀**은 JVM이 성능을 높이고 메모리 소비를 줄이기 위해 문자열(String 클래스)을 위해 따로 마련한 영역이며, 주된 목적은 문자열의 중복 생성을 피하는 것입니다.
 
 ```java
-// 1.在字符串常量池中查询字符串对象 "ab"，如果没有则创建"ab"并放入字符串常量池
-// 2.将字符串对象 "ab" 的引用赋值给 aa
+// 1. 문자열 상수 풀에서 문자열 객체 "ab"를 조회하고, 없으면 "ab"를 생성해 문자열 상수 풀에 넣음
+// 2. 문자열 객체 "ab"의 참조를 aa에 대입
 String aa = "ab";
-// 直接返回字符串常量池中字符串对象 "ab"，赋值给引用 bb
+// 문자열 상수 풀에 있는 문자열 객체 "ab"를 그대로 반환해 참조 bb에 대입
 String bb = "ab";
 System.out.println(aa==bb); // true
 ```
 
-更多关于字符串常量池的介绍可以看一下 [Java 内存区域详解](https://javaguide.cn/java/jvm/memory-area.html) 这篇文章。
+문자열 상수 풀에 대한 더 자세한 설명은 [Java 메모리 영역 상세 설명](../jvm/memory-area.md)(중국어 글) 글을 참고하세요.
 
-### ⭐️ String s1 = new String("abc");这句话创建了几个字符串对象？
+### ⭐️ String s1 = new String("abc"); 이 문장은 문자열 객체를 몇 개 생성하나?
 
-先说答案：会创建 1 或 2 个字符串对象。
+먼저 답부터 말씀드리면, 문자열 객체를 1개 또는 2개 생성합니다.
 
-1. 字符串常量池中不存在 "abc"：会创建 2 个 字符串对象。一个在字符串常量池中，由 `ldc` 指令触发创建。一个在堆中，由 `new String()` 创建，并使用常量池中的 "abc" 进行初始化。
-2. 字符串常量池中已存在 "abc"：会创建 1 个 字符串对象。该对象在堆中，由 `new String()` 创建，并使用常量池中的 "abc" 进行初始化。
+1. 문자열 상수 풀에 "abc"가 없는 경우: 문자열 객체 2개를 생성합니다. 하나는 문자열 상수 풀에 있으며 `ldc` 명령어가 생성을 유발합니다. 다른 하나는 힙에 있으며 `new String()`이 생성하고 상수 풀의 "abc"로 초기화합니다.
+2. 문자열 상수 풀에 "abc"가 이미 있는 경우: 문자열 객체 1개를 생성합니다. 이 객체는 힙에 있으며 `new String()`이 생성하고 상수 풀의 "abc"로 초기화합니다.
 
-下面开始详细分析。
+지금부터 자세히 분석해 보겠습니다.
 
-1、如果字符串常量池中不存在字符串对象 “abc”，那么它首先会在字符串常量池中创建字符串对象 "abc"，然后在堆内存中再创建其中一个字符串对象 "abc"。
+1. 문자열 상수 풀에 문자열 객체 "abc"가 없으면, 먼저 문자열 상수 풀에 문자열 객체 "abc"를 생성하고, 그다음 힙 메모리에 문자열 객체 "abc"를 하나 더 생성합니다.
 
-示例代码（JDK 1.8）：
+예제 코드(JDK 1.8):
 
 ```java
 String s1 = new String("abc");
 ```
 
-对应的字节码：
+대응하는 바이트코드:
 
 ```java
-// 在堆内存中分配一个尚未初始化的 String 对象。
-// #2 是常量池中的一个符号引用，指向 java/lang/String 类。
-// 在类加载的解析阶段，这个符号引用会被解析成直接引用，即指向实际的 java/lang/String 类。
+// 힙 메모리에 아직 초기화되지 않은 String 객체를 할당합니다.
+// #2는 상수 풀의 심볼릭 참조이며 java/lang/String 클래스를 가리킵니다.
+// 클래스 로딩의 해석(resolution) 단계에서 이 심볼릭 참조는 직접 참조, 즉 실제 java/lang/String 클래스를 가리키는 참조로 해석됩니다.
 0 new #2 <java/lang/String>
-// 复制栈顶的 String 对象引用，为后续的构造函数调用做准备。
-// 此时操作数栈中有两个相同的对象引用：一个用于传递给构造函数，另一个用于保持对新对象的引用，后续将其存储到局部变量表。
+// 스택 최상단의 String 객체 참조를 복사하여 이후 생성자 호출을 준비합니다.
+// 이때 피연산자 스택에는 동일한 객체 참조가 두 개 있습니다. 하나는 생성자에 전달하기 위한 것이고, 다른 하나는 새 객체에 대한 참조를 유지했다가 나중에 지역 변수 테이블에 저장하기 위한 것입니다.
 3 dup
-// JVM 先检查字符串常量池中是否存在 "abc"。
-// 如果常量池中已存在 "abc"，则直接返回该字符串的引用；
-// 如果常量池中不存在 "abc"，则 JVM 会在常量池中创建该字符串字面量并返回它的引用。
-// 这个引用被压入操作数栈，用作构造函数的参数。
+// JVM은 먼저 문자열 상수 풀에 "abc"가 있는지 확인합니다.
+// 상수 풀에 "abc"가 이미 있으면 그 문자열의 참조를 그대로 반환하고,
+// 상수 풀에 "abc"가 없으면 JVM이 상수 풀에 그 문자열 리터럴을 생성하고 그 참조를 반환합니다.
+// 이 참조는 피연산자 스택에 푸시되어 생성자의 인자로 쓰입니다.
 4 ldc #3 <abc>
-// 调用构造方法，使用从常量池中加载的 "abc" 初始化堆中的 String 对象
-// 新的 String 对象将包含与常量池中的 "abc" 相同的内容，但它是一个独立的对象，存储于堆中。
+// 생성자를 호출하여, 상수 풀에서 로드한 "abc"로 힙의 String 객체를 초기화합니다.
+// 새 String 객체는 상수 풀의 "abc"와 같은 내용을 갖지만 힙에 저장되는 독립된 객체입니다.
 6 invokespecial #4 <java/lang/String.<init> : (Ljava/lang/String;)V>
-// 将堆中的 String 对象引用存储到局部变量表
+// 힙의 String 객체 참조를 지역 변수 테이블에 저장
 9 astore_1
-// 返回，结束方法
+// 반환, 메서드 종료
 10 return
 ```
 
-`ldc (load constant)` 指令的确是从常量池中加载各种类型的常量，包括字符串常量、整数常量、浮点数常量，甚至类引用等。对于字符串常量，`ldc` 指令的行为如下：
+`ldc (load constant)` 명령어는 문자열 상수, 정수 상수, 부동소수점 상수, 심지어 클래스 참조까지 다양한 타입의 상수를 상수 풀에서 로드합니다. 문자열 상수에 대해 `ldc` 명령어는 다음과 같이 동작합니다.
 
-1. **从常量池加载字符串**：`ldc` 首先检查字符串常量池中是否已经有内容相同的字符串对象。
-2. **复用已有字符串对象**：如果字符串常量池中已经存在内容相同的字符串对象，`ldc` 会将该对象的引用加载到操作数栈上。
-3. **没有则创建新对象并加入常量池**：如果字符串常量池中没有相同内容的字符串对象，JVM 会在常量池中创建一个新的字符串对象，并将其引用加载到操作数栈中。
+1. **상수 풀에서 문자열 로드**: `ldc`는 먼저 문자열 상수 풀에 내용이 같은 문자열 객체가 이미 있는지 확인합니다.
+2. **기존 문자열 객체 재사용**: 문자열 상수 풀에 내용이 같은 문자열 객체가 이미 있으면 `ldc`는 그 객체의 참조를 피연산자 스택에 로드합니다.
+3. **없으면 새 객체를 생성해 상수 풀에 추가**: 문자열 상수 풀에 내용이 같은 문자열 객체가 없으면 JVM이 상수 풀에 새 문자열 객체를 생성하고 그 참조를 피연산자 스택에 로드합니다.
 
-2、如果字符串常量池中已存在字符串对象“abc”，则只会在堆中创建 1 个字符串对象“abc”。
+2. 문자열 상수 풀에 문자열 객체 "abc"가 이미 있으면, 힙에는 문자열 객체 "abc"를 1개만 생성합니다.
 
-示例代码（JDK 1.8）：
+예제 코드(JDK 1.8):
 
 ```java
-// 字符串常量池中已存在字符串对象“abc”
+// 문자열 상수 풀에 문자열 객체 "abc"가 이미 존재
 String s1 = "abc";
-// 下面这段代码只会在堆中创建 1 个字符串对象“abc”
+// 아래 코드는 힙에 문자열 객체 "abc"를 1개만 생성함
 String s2 = new String("abc");
 ```
 
-对应的字节码：
+대응하는 바이트코드:
 
 ```java
 0 ldc #2 <abc>
@@ -789,42 +787,42 @@ String s2 = new String("abc");
 13 return
 ```
 
-这里就不对上面的字节码进行详细注释了，7 这个位置的 `ldc` 命令不会在堆中创建新的字符串对象“abc”，这是因为 0 这个位置已经执行了一次 `ldc` 命令，已经在堆中创建过一次字符串对象“abc”了。7 这个位置执行 `ldc` 命令会直接返回字符串常量池中字符串对象“abc”对应的引用。
+위 바이트코드에는 자세한 주석을 달지 않겠습니다. 7번 위치의 `ldc` 명령어는 힙에 새로운 문자열 객체 "abc"를 생성하지 않습니다. 0번 위치에서 이미 `ldc` 명령어가 한 번 실행되어 문자열 객체 "abc"가 한 번 생성되어 있기 때문입니다. 7번 위치에서 `ldc` 명령어를 실행하면 문자열 상수 풀에 있는 문자열 객체 "abc"에 대응하는 참조를 그대로 반환합니다.
 
-### String#intern 方法有什么作用？
+### String#intern 메서드는 어떤 역할을 하나?
 
-`String.intern()` 是一个 `native`（本地） 方法，用来处理字符串常量池中的字符串对象引用。它的工作流程可以概括为以下两种情况：
+`String.intern()`은 `native`(네이티브) 메서드로, 문자열 상수 풀에 있는 문자열 객체의 참조를 처리하는 데 쓰입니다. 동작 과정은 다음 두 가지 경우로 요약할 수 있습니다.
 
-1. **常量池中已有相同内容的字符串对象**：如果字符串常量池中已经有一个与调用 `intern()` 方法的字符串内容相同的 `String` 对象，`intern()` 方法会直接返回常量池中该对象的引用。
-2. **常量池中没有相同内容的字符串对象**：如果字符串常量池中还没有一个与调用 `intern()` 方法的字符串内容相同的对象，`intern()` 方法会将当前字符串对象的引用添加到字符串常量池中，并返回该引用。
+1. **상수 풀에 내용이 같은 문자열 객체가 이미 있는 경우**: 문자열 상수 풀에 `intern()` 메서드를 호출한 문자열과 내용이 같은 `String` 객체가 이미 있으면, `intern()` 메서드는 상수 풀에 있는 그 객체의 참조를 그대로 반환합니다.
+2. **상수 풀에 내용이 같은 문자열 객체가 없는 경우**: 문자열 상수 풀에 `intern()` 메서드를 호출한 문자열과 내용이 같은 객체가 아직 없으면, `intern()` 메서드는 현재 문자열 객체의 참조를 문자열 상수 풀에 추가하고 그 참조를 반환합니다.
 
-总结：
+정리:
 
-- `intern()` 方法的主要作用是确保字符串引用在常量池中的唯一性。
-- 当调用 `intern()` 时，如果常量池中已经存在相同内容的字符串，则返回常量池中已有对象的引用；否则，将该字符串添加到常量池并返回其引用。
+- `intern()` 메서드의 주된 역할은 상수 풀에서 문자열 참조의 유일성을 보장하는 것입니다.
+- `intern()`을 호출했을 때 상수 풀에 같은 내용의 문자열이 이미 있으면 상수 풀에 있는 기존 객체의 참조를 반환하고, 없으면 그 문자열을 상수 풀에 추가한 뒤 그 참조를 반환합니다.
 
-示例代码（JDK 1.8） :
+예제 코드(JDK 1.8):
 
 ```java
-// s1 指向字符串常量池中的 "Java" 对象
+// s1은 문자열 상수 풀의 "Java" 객체를 가리킴
 String s1 = "Java";
-// s2 也指向字符串常量池中的 "Java" 对象，和 s1 是同一个对象
+// s2도 문자열 상수 풀의 "Java" 객체를 가리키며 s1과 같은 객체임
 String s2 = s1.intern();
-// 在堆中创建一个新的 "Java" 对象，s3 指向它
+// 힙에 새로운 "Java" 객체를 생성하고 s3이 이를 가리킴
 String s3 = new String("Java");
-// s4 指向字符串常量池中的 "Java" 对象，和 s1 是同一个对象
+// s4는 문자열 상수 풀의 "Java" 객체를 가리키며 s1과 같은 객체임
 String s4 = s3.intern();
-// s1 和 s2 指向的是同一个常量池中的对象
+// s1과 s2는 같은 상수 풀 객체를 가리킴
 System.out.println(s1 == s2); // true
-// s3 指向堆中的对象，s4 指向常量池中的对象，所以不同
+// s3은 힙의 객체를, s4는 상수 풀의 객체를 가리키므로 다름
 System.out.println(s3 == s4); // false
-// s1 和 s4 都指向常量池中的同一个对象
+// s1과 s4는 모두 상수 풀의 같은 객체를 가리킴
 System.out.println(s1 == s4); // true
 ```
 
-### String 类型的变量和常量做“+”运算时发生了什么？
+### String 타입의 변수와 상수를 "+" 연산할 때 어떤 일이 일어나나?
 
-先来看字符串不加 `final` 关键字拼接的情况（JDK1.8）：
+먼저 `final` 키워드 없이 문자열을 연결하는 경우를 보겠습니다(JDK1.8).
 
 ```java
 String str1 = "str";
@@ -837,70 +835,68 @@ System.out.println(str3 == str5);//true
 System.out.println(str4 == str5);//false
 ```
 
-> **注意**：比较 String 字符串的值是否相等，可以使用 `equals()` 方法。 `String` 中的 `equals` 方法是被重写过的。 `Object` 的 `equals` 方法判断两个引用是否指向同一个对象，而 `String` 的 `equals` 方法比较的是字符串的值是否相等。如果你使用 `==` 比较两个字符串是否相等的话，IDEA 还是提示你使用 `equals()` 方法替换。
+> **참고**: String 문자열의 값이 같은지 비교하려면 `equals()` 메서드를 사용할 수 있습니다. `String`의 `equals` 메서드는 재정의되어 있습니다. `Object`의 `equals` 메서드는 두 참조가 같은 객체를 가리키는지 판단하지만, `String`의 `equals` 메서드는 문자열의 값이 같은지 비교합니다. `==` 로 두 문자열이 같은지 비교하면 IDEA는 `equals()` 메서드로 바꾸라고 알려 줍니다.
 
-![](https://oss.javaguide.cn/java-guide-blog/image-20210817123252441.png)
+![](../../images/oss/java-guide-blog/image-20210817123252441.png)
 
-**对于编译期可以确定值的字符串表达式，编译器会进行常量折叠，并把结果作为字符串常量写入 class 文件的常量池；对应的字符串对象在运行时被创建并驻留到字符串池中。**
+**컴파일 타임에 값을 확정할 수 있는 문자열 표현식에 대해 컴파일러는 상수 접기(constant folding)를 수행하고, 그 결과를 문자열 상수로 class 파일의 상수 풀에 기록합니다. 해당 문자열 객체는 런타임에 생성되어 문자열 풀에 intern됩니다.**
 
-在编译过程中，Javac 编译器（下文中统称为编译器）会进行一个叫做 **常量折叠(Constant Folding)** 的代码优化。《深入理解 Java 虚拟机》中是也有介绍到：
+컴파일 과정에서 Javac 컴파일러(이하 컴파일러)는 **상수 접기(Constant Folding)** 라는 코드 최적화를 수행합니다. 『자바 가상 머신 심층 이해』(중국어 도서)에도 이에 대한 설명이 있습니다.
 
-![](https://oss.javaguide.cn/javaguide/image-20210817142715396.png)
+![](../../images/oss/javaguide/image-20210817142715396.png)
 
-常量折叠会把常量表达式的值求出来作为常量嵌在最终生成的代码中，这是 Javac 编译器会对源代码做的极少量优化措施之一（代码优化几乎都在即时编译器中进行）。
+상수 접기는 상수 표현식의 값을 미리 계산해 상수로서 최종 생성 코드에 삽입하며, 이는 Javac 컴파일러가 소스 코드에 적용하는 몇 안 되는 최적화 조치 중 하나입니다(코드 최적화는 거의 대부분 JIT 컴파일러에서 이루어집니다).
 
-对于 `String str3 = "str" + "ing";` 编译器会给你优化成 `String str3 = "string";`。
+`String str3 = "str" + "ing";` 은 컴파일러가 `String str3 = "string";` 으로 최적화해 줍니다.
 
-并不是所有的常量都会进行折叠，只有编译器在程序编译期就可以确定值的常量才可以：
+모든 상수가 접기 대상은 아니며, 컴파일러가 프로그램 컴파일 시점에 값을 확정할 수 있는 상수만 해당합니다.
 
-- 基本数据类型( `byte`、`boolean`、`short`、`char`、`int`、`float`、`long`、`double`)以及字符串常量。
-- `final` 修饰的基本数据类型和字符串变量
-- 字符串通过 “+”拼接得到的字符串、基本数据类型之间算数运算（加减乘除）、基本数据类型的位运算（<<、\>>、\>>>）
+- 기본 데이터 타입(`byte`, `boolean`, `short`, `char`, `int`, `float`, `long`, `double`)과 문자열 상수
+- `final`로 수식한 기본 데이터 타입과 문자열 변수
+- 문자열을 "+"로 연결해 얻은 문자열, 기본 데이터 타입 간의 산술 연산(덧셈, 뺄셈, 곱셈, 나눗셈), 기본 데이터 타입의 비트 연산(<<, \>>, \>>>)
 
-**引用的值在程序编译期是无法确定的，编译器无法对其进行优化。**
+**참조의 값은 프로그램 컴파일 시점에 확정할 수 없으므로 컴파일러가 최적화할 수 없습니다.**
 
-对象引用和“+”的字符串拼接方式，实际上是通过 `StringBuilder` 调用 `append()` 方法实现的，拼接完成之后调用 `toString()` 得到一个 `String` 对象。
+객체 참조와 "+"로 문자열을 연결하는 방식은 실제로는 `StringBuilder`가 `append()` 메서드를 호출하는 방식으로 구현되며, 연결이 끝나면 `toString()`을 호출해 `String` 객체를 얻습니다.
 
 ```java
 String str4 = new StringBuilder().append(str1).append(str2).toString();
 ```
 
-我们在平时写代码的时候，尽量避免多个字符串对象拼接，因为这样会重新创建对象。如果需要改变字符串的话，可以使用 `StringBuilder` 或者 `StringBuffer`。
+평소 코드를 작성할 때 여러 문자열 객체를 연결하는 것은 가급적 피하세요. 객체를 다시 생성하게 되기 때문입니다. 문자열을 변경해야 한다면 `StringBuilder`나 `StringBuffer`를 사용할 수 있습니다.
 
-不过，字符串使用 `final` 关键字声明之后，可以让编译器当做常量来处理。
+다만 문자열을 `final` 키워드로 선언하면 컴파일러가 이를 상수로 처리하게 할 수 있습니다.
 
-示例代码：
+예제 코드:
 
 ```java
 final String str1 = "str";
 final String str2 = "ing";
-// 下面两个表达式其实是等价的
-String c = "str" + "ing";// 常量池中的对象
-String d = str1 + str2; // 常量池中的对象
+// 아래 두 표현식은 사실 동일함
+String c = "str" + "ing";// 상수 풀의 객체
+String d = str1 + str2; // 상수 풀의 객체
 System.out.println(c == d);// true
 ```
 
-被 `final` 关键字修饰之后的 `String` 会被编译器当做常量来处理，编译器在程序编译期就可以确定它的值，其效果就相当于访问常量。
+`final` 키워드로 수식된 `String`은 컴파일러가 상수로 처리하며, 컴파일러가 프로그램 컴파일 시점에 그 값을 확정할 수 있으므로 효과는 상수에 접근하는 것과 같습니다.
 
-如果，编译器在运行时才能知道其确切值的话，就无法对其优化。
+컴파일러가 런타임에야 정확한 값을 알 수 있다면 최적화할 수 없습니다.
 
-示例代码（`str2` 在运行时才能确定其值）：
+예제 코드(`str2`는 런타임에야 값을 확정할 수 있음):
 
 ```java
 final String str1 = "str";
 final String str2 = getStr();
-String c = "str" + "ing";// 常量池中的对象
-String d = str1 + str2; // 在堆上创建的新的对象
+String c = "str" + "ing";// 상수 풀의 객체
+String d = str1 + str2; // 힙에 생성된 새로운 객체
 System.out.println(c == d);// false
 public static String getStr() {
       return "ing";
 }
 ```
 
-## 参考
+## 참고 자료
 
-- 深入解析 String#intern：<https://tech.meituan.com/2014/03/06/in-depth-understanding-string-intern.html>
-- Java String 源码解读：<http://keaper.cn/2020/09/08/java-string-mian-mian-guan/>
-- R 大（RednaxelaFX）关于常量折叠的回答：<https://www.zhihu.com/question/55976094/answer/147302764>
-
-<!-- @include: @article-footer.snippet.md -->
+- String#intern 심층 해설(중국어 글): <https://tech.meituan.com/2014/03/06/in-depth-understanding-string-intern.html>
+- Java String 소스 코드 해설(중국어 글): <http://keaper.cn/2020/09/08/java-string-mian-mian-guan/>
+- R 대(RednaxelaFX)의 상수 접기 관련 답변(중국어 글): <https://www.zhihu.com/question/55976094/answer/147302764>

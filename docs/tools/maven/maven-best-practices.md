@@ -1,24 +1,24 @@
 ---
-title: Maven 最佳实践
-description: 总结 Maven 在 Java 项目中的常见最佳实践，涵盖标准目录结构、编译版本、依赖管理、Profile、Maven Wrapper、CI 构建和插件使用。
-category: 开发工具
+title: Maven 모범 사례
+description: Java 프로젝트에서 Maven을 사용할 때의 일반적인 모범 사례를 정리합니다. 표준 디렉터리 구조, 컴파일 버전, 의존성 관리, Profile, Maven Wrapper, CI 빌드, 플러그인 사용을 다룹니다.
+category: 개발 도구
 head:
   - - meta
     - name: keywords
-      content: Maven坐标,Maven仓库,Maven生命周期,Maven多模块管理,Maven Wrapper,依赖管理
+      content: Maven 좌표,Maven 저장소,Maven 생명주기,Maven 멀티 모듈 관리,Maven Wrapper,의존성 관리
 ---
 
-> 本文由 JavaGuide 翻译并完善，原文地址：<https://medium.com/@AlexanderObregon/maven-best-practices-tips-and-tricks-for-java-developers-438eca03f72b> 。
+> 이 글은 JavaGuide가 번역하고 보완했으며, 원문 주소는 <https://medium.com/@AlexanderObregon/maven-best-practices-tips-and-tricks-for-java-developers-438eca03f72b> 입니다.
 
-Maven 是一种广泛使用的 Java 项目构建自动化工具。它简化了构建过程，并帮助我们管理依赖关系。Maven 详细介绍可以参考这篇文章：[Maven 核心概念总结](./maven-core-concepts.md)。
+Maven은 널리 사용되는 Java 프로젝트 빌드 자동화 도구입니다. 빌드 과정을 단순화하고 의존성 관리를 도와줍니다. Maven에 대한 자세한 소개는 [Maven 핵심 개념 정리](./maven-core-concepts.md) 글을 참고하세요.
 
-这篇文章不展开 Maven 基础概念，主要讨论项目中更容易踩坑的实践问题：目录结构、编译版本、依赖版本、环境配置、Wrapper、CI 和插件管理。
+이 글에서는 Maven의 기초 개념은 다루지 않고, 프로젝트에서 실수하기 쉬운 실천 문제인 디렉터리 구조, 컴파일 버전, 의존성 버전, 환경 설정, Wrapper, CI, 플러그인 관리를 중심으로 이야기합니다.
 
-## Maven 标准目录结构
+## Maven 표준 디렉터리 구조
 
-Maven 遵循标准目录结构来保持项目之间的一致性。遵循这种结构可以让其他开发人员更轻松地理解我们的项目。
+Maven은 프로젝트 간 일관성을 유지하기 위해 표준 디렉터리 구조를 따릅니다. 이 구조를 따르면 다른 개발자가 우리 프로젝트를 더 쉽게 이해할 수 있습니다.
 
-Maven 项目的标准目录结构如下：
+Maven 프로젝트의 표준 디렉터리 구조는 다음과 같습니다.
 
 ```groovy
 src/
@@ -31,20 +31,20 @@ src/
 pom.xml
 ```
 
-- `src/main/java`：源代码目录
-- `src/main/resources`：资源文件目录
-- `src/test/java`：测试代码目录
-- `src/test/resources`：测试资源文件目录
+- `src/main/java`: 소스 코드 디렉터리
+- `src/main/resources`: 리소스 파일 디렉터리
+- `src/test/java`: 테스트 코드 디렉터리
+- `src/test/resources`: 테스트 리소스 파일 디렉터리
 
-这只是一个最简单的 Maven 项目目录示例。实际项目中，我们还会根据项目规范去做进一步的细分。
+이는 가장 단순한 Maven 프로젝트 디렉터리 예시일 뿐입니다. 실제 프로젝트에서는 프로젝트 규약에 따라 더 세분화하기도 합니다.
 
-## 明确指定 Java 编译版本
+## Java 컴파일 버전을 명시적으로 지정하기
 
-不要依赖 Maven 或插件的默认编译版本，项目应该在 `pom.xml` 中明确声明目标 Java 版本。对于现代 Java 项目，优先使用 `maven.compiler.release`，它对应 `javac --release`，比单独配置 `source` 和 `target` 更稳妥。
+Maven이나 플러그인의 기본 컴파일 버전에 의존하지 말고, 프로젝트의 `pom.xml`에 대상 Java 버전을 명시적으로 선언해야 합니다. 최신 Java 프로젝트에서는 `maven.compiler.release`를 우선 사용하세요. 이는 `javac --release`에 대응하며, `source`와 `target`을 따로 설정하는 것보다 안전합니다.
 
-需要注意的是，`javac --release` 从 JDK 9 开始提供；Maven Compiler Plugin 3.13.0 及之后版本在 JDK 8 上也支持 `maven.compiler.release`，会自动转换为 `source` 和 `target`。如果项目仍使用更旧的插件或构建环境，再显式配置 `source`、`target`。
+참고로 `javac --release`는 JDK 9부터 제공됩니다. Maven Compiler Plugin 3.13.0 이상 버전에서는 JDK 8에서도 `maven.compiler.release`를 지원하며, 이를 `source`와 `target`으로 자동 변환합니다. 프로젝트가 아직 더 오래된 플러그인이나 빌드 환경을 사용한다면 `source`와 `target`을 명시적으로 설정하세요.
 
-例如，项目需要按 Java 17 编译，可以这样写：
+예를 들어 프로젝트를 Java 17로 컴파일해야 한다면 다음과 같이 작성합니다.
 
 ```xml
 <properties>
@@ -52,7 +52,7 @@ pom.xml
 </properties>
 ```
 
-如果需要直接配置 Maven Compiler Plugin，也可以这样写：
+Maven Compiler Plugin을 직접 설정해야 한다면 다음과 같이 쓸 수도 있습니다.
 
 ```xml
 <build>
@@ -69,13 +69,13 @@ pom.xml
 </build>
 ```
 
-`release` 的值不要再写成 `1.8` 这种旧格式。比如 Java 8 写 `8`，Java 17 写 `17`，Java 21 写 `21`。
+`release` 값을 `1.8` 같은 예전 형식으로 쓰지 마세요. 예를 들어 Java 8은 `8`, Java 17은 `17`, Java 21은 `21`로 씁니다.
 
-## 有效管理依赖关系
+## 의존성 관계를 효과적으로 관리하기
 
-Maven 的依赖管理系统是其最强大的功能之一。在父 POM 中，通过 `dependencyManagement` 定义公共依赖版本，可以避免多个模块各写一份版本号，降低依赖冲突概率。
+Maven의 의존성 관리 시스템은 가장 강력한 기능 중 하나입니다. 부모 POM에서 `dependencyManagement`로 공통 의존성 버전을 정의하면, 여러 모듈이 각자 버전 번호를 따로 적는 일을 피할 수 있어 의존성 충돌 가능성이 줄어듭니다.
 
-例如，假设我们有一个父模块和两个子模块 A 和 B，想要在所有模块中使用 JUnit 5，可以在父模块的 `pom.xml` 文件中通过 `<dependencyManagement>` 定义 JUnit 的版本：
+예를 들어 부모 모듈과 두 개의 하위 모듈 A, B가 있고 모든 모듈에서 JUnit 5를 사용하고 싶다면, 부모 모듈의 `pom.xml` 파일에서 `<dependencyManagement>`로 JUnit 버전을 정의할 수 있습니다.
 
 ```xml
 <dependencyManagement>
@@ -90,7 +90,7 @@ Maven 的依赖管理系统是其最强大的功能之一。在父 POM 中，通
 </dependencyManagement>
 ```
 
-在子模块 A 和 B 的 `pom.xml` 文件中，只需要引用 JUnit 的 `groupId` 和 `artifactId` 即可：
+하위 모듈 A와 B의 `pom.xml` 파일에서는 JUnit의 `groupId`와 `artifactId`만 참조하면 됩니다.
 
 ```xml
 <dependencies>
@@ -101,11 +101,11 @@ Maven 的依赖管理系统是其最强大的功能之一。在父 POM 中，通
 </dependencies>
 ```
 
-对于 Spring Boot、Spring Cloud 这类已经提供 BOM 的生态，优先导入官方 BOM，再在业务模块里省略具体依赖版本。这样能减少“手工拼版本”带来的兼容性问题。
+Spring Boot, Spring Cloud처럼 이미 BOM을 제공하는 생태계에서는 공식 BOM을 먼저 import한 다음 업무 모듈에서는 구체적인 의존성 버전을 생략하세요. 이렇게 하면 "수작업으로 버전을 조합"하면서 생기는 호환성 문제를 줄일 수 있습니다.
 
-## 针对不同环境使用配置文件
+## 환경별로 프로파일 사용하기
 
-Maven 配置文件允许我们配置不同环境的构建设置，例如开发、测试和生产。在 `pom.xml` 文件中定义配置文件并使用命令行参数激活它们：
+Maven 프로파일(Profile)을 사용하면 개발, 테스트, 운영 같은 환경별로 빌드 설정을 다르게 할 수 있습니다. `pom.xml` 파일에 프로파일을 정의하고 명령줄 파라미터로 활성화합니다.
 
 ```xml
 <profiles>
@@ -127,19 +127,19 @@ Maven 配置文件允许我们配置不同环境的构建设置，例如开发�
 </profiles>
 ```
 
-使用命令行激活配置文件：
+명령줄로 프로파일을 활성화합니다.
 
 ```bash
 mvn clean install -P production
 ```
 
-## 保持 pom.xml 干净且井然有序
+## pom.xml을 깔끔하고 체계적으로 유지하기
 
-组织良好的 `pom.xml` 文件更易于维护和理解。以下是维护干净的 `pom.xml` 的一些技巧：
+잘 정리된 `pom.xml` 파일은 유지보수하고 이해하기가 더 쉽습니다. 다음은 `pom.xml`을 깔끔하게 유지하기 위한 몇 가지 팁입니다.
 
-- 将相似的依赖项和插件组合在一起。
-- 使用注释来描述特定依赖项或插件的用途。
-- 将公共版本号放在 `<properties>` 标签内，或者统一放到父 POM 的 `dependencyManagement` / `pluginManagement` 中管理。
+- 비슷한 의존성과 플러그인을 묶어서 모아 둡니다.
+- 주석을 사용해 특정 의존성이나 플러그인의 용도를 설명합니다.
+- 공통 버전 번호는 `<properties>` 태그 안에 두거나, 부모 POM의 `dependencyManagement` / `pluginManagement`에서 일괄 관리합니다.
 
 ```xml
 <properties>
@@ -148,31 +148,31 @@ mvn clean install -P production
 </properties>
 ```
 
-插件版本也建议显式声明。不要依赖 Maven 的默认插件版本，否则不同 Maven 版本或不同构建环境下可能出现行为差异。
+플러그인 버전도 명시적으로 선언하는 것이 좋습니다. Maven의 기본 플러그인 버전에 의존하면 Maven 버전이나 빌드 환경에 따라 동작이 달라질 수 있습니다.
 
-## 使用 Maven Wrapper
+## Maven Wrapper 사용하기
 
-Maven Wrapper 是一个用于管理和使用 Maven 的工具，它允许在没有预先安装 Maven 的情况下运行和构建 Maven 项目。
+Maven Wrapper는 Maven을 관리하고 사용하기 위한 도구로, Maven이 미리 설치되어 있지 않아도 Maven 프로젝트를 실행하고 빌드할 수 있게 해 줍니다.
 
-Maven 官方文档是这样介绍 Maven Wrapper 的：
+Maven 공식 문서는 Maven Wrapper를 다음과 같이 소개합니다.
 
 > The Maven Wrapper is an easy way to ensure a user of your Maven build has everything necessary to run your Maven build.
 >
-> Maven Wrapper 是一种简单的方法，可以确保 Maven 构建的用户拥有运行 Maven 构建所需的一切。
+> Maven Wrapper는 Maven 빌드의 사용자가 해당 빌드를 실행하는 데 필요한 모든 것을 갖추도록 보장하는 간단한 방법입니다.
 
-Maven Wrapper 可以确保构建过程使用正确的 Maven 版本，非常方便。要使用 Maven Wrapper，请在项目目录中运行以下命令：
+Maven Wrapper는 빌드 과정에서 올바른 Maven 버전이 사용되도록 보장해 주어 매우 편리합니다. Maven Wrapper를 사용하려면 프로젝트 디렉터리에서 다음 명령을 실행하세요.
 
 ```bash
 mvn wrapper:wrapper
 ```
 
-此命令会在我们的项目中生成 Maven Wrapper 文件。现在我们可以使用 `./mvnw` （或 Windows 上的 `./mvnw.cmd`）而不是 `mvn` 来执行 Maven 命令。
+이 명령은 프로젝트에 Maven Wrapper 파일을 생성합니다. 이제 `mvn` 대신 `./mvnw`(Windows에서는 `./mvnw.cmd`)를 사용해 Maven 명령을 실행할 수 있습니다.
 
-团队项目建议提交 `mvnw`、`mvnw.cmd` 和 `.mvn/wrapper/` 目录。这样新成员或 CI 环境不需要预先安装指定版本的 Maven，也能用项目声明的 Maven 版本完成构建。
+팀 프로젝트에서는 `mvnw`, `mvnw.cmd`, `.mvn/wrapper/` 디렉터리를 커밋하는 것을 권장합니다. 그러면 새로 합류한 팀원이나 CI 환경이 지정된 버전의 Maven을 미리 설치하지 않아도, 프로젝트에 선언된 Maven 버전으로 빌드를 수행할 수 있습니다.
 
-## 通过持续集成实现构建自动化
+## 지속적 통합으로 빌드 자동화하기
 
-将 Maven 项目与持续集成 (CI) 系统（例如 Jenkins 或 GitHub Actions）集成，可确保自动构建、测试和部署我们的代码。CI 有助于及早发现问题并在整个团队中提供一致的构建流程。以下是 Maven 项目的简单 GitHub Actions 工作流程示例：
+Maven 프로젝트를 Jenkins나 GitHub Actions 같은 지속적 통합(CI) 시스템과 연동하면 코드를 자동으로 빌드, 테스트, 배포할 수 있습니다. CI는 문제를 조기에 발견하고 팀 전체에 일관된 빌드 흐름을 제공하는 데 도움이 됩니다. 다음은 Maven 프로젝트용 간단한 GitHub Actions 워크플로 예시입니다.
 
 ```yaml
 name: Java CI with Maven
@@ -198,21 +198,21 @@ jobs:
         run: ./mvnw -B clean verify
 ```
 
-CI 中建议使用 `clean verify`，它会执行测试和必要的校验流程。`install` 会把构建产物安装到本地仓库，只有后续步骤确实依赖本地安装结果时才需要使用。
+CI에서는 `clean verify`를 사용하는 것을 권장합니다. 테스트와 필요한 검증 절차를 실행하기 때문입니다. `install`은 빌드 산출물을 로컬 저장소에 설치하므로, 이후 단계가 실제로 로컬 설치 결과에 의존할 때만 사용하면 됩니다.
 
-## 利用 Maven 插件获得附加功能
+## Maven 플러그인으로 추가 기능 활용하기
 
-有许多 Maven 插件可用于扩展 Maven 的功能。一些流行的插件包括（前三个是 Maven 自带的插件，后三个是第三方提供的插件）：
+Maven의 기능을 확장할 수 있는 플러그인이 많이 있습니다. 인기 있는 플러그인으로는 다음과 같은 것들이 있습니다(앞의 3개는 Maven이 자체 제공하는 플러그인이고 뒤의 3개는 서드파티 플러그인입니다).
 
-- maven-surefire-plugin：配置并执行单元测试。
-- maven-failsafe-plugin：配置并执行集成测试。
-- maven-javadoc-plugin：生成 Javadoc 格式的项目文档。
-- maven-checkstyle-plugin：强制执行编码标准和最佳实践。
-- jacoco-maven-plugin：单测覆盖率。
-- sonar-maven-plugin：分析代码质量。
+- maven-surefire-plugin: 단위 테스트를 설정하고 실행합니다.
+- maven-failsafe-plugin: 통합 테스트를 설정하고 실행합니다.
+- maven-javadoc-plugin: Javadoc 형식의 프로젝트 문서를 생성합니다.
+- maven-checkstyle-plugin: 코딩 표준과 모범 사례를 강제합니다.
+- jacoco-maven-plugin: 단위 테스트 커버리지를 측정합니다.
+- sonar-maven-plugin: 코드 품질을 분석합니다.
 - ……
 
-jacoco-maven-plugin 使用示例：
+jacoco-maven-plugin 사용 예시:
 
 ```xml
 <build>
@@ -240,10 +240,10 @@ jacoco-maven-plugin 使用示例：
 </build>
 ```
 
-如果这些已有的插件无法满足我们的需求，我们还可以自定义插件。
+기존 플러그인으로 요구 사항을 충족할 수 없다면 플러그인을 직접 만들 수도 있습니다.
 
-探索可用的插件并在 `pom.xml` 文件中配置它们以增强我们的开发过程。
+사용 가능한 플러그인을 찾아보고 `pom.xml` 파일에 설정하여 개발 과정을 개선해 보세요.
 
-## 总结
+## 정리
 
-Maven 最重要的不是“能不能把项目跑起来”，而是让团队在本地、CI 和部署环境中使用一致的构建方式。实际项目里，建议优先做好这几件事：使用标准目录结构，显式声明 Java 和插件版本，通过父 POM、BOM、`dependencyManagement` 管理依赖版本，提交 Maven Wrapper，并在 CI 中固定 JDK 和 Maven 构建命令。
+Maven에서 가장 중요한 것은 "프로젝트가 돌아가느냐"가 아니라, 팀이 로컬, CI, 배포 환경에서 일관된 빌드 방식을 사용하게 하는 것입니다. 실제 프로젝트에서는 다음 몇 가지를 우선 챙기길 권장합니다. 표준 디렉터리 구조를 사용하고, Java와 플러그인 버전을 명시적으로 선언하고, 부모 POM, BOM, `dependencyManagement`로 의존성 버전을 관리하고, Maven Wrapper를 커밋하고, CI에서 JDK와 Maven 빌드 명령을 고정합니다.

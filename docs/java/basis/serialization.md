@@ -1,67 +1,67 @@
 ---
-title: Java 序列化详解
-description: 深入解析Java序列化与反序列化机制：详解Serializable接口、transient关键字、serialVersionUID作用、序列化协议选择及RPC、缓存等应用场景。
+title: Java 직렬화 상세 설명
+description: Java 직렬화와 역직렬화 메커니즘을 깊이 있게 분석합니다. Serializable 인터페이스, transient 키워드, serialVersionUID의 역할, 직렬화 프로토콜 선택, RPC·캐시 등 활용 시나리오를 상세히 설명합니다.
 category: Java
 tag:
-  - Java基础
+  - Java 기초
 head:
   - - meta
     - name: keywords
-      content: Java序列化,反序列化,Serializable接口,transient关键字,serialVersionUID,序列化协议,对象持久化
+      content: Java 직렬화,역직렬화,Serializable 인터페이스,transient 키워드,serialVersionUID,직렬화 프로토콜,객체 영속화
 ---
 
-## 什么是序列化和反序列化？
+## 직렬화와 역직렬화란?
 
-如果我们需要持久化 Java 对象比如将 Java 对象保存在文件中，或者在网络传输 Java 对象，这些场景都需要用到序列化。
+Java 객체를 영속화해야 하는 경우, 예를 들어 Java 객체를 파일에 저장하거나 네트워크로 Java 객체를 전송해야 하는 경우에는 모두 직렬화가 필요합니다.
 
-简单来说：
+간단히 말하면 다음과 같습니다.
 
-- **序列化**：将数据结构或对象转换成可以存储或传输的形式，通常是二进制字节流，也可以是 JSON, XML 等文本格式
-- **反序列化**：将在序列化过程中所生成的数据转换为原始数据结构或者对象的过程
+- **직렬화**: 데이터 구조나 객체를 저장하거나 전송할 수 있는 형태로 변환하는 것입니다. 보통 바이너리 바이트 스트림이지만 JSON, XML 같은 텍스트 형식일 수도 있습니다.
+- **역직렬화**: 직렬화 과정에서 생성된 데이터를 원래의 데이터 구조나 객체로 변환하는 과정입니다.
 
-对于 Java 这种面向对象编程语言来说，我们序列化的都是对象（Object）也就是实例化后的类(Class)，但是在 C++这种半面向对象的语言中，struct（结构体）定义的是数据结构类型，而 class 对应的是对象类型。
+Java처럼 객체 지향 프로그래밍 언어에서는 직렬화하는 대상이 모두 객체(Object), 즉 인스턴스화된 클래스(Class)입니다. 하지만 C++처럼 반쪽짜리 객체 지향 언어에서는 struct(구조체)가 데이터 구조 타입을 정의하고, class가 객체 타입에 대응합니다.
 
-下面是序列化和反序列化常见应用场景：
+다음은 직렬화와 역직렬화의 대표적인 활용 시나리오입니다.
 
-- 对象在进行网络传输（比如远程方法调用 RPC 的时候）之前需要先被序列化，接收到序列化的对象之后需要再进行反序列化；
-- 将对象存储到文件之前需要进行序列化，将对象从文件中读取出来需要进行反序列化；
-- 将对象存储到数据库（如 Redis）之前需要用到序列化，将对象从缓存数据库中读取出来需要反序列化；
-- 将对象转换为需要长期保存或跨组件传递的字节表示时，通常需要序列化；普通 Java 对象在 JVM 内存中使用并不需要序列化。
+- 객체를 네트워크로 전송하기 전(예: 원격 메서드 호출 RPC를 할 때)에는 먼저 직렬화해야 하고, 직렬화된 객체를 받은 뒤에는 역직렬화해야 합니다.
+- 객체를 파일에 저장하기 전에는 직렬화가 필요하고, 파일에서 객체를 읽어 올 때는 역직렬화가 필요합니다.
+- 객체를 데이터베이스(예: Redis)에 저장하기 전에는 직렬화가 필요하고, 캐시 데이터베이스에서 객체를 읽어 올 때는 역직렬화가 필요합니다.
+- 객체를 장기간 보관하거나 컴포넌트 간에 전달해야 하는 바이트 표현으로 바꿀 때는 보통 직렬화가 필요합니다. 일반적인 Java 객체를 JVM 메모리 안에서 사용하는 데에는 직렬화가 필요하지 않습니다.
 
-维基百科是如是介绍序列化的：
+위키백과는 직렬화를 다음과 같이 소개합니다.
 
-> **序列化**（serialization）在计算机科学的数据处理中，是指将数据结构或对象状态转换成可取用格式（例如存成文件，存于缓冲，或经由网络中发送），以留待后续在相同或另一台计算机环境中，能恢复原先状态的过程。依照序列化格式重新获取字节的结果时，可以利用它来产生与原始对象相同语义的副本。对于许多对象，像是使用大量引用的复杂对象，这种序列化重建的过程并不容易。面向对象中的对象序列化，并不概括之前原始对象所关系的函数。这种过程也称为对象编组（marshalling）。从一系列字节提取数据结构的反向操作，是反序列化（也称为解编组、deserialization、unmarshalling）。
+> **직렬화**(serialization)는 컴퓨터 과학의 데이터 처리에서, 데이터 구조나 객체 상태를 (파일로 저장하거나, 버퍼에 저장하거나, 네트워크로 전송하는 등) 사용 가능한 형식으로 변환하여, 이후 같은 컴퓨터 환경 또는 다른 컴퓨터 환경에서 원래의 상태를 복원할 수 있게 하는 과정을 말합니다. 직렬화 형식에 따라 바이트를 다시 얻으면 원본 객체와 의미상 동일한 복사본을 만드는 데 사용할 수 있습니다. 많은 객체, 예를 들어 참조를 많이 사용하는 복잡한 객체의 경우 이러한 직렬화 복원 과정은 쉽지 않습니다. 객체 지향에서의 객체 직렬화는 원본 객체와 관련된 함수까지 포괄하지는 않습니다. 이 과정은 객체 마샬링(marshalling)이라고도 합니다. 일련의 바이트에서 데이터 구조를 추출하는 반대 작업은 역직렬화(디시리얼라이제이션, 언마샬링, deserialization, unmarshalling이라고도 함)입니다.
 
-综上：**序列化的主要目的是把对象转换为适合网络传输或持久化到文件系统、数据库、缓存等介质的表示。**
+정리하면, **직렬화의 주된 목적은 객체를 네트워크 전송이나 파일 시스템, 데이터베이스, 캐시 등의 매체에 영속화하기에 적합한 표현으로 변환하는 것입니다.**
 
 ![](https://oss.javaguide.cn/github/javaguide/a478c74d-2c48-40ae-9374-87aacf05188c.png)
 
 <p style="text-align:right;font-size:13px;color:gray">https://www.corejavaguru.com/java/serialization/interview-questions-1</p>
 
-**序列化协议对应于 TCP/IP 4 层模型的哪一层？**
+**직렬화 프로토콜은 TCP/IP 4계층 모델의 어느 계층에 해당할까요?**
 
-我们知道网络通信的双方必须要采用和遵守相同的协议。TCP/IP 四层模型是下面这样的，序列化协议属于哪一层呢？
+네트워크 통신의 양쪽은 반드시 같은 프로토콜을 채택하고 지켜야 합니다. TCP/IP 4계층 모델은 다음과 같은데, 직렬화 프로토콜은 어느 계층에 속할까요?
 
-1. 应用层
-2. 传输层
-3. 网络层
-4. 网络接口层
+1. 애플리케이션 계층
+2. 전송 계층
+3. 네트워크 계층
+4. 네트워크 인터페이스 계층
 
-![TCP/IP 四层模型](https://oss.javaguide.cn/github/javaguide/cs-basics/network/tcp-ip-4-model.png)
+![TCP/IP 4계층 모델](../../images/oss/github/javaguide/cs-basics/network/tcp-ip-4-model.png)
 
-如上图所示，OSI 七层协议模型中，表示层做的事情主要就是对应用层的用户数据进行处理转换为二进制流。反过来的话，就是将二进制流转换成应用层的用户数据。这不就对应的是序列化和反序列化么？
+위 그림처럼 OSI 7계층 모델에서 표현 계층이 하는 일은 주로 애플리케이션 계층의 사용자 데이터를 처리하여 바이너리 스트림으로 변환하는 것입니다. 반대로는 바이너리 스트림을 애플리케이션 계층의 사용자 데이터로 변환합니다. 이것이 바로 직렬화와 역직렬화에 해당하지 않나요?
 
-因为，OSI 七层协议模型中的应用层、表示层和会话层对应的都是 TCP/IP 四层模型中的应用层，所以序列化协议属于 TCP/IP 协议应用层的一部分。
+OSI 7계층 모델의 애플리케이션 계층, 표현 계층, 세션 계층은 모두 TCP/IP 4계층 모델의 애플리케이션 계층에 대응하므로, 직렬화 프로토콜은 TCP/IP 프로토콜의 애플리케이션 계층의 일부입니다.
 
-## 常见序列化协议有哪些？
+## 대표적인 직렬화 프로토콜에는 무엇이 있나요?
 
-JDK 自带的序列化方式一般不会用，因为序列化效率低并且存在安全问题。比较常用的序列化协议有 Hessian、Kryo、Protobuf、ProtoStuff，这些都是基于二进制的序列化协议。
+JDK에 내장된 직렬화 방식은 직렬화 효율이 낮고 보안 문제가 있어서 보통 사용하지 않습니다. 비교적 자주 쓰이는 직렬화 프로토콜로는 Hessian, Kryo, Protobuf, ProtoStuff가 있으며, 모두 바이너리 기반의 직렬화 프로토콜입니다.
 
-像 JSON 和 XML 这种属于文本类序列化方式。虽然可读性比较好，但是性能较差，一般不会选择。
+JSON이나 XML 같은 것은 텍스트 계열 직렬화 방식입니다. 가독성은 비교적 좋지만 성능이 떨어지기 때문에 보통 선택하지 않습니다.
 
-### JDK 自带的序列化方式
+### JDK 내장 직렬화 방식
 
-JDK 自带的序列化，只需实现 `java.io.Serializable` 接口即可。
+JDK 내장 직렬화는 `java.io.Serializable` 인터페이스만 구현하면 됩니다.
 
 ```java
 @AllArgsConstructor
@@ -80,62 +80,62 @@ public class RpcRequest implements Serializable {
 }
 ```
 
-**serialVersionUID 有什么作用？**
+**serialVersionUID는 어떤 역할을 하나요?**
 
-序列化号 `serialVersionUID` 起版本控制作用。反序列化时，会检查流中的 `serialVersionUID` 是否和当前类的 `serialVersionUID` 一致；如果不一致则会抛出 `InvalidClassException`。强烈推荐每个序列化类都手动指定其 `serialVersionUID`。如果未显式声明，序列化运行时会根据类的结构计算默认值，而不是由编译器生成字段。
+직렬화 번호 `serialVersionUID`는 버전 관리 역할을 합니다. 역직렬화할 때 스트림에 들어 있는 `serialVersionUID`가 현재 클래스의 `serialVersionUID`와 일치하는지 검사하며, 일치하지 않으면 `InvalidClassException`이 발생합니다. 직렬화하는 모든 클래스에 `serialVersionUID`를 직접 지정하기를 강력히 권장합니다. 명시적으로 선언하지 않으면 직렬화 런타임이 클래스 구조를 바탕으로 기본값을 계산하며, 컴파일러가 필드를 생성하는 것이 아닙니다.
 
-**serialVersionUID 不是被 static 变量修饰了吗？为什么还会被“序列化”？**
+**serialVersionUID는 static 변수로 선언되어 있는데, 왜 "직렬화"되나요?**
 
-~~`static` 修饰的变量是静态变量，位于方法区，本身是不会被序列化的。 `static` 变量是属于类的而不是对象。你反序列之后，`static` 变量的值就像是默认赋予给了对象一样，看着就像是 `static` 变量被序列化，实际只是假象罢了。~~
+~~`static`으로 선언된 변수는 정적 변수로 메서드 영역에 있으며, 그 자체로는 직렬화되지 않습니다. `static` 변수는 객체가 아니라 클래스에 속합니다. 역직렬화한 뒤 `static` 변수의 값은 마치 객체에 기본값으로 부여된 것처럼 보이기 때문에 `static` 변수가 직렬화된 것처럼 보이지만, 실제로는 착각일 뿐입니다.~~
 
-**🐛 修正（参见：[issue#2174](https://github.com/Snailclimb/JavaGuide/issues/2174)）**：
+**🐛 정정 (참고: [issue#2174](https://github.com/Snailclimb/JavaGuide/issues/2174))**:
 
-通常情况下，`static` 变量是属于类的，不属于任何单个对象实例，所以它们本身不会被包含在对象序列化的数据流里。序列化保存的是对象的状态（也就是实例变量的值）。然而，`serialVersionUID` 是一个特例，`serialVersionUID` 的序列化做了特殊处理。关键在于，`serialVersionUID` 不是作为对象状态的一部分被序列化的，而是被序列化机制本身用作一个特殊的“指纹”或“版本号”。
+일반적으로 `static` 변수는 클래스에 속하고 개별 객체 인스턴스에는 속하지 않으므로, 객체 직렬화 데이터 스트림에 포함되지 않습니다. 직렬화는 객체의 상태(즉 인스턴스 변수의 값)를 저장합니다. 그러나 `serialVersionUID`는 예외로, `serialVersionUID`의 직렬화는 특별하게 처리됩니다. 핵심은 `serialVersionUID`가 객체 상태의 일부로 직렬화되는 것이 아니라, 직렬화 메커니즘 자체가 특별한 "지문" 또는 "버전 번호"로 사용한다는 점입니다.
 
-当一个对象被序列化时，`serialVersionUID` 会被写入到序列化的二进制流中（像是在保存一个版本号，而不是保存 `static` 变量本身的状态）；在反序列化时，也会解析它并做一致性判断，以此来验证序列化对象的版本一致性。如果两者不匹配，反序列化过程将抛出 `InvalidClassException`，因为这通常意味着序列化的类的定义已经发生了更改，可能不再兼容。
+객체가 직렬화될 때 `serialVersionUID`는 직렬화된 바이너리 스트림에 기록됩니다(`static` 변수 자체의 상태를 저장하는 것이 아니라 버전 번호를 저장하는 것에 가깝습니다). 역직렬화할 때도 이를 파싱하여 일치 여부를 판단함으로써 직렬화된 객체의 버전 일관성을 검증합니다. 둘이 일치하지 않으면 역직렬화 과정에서 `InvalidClassException`이 발생합니다. 이는 보통 직렬화된 클래스의 정의가 변경되어 더 이상 호환되지 않을 수 있음을 의미하기 때문입니다.
 
-官方说明如下：
+공식 설명은 다음과 같습니다.
 
 > A serializable class can declare its own serialVersionUID explicitly by declaring a field named `"serialVersionUID"` that must be `static`, `final`, and of type `long`;
 >
-> 如果想显式指定 `serialVersionUID`，则需要在类中使用 `static` 和 `final` 关键字来修饰一个 `long` 类型的变量，变量名字必须为 `"serialVersionUID"`。
+> `serialVersionUID`를 명시적으로 지정하려면, 클래스에서 `static`과 `final` 키워드로 `long` 타입 변수를 선언해야 하며, 변수 이름은 반드시 `"serialVersionUID"`여야 합니다.
 
-也就是说，`serialVersionUID` 本身（作为 static 变量）确实不作为对象状态被序列化。但是，它的值被 Java 序列化机制特殊处理了——作为一个版本标识符被读取并写入序列化流中，用于在反序列化时进行版本兼容性检查。
+즉 `serialVersionUID` 자체는(static 변수로서) 객체 상태로 직렬화되지 않는 것이 맞습니다. 하지만 그 값은 Java 직렬화 메커니즘에서 특별하게 처리됩니다. 버전 식별자로서 읽혀 직렬화 스트림에 기록되고, 역직렬화할 때 버전 호환성 검사에 쓰입니다.
 
-**如果有些字段不想进行序列化怎么办？**
+**일부 필드를 직렬화하고 싶지 않다면 어떻게 하나요?**
 
-对于不想进行序列化的变量，可以使用 `transient` 关键字修饰。
+직렬화하고 싶지 않은 변수에는 `transient` 키워드를 사용할 수 있습니다.
 
-`transient` 关键字的作用是：阻止实例中那些用此关键字修饰的变量序列化；当对象被反序列化时，被 `transient` 修饰的变量值不会被持久化和恢复。
+`transient` 키워드의 역할은 이 키워드로 선언된 인스턴스 변수가 직렬화되는 것을 막는 것입니다. 객체가 역직렬화될 때 `transient`로 선언된 변수의 값은 영속화되거나 복원되지 않습니다.
 
-关于 `transient` 还有几点注意：
+`transient`에 관해 몇 가지 주의할 점이 있습니다.
 
-- `transient` 只能修饰变量，不能修饰类和方法。
-- `transient` 修饰的变量，在反序列化后变量值将会被置成类型的默认值。例如，如果是修饰 `int` 类型，那么反序列后结果就是 `0`。
-- `static` 变量因为不属于任何对象(Object)，所以无论有没有 `transient` 关键字修饰，均不会被序列化。
+- `transient`는 변수에만 사용할 수 있으며, 클래스와 메서드에는 사용할 수 없습니다.
+- `transient`로 선언된 변수는 역직렬화 후 해당 타입의 기본값으로 설정됩니다. 예를 들어 `int` 타입에 사용했다면 역직렬화 결과는 `0`입니다.
+- `static` 변수는 어떤 객체(Object)에도 속하지 않으므로 `transient` 키워드 유무와 상관없이 직렬화되지 않습니다.
 
-**为什么不推荐使用 JDK 自带的序列化？**
+**왜 JDK 내장 직렬화를 사용하지 않는 것이 좋을까요?**
 
-我们很少或者说几乎不会直接使用 JDK 自带的序列化方式，主要原因有下面这些原因：
+JDK 내장 직렬화 방식을 직접 사용하는 일은 거의 없습니다. 주된 이유는 다음과 같습니다.
 
-- **不支持跨语言调用** : 如果调用的是其他语言开发的服务的时候就不支持了。
-- **性能差**：相比于其他序列化框架性能更低，主要原因是序列化之后的字节数组体积较大，导致传输成本加大。
-- **存在安全问题**：序列化和反序列化本身并不存在问题。但当输入的反序列化的数据可被用户控制，那么攻击者即可通过构造恶意输入，让反序列化产生非预期的对象，在此过程中执行构造的任意代码。相关阅读：[应用安全:JAVA 反序列化漏洞之殇 - Cryin](https://cryin.github.io/blog/secure-development-java-deserialization-vulnerability/)、[Java 反序列化安全漏洞怎么回事? - Monica](https://www.zhihu.com/question/37562657/answer/1916596031)。
+- **다른 언어 호출을 지원하지 않음** : 다른 언어로 개발된 서비스를 호출하는 경우에는 지원되지 않습니다.
+- **낮은 성능**: 다른 직렬화 프레임워크에 비해 성능이 낮습니다. 주된 원인은 직렬화 후의 바이트 배열 크기가 커서 전송 비용이 늘어나기 때문입니다.
+- **보안 문제 존재**: 직렬화와 역직렬화 자체에는 문제가 없습니다. 하지만 역직렬화에 입력되는 데이터를 사용자가 제어할 수 있다면, 공격자는 악의적인 입력을 구성하여 역직렬화가 예상하지 못한 객체를 만들게 하고, 그 과정에서 조작된 임의의 코드를 실행할 수 있습니다. 관련 읽을거리: [애플리케이션 보안: JAVA 역직렬화 취약점의 아픔 - Cryin](https://cryin.github.io/blog/secure-development-java-deserialization-vulnerability/)(중국어 글), [Java 역직렬화 보안 취약점은 어떻게 된 일인가? - Monica](https://www.zhihu.com/question/37562657/answer/1916596031)(중국어 글).
 
 ### Kryo
 
-Kryo 是一个高性能的序列化/反序列化工具，由于其变长存储特性并使用了字节码生成机制，拥有较高的运行速度和较小的字节码体积。
+Kryo는 고성능 직렬화/역직렬화 도구입니다. 가변 길이 저장 특성을 갖고 바이트코드 생성 메커니즘을 사용하기 때문에 실행 속도가 빠르고 바이트 크기가 작습니다.
 
-另外，Kryo 已经是一种非常成熟的序列化实现了，已经在 Twitter、Groupon、Yahoo 以及多个著名开源项目（如 Hive、Storm）中广泛的使用。
+또한 Kryo는 이미 매우 성숙한 직렬화 구현으로, Twitter, Groupon, Yahoo, 그리고 Hive, Storm 같은 여러 유명 오픈 소스 프로젝트에서 널리 사용되고 있습니다.
 
-[guide-rpc-framework](https://github.com/Snailclimb/guide-rpc-framework) 就是使用的 kryo 进行序列化，序列化和反序列化相关的代码如下：
+[guide-rpc-framework](https://github.com/Snailclimb/guide-rpc-framework)가 바로 kryo를 사용해 직렬화합니다. 직렬화와 역직렬화 관련 코드는 다음과 같습니다.
 
 ```java
 /**
  * Kryo serialization class, Kryo serialization efficiency is very high, but only compatible with Java language
  *
  * @author shuang.kou
- * @createTime 2020年05月13日 19:29:00
+ * @createTime 2020년 05월 13일 19:29:00
  */
 @Slf4j
 public class KryoSerializer implements Serializer {
@@ -155,7 +155,7 @@ public class KryoSerializer implements Serializer {
         try (ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
              Output output = new Output(byteArrayOutputStream)) {
             Kryo kryo = kryoThreadLocal.get();
-            // Object->byte:将对象序列化为byte数组
+            // Object->byte: 객체를 byte 배열로 직렬화
             kryo.writeObject(output, obj);
             kryoThreadLocal.remove();
             return output.toBytes();
@@ -169,7 +169,7 @@ public class KryoSerializer implements Serializer {
         try (ByteArrayInputStream byteArrayInputStream = new ByteArrayInputStream(bytes);
              Input input = new Input(byteArrayInputStream)) {
             Kryo kryo = kryoThreadLocal.get();
-            // byte->Object:从byte数组中反序列化出对象
+            // byte->Object: byte 배열에서 객체를 역직렬화
             Object o = kryo.readObject(input, clazz);
             kryoThreadLocal.remove();
             return clazz.cast(o);
@@ -181,54 +181,52 @@ public class KryoSerializer implements Serializer {
 }
 ```
 
-GitHub 地址：[https://github.com/EsotericSoftware/kryo](https://github.com/EsotericSoftware/kryo)。
+GitHub 주소: [https://github.com/EsotericSoftware/kryo](https://github.com/EsotericSoftware/kryo).
 
 ### Protobuf
 
-Protobuf 出自于 Google，性能还比较优秀，也支持多种语言，同时还是跨平台的。就是在使用中过于繁琐，因为你需要自己定义 IDL 文件和生成对应的序列化代码。这样虽然不灵活，但另一方面也避免了 protobuf 出现序列化漏洞的风险。
+Protobuf는 Google에서 나왔으며 성능이 비교적 우수하고 여러 언어를 지원하며 플랫폼에 독립적입니다. 다만 사용할 때 지나치게 번거롭습니다. IDL 파일을 직접 정의하고 그에 대응하는 직렬화 코드를 생성해야 하기 때문입니다. 이 때문에 유연하지는 않지만, 반대로 protobuf에서 직렬화 취약점이 발생할 위험을 피할 수 있습니다.
 
-> Protobuf 包含序列化格式的定义、各种语言的库以及一个 IDL 编译器。正常情况下你需要定义 proto 文件，然后使用 IDL 编译器编译成你需要的语言
+> Protobuf는 직렬화 형식의 정의, 각 언어용 라이브러리, 그리고 IDL 컴파일러를 포함합니다. 보통은 proto 파일을 정의한 다음, IDL 컴파일러로 필요한 언어로 컴파일합니다.
 
-一个简单的 proto 文件如下：
+간단한 proto 파일은 다음과 같습니다.
 
 ```protobuf
-// protobuf的版本
+// protobuf의 버전
 syntax = "proto3";
-// SearchRequest会被编译成不同的编程语言的相应对象，比如Java中的class、Go中的struct
+// SearchRequest는 서로 다른 프로그래밍 언어의 해당 객체로 컴파일됩니다. 예를 들어 Java에서는 class, Go에서는 struct가 됩니다
 message Person {
-  //string类型字段
+  //string 타입 필드
   string name = 1;
-  // int 类型字段
+  // int 타입 필드
   int32 age = 2;
 }
 ```
 
-GitHub 地址：[https://github.com/protocolbuffers/protobuf](https://github.com/protocolbuffers/protobuf)。
+GitHub 주소: [https://github.com/protocolbuffers/protobuf](https://github.com/protocolbuffers/protobuf).
 
 ### ProtoStuff
 
-由于 Protobuf 的易用性较差，它的哥哥 Protostuff 诞生了。
+Protobuf는 사용성이 떨어지기 때문에, 그 형 격인 Protostuff가 탄생했습니다.
 
-protostuff 基于 Google protobuf，但是提供了更多的功能和更简易的用法。虽然更加易用，但是不代表 ProtoStuff 性能更差。
+protostuff는 Google protobuf를 기반으로 하되 더 많은 기능과 더 간편한 사용법을 제공합니다. 더 사용하기 쉽다고 해서 ProtoStuff의 성능이 더 나쁜 것은 아닙니다.
 
-GitHub 地址：[https://github.com/protostuff/protostuff](https://github.com/protostuff/protostuff)。
+GitHub 주소: [https://github.com/protostuff/protostuff](https://github.com/protostuff/protostuff).
 
 ### Hessian
 
-Hessian 是一个轻量级的，自定义描述的二进制 RPC 协议。Hessian 是一个比较老的序列化实现了，并且同样也是跨语言的。
+Hessian은 경량의, 사용자 정의 기술(description) 방식의 바이너리 RPC 프로토콜입니다. Hessian은 비교적 오래된 직렬화 구현이며, 마찬가지로 언어에 독립적입니다.
 
-![](https://oss.javaguide.cn/github/javaguide/8613ec4c-bde5-47bf-897e-99e0f90b9fa3.png)
+![](../../images/oss/github/javaguide/8613ec4c-bde5-47bf-897e-99e0f90b9fa3.png)
 
-Dubbo2.x 默认启用的序列化方式是 Hessian2 ,但是，Dubbo 对 Hessian2 进行了修改，不过大体结构还是差不多。
+Dubbo2.x가 기본으로 사용하는 직렬화 방식은 Hessian2입니다. 다만 Dubbo는 Hessian2를 수정했으며, 전체적인 구조는 거의 비슷합니다.
 
-### 总结
+### 정리
 
-Kryo 是专门针对 Java 语言序列化方式并且性能非常好，如果你的应用是专门针对 Java 语言的话可以考虑使用，并且 Dubbo 官网的一篇文章中提到说推荐使用 Kryo 作为生产环境的序列化方式。(文章地址：<https://cn.dubbo.apache.org/zh-cn/docsv2.7/user/serialization/>）。
+Kryo는 Java 언어 전용 직렬화 방식이면서 성능이 매우 좋습니다. 애플리케이션이 Java 전용이라면 사용을 고려할 수 있으며, Dubbo 공식 사이트의 한 글에서도 운영 환경의 직렬화 방식으로 Kryo를 권장한다고 언급합니다. (글 주소: <https://cn.dubbo.apache.org/zh-cn/docsv2.7/user/serialization/>).
 
-![](https://oss.javaguide.cn/github/javaguide/java/569e541a-22b2-4846-aa07-0ad479f07440-20230814090158124.png)
+![](../../images/oss/github/javaguide/java/569e541a-22b2-4846-aa07-0ad479f07440-20230814090158124.png)
 
-像 Protobuf、 ProtoStuff、hessian 这类都是跨语言的序列化方式，如果有跨语言需求的话可以考虑使用。
+Protobuf, ProtoStuff, hessian 같은 것들은 모두 언어에 독립적인 직렬화 방식이므로, 다른 언어와의 연동 요구가 있다면 사용을 고려할 수 있습니다.
 
-除了我上面介绍到的序列化方式的话，还有像 Thrift，Avro 这些。
-
-<!-- @include: @article-footer.snippet.md -->
+위에서 소개한 직렬화 방식 외에도 Thrift, Avro 같은 것들이 있습니다.

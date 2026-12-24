@@ -1,136 +1,136 @@
 ---
-title: Claude Code 上下文管理详解：窗口预算、压缩与长任务治理
-description: 从 Claude Code 的上下文窗口出发，讲清固定与动态开销、Context Rot、工具结果清理、AutoCompact、Context Reset、Sub-agent 隔离和 handoff，帮助你管理长任务中的信息流与任务状态。
-category: AI 编程原理
+title: "Claude Code 컨텍스트 관리 상세 해설: 윈도우 예산, 압축, 장기 작업 관리"
+description: Claude Code의 컨텍스트 윈도우에서 출발해 고정 비용과 동적 비용, Context Rot, 도구 결과 정리, AutoCompact, Context Reset, Sub-agent 격리, handoff를 설명하고, 장기 작업에서 정보 흐름과 작업 상태를 관리하는 방법을 다룹니다.
+category: AI 코딩 원리
 tag:
   - Claude Code
-  - 上下文工程
+  - 컨텍스트 엔지니어링
   - Context Management
-  - AI 编程
+  - AI 코딩
 head:
   - - meta
     - name: keywords
-      content: Claude Code,上下文管理,Context Engineering,上下文窗口,Context Rot,AutoCompact,/compact,Sub-agent,Context Reset,长任务,AI编程
+      content: Claude Code,컨텍스트 관리,Context Engineering,컨텍스트 윈도우,Context Rot,AutoCompact,/compact,Sub-agent,Context Reset,장기 작업,AI 코딩
 ---
 
-大家好，我是小 G。最近星球里有不少 G 友分享 Agent 岗位的面经，我看了一下，发现问到上下文管理的次数比较多。
+안녕하세요, 원작자 샤오 G(Guide)입니다. 최근 중국 개발자 커뮤니티에서 Agent 직군 면접 후기가 많이 공유되고 있는데, 살펴보니 컨텍스트 관리에 대한 질문이 꽤 자주 나왔습니다.
 
-![Claude Code、Skills 与上下文工程面试题记录](https://oss.javaguide.cn/github/javaguide/ai/claude-code/claude-code-context-management-interview-questions.png)
+![Claude Code, Skills, 컨텍스트 엔지니어링 면접 질문 기록](../../images/oss/github/javaguide/ai/claude-code/claude-code-context-management-interview-questions.png)
 
-我在之前的文章中已经分享过一篇： [上下文工程(Context Engineering) 是什么？和 Prompt Engineering 有什么区别？](https://javaguide.cn/ai/agent/context-engineering.html)，介绍了上下文管理的核心内容。
+이전 글에서 이미 한 편을 공유했습니다. [컨텍스트 엔지니어링(Context Engineering)이란? Prompt Engineering과 무엇이 다른가?](../../ai/agent/context-engineering.md)에서 컨텍스트 관리의 핵심 내용을 소개했습니다.
 
-所以，这篇想结合最顶级的 Coding Agent——Claude Code，进一步挖掘一下底层思想。
+그래서 이번 글에서는 가장 뛰어난 Coding Agent인 Claude Code를 예로 들어 그 밑바탕의 사고방식을 조금 더 깊이 파헤쳐 보겠습니다.
 
-它不只是怎么压缩聊天记录，还关系到任务目标、工具输出、文件记录和交接信息分别该留在哪里。
+이는 단순히 대화 기록을 어떻게 압축하느냐의 문제가 아닙니다. 작업 목표, 도구 출력, 파일 기록, 인수인계 정보가 각각 어디에 남아야 하는지와도 관련이 있습니다.
 
-Claude Code 执行 `/compact` 后，会用结构化摘要替换此前的会话历史，并重新加载部分持久化指令。
+Claude Code가 `/compact`를 실행하면 이전 세션 기록을 구조화된 요약으로 교체하고, 일부 영속 지침을 다시 로드합니다.
 
-摘要通常会保留任务目标、重要约束、关键决策、当前进度和相关代码线索，但不保证保留完整的文件内容、检索结果及测试输出。后续如果需要这些材料的精确内容，应重新读取或重新执行。
+요약에는 보통 작업 목표, 중요한 제약, 핵심 결정, 현재 진행 상황, 관련 코드 단서가 남지만, 파일 전체 내용이나 검색 결과, 테스트 출력까지 온전히 보존한다고 보장하지는 않습니다. 이후 이런 자료의 정확한 내용이 필요하면 다시 읽거나 다시 실행해야 합니다.
 
-长任务真正要解决的，是把信息放在合适的位置：窗口只保留眼下要用的材料；可复查、可复用的内容写入文件；切换会话时，只交接下一步所需的结论和线索。清理工具输出、压缩历史、持久化文件、使用子代理和进行会话交接，都是为此服务。
+장기 작업에서 정말 풀어야 할 문제는 정보를 적절한 위치에 두는 것입니다. 윈도우에는 지금 쓰는 자료만 남기고, 다시 확인하거나 재사용할 내용은 파일에 기록하며, 세션을 전환할 때는 다음 단계에 필요한 결론과 단서만 넘깁니다. 도구 출력 정리, 기록 압축, 파일 영속화, 서브 에이전트 사용, 세션 인수인계는 모두 이 목적을 위한 수단입니다.
 
-本文涉及两类材料。官方文档能确认的行为按文档描述；文中提到的“逆向观察”和“源码里能看到”，主要来自 Claude Code 2.1.x 附近的非公开源码材料与社区整理，不属于官方稳定接口。
+이 글은 두 종류의 자료를 다룹니다. 공식 문서로 확인할 수 있는 동작은 문서의 설명을 따랐습니다. 글에서 언급하는 "역공학으로 관찰한 내용"과 "소스에서 볼 수 있는 내용"은 주로 Claude Code 2.1.x 전후의 비공개 소스 자료와 커뮤니티 정리에서 가져온 것이며, 공식적으로 안정적인 인터페이스는 아닙니다.
 
-## Claude Code 架构全景
+## Claude Code 아키텍처 전체 그림
 
-![Claude Code 架构全景](https://oss.javaguide.cn/github/javaguide/ai/claude-code/ctx-mgmt-arch-arch.png)
+![Claude Code 아키텍처 전체 그림](../../images/oss/github/javaguide/ai/claude-code/ctx-mgmt-arch-arch.png)
 
-窗口承压时，可以直接清理工具结果、压缩历史、重置上下文，或者把支线隔离到子代理。Skills 的按需加载、任务状态写入文件系统，以及后台任务的独立执行，也会改变可用预算。
+윈도우에 부담이 걸리면 도구 결과를 바로 정리하거나, 기록을 압축하거나, 컨텍스트를 리셋하거나, 곁가지 작업을 서브 에이전트로 격리할 수 있습니다. Skills의 필요 시 로딩, 작업 상태의 파일 시스템 기록, 백그라운드 작업의 독립 실행도 사용할 수 있는 예산을 바꿉니다.
 
-运行中的 Claude Code 需要直接访问系统提示词、工具定义、项目规则、对话历史、工具结果和最近读过的文件。上下文窗口就是承载这些材料的工作内存。
+실행 중인 Claude Code는 시스템 프롬프트, 도구 정의, 프로젝트 규칙, 대화 기록, 도구 결과, 최근 읽은 파일에 직접 접근해야 합니다. 컨텍스트 윈도우는 이런 자료를 담는 작업 메모리입니다.
 
-其中混入过期日志、重复搜索结果或互相冲突的旧判断后，Agent 更容易漏约束、重复探索或过早收尾。
+여기에 오래된 로그, 중복된 검색 결과, 서로 충돌하는 과거 판단이 섞이면 Agent는 제약을 놓치거나, 같은 탐색을 반복하거나, 너무 일찍 마무리할 가능성이 커집니다.
 
-在 `Agent = Model + Harness` 这个公式里，模型提供推理能力，Harness 负责信息获取、工具调用和任务推进。上下文管理属于 Harness：它决定当前窗口保留哪些状态，清理哪些临时结果，以及哪些内容应写到窗口外。
+`Agent = Model + Harness`라는 공식에서 모델은 추론 능력을 제공하고, Harness는 정보 획득, 도구 호출, 작업 진행을 맡습니다. 컨텍스트 관리는 Harness에 속합니다. 현재 윈도우에 어떤 상태를 남기고, 어떤 임시 결과를 정리하며, 어떤 내용을 윈도우 밖에 기록할지를 결정하기 때문입니다.
 
-![Agent = Model + Harness](https://oss.javaguide.cn/github/javaguide/ai/harness/harness-agent-equals-model-harness-arch.png)
+![Agent = Model + Harness](../../images/oss/github/javaguide/ai/harness/harness-agent-equals-model-harness-arch.png)
 
-面试中问到这类问题，考察的通常是能否把 Agent 看作一个有状态系统。它和传统后端系统有一些相似之处（以下类比用于帮助理解，不是机制等价）：
+면접에서 이런 질문이 나오면 보통 Agent를 상태를 가진 시스템으로 볼 수 있는지를 평가합니다. 전통적인 백엔드 시스템과 비슷한 점이 몇 가지 있습니다(아래 비유는 이해를 돕기 위한 것이며, 메커니즘이 동일하다는 뜻은 아닙니다).
 
-| Agent 概念     | 后端类比              | 共同点                       |
-| -------------- | --------------------- | ---------------------------- |
-| 上下文窗口     | JVM 堆内存            | 容量有限，塞满后质量下降     |
-| Compaction     | GC                    | 回收旧内容，保留还活着的状态 |
-| Context Reset  | 进程重启 + 检查点恢复 | 丢掉脏历史，从交接状态继续   |
-| Sub-agent 隔离 | 微服务拆分            | 独立上下文处理局部任务       |
-| Context Rot    | 缓存污染 / 内存泄漏   | 旧信息越积越多，拖慢判断     |
-| 工具结果清理   | LRU 缓存淘汰          | 近期内容保留，过期内容清掉   |
+| Agent 개념     | 백엔드 비유                    | 공통점                                  |
+| -------------- | ------------------------------ | --------------------------------------- |
+| 컨텍스트 윈도우 | JVM 힙 메모리                  | 용량이 한정되어 있고, 가득 차면 품질이 떨어짐 |
+| Compaction     | GC                             | 오래된 내용을 회수하고 살아 있는 상태는 유지 |
+| Context Reset  | 프로세스 재시작 + 체크포인트 복구 | 오염된 기록을 버리고 인수인계 상태에서 이어감 |
+| Sub-agent 격리 | 마이크로서비스 분리            | 독립된 컨텍스트에서 부분 작업을 처리    |
+| Context Rot    | 캐시 오염 / 메모리 누수        | 오래된 정보가 쌓여 판단이 느려짐        |
+| 도구 결과 정리 | LRU 캐시 제거                  | 최근 내용은 유지하고 오래된 내용은 삭제 |
 
-Prompt Engineering 和 Context Engineering 的区别也在这里。前者关心单次输入怎么写，后者关心整个会话里的信息怎么流动。
+Prompt Engineering과 Context Engineering의 차이도 여기에 있습니다. 전자는 한 번의 입력을 어떻게 쓸지에 관심을 두고, 후자는 세션 전체에서 정보가 어떻게 흐르는지에 관심을 둡니다.
 
-你把 System Prompt 写得再详细，也没办法搞定上下文管理。这反而会起到反作用，增加固定开销，让窗口更早进入高压区/危险区。
+System Prompt를 아무리 자세히 써도 컨텍스트 관리 문제를 해결할 수는 없습니다. 오히려 역효과가 나서 고정 비용이 늘고, 윈도우가 더 일찍 고압 구간/위험 구간에 들어서게 됩니다.
 
-![Context Engineering 和 Prompt Engineering 差别](https://oss.javaguide.cn/github/javaguide/ai/context-engineering/context-engineering-vs-context-engineering-dimension-comparison.png)
+![Context Engineering과 Prompt Engineering의 차이](../../images/oss/github/javaguide/ai/context-engineering/context-engineering-vs-context-engineering-dimension-comparison.png)
 
-## 窗口预算与信息加载
+## 윈도우 예산과 정보 로딩
 
-### 窗口里有哪些开销
+### 윈도우 안에는 어떤 비용이 있는가
 
-普通聊天里，用户通常一轮发一段话，偶尔贴一段代码。Claude Code 不一样。它启动时就带着工具和规则，执行任务时还会自己读文件、跑测试、查 Git 历史、调用 MCP。
+일반 채팅에서 사용자는 보통 한 턴에 한 단락을 보내고, 가끔 코드를 붙여 넣습니다. Claude Code는 다릅니다. 시작할 때부터 도구와 규칙을 갖고 있고, 작업을 수행하면서 스스로 파일을 읽고, 테스트를 돌리고, Git 기록을 조회하고, MCP를 호출합니다.
 
-文件内容、命令输出和对话历史会持续进入窗口。一次只讨论一个问题，和一次读取几十个文件、跑完整测试，带来的上下文增量完全不同；后者更容易让 Claude 漏掉早期约束、重复搜索，或在已经排除的方向上继续打转。
+파일 내용, 명령 출력, 대화 기록이 윈도우에 계속 들어옵니다. 한 번에 한 가지 문제만 논의하는 것과, 수십 개 파일을 읽고 전체 테스트를 돌리는 것은 컨텍스트 증가량이 완전히 다릅니다. 후자는 Claude가 초기 제약을 놓치거나, 반복 검색을 하거나, 이미 배제한 방향에서 계속 맴돌 가능성이 더 큽니다.
 
-更强的模型只能推迟这类退化，并不改变输入持续增长的事实。
+더 강력한 모델은 이런 성능 저하를 늦출 수 있을 뿐, 입력이 계속 늘어난다는 사실 자체를 바꾸지는 못합니다.
 
-窗口占用可以分为两部分：启动时就存在的 System Prompt、规则和工具注册，以及任务中不断追加的工具结果和对话历史。前者决定会话起步时的余量；读文件、跑命令和收集日志会不断推高后者。
+윈도우 점유는 두 부분으로 나눌 수 있습니다. 시작할 때 이미 존재하는 System Prompt, 규칙, 도구 등록 정보가 하나이고, 작업 중에 계속 추가되는 도구 결과와 대화 기록이 다른 하나입니다. 전자는 세션을 시작할 때의 여유 공간을 결정하고, 파일 읽기, 명령 실행, 로그 수집은 후자를 계속 밀어 올립니다.
 
-![上下文窗口（Context Window）= LLM 的工作记忆](https://oss.javaguide.cn/github/javaguide/ai/llm/llm-context-window.png)
+![컨텍스트 윈도우(Context Window) = LLM의 작업 메모리](../../images/oss/github/javaguide/ai/llm/llm-context-window.png)
 
-启动开销主要来自 System Prompt、`CLAUDE.md`、Skills 描述和部分工具信息。观察到的实现会尽量延迟加载一部分 MCP 工具定义：
+시작 비용은 주로 System Prompt, `CLAUDE.md`, Skills 설명, 일부 도구 정보에서 나옵니다. 관찰된 구현은 일부 MCP 도구 정의의 로딩을 최대한 늦춥니다.
 
-- 在 ToolSearch 启用、且工具没有被配置成“启动时强制加载”时，部分 MCP 工具会先只暴露名称；
-- 等模型真的选中这个工具，再把完整 JSON Schema 拉进来；
-- 也有一些工具会在启动时就加载完整描述。
+- ToolSearch가 활성화되어 있고 도구가 "시작 시 강제 로딩"으로 설정되지 않았다면, 일부 MCP 도구는 먼저 이름만 노출됩니다.
+- 모델이 실제로 그 도구를 선택하면 그때 전체 JSON Schema를 가져옵니다.
+- 일부 도구는 시작 시점에 전체 설명을 로드하기도 합니다.
 
-规则文件写得越长、Skills 和 MCP Server 越多，起步时剩下的空间就越少。
+규칙 파일이 길수록, Skills와 MCP Server가 많을수록 시작 시점에 남는 공간은 줄어듭니다.
 
-想看当前会话实际占用，可以使用 `/context` 命令。它会把当前模型窗口、已用 Token、剩余空间，以及 System Prompt、工具、Skills、消息等分类占用列出来。
+현재 세션의 실제 점유 상태를 보고 싶다면 `/context` 명령을 사용하면 됩니다. 현재 모델의 윈도우 크기, 사용한 Token, 남은 공간, 그리고 System Prompt, 도구, Skills, 메시지 등 범주별 점유량을 나열해 줍니다.
 
-![Claude Code /context 命令运行结果](https://oss.javaguide.cn/github/javaguide/ai/skills/claude-code-context-command-result.png)
+![Claude Code /context 명령 실행 결과](https://oss.javaguide.cn/github/javaguide/ai/skills/claude-code-context-command-result.png)
 
-动态内容里，工具调用通常是大头。一个几百行的源文件可能就是几千 Token；搜索结果和测试日志可能更长。工具调用参数和结果会进入当前会话，文件内容、命令输出和搜索结果会随着任务推进不断累积。接近窗口上限时，Claude Code 会先清理较旧的工具结果，空间仍然不够时再压缩会话。
+동적 내용에서는 도구 호출이 보통 가장 큰 비중을 차지합니다. 수백 줄짜리 소스 파일 하나가 수천 Token이 될 수 있고, 검색 결과와 테스트 로그는 더 길 수 있습니다. 도구 호출의 인자와 결과는 현재 세션에 들어가며, 파일 내용, 명령 출력, 검색 결과는 작업이 진행될수록 계속 누적됩니다. 윈도우 한도에 가까워지면 Claude Code는 먼저 오래된 도구 결과를 정리하고, 그래도 공간이 부족하면 세션을 압축합니다.
 
-上下文变长还会影响信息利用效果。输入越多，延迟和成本通常也会增加。模型也不一定能同等利用窗口里的每段内容，相关信息位于长上下文中间时，模型的检索和问答表现可能下降，这类位置敏感现象通常被称为 Lost in the Middle。窗口变大能装下更多信息，但不能保证这些信息都会被稳定使用。
+컨텍스트가 길어지면 정보 활용 효과에도 영향이 있습니다. 입력이 많을수록 지연과 비용도 보통 늘어납니다. 모델이 윈도우 안의 모든 내용을 똑같이 잘 활용하는 것도 아니어서, 관련 정보가 긴 컨텍스트의 중간에 있으면 모델의 검색 및 질의응답 성능이 떨어질 수 있습니다. 이런 위치 민감 현상을 보통 Lost in the Middle이라고 부릅니다. 윈도우가 커지면 더 많은 정보를 담을 수는 있지만, 그 정보가 모두 안정적으로 쓰인다는 보장은 없습니다.
 
-这就是我们常说的上下文腐化（Context Rot）问题。**上下文越长，信息越杂，模型利用上下文的稳定性就越可能变差。**
+이것이 흔히 말하는 컨텍스트 부패(Context Rot) 문제입니다. **컨텍스트가 길고 정보가 잡다할수록 모델이 컨텍스트를 활용하는 안정성은 나빠질 가능성이 큽니다.**
 
-![上下文腐化](https://oss.javaguide.cn/github/javaguide/ai/harness/context-rot-diagram.png)
+![컨텍스트 부패](../../images/oss/github/javaguide/ai/harness/context-rot-diagram.png)
 
-Claude Code 每次调用 LLM 时，窗口里通常有这些内容：
+Claude Code가 LLM을 호출할 때마다 윈도우에는 보통 다음과 같은 내용이 들어 있습니다.
 
-| 组成部分         | 内容                                                             | 性质               |
-| ---------------- | ---------------------------------------------------------------- | ------------------ |
-| 会话初始化上下文 | System Prompt、`CLAUDE.md`、无条件 `.claude/rules/`、Auto Memory | 固定开销           |
-| 路径规则         | 带 `paths` 的 `.claude/rules/`                                   | 读取匹配文件时加载 |
-| MCP 和工具描述   | 内置工具定义、MCP 工具名称及已加载的 Schema                      | 固定或按需         |
-| Hook 注入内容    | Hook 显式返回的 additionalContext、提示或工具反馈                | 动态注入           |
-| Skills           | 默认加载简短描述；正文在调用后进入上下文                         | 按需加载           |
-| 对话历史         | 用户消息、Claude 回复                                            | 持续增长           |
-| 工具调用及结果   | 调用参数、返回值、日志、文件内容                                 | 持续增长           |
-| 环境和 IDE 状态  | 工作区、选中代码等客户端或集成提供的信息                         | 按配置注入         |
-| 子代理汇报       | Sub-agent 返回的摘要和少量元数据                                 | 按需               |
+| 구성 요소               | 내용                                                                 | 성격                       |
+| ----------------------- | -------------------------------------------------------------------- | -------------------------- |
+| 세션 초기화 컨텍스트    | System Prompt, `CLAUDE.md`, 조건 없는 `.claude/rules/`, Auto Memory  | 고정 비용                  |
+| 경로 규칙               | `paths`가 있는 `.claude/rules/`                                      | 일치하는 파일을 읽을 때 로드 |
+| MCP와 도구 설명         | 내장 도구 정의, MCP 도구 이름 및 로드된 Schema                       | 고정 또는 필요 시          |
+| Hook 주입 내용          | Hook이 명시적으로 반환한 additionalContext, 안내문, 도구 피드백      | 동적 주입                  |
+| Skills                  | 기본적으로 짧은 설명만 로드하고, 본문은 호출 후 컨텍스트에 들어감    | 필요 시 로딩               |
+| 대화 기록               | 사용자 메시지, Claude의 응답                                         | 계속 증가                  |
+| 도구 호출 및 결과       | 호출 인자, 반환값, 로그, 파일 내용                                   | 계속 증가                  |
+| 환경 및 IDE 상태        | 워크스페이스, 선택한 코드 등 클라이언트나 통합 기능이 제공하는 정보  | 설정에 따라 주입           |
+| 서브 에이전트 보고      | Sub-agent가 반환하는 요약과 소량의 메타데이터                        | 필요 시                    |
 
-固定开销通常不会随着对话轮次增长，但它决定了任务开始时还剩多少空间。动态内容才是长任务里的主要增量。同样是 20 轮对话，只聊天和每轮都读文件、跑测试，最终占用可能差很多，因此不能单纯用轮数判断上下文压力。
+고정 비용은 보통 대화 턴 수에 따라 늘어나지 않지만, 작업을 시작할 때 공간이 얼마나 남는지를 결정합니다. 장기 작업에서 주된 증가분은 동적 내용입니다. 같은 20턴이라도 채팅만 한 경우와 매 턴 파일을 읽고 테스트를 돌린 경우의 최종 점유량은 크게 다를 수 있으므로, 턴 수만으로 컨텍스트 압력을 판단해서는 안 됩니다.
 
-Prompt Caching 能省成本和延迟，但不能释放上下文空间。即使 System Prompt、工具定义和 `CLAUDE.md` 命中缓存，它们仍然属于当前请求的输入内容。
+Prompt Caching은 비용과 지연을 줄여 주지만 컨텍스트 공간을 풀어 주지는 않습니다. System Prompt, 도구 정의, `CLAUDE.md`가 캐시에 적중하더라도 여전히 현재 요청의 입력 내용에 속합니다.
 
-Extended Thinking 也要算进这笔账。当前轮的 thinking budget 属于 `max_tokens` 的一部分，会按输出 Token 计费，也会计入速率限制。
+Extended Thinking도 이 계산에 넣어야 합니다. 현재 턴의 thinking budget은 `max_tokens`의 일부이며, 출력 Token으로 과금되고 속도 제한에도 포함됩니다.
 
-更容易被忽略的是历史 Thinking Blocks。按当前 API 文档，Opus 4.5 及之后的 Opus、Sonnet 4.6 及之后的 Sonnet、Fable 5、Mythos 5 和 Mythos Preview 默认会保留历史 Thinking Blocks。
+더 놓치기 쉬운 것은 과거의 Thinking Blocks입니다. 현재 API 문서에 따르면 Opus 4.5 이후의 Opus, Sonnet 4.6 이후의 Sonnet, Fable 5, Mythos 5, Mythos Preview는 기본적으로 과거 Thinking Blocks를 유지합니다.
 
-更早的 Opus / Sonnet 和 Haiku 模型会自动从上下文里剥离这些历史块。所以，长会话里的 Thinking 是否持续占窗口，取决于具体模型和配置。
+더 이전의 Opus / Sonnet 및 Haiku 모델은 컨텍스트에서 이런 과거 블록을 자동으로 제거합니다. 따라서 긴 세션에서 Thinking이 윈도우를 계속 차지하는지는 구체적인 모델과 설정에 따라 달라집니다.
 
-如果同时使用工具，规则更严格：返回 `tool_result` 时必须把本轮工具调用对应的 Thinking Block 原样带回，包括 `signature`。工具循环结束后，是否继续保留，再按模型默认行为或 context editing 配置处理。
+도구를 함께 사용하는 경우 규칙이 더 엄격합니다. `tool_result`를 반환할 때는 이번 턴의 도구 호출에 대응하는 Thinking Block을 `signature`까지 포함해 그대로 돌려보내야 합니다. 도구 루프가 끝난 뒤 계속 유지할지는 모델 기본 동작이나 context editing 설정에 따라 처리됩니다.
 
-### 有效窗口和触发阈值
+### 유효 윈도우와 트리거 임계값
 
-概念上，有效窗口可以这么估：
+개념적으로 유효 윈도우는 다음과 같이 추정할 수 있습니다.
 
 ```text
-有效上下文 ≈ 总窗口容量 - 固定开销 - 历史开销
+유효 컨텍스트 ≈ 전체 윈도우 용량 - 고정 비용 - 기록 비용
 ```
 
-源码大概是这样的逻辑：
+소스의 로직은 대략 다음과 같습니다.
 
 ```typescript
 function getEffectiveContextWindowSize(
@@ -142,32 +142,32 @@ function getEffectiveContextWindowSize(
 }
 ```
 
-这里的返回值用于后续警告、自动压缩、阻塞等判断。`getEffectiveContextWindowSize()` 只负责从模型窗口中扣除摘要输出预留。System Prompt、规则、消息历史和工具结果已经包含在实际 Token 使用量中，不会在这个函数里逐项扣除。
+여기서 반환값은 이후의 경고, 자동 압축, 차단 판단에 사용됩니다. `getEffectiveContextWindowSize()`는 모델 윈도우에서 요약 출력 예약분만 뺍니다. System Prompt, 규칙, 메시지 기록, 도구 결과는 이미 실제 Token 사용량에 포함되어 있으므로 이 함수에서 항목별로 차감하지 않습니다.
 
-这些阈值同样来自上述材料，不属于公开稳定接口，后续版本可能调整。
+이 임계값들도 위에서 말한 자료에서 나온 것이며 공개된 안정 인터페이스가 아니므로, 이후 버전에서 조정될 수 있습니다.
 
-几个常量值：
+몇 가지 상수 값은 다음과 같습니다.
 
-| 常量                              | 值     | 用途                                                                |
-| --------------------------------- | ------ | ------------------------------------------------------------------- |
-| `AUTOCOMPACT_BUFFER_TOKENS`       | 13,000 | 相对有效窗口再提前触发 AutoCompact 的缓冲带，让压缩在仍有余量时启动 |
-| `WARNING_THRESHOLD_BUFFER_TOKENS` | 20,000 | 请求前预警，提示可以手动 `/compact`                                 |
-| `ERROR_THRESHOLD_BUFFER_TOKENS`   | 20,000 | 标记上下文进入危险区                                                |
-| `MANUAL_COMPACT_BUFFER_TOKENS`    | 3,000  | 手动压缩时的最小安全余量                                            |
+| 상수                              | 값     | 용도                                                                                |
+| --------------------------------- | ------ | ----------------------------------------------------------------------------------- |
+| `AUTOCOMPACT_BUFFER_TOKENS`       | 13,000 | 유효 윈도우를 기준으로 AutoCompact를 앞당겨 트리거하는 버퍼 구간. 여유가 있을 때 압축이 시작되게 함 |
+| `WARNING_THRESHOLD_BUFFER_TOKENS` | 20,000 | 요청 전 경고. 수동으로 `/compact`를 실행하라고 안내                                 |
+| `ERROR_THRESHOLD_BUFFER_TOKENS`   | 20,000 | 컨텍스트가 위험 구간에 들어섰음을 표시                                              |
+| `MANUAL_COMPACT_BUFFER_TOKENS`    | 3,000  | 수동 압축 시 최소 안전 여유분                                                       |
 
-这里有两个数字容易混。
+여기서 헷갈리기 쉬운 숫자가 두 개 있습니다.
 
-`reservedForSummary = min(maxOutputTokens, 20000)` 负责**预留摘要输出空间**。源码注释里提到摘要 p99.99 约 17.3K，所以 20K 上限能覆盖这类极端输出。
+`reservedForSummary = min(maxOutputTokens, 20000)`은 **요약 출력 공간을 예약**합니다. 소스 주석에는 요약의 p99.99가 약 17.3K라고 되어 있어, 20K 상한이면 이런 극단적인 출력도 감당할 수 있습니다.
 
-`AUTOCOMPACT_BUFFER_TOKENS`（13K）在有效窗口上限前留出缓冲带，并在仍有余量时启动 AutoCompact。摘要输出空间由 20K 预留承担。
+`AUTOCOMPACT_BUFFER_TOKENS`(13K)는 유효 윈도우 상한 앞에 버퍼 구간을 두어, 여유가 남아 있을 때 AutoCompact가 시작되게 합니다. 요약 출력 공간은 20K 예약분이 담당합니다.
 
-13K 只是 AutoCompact 的 buffer；摘要 p99.99 注释对应的是 20K 摘要输出预留。这样设计的好处是可预测：模型窗口从 200K 扩到 500K 时，摘要侧输出预算不会跟着等比例膨胀。
+13K는 AutoCompact의 버퍼일 뿐이고, 요약 p99.99 주석이 가리키는 것은 20K의 요약 출력 예약분입니다. 이렇게 설계하면 예측 가능성이 높아집니다. 모델 윈도우가 200K에서 500K로 커져도 요약 쪽 출력 예산이 비례해서 부풀지 않습니다.
 
-真正独立的阶段主要是预警、AutoCompact 和阻塞上限。`isAboveAutoCompactThreshold` 触发 AutoCompact；`isAtBlockingLimit` 阻止新请求，强制压缩或重置。
+실제로 독립적인 단계는 주로 경고, AutoCompact, 차단 상한입니다. `isAboveAutoCompactThreshold`는 AutoCompact를 트리거하고, `isAtBlockingLimit`은 새 요청을 막고 압축이나 리셋을 강제합니다.
 
-参考实现里还保留了 `isAboveWarningThreshold` 和 `isAboveErrorThreshold` 两个状态字段。观察到的版本中，两者使用相同的 20K 阈值，所以 Token 触发点一致。它们可能在不同 UI 或调用路径里承担不同用途，但不代表两个独立的占用区间。
+참조 구현에는 `isAboveWarningThreshold`와 `isAboveErrorThreshold`라는 두 상태 필드도 남아 있습니다. 관찰된 버전에서는 둘 다 같은 20K 임계값을 사용하므로 Token 트리거 지점이 같습니다. UI나 호출 경로에 따라 다른 용도로 쓰일 수는 있지만, 서로 독립된 두 개의 점유 구간이라는 뜻은 아닙니다.
 
-请求发出前的判断链大概是（以下为社区提取的源码镜像中的实现，不是 Anthropic 承诺稳定的 API）。这条链路默认按 AutoCompact 开启时理解；如果 AutoCompact 关闭，warning / error 会退回以有效窗口为基准：
+요청을 보내기 전의 판단 흐름은 대략 다음과 같습니다(아래는 커뮤니티가 추출한 소스 미러의 구현이며, Anthropic이 안정성을 약속한 API가 아닙니다). 이 흐름은 기본적으로 AutoCompact가 켜져 있다고 가정한 것이며, AutoCompact가 꺼져 있으면 warning / error는 유효 윈도우를 기준으로 되돌아갑니다.
 
 ```typescript
 reservedForSummary = min(maxOutputTokens, 20_000)
@@ -179,183 +179,183 @@ errorThreshold = autoCompactThreshold - 20_000
 blockingLimit = effectiveWindow - 3_000
 
 if currentUsageEstimate >= warningThreshold:
-  给出上下文预警
+  컨텍스트 경고 표시
 
 if currentUsageEstimate >= autoCompactThreshold:
-  触发 AutoCompact
+  AutoCompact 트리거
 
 if currentUsageEstimate >= blockingLimit:
-  阻止新请求，要求手动 compact 或重置
+  새 요청 차단, 수동 compact 또는 리셋 요구
 ```
 
-以 200K 窗口和 20K 摘要预留为例，有效窗口为 180K。AutoCompact 在 167K 触发，预警 / 错误线为 147K，阻塞线为 177K；预警和错误线都由 AutoCompact 线继续减去 20K 得出。
+200K 윈도우와 20K 요약 예약분을 예로 들면 유효 윈도우는 180K입니다. AutoCompact는 167K에서 트리거되고, 경고 / 오류 선은 147K, 차단 선은 177K입니다. 경고선과 오류선은 모두 AutoCompact 선에서 다시 20K를 뺀 값입니다.
 
-### 信息怎么进上下文
+### 정보는 어떻게 컨텍스트에 들어오는가
 
-定位 `TokenRefreshService` 的调用方时，先用 `Grep` 找到符号，再根据 `tests/test_utils.py` 与 `src/core_logic/test_utils.py` 这类路径判断文件角色。确认相关后才用 `Read` 打开片段；`ls`、`find`、`git log` 和测试命令在需要补证据时执行。
+`TokenRefreshService`의 호출 지점을 찾을 때는 먼저 `Grep`으로 심볼을 찾고, `tests/test_utils.py`와 `src/core_logic/test_utils.py` 같은 경로를 보고 파일의 역할을 판단합니다. 관련이 있다고 확인된 뒤에야 `Read`로 해당 부분을 열고, `ls`, `find`, `git log`, 테스트 명령은 증거를 보충해야 할 때 실행합니다.
 
-Read、Glob、Grep、Bash 和子代理沿着任务逐步取材，开始时不需要为整个仓库建立向量索引。路径、符号、导入关系和最新文件状态用于缩小范围；调用关系仍以源码和验证结果为准。
+Read, Glob, Grep, Bash, 서브 에이전트가 작업을 따라 조금씩 자료를 가져오므로, 시작할 때 저장소 전체에 벡터 인덱스를 만들 필요가 없습니다. 경로, 심볼, import 관계, 최신 파일 상태로 범위를 좁히고, 호출 관계는 여전히 소스와 검증 결과를 기준으로 판단합니다.
 
-自然语言问答或概念检索可以通过 MCP、插件或自定义 Skill 接入 RAG（Retrieval-Augmented Generation）。代码探索时，RAG 返回的片段还要和关键词搜索、符号分析、直接读取一起验证。
+자연어 질의응답이나 개념 검색은 MCP, 플러그인, 커스텀 Skill을 통해 RAG(Retrieval-Augmented Generation)를 연결할 수 있습니다. 코드 탐색에서는 RAG가 반환한 조각을 키워드 검색, 심볼 분석, 직접 읽기와 함께 검증해야 합니다.
 
-这类定位先看目录和文件名，再落到关键行；确认需要时才展开完整内容：
+이런 식의 위치 파악은 디렉터리와 파일 이름을 먼저 보고 핵심 줄로 내려간 뒤, 필요하다고 확인되었을 때 전체 내용을 펼칩니다.
 
-| 设计决策       | 具体做法                                                 | 好处                                               |
-| -------------- | -------------------------------------------------------- | -------------------------------------------------- |
-| 元数据即信息   | 文件路径、目录结构、时间戳、文件大小本身就是有价值的信号 | 不读内容就能做初步判断                             |
-| 按需加载       | 只在需要时读具体文件，不预加载全部内容                   | 上下文始终只装必要信息                             |
-| 迭代深入       | 先粗后细：目录 → 文件名 → 关键行 → 完整内容              | 减少无效探索的上下文消耗                           |
-| 直接探索工作区 | 使用 Glob、Grep、Read、Git 和测试工具逐步定位            | 无需提前维护独立索引，读取结果通常与当前工作区一致 |
+| 설계 결정           | 구체적인 방법                                                  | 장점                                                         |
+| ------------------- | -------------------------------------------------------------- | ------------------------------------------------------------ |
+| 메타데이터도 정보   | 파일 경로, 디렉터리 구조, 타임스탬프, 파일 크기 자체가 가치 있는 신호 | 내용을 읽지 않고도 1차 판단 가능                             |
+| 필요 시 로딩        | 필요할 때만 특정 파일을 읽고 전체 내용을 미리 로드하지 않음    | 컨텍스트에 항상 필요한 정보만 담김                           |
+| 반복적 심화         | 거칠게 시작해 세밀하게: 디렉터리 → 파일 이름 → 핵심 줄 → 전체 내용 | 불필요한 탐색의 컨텍스트 소모 감소                           |
+| 워크스페이스 직접 탐색 | Glob, Grep, Read, Git, 테스트 도구로 단계적으로 위치 파악      | 별도 인덱스를 미리 관리할 필요가 없고, 읽은 결과가 보통 현재 워크스페이스와 일치 |
 
-我们之前聊过很多的 Skill，也是类似的顺序：启动时只加载元数据，模型决定调用后才取具体文档。详细机制可以看我写的这篇：[Agent Skills 是什么？和 Prompt、MCP 到底差在哪？](https://javaguide.cn/ai/agent/skills.html "Agent Skills 是什么？和 Prompt、MCP 到底差在哪？")。
+앞서 Skill을 많이 이야기했는데, Skill도 비슷한 순서입니다. 시작할 때는 메타데이터만 로드하고, 모델이 호출하기로 결정한 뒤에야 구체적인 문서를 가져옵니다. 자세한 메커니즘은 제가 쓴 [Agent Skills란? Prompt, MCP와 정확히 무엇이 다른가?](../../ai/agent/skills.md "Agent Skills란? Prompt, MCP와 정확히 무엇이 다른가?")를 참고하세요.
 
-文档、知识库和历史记录适合先经 RAG 召回。路径、配置、依赖和测试结果持续变化的代码仓库，则需要边搜索、边读取、边验证；搜索词选错时会多走几轮，跨仓库检索、概念检索或大型单体项目也可能更适合语义索引。
+문서, 지식 베이스, 기록은 먼저 RAG로 검색해 오는 것이 적합합니다. 반면 경로, 설정, 의존성, 테스트 결과가 계속 바뀌는 코드 저장소는 검색하고, 읽고, 검증하는 과정을 반복해야 합니다. 검색어를 잘못 고르면 몇 번 더 돌아가야 하고, 저장소를 넘나드는 검색, 개념 검색, 대형 모놀리식 프로젝트에는 시맨틱 인덱스가 더 적합할 수도 있습니다.
 
-| 场景                         | 更适合的方式           |
-| ---------------------------- | ---------------------- |
-| 查知识库、文档、历史记录     | RAG                    |
-| 探索代码仓库、配置、目录结构 | Progressive Disclosure |
-| 既有文档又有代码的大项目     | 两者结合               |
+| 시나리오                           | 더 적합한 방식         |
+| ---------------------------------- | ---------------------- |
+| 지식 베이스, 문서, 기록 조회       | RAG                    |
+| 코드 저장소, 설정, 디렉터리 구조 탐색 | Progressive Disclosure |
+| 문서와 코드가 모두 있는 대형 프로젝트 | 둘을 결합              |
 
-Cursor 这类 AI IDE 会做 Codebase Indexing，用索引辅助低延迟补全和快速问答。Claude Code 的任务还要经过读取、判断和验证，因此工具驱动的多轮探索占比更高。
+Cursor 같은 AI IDE는 Codebase Indexing을 수행하여 인덱스로 저지연 자동 완성과 빠른 질의응답을 보조합니다. Claude Code의 작업은 읽기, 판단, 검증을 거쳐야 하므로 도구 중심의 다회차 탐색 비중이 더 높습니다.
 
-## 上下文为什么会退化
+## 컨텍스트는 왜 성능이 떨어지는가
 
-长任务里，窗口扩大后会同时装入更多约束、日志和旧判断，当前决策所需的材料因此更难被稳定取用。一些社区实践把 40% 左右当作清理或压缩的提醒线；模型、任务类型和上下文结构不同，出现波动的位置也会变化。
+장기 작업에서는 윈도우가 커지면 더 많은 제약, 로그, 과거 판단이 함께 들어오고, 그 결과 현재 결정에 필요한 자료를 안정적으로 꺼내 쓰기가 더 어려워집니다. 일부 커뮤니티 실천에서는 40% 전후를 정리 또는 압축을 알리는 기준선으로 봅니다. 모델, 작업 유형, 컨텍스트 구조에 따라 성능이 흔들리기 시작하는 지점도 달라집니다.
 
-![社区经验中的上下文利用率管理线](https://oss.javaguide.cn/github/javaguide/ai/harness/context-utilization-40-percent-threshold-phenomenon.svg)
+![커뮤니티 경험에서 말하는 컨텍스트 활용률 관리선](../../images/oss/github/javaguide/ai/harness/context-utilization-40-percent-threshold-phenomenon.svg)
 
-第 3 轮写下“不要改数据库 schema”，到第 30 轮时，这条限制可能被搜索结果和测试日志夹在中间。这类开头与结尾更容易被注意、中间内容容易遗漏的现象，通常称为 **Lost in the Middle**。
+3번째 턴에 "데이터베이스 schema를 바꾸지 마라"라고 적어 두었더라도, 30번째 턴에는 이 제한이 검색 결과와 테스트 로그 사이에 끼어 있을 수 있습니다. 처음과 끝은 잘 눈에 띄고 중간 내용은 놓치기 쉬운 이런 현상을 보통 **Lost in the Middle**이라고 부릅니다.
 
-根级 `CLAUDE.md` 和无路径限制规则会在压缩后重新注入；当前用户输入与最近工具结果位于消息末尾；旧工具返回值和过时对话会优先被清理。三者共同降低关键限制被旧内容淹没的概率。规则仍是模型指令，安全限制应交给权限规则、Sandbox 或 `PreToolUse` Hook。
+루트 `CLAUDE.md`와 경로 제한이 없는 규칙은 압축 후에 다시 주입됩니다. 현재 사용자 입력과 최근 도구 결과는 메시지의 끝에 위치하고, 오래된 도구 반환값과 낡은 대화는 우선적으로 정리됩니다. 이 세 가지가 함께 작용해 핵심 제약이 오래된 내용에 묻힐 확률을 낮춥니다. 규칙은 어디까지나 모델에 대한 지침이므로, 안전 제한은 권한 규칙, Sandbox, `PreToolUse` Hook에 맡겨야 합니다.
 
-窗口接近上限时，剩余空间还要留给输出和错误恢复。历史继续增长，模型可能在任务未完成前提前收束；Anthropic 将这种现象称为 **Context Anxiety**。
+윈도우가 한도에 가까워지면 남은 공간은 출력과 오류 복구에도 써야 합니다. 기록이 계속 늘어나면 모델이 작업을 끝내기도 전에 서둘러 마무리할 수 있는데, Anthropic은 이런 현상을 **Context Anxiety**라고 부릅니다.
 
-[Harness design for long-running application development](https://www.anthropic.com/engineering/harness-design-long-running-apps "Harness design for long-running application development")这篇文章中的完整描述如下：
+[Harness design for long-running application development](https://www.anthropic.com/engineering/harness-design-long-running-apps "Harness design for long-running application development") 글에 나온 전체 설명은 다음과 같습니다.
 
-![context-anxiety-harness-design-long-running-apps](https://oss.javaguide.cn/github/javaguide/ai/claude-code/context-anxiety-harness-design-long-running-apps.png)
+![context-anxiety-harness-design-long-running-apps](../../images/oss/github/javaguide/ai/claude-code/context-anxiety-harness-design-long-running-apps.png)
 
-旧判断、重复搜索结果、已解决问题和无用日志也会消耗注意力，即使窗口还没有临界。它们在每轮请求里反复出现，新决策却可能只有一句；这种信噪比下降的状态称为 **Context Rot**。窗口变大只能延后压力，信息过多仍会让中间位置的限制被遗漏，最后还可能进入 Context Anxiety。
+오래된 판단, 중복 검색 결과, 이미 해결된 문제, 쓸모없는 로그도 윈도우가 임계 상태가 아니더라도 주의력을 소모합니다. 이들은 매 요청마다 반복해서 나타나지만 새로운 결정은 한 문장뿐일 수 있습니다. 이렇게 신호 대 잡음비가 떨어지는 상태를 **Context Rot**라고 합니다. 윈도우를 키워도 압력을 미룰 뿐이고, 정보가 너무 많으면 중간에 있는 제약이 누락되며 결국 Context Anxiety에 빠질 수도 있습니다.
 
-## Claude Code 怎么治理上下文
+## Claude Code는 컨텍스트를 어떻게 관리하는가
 
-工具结果可以重新获取，就不用一直占着窗口。Claude Code 会先处理这一层，再压缩历史；仍接不上任务时，才重置上下文或把支线交给子代理。
+도구 결과는 다시 가져올 수 있다면 윈도우를 계속 차지할 필요가 없습니다. Claude Code는 먼저 이 계층을 처리한 다음 기록을 압축하고, 그래도 작업이 이어지지 않을 때 컨텍스트를 리셋하거나 곁가지 작업을 서브 에이전트에 넘깁니다.
 
-### 先清工具结果
+### 먼저 도구 결과를 정리한다
 
-一次 `Read` 可能返回 500 行，一次测试也可能刷出几千行日志。它们很占空间，但原始内容可以再次读取，先处理这部分的信息损失相对较低，也不需要额外调用模型。
+`Read` 한 번에 500줄이 반환될 수 있고, 테스트 한 번에 수천 줄의 로그가 쏟아질 수도 있습니다. 공간을 많이 차지하지만 원본 내용은 다시 읽을 수 있으므로, 이 부분을 먼저 처리하면 정보 손실이 상대적으로 적고 모델을 추가로 호출할 필요도 없습니다.
 
-在本文参考的 2.1.x 附近实现里，大工具结果会写入会话存储里的 `tool-results`，通常位于 `~/.claude/projects/...` 对应的会话数据下；窗口里只保留预览和文件引用。
+이 글이 참조한 2.1.x 전후의 구현에서는 큰 도구 결과가 세션 저장소의 `tool-results`에 기록됩니다. 보통 `~/.claude/projects/...`에 해당하는 세션 데이터 아래에 있고, 윈도우에는 미리보기와 파일 참조만 남습니다.
 
-默认阈值是约 50,000 字符，不是 50KB。不同工具还可能有更低阈值，比如 Bash / PowerShell 约 30,000 字符，Grep 约 20,000 字符。同一条消息里的工具结果合计超过约 200,000 字符时，也会优先把最大的结果写盘。
+기본 임계값은 약 50,000자이며 50KB가 아닙니다. 도구마다 더 낮은 임계값이 있을 수도 있는데, 예를 들어 Bash / PowerShell은 약 30,000자, Grep은 약 20,000자입니다. 같은 메시지 안의 도구 결과 합계가 약 200,000자를 넘으면 가장 큰 결과부터 우선적으로 디스크에 기록합니다.
 
-这里有个例外：`Read` 工具结果豁免 `maxResultSizeChars = Infinity`。这类没有有限阈值的工具，通常不会被 Tool Result Budget 当作大结果处理。否则会出现“读文件 -> 太大写盘 -> 摘要看到路径 -> 又读回来”的循环。
+여기에는 예외가 있습니다. `Read` 도구 결과는 `maxResultSizeChars = Infinity`로 면제됩니다. 이처럼 유한한 임계값이 없는 도구는 보통 Tool Result Budget에서 큰 결과로 취급되지 않습니다. 그렇지 않으면 "파일 읽기 -> 너무 커서 디스크에 기록 -> 요약에서 경로를 확인 -> 다시 읽어 오기"라는 순환이 생기기 때문입니다.
 
-工具结果还可能由 Tool Result Budget 处理。这条路径受版本和实验开关影响，并非所有环境都会启用。其状态可分为 `mustReapply`、`frozen` 和 `fresh`。
+도구 결과는 Tool Result Budget이 처리할 수도 있습니다. 이 경로는 버전과 실험 스위치의 영향을 받으므로 모든 환경에서 활성화되는 것은 아닙니다. 상태는 `mustReapply`, `frozen`, `fresh`로 나뉩니다.
 
-`mustReapply` 表示之前已经被持久化或替换过的工具结果，需要重新应用替换内容；`frozen` 是已经见过、暂不再处理的结果；`fresh` 是新近产生的工具结果，在单消息预算超限时可能被挑出来写盘替换。
+`mustReapply`는 이전에 이미 영속화되었거나 교체된 도구 결과여서 교체 내용을 다시 적용해야 한다는 뜻이고, `frozen`은 이미 본 결과로 당분간 더 처리하지 않는다는 뜻이며, `fresh`는 새로 생성된 도구 결과로 단일 메시지 예산을 초과할 때 골라져 디스크에 기록되고 교체될 수 있습니다.
 
-参考实现还包含 Snip 和 MicroCompact。Snip 删除一段历史 range 后会重连消息链，并将释放的 Token 数交给后续 AutoCompact 判断，避免刚释放空间就再次过度压缩。
+참조 구현에는 Snip과 MicroCompact도 있습니다. Snip은 기록의 한 구간(range)을 삭제한 뒤 메시지 체인을 다시 연결하고, 해제된 Token 수를 이후 AutoCompact 판단에 넘겨, 공간을 막 확보했는데 곧바로 다시 과도하게 압축하는 일을 피합니다.
 
-MicroCompact 会把旧工具结果替换为 `[Old tool result content cleared]`。调用和引用关系仍留在消息链中，大段返回内容则被移除。
+MicroCompact는 오래된 도구 결과를 `[Old tool result content cleared]`로 교체합니다. 호출과 참조 관계는 메시지 체인에 그대로 남고, 큰 반환 내용만 제거됩니다.
 
-**为什么不直接删整条消息？**
+**왜 메시지 전체를 바로 삭제하지 않을까요?**
 
-后续消息可能仍引用前面的 `tool_use` ID。若直接删除调用记录，消息链会断开，模型也无法判断哪些操作已经完成。代价是丢失具体内容；后续需要精确行号时，仍要重新读取文件。
+이후 메시지가 앞선 `tool_use` ID를 여전히 참조하고 있을 수 있습니다. 호출 기록을 곧바로 삭제하면 메시지 체인이 끊어지고, 모델도 어떤 작업이 이미 완료되었는지 판단할 수 없습니다. 대가는 구체적인 내용을 잃는다는 것입니다. 이후 정확한 줄 번호가 필요하면 파일을 다시 읽어야 합니다.
 
-请求发出前或出现上下文压力提示时，MicroCompact 会保留最近的若干工具结果，并替换更早的结果。如果当前环境、模型或 Sub-agent 路径不支持它，流程会跳过该步骤，后续由 AutoCompact 继续处理。
+요청을 보내기 전이나 컨텍스트 압력 경고가 나타났을 때 MicroCompact는 최근의 도구 결과 몇 개를 유지하고 그보다 이전 결과를 교체합니다. 현재 환경, 모델, Sub-agent 경로가 이를 지원하지 않으면 이 단계를 건너뛰고 이후 AutoCompact가 이어서 처리합니다.
 
-另一条入口与 Prompt Cache 过期有关。两次 API 调用相隔较久、服务端缓存可能失效时，发送前清掉旧工具结果可避免全量重传继续膨胀。这条路径默认关闭，并受 GrowthBook gate 控制。
+또 다른 진입점은 Prompt Cache 만료와 관련이 있습니다. 두 API 호출 사이 간격이 길어 서버 측 캐시가 무효화되었을 가능성이 있다면, 전송 전에 오래된 도구 결과를 정리해 전체 재전송 규모가 계속 불어나는 것을 막을 수 있습니다. 이 경로는 기본적으로 꺼져 있으며 GrowthBook gate의 제어를 받습니다.
 
-参考实现中还出现 cache prefix / cache sharing 路径：压缩时会尝试复用缓存前缀，失败后回退到常规压缩。它属于版本相关的缓存优化，不应视作稳定能力。
+참조 구현에는 cache prefix / cache sharing 경로도 등장합니다. 압축할 때 캐시 접두사를 재사용하려 시도하고, 실패하면 일반 압축으로 되돌아갑니다. 이는 버전에 따라 달라지는 캐시 최적화이므로 안정적인 기능으로 간주해서는 안 됩니다.
 
-这层清理的边界要看信息能不能重新获取。Read、Grep、Glob、日志查询这类输出，后续需要时大多能重新跑；Edit、Write 这类有副作用的工具，不应该靠重放输出来恢复状态，而要回到文件系统里核对。子代理分析结果、任务状态快照这类一次性产物也不能随便清，因为丢了就真丢了，只能靠摘要或附件保住。
+이 계층의 정리 경계는 정보를 다시 가져올 수 있는지에 달려 있습니다. Read, Grep, Glob, 로그 조회 같은 출력은 나중에 필요할 때 대부분 다시 실행할 수 있습니다. 반면 Edit, Write처럼 부작용이 있는 도구는 출력을 재생해서 상태를 복원해서는 안 되고, 파일 시스템으로 돌아가 확인해야 합니다. 서브 에이전트 분석 결과나 작업 상태 스냅샷 같은 일회성 산출물도 함부로 지우면 안 됩니다. 한번 잃으면 정말로 사라지므로 요약이나 첨부 파일로 지켜야 합니다.
 
-### 再压缩历史
+### 그다음 기록을 압축한다
 
-工具结果清理完还不够，才轮到历史压缩。AutoCompact 不是唯一的压缩手段。接近窗口上限前，Claude Code 会先尝试清理较旧的工具输出；释放空间仍然不够时，才需要把会话压缩成摘要。
+도구 결과를 정리하고도 부족할 때 비로소 기록 압축 차례가 옵니다. AutoCompact가 유일한 압축 수단은 아닙니다. 윈도우 한도에 가까워지기 전에 Claude Code는 먼저 오래된 도구 출력을 정리해 보고, 그래도 공간이 부족할 때에야 세션을 요약으로 압축해야 합니다.
 
-工具结果清掉以后，对话历史还在涨。到一定程度，就需要把旧历史改写成状态摘要。在本文观察的实现里，这件事会走一条多级流水线。官方文档能确认的是：接近上限时会先清旧工具结果，不够再摘要会话。
+도구 결과를 지운 뒤에도 대화 기록은 계속 늘어납니다. 어느 정도에 이르면 오래된 기록을 상태 요약으로 고쳐 써야 합니다. 이 글이 관찰한 구현에서는 이 작업이 다단계 파이프라인을 거칩니다. 공식 문서로 확인할 수 있는 것은, 한도에 가까워지면 먼저 오래된 도구 결과를 정리하고 그래도 부족하면 세션을 요약한다는 점입니다.
 
-![五级渐进压缩流水线](https://oss.javaguide.cn/github/javaguide/ai/claude-code/ctx-mgmt-pipeline-flow.png)
+![5단계 점진적 압축 파이프라인](../../images/oss/github/javaguide/ai/claude-code/ctx-mgmt-pipeline-flow.png)
 
-| 级别 | 名称         | 动作                                       | 信息损失   | API 成本 |
-| ---- | ------------ | ------------------------------------------ | ---------- | -------- |
-| 0    | 大结果存磁盘 | 超过阈值的工具输出写入会话存储             | 极低       | 无       |
-| 1    | Snip         | 删除一段历史 range，并重连消息链           | 极低       | 无       |
-| 2    | MicroCompact | 清掉旧工具结果内容，或走 API 层 cache edit | 低到中     | 无       |
-| 3    | Collapse     | 把已完成消息组折叠成状态快照               | 中         | 低       |
-| 4    | AutoCompact  | 调度 Session Memory 或 LLM 全量摘要        | 取决于路径 | 高       |
+| 단계 | 이름         | 동작                                                   | 정보 손실   | API 비용 |
+| ---- | ------------ | ------------------------------------------------------ | ----------- | -------- |
+| 0    | 큰 결과를 디스크에 저장 | 임계값을 넘는 도구 출력을 세션 저장소에 기록   | 매우 낮음   | 없음     |
+| 1    | Snip         | 기록의 한 구간(range)을 삭제하고 메시지 체인을 재연결  | 매우 낮음   | 없음     |
+| 2    | MicroCompact | 오래된 도구 결과 내용을 지우거나 API 계층의 cache edit 사용 | 낮음~중간 | 없음     |
+| 3    | Collapse     | 완료된 메시지 그룹을 상태 스냅샷으로 접음              | 중간        | 낮음     |
+| 4    | AutoCompact  | Session Memory를 활용하거나 LLM 전체 요약을 수행       | 경로에 따라 다름 | 높음 |
 
-大结果写盘、Snip 和 MicroCompact 能处理一部分会话。窗口占用继续上升时，流程才会进入 Collapse 或 AutoCompact。
+큰 결과의 디스크 기록, Snip, MicroCompact로 세션의 일부를 처리할 수 있습니다. 윈도우 점유율이 계속 오르면 그제야 Collapse나 AutoCompact 단계로 들어갑니다.
 
-Collapse 也属于这部分实现，比 AutoCompact 更轻。调用 API 时，它动态生成压缩视图：完整历史留在本地，模型接收折叠后的版本。
+Collapse도 이 구현의 일부이며 AutoCompact보다 가볍습니다. API를 호출할 때 압축된 뷰를 동적으로 생성합니다. 전체 기록은 로컬에 남기고, 모델은 접힌 버전을 받습니다.
 
-这个思路可以理解成 **视图与存储分离** 。按该实现观察到的阈值，约 90% 利用率时，Collapse 开始处理已完成消息组；约 95% 利用率时，会阻止新的 Sub-agent spawn，避免继续给上下文加压。
+이 발상은 **뷰와 저장소의 분리**로 이해할 수 있습니다. 해당 구현에서 관찰된 임계값 기준으로, 활용률이 약 90%일 때 Collapse가 완료된 메시지 그룹을 처리하기 시작하고, 약 95%에서는 새로운 Sub-agent spawn을 막아 컨텍스트에 더 이상 압력을 가하지 않도록 합니다.
 
-因为 Collapse 的信息损失更小，它通常会先于 AutoCompact 激活。折叠后仍然不够，才进入更重的全量摘要。Collapse 这类分层细节不要当成公开稳定接口。
+Collapse는 정보 손실이 더 적기 때문에 보통 AutoCompact보다 먼저 활성화됩니다. 접은 뒤에도 부족하면 더 무거운 전체 요약 단계로 넘어갑니다. Collapse 같은 계층별 세부 사항을 공개된 안정 인터페이스로 여겨서는 안 됩니다.
 
-AutoCompact 会用一份新的状态摘要替换旧聊天记录。目标、进度、决策和待办会被保留，读过哪些文件、搜过哪些关键词以及测试输出全文通常不会；需要这些细节时，Agent 需重新从文件系统读取。
+AutoCompact는 새로운 상태 요약으로 오래된 채팅 기록을 교체합니다. 목표, 진행 상황, 결정, 할 일은 보존되지만, 어떤 파일을 읽었는지, 어떤 키워드를 검색했는지, 테스트 출력 전문은 보통 보존되지 않습니다. 이런 세부 정보가 필요하면 Agent가 파일 시스템에서 다시 읽어야 합니다.
 
-![AutoCompact 压缩前后对比](https://oss.javaguide.cn/github/javaguide/ai/claude-code/ctx-mgmt-compare.png)
+![AutoCompact 압축 전후 비교](../../images/oss/github/javaguide/ai/claude-code/ctx-mgmt-compare.png)
 
-手动 `/compact` 与自动压缩使用同类能力，但输入参数不同。手动调用可以明确指定摘要必须保留的内容；自动调用会打开 `suppressFollowUpQuestions`，避免摘要器在中途追问。
+수동 `/compact`와 자동 압축은 같은 종류의 기능을 사용하지만 입력 매개변수가 다릅니다. 수동 호출에서는 요약이 반드시 보존해야 할 내용을 명시적으로 지정할 수 있고, 자동 호출에서는 `suppressFollowUpQuestions`가 켜져 요약기가 도중에 되묻지 않도록 합니다.
 
-阶段结束、`/context` 显示占用明显升高，或工具调用开始重复时，可以主动执行 `/compact` 并指定保留重点：
+단계가 끝났을 때, `/context`에 표시되는 점유량이 눈에 띄게 높아졌을 때, 도구 호출이 반복되기 시작할 때는 직접 `/compact`를 실행하면서 보존할 핵심을 지정할 수 있습니다.
 
 ```text
-/compact 保留数据库 schema、支付状态机和当前失败用例
+/compact 데이터베이스 schema, 결제 상태 머신, 현재 실패하는 테스트 케이스를 보존
 ```
 
-### 压缩恢复和兜底
+### 압축 후 복구와 안전망
 
-第三层处理压缩后的恢复和失败兜底。
+세 번째 계층은 압축 후의 복구와 실패 시 안전망을 다룹니다.
 
-**Session Memory** 是 Full Compact 前的一条快速路径。这里说的 Session Memory，是内部实现里用于压缩的会话辅助状态，不是 Claude Code 官方文档里的 Auto Memory。它会按 Token 增长和工具调用节奏刷新结构化会话笔记；触发 AutoCompact 时，如果这份笔记加上近期消息、附件和 Hook 结果已经能压到阈值以下，就可以跳过 Full Compact。
+**Session Memory**는 Full Compact 이전의 빠른 경로입니다. 여기서 말하는 Session Memory는 내부 구현에서 압축에 쓰이는 세션 보조 상태이며, Claude Code 공식 문서의 Auto Memory가 아닙니다. Token 증가량과 도구 호출 리듬에 따라 구조화된 세션 노트를 갱신하며, AutoCompact가 트리거될 때 이 노트에 최근 메시지, 첨부 파일, Hook 결과를 더해도 임계값 아래로 줄일 수 있다면 Full Compact를 건너뛸 수 있습니다.
 
-这两个名字容易混，可以先拆开看：
+이 두 이름은 헷갈리기 쉬우니 먼저 구분해서 보겠습니다.
 
-| 对比 | Session Memory                              | Auto Memory                                                |
-| ---- | ------------------------------------------- | ---------------------------------------------------------- |
-| 定位 | 当前会话里的压缩辅助笔记                    | 跨会话的项目经验记忆                                       |
-| 来源 | 内部流程按 Token 增长和工具调用节奏刷新     | Claude 根据纠正、偏好和项目经验写入                        |
-| 作用 | 给 AutoCompact 复用，减少 Full Compact 概率 | 会话启动时加载，给 Agent 提供长期偏好和经验                |
-| 存储 | 内部实现细节，版本相关                      | `~/.claude/projects/<project>/memory/`，`MEMORY.md` 是索引 |
+| 비교 | Session Memory                                  | Auto Memory                                                  |
+| ---- | ----------------------------------------------- | ------------------------------------------------------------ |
+| 위치 | 현재 세션 안의 압축 보조 노트                   | 세션을 넘나드는 프로젝트 경험 메모리                         |
+| 출처 | 내부 프로세스가 Token 증가와 도구 호출 리듬에 따라 갱신 | Claude가 교정, 선호, 프로젝트 경험을 바탕으로 기록   |
+| 역할 | AutoCompact가 재사용해 Full Compact 가능성을 낮춤 | 세션 시작 시 로드되어 Agent에게 장기 선호와 경험을 제공    |
+| 저장 | 내부 구현 세부 사항이며 버전에 따라 다름        | `~/.claude/projects/<project>/memory/`, `MEMORY.md`가 인덱스 |
 
-它也有成本，Session Memory 的更新本身需要后台模型调用。它减少的是临近窗口上限时再做一次大规模摘要的概率，同时把压缩工作分摊到了会话执行过程中。
+여기에도 비용이 있습니다. Session Memory를 갱신하려면 백그라운드에서 모델을 호출해야 합니다. 이것이 줄여 주는 것은 윈도우 한도에 가까워졌을 때 대규모 요약을 한 번 더 수행할 가능성이며, 그 대신 압축 작업을 세션 실행 중에 나눠서 처리합니다.
 
-在本文观察的实现里，Session Memory 不是会话一开始就启动。首次达到约 10,000 Token 后才初始化。
+이 글이 관찰한 구현에서 Session Memory는 세션이 시작되자마자 가동되지 않습니다. 처음 약 10,000 Token에 도달한 뒤에야 초기화됩니다.
 
-后续更新也有节奏：通常要再增长约 5,000 Token，并且累计一定数量的工具调用，或者刚好处于没有工具调用的自然断点，才会刷新笔记。
+이후 갱신에도 리듬이 있습니다. 보통 약 5,000 Token이 더 늘고 도구 호출이 일정 횟수 누적되었거나, 마침 도구 호출이 없는 자연스러운 끊김 지점일 때 노트를 갱신합니다.
 
-笔记模板按固定章节组织，比如 Current State、Task specification、Files and Functions、Errors & Corrections 等。每个 section 的软上限约 2,000 Token，全文硬上限是 12,000 Token；超过硬上限时，会提示模型 `MUST condense`。
+노트 템플릿은 Current State, Task specification, Files and Functions, Errors & Corrections 같은 고정 섹션으로 구성됩니다. 각 section의 소프트 상한은 약 2,000 Token이고 전체 하드 상한은 12,000 Token입니다. 하드 상한을 넘으면 모델에게 `MUST condense`라고 안내합니다.
 
-在 Session Memory compact 开启、且已有有效 Session Memory 时，AutoCompact 会优先尝试复用它：用笔记、近期消息、附件和 Hook 结果组装新消息链，估算 Token 是否低于阈值。如果能降到阈值以下就跳过 Full Compact；如果笔记为空、消息边界找不到，或者组装后仍然太大，则退回完整摘要。
+Session Memory compact가 켜져 있고 유효한 Session Memory가 이미 있으면, AutoCompact는 이를 우선 재사용해 봅니다. 노트, 최근 메시지, 첨부 파일, Hook 결과로 새 메시지 체인을 조립한 뒤 추정 Token이 임계값 아래인지 확인합니다. 임계값 아래로 내려가면 Full Compact를 건너뛰고, 노트가 비어 있거나 메시지 경계를 찾지 못하거나 조립 후에도 너무 크면 전체 요약으로 되돌아갑니다.
 
-**Full Compact** 自己也可能因为输入太长而报 `prompt_too_long`。在手动 `/compact` 或 AutoCompact 触发 Full Compact 时，如果摘要请求自身报 `prompt_too_long`，系统会进入 **PTL（Prompt Too Long）** 兜底路径。
+**Full Compact** 자체도 입력이 너무 길어 `prompt_too_long` 오류가 날 수 있습니다. 수동 `/compact`나 AutoCompact가 Full Compact를 트리거했을 때 요약 요청 자체가 `prompt_too_long`을 반환하면, 시스템은 **PTL(Prompt Too Long)** 안전망 경로로 들어갑니다.
 
-按 API round 分组的目的，是保证 `tool_use` 和 `tool_result` 不被拆散。如果错误里带了 `tokenGap`，系统可以按超出的 Token 量更精确地丢弃；没有 `tokenGap` 时，就会按更粗的比例处理，比如先丢掉约 20% 的旧消息组。Reactive Compact 是另一条从 API `prompt_too_long` 错误恢复的路径，也会截断消息后重试；具体截断方向和策略属于版本相关实现，不建议统一写死。
+API round 단위로 묶는 목적은 `tool_use`와 `tool_result`가 분리되지 않도록 하는 것입니다. 오류에 `tokenGap`이 포함되어 있으면 시스템은 초과한 Token 양에 맞춰 더 정밀하게 버릴 수 있고, `tokenGap`이 없으면 더 거친 비율로 처리하는데, 예컨대 먼저 오래된 메시지 그룹의 약 20%를 버립니다. Reactive Compact는 API의 `prompt_too_long` 오류에서 복구하는 또 다른 경로로, 메시지를 잘라낸 뒤 재시도합니다. 구체적인 절단 방향과 전략은 버전에 따라 달라지는 구현이므로 하나로 못 박지 않는 것이 좋습니다.
 
-这套实现里的 **Partial Compact** 同时解决两个问题：只压缩一段历史以减少状态损失，以及在某些方向上尽可能保留缓存前缀。Full Compact 通常会重建主要消息链，原缓存前缀基本失效；Partial Compact 只压缩一段历史，尽量保留一端消息以复用缓存。压缩不能只看压缩率，还要看压完以后缓存、接续、信息损失三件事怎么平衡。
+이 구현의 **Partial Compact**는 두 가지 문제를 동시에 해결합니다. 한 구간의 기록만 압축해 상태 손실을 줄이는 것, 그리고 특정 방향에서 가능한 한 캐시 접두사를 보존하는 것입니다. Full Compact는 보통 주요 메시지 체인을 재구성하므로 기존 캐시 접두사가 사실상 무효가 됩니다. Partial Compact는 한 구간만 압축하고 한쪽 끝의 메시지를 최대한 유지해 캐시를 재사용합니다. 압축은 압축률만 볼 것이 아니라, 압축 후의 캐시, 이어가기, 정보 손실이라는 세 가지를 어떻게 균형 잡느냐도 봐야 합니다.
 
-Partial Compact 有两个方向：
+Partial Compact에는 두 방향이 있습니다.
 
-1. `from`：压缩 pivot 之后的消息，保留更早的部分。适合已经有一段早期摘要的长会话，同时更有利于复用缓存前缀；
-2. `up_to`：压缩 pivot 之前的消息，保留最近的部分。适合 Agent 正在处理某个文件或 Bug，中间状态不应被摘要打断。但由于摘要插到了保留消息之前，原缓存前缀通常会失效。
+1. `from`: pivot 이후의 메시지를 압축하고 더 이전 부분을 유지합니다. 이미 초기 요약이 있는 긴 세션에 적합하고, 캐시 접두사를 재사용하는 데도 더 유리합니다.
+2. `up_to`: pivot 이전의 메시지를 압축하고 최근 부분을 유지합니다. Agent가 어떤 파일이나 버그를 처리하는 중이어서 중간 상태가 요약 때문에 끊기면 안 될 때 적합합니다. 다만 요약이 유지되는 메시지 앞에 삽입되므로 기존 캐시 접두사는 보통 무효가 됩니다.
 
-Full Compact 使用的是一份结构化摘要 Prompt，不是简单要求模型“总结一下”。
+Full Compact는 단순히 모델에게 "요약해 줘"라고 요구하는 것이 아니라 구조화된 요약 Prompt를 사용합니다.
 
-Full Compact 的摘要 Prompt 会在首尾限制工具调用：该步骤只应产出文字，不应再执行 `Read`、`Write` 或 `Bash`，否则会引入新的工具结果。模型先在 `<analysis>` 中整理信息，再把后续会话需要的内容写入 `<summary>`；只有后者会成为接续材料。
+Full Compact의 요약 Prompt는 처음과 끝에서 도구 호출을 제한합니다. 이 단계에서는 텍스트만 만들어야 하며 `Read`, `Write`, `Bash`를 다시 실행해서는 안 됩니다. 그렇지 않으면 새로운 도구 결과가 생기기 때문입니다. 모델은 먼저 `<analysis>`에서 정보를 정리한 다음, 이후 세션에 필요한 내용을 `<summary>`에 씁니다. 후자만 이어가기 자료가 됩니다.
 
-`<summary>` 按固定章节组织，包括 Primary Request and Intent、Key Technical Concepts、Files and Code Sections、Errors and fixes、Problem Solving、All user messages、Pending Tasks、Current Work 和 Optional Next Step。
+`<summary>`는 Primary Request and Intent, Key Technical Concepts, Files and Code Sections, Errors and fixes, Problem Solving, All user messages, Pending Tasks, Current Work, Optional Next Step 등 고정된 섹션으로 구성됩니다.
 
-`All user messages` 记录的不只是历史：用户补充的需求、方向和限制会改变后续判断，遗漏后 Agent 可能接错任务。`Current Work` 也应写明文件名、函数名、失败用例和下一条命令；“正在排查模块问题”不足以让压缩后的 Agent 直接继续。
+`All user messages`가 기록하는 것은 단순한 과거 내용이 아닙니다. 사용자가 덧붙인 요구, 방향, 제한은 이후 판단을 바꾸므로, 빠뜨리면 Agent가 엉뚱한 작업을 이어받을 수 있습니다. `Current Work`에도 파일 이름, 함수 이름, 실패한 테스트 케이스, 다음에 실행할 명령을 적어야 합니다. "모듈 문제를 조사 중"이라는 말로는 압축 후의 Agent가 바로 이어서 작업하기에 부족합니다.
 
-参考实现还显示，不同模型版本对压缩 Prompt 的遵循程度可能不同。例如在特定配置下，新版模型尝试调用工具的比例明显高于旧版。也就是说，压缩规则要随模型版本重新验证，不能假设一句“不要调用工具”在所有模型上都同样管用。
+참조 구현은 모델 버전에 따라 압축 Prompt를 따르는 정도가 다를 수 있음도 보여 줍니다. 예를 들어 특정 설정에서는 새 버전 모델이 도구를 호출하려는 비율이 구버전보다 눈에 띄게 높았습니다. 즉 압축 규칙은 모델 버전이 바뀔 때마다 다시 검증해야 하며, "도구를 호출하지 마라"라는 한 문장이 모든 모델에서 똑같이 통한다고 가정해서는 안 됩니다.
 
-压缩完成后，Claude Code 会在本地会话事件 / JSONL 中写入 `subtype: "compact_boundary"` 的 system 记录。样例里的 `compactMetadata` 主要记录 `trigger`、`preTokens` 等信息，部分路径还会带 `preservedSegment`。压缩后的 Token 数可能出现在压缩结果或 telemetry 里，不适合当成 boundary metadata 的稳定字段。边界标记告诉后续加载器：历史在这里已经被摘要替换，别把它当成普通对话继续拼。
+압축이 끝나면 Claude Code는 로컬 세션 이벤트 / JSONL에 `subtype: "compact_boundary"`인 system 레코드를 기록합니다. 예시의 `compactMetadata`에는 주로 `trigger`, `preTokens` 등이 기록되고, 일부 경로에서는 `preservedSegment`도 포함됩니다. 압축 후의 Token 수는 압축 결과나 telemetry에 나타날 수 있으며, boundary metadata의 안정적인 필드로 보기는 어렵습니다. 경계 표시는 이후 로더에게 "기록이 여기서 요약으로 교체되었으니 일반 대화처럼 이어 붙이지 말라"고 알려 줍니다.
 
-本地记录里能看到类似这样的结构，字段会随版本变化：
+로컬 기록에서는 다음과 같은 구조를 볼 수 있으며, 필드는 버전에 따라 달라집니다.
 
 ```json
 {
@@ -374,255 +374,255 @@ Full Compact 的摘要 Prompt 会在首尾限制工具调用：该步骤只应�
 }
 ```
 
-Full / Partial Compact 结束后，新的消息链通常包含边界标记、摘要消息、附件和 Hook 结果。Session Memory compact 的恢复范围更窄，主要围绕 summary、保留消息、plan 和 hook。最近访问的文件、活跃计划、当前 Skill、后台任务状态会受到数量和 Token 预算限制；System Prompt 则不参与摘要，压缩后会重新组装最新的工具列表、权限设置和 MCP Server 列表。
+Full / Partial Compact가 끝나면 새 메시지 체인에는 보통 경계 표시, 요약 메시지, 첨부 파일, Hook 결과가 들어갑니다. Session Memory compact의 복구 범위는 더 좁아서 주로 summary, 유지된 메시지, plan, hook을 중심으로 합니다. 최근 접근한 파일, 활성 계획, 현재 Skill, 백그라운드 작업 상태는 개수와 Token 예산의 제한을 받습니다. System Prompt는 요약에 포함되지 않으며, 압축 후 최신 도구 목록, 권한 설정, MCP Server 목록을 다시 조립합니다.
 
-压缩后不应把此前读过的文件全量重新加载，否则很容易回到“压缩 -> 膨胀 -> 再压缩”的循环。恢复当前任务必需的文件即可。
+압축 후에 이전에 읽은 파일을 전부 다시 로드해서는 안 됩니다. 그러면 "압축 -> 팽창 -> 재압축" 순환으로 돌아가기 쉽습니다. 현재 작업에 꼭 필요한 파일만 복구하면 됩니다.
 
-系统会重新估算边界标记、摘要、恢复附件和 Hook 结果构成的实际消息载荷；若其仍接近阈值，下一轮可能立刻再次压缩。部分临时状态和缓存也会按实现路径重置，具体清理项随版本变化。
+시스템은 경계 표시, 요약, 복구된 첨부 파일, Hook 결과로 이루어진 실제 메시지 페이로드를 다시 추정합니다. 그래도 임계값에 가깝다면 다음 턴에 곧바로 다시 압축될 수 있습니다. 일부 임시 상태와 캐시도 구현 경로에 따라 초기화되며, 정리 항목은 버전에 따라 달라집니다.
 
-附件恢复需要按相关性取舍。最近访问的文件、活跃 Plan、正在使用的 Skill 和后台任务状态都可能帮助 Agent 接续任务，但也会占用窗口。源码路径常按最近访问、文件数 / Token 预算、排除规则和 preserved tail 去重约束筛选；例如处理支付状态机时，应恢复状态机文件、失败测试和相关计划，而非此前顺手读过的日志或无关模块。
+첨부 파일 복구는 관련성에 따라 취사선택해야 합니다. 최근 접근한 파일, 활성 Plan, 사용 중인 Skill, 백그라운드 작업 상태는 모두 Agent가 작업을 이어가는 데 도움이 되지만 윈도우도 차지합니다. 소스 경로에서는 보통 최근 접근 순서, 파일 수 / Token 예산, 제외 규칙, preserved tail 중복 제거 같은 제약으로 걸러 냅니다. 예를 들어 결제 상태 머신을 다루고 있다면 상태 머신 파일, 실패한 테스트, 관련 계획을 복구해야 하고, 앞서 무심코 읽었던 로그나 관련 없는 모듈은 복구하지 않아야 합니다.
 
-项目根级 `CLAUDE.md` 与无路径限制规则会在压缩后从磁盘重新注入，无需重复写入摘要。子目录 `CLAUDE.md` 和带 `paths` 的规则则会等到再次读取匹配文件时才重新加载。
+프로젝트 루트의 `CLAUDE.md`와 경로 제한이 없는 규칙은 압축 후 디스크에서 다시 주입되므로 요약에 중복해서 쓸 필요가 없습니다. 하위 디렉터리의 `CLAUDE.md`와 `paths`가 있는 규칙은 일치하는 파일을 다시 읽을 때 비로소 다시 로드됩니다.
 
-为压缩选择更便宜的模型时，要同时评估摘要保真度、额外探索成本和缓存命中情况。模型价格只是一个变量，判断标准仍是压缩后能否准确接续任务。
+압축에 더 저렴한 모델을 선택할 때는 요약 충실도, 추가 탐색 비용, 캐시 적중 여부를 함께 평가해야 합니다. 모델 가격은 하나의 변수일 뿐이며, 판단 기준은 여전히 압축 후에 작업을 정확하게 이어갈 수 있는지입니다.
 
-### 重置、隔离和断路器
+### 리셋, 격리, 서킷 브레이커
 
-第四层就不再执着于“把旧窗口救回来”了。Compaction 是在旧上下文上修补，修补次数多了，细节损失会叠加。到了某个点，继续压不如直接重开。Context Reset 的做法是清空窗口，把当前状态写成交接文档，新的 Agent 从交接文档恢复。
+네 번째 계층부터는 더 이상 "오래된 윈도우를 살려 내는 것"에 매달리지 않습니다. Compaction은 오래된 컨텍스트를 땜질하는 방식이어서, 땜질 횟수가 늘면 세부 정보 손실이 누적됩니다. 어느 시점부터는 계속 압축하기보다 아예 다시 시작하는 편이 낫습니다. Context Reset은 윈도우를 비우고 현재 상태를 인수인계 문서로 작성한 뒤, 새로운 Agent가 그 문서에서 복구하는 방식입니다.
 
-![上下文重置交接流程](https://oss.javaguide.cn/github/javaguide/ai/claude-code/ctx-mgmt-reset-flow.png)
+![컨텍스트 리셋 인수인계 흐름](../../images/oss/github/javaguide/ai/claude-code/ctx-mgmt-reset-flow.png)
 
-Anthropic 在基于 Sonnet 4.5 的特定长任务 Harness 中观察到，模型接近上下文上限时会草草收尾，也就是 Context Anxiety。这个场景下，单靠 Compaction 不够。
+Anthropic은 Sonnet 4.5 기반의 특정 장기 작업 Harness에서, 모델이 컨텍스트 한도에 가까워지면 서둘러 마무리해 버리는 현상, 즉 Context Anxiety를 관찰했습니다. 이 시나리오에서는 Compaction만으로는 부족했습니다.
 
-Reset 配合结构化 handoff 的作用，是丢掉旧上下文，只用 handoff 留住关键信息，让新的 Agent 接着干。
+Reset과 구조화된 handoff를 함께 쓰는 목적은 오래된 컨텍스트를 버리고 handoff만으로 핵심 정보를 남겨, 새 Agent가 이어서 작업하게 하는 것입니다.
 
-但这不是长任务的固定必选步骤。后来切换到 Opus 4.5 后，同一个 Harness 已经可以移除 Reset，只依赖自动压缩。因此 Reset 更像模型和任务相关的工程手段，而不是通用流程。
+하지만 이것이 장기 작업의 고정된 필수 단계는 아닙니다. 이후 Opus 4.5로 바꾸자 같은 Harness에서 Reset을 제거하고 자동 압축에만 의존할 수 있게 되었습니다. 따라서 Reset은 범용 절차라기보다 모델과 작업에 따라 달라지는 엔지니어링 수단에 가깝습니다.
 
-Reset 的风险也清楚，交接材料是主要桥梁。它不一定只有一份 Markdown，也可以包括进度文件、失败测试记录、Git diff、任务列表和关键日志。漏了边界条件、临时决策、失败原因，新 Agent 就会在缺信息的状态下继续跑。
+Reset의 위험도 분명합니다. 인수인계 자료가 주된 연결 다리이기 때문입니다. 이것은 반드시 Markdown 한 개일 필요는 없고, 진행 상황 파일, 실패한 테스트 기록, Git diff, 작업 목록, 핵심 로그를 포함할 수도 있습니다. 경계 조건, 임시 결정, 실패 원인이 빠지면 새 Agent는 정보가 부족한 상태로 계속 달리게 됩니다.
 
-新会话要从上一次执行点继续，handoff 至少保存目标和完成标准、已完成工作、当前文件与函数、排除方案、失败用例或错误日志，以及接手后的第一步：
-
-```text
-1. 当前任务目标：一句话说明最终要交付什么
-2. 已完成工作：列出已经改完和验证过的部分
-3. 当前断点：写到文件、函数、测试用例或命令
-4. 关键约束：不能改什么、必须兼容什么、用户特别强调过什么
-5. 排除记录：试过哪些方案，为什么放弃
-6. 当前故障：失败日志、报错栈、复现步骤
-7. 启动动作：新会话接手后先看哪个文件或先跑哪条命令
-```
-
-只有“继续完成剩余任务”这一句时，改过的文件、失败测试和已排除的方案都不会随新会话出现。
-
-分析几千行日志、跨文件定位或独立审查时，主会话通常不需要看到全部过程。Sub-agent 在独立窗口完成这些支线后，只回传摘要和必要证据；全文日志与中间试错留在子代理历史中。
-
-![Claude Code Sub-Agent：让主对话保持干净](https://oss.javaguide.cn/github/javaguide/ai/coding/claudecode-sub-agent.png)
-
-主会话只需根因和证据的日志任务适合拆出。任务小到几步就能完成、子任务频繁相互等待，或边界本身说不清时，调度和摘要反而会带来额外成本。
-
-子代理启动时获得的上下文也不同：
-
-| 模式                      | 上下文行为                                                                              | 适合场景                                 |
-| ------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------- |
-| Named / non-fork Subagent | 不继承父会话消息历史；但仍会加载工具 / 权限、`CLAUDE.md` / memory、Git 状态等运行上下文 | 隔离搜索噪声、日志分析、独立审查         |
-| Fork                      | 继承父会话上下文，而不是从空窗口启动                                                    | 背景依赖重、需要沿用父会话状态的支线任务 |
-
-两种模式都只把结果返回主会话。拥有 `Agent` 工具的子代理可以继续派生，深度到 5 层后不再提供该工具；Fork 不能继续生成 Fork。
-
-主会话压缩后不会重新载入子代理的完整 transcript，只恢复摘要和少量元数据。
-
-### 断路器
-
-Circuit Breaker 是自动压缩的硬保护。官方文档说明：某个大文件或工具输出导致每次摘要后窗口迅速再次填满时，Claude Code 会在多次尝试后停止自动压缩，避免重复消耗 API 调用。
-
-参考实现使用连续失败计数：AutoCompact 成功后清零，连续失败达到 `MAX_CONSECUTIVE_AUTOCOMPACT_FAILURES`（3）时，后续请求跳过 AutoCompact。
+새 세션이 직전 실행 지점부터 이어가려면, handoff에는 최소한 목표와 완료 기준, 완료한 작업, 현재 파일과 함수, 배제한 방안, 실패한 케이스나 오류 로그, 인수 후의 첫 단계를 저장해야 합니다.
 
 ```text
-自动压缩
-  -> 摘要后很快再次填满，或者压缩失败
-连续失败计数增加
-  -> 达到 3 次后跳过 AutoCompact
+1. 현재 작업 목표: 최종적으로 무엇을 전달해야 하는지 한 문장으로 설명
+2. 완료한 작업: 이미 수정과 검증을 마친 부분을 나열
+3. 현재 중단 지점: 파일, 함수, 테스트 케이스 또는 명령까지 기록
+4. 핵심 제약: 바꾸면 안 되는 것, 반드시 호환해야 하는 것, 사용자가 특별히 강조한 것
+5. 배제 기록: 어떤 방안을 시도했고 왜 포기했는지
+6. 현재 장애: 실패 로그, 에러 스택, 재현 절차
+7. 시작 동작: 새 세션이 인수한 뒤 먼저 볼 파일이나 먼저 실행할 명령
 ```
 
-没有这层保护，会话会陷入“压缩 -> 立刻膨胀 -> 再压缩”的循环。若 AutoCompact 未及时执行、API 已返回 `prompt_too_long`，Reactive Compact 会从错误中恢复，截断消息后重试。
+"남은 작업을 계속 완료해 줘"라는 한 문장뿐이라면, 수정한 파일, 실패한 테스트, 배제한 방안은 어느 것도 새 세션에 나타나지 않습니다.
 
-### 总结
+수천 줄의 로그를 분석하거나, 여러 파일에 걸쳐 위치를 파악하거나, 독립적으로 검토할 때 메인 세션이 전체 과정을 볼 필요는 보통 없습니다. Sub-agent가 독립된 윈도우에서 이런 곁가지 작업을 끝내고 요약과 필요한 증거만 돌려주면, 전체 로그와 중간 시행착오는 서브 에이전트의 기록에 남습니다.
 
-可以按信息是否可重新获取来安排处理顺序：
+![Claude Code Sub-Agent: 메인 대화를 깨끗하게 유지](../../images/oss/github/javaguide/ai/coding/claudecode-sub-agent.png)
 
-| 上下文压力来自哪里     | 优先处理方式                             | 代价                                 |
-| ---------------------- | ---------------------------------------- | ------------------------------------ |
-| 工具输出太长           | 写盘、MicroCompact，必要时 Snip 历史片段 | 信息损失低，通常不需要额外模型调用   |
-| 对话历史太长           | Collapse、AutoCompact、Full Compact      | 会丢一部分过程细节，需要摘要质量兜底 |
-| 主会话被搜索和日志拖脏 | Sub-agent 隔离支线任务                   | 多一次调度，主会话只接收摘要         |
-| 压缩后仍然接不住任务   | handoff + Context Reset                  | 交接文档写漏了，新会话就会缺信息     |
+메인 세션에 근본 원인과 증거만 필요한 로그 작업은 분리하기에 적합합니다. 작업이 몇 단계 만에 끝날 만큼 작거나, 하위 작업이 서로를 자주 기다리거나, 경계 자체가 불분명하다면 오히려 스케줄링과 요약이 추가 비용을 만듭니다.
 
-日常使用时，先清理可重新获取的工具结果；历史过长再压缩；搜索、审查和日志分析交给 Sub-agent；压缩后仍无法稳定接续，再写 handoff 并重开会话。处理越靠后，信息损失和调度成本越高，因此不应一开始就 Reset。
+서브 에이전트가 시작할 때 받는 컨텍스트도 모드에 따라 다릅니다.
 
-## 长任务怎么落地
+| 모드                      | 컨텍스트 동작                                                                                         | 적합한 시나리오                                      |
+| ------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Named / non-fork Subagent | 부모 세션의 메시지 기록을 상속하지 않지만, 도구 / 권한, `CLAUDE.md` / memory, Git 상태 등 실행 컨텍스트는 여전히 로드 | 검색 노이즈 격리, 로그 분석, 독립 검토               |
+| Fork                      | 빈 윈도우에서 시작하지 않고 부모 세션의 컨텍스트를 상속                                               | 배경 의존성이 크고 부모 세션 상태를 이어 써야 하는 곁가지 작업 |
 
-### 两个极端案例
+두 모드 모두 결과만 메인 세션에 반환합니다. `Agent` 도구를 가진 서브 에이전트는 계속 파생할 수 있지만, 깊이가 5단계에 이르면 이 도구가 더 이상 제공되지 않으며, Fork는 다시 Fork를 생성할 수 없습니다.
 
-Anthropic Labs 团队在 2026 年发了一个受 **GAN（Generative Adversarial Network，生成对抗网络）** 思路启发的三智能体架构：
+메인 세션이 압축된 뒤에는 서브 에이전트의 전체 transcript를 다시 로드하지 않고 요약과 소량의 메타데이터만 복구합니다.
 
-![Anthropic 三智能体架构](https://oss.javaguide.cn/github/javaguide/ai/claude-code/ctx-mgmt-triagent-arch.png)
+### 서킷 브레이커
 
-Planner 把 1-4 句话的产品描述扩成完整规格，Generator 按 Sprint 实现功能，Evaluator 再用 Playwright MCP 实际操作运行中的应用，并按产品设计深度、功能性、视觉设计和代码质量打分。角色分工让规划、实现和评估各自保有独立上下文。
+Circuit Breaker는 자동 압축의 강제 보호 장치입니다. 공식 문서에 따르면, 큰 파일이나 도구 출력 때문에 요약할 때마다 윈도우가 금방 다시 가득 차는 경우 Claude Code는 여러 번 시도한 뒤 자동 압축을 멈춰 API 호출이 반복해서 낭비되는 것을 막습니다.
 
-早期基于 Sonnet 4.5 的 long-running Harness 用 Context Reset 缓解 Context Anxiety。到 Opus 4.5 的三智能体 Harness，Anthropic 改用连续会话，由 Claude Agent SDK 的自动压缩控制上下文增长。
+참조 구현은 연속 실패 횟수를 셉니다. AutoCompact가 성공하면 0으로 초기화되고, 연속 실패가 `MAX_CONSECUTIVE_AUTOCOMPACT_FAILURES`(3)에 이르면 이후 요청은 AutoCompact를 건너뜁니다.
 
-- Planner 只做规划，不背实现细节；
-- Generator 每个 Sprint 后借助自动压缩控制历史长度，避免历史拖住后续实现；
-- Evaluator 独立评估，不受 Generator 的上下文污染。
+```text
+자동 압축
+  -> 요약 후 곧 다시 가득 차거나, 압축에 실패
+연속 실패 횟수 증가
+  -> 3회에 도달하면 AutoCompact 건너뜀
+```
 
-两种配置的成本与结果如下：
+이 보호 장치가 없으면 세션은 "압축 -> 즉시 팽창 -> 재압축"의 순환에 빠집니다. AutoCompact가 제때 실행되지 않아 API가 이미 `prompt_too_long`을 반환했다면, Reactive Compact가 오류에서 복구하여 메시지를 잘라 낸 뒤 재시도합니다.
 
-| 配置                                | 耗时    | 花费  | 效果             |
-| ----------------------------------- | ------- | ----- | ---------------- |
-| Solo Harness，单 Agent + 最少工具   | 20 分钟 | \$9   | 跑不起来的半成品 |
-| Full Harness，三 Agent + 完整工具链 | 6 小时  | \$200 | 完整可用的应用   |
+### 정리
 
-Carlini 的案例更极端：16 个并行 Claude Opus 实例、约 2,000 个独立会话，持续约 2 周。
+정보를 다시 가져올 수 있는지를 기준으로 처리 순서를 정할 수 있습니다.
 
-最后产出 10 万行 Rust 代码，GCC torture test 通过率 99%，API 成本约 2 万美元。
+| 컨텍스트 압력의 원인        | 우선 처리 방식                                    | 비용                                       |
+| --------------------------- | ------------------------------------------------- | ------------------------------------------ |
+| 도구 출력이 너무 김         | 디스크 기록, MicroCompact, 필요하면 기록 구간 Snip | 정보 손실이 낮고 보통 추가 모델 호출 불필요 |
+| 대화 기록이 너무 김         | Collapse, AutoCompact, Full Compact               | 과정 세부 정보 일부를 잃고 요약 품질에 의존 |
+| 메인 세션이 검색과 로그로 지저분해짐 | Sub-agent로 곁가지 작업 격리             | 스케줄링이 한 번 더 필요하고, 메인 세션은 요약만 받음 |
+| 압축 후에도 작업을 이어받지 못함 | handoff + Context Reset                      | 인수인계 문서에 빠진 것이 있으면 새 세션은 정보가 부족해짐 |
 
-这里的关键是把工作分到大量独立会话中并行推进。日志写入文件而不刷到控制台，测试也做子采样：每个 Agent 只跑 1%-10% 用例，避免测试输出占满窗口。
+일상적으로는 먼저 다시 가져올 수 있는 도구 결과를 정리하고, 기록이 너무 길면 압축하며, 검색, 검토, 로그 분석은 Sub-agent에 맡기고, 압축 후에도 안정적으로 이어가지 못할 때 handoff를 작성해 세션을 다시 엽니다. 뒤로 갈수록 정보 손실과 스케줄링 비용이 커지므로 처음부터 Reset을 해서는 안 됩니다.
 
-Carlini 后来在 [Building a C compiler with a team of parallel Claudes](https://www.anthropic.com/engineering/building-c-compiler "Building a C compiler with a team of parallel Claudes") 里说过一句话：
+## 장기 작업은 어떻게 실현하는가
+
+### 두 가지 극단적인 사례
+
+Anthropic Labs 팀은 2026년에 **GAN(Generative Adversarial Network, 생성적 적대 신경망)** 발상에서 영감을 받은 3-에이전트 아키텍처를 발표했습니다.
+
+![Anthropic 3-에이전트 아키텍처](../../images/oss/github/javaguide/ai/claude-code/ctx-mgmt-triagent-arch.png)
+
+Planner는 1~4문장짜리 제품 설명을 완전한 사양으로 확장하고, Generator는 Sprint 단위로 기능을 구현하며, Evaluator는 Playwright MCP로 실행 중인 애플리케이션을 실제로 조작하면서 제품 설계의 깊이, 기능성, 시각 디자인, 코드 품질을 기준으로 점수를 매깁니다. 역할을 나눈 덕분에 계획, 구현, 평가가 각자 독립된 컨텍스트를 유지합니다.
+
+초기 Sonnet 4.5 기반 long-running Harness는 Context Reset으로 Context Anxiety를 완화했습니다. Opus 4.5의 3-에이전트 Harness에서는 Anthropic이 연속 세션 방식으로 바꾸고, Claude Agent SDK의 자동 압축으로 컨텍스트 증가를 제어했습니다.
+
+- Planner는 계획만 담당하고 구현 세부 사항을 떠안지 않습니다.
+- Generator는 매 Sprint가 끝난 뒤 자동 압축으로 기록 길이를 제어해, 기록이 이후 구현을 붙잡지 않게 합니다.
+- Evaluator는 독립적으로 평가하므로 Generator의 컨텍스트 오염을 받지 않습니다.
+
+두 가지 구성의 비용과 결과는 다음과 같습니다.
+
+| 구성                                       | 소요 시간 | 비용  | 결과                     |
+| ------------------------------------------ | --------- | ----- | ------------------------ |
+| Solo Harness, 단일 Agent + 최소한의 도구   | 20분      | \$9   | 실행되지 않는 반쪽짜리 결과물 |
+| Full Harness, 3 Agent + 전체 도구 체인     | 6시간     | \$200 | 완전하게 동작하는 애플리케이션 |
+
+Carlini의 사례는 더 극단적입니다. 병렬로 실행한 Claude Opus 인스턴스 16개, 독립 세션 약 2,000개, 약 2주간 지속되었습니다.
+
+최종 산출물은 10만 줄의 Rust 코드이고, GCC torture test 통과율은 99%이며, API 비용은 약 2만 달러였습니다.
+
+여기서 핵심은 작업을 수많은 독립 세션으로 나눠 병렬로 진행했다는 점입니다. 로그는 콘솔에 출력하지 않고 파일에 기록했고, 테스트도 서브샘플링했습니다. 각 Agent는 테스트 케이스의 1%~10%만 실행해 테스트 출력이 윈도우를 가득 채우지 않게 했습니다.
+
+Carlini는 나중에 [Building a C compiler with a team of parallel Claudes](https://www.anthropic.com/engineering/building-c-compiler "Building a C compiler with a team of parallel Claudes")에서 이런 말을 했습니다.
 
 > “I had to constantly remind myself that I was writing this test harness for Claude and not for myself.”
 
-在 Carlini 的分工中，核心编译器、去重、性能优化、代码质量和文档逐渐由不同角色负责。LLM 容易重复实现已有功能，单独安排去重角色能减少主 Agent 同时编码、查重复和维护历史的负担。
+Carlini의 역할 분담에서는 핵심 컴파일러, 중복 제거, 성능 최적화, 코드 품질, 문서화를 점차 서로 다른 역할이 맡게 되었습니다. LLM은 이미 있는 기능을 중복 구현하기 쉬우므로, 중복 제거 역할을 따로 두면 메인 Agent가 코딩, 중복 확인, 기록 유지를 동시에 해야 하는 부담이 줄어듭니다.
 
-模型升级也会改变 Harness 的取舍。Anthropic 从 Opus 4.5 升到 Opus 4.6 后，移除了原有 Sprint 机制，并把逐 Sprint 的强约束评估收敛为末尾集中 QA / 少量评估轮。拆分、检查和重置都依赖模型能力假设，版本变化后需要重新验证。
+모델 업그레이드도 Harness의 선택을 바꿉니다. Anthropic은 Opus 4.5에서 Opus 4.6으로 올린 뒤 기존의 Sprint 메커니즘을 제거했고, Sprint별 강한 제약의 평가를 마지막에 집중하는 QA / 소수의 평가 라운드로 정리했습니다. 분할, 점검, 리셋은 모두 모델 능력에 대한 가정에 의존하므로, 버전이 바뀌면 다시 검증해야 합니다.
 
-日常项目当然不需要三智能体，也不需要 2,000 个独立会话。先判断任务会消耗多少代码上下文。
+일상적인 프로젝트에는 물론 3-에이전트도, 2,000개의 독립 세션도 필요하지 않습니다. 먼저 작업이 코드 컨텍스트를 얼마나 소모할지를 판단하세요.
 
-### 日常项目怎么选
+### 일상 프로젝트에서는 어떻게 선택하는가
 
-我自己在面试平台项目里踩过一次坑。一个任务跨了好几个模块，我当时觉得单 Agent 能扛住。结果跑到中途 Claude Code 自己停了，上下文撑爆。后来改成 Sub-agent 并行：每个子任务只看自己负责的模块，最后把摘要交回主 Agent，才一次完成。
+저는 제가 운영하는 면접 플랫폼 프로젝트(원작자의 중국어권 서비스)에서 한 번 크게 당한 적이 있습니다. 여러 모듈에 걸친 작업이었는데, 그때는 단일 Agent로 버틸 수 있다고 생각했습니다. 그런데 중간쯤에서 Claude Code가 스스로 멈췄고 컨텍스트가 터졌습니다. 이후 Sub-agent 병렬 방식으로 바꿔, 각 하위 작업이 자기가 맡은 모듈만 보게 하고 마지막에 요약을 메인 Agent에 돌려주도록 하자 한 번에 끝낼 수 있었습니다.
 
-| 任务规模                   | 推荐策略                                             | 上下文管理方式                                  |
-| -------------------------- | ---------------------------------------------------- | ----------------------------------------------- |
-| 小：单文件修改、补一个函数 | 单 Agent                                             | 工具结果自动清理足够                            |
-| 中：一个模块或一个功能     | 单 Agent + 主动 Compaction                           | 阶段结束或 `/context` 显示占用升高时 `/compact` |
-| 大：跨模块重构、新子系统   | 主 Agent + Sub-agent                                 | 搜索、审查、日志分析交给子代理                  |
-| 超大：长期迭代或独立系统   | 多 Agent + handoff / Reset，或连续会话 + AutoCompact | 阶段切换写 handoff，是否 Reset 取决于模型和任务 |
+| 작업 규모                      | 권장 전략                                                   | 컨텍스트 관리 방식                                          |
+| ------------------------------ | ----------------------------------------------------------- | ----------------------------------------------------------- |
+| 소: 단일 파일 수정, 함수 하나 추가 | 단일 Agent                                              | 도구 결과 자동 정리로 충분                                  |
+| 중: 모듈 하나 또는 기능 하나   | 단일 Agent + 능동적 Compaction                              | 단계가 끝나거나 `/context`의 점유율이 높아지면 `/compact`   |
+| 대: 모듈을 넘나드는 리팩터링, 새 서브시스템 | 메인 Agent + Sub-agent                         | 검색, 검토, 로그 분석은 서브 에이전트에 위임                |
+| 초대형: 장기 반복 또는 독립 시스템 | 다중 Agent + handoff / Reset, 또는 연속 세션 + AutoCompact | 단계를 전환할 때 handoff 작성, Reset 여부는 모델과 작업에 따라 결정 |
 
-`/compact`、Sub-agent、`/context` 的命令细节，可以看之前的 [Claude Code 使用指南](https://javaguide.cn/ai-coding/claudecode-tips.html "Claude Code 使用指南") 和 [Claude Code 核心命令详解](https://javaguide.cn/ai-coding/claudecode-commands.html "Claude Code 核心命令详解")。
+`/compact`, Sub-agent, `/context`의 명령 세부 사항은 이전 글인 [Claude Code 사용 가이드](../practices/claudecode-tips.md "Claude Code 사용 가이드")와 [Claude Code 핵심 명령 상세 해설](../practices/claudecode-commands.md "Claude Code 핵심 명령 상세 해설")을 참고하세요.
 
-我一般不会等 AutoCompact 贴线才动。`/context` 到七成左右，或者已经出现重复搜索、忘约束的苗头时，手动 `/compact` 并告诉它要保留什么，摘要器手里会有更清楚的重点。等系统被动触发，窗口里往往已经混进旧日志、旧判断和一堆临时探索结果。
+저는 보통 AutoCompact가 한계선에 닿을 때까지 기다리지 않습니다. `/context`가 70% 정도에 이르렀거나, 반복 검색이나 제약 망각의 조짐이 보이면 직접 `/compact`를 실행하고 무엇을 보존할지 알려 줍니다. 그러면 요약기가 더 분명한 핵심을 손에 쥐게 됩니다. 시스템이 수동적으로 트리거될 때쯤에는 윈도우에 오래된 로그, 오래된 판단, 임시 탐색 결과가 이미 잔뜩 섞여 있는 경우가 많습니다.
 
-探索阶段结束时，可以把模块边界、关键文件、排除方案和失败测试写入压缩指令：
-
-```text
-/compact 保留模块边界、关键文件、已排除方案、当前失败测试
-```
-
-数据库问题则应把需要接续的 Schema、迁移和失败 SQL 写明：
+탐색 단계가 끝날 때는 모듈 경계, 핵심 파일, 배제한 방안, 실패한 테스트를 압축 지침에 적어 둘 수 있습니다.
 
 ```text
-/compact 保留所有数据库 schema、迁移脚本、实体关系和当前失败 SQL
+/compact 모듈 경계, 핵심 파일, 이미 배제한 방안, 현재 실패하는 테스트를 보존
 ```
 
-跨模块任务读完文件并确认模块边界后，可以先执行一次压缩；方案、约束和风险确定后，再压缩一次；代码改完并完成验证后更新状态。`PLAN.md` 或 `design.md` 保存关键状态，摘要传递目标、取舍和下一步，行号、失败 SQL、接口细节仍留在文件中。
+데이터베이스 문제라면 이어가야 할 Schema, 마이그레이션, 실패한 SQL을 명시해야 합니다.
 
-多文件项目可以按场景选策略：
+```text
+/compact 모든 데이터베이스 schema, 마이그레이션 스크립트, 엔티티 관계, 현재 실패하는 SQL을 보존
+```
 
-| 场景                 | 推荐做法                                            |
-| -------------------- | --------------------------------------------------- |
-| 一次性读了大量文件   | 用 MicroCompact / Snip / 压缩清掉已完成分析的旧内容 |
-| 中断很久后继续       | 让系统清理过期工具结果，必要时重新读关键文件        |
-| 连续推进多个独立功能 | 每完成一个功能就压缩一次                            |
-| 横跨多个模块大改     | 按阶段拆分，阶段末压缩并更新笔记文件                |
-| 大量日志或测试输出   | 只保留失败摘要、复现命令和关键栈，不保留全量输出    |
-| 需要并行搜索或审查   | 派给 Sub-agent，主 Agent 只接收摘要                 |
+모듈을 넘나드는 작업에서는 파일을 읽고 모듈 경계를 확인한 뒤 한 번 압축할 수 있습니다. 방안, 제약, 위험이 확정되면 다시 한 번 압축하고, 코드 수정과 검증이 끝나면 상태를 갱신합니다. `PLAN.md`나 `design.md`에는 핵심 상태를 저장하고, 요약에는 목표, 트레이드오프, 다음 단계를 담으며, 줄 번호, 실패한 SQL, 인터페이스 세부 사항은 파일에 남겨 둡니다.
 
-探索阶段读过的大量文件，后续通常只需保留结论；设计阶段的约束和取舍需要留下；可复现的失败日志不必长期保留全文。信息稳定到这个程度时，再执行压缩更合适。
+여러 파일로 이루어진 프로젝트에서는 상황에 따라 전략을 고를 수 있습니다.
 
-### 状态外化、记忆和 Hooks
+| 상황                         | 권장 방법                                                       |
+| ---------------------------- | --------------------------------------------------------------- |
+| 한 번에 많은 파일을 읽음     | MicroCompact / Snip / 압축으로 분석이 끝난 오래된 내용을 정리   |
+| 오래 중단했다가 재개         | 시스템이 만료된 도구 결과를 정리하게 하고, 필요하면 핵심 파일을 다시 읽음 |
+| 독립적인 여러 기능을 연속으로 진행 | 기능 하나를 마칠 때마다 한 번씩 압축                      |
+| 여러 모듈에 걸친 대규모 수정 | 단계별로 나누고, 단계가 끝날 때 압축하며 노트 파일을 갱신       |
+| 대량의 로그나 테스트 출력    | 실패 요약, 재현 명령, 핵심 스택만 남기고 전체 출력은 보존하지 않음 |
+| 병렬 검색이나 검토가 필요    | Sub-agent에 맡기고 메인 Agent는 요약만 받음                     |
 
-`TaskCreate`、`TaskUpdate` 等 Tasks API 把大目标拆成任务节点，记录 `pending`、`in_progress`、`completed` 等状态与依赖关系，并持久化为结构化任务列表（内部存储格式不属于稳定接口）。Agent 通过 Task Tools 读取当前进度，不必依赖对话历史回忆“做到哪了”。
+탐색 단계에서 읽은 많은 파일은 이후에 보통 결론만 남기면 됩니다. 설계 단계의 제약과 트레이드오프는 남겨야 하고, 재현 가능한 실패 로그는 전문을 오래 보관할 필요가 없습니다. 정보가 이 정도로 안정되었을 때 압축하는 것이 더 적절합니다.
 
-多个 Agent 同时写同一仓库时，worktree 隔离能让各自的 `git status` 只显示本人的改动。全量测试、跨文件搜索和大模块分析可以放到后台，完成后只回传摘要；压缩时仍在运行的任务状态会作为附件重新注入新上下文。
+### 상태 외부화, 메모리, Hooks
 
-同样的原则也用于记忆：只记录源码无法推导的内容。
+`TaskCreate`, `TaskUpdate` 같은 Tasks API는 큰 목표를 작업 노드로 나누고, `pending`, `in_progress`, `completed` 등의 상태와 의존 관계를 기록하여 구조화된 작업 목록으로 영속화합니다(내부 저장 형식은 안정적인 인터페이스가 아닙니다). Agent는 Task Tools로 현재 진행 상황을 읽을 수 있으므로, "어디까지 했더라"를 대화 기록에 의존해 떠올릴 필요가 없습니다.
 
-| 该记                             | 不该记                                    |
-| -------------------------------- | ----------------------------------------- |
-| 用户偏好，比如编码风格和语言习惯 | 项目目录结构，执行 `glob` 能查到          |
-| 项目特有约定，比如 API 前缀      | 接口函数签名，源码里有                    |
-| 某次技术决策的原因               | 依赖版本，`package.json` / `pom.xml` 里有 |
-| 踩过的坑和修复方法               | Git 提交历史，`git log` 能查到            |
+여러 Agent가 같은 저장소에 동시에 쓸 때는 worktree 격리를 통해 각자의 `git status`에 본인의 변경 사항만 보이게 할 수 있습니다. 전체 테스트, 파일을 넘나드는 검색, 큰 모듈 분석은 백그라운드로 돌리고 완료 후 요약만 돌려받을 수 있으며, 압축 시점에 아직 실행 중인 작업의 상태는 첨부 파일로 새 컨텍스트에 다시 주입됩니다.
 
-会话历史只服务当前会话，之后可能被压缩。用户或项目写入的持久指令放在 `CLAUDE.md` / Rules；Auto Memory 按 Git 仓库保存经验笔记，默认路径为 `~/.claude/projects/<project>/memory/`，可由 `CLAUDE_COWORK_MEMORY_PATH_OVERRIDE` 或可信 settings 中的 `autoMemoryDirectory` 覆盖。会话启动时只加载 `MEMORY.md` 的前 200 行或 25KB。
+메모리에도 같은 원칙이 적용됩니다. 소스에서 유추할 수 없는 내용만 기록합니다.
+
+| 기록해야 할 것                       | 기록하지 말아야 할 것                              |
+| ------------------------------------ | -------------------------------------------------- |
+| 사용자 선호, 예: 코딩 스타일과 언어 습관 | 프로젝트 디렉터리 구조: `glob`을 실행하면 알 수 있음 |
+| 프로젝트 고유의 관례, 예: API 접두사 | 인터페이스 함수 시그니처: 소스에 있음              |
+| 특정 기술 결정의 이유                | 의존성 버전: `package.json` / `pom.xml`에 있음     |
+| 겪은 함정과 해결 방법                | Git 커밋 기록: `git log`로 조회 가능               |
+
+세션 기록은 현재 세션에서만 쓰이며 이후 압축될 수 있습니다. 사용자나 프로젝트가 작성한 영속 지침은 `CLAUDE.md` / Rules에 두고, Auto Memory는 Git 저장소 단위로 경험 노트를 저장합니다. 기본 경로는 `~/.claude/projects/<project>/memory/`이며, `CLAUDE_COWORK_MEMORY_PATH_OVERRIDE`나 신뢰할 수 있는 settings의 `autoMemoryDirectory`로 덮어쓸 수 있습니다. 세션이 시작될 때는 `MEMORY.md`의 처음 200줄 또는 25KB만 로드합니다.
 
 ![Claude Code Auto Memory](https://oss.javaguide.cn/github/javaguide/ai/skills/claude-code-auto-memory.png)
 
-记忆文件变多后，启动时只加载索引；需要具体细节再打开对应文件。
+메모리 파일이 많아지면 시작할 때는 인덱스만 로드하고, 구체적인 내용이 필요할 때 해당 파일을 엽니다.
 
-有些 Agent 项目也会把 `AGENTS.md` 当索引用。
+일부 Agent 프로젝트에서는 `AGENTS.md`를 인덱스로 쓰기도 합니다.
 
-![CLAUDE.md 和 AGENTS.md](https://oss.javaguide.cn/github/javaguide/ai/coding/claude-agents-md.png)
+![CLAUDE.md와 AGENTS.md](../../images/oss/github/javaguide/ai/coding/claude-agents-md.png)
 
-可以参考 [Harness Engineering: Why Coding Agents Need Infrastructure](https://alexlavaee.me/blog/harness-engineering-why-coding-agents-need-infrastructure/ "Harness Engineering: Why Coding Agents Need Infrastructure")。这类文件负责告诉 Agent “资料在哪、什么时候读”，不是把所有资料提前塞进上下文。
+[Harness Engineering: Why Coding Agents Need Infrastructure](https://alexlavaee.me/blog/harness-engineering-why-coding-agents-need-infrastructure/ "Harness Engineering: Why Coding Agents Need Infrastructure")를 참고할 수 있습니다. 이런 파일은 Agent에게 "자료가 어디에 있고 언제 읽어야 하는지"를 알려 주는 역할이며, 모든 자료를 미리 컨텍스트에 밀어 넣는 것이 아닙니다.
 
-官方 Auto Memory 按 Git 仓库存储，同一仓库的不同 worktree 共享同一份记忆。
+공식 Auto Memory는 Git 저장소 단위로 저장되므로, 같은 저장소의 서로 다른 worktree는 같은 메모리를 공유합니다.
 
-个人规则、项目规则、组织规则会叠加进窗口，不要指望后加载的那条自动盖掉前面的偏好。项目里如果一定要压过个人习惯，就在项目规则里写明优先级。
+개인 규칙, 프로젝트 규칙, 조직 규칙은 윈도우에 겹쳐서 쌓이므로, 나중에 로드된 규칙이 앞선 선호를 자동으로 덮어쓰리라고 기대해서는 안 됩니다. 프로젝트에서 반드시 개인 습관보다 우선해야 한다면 프로젝트 규칙에 우선순위를 명시하세요.
 
-面试时问“Agent 怎么实现跨会话记忆”，回答“存到文件里”太薄了。更完整的答法是：只存源码里查不到的信息，按作用范围分层，启动时先加载轻量索引，需要时再读细节，别把整份记忆塞进窗口。
+면접에서 "Agent는 세션 간 메모리를 어떻게 구현하나요?"라는 질문에 "파일에 저장합니다"라고만 답하면 너무 빈약합니다. 더 완성도 있는 답은 이렇습니다. 소스에서 확인할 수 없는 정보만 저장하고, 적용 범위에 따라 계층을 나누며, 시작할 때는 가벼운 인덱스를 먼저 로드하고, 필요할 때 세부 내용을 읽으며, 메모리 전체를 윈도우에 넣지 않는다는 것입니다.
 
-按官方文档看，三类持久化信息可以这样放：
+공식 문서 기준으로 세 종류의 영속 정보는 이렇게 배치할 수 있습니다.
 
-| 类型              | 作用                             | 存储                                                                                                                                                    |
-| ----------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 会话历史          | 当前任务临时状态，可能被压缩     | 内存中的 `messages[]`                                                                                                                                   |
-| CLAUDE.md / Rules | 用户、项目、组织写入的持久指令   | 项目 `.claude/` 或 `~/.claude/`                                                                                                                         |
-| Auto Memory       | Claude 按 Git 仓库维护的经验笔记 | 默认在 `~/.claude/projects/<project>/memory/`，可被 `CLAUDE_COWORK_MEMORY_PATH_OVERRIDE` 或可信 settings 覆盖；`MEMORY.md` 是索引入口，跨 worktree 共享 |
+| 유형              | 역할                                | 저장 위치                                                                                                                                                         |
+| ----------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 세션 기록         | 현재 작업의 임시 상태, 압축될 수 있음 | 메모리의 `messages[]`                                                                                                                                           |
+| CLAUDE.md / Rules | 사용자, 프로젝트, 조직이 작성한 영속 지침 | 프로젝트 `.claude/` 또는 `~/.claude/`                                                                                                                         |
+| Auto Memory       | Claude가 Git 저장소 단위로 관리하는 경험 노트 | 기본 위치는 `~/.claude/projects/<project>/memory/`이며 `CLAUDE_COWORK_MEMORY_PATH_OVERRIDE`나 신뢰할 수 있는 settings로 덮어쓸 수 있음. `MEMORY.md`가 인덱스 진입점이며 worktree 간에 공유됨 |
 
 ![Claude Code  /memory](https://oss.javaguide.cn/github/javaguide/ai/skills/claudecode-memory-command.png)
 
-临时绕过 Bug 的方案一旦写入项目记忆，后续会话可能继续沿用错误前提。文件路径、依赖版本和函数签名可直接从源码查询，无需重复记录；条目增加会抬高固定开销，错误条目还会持续影响判断。
+버그를 임시로 우회하는 방안이 프로젝트 메모리에 기록되면, 이후 세션이 잘못된 전제를 계속 따를 수 있습니다. 파일 경로, 의존성 버전, 함수 시그니처는 소스에서 바로 조회할 수 있으므로 중복해서 기록할 필요가 없습니다. 항목이 늘면 고정 비용이 올라가고, 잘못된 항목은 판단에 계속 영향을 줍니다.
 
-还有一部分固定开销来自配置。Claude Code 的普通配置键遵循这条优先级：
+고정 비용의 일부는 설정에서도 나옵니다. Claude Code의 일반 설정 키는 다음 우선순위를 따릅니다.
 
 ```text
-Managed（组织托管）> CLI 参数 > 项目本地 > 项目共享 > 用户配置
+Managed(조직 관리) > CLI 인자 > 프로젝트 로컬 > 프로젝트 공유 > 사용자 설정
 ```
 
-权限、Sandbox 路径等数组类型配置是例外，可能采用合并和去重规则，而不是简单覆盖。
+권한, Sandbox 경로 같은 배열형 설정은 예외로, 단순 덮어쓰기가 아니라 병합과 중복 제거 규칙을 적용할 수 있습니다.
 
-项目配置新增 5 条规则、用户配置新增 3 条、MCP 再增加 2 个服务时，规则、权限和工具定义合起来可能占用几千 Token。通用规则放在全局，项目特有规则放在项目级，可以减少重复注入。
+프로젝트 설정에 규칙 5개, 사용자 설정에 3개를 추가하고 MCP 서비스를 2개 더 붙이면, 규칙, 권한, 도구 정의를 합쳐 수천 Token을 차지할 수 있습니다. 범용 규칙은 전역에, 프로젝트 고유 규칙은 프로젝트 수준에 두면 중복 주입을 줄일 수 있습니다.
 
-Hook 用于在指定节点干预上下文：`SessionStart` 注入记忆，`PreCompact` 追加压缩指令，`PostCompact` 负责通知或展示；`PostToolUse` 调整 MCP 工具输出，`PreToolUse` 判断工具是否允许执行。
+Hook은 지정된 지점에서 컨텍스트에 개입하는 데 쓰입니다. `SessionStart`는 메모리를 주입하고, `PreCompact`는 압축 지침을 추가하며, `PostCompact`는 알림이나 표시를 담당합니다. `PostToolUse`는 MCP 도구 출력을 조정하고, `PreToolUse`는 도구 실행을 허용할지 판단합니다.
 
-Hook 输出会进入上下文，因此并非没有成本。外部网页、脚本输出或临时文件混入脏指令时，也可能带来 prompt injection。普通编码项目通常使用内置清理、压缩和断路器即可。
+Hook 출력은 컨텍스트에 들어가므로 비용이 없는 것은 아닙니다. 외부 웹페이지, 스크립트 출력, 임시 파일에 오염된 지시가 섞이면 prompt injection이 발생할 수도 있습니다. 일반적인 코딩 프로젝트에서는 보통 내장된 정리, 압축, 서킷 브레이커만으로 충분합니다.
 
-下表列出这些 Hook 介入上下文的时机：
+다음 표는 이 Hook들이 컨텍스트에 개입하는 시점을 정리한 것입니다.
 
-| 事件                         | 触发时机       | 上下文管理作用                   |
-| ---------------------------- | -------------- | -------------------------------- |
-| `SessionStart`               | 会话开始       | 注入记忆、环境信息               |
-| `InstructionsLoaded`         | 规则加载后     | 通知、审计观察                   |
-| `PreToolUse`                 | 工具调用前     | 判断工具是否允许执行             |
-| `PostToolUse`                | MCP 工具返回后 | 调整 MCP 工具输出                |
-| `PreCompact` / `PostCompact` | 压缩前后       | 压缩前追加指令，摘要后通知或展示 |
+| 이벤트                       | 트리거 시점        | 컨텍스트 관리에서의 역할                 |
+| ---------------------------- | ------------------ | ---------------------------------------- |
+| `SessionStart`               | 세션 시작          | 메모리, 환경 정보 주입                   |
+| `InstructionsLoaded`         | 규칙 로드 후       | 알림, 감사 관찰                          |
+| `PreToolUse`                 | 도구 호출 전       | 도구 실행 허용 여부 판단                 |
+| `PostToolUse`                | MCP 도구 반환 후   | MCP 도구 출력 조정                       |
+| `PreCompact` / `PostCompact` | 압축 전후          | 압축 전에 지침 추가, 요약 후 알림 또는 표시 |
 
-每多一个 Hook，就多一份可能进入上下文的输出。团队项目存在强领域约束、合规审计或工具输出清洗需求时，再为这些场景配置 Hook。
+Hook이 하나 늘 때마다 컨텍스트에 들어갈 수 있는 출력도 하나 늘어납니다. 팀 프로젝트에 강한 도메인 제약, 컴플라이언스 감사, 도구 출력 정제 요구가 있을 때 이런 시나리오를 위해 Hook을 설정하세요.
 
-## 面试回答版本
+## 면접 답변 버전
 
-我们可以把上下文管理看成有限工作内存的治理。Agent 做长任务时，要同时带着任务目标、项目规则、已读代码、工具输出、计划和中间结论继续推理。窗口一直累积，旧日志、重复搜索结果和已经解决的问题就会挤占注意力；接近上限时，模型还可能因为可用输出空间不足而过早收束任务。
+컨텍스트 관리는 한정된 작업 메모리를 관리하는 일이라고 볼 수 있습니다. Agent가 장기 작업을 할 때는 작업 목표, 프로젝트 규칙, 읽은 코드, 도구 출력, 계획, 중간 결론을 모두 지닌 채로 계속 추론해야 합니다. 윈도우가 계속 쌓이면 오래된 로그, 중복된 검색 결과, 이미 해결된 문제가 주의력을 차지하고, 한도에 가까워지면 모델은 출력에 쓸 수 있는 공간이 부족해 작업을 일찍 끝내 버릴 수도 있습니다.
 
-我会先区分两类信息。一次搜索搜到的几十条结果、全量测试日志、已经确认过的长文件原文，之后都能再取，不值得一直占着窗口。任务目标、业务约束、关键决策、失败用例、已修改文件和下一步则必须留下来；这些信息会被压成能继续执行的摘要，再写进 `PLAN.md`、设计文档或任务文件，避免只存在某一轮对话里。
+저는 먼저 정보를 두 종류로 나눕니다. 한 번의 검색으로 나온 수십 건의 결과, 전체 테스트 로그, 이미 확인한 긴 파일 원문은 나중에 다시 가져올 수 있으므로 윈도우를 계속 차지하게 둘 가치가 없습니다. 반면 작업 목표, 비즈니스 제약, 핵심 결정, 실패한 케이스, 수정한 파일, 다음 단계는 반드시 남겨야 합니다. 이런 정보는 계속 실행할 수 있는 요약으로 압축하고, `PLAN.md`, 설계 문서, 작업 파일에도 기록해서 특정 대화 턴에만 존재하지 않게 합니다.
 
-放到 Claude Code 里，我会让它先处理可重新获取的工具结果，历史过长时再执行 `/compact`，保留目标、约束、决策和待办。如果压缩后仍需要换会话，handoff 至少会写清当前改动、失败测试、已排除的方案和下一步验证方式。对于日志分析、跨文件搜索、独立审查这类支线，我会交给 Sub-agent，主会话只接收结论和必要证据，不把完整过程重新塞回来。
+Claude Code에 적용하면, 먼저 다시 가져올 수 있는 도구 결과를 처리하게 하고, 기록이 너무 길어지면 `/compact`를 실행해 목표, 제약, 결정, 할 일을 보존합니다. 압축 후에도 세션을 바꿔야 한다면 handoff에 현재 변경 사항, 실패한 테스트, 배제한 방안, 다음 검증 방법을 최소한 명확히 적습니다. 로그 분석, 파일을 넘나드는 검색, 독립 검토 같은 곁가지 작업은 Sub-agent에 맡겨 메인 세션이 결론과 필요한 증거만 받게 하고, 전체 과정을 다시 밀어 넣지 않습니다.
 
-所以判断上下文管理是否做好，不看窗口里存了多少信息，而看任务能不能在压缩、换会话或拆分后继续接上：窗口服务当前推理，文件系统保存可复用、可追溯的任务状态。
+따라서 컨텍스트 관리를 잘했는지는 윈도우에 정보가 얼마나 들어 있는지가 아니라, 압축하거나 세션을 바꾸거나 작업을 나눈 뒤에도 작업을 이어갈 수 있는지로 판단합니다. 윈도우는 현재 추론을 위해 쓰고, 파일 시스템은 재사용 및 추적이 가능한 작업 상태를 보관합니다.
 
-## 总结
+## 정리
 
-窗口被占满时，先处理工具结果、测试日志和搜索输出等可重新获取的临时材料；阶段结束后再压缩过长的对话历史。搜索、审查和日志分析等支线放到 Sub-agent，主会话只保留结论。
+윈도우가 가득 차면 먼저 도구 결과, 테스트 로그, 검색 출력처럼 다시 가져올 수 있는 임시 자료를 처리하고, 단계가 끝난 뒤에 지나치게 긴 대화 기록을 압축합니다. 검색, 검토, 로그 분석 같은 곁가지 작업은 Sub-agent에 맡기고 메인 세션에는 결론만 남깁니다.
 
-若压缩后的会话仍无法接续，handoff 要交代失败用例、临时约束、正在修改的文件和已排除的方案，再由新会话处理。Plan、Spec、失败 SQL 和设计取舍等后续仍会使用的信息，写入 `PLAN.md`、`design.md`、`NOTES.json` 或项目自己的任务文件。这样，窗口只保留临时材料，文件系统负责保存任务状态。
+압축 후에도 세션을 이어가지 못하면, handoff에 실패한 케이스, 임시 제약, 수정 중인 파일, 배제한 방안을 적어 새 세션이 처리하게 합니다. Plan, Spec, 실패한 SQL, 설계 트레이드오프처럼 이후에도 계속 쓰일 정보는 `PLAN.md`, `design.md`, `NOTES.json` 또는 프로젝트 자체의 작업 파일에 기록합니다. 이렇게 하면 윈도우에는 임시 자료만 남고, 파일 시스템이 작업 상태를 보관합니다.

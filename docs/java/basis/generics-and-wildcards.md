@@ -1,38 +1,38 @@
 ---
-title: 泛型&通配符详解
-description: 全面解析Java泛型与通配符：深入理解类型擦除机制、上界下界通配符用法、PECS原则应用，掌握泛型编程核心技巧。
+title: 제네릭&와일드카드 상세 설명
+description: Java 제네릭과 와일드카드를 전체적으로 해설합니다. 타입 소거 메커니즘, 상한/하한 와일드카드 사용법, PECS 원칙 적용을 깊이 이해하고 제네릭 프로그래밍의 핵심 기법을 익힙니다.
 category: Java
 tag:
-  - Java基础
+  - Java 기초
 head:
   - - meta
     - name: keywords
-      content: Java泛型,通配符,类型擦除,泛型边界,PECS原则,泛型方法,上界下界通配符,泛型接口
+      content: Java 제네릭,와일드카드,타입 소거,제네릭 경계,PECS 원칙,제네릭 메서드,상한 하한 와일드카드,제네릭 인터페이스
 ---
 
-## 泛型
+## 제네릭
 
-### 什么是泛型？有什么作用？
+### 제네릭이란 무엇인가요? 어떤 역할을 하나요?
 
-**Java 泛型（Generics）** 是 JDK 5 中引入的一个新特性。使用泛型参数，可以增强代码的可读性以及稳定性。**如无特别说明，以下行为以 Java 8 为准。**
+**Java 제네릭(Generics)** 은 JDK 5에서 도입된 새로운 기능입니다. 제네릭 파라미터를 사용하면 코드의 가독성과 안정성을 높일 수 있습니다. **별도로 언급하지 않는 한, 아래 동작은 Java 8을 기준으로 합니다.**
 
-编译器可以对泛型参数进行检测，并且通过泛型参数可以指定传入的对象类型。比如 `ArrayList<Person> persons = new ArrayList<Person>()` 这行代码指明了该 `ArrayList` 只能传入 `Person` 类型的对象，如果传入其他类型会报错（JDK 7 起可写 `new ArrayList<>()`，由编译器推断类型参数）。
+컴파일러는 제네릭 파라미터를 검사할 수 있고, 제네릭 파라미터를 통해 전달할 객체의 타입을 지정할 수 있습니다. 예를 들어 `ArrayList<Person> persons = new ArrayList<Person>()`이라는 코드는 이 `ArrayList`에 `Person` 타입의 객체만 전달할 수 있음을 나타내며, 다른 타입을 전달하면 오류가 발생합니다(JDK 7부터는 `new ArrayList<>()`로 쓸 수 있고, 컴파일러가 타입 파라미터를 추론합니다).
 
 ```java
 ArrayList<E> extends AbstractList<E>
 ```
 
-并且，原生 `List` 返回类型是 `Object`，需要手动转换类型才能使用，使用泛型后编译器自动转换。
+또한 원시(raw) `List`의 반환 타입은 `Object`여서 사용하려면 직접 타입을 변환해야 하지만, 제네릭을 사용하면 컴파일러가 자동으로 변환해 줍니다.
 
-### 泛型的使用方式有哪几种？
+### 제네릭을 사용하는 방식에는 어떤 것들이 있나요?
 
-泛型一般有三种使用方式:**泛型类**、**泛型接口**、**泛型方法**。
+제네릭은 보통 세 가지 방식으로 사용합니다: **제네릭 클래스**, **제네릭 인터페이스**, **제네릭 메서드**.
 
-**1.泛型类**：
+**1. 제네릭 클래스**:
 
 ```java
-//此处T可以随便写为任意标识，常见的如T、E、K、V等形式的参数常用于表示泛型
-//在实例化泛型类时，必须指定T的具体类型
+//여기서 T는 임의의 식별자로 자유롭게 써도 되며, T, E, K, V 같은 형태의 파라미터가 제네릭을 나타낼 때 흔히 쓰입니다
+//제네릭 클래스를 인스턴스화할 때는 T의 구체적인 타입을 반드시 지정해야 합니다
 public class Generic<T>{
 
     private T key;
@@ -47,14 +47,14 @@ public class Generic<T>{
 }
 ```
 
-如何实例化泛型类：
+제네릭 클래스를 인스턴스화하는 방법:
 
 ```java
 Generic<Integer> genericInteger = new Generic<Integer>(123456);
-// JDK 7 起可写：new Generic<>(123456)
+// JDK 7부터는 다음과 같이 쓸 수 있습니다: new Generic<>(123456)
 ```
 
-**2.泛型接口**：
+**2. 제네릭 인터페이스**:
 
 ```java
 public interface Generator<T> {
@@ -62,7 +62,7 @@ public interface Generator<T> {
 }
 ```
 
-实现泛型接口，不指定类型：
+제네릭 인터페이스를 구현하면서 타입을 지정하지 않는 경우:
 
 ```java
 class GeneratorImpl<T> implements Generator<T>{
@@ -73,7 +73,7 @@ class GeneratorImpl<T> implements Generator<T>{
 }
 ```
 
-实现泛型接口，指定类型：
+제네릭 인터페이스를 구현하면서 타입을 지정하는 경우:
 
 ```java
 class GeneratorImpl implements Generator<String> {
@@ -84,7 +84,7 @@ class GeneratorImpl implements Generator<String> {
 }
 ```
 
-**3.泛型方法**：
+**3. 제네릭 메서드**:
 
 ```java
    public static < E > void printArray( E[] inputArray )
@@ -96,71 +96,71 @@ class GeneratorImpl implements Generator<String> {
     }
 ```
 
-使用：
+사용 예:
 
 ```java
-// 创建不同类型数组： Integer, Double 和 Character
+// 서로 다른 타입의 배열 생성: Integer, Double, Character
 Integer[] intArray = { 1, 2, 3 };
 String[] stringArray = { "Hello", "World" };
 printArray( intArray  );
 printArray( stringArray  );
 ```
 
-### 项目中哪里用到了泛型？
+### 프로젝트에서 제네릭은 어디에 사용되나요?
 
-- 自定义接口通用返回结果 `CommonResult<T>` 通过参数 `T` 可根据具体的返回类型动态指定结果的数据类型
-- 定义 `Excel` 处理类 `ExcelUtil<T>` 用于动态指定 `Excel` 导出的数据类型
-- 构建集合工具类（参考 `Collections` 中的 `sort`, `binarySearch` 方法）。
+- 사용자 정의 인터페이스의 공통 반환 결과 `CommonResult<T>`는 파라미터 `T`를 통해 구체적인 반환 타입에 따라 결과의 데이터 타입을 동적으로 지정할 수 있습니다.
+- `Excel` 처리 클래스 `ExcelUtil<T>`를 정의하여 `Excel` 내보내기 데이터의 타입을 동적으로 지정합니다.
+- 컬렉션 유틸리티 클래스를 만들 때(`Collections`의 `sort`, `binarySearch` 메서드 참고).
 - ……
 
-### 什么是泛型擦除机制？为什么要擦除？
+### 제네릭 소거 메커니즘이란 무엇인가요? 왜 소거하나요?
 
-**Java 泛型通过类型擦除实现：泛型实例在运行时不保留具体类型实参，但类文件仍可在 `Signature` 等属性中保留泛型声明信息，并可通过反射 API 读取。**
+**Java 제네릭은 타입 소거로 구현됩니다. 제네릭 인스턴스는 런타임에 구체적인 타입 인자를 보존하지 않지만, 클래스 파일은 여전히 `Signature` 등의 속성에 제네릭 선언 정보를 남길 수 있고, 리플렉션 API로 이를 읽을 수 있습니다.**
 
-编译器会在编译期间会动态地将泛型 `T` 擦除为 `Object` 或将 `T extends xxx` 擦除为其限定类型 `xxx`。
+컴파일러는 컴파일 중에 제네릭 `T`를 `Object`로 소거하거나, `T extends xxx`를 그 한정 타입인 `xxx`로 소거합니다.
 
-类型擦除让泛型代码能够与引入泛型之前的 Java 类库和二进制代码保持兼容。编译器会通过必要的类型转换和桥方法维持类型安全与多态语义。
+타입 소거 덕분에 제네릭 코드는 제네릭이 도입되기 전의 Java 클래스 라이브러리 및 바이너리 코드와 호환성을 유지할 수 있습니다. 컴파일러는 필요한 타입 변환과 브리지 메서드를 통해 타입 안전성과 다형성 의미를 유지합니다.
 
-这里说的可能有点抽象，我举个例子：
+다소 추상적일 수 있으니 예를 들어 보겠습니다.
 
 ```java
 List<Integer> list = new ArrayList<>();
 
 list.add(12);
-//1.编译期间直接添加会报错
+//1. 컴파일 중에 직접 추가하면 오류가 발생합니다
 list.add("a");
 Class<? extends List> clazz = list.getClass();
 Method add = clazz.getDeclaredMethod("add", Object.class);
-//2.运行期间通过反射添加，是可以的
+//2. 런타임에 리플렉션으로 추가하는 것은 가능합니다
 add.invoke(list, "kl");
 
 System.out.println(list)
 ```
 
-再来举一个例子 : 由于泛型擦除的问题，下面的方法重载会报错。
+또 다른 예를 들어 보겠습니다. 제네릭 소거 때문에 아래 메서드 오버로딩은 오류가 발생합니다.
 
 ```java
 public void print(List<String> list)  { }
 public void print(List<Integer> list) { }
 ```
 
-![泛型擦除的问题](https://oss.javaguide.cn/github/javaguide/java/basis/generics-runtime-erasure.png)
+![제네릭 소거의 문제](https://oss.javaguide.cn/github/javaguide/java/basis/generics-runtime-erasure.png)
 
-原因也很简单，泛型擦除之后，`List<String>` 与 `List<Integer>` 在编译以后都变成了 `List`。
+이유도 간단합니다. 제네릭이 소거되면 `List<String>`과 `List<Integer>`는 컴파일 이후 모두 `List`가 되기 때문입니다.
 
-**既然编译器要把泛型擦除，那为什么还要用泛型呢？用 Object 代替不行吗？**
+**컴파일러가 제네릭을 소거할 거라면 왜 굳이 제네릭을 써야 할까요? Object로 대신하면 안 되나요?**
 
-这个问题其实在变相考察泛型的作用：
+이 질문은 사실 제네릭의 역할을 돌려서 묻는 것입니다.
 
-- 使用泛型可在编译期间进行类型检测。
+- 제네릭을 사용하면 컴파일 중에 타입 검사를 할 수 있습니다.
 
-- 使用 `Object` 类型需要手动添加强制类型转换，降低代码可读性，提高出错概率。
+- `Object` 타입을 사용하면 강제 타입 변환을 직접 추가해야 하므로 코드 가독성이 떨어지고 오류가 날 확률이 높아집니다.
 
-- 泛型可以使用自限定类型如 `T extends Comparable`。
+- 제네릭은 `T extends Comparable` 같은 자기 한정 타입을 사용할 수 있습니다.
 
-### 什么是桥方法？
+### 브리지 메서드란 무엇인가요?
 
-桥方法(`Bridge Method`) 用于继承泛型类时保证多态。
+브리지 메서드(`Bridge Method`)는 제네릭 클래스를 상속할 때 다형성을 보장하기 위해 사용됩니다.
 
 ```java
 class Node<T> {
@@ -175,7 +175,7 @@ class Node<T> {
 class MyNode extends Node<Integer> {
     public MyNode(Integer data) { super(data); }
 
-  	// Node<T> 泛型擦除后为 setData(Object data)，而子类 MyNode 中并没有重写该方法，所以编译器会加入该桥方法保证多态
+  	// Node<T>는 제네릭 소거 후 setData(Object data)가 되는데, 하위 클래스 MyNode에는 이 메서드를 재정의한 것이 없으므로 컴파일러가 다형성을 보장하기 위해 이 브리지 메서드를 추가합니다
    	public void setData(Object data) {
         setData((Integer) data);
     }
@@ -187,22 +187,22 @@ class MyNode extends Node<Integer> {
 }
 ```
 
-⚠️**注意**：桥方法为编译器自动生成，非手写。
+⚠️**주의**: 브리지 메서드는 컴파일러가 자동으로 생성하는 것이며 직접 작성하는 것이 아닙니다.
 
-### 泛型有哪些限制？为什么？
+### 제네릭에는 어떤 제한이 있나요? 왜 그런가요?
 
-泛型的限制一般是由泛型擦除机制导致的。擦除为 `Object` 后无法进行类型判断
+제네릭의 제한은 보통 제네릭 소거 메커니즘 때문에 생깁니다. `Object`로 소거된 후에는 타입 판단을 할 수 없습니다.
 
-- 可以声明 `T` 类型的变量，但不能直接通过 `new T()` 实例化类型参数。
-- 泛型参数不能是基本类型。因为基本类型不是 `Object` 子类，应该用基本类型对应的引用类型代替。
-- 不能实例化泛型参数的数组。擦除后为 `Object` 后无法进行类型判断。
-- 不能实例化泛型数组。
-- 泛型无法使用 `instanceof` 对类型参数 T 做运行期判断；`getClass()` 在擦除后也无法区分不同泛型实参（如 `List<String>` 与 `List<Integer>` 均得到 `List.class`）。
-- 不能实现两个不同泛型参数的同一接口，擦除后多个父类的桥方法将冲突
-- 类的 `static` 上下文不能引用该类声明的类型参数，但静态泛型方法可以声明并使用自己的类型参数
+- `T` 타입의 변수를 선언할 수는 있지만, `new T()`로 타입 파라미터를 직접 인스턴스화할 수는 없습니다.
+- 제네릭 파라미터는 기본 타입이 될 수 없습니다. 기본 타입은 `Object`의 하위 클래스가 아니므로, 기본 타입에 대응하는 참조 타입으로 대체해야 합니다.
+- 제네릭 파라미터의 배열을 인스턴스화할 수 없습니다. `Object`로 소거된 후에는 타입 판단을 할 수 없기 때문입니다.
+- 제네릭 배열을 인스턴스화할 수 없습니다.
+- 제네릭에서는 `instanceof`로 타입 파라미터 T를 런타임에 판단할 수 없으며, `getClass()`도 소거 후에는 서로 다른 제네릭 인자를 구분할 수 없습니다(예: `List<String>`과 `List<Integer>`는 모두 `List.class`를 얻습니다).
+- 서로 다른 제네릭 인자로 같은 인터페이스를 두 번 구현할 수 없습니다. 소거 후 여러 상위 타입의 브리지 메서드가 충돌하기 때문입니다.
+- 클래스의 `static` 컨텍스트에서는 그 클래스가 선언한 타입 파라미터를 참조할 수 없지만, 정적 제네릭 메서드는 자신의 타입 파라미터를 선언하고 사용할 수 있습니다.
 - ……
 
-### 以下代码是否能编译，为什么？
+### 다음 코드는 컴파일될까요? 이유는 무엇인가요?
 
 ```java
 public final class Algorithm {
@@ -212,7 +212,7 @@ public final class Algorithm {
 }
 ```
 
-无法编译，因为 x 和 y 都会被擦除为 `Object` 类型， `Object` 无法使用 `>` 进行比较
+컴파일되지 않습니다. x와 y가 모두 `Object` 타입으로 소거되는데, `Object`는 `>`로 비교할 수 없기 때문입니다.
 
 ```java
 public class Singleton<T> {
@@ -228,95 +228,95 @@ public class Singleton<T> {
 }
 ```
 
-无法编译，因为类的静态字段和静态方法不能引用类声明的类型参数 `T`。静态方法可以声明自己的类型参数，例如 `public static <T> T getInstance()`。
+컴파일되지 않습니다. 클래스의 정적 필드와 정적 메서드는 클래스가 선언한 타입 파라미터 `T`를 참조할 수 없기 때문입니다. 정적 메서드는 자신의 타입 파라미터를 선언할 수 있으며, 예를 들어 `public static <T> T getInstance()`처럼 씁니다.
 
-## 通配符
+## 와일드카드
 
-### 什么是通配符？有什么作用？
+### 와일드카드란 무엇인가요? 어떤 역할을 하나요?
 
-泛型类型是固定的，某些场景下使用起来不太灵活，于是，通配符就来了！通配符可以允许类型参数变化，用来解决泛型无法协变的问题。
+제네릭 타입은 고정되어 있어서 일부 상황에서는 사용하기가 그다지 유연하지 않습니다. 그래서 와일드카드가 등장했습니다! 와일드카드는 타입 파라미터가 변할 수 있도록 허용하여, 제네릭이 공변(covariant)이 되지 못하는 문제를 해결합니다.
 
-举个例子：
+예를 들어 보겠습니다.
 
 ```java
-// 限制类型为 Person 的子类
+// 타입을 Person의 하위 클래스로 제한
 <? extends Person>
-// 限制类型为 Manager 的父类
+// 타입을 Manager의 상위 클래스로 제한
 <? super Manager>
 ```
 
-### 通配符？和常用的泛型 T 之间有什么区别？
+### 와일드카드 ?와 흔히 쓰는 제네릭 T는 어떻게 다른가요?
 
-- `T` 可以用于声明变量或常量而 `?` 不行。
-- `T` 一般用于声明泛型类或方法，通配符 `?` 一般用于泛型方法的调用代码和形参。
-- `T` 在编译期会被擦除为限定类型或 `Object`。通配符 `?` 在方法内部会被编译器「捕获」为某个具体但未知的类型（capture），因此不能向 `List<?>` 写入除 `null` 外的元素，但可配合泛型方法使用。
+- `T`는 변수나 상수를 선언하는 데 사용할 수 있지만 `?`는 그럴 수 없습니다.
+- `T`는 보통 제네릭 클래스나 메서드를 선언할 때 사용하고, 와일드카드 `?`는 보통 제네릭 메서드의 호출 코드와 형식 파라미터에 사용합니다.
+- `T`는 컴파일 시점에 한정 타입 또는 `Object`로 소거됩니다. 와일드카드 `?`는 메서드 내부에서 컴파일러에 의해 구체적이지만 알 수 없는 어떤 타입으로 "캡처(capture)"되므로, `List<?>`에는 `null` 외의 요소를 쓸 수 없지만 제네릭 메서드와 함께 사용할 수 있습니다.
 
-### 什么是无界通配符？
+### 무한 와일드카드(unbounded wildcard)란 무엇인가요?
 
-无界通配符可以接收任何泛型类型数据，用于实现不依赖于具体类型参数的简单方法，可以捕获参数类型并交由泛型方法进行处理。
+무한 와일드카드는 어떤 제네릭 타입 데이터든 받을 수 있으며, 구체적인 타입 파라미터에 의존하지 않는 간단한 메서드를 구현하는 데 쓰입니다. 파라미터 타입을 캡처하여 제네릭 메서드가 처리하도록 넘길 수 있습니다.
 
 ```java
 void testMethod(Person<?> p) {
-  // 泛型方法自行处理
+  // 제네릭 메서드가 알아서 처리합니다
 }
 ```
 
-**`List<?>` 和 `List` 有区别吗？** 当然有！
+**`List<?>`와 `List`는 차이가 있을까요?** 물론 있습니다!
 
-- `List<?> list` 表示 `list` 的元素类型是**某个未知但固定的类型**（即「存在某一类型 `T`，list 是 `List<T>`」），因此编译器不允许向其中添加除 `null` 外的任何元素，以避免类型不安全。
-- `List list` 是原生类型（raw type），会绕过部分泛型类型检查，并不等同于 `List<Object>`。向其中添加元素通常会产生未检查警告，并可能把类型错误推迟到运行时。
+- `List<?> list`는 `list`의 요소 타입이 **알 수 없지만 고정된 어떤 타입**임을 뜻합니다(즉 "어떤 타입 `T`가 존재하며 list는 `List<T>`이다"). 따라서 컴파일러는 타입 불안전을 피하기 위해 `null` 외의 어떤 요소도 추가하지 못하게 합니다.
+- `List list`는 원시 타입(raw type)으로, 일부 제네릭 타입 검사를 우회하며 `List<Object>`와 같지 않습니다. 여기에 요소를 추가하면 보통 unchecked 경고가 발생하고, 타입 오류가 런타임으로 미뤄질 수 있습니다.
 
 ```java
 List<?> list = new ArrayList<>();
-list.add("sss");//报错
+list.add("sss");//오류 발생
 List list2 = new ArrayList<>();
-list2.add("sss");//警告信息
+list2.add("sss");//경고 메시지
 ```
 
-### 什么是上边界通配符？什么是下边界通配符？
+### 상한 와일드카드란 무엇인가요? 하한 와일드카드란 무엇인가요?
 
-在使用泛型的时候，我们还可以为传入的泛型类型实参进行上下边界的限制，如：**类型实参只准传入某种类型的父类或某种类型的子类**。
+제네릭을 사용할 때 전달하는 제네릭 타입 인자에 상한과 하한의 제한을 둘 수도 있습니다. 예를 들면 **타입 인자로 어떤 타입의 상위 타입 또는 어떤 타입의 하위 타입만 전달할 수 있게** 하는 것입니다.
 
-**上边界通配符 `extends`** 表示类型实参必须是指定类型或其子类型。
+**상한 와일드카드 `extends`** 는 타입 인자가 지정한 타입 또는 그 하위 타입이어야 함을 나타냅니다.
 
-举个例子：
+예를 들어 보겠습니다.
 
 ```java
-// 限制必须是 Person 类的子类
+// Person 클래스의 하위 클래스여야 한다는 제한
 <? extends Person>
 ```
 
-类型边界可以设置多个，还可以对 `T` 类型进行限制。
+타입 경계는 여러 개 설정할 수 있고, `T` 타입을 제한할 수도 있습니다.
 
 ```java
 <T extends T1 & T2>
 <T extends XXX>
 ```
 
-**下边界通配符 `super`** 表示类型实参必须是指定类型或其父类型。
+**하한 와일드카드 `super`** 는 타입 인자가 지정한 타입 또는 그 상위 타입이어야 함을 나타냅니다.
 
-举个例子：
+예를 들어 보겠습니다.
 
 ```java
-//  限制必须是 Employee 类的父类
+//  Employee 클래스의 상위 클래스여야 한다는 제한
 List<? super Employee>
 ```
 
-**`? extends xxx` 和 `? super xxx` 有什么区别?**
+**`? extends xxx`와 `? super xxx`는 어떻게 다른가요?**
 
-两者接收类型实参的范围不同。对于 `List<? extends Xxx>`，可以读取为 `Xxx`，但除 `null` 外不能安全写入；对于 `List<? super Xxx>`，可以写入 `Xxx` 及其子类型，读取结果只能安全地视为 `Object`。
+두 와일드카드는 받을 수 있는 타입 인자의 범위가 다릅니다. `List<? extends Xxx>`는 `Xxx`로 읽을 수 있지만 `null` 외에는 안전하게 쓸 수 없고, `List<? super Xxx>`는 `Xxx`와 그 하위 타입을 쓸 수 있지만 읽은 결과는 안전하게 `Object`로만 취급할 수 있습니다.
 
-**PECS 原则（Producer Extends, Consumer Super）**：从数据结构**取**元素时用 `extends`（生产者，Producer）；向数据结构**写**元素时用 `super`（消费者，Consumer）。例如：`List<? extends Number>` 只能从中读取 `Number`，不能写入；`List<? super Integer>` 可以写入 `Integer` 及其子类，读取时得到的是 `Object`。`Collections.copy(List<? super T> dest, List<? extends T> src)` 就是典型用法：从 `src` 读、往 `dest` 写。
+**PECS 원칙(Producer Extends, Consumer Super)**: 데이터 구조에서 요소를 **꺼낼** 때는 `extends`(생산자, Producer)를 사용하고, 데이터 구조에 요소를 **쓸** 때는 `super`(소비자, Consumer)를 사용합니다. 예를 들어 `List<? extends Number>`에서는 `Number`를 읽을 수만 있고 쓸 수 없으며, `List<? super Integer>`에는 `Integer`와 그 하위 클래스를 쓸 수 있고 읽을 때는 `Object`를 얻습니다. `Collections.copy(List<? super T> dest, List<? extends T> src)`가 대표적인 사용 예로, `src`에서 읽고 `dest`에 씁니다.
 
-**`T extends xxx` 和 `? extends xxx` 又有什么区别？**
+**`T extends xxx`와 `? extends xxx`는 또 어떻게 다른가요?**
 
-`T extends xxx` 用于声明带上界的类型参数，擦除后为 `xxx`；`? extends xxx` 用于参数化类型中的通配符实参，可出现在字段、局部变量、方法参数和返回类型等位置。
+`T extends xxx`는 상한이 있는 타입 파라미터를 선언하는 데 쓰이며 소거 후에는 `xxx`가 됩니다. `? extends xxx`는 매개변수화 타입의 와일드카드 인자로 쓰이며, 필드, 지역 변수, 메서드 파라미터, 반환 타입 등의 위치에 나타날 수 있습니다.
 
-**`Class<?>` 和 `Class` 的区别？**
+**`Class<?>`와 `Class`의 차이는?**
 
-直接使用 Class 的话会有一个类型警告，使用 `Class<?>` 则没有，因为 Class 是一个泛型类，接收原生类型会产生警告
+Class를 직접 사용하면 타입 경고가 발생하지만 `Class<?>`를 사용하면 발생하지 않습니다. Class는 제네릭 클래스이므로 원시 타입을 받으면 경고가 발생하기 때문입니다.
 
-### 以下代码是否能编译，为什么？
+### 다음 코드는 컴파일될까요? 이유는 무엇인가요?
 
 ```java
 class Shape { /* ... */ }
@@ -329,7 +329,7 @@ Node<Circle> nc = new Node<>();
 Node<Shape>  ns = nc;
 ```
 
-不能，因为 `Node<Circle>` 不是 `Node<Shape>` 的子类
+컴파일되지 않습니다. `Node<Circle>`은 `Node<Shape>`의 하위 클래스가 아니기 때문입니다.
 
 ```java
 class Shape { /* ... */ }
@@ -344,7 +344,7 @@ ChildNode<Circle> nc = new ChildNode<>();
 Node<Circle>  ns = nc;
 ```
 
-可以编译，`ChildNode<Circle>` 是 `Node<Circle>` 的子类
+컴파일됩니다. `ChildNode<Circle>`은 `Node<Circle>`의 하위 클래스입니다.
 
 ```java
 public static void print(List<? extends Number> list) {
@@ -354,9 +354,9 @@ public static void print(List<? extends Number> list) {
 }
 ```
 
-可以编译，`List<? extends Number>` 可以往外取元素，但是无法调用 `add()` 添加元素。
+컴파일됩니다. `List<? extends Number>`에서는 요소를 꺼낼 수 있지만 `add()`를 호출해 요소를 추가할 수는 없습니다.
 
-## 参考
+## 참고
 
-- Java 官方文档： https://docs.oracle.com/javase/tutorial/java/generics/index.html
-- Java 基础 一文搞懂泛型：https://www.cnblogs.com/XiiX/p/14719568.html
+- Java 공식 문서: https://docs.oracle.com/javase/tutorial/java/generics/index.html
+- Java 기초 한 번에 이해하는 제네릭(중국어 글): https://www.cnblogs.com/XiiX/p/14719568.html

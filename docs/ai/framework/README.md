@@ -1,54 +1,54 @@
 ---
-title: AI 应用框架专题
-description: Java 和 Python 开发者如何选择 AI 应用框架？从模型调用、知识库问答到 Agent 和工作流，了解 Spring AI、LangChain4j、LangChain、LangGraph 等框架的核心概念与工作原理。
+title: AI 애플리케이션 프레임워크 특집
+description: Java와 Python 개발자는 AI 애플리케이션 프레임워크를 어떻게 선택해야 할까요? 모델 호출, 지식 베이스 질의응답부터 Agent와 워크플로까지, Spring AI, LangChain4j, LangChain, LangGraph 등 프레임워크의 핵심 개념과 동작 원리를 살펴봅니다.
 category: AI
 ---
 
-Spring AI、LangChain4j 和 LangChain 都支持工具调用。同样给模型提供一个查单工具，为什么有的接口只返回一条工具调用请求，有的却已经查完订单，连回答都生成了？
+Spring AI, LangChain4j, LangChain은 모두 도구 호출을 지원합니다. 똑같이 모델에 주문 조회 도구를 제공했는데, 어떤 인터페이스는 도구 호출 요청 하나만 반환하고, 어떤 인터페이스는 이미 주문 조회를 마치고 답변까지 생성하는 이유는 무엇일까요?
 
-这个专题从 Java 和 Python 开发者常用的接口讲起，顺着一次请求，看看框架怎样组织消息、检索资料、执行工具，以及任务中断后如何继续。
+이 특집은 Java와 Python 개발자가 자주 쓰는 인터페이스에서 출발해, 요청 하나의 흐름을 따라가며 프레임워크가 메시지를 구성하고, 자료를 검색하고, 도구를 실행하고, 작업이 중단된 뒤 어떻게 이어서 진행하는지 살펴봅니다.
 
-## 阅读顺序
+## 읽는 순서
 
-刚接触 AI 应用开发，建议先读 [AI 应用框架核心概念与选型](./ai-framework-selection.md)，弄清楚模型 SDK、应用框架、Agent 和工作流各自解决什么问题。已经在用其中一个框架，也可以直接选读相应的文章。
+AI 애플리케이션 개발을 처음 접한다면 먼저 [AI 애플리케이션 프레임워크 핵심 개념과 선택 가이드](./ai-framework-selection.md)를 읽어 보시기 바랍니다. 모델 SDK, 애플리케이션 프레임워크, Agent, 워크플로가 각각 어떤 문제를 해결하는지 정리할 수 있습니다. 이미 그중 하나의 프레임워크를 사용하고 있다면 해당 문서를 바로 골라 읽어도 됩니다.
 
-### Java 开发者从哪篇开始？
+### Java 개발자는 어떤 글부터 읽으면 좋을까요?
 
-- [Spring AI](./spring-ai.md) 适合熟悉 Spring Boot 的同学。先看 `ChatClient` 如何组织一次模型请求，再看 Advisor 如何接入会话记忆、检索和工具调用。
-- [LangChain4j](./langchain4j.md) 从一个 Java 接口讲起，看看 AI Services 如何通过动态代理把方法参数变成消息，再把模型回复转换成方法的返回值。
-- [Spring AI Alibaba](./spring-ai-alibaba.md) 介绍 Agent 和图编排的分工。需要多个 Agent 并行处理任务、合并结果或中途等待用户确认，可以重点看这篇。
-- [AgentScope Java](./agentscope-java.md) 介绍 `ReActAgent` 的执行过程，解释同一个 Agent 如何服务多个会话，以及程序怎样跟踪和中断其中一次调用。
+- [Spring AI](./spring-ai.md)는 Spring Boot에 익숙한 분께 적합합니다. 먼저 `ChatClient`가 모델 요청 한 건을 어떻게 구성하는지 살펴본 뒤, Advisor가 세션 메모리, 검색, 도구 호출을 어떻게 연결하는지 확인해 보세요.
+- [LangChain4j](./langchain4j.md)는 Java 인터페이스 하나에서 출발합니다. AI Services가 동적 프록시를 통해 메서드 인자를 메시지로 바꾸고, 모델의 응답을 다시 메서드의 반환값으로 변환하는 과정을 살펴봅니다.
+- [Spring AI Alibaba](./spring-ai-alibaba.md)는 Agent와 그래프 오케스트레이션의 역할 분담을 소개합니다. 여러 Agent가 작업을 병렬로 처리하거나, 결과를 병합하거나, 중간에 사용자 확인을 기다려야 한다면 이 글을 중점적으로 읽어 보세요.
+- [AgentScope Java](./agentscope-java.md)는 `ReActAgent`의 실행 과정을 소개하고, 하나의 Agent가 여러 세션을 어떻게 처리하는지, 프로그램이 그중 한 번의 호출을 어떻게 추적하고 중단하는지 설명합니다.
 
-### Python 开发者从哪篇开始？
+### Python 개발자는 어떤 글부터 읽으면 좋을까요?
 
-- [LangChain](./langchain.md) 介绍提示词模板、模型和输出解析器如何组合成 Chain，以及 Agent 如何根据工具结果决定下一步做什么。
-- [LangGraph](./langgraph.md) 适合想自己控制任务执行过程的同学。重点看节点如何读写状态、并行结果怎么合并，以及任务失败后从哪里继续。
-- [LlamaIndex](./llamaindex.md) 从文档加载和索引构建讲到检索、答案合成和原文引用。主要做知识库问答，可以先读这篇。
-- [OpenAI Agents SDK](./openai-agents-sdk.md) 讲解 `Runner` 的执行循环、Agent 之间的任务移交，以及如何在审批后恢复运行。
+- [LangChain](./langchain.md)은 프롬프트 템플릿, 모델, 출력 파서가 어떻게 조합되어 Chain이 되는지, 그리고 Agent가 도구 실행 결과를 바탕으로 다음 행동을 어떻게 결정하는지 소개합니다.
+- [LangGraph](./langgraph.md)는 작업 실행 과정을 직접 제어하고 싶은 분께 적합합니다. 노드가 상태를 어떻게 읽고 쓰는지, 병렬 실행 결과를 어떻게 병합하는지, 작업이 실패했을 때 어디서부터 이어서 실행하는지를 중점적으로 보세요.
+- [LlamaIndex](./llamaindex.md)는 문서 로딩과 인덱스 구축부터 검색, 답변 합성, 원문 인용까지 다룹니다. 주로 지식 베이스 Q&A를 만든다면 이 글부터 읽어 보세요.
+- [OpenAI Agents SDK](./openai-agents-sdk.md)는 `Runner`의 실행 루프, Agent 간 작업 핸드오프(handoff), 그리고 승인 후 실행을 재개하는 방법을 설명합니다.
 
-## 常见问题
+## 자주 나오는 질문
 
-有几个问题，把不同框架的执行过程放在一起看更容易理解。
+몇몇 질문은 여러 프레임워크의 실행 과정을 나란히 놓고 보면 이해하기 더 쉽습니다.
 
-- **查一次订单，模型调用两次，知识库要查几次？** 对照 [Spring AI 的 Advisor 顺序](./spring-ai.md#为什么用户只问了一次-向量库却查了两次)和 [LangChain4j 的检索增强](./langchain4j.md#工具执行完-还要再检索一次吗)，看看检索发生在工具循环的哪一步。
-- **同样返回一个字典，为什么有时多了一条消息，有时更新了状态字段？** 对照 [LangChain 的工具返回值](./langchain.md#工具返回的字典会自动写入-agent-的状态吗)和 [LangGraph 的节点返回值](./langgraph.md#node-要把整个-state-返回吗)。
-- **同一批工具里只有一个要审批，其他工具执行了吗？** 对照 [Spring AI Alibaba 的工具节点](./spring-ai-alibaba.md#只拦了提交申请-为什么连发票都没查)和 [OpenAI Agents SDK 的函数工具](./openai-agents-sdk.md#同一轮还有一个工具不用审批-它执行了吗)。
+- **주문을 한 번 조회하는 동안 모델이 두 번 호출되면, 지식 베이스는 몇 번 조회됩니까?** [Spring AI의 Advisor 순서](./spring-ai.md#왜-사용자는-한-번만-물었는데-벡터-저장소가-두-번-조회됩니까)와 [LangChain4j의 검색 증강](./langchain4j.md#도구-실행이-끝나면-검색을-한-번-더-해야-합니까)을 비교하며, 검색이 도구 루프의 어느 단계에서 일어나는지 확인해 보세요.
+- **같은 딕셔너리를 반환하는데, 어떤 때는 메시지가 하나 추가되고 어떤 때는 상태 필드가 업데이트되는 이유는 무엇입니까?** [LangChain의 도구 반환값](./langchain.md#도구가-반환한-딕셔너리는-agent의-상태에-자동으로-기록됩니까)과 [LangGraph의 노드 반환값](./langgraph.md#node는-state-전체를-반환해야-합니까)을 비교해 보세요.
+- **같은 묶음의 도구 중 하나만 승인이 필요하다면, 나머지 도구는 실행됩니까?** [Spring AI Alibaba의 도구 노드](./spring-ai-alibaba.md#신청-제출만-막았는데-왜-송장-조회까지-실행되지-않았습니까)와 [OpenAI Agents SDK의 함수 도구](./openai-agents-sdk.md#같은-턴에-승인이-필요-없는-도구가-하나-더-있다면-그-도구는-실행됩니까)를 비교해 보세요.
 
-### 按问题查找文章
+### 문제별로 글 찾기
 
-- [模型 SDK 和 AI 应用框架有什么区别？](./ai-framework-selection.md#模型-sdk-和-ai-应用框架有什么区别)
-- [Spring AI 把检索移到工具循环外，为什么会影响会话记忆？](./spring-ai.md#把检索移到工具循环外-旧规定怎么也跟着回来了)
-- [LangChain4j 的接口没有实现类，方法由谁执行？](./langchain4j.md#没有写实现类-接口的方法是谁执行的)
-- [Spring AI Alibaba 的两个 Agent 都执行了，为什么少了一份答复？](./spring-ai-alibaba.md#两个-agent-都执行了-为什么少了一份答复)
-- [AgentScope Java 怎么中断指定的那次调用？](./agentscope-java.md#怎样找到要停止的那次调用)
-- [用 LangChain 给模型绑定了工具，函数就会执行吗？](./langchain.md#模型返回了工具名-函数就执行了吗)
-- [LlamaIndex 只检索了两个节点，为什么回答里有三条引用？](./llamaindex.md#只检索了两个节点-怎么会有三条引用)
-- [Agent 之间移交任务和把另一个 Agent 当作工具有什么区别？](./openai-agents-sdk.md#handoff-和把-agent-当作工具有什么区别)
-- [LangGraph 怎么保存进度、暂停和恢复任务？](./langgraph.md#langgraph-怎么保存进度、暂停和恢复任务)
+- [모델 SDK와 AI 애플리케이션 프레임워크는 무엇이 다른가요?](./ai-framework-selection.md#模型-sdk-和-ai-应用框架有什么区别)
+- [Spring AI가 검색을 도구 루프 밖으로 옮기면 왜 세션 메모리에 영향을 주나요?](./spring-ai.md#把检索移到工具循环外-旧规定怎么也跟着回来了)
+- [LangChain4j의 인터페이스에는 구현 클래스가 없는데, 메서드는 누가 실행하나요?](./langchain4j.md#没有写实现类-接口的方法是谁执行的)
+- [Spring AI Alibaba에서 두 Agent가 모두 실행되었는데 왜 응답이 하나 빠지나요?](./spring-ai-alibaba.md#两个-agent-都执行了-为什么少了一份答复)
+- [AgentScope Java에서 특정 호출만 중단하려면 어떻게 하나요?](./agentscope-java.md#怎样找到要停止的那次调用)
+- [LangChain으로 모델에 도구를 바인딩하면 함수가 실행되나요?](./langchain.md#模型返回了工具名-函数就执行了吗)
+- [LlamaIndex는 노드를 두 개만 검색했는데 왜 답변에는 인용이 세 개 있나요?](./llamaindex.md#只检索了两个节点-怎么会有三条引用)
+- [Agent 간에 작업을 넘기는 것과 다른 Agent를 도구로 사용하는 것은 무엇이 다른가요?](./openai-agents-sdk.md#handoff-和把-agent-当作工具有什么区别)
+- [LangGraph는 진행 상태를 어떻게 저장하고, 작업을 어떻게 일시 중지하고 재개하나요?](./langgraph.md#langgraph-怎么保存进度、暂停和恢复任务)
 
-## 相关专题
+## 관련 주제
 
-- [大模型 API 调用工程实践](../llm-basis/llm-api-engineering.md)
-- [AI Agent 核心概念](../agent/agent-basis.md)
-- [AI 工作流中的 Workflow、Graph 与 Loop](../agent/workflow-graph-loop.md)
-- [AI 应用系统设计](../system-design/ai-application-architecture.md)
+- [대규모 모델 API 호출 엔지니어링 실전](../llm-basis/llm-api-engineering.md)
+- [AI Agent 핵심 개념](../agent/agent-basis.md)
+- [AI 워크플로우의 Workflow, Graph, Loop](../agent/workflow-graph-loop.md)
+- [AI 애플리케이션 시스템 설계](../system-design/ai-application-architecture.md)

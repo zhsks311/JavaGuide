@@ -1,33 +1,33 @@
 ---
-title: 接口如何保证向后兼容？
-description: 介绍接口向后兼容的常见问题，包括请求参数和响应字段的增删、字段类型和枚举值的变化、Jackson 的 @JsonProperty 和 @JsonAlias、灰度发布和回滚，以及如何验证新旧版本能否配合使用。
-category: 全栈开发实战
+title: "API는 어떻게 하위 호환성을 보장할까요?"
+description: "API 하위 호환성에서 자주 발생하는 문제를 소개합니다. 요청 파라미터와 응답 필드의 추가·삭제, 필드 타입과 enum 값의 변화, Jackson의 @JsonProperty와 @JsonAlias, 카나리 배포와 롤백, 그리고 신규·구버전이 함께 동작하는지 검증하는 방법을 다룹니다."
+category: "풀스택 개발 실전"
 tag:
-  - 接口设计
+  - API 설계
   - Spring Boot
   - Jackson
-  - AI 编程
+  - AI 코딩
 head:
   - - meta
     - name: keywords
-      content: 接口向后兼容,接口兼容性,API版本管理,Spring Boot,Jackson,JsonProperty,JsonAlias,MockMvc,灰度发布,接口测试
+      content: "API 하위 호환성,API 호환성,API 버전 관리,Spring Boot,Jackson,JsonProperty,JsonAlias,MockMvc,카나리 배포,API 테스트"
 ---
 
-**接口向后兼容（Backward Compatibility）**，简单来说，就是接口升级了，原来的调用方不改代码，依然能按原来的约定使用它。
+**API 하위 호환성(Backward Compatibility)** 이란, 간단히 말해 API를 업그레이드한 뒤에도 기존 호출자가 코드를 수정하지 않고 기존 약속대로 계속 사용할 수 있다는 뜻입니다.
 
-比如，前后端约好同时发版，把昵称字段从 `name` 改成 `displayName`。**用户在发版前打开的页面怎么办？** 它再次查询用户信息时，读的还是 `user.name`，新接口却只返回了 `displayName`。
+예를 들어 프론트엔드와 백엔드가 동시에 배포하기로 하고, 닉네임 필드를 `name`에서 `displayName`으로 바꾼다고 해 봅시다. **배포 전에 사용자가 열어 둔 페이지는 어떻게 될까요?** 이 페이지가 사용자 정보를 다시 조회할 때는 여전히 `user.name`을 읽는데, 새 API는 `displayName`만 반환합니다.
 
-这篇文章就和大家聊聊，给接口加参数、改字段名时怎么兼容旧版本，前后端按什么顺序发布，回滚时又有哪些地方容易出问题。
+이 글에서는 API에 파라미터를 추가하거나 필드 이름을 바꿀 때 구버전과 어떻게 호환할지, 프론트엔드와 백엔드를 어떤 순서로 배포해야 하는지, 그리고 롤백할 때 어떤 부분에서 문제가 생기기 쉬운지를 함께 이야기해 보겠습니다.
 
-## 请求参数和响应字段
+## 요청 파라미터와 응답 필드
 
-### 如何给接口增加一个请求参数？
+### API에 요청 파라미터를 하나 추가하려면 어떻게 해야 할까요?
 
-给接口加参数，我建议大家先想一下，**老版本的页面不传这个参数，接口还能不能按原来的约定返回数据？**
+API에 파라미터를 추가할 때는 먼저 이렇게 생각해 보시길 권합니다. **구버전 페이지가 이 파라미터를 넘기지 않아도, API가 기존 규약대로 데이터를 반환할 수 있을까요?**
 
-原来列表接口每页固定返回 10 条数据，现在想让前端通过 `pageSize` 指定每页返回多少条。为了兼容旧页面，可以把 `pageSize` 设为非必填，默认值沿用原来的 10。
+원래 목록 API는 페이지당 10건을 고정으로 반환했는데, 이제 프런트엔드가 `pageSize`로 페이지당 몇 건을 반환할지 지정하게 하고 싶다고 해 봅시다. 구 페이지와의 호환을 위해 `pageSize`를 필수가 아닌 파라미터로 두고, 기본값은 기존과 같은 10을 그대로 사용할 수 있습니다.
 
-用 Spring MVC 的 `@RequestParam` 接收参数时，下面两种写法只有第二种符合要求。
+Spring MVC의 `@RequestParam`으로 파라미터를 받을 때, 아래 두 가지 작성 방식 중 요구 사항에 맞는 것은 두 번째뿐입니다.
 
 ```java
 // 写法一
@@ -37,33 +37,33 @@ head:
 @RequestParam(name = "pageSize", defaultValue = "10") int pageSize
 ```
 
-第一种写法中，`pageSize` 默认必传。原来的请求没带这个参数，按照 Spring MVC 默认的异常处理方式，会返回 400。
+첫 번째 방식에서 `pageSize`는 기본적으로 필수입니다. 기존 요청에는 이 파라미터가 없으므로, Spring MVC의 기본 예외 처리 방식에 따라 400이 반환됩니다.
 
-第二种写法指定了默认值 10，旧页面可以继续用原来的请求，新页面传入 `pageSize=20` 就能每页查 20 条。
+두 번째 방식은 기본값을 10으로 지정했으므로, 구 페이지는 기존 요청을 그대로 사용할 수 있고, 새 페이지는 `pageSize=20`을 넘겨 페이지당 20건을 조회할 수 있습니다.
 
-**如果接口原来一次返回全部数据呢？**
+**API가 원래 한 번에 전체 데이터를 반환했다면 어떨까요?**
 
-![不传 pageSize 时，原来分页和不分页的两个接口改动前后的返回条数](https://oss.javaguide.cn/github/javaguide/full-stack/page-size-default.webp)
+![pageSize를 넘기지 않을 때, 원래 페이지 조회를 하던 API와 하지 않던 API 두 가지의 변경 전후 반환 건수](../images/oss/github/javaguide/full-stack/page-size-default.webp)
 
-同样是设置默认值 10，原来能查到的 100 条数据，现在只能查到 10 条了。接口照样返回 200，可原来的调用方压根就不知道还有第 2 页。
+똑같이 기본값을 10으로 설정했는데, 원래 조회할 수 있던 100건의 데이터가 이제는 10건밖에 조회되지 않습니다. API는 여전히 200을 반환하지만, 기존 호출자는 2페이지가 있다는 사실조차 알지 못합니다.
 
-这种情况下，我更建议单独提供一个分页接口，逐步把原来的调用方迁移过去。
+이런 경우에는 페이지 조회용 API를 별도로 제공하고, 기존 호출자를 점진적으로 그쪽으로 옮기는 편을 더 권장합니다.
 
-### 响应中增加一个字段，一定能向后兼容吗？
+### 응답에 필드를 추가하면 반드시 하위 호환이 될까요?
 
-得看调用方怎么处理不认识的字段。
+호출자가 모르는 필드를 어떻게 처리하느냐에 달려 있습니다.
 
-原来接口只返回 `{"name":"Guide"}`，现在多返回了一个 `age`。前端用 `user.name` 取昵称，不受影响。如果调用方用 JSON Schema 校验响应，只声明了 `name`，还设置了 `additionalProperties: false`，校验就会失败。
+기존 API는 `{"name":"Guide"}`만 반환했는데, 이제 `age`를 추가로 반환합니다. 프런트엔드가 `user.name`으로 닉네임을 가져온다면 영향이 없습니다. 하지만 호출자가 JSON Schema로 응답을 검증하면서 `name`만 선언하고 `additionalProperties: false`까지 설정했다면 검증이 실패합니다.
 
-Java 项目也得看实际的反序列化配置。我用 `new ObjectMapper()` 把 `{"name":"Guide","age":18}` 转成 `record User(String name) {}`，Jackson 2.17.0 抛出了 `UnrecognizedPropertyException`，Jackson 3.1.8 则正常拿到了 `User[name=Guide]`。
+Java 프로젝트도 실제 역직렬화 설정을 확인해야 합니다. `new ObjectMapper()`로 `{"name":"Guide","age":18}`을 `record User(String name) {}`로 변환해 봤더니, Jackson 2.17.0은 `UnrecognizedPropertyException`을 던졌고 Jackson 3.1.8은 `User[name=Guide]`를 정상적으로 얻었습니다.
 
-排查时，建议大家直接看调用方用的 `ObjectMapper` 有没有开启 `FAIL_ON_UNKNOWN_PROPERTIES`。Spring Boot 3.5 自动配置的 `ObjectMapper` 默认就关闭了这个选项，即使用的是 Jackson 2，也会忽略多出来的 `age`。
+문제를 점검할 때는 호출자가 사용하는 `ObjectMapper`에 `FAIL_ON_UNKNOWN_PROPERTIES`가 켜져 있는지 직접 확인하는 것을 권장합니다. Spring Boot 3.5가 자동 설정하는 `ObjectMapper`는 이 옵션이 기본적으로 꺼져 있으므로, Jackson 2를 쓰더라도 추가된 `age`는 무시됩니다.
 
-### 字段可以为 null 和字段可以不返回有什么区别？
+### 필드가 null일 수 있는 것과 필드를 반환하지 않을 수 있는 것은 어떻게 다를까요?
 
-**字段是否必须出现，和字段的值能不能为 `null`，是两回事。**
+**필드가 반드시 나타나야 하는지와 필드의 값이 `null`일 수 있는지는 별개의 문제입니다.**
 
-用 OpenAPI 3.1 描述一个必须返回但允许为 `null` 的备注字段，可以这么写。
+OpenAPI 3.1로 반드시 반환해야 하지만 `null`을 허용하는 비고 필드를 기술하면 다음과 같이 쓸 수 있습니다.
 
 ```yaml
 type: object
@@ -73,9 +73,9 @@ properties:
     type: [string, "null"]
 ```
 
-`required` 要求响应中必须有 `remark`，`type` 允许它的值是字符串或者 `null`。因此，`{"remark":null}` 和 `{"remark":""}` 都符合要求，`{}` 就不符合了。
+`required`는 응답에 `remark`가 반드시 있어야 한다는 것을 요구하고, `type`은 그 값이 문자열이거나 `null`일 수 있도록 허용합니다. 따라서 `{"remark":null}`과 `{"remark":""}`는 요건을 만족하지만 `{}`는 만족하지 않습니다.
 
-前端可以用 `Object.hasOwn()` 判断对象自身有没有这个属性。
+프런트엔드에서는 `Object.hasOwn()`으로 객체 자신에게 해당 속성이 있는지 판단할 수 있습니다.
 
 ```js
 const a = { remark: null };
@@ -87,17 +87,17 @@ console.log(Object.hasOwn(a, "remark")); // true
 console.log(Object.hasOwn(b, "remark")); // false
 ```
 
-修改个人资料时，这个区别也很重要。接口约定不传 `remark` 表示保留原来的备注，传 `"remark": null` 表示清空备注。公共请求方法要是把所有值为 `null` 的字段都过滤掉了，备注就只能修改，没法清空。
+프로필을 수정할 때도 이 차이가 중요합니다. 인터페이스에서 `remark`를 넘기지 않으면 기존 비고를 유지하고, `"remark": null`을 넘기면 비고를 비우기로 약속했다고 가정하겠습니다. 공통 요청 메서드가 값이 `null`인 필드를 모두 걸러 내 버리면, 비고는 수정만 가능하고 비울 수는 없게 됩니다.
 
-![过滤掉值为 null 的 remark 后，清空备注变成了保留原备注](./images/spring-dto-compatibility/remark-update.svg)
+![remark가 null인 값을 걸러 내면, 비고 비우기가 기존 비고 유지로 바뀐다](./images/spring-dto-compatibility/remark-update.svg)
 
-遇到这种问题，先打开浏览器开发者工具的 Network 面板，看看实际发出去的请求体。要是传给请求方法的值是 `{ remark: undefined }`，即使没做任何过滤，[用 `JSON.stringify()` 转成 JSON](./javascript-typescript-for-backend.md#null-和-undefined-有什么区别) 后也只剩下 `{}`。
+이런 문제를 만나면 먼저 브라우저 개발자 도구의 Network 패널을 열어 실제로 전송된 요청 본문을 확인해 보세요. 요청 메서드에 넘긴 값이 `{ remark: undefined }`라면, 별도로 걸러 내지 않았더라도 [`JSON.stringify()`로 JSON으로 변환](./javascript-typescript-for-backend.md#null-和-undefined-有什么区别)하는 순간 `{}`만 남습니다.
 
-## 字段类型、枚举值和业务含义
+## 필드 타입, enum 값, 비즈니스 의미
 
-### 把数字类型的 ID 改成字符串有什么影响？
+### 숫자 타입 ID를 문자열로 바꾸면 어떤 영향이 있을까요?
 
-为了避免 Java 的 `Long` 传给前端时出现[精度丢失](./frontend-backend-interaction-interview-questions.md#java-的-long-传给前端为什么可能丢失精度)，新接口可以约定用字符串返回 ID。已有接口直接改类型，即使 ID 只有一位数，也可能影响原来的代码。
+Java의 `Long`을 프런트엔드로 전달할 때 발생하는 [정밀도 손실](./frontend-backend-interaction-interview-questions.md#java-的-long-传给前端为什么可能丢失精度)을 피하려고, 새 API는 ID를 문자열로 반환하도록 약속할 수 있습니다. 이미 사용 중인 API의 타입을 그대로 바꾸면, ID가 한 자리 숫자라 하더라도 기존 코드에 영향을 줄 수 있습니다.
 
 ```js
 const selectedIds = [1, 2, 3];
@@ -106,20 +106,20 @@ console.log(selectedIds.includes(1)); // true
 console.log(selectedIds.includes("1")); // false
 ```
 
-表格用 `selectedIds.includes(user.id)` 判断一行有没有被选中。原来选中的 ID 是数字 `1`，接口现在返回字符串 `"1"`，这一行就不打勾了。
+표에서 `selectedIds.includes(user.id)`로 한 행이 선택되었는지 판단한다고 가정해 보겠습니다. 원래 선택된 ID는 숫자 `1`이었는데 API가 이제 문자열 `"1"`을 반환하므로, 그 행에는 체크가 표시되지 않습니다.
 
-列表、详情等多个接口都返回同一个 ID 的话，建议统一字段类型。改动之前，别忘了检查前端保存和比较 ID 的地方。
+목록, 상세 등 여러 API가 같은 ID를 반환한다면 필드 타입을 통일하는 것이 좋습니다. 변경하기 전에 프런트엔드에서 ID를 저장하고 비교하는 부분도 반드시 확인하세요.
 
-### 给枚举增加一个值有什么影响？
+### enum에 값을 하나 추가하면 어떤 영향이 있을까요?
 
-- 给**请求参数**增加可选值，只要原来的取值和默认行为不变，旧调用方一般不受影响。
-- 给**响应字段**增加枚举值，旧调用方可能无法反序列化，也可能把新值当成了原来的某个值。
+- **요청 파라미터**에 선택 가능한 값을 추가하는 경우, 기존 값과 기본 동작이 그대로라면 기존 호출자는 보통 영향을 받지 않습니다.
+- **응답 필드**에 enum 값을 추가하는 경우, 기존 호출자가 역직렬화에 실패할 수도 있고, 새 값을 기존의 어떤 값으로 잘못 취급할 수도 있습니다.
 
-下面这张图中，接口返回的用户状态是 `LOCKED`（已锁定），页面上显示的却是“已启用”。
+아래 그림에서 API가 반환한 사용자 상태는 `LOCKED`(잠김)인데, 페이지에는 "활성화"로 표시되고 있습니다.
 
-![接口返回 LOCKED，旧页面显示已启用](https://oss.javaguide.cn/github/javaguide/full-stack/network-locked-response.webp)
+![../images/oss/github/javaguide/full-stack/network-locked-response.webp](../images/oss/github/javaguide/full-stack/network-locked-response.webp)
 
-原来只有启用和禁用两种状态，页面是这么写的。
+원래는 활성화와 비활성화 두 가지 상태뿐이었기 때문에, 페이지는 다음과 같이 작성되어 있었습니다.
 
 ```js
 function getStatusText(status) {
@@ -127,48 +127,48 @@ function getStatusText(status) {
 }
 ```
 
-只要传进来的值和 `DISABLED` 不相等，返回的都是“已启用”。
+넘어온 값이 `DISABLED`와 같지 않기만 하면 모두 "활성화"(`"已启用"`)를 반환합니다.
 
-我建议把每种已知状态对应的文案列出来，碰到不认识的值就显示“未知状态”。如果客户端遇到未知枚举值会直接报错，还得先让它能正常解析响应。
+저는 알려진 상태마다 대응하는 문구를 나열하고, 모르는 값을 만나면 "알 수 없는 상태"를 표시하도록 하는 것을 권장합니다. 클라이언트가 모르는 enum 값을 만났을 때 곧바로 오류를 던진다면, 먼저 응답을 정상적으로 파싱할 수 있도록 해야 합니다.
 
-### 字段名和类型都没变，接口就一定兼容吗？
+### 필드 이름과 타입이 그대로면 API는 반드시 호환될까요?
 
-不一定。金额和时间尤其容易出问题。
+그렇지 않습니다. 금액과 시간이 특히 문제가 되기 쉽습니다.
 
-- `amount` 一直是整数，单位从分改成了元。旧页面还在除以 100，100 元就显示成了 1 元。
-- `expireTime` 一直是时间戳，单位从毫秒改成了秒。前端调用 `new Date(expireTime)` 时，传进去的数字依然会被当成毫秒。
+- `amount`는 계속 정수인데, 단위가 분(센트)에서 위안으로 바뀌었습니다. 구 페이지는 여전히 100으로 나누므로, 100위안이 1위안으로 표시됩니다.
+- `expireTime`은 계속 타임스탬프인데, 단위가 밀리초에서 초로 바뀌었습니다. 프런트엔드가 `new Date(expireTime)`을 호출하면 넘긴 숫자는 여전히 밀리초로 해석됩니다.
 
-新设计的接口，我更建议直接在字段名中体现单位，比如 `amountInCents`、`expireTimeMillis`。已经对外提供的字段，别在原来的名字下面悄悄换个单位。
+새로 설계하는 API라면 `amountInCents`, `expireTimeMillis`처럼 필드 이름에 단위를 바로 드러내는 것을 더 권합니다. 이미 외부에 제공한 필드라면, 기존 이름은 그대로 둔 채 몰래 단위를 바꾸지 마세요.
 
-## 接口字段改名，如何兼容新旧页面？
+## API 필드 이름을 바꿀 때 신·구 페이지를 함께 지원하려면?
 
-改字段名之前，先分清楚改的是请求还是响应。请求里，旧页面还在传 `name`，后端得能读到它。响应里，旧页面还在读 `user.name`，后端就得继续返回 `name`。下面用 Jackson 演示这两种情况。
+필드 이름을 바꾸기 전에, 바꾸는 대상이 요청인지 응답인지부터 구분해야 합니다. 요청에서는 구 페이지가 여전히 `name`을 보내고 있으므로 백엔드가 이를 읽을 수 있어야 합니다. 응답에서는 구 페이지가 여전히 `user.name`을 읽고 있으므로 백엔드가 계속 `name`을 반환해야 합니다. 아래에서는 Jackson으로 두 경우를 살펴봅니다.
 
-### 加了 @JsonAlias，为什么旧页面还是读不到昵称？
+### @JsonAlias를 추가했는데 구 페이지가 왜 닉네임을 읽지 못할까요?
 
-**`@JsonAlias` 只在反序列化时起作用。** 它能让后端读懂旧页面提交的 JSON，没法让响应里多出一个旧字段。
+**`@JsonAlias`는 역직렬화할 때만 작동합니다.** 구 페이지가 제출한 JSON을 백엔드가 읽을 수 있게 해 줄 뿐, 응답에 구 필드를 하나 더 추가해 주지는 못합니다.
 
-假设昵称在 Java 中的属性名从 `name` 改成了 `displayName`。如果只想改 Java 代码，对外依然返回 `{"name":"Guide"}`，用 `@JsonProperty` 指定 JSON 字段名即可。
+닉네임의 Java 속성 이름을 `name`에서 `displayName`으로 바꿨다고 합시다. Java 코드만 바꾸고 외부에는 계속 `{"name":"Guide"}`를 반환하고 싶다면, `@JsonProperty`로 JSON 필드 이름을 지정하면 됩니다.
 
 ```java
 public record UserVO(@JsonProperty("name") String displayName) {}
 ```
 
-如果新旧页面分别提交 `{"displayName":"Guide"}` 和 `{"name":"Guide"}`，可以给接收请求的对象加上 `@JsonAlias`。
+신·구 페이지가 각각 `{"displayName":"Guide"}`와 `{"name":"Guide"}`를 제출한다면, 요청을 받는 객체에 `@JsonAlias`를 추가하면 됩니다.
 
 ```java
 public record UpdateUserRequest(@JsonAlias("name") String displayName) {}
 ```
 
-两种请求都能让 `request.displayName()` 拿到 `"Guide"`。把这个对象再转成 JSON，输出的就只有 `displayName` 了。
+두 요청 모두 `request.displayName()`이 `"Guide"`를 얻게 합니다. 이 객체를 다시 JSON으로 변환하면 출력되는 것은 `displayName`뿐입니다.
 
-![JsonAlias 允许读入两个字段名，输出时只有 displayName](./images/spring-dto-compatibility/json-alias.svg)
+![JsonAlias는 두 필드 이름을 모두 읽을 수 있게 하지만, 출력할 때는 displayName만 나온다](./images/spring-dto-compatibility/json-alias.svg)
 
-这里说的是 Jackson 处理的 JSON 请求体。要兼容 URL 上的 `?name=Guide` 和 `?displayName=Guide`，还得看 Controller 是怎么接收请求参数的。
+여기서 말한 것은 Jackson이 처리하는 JSON 요청 본문입니다. URL의 `?name=Guide`와 `?displayName=Guide`를 모두 지원하려면, Controller가 요청 파라미터를 어떻게 받는지를 따로 봐야 합니다.
 
-### 如何让接口同时返回新旧两个字段？
+### API가 신·구 두 필드를 동시에 반환하게 하려면?
 
-可以给返回对象增加一个 `name()` 方法，直接返回 `displayName` 的值。两个字段共用一份数据，修改昵称时也就不用担心只改了其中一个。
+반환 객체에 `name()` 메서드를 추가하고, `displayName`의 값을 그대로 반환하면 됩니다. 두 필드가 하나의 데이터를 공유하므로, 닉네임을 수정할 때 한쪽만 바꾸는 실수를 걱정하지 않아도 됩니다.
 
 ```java
 public record UserVO(String displayName) {
@@ -179,78 +179,78 @@ public record UserVO(String displayName) {
 }
 ```
 
-下面是我用 MockMvc 测出来的结果。测试环境是 JDK 21、Spring Boot 4.1.3 和 Jackson Databind 3.1.8。两个注解都指定了旧字段名 `name`，没有额外配置字段命名和空值过滤规则。
+아래는 MockMvc로 직접 테스트한 결과입니다. 테스트 환경은 JDK 21, Spring Boot 4.1.3, Jackson Databind 3.1.8입니다. 두 애너테이션 모두 구 필드 이름 `name`을 지정했으며, 필드 네이밍 규칙과 null 값 필터링 규칙은 별도로 설정하지 않았습니다.
 
-| Java 中的写法              | 返回 `name` | 返回 `displayName` |
-| -------------------------- | ----------- | ------------------ |
-| 属性直接改名               | 否          | 是                 |
-| 加 `@JsonAlias`            | 否          | 是                 |
-| 加 `@JsonProperty`         | 是          | 否                 |
-| 增加带注解的 `name()` 方法 | 是          | 是                 |
+| Java에서의 작성 방식 | `name` 반환 | `displayName` 반환 |
+| ------------------ | ---------- | ---------- |
+| 속성 이름을 그대로 변경 | 아니요 | 예 |
+| `@JsonAlias` 추가 | 아니요 | 예 |
+| `@JsonProperty` 추가 | 예 | 아니요 |
+| 애너테이션이 붙은 `name()` 메서드 추가 | 예 | 예 |
 
-上面的代码用 `record` 定义请求和响应对象。项目还在用 JDK 8 或者 11 的朋友，可以在普通 Java 类上使用这两个注解。
+위 코드는 `record`로 요청·응답 객체를 정의했습니다. 아직 JDK 8이나 11을 사용하는 프로젝트라면 일반 Java 클래스에서 이 두 애너테이션을 사용하시면 됩니다.
 
-## 灰度发布和回滚
+## 카나리 배포와 롤백
 
-### 前后端一起发版，为什么还会有兼容性问题？
+### 프런트엔드와 백엔드를 함께 배포하는데도 왜 호환성 문제가 생길까요?
 
-**发版之后，用户已经打开的页面可能还在执行旧的 JavaScript 代码。** 反过来，后端有多个实例时，灰度发布期间新页面的请求也可能分配给还没升级的实例。
+**배포가 끝난 뒤에도 사용자가 이미 열어 둔 페이지는 여전히 구 JavaScript 코드를 실행하고 있을 수 있습니다.** 반대로 백엔드에 여러 인스턴스가 있으면, 카나리 배포 기간에 새 페이지의 요청이 아직 업그레이드되지 않은 인스턴스로 분배될 수도 있습니다.
 
-![发版前打开的页面仍然读取 name，新接口只返回 displayName](https://oss.javaguide.cn/github/javaguide/full-stack/old-tab-new-api.webp)
+![배포 전에 열어 둔 페이지는 여전히 name을 읽는데, 새 API는 displayName만 반환한다](../images/oss/github/javaguide/full-stack/old-tab-new-api.webp)
 
-这里约定页面读不到昵称时显示“暂无昵称”。前后端都直接把 `name` 换成 `displayName`，用昵称为 `Guide` 的用户测试，会得到下面的结果。
+여기서는 페이지가 닉네임을 읽지 못하면 "닉네임 없음"(`"暂无昵称"`)을 표시하기로 약속했다고 하겠습니다. 프런트엔드와 백엔드가 모두 `name`을 `displayName`으로 그대로 바꾸고, 닉네임이 `Guide`인 사용자로 테스트하면 아래와 같은 결과가 나옵니다.
 
-| 页面 | 旧接口   | 新接口   |
+| 페이지 | 구 API | 신 API |
 | ---- | -------- | -------- |
-| 旧版 | Guide    | 暂无昵称 |
-| 新版 | 暂无昵称 | Guide    |
+| 구 버전 | Guide | 닉네임 없음 |
+| 신 버전 | 닉네임 없음 | Guide |
 
-平时联调容易漏掉的恰好是**旧页面调用新接口、新页面调用旧接口**这两种情况。测试时记得选一个填了昵称的用户。昵称本来就为空的话，四种组合都显示“暂无昵称”，光看页面还真发现不了问题。
+평소 연동 테스트에서 놓치기 쉬운 것이 바로 **구 페이지가 신 API를 호출하는 경우와 신 페이지가 구 API를 호출하는 경우**입니다. 테스트할 때는 닉네임을 입력한 사용자를 고르는 것을 잊지 마세요. 닉네임이 원래부터 비어 있다면 네 가지 조합 모두 "닉네임 없음"으로 표시되므로, 페이지만 봐서는 문제를 발견할 수 없습니다.
 
-### 接口字段改名，先发前端还是先发后端？
+### 인터페이스 필드 이름을 바꿀 때, 프런트엔드와 백엔드 중 무엇을 먼저 배포해야 할까요?
 
-**改请求字段名，先发后端。** 先让后端同时支持 `name` 和 `displayName`，等所有实例都升级了，再让前端改用 `displayName`。
+**요청 필드 이름을 바꿀 때는 백엔드를 먼저 배포합니다.** 먼저 백엔드가 `name`과 `displayName`을 모두 지원하게 하고, 모든 인스턴스가 업그레이드된 뒤에 프런트엔드가 `displayName`을 쓰도록 바꿉니다.
 
-![新旧页面并存时，回滚后的后端仍需支持两个请求字段名](./images/spring-dto-compatibility/request-field-rollback.svg)
+![이전 페이지와 새 페이지가 공존할 때, 롤백된 백엔드도 두 요청 필드 이름을 모두 지원해야 합니다](./images/spring-dto-compatibility/request-field-rollback.svg)
 
-只要还有新页面在用，后端就不能单独回滚到只认识 `name` 的版本。建议保留一个能同时接收新旧字段的版本，方便回滚。
+새 페이지를 쓰는 사용자가 있는 동안에는 백엔드만 따로 `name`만 인식하는 버전으로 롤백할 수 없습니다. 롤백에 대비해 새 필드와 이전 필드를 모두 받을 수 있는 버전을 남겨 두는 것을 권장합니다.
 
-**改响应字段名，先看旧客户端能不能忽略多余的字段。** 可以忽略的话，后端先同时返回新旧字段，再逐步升级客户端。
+**응답 필드 이름을 바꿀 때는 먼저 이전 클라이언트가 불필요한 필드를 무시할 수 있는지 확인합니다.** 무시할 수 있다면 백엔드가 먼저 새 필드와 이전 필드를 모두 반환하게 한 뒤 클라이언트를 점차 업그레이드합니다.
 
-前端也可以先发一个兼容两种响应的版本。假设接口约定一定会返回昵称，允许昵称为 `null`，可以在读取响应的地方统一处理。
+프런트엔드도 두 가지 응답을 모두 처리하는 버전을 먼저 배포할 수 있습니다. 인터페이스가 반드시 닉네임을 반환하고, 닉네임은 `null`일 수 있다고 약속했다면, 응답을 읽는 부분에서 한곳에 통합해 처리하면 됩니다.
 
 ```js
 function getDisplayName(user) {
   if (Object.hasOwn(user, "displayName")) return user.displayName;
   if (Object.hasOwn(user, "name")) return user.name;
-  throw new Error("接口没有返回昵称字段");
+  throw new Error("인터페이스가 닉네임 필드를 반환하지 않았습니다");
 }
 
 console.log(getDisplayName({ name: "Guide" })); // Guide
 console.log(getDisplayName({ displayName: null })); // null
 ```
 
-这里为什么不用 `user.displayName ?? user.name`？对于 `{"displayName":null}`，这段表达式会去读不存在的 `name`，得到 `undefined`。要保留接口返回的 `null`，就得先判断属性在不在。
+여기서 `user.displayName ?? user.name`을 쓰지 않는 이유는 무엇일까요? `{"displayName":null}`의 경우 이 표현식은 존재하지 않는 `name`을 읽게 되어 `undefined`가 됩니다. 인터페이스가 반환한 `null`을 그대로 유지하려면 먼저 속성이 있는지부터 확인해야 합니다.
 
-### 怎么判断旧字段可以删除了？
+### 이전 필드를 삭제해도 된다는 것은 어떻게 판단할까요?
 
-请求参数比较好判断，可以统计还有哪些调用方在传 `name`。响应字段就麻烦一些，单看 `GET /api/users/1` 的访问日志，咱们没法知道页面读的是 `name` 还是 `displayName`。
+요청 파라미터는 비교적 판단하기 쉽습니다. 서버에서 아직 `name`을 보내는 호출자가 어디인지 집계하면 됩니다. 응답 필드는 조금 더 번거롭습니다. `GET /api/users/1`의 접근 로그만 봐서는 페이지가 읽는 것이 `name`인지 `displayName`인지 알 수 없습니다.
 
-除了确认旧页面、App 和其他系统的升级情况，还要考虑约定的兼容期限，以及**前端可能回滚到哪个版本**。
+이전 페이지, App, 다른 시스템의 업그레이드 현황을 확인하는 것 외에도 약속한 호환 기간, 그리고 **프런트엔드가 어떤 버전까지 롤백될 수 있는지**를 함께 고려해야 합니다.
 
-![后端只返回 displayName 时，前端可以回滚到 v2，不能单独回滚到 v1](./images/spring-dto-compatibility/response-rollback.svg)
+![백엔드가 displayName만 반환할 때, 프런트엔드는 v2로 롤백할 수 있지만 v1로 단독 롤백할 수는 없습니다](./images/spring-dto-compatibility/response-rollback.svg)
 
-线上用的是只读 `displayName` 的 v3。按项目的[前端回滚步骤](./frontend-backend-deployment.md#前端项目怎么回滚)退到兼容两个字段的 v2，昵称还能正常显示。如果还得支持退回只读 `name` 的 v1，后端就得继续返回 `name`。
+현재 운영 중인 버전은 `displayName`만 읽는 v3입니다. 프로젝트의 [프런트엔드 롤백 절차](./frontend-backend-deployment.md#前端项目怎么回滚)에 따라 두 필드를 모두 지원하는 v2로 되돌리면 닉네임은 여전히 정상적으로 표시됩니다. 만약 `name`만 읽는 v1로 되돌리는 것까지 지원해야 한다면, 백엔드는 계속 `name`을 반환해야 합니다.
 
-确实没法兼容的改动，可以考虑单独提供一个新版本的接口，原来的版本继续维护一段时间。
+정말로 호환할 수 없는 변경이라면, 새 버전의 인터페이스를 별도로 제공하고 기존 버전도 한동안 유지하는 방법을 고려할 수 있습니다.
 
-## 如何验证接口是否向后兼容？
+## 인터페이스가 하위 호환되는지 어떻게 검증할까요?
 
-我建议大家直接拿上一个发布版本的页面调用改完的接口。如果后端可以单独回滚，再拿新页面调用一下准备回滚到的接口版本。
+저는 이전 릴리스 버전의 페이지로 수정된 인터페이스를 직접 호출해 보기를 권합니다. 백엔드를 따로 롤백할 수 있다면, 새 페이지로 롤백하려는 인터페이스 버전도 한번 호출해 봅니다.
 
-让 AI 帮忙改字段名时，尤其要留意它对测试用例的修改。过渡期间接口需要同时返回两个字段，**原来校验 `name` 的断言得留着**，再加一条检查 `displayName` 的断言。
+AI에게 필드 이름 변경을 맡길 때는 특히 AI가 테스트 케이스를 어떻게 수정했는지 살펴봐야 합니다. 전환 기간의 인터페이스는 두 필드를 모두 반환해야 하므로, **원래 `name`을 검증하던 단언은 남겨 두고** `displayName`을 확인하는 단언을 하나 더 추가해야 합니다.
 
-假设 1 号用户的昵称为 `Guide`，用 Spring MVC 的 MockMvc 可以这样测。
+1번 사용자의 닉네임이 `Guide`라고 하면, Spring MVC의 MockMvc로 다음과 같이 테스트할 수 있습니다.
 
 ```java
 mvc.perform(get("/api/users/1"))
@@ -259,9 +259,9 @@ mvc.perform(get("/api/users/1"))
     .andExpect(jsonPath("$.displayName").value("Guide"));
 ```
 
-直接改名和只加 `@JsonAlias` 的版本，状态码断言都通过了，到了旧字段这里，报的都是 `No value at JSON path "$.name"`。
+이름을 그냥 바꾼 버전과 `@JsonAlias`만 추가한 버전 모두 상태 코드 단언은 통과했지만, 이전 필드를 검증하는 줄에서는 둘 다 `No value at JSON path "$.name"` 오류가 납니다.
 
-还有一点很容易忽略。对于 `$.name` 这样的路径，`exists()` 还要求值非 `null`。昵称允许为空时，可以用 `hasJsonPath()` 判断属性是否存在，再单独断言它的值。下面的 `nullValue()` 来自 Hamcrest 的 `Matchers`。
+놓치기 쉬운 점이 하나 더 있습니다. `$.name` 같은 경로에 대해 `exists()`는 값이 `null`이 아닐 것까지 요구합니다. 닉네임이 비어 있을 수 있다면, `hasJsonPath()`로 속성의 존재 여부를 판단하고 그 값은 따로 단언하면 됩니다. 아래의 `nullValue()`는 Hamcrest의 `Matchers`에 있는 메서드입니다.
 
 ```java
 mvc.perform(get("/api/users/1"))
@@ -269,6 +269,6 @@ mvc.perform(get("/api/users/1"))
     .andExpect(jsonPath("$.name").value(nullValue()));
 ```
 
-想知道这条测试能不能发现兼容性问题，可以把返回对象中的 `name()` 方法删掉再跑一次。只检查 Java 对象的 `displayName()` 依然能通过，检查实际返回的 JSON 才能发现旧字段没了。
+이 테스트가 호환성 문제를 잡아낼 수 있는지 알고 싶다면, 반환 객체에서 `name()` 메서드를 지우고 다시 실행해 보십시오. Java 객체의 `displayName()`만 확인하는 테스트는 그래도 통과하며, 실제로 반환되는 JSON을 검증해야 이전 필드가 사라졌다는 사실을 알아낼 수 있습니다.
 
 <!-- @include: @article-footer.snippet.md -->

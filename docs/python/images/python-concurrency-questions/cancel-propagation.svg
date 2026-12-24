@@ -1,19 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" lang="zh-CN" role="img" aria-labelledby="cancel-path-title cancel-path-desc">
-  <title id="cancel-path-title">取消订单任务 A，查物流的任务 B 会跟着取消吗？</title>
-  <desc id="cancel-path-desc">假设 B 还在查物流。A 直接等 B、等待包含 B 的 gather，或因取消退出管理 B 的 TaskGroup 时，B 会收到取消请求。B 独立运行或 A 通过 shield 等 B 时，这次取消不会传给 B。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" lang="ko" role="img" aria-labelledby="cancel-path-title cancel-path-desc">
+  <title id="cancel-path-title">주문 작업 A를 취소하면 물류를 조회하는 작업 B도 함께 취소될까?</title>
+  <desc id="cancel-path-desc">B가 아직 물류를 조회 중이라고 가정한다. A가 B를 직접 await하거나, B를 포함한 gather를 await하거나, 취소로 인해 B를 관리하는 TaskGroup을 빠져나가면 B는 취소 요청을 받는다. B가 독립적으로 실행되거나 A가 shield를 통해 B를 기다리면 이번 취소는 B에 전파되지 않는다.</desc>
   <defs>
     <marker id="cancel-path-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
       <path d="M0 0L10 5 0 10Z" fill="#A04432"/>
     </marker>
   </defs>
   <rect width="640" height="300" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" fill="#232A2B" text-anchor="middle" stroke-linecap="round" stroke-linejoin="round">
-    <text x="16" y="29" text-anchor="start" font-weight="620" font-size="18">A 处理订单，B 还在查物流</text>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" fill="#232A2B" text-anchor="middle" stroke-linecap="round" stroke-linejoin="round">
+    <text x="16" y="29" text-anchor="start" font-weight="620" font-size="18">A 주문 처리, B 물류 조회</text>
     <path d="M442 23H477" stroke="#A04432" stroke-width="2" marker-end="url(#cancel-path-head)"/>
-    <text x="624" y="29" text-anchor="end" fill="#873923">箭头表示取消请求</text>
+    <text x="624" y="29" text-anchor="end" fill="#873923">화살표는 취소 요청</text>
     <g id="cancel-path-source">
       <rect x="16" y="48" width="124" height="211" rx="8" fill="#F6E4DE"/>
-      <text x="78" y="147" fill="#873923" font-size="18" font-weight="600">取消 A</text>
+      <text x="78" y="147" fill="#873923" font-size="18" font-weight="600">A 취소</text>
       <text x="78" y="175" fill="#873923" font-size="17" font-weight="580" font-family="Menlo, Consolas, monospace">A.cancel()</text>
     </g>
     <g id="cancel-path-relations">
@@ -27,18 +27,18 @@
       <g fill="#315570" font-size="17" font-weight="560">
         <text x="295" y="74" font-family="Menlo, Consolas, monospace">await B</text>
         <text x="295" y="117" font-family="Menlo, Consolas, monospace">await gather(B, C)</text>
-        <text x="295" y="160">A 退出管理 B 的 TaskGroup</text>
-        <text x="295" y="203">B 独立运行，A 在等别的</text>
+        <text x="295" y="160">A의 B 관리 TaskGroup 이탈</text>
+        <text x="295" y="203">B 독립 실행, A 대기</text>
         <text x="295" y="246" font-family="Menlo, Consolas, monospace">await shield(B)</text>
       </g>
     </g>
     <g id="cancel-path-outcomes">
       <rect x="460" y="48" width="164" height="125" rx="8" fill="#F6E4DE"/>
-      <text x="542" y="101" fill="#873923" font-size="18" font-weight="580">B 收到</text>
-      <text x="542" y="132" fill="#873923" font-size="23" font-weight="640" data-text-role="key">取消请求</text>
+      <text x="542" y="101" fill="#873923" font-size="18" font-weight="580">B 수신</text>
+      <text x="542" y="132" fill="#873923" font-size="23" font-weight="640" data-text-role="key">취소 요청</text>
       <rect x="460" y="177" width="164" height="82" rx="8" fill="#DDEFE5"/>
-      <text x="542" y="211" fill="#195C4A" font-size="18" font-weight="580">B 可以</text>
-      <text x="542" y="240" fill="#195C4A" font-size="23" font-weight="640" data-text-role="key">继续执行</text>
+      <text x="542" y="211" fill="#195C4A" font-size="18" font-weight="580">B는</text>
+      <text x="542" y="240" fill="#195C4A" font-size="23" font-weight="640" data-text-role="key">계속 실행</text>
     </g>
     <g id="cancel-path-links" stroke="#A04432" stroke-width="2" fill="none" marker-end="url(#cancel-path-head)">
       <path d="M140 68H176"/>
@@ -51,7 +51,7 @@
       <path d="M411 154H457"/>
     </g>
     <path d="M411 197H437 M437 188V206 M411 240H437 M437 231V249" stroke="#A04432" stroke-width="2.5" fill="none"/>
-    <text x="16" y="285" font-size="16" text-anchor="start" fill="#465458">直接调用 B.cancel()，shield 也挡不住。</text>
+    <text x="16" y="285" font-size="16" text-anchor="start" fill="#465458">B.cancel() 직접 호출은 shield로 못 막음</text>
     <text x="624" y="285" font-size="14" font-weight="650" fill="#536262" text-anchor="end">JavaGuide</text>
   </g>
 </svg>

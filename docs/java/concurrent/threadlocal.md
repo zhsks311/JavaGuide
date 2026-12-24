@@ -1,45 +1,43 @@
 ---
-title: ThreadLocal 详解
-description: ThreadLocal深度解析：详解ThreadLocal线程本地变量原理、ThreadLocalMap实现机制、弱引用与内存泄漏问题、使用场景与最佳实践。
+title: ThreadLocal 상세 설명
+description: ThreadLocal 심층 분석. ThreadLocal 스레드 로컬 변수의 원리, ThreadLocalMap 구현 메커니즘, 약한 참조와 메모리 누수 문제, 사용 시나리오와 모범 사례를 상세히 설명합니다.
 category: Java
 tag:
-  - Java并发
+  - Java 동시성
 head:
   - - meta
     - name: keywords
-      content: ThreadLocal,线程本地变量,ThreadLocalMap,内存泄漏,弱引用,ThreadLocal原理,线程隔离
+      content: ThreadLocal,스레드 로컬 변수,ThreadLocalMap,메모리 누수,약한 참조,ThreadLocal 원리,스레드 격리
 ---
 
-> 本文来自一枝花算不算浪漫投稿， 原文地址：[https://juejin.cn/post/6844904151567040519](https://juejin.cn/post/6844904151567040519)。
+> 이 글은 이즈화쑤안부쑤안랑만님이 기고한 글이며, 원문 주소는 [https://juejin.cn/post/6844904151567040519](https://juejin.cn/post/6844904151567040519) (중국어)입니다.
 
-### 前言
+### 들어가며
 
-![同一个 ThreadLocal 在两个线程各自的 ThreadLocalMap 中分别保存了 11 和 27](./images/thread-local/threadlocal-overview.svg)
+![같은 ThreadLocal이 두 스레드 각각의 ThreadLocalMap에 11과 27을 따로 저장하는 모습](./images/thread-local/threadlocal-overview.svg)
 
-**全文共 10000+字，31 张图，这篇文章同样耗费了不少的时间和精力才创作完成，原创不易，请大家点点关注+在看，感谢。**
+`ThreadLocal`에 대해 많은 분이 처음 떠올리는 것은 "스레드의 변수 복사본, 스레드마다 격리" 정도로 아주 간단하다는 생각일 것입니다. 그렇다면 다음 질문들을 한번 생각해 보세요.
 
-对于 `ThreadLocal`，大家的第一反应可能是很简单呀，线程的变量副本，每个线程隔离。那这里有几个问题大家可以思考一下：
-
-- `ThreadLocal` 的 key 是**弱引用**，那么在 `ThreadLocal.get()` 的时候，发生**GC**之后，key 是否为**null**？
-- `ThreadLocal` 中 `ThreadLocalMap` 的**数据结构**？
-- `ThreadLocalMap` 的**Hash 算法**？
-- `ThreadLocalMap` 中**Hash 冲突**如何解决？
-- `ThreadLocalMap` 的**扩容机制**？
-- `ThreadLocalMap` 中**过期 key 的清理机制**？**探测式清理**和**启发式清理**流程？
-- `ThreadLocalMap.set()` 方法实现原理？
-- `ThreadLocalMap.get()` 方法实现原理？
-- 项目中 `ThreadLocal` 使用情况？遇到的坑？
+- `ThreadLocal`의 key는 **약한 참조**인데, `ThreadLocal.get()`을 할 때 **GC**가 발생한 뒤에는 key가 **null**이 될까요?
+- `ThreadLocal` 안의 `ThreadLocalMap`의 **자료구조**는 무엇인가요?
+- `ThreadLocalMap`의 **Hash 알고리즘**은 무엇인가요?
+- `ThreadLocalMap`에서 **Hash 충돌**은 어떻게 해결하나요?
+- `ThreadLocalMap`의 **확장 메커니즘**은 무엇인가요?
+- `ThreadLocalMap`에서 **만료된 key를 정리하는 메커니즘**은 무엇인가요? **탐색식 정리**와 **휴리스틱 정리**의 흐름은 어떻게 되나요?
+- `ThreadLocalMap.set()` 메서드의 구현 원리는 무엇인가요?
+- `ThreadLocalMap.get()` 메서드의 구현 원리는 무엇인가요?
+- 프로젝트에서 `ThreadLocal`을 어떻게 사용하고 있나요? 겪었던 함정은 무엇인가요?
 - ……
 
-上述的一些问题你是否都已经掌握的很清楚了呢？本文将围绕这些问题使用图文方式来剖析 `ThreadLocal` 的**点点滴滴**。
+위 질문들을 모두 확실히 알고 계신가요? 이 글에서는 이런 질문들을 중심으로 그림과 글로 `ThreadLocal`의 **구석구석**을 분석합니다.
 
-### 目录
+### 목차
 
-**注明：** 本文源码基于 `JDK 1.8`
+**참고:** 이 글의 소스 코드는 `JDK 1.8`을 기준으로 합니다.
 
-### `ThreadLocal` 代码演示
+### `ThreadLocal` 코드 데모
 
-我们先看下 `ThreadLocal` 使用示例：
+먼저 `ThreadLocal` 사용 예제를 살펴보겠습니다.
 
 ```java
 public class ThreadLocalTest {
@@ -60,50 +58,50 @@ public class ThreadLocalTest {
     }
 
     public static void main(String[] args) {
-        ThreadLocalTest.add("一枝花算不算浪漫");
+        ThreadLocalTest.add("이즈화쑤안부쑤안랑만");
         System.out.println(holder.get().messages);
         ThreadLocalTest.clear();
     }
 }
 ```
 
-打印结果：
+출력 결과:
 
 ```java
-[一枝花算不算浪漫]
+[이즈화쑤안부쑤안랑만]
 size: 0
 ```
 
-`ThreadLocal` 对象可以提供线程局部变量，每个线程 `Thread` 拥有一份自己的**副本变量**，多个线程互不干扰。
+`ThreadLocal` 객체는 스레드 로컬 변수를 제공하며, 각 스레드 `Thread`는 자신만의 **복사본 변수**를 가지므로 여러 스레드가 서로 간섭하지 않습니다.
 
-### `ThreadLocal` 的数据结构
+### `ThreadLocal`의 자료구조
 
 ![](./images/thread-local/2.png)
 
-`Thread` 类有一个类型为 `ThreadLocal.ThreadLocalMap` 的实例变量 `threadLocals`，也就是说每个线程有一个自己的 `ThreadLocalMap`。
+`Thread` 클래스에는 `ThreadLocal.ThreadLocalMap` 타입의 인스턴스 변수 `threadLocals`가 있습니다. 즉 각 스레드는 자신만의 `ThreadLocalMap`을 가집니다.
 
-`ThreadLocalMap` 有自己的独立实现，可以简单地将它的 `key` 视作 `ThreadLocal`，`value` 为代码中放入的值（实际上 `key` 并不是 `ThreadLocal` 本身，而是它的一个**弱引用**）。
+`ThreadLocalMap`은 독립적으로 구현되어 있으며, 간단히 `key`는 `ThreadLocal`, `value`는 코드에서 넣은 값이라고 볼 수 있습니다(실제로 `key`는 `ThreadLocal` 자체가 아니라 그에 대한 **약한 참조**입니다).
 
-每个线程在往 `ThreadLocal` 里放值的时候，都会往自己的 `ThreadLocalMap` 里存，读也是以 `ThreadLocal` 作为引用，在自己的 `map` 里找对应的 `key`，从而实现了**线程隔离**。
+각 스레드가 `ThreadLocal`에 값을 넣을 때마다 자신의 `ThreadLocalMap`에 저장하고, 읽을 때도 `ThreadLocal`을 참조로 삼아 자신의 `map`에서 해당 `key`를 찾습니다. 이렇게 **스레드 격리**를 구현합니다.
 
-`ThreadLocalMap` 有点类似 `HashMap` 的结构，只是 `HashMap` 是由**数组+链表**实现的，而 `ThreadLocalMap` 中并没有**链表**结构。
+`ThreadLocalMap`은 `HashMap`과 구조가 조금 비슷하지만, `HashMap`은 **배열+연결 리스트**로 구현된 반면 `ThreadLocalMap`에는 **연결 리스트** 구조가 없습니다.
 
-我们还要注意 `Entry`， 它的 `key` 是 `ThreadLocal<?> k`，继承自 `WeakReference`， 也就是我们常说的弱引用类型。
+또 `Entry`에도 주목해야 합니다. `Entry`의 `key`는 `ThreadLocal<?> k`이며 `WeakReference`를 상속하는데, 이것이 흔히 말하는 약한 참조 타입입니다.
 
-### GC 之后 key 是否为 null？
+### GC 이후 key는 null이 될까?
 
-回应开头的那个问题， `ThreadLocal` 的 `key` 是弱引用，那么在 `ThreadLocal.get()` 的时候，发生 `GC` 之后，`key` 是否是 `null`？
+앞서 던진 질문에 답해 보겠습니다. `ThreadLocal`의 `key`는 약한 참조인데, `ThreadLocal.get()`을 할 때 `GC`가 발생한 뒤 `key`는 `null`이 될까요?
 
-为了搞清楚这个问题，我们需要搞清楚 `Java` 的**四种引用类型**：
+이 문제를 명확히 하려면 `Java`의 **네 가지 참조 타입**을 알아야 합니다.
 
-- **强引用**：我们常常 new 出来的对象就是强引用类型，只要强引用存在，垃圾回收器将永远不会回收被引用的对象，哪怕内存不足的时候
-- **软引用**：使用 SoftReference 修饰的对象被称为软引用，软引用指向的对象在内存要溢出的时候被回收
-- **弱引用**：使用 `WeakReference` 引用的对象如果已不存在强引用或软引用，就属于弱可达对象；垃圾收集器决定处理这类对象时，会清除相应的弱引用。一次特定的垃圾回收并不保证立刻处理所有候选对象
-- **虚引用**：虚引用是最弱的引用，在 Java 中使用 PhantomReference 进行定义。虚引用中唯一的作用就是用队列接收对象即将死亡的通知
+- **강한 참조(Strong Reference)**: 우리가 흔히 new로 만드는 객체가 강한 참조 타입입니다. 강한 참조가 존재하는 한 가비지 컬렉터는 참조되는 객체를 절대 회수하지 않으며, 메모리가 부족할 때도 마찬가지입니다.
+- **소프트 참조(Soft Reference)**: SoftReference로 수식된 객체를 소프트 참조라고 하며, 소프트 참조가 가리키는 객체는 메모리가 곧 부족해질 때 회수됩니다.
+- **약한 참조(Weak Reference)**: `WeakReference`로 참조된 객체에 더 이상 강한 참조나 소프트 참조가 없으면 약한 도달 가능(weakly reachable) 객체에 해당합니다. 가비지 컬렉터가 이런 객체를 처리하기로 결정하면 해당 약한 참조를 지웁니다. 특정 가비지 컬렉션이 모든 후보 객체를 즉시 처리한다고 보장하지는 않습니다.
+- **팬텀 참조(Phantom Reference)**: 팬텀 참조는 가장 약한 참조로, Java에서는 PhantomReference로 정의합니다. 팬텀 참조의 유일한 용도는 객체가 곧 소멸한다는 알림을 큐로 받는 것입니다.
 
-接着再来看下代码，我们使用反射的方式来看看 `GC` 后 `ThreadLocal` 中的数据情况：(下面代码来源自：<https://blog.csdn.net/thewindkee/article/details/103726942> 本地运行演示 GC 回收场景)
+이어서 코드를 보겠습니다. 리플렉션을 사용해 `GC` 후 `ThreadLocal`의 데이터 상태를 확인해 봅니다. (아래 코드의 출처: <https://blog.csdn.net/thewindkee/article/details/103726942> (중국어), 로컬에서 실행해 GC 회수 상황을 시연한 것입니다.)
 
-> `System.gc()` 只是向 JVM 提出执行垃圾回收的建议，下面结果适合用来说明原理，但不能作为每次运行都必然出现的行为。
+> `System.gc()`는 JVM에 가비지 컬렉션 실행을 제안할 뿐이므로, 아래 결과는 원리를 설명하는 데는 적합하지만 실행할 때마다 반드시 나타나는 동작이라고 볼 수는 없습니다.
 
 ```java
 public class ThreadLocalDemo {
@@ -112,7 +110,7 @@ public class ThreadLocalDemo {
         Thread t = new Thread(()->test("abc",false));
         t.start();
         t.join();
-        System.out.println("--gc后--");
+        System.out.println("--gc 후--");
         Thread t2 = new Thread(() -> test("def", true));
         t2.start();
         t2.join();
@@ -140,7 +138,7 @@ public class ThreadLocalDemo {
                     Field referenceField = entryClass.getSuperclass().getSuperclass().getDeclaredField("referent");
                     valueField.setAccessible(true);
                     referenceField.setAccessible(true);
-                    System.out.println(String.format("弱引用key:%s,值:%s", referenceField.get(o), valueField.get(o)));
+                    System.out.println(String.format("약한 참조 key:%s,값:%s", referenceField.get(o), valueField.get(o)));
                 }
             }
         } catch (Exception e) {
@@ -150,30 +148,30 @@ public class ThreadLocalDemo {
 }
 ```
 
-结果如下：
+결과는 다음과 같습니다.
 
 ```java
-弱引用key:java.lang.ThreadLocal@433619b6,值:abc
-弱引用key:java.lang.ThreadLocal@418a15e3,值:java.lang.ref.SoftReference@bf97a12
---gc后--
-弱引用key:null,值:def
+약한 참조 key:java.lang.ThreadLocal@433619b6,값:abc
+약한 참조 key:java.lang.ThreadLocal@418a15e3,값:java.lang.ref.SoftReference@bf97a12
+--gc 후--
+약한 참조 key:null,값:def
 ```
 
-**弱引用被清除后，值还在吗？**
+**약한 참조가 지워진 뒤에도 값은 남아 있을까?**
 
-下面这行代码没有把新建的 `ThreadLocal` 保存到变量里。
+아래 코드는 새로 만든 `ThreadLocal`을 변수에 저장하지 않습니다.
 
 ```java
 new ThreadLocal<>().set(s);
 ```
 
-![调试器中 Entry 的 referent 已为 null，value 仍为 def](./images/thread-local/threadlocal-cleared.png)
+![디버거에서 Entry의 referent는 null이고 value는 여전히 def입니다](./images/thread-local/threadlocal-cleared.png)
 
-这次调试中，`referent` 已变为 `null`，但 `value` 仍是 `"def"`。垃圾收集器清除了弱引用，`Entry` 仍然持有这个值。调用 `System.gc()` 并不能保证每次都看到这个结果。
+이번 디버깅에서 `referent`는 `null`이 되었지만 `value`는 여전히 `"def"`입니다. 가비지 컬렉터가 약한 참조를 지웠지만 `Entry`는 여전히 이 값을 들고 있습니다. `System.gc()`를 호출한다고 해서 매번 이런 결과를 볼 수 있다고 보장되지는 않습니다.
 
-**保留强引用时，调试器里有什么变化？**
+**강한 참조를 유지하면 디버거에서 무엇이 달라질까?**
 
-下面摘出关键步骤。我们把 `ThreadLocal` 保存在局部变量里，并在请求垃圾回收后继续使用它。
+아래에 핵심 단계만 발췌했습니다. `ThreadLocal`을 지역 변수에 저장하고, 가비지 컬렉션을 요청한 뒤에도 계속 사용합니다.
 
 ```java
 ThreadLocal<Object> threadLocal =
@@ -183,21 +181,21 @@ System.gc();
 threadLocal.get();
 ```
 
-![调试器中 Entry 的 referent 仍指向 ThreadLocal 对象，value 为 def](./images/thread-local/threadlocal-retained.png)
+![디버거에서 Entry의 referent는 여전히 ThreadLocal 객체를 가리키고 value는 def입니다](./images/thread-local/threadlocal-retained.png)
 
-这次 `value` 仍为 `"def"`，而 `referent` 指向 `ThreadLocal@767`。后面还要调用 `threadLocal.get()`，所以此时仍有强引用指向这个对象。下图展示了此时的引用关系。
+이번에는 `value`가 여전히 `"def"`이고 `referent`는 `ThreadLocal@767`을 가리킵니다. 뒤에서 `threadLocal.get()`을 호출해야 하므로 이 시점에도 이 객체를 가리키는 강한 참조가 존재합니다. 아래 그림은 이때의 참조 관계를 보여 줍니다.
 
 ![](./images/thread-local/5.png)
 
-如果我们的**强引用**不存在，垃圾收集器就可以清除弱引用中的 `key`。此时 `Entry` 仍然强引用着 `value`，直到该过期条目被 `ThreadLocalMap` 后续操作清理，或者所属线程终止、整个 Map 不再可达；在线程池等长生命周期线程中，这段滞留时间可能很长，因而存在内存泄漏风险。
+만약 **강한 참조**가 존재하지 않는다면 가비지 컬렉터는 약한 참조 안의 `key`를 지울 수 있습니다. 이때 `Entry`는 여전히 `value`를 강하게 참조하고 있으며, 이 만료된 항목이 `ThreadLocalMap`의 이후 작업으로 정리되거나, 소속 스레드가 종료되거나, Map 전체에 더 이상 도달할 수 없게 될 때까지 유지됩니다. 스레드 풀처럼 수명이 긴 스레드에서는 이렇게 남아 있는 시간이 매우 길어질 수 있어 메모리 누수 위험이 있습니다.
 
-### `ThreadLocal.set()` 方法源码详解
+### `ThreadLocal.set()` 메서드 소스 상세 설명
 
 ![](./images/thread-local/6.png)
 
-`ThreadLocal` 中的 `set` 方法原理如上图所示，很简单，主要是判断 `ThreadLocalMap` 是否存在，然后使用 `ThreadLocal` 中的 `set` 方法进行数据处理。
+`ThreadLocal`의 `set` 메서드 원리는 위 그림과 같으며 아주 간단합니다. 주로 `ThreadLocalMap`이 존재하는지 판단한 뒤 `ThreadLocal`의 `set` 메서드로 데이터를 처리합니다.
 
-代码如下：
+코드는 다음과 같습니다.
 
 ```java
 public void set(T value) {
@@ -214,19 +212,19 @@ void createMap(Thread t, T firstValue) {
 }
 ```
 
-主要的核心逻辑还是在 `ThreadLocalMap` 中的，一步步往下看，后面还有更详细的剖析。
+핵심 로직은 대부분 `ThreadLocalMap`에 있습니다. 한 단계씩 따라가 보세요. 뒤에서 더 자세히 분석합니다.
 
-### `ThreadLocalMap` Hash 算法
+### `ThreadLocalMap` Hash 알고리즘
 
-既然是 `Map` 结构，那么 `ThreadLocalMap` 当然也要实现自己的 `hash` 算法来解决散列表数组冲突问题。
+`Map` 구조인 만큼 `ThreadLocalMap`도 해시 테이블 배열의 충돌 문제를 해결하기 위한 자체 `hash` 알고리즘을 구현해야 합니다.
 
 ```java
 int i = key.threadLocalHashCode & (len-1);
 ```
 
-`ThreadLocalMap` 中 `hash` 算法很简单，这里 `i` 就是当前 key 在散列表中对应的数组下标位置。
+`ThreadLocalMap`의 `hash` 알고리즘은 간단합니다. 여기서 `i`는 현재 key가 해시 테이블에서 대응하는 배열 인덱스 위치입니다.
 
-这里最关键的就是 `threadLocalHashCode` 值的计算，`ThreadLocal` 中有一个属性为 `HASH_INCREMENT = 0x61c88647`
+여기서 가장 핵심은 `threadLocalHashCode` 값의 계산입니다. `ThreadLocal`에는 `HASH_INCREMENT = 0x61c88647`이라는 속성이 있습니다.
 
 ```java
 public class ThreadLocal<T> {
@@ -253,11 +251,11 @@ public class ThreadLocal<T> {
 }
 ```
 
-每当创建一个 `ThreadLocal` 对象，这个 `ThreadLocal.nextHashCode` 这个值就会增长 `0x61c88647`。
+`ThreadLocal` 객체를 하나 만들 때마다 `ThreadLocal.nextHashCode` 값은 `0x61c88647`씩 증가합니다.
 
-这个常量不是斐波那契数，而是由黄金分割比例推导出的 32 位散列增量。连续创建的 `ThreadLocal` 使用这个增量生成哈希码，再对长度为 2 的幂的数组取低位时，可以让槽位分布较均匀。
+이 상수는 피보나치 수가 아니라 황금비에서 유도한 32비트 해시 증분값입니다. 연달아 생성된 `ThreadLocal`이 이 증분값으로 해시 코드를 만들고, 길이가 2의 거듭제곱인 배열에서 하위 비트를 취하면 슬롯 분포가 비교적 고르게 됩니다.
 
-假设数组长度为 16，初始哈希码为 0。每次先加上 `0x61c88647`，再用 `& 15` 取出低 4 位，看看连续 16 次计算得到的槽位下标。
+배열 길이가 16이고 초기 해시 코드가 0이라고 가정해 보겠습니다. 매번 먼저 `0x61c88647`을 더한 뒤 `& 15`로 하위 4비트를 취하여, 연속 16번 계산해 얻은 슬롯 인덱스를 확인해 봅니다.
 
 ```java
 class ThreadLocalSlots {
@@ -276,98 +274,98 @@ class ThreadLocalSlots {
 }
 ```
 
-按计算顺序输出，每行 8 个下标。
+계산 순서대로 한 줄에 8개씩 인덱스를 출력합니다.
 
 ```text
 7 14 5 12 3 10 1 8
 15 6 13 4 11 2 9 0
 ```
 
-这 16 次计算恰好覆盖了 0 到 15 的全部槽位，每个下标只出现一次。
+이 16번의 계산은 0부터 15까지의 모든 슬롯을 정확히 한 번씩 채웁니다.
 
-### `ThreadLocalMap` Hash 冲突
+### `ThreadLocalMap` Hash 충돌
 
-> **注明：** 下面所有示例图中，**绿色块**`Entry` 代表**正常数据**，**灰色块**代表 `Entry` 的 `key` 值为 `null`，**已被垃圾回收**。**白色块**表示 `Entry` 为 `null`。
+> **참고:** 아래 모든 예시 그림에서 **초록색 블록**의 `Entry`는 **정상 데이터**를, **회색 블록**은 `Entry`의 `key` 값이 `null`이어서 **이미 가비지 컬렉션된** 것을 나타냅니다. **흰색 블록**은 `Entry`가 `null`임을 나타냅니다.
 
-虽然 `ThreadLocalMap` 中使用了**黄金分割数**来作为 `hash` 计算因子，大大减少了 `Hash` 冲突的概率，但是仍然会存在冲突。
+`ThreadLocalMap`은 `hash` 계산 인자로 **황금비 수**를 사용해 `Hash` 충돌 확률을 크게 낮추었지만, 그래도 충돌은 발생할 수 있습니다.
 
-`HashMap` 中解决冲突的方法是在数组上构造一个**链表**结构，冲突的数据挂载到链表上，如果链表长度超过一定数量则会转化成**红黑树**。
+`HashMap`에서 충돌을 해결하는 방법은 배열 위에 **연결 리스트** 구조를 만들어 충돌한 데이터를 리스트에 매다는 것이며, 리스트 길이가 일정 수를 넘으면 **레드-블랙 트리**로 변환합니다.
 
-而 `ThreadLocalMap` 中并没有链表结构，所以这里不能使用 `HashMap` 解决冲突的方式了。
+하지만 `ThreadLocalMap`에는 연결 리스트 구조가 없으므로 `HashMap`의 충돌 해결 방식을 쓸 수 없습니다.
 
 ![](./images/thread-local/7.png)
 
-如上图所示，如果我们插入一个 `value=27` 的数据，通过 `hash` 计算后应该落入槽位 4 中，而槽位 4 已经有了 `Entry` 数据。
+위 그림처럼 `value=27`인 데이터를 삽입하면 `hash` 계산 후 슬롯 4에 들어가야 하지만, 슬롯 4에는 이미 `Entry` 데이터가 있습니다.
 
-此时就会线性向后查找，一直找到 `Entry` 为 `null` 的槽位才会停止查找，将当前元素放入此槽位中。当然迭代过程中还有其他的情况，比如遇到了 `Entry` 不为 `null` 且 `key` 值相等的情况，还有 `Entry` 中的 `key` 值为 `null` 的情况等等都会有不同的处理，后面会一一详细讲解。
+이때는 선형으로 뒤쪽을 탐색하여 `Entry`가 `null`인 슬롯을 찾을 때까지 탐색하고, 찾으면 현재 요소를 그 슬롯에 넣습니다. 물론 순회 과정에는 다른 경우도 있습니다. 예를 들어 `Entry`가 `null`이 아니면서 `key` 값이 같은 경우, `Entry`의 `key` 값이 `null`인 경우 등은 각각 다르게 처리되며, 뒤에서 하나씩 자세히 설명합니다.
 
-这里还画了一个 `Entry` 中的 `key` 为 `null` 的数据（**Entry=2 的灰色块数据**），因为 `key` 值是**弱引用**类型，所以会有这种数据存在。在 `set` 过程中，如果遇到了 `key` 过期的 `Entry` 数据，实际上是会进行一轮**探测式清理**操作的，具体操作方式后面会讲到。
+그림에는 `Entry`의 `key`가 `null`인 데이터(**Entry=2의 회색 블록 데이터**)도 그려 두었습니다. `key` 값이 **약한 참조** 타입이기 때문에 이런 데이터가 존재할 수 있습니다. `set` 과정에서 `key`가 만료된 `Entry` 데이터를 만나면 실제로 한 차례 **탐색식 정리** 작업을 수행하며, 구체적인 방식은 뒤에서 설명합니다.
 
-### `ThreadLocalMap.set()` 详解
+### `ThreadLocalMap.set()` 상세 설명
 
-#### `ThreadLocalMap.set()` 原理图解
+#### `ThreadLocalMap.set()` 원리 도해
 
-看完了 `ThreadLocal` **hash 算法**后，我们再来看 `set` 是如何实现的。
+`ThreadLocal`의 **hash 알고리즘**을 살펴봤으니, 이제 `set`이 어떻게 구현되는지 보겠습니다.
 
-往 `ThreadLocalMap` 中 `set` 数据（**新增**或者**更新**数据）分为好几种情况，针对不同的情况我们画图来说明。
+`ThreadLocalMap`에 데이터를 `set`하는 경우(데이터 **추가** 또는 **갱신**)는 여러 가지로 나뉘며, 경우별로 그림을 그려 설명하겠습니다.
 
-**第一种情况：** 通过 `hash` 计算后的槽位对应的 `Entry` 数据为空：
+**첫 번째 경우:** `hash` 계산으로 얻은 슬롯의 `Entry` 데이터가 비어 있는 경우:
 
 ![](./images/thread-local/9.png)
 
-这里直接将数据放到该槽位即可。
+이때는 해당 슬롯에 데이터를 바로 넣으면 됩니다.
 
-**第二种情况：** 槽位数据不为空，`key` 值与当前 `ThreadLocal` 通过 `hash` 计算获取的 `key` 值一致：
+**두 번째 경우:** 슬롯 데이터가 비어 있지 않고, `key` 값이 현재 `ThreadLocal`이 `hash` 계산으로 얻은 `key` 값과 일치하는 경우:
 
 ![](./images/thread-local/10.png)
 
-这里直接更新该槽位的数据。
+이때는 해당 슬롯의 데이터를 바로 갱신합니다.
 
-**第三种情况：** 槽位数据不为空，往后遍历过程中，在找到 `Entry` 为 `null` 的槽位之前，没有遇到 `key` 过期的 `Entry`：
+**세 번째 경우:** 슬롯 데이터가 비어 있지 않고, 뒤로 순회하면서 `Entry`가 `null`인 슬롯을 찾기 전까지 `key`가 만료된 `Entry`를 만나지 않는 경우:
 
 ![](./images/thread-local/11.png)
 
-遍历散列数组，线性往后查找，如果找到 `Entry` 为 `null` 的槽位，则将数据放入该槽位中，或者往后遍历过程中，遇到了**key 值相等**的数据，直接更新即可。
+해시 배열을 순회하며 선형으로 뒤쪽을 탐색해, `Entry`가 `null`인 슬롯을 찾으면 그 슬롯에 데이터를 넣습니다. 또는 뒤로 순회하다가 **key 값이 같은** 데이터를 만나면 바로 갱신하면 됩니다.
 
-**第四种情况：** 槽位数据不为空，往后遍历过程中，在找到 `Entry` 为 `null` 的槽位之前，遇到 `key` 过期的 `Entry`，如下图，往后遍历过程中，遇到了 `index=7` 的槽位数据 `Entry` 的 `key=null`：
+**네 번째 경우:** 슬롯 데이터가 비어 있지 않고, 뒤로 순회하면서 `Entry`가 `null`인 슬롯을 찾기 전에 `key`가 만료된 `Entry`를 만나는 경우입니다. 아래 그림에서는 뒤로 순회하다가 `index=7` 슬롯의 `Entry`가 `key=null`인 것을 만났습니다.
 
 ![](./images/thread-local/12.png)
 
-散列数组下标为 7 位置对应的 `Entry` 数据 `key` 为 `null`，表明此数据 `key` 值已经被垃圾回收掉了，此时就会执行 `replaceStaleEntry()` 方法，该方法含义是**替换过期数据的逻辑**，以**index=7**位起点开始遍历，进行探测式数据清理工作。
+해시 배열 인덱스 7 위치에 대응하는 `Entry` 데이터의 `key`가 `null`이라는 것은 이 데이터의 `key` 값이 이미 가비지 컬렉션되었다는 뜻입니다. 이때 `replaceStaleEntry()` 메서드가 실행되며, 이 메서드는 **만료된 데이터를 교체하는 로직**입니다. **index=7**을 시작점으로 순회하며 탐색식 데이터 정리 작업을 수행합니다.
 
-初始化探测式清理过期数据扫描的开始位置：`slotToExpunge = staleSlot = 7`
+탐색식 정리로 만료된 데이터를 스캔할 시작 위치를 초기화합니다: `slotToExpunge = staleSlot = 7`
 
-以当前 `staleSlot` 开始 向前迭代查找，找其他过期的数据，然后更新过期数据起始扫描下标 `slotToExpunge`。`for` 循环迭代，直到碰到 `Entry` 为 `null` 结束。
+현재 `staleSlot`에서 시작해 앞쪽으로 반복하며 다른 만료된 데이터를 찾고, 만료 데이터의 시작 스캔 인덱스 `slotToExpunge`를 갱신합니다. `for` 루프는 `Entry`가 `null`인 곳을 만날 때까지 반복합니다.
 
-如果找到了过期的数据，继续向前迭代，直到遇到 `Entry=null` 的槽位才停止迭代，如下图所示，**slotToExpunge 被更新为 0**：
+만료된 데이터를 찾았다면 `Entry=null`인 슬롯을 만날 때까지 계속 앞쪽으로 반복합니다. 아래 그림처럼 **slotToExpunge가 0으로 갱신**됩니다.
 
 ![](./images/thread-local/13.png)
 
-以当前节点(`index=7`)向前迭代，检测是否有过期的 `Entry` 数据，如果有则更新 `slotToExpunge` 值。碰到 `null` 则结束探测。以上图为例 `slotToExpunge` 被更新为 0。
+현재 노드(`index=7`)에서 앞쪽으로 반복하며 만료된 `Entry` 데이터가 있는지 검사하고, 있으면 `slotToExpunge` 값을 갱신합니다. `null`을 만나면 탐색을 종료합니다. 위 그림에서는 `slotToExpunge`가 0으로 갱신되었습니다.
 
-上面向前迭代的操作是为了更新探测清理过期数据的起始下标 `slotToExpunge` 的值，这个值在后面会讲解，它是用来判断当前过期槽位 `staleSlot` 之前是否还有过期元素。
+위의 앞쪽 반복 작업은 탐색식 정리의 시작 인덱스 `slotToExpunge` 값을 갱신하기 위한 것입니다. 이 값은 뒤에서 설명하겠지만, 현재 만료된 슬롯 `staleSlot` 앞에 만료된 요소가 더 있는지 판단하는 데 사용됩니다.
 
-接着开始以 `staleSlot` 位置(`index=7`)向后迭代，**如果找到了相同 key 值的 Entry 数据：**
+이어서 `staleSlot` 위치(`index=7`)에서 뒤쪽으로 반복하며, **같은 key 값의 Entry 데이터를 찾은 경우**를 보겠습니다.
 
 ![](./images/thread-local/14.png)
 
-从当前节点 `staleSlot` 向后查找 `key` 值相等的 `Entry` 元素，找到后更新 `Entry` 的值并交换 `staleSlot` 元素的位置(`staleSlot` 位置为过期元素)，更新 `Entry` 数据，然后开始进行过期 `Entry` 的清理工作，如下图所示：
+현재 노드 `staleSlot`에서 뒤쪽으로 `key` 값이 같은 `Entry` 요소를 찾고, 찾으면 `Entry`의 값을 갱신한 뒤 `staleSlot` 요소와 위치를 교환합니다(`staleSlot` 위치는 만료된 요소). `Entry` 데이터를 갱신한 다음 만료된 `Entry`의 정리 작업을 시작하며, 아래 그림과 같습니다.
 
-![](https://oss.javaguide.cn/java-guide-blog/view.png)向后遍历过程中，如果没有找到相同 key 值的 Entry 数据：
+![](../../images/oss/java-guide-blog/view.png)뒤로 순회하는 동안 같은 key 값의 Entry 데이터를 찾지 못한 경우:
 
 ![](./images/thread-local/15.png)
 
-从当前节点 `staleSlot` 向后查找 `key` 值相等的 `Entry` 元素，直到 `Entry` 为 `null` 则停止寻找。通过上图可知，此时 `table` 中没有 `key` 值相同的 `Entry`。
+현재 노드 `staleSlot`에서 뒤쪽으로 `key` 값이 같은 `Entry` 요소를 찾다가 `Entry`가 `null`이면 탐색을 멈춥니다. 위 그림에서 보듯 이때 `table`에는 `key` 값이 같은 `Entry`가 없습니다.
 
-创建新的 `Entry`，替换 `table[stableSlot]` 位置：
+새로운 `Entry`를 만들어 `table[stableSlot]` 위치를 교체합니다.
 
 ![](./images/thread-local/16.png)
 
-替换完成后也是进行过期元素清理工作，清理工作主要是有两个方法：`expungeStaleEntry()` 和 `cleanSomeSlots()`，具体细节后面会讲到，请继续往后看。
+교체가 끝난 뒤에도 만료된 요소의 정리 작업을 수행합니다. 정리 작업은 주로 `expungeStaleEntry()`와 `cleanSomeSlots()` 두 메서드로 이루어지며, 자세한 내용은 뒤에서 설명하니 계속 읽어 주세요.
 
-#### `ThreadLocalMap.set()` 源码详解
+#### `ThreadLocalMap.set()` 소스 상세 설명
 
-上面已经用图的方式解析了 `set()` 实现的原理，其实已经很清晰了，我们接着再看下源码：
+위에서 그림으로 `set()` 구현 원리를 분석했으니 이미 꽤 명확해졌을 것입니다. 이어서 소스 코드를 보겠습니다.
 
 `java.lang.ThreadLocal`.`ThreadLocalMap.set()`:
 
@@ -400,7 +398,7 @@ private void set(ThreadLocal<?> key, Object value) {
 }
 ```
 
-这里会通过 `key` 来计算在散列表中的对应位置，然后以当前 `key` 对应的桶的位置向后查找，找到可以使用的桶。
+여기서는 `key`로 해시 테이블에서의 해당 위치를 계산한 뒤, 현재 `key`에 대응하는 버킷 위치에서 뒤쪽으로 탐색하며 사용할 수 있는 버킷을 찾습니다.
 
 ```java
 Entry[] tab = table;
@@ -408,13 +406,13 @@ int len = tab.length;
 int i = key.threadLocalHashCode & (len-1);
 ```
 
-什么情况下桶才是可以使用的呢？
+어떤 경우에 버킷을 사용할 수 있을까요?
 
-1. `k = key` 说明是替换操作，可以使用
-2. 碰到一个过期的桶，执行替换逻辑，占用过期桶
-3. 查找过程中，碰到桶中 `Entry=null` 的情况，直接使用
+1. `k = key`이면 교체 작업이므로 사용할 수 있습니다.
+2. 만료된 버킷을 만나면 교체 로직을 실행하여 만료된 버킷을 차지합니다.
+3. 탐색 중 버킷의 `Entry=null`인 경우를 만나면 바로 사용합니다.
 
-接着就是执行 `for` 循环遍历，向后查找，我们先看下 `nextIndex()`、`prevIndex()` 方法实现：
+이어서 `for` 루프를 돌며 뒤쪽으로 탐색합니다. 먼저 `nextIndex()`, `prevIndex()` 메서드 구현을 보겠습니다.
 
 ![](./images/thread-local/17.png)
 
@@ -428,20 +426,20 @@ private static int prevIndex(int i, int len) {
 }
 ```
 
-接着看剩下 `for` 循环中的逻辑：
+이어서 나머지 `for` 루프의 로직을 보겠습니다.
 
-1. 遍历当前 `key` 值对应的桶中 `Entry` 数据为空，这说明散列数组这里没有数据冲突，跳出 `for` 循环，直接 `set` 数据到对应的桶中
-2. 如果 `key` 值对应的桶中 `Entry` 数据不为空
-   2.1 如果 `k = key`，说明当前 `set` 操作是一个替换操作，做替换逻辑，直接返回
-   2.2 如果 `key = null`，说明当前桶位置的 `Entry` 是过期数据，执行 `replaceStaleEntry()` 方法（核心方法），然后返回
-3. `for` 循环执行完毕，继续往下执行说明向后迭代的过程中遇到了 `entry` 为 `null` 的情况
-   3.1 在 `Entry` 为 `null` 的桶中创建一个新的 `Entry` 对象
-   3.2 执行 `++size` 操作
-4. 调用 `cleanSomeSlots()` 做一次启发式清理工作，清理散列数组中 `Entry` 的 `key` 过期的数据
-   4.1 如果清理工作完成后，未清理到任何数据，且 `size` 超过了阈值（数组长度的 2/3），进行 `rehash()` 操作
-   4.2 `rehash()` 中会先进行一轮探测式清理，清理过期 `key`，清理完成后如果**size >= threshold - threshold / 4**，就会执行真正的扩容逻辑（扩容逻辑往后看）
+1. 현재 `key` 값에 대응하는 버킷의 `Entry` 데이터가 비어 있다면 해시 배열의 이 위치에는 데이터 충돌이 없다는 뜻이므로, `for` 루프를 빠져나와 해당 버킷에 바로 데이터를 `set`합니다.
+2. `key` 값에 대응하는 버킷의 `Entry` 데이터가 비어 있지 않은 경우
+   2.1 `k = key`이면 현재 `set` 작업이 교체 작업이라는 뜻이므로 교체 로직을 수행하고 바로 반환합니다.
+   2.2 `key = null`이면 현재 버킷 위치의 `Entry`가 만료된 데이터라는 뜻이므로 `replaceStaleEntry()` 메서드(핵심 메서드)를 실행한 뒤 반환합니다.
+3. `for` 루프가 끝나고 아래로 계속 진행된다면, 뒤쪽으로 반복하는 중에 `entry`가 `null`인 경우를 만났다는 뜻입니다.
+   3.1 `Entry`가 `null`인 버킷에 새 `Entry` 객체를 생성합니다.
+   3.2 `++size` 연산을 수행합니다.
+4. `cleanSomeSlots()`를 호출해 한 차례 휴리스틱 정리 작업을 수행하여, 해시 배열에서 `Entry`의 `key`가 만료된 데이터를 정리합니다.
+   4.1 정리 작업이 끝난 뒤에도 정리된 데이터가 하나도 없고 `size`가 임계값(배열 길이의 2/3)을 넘었다면 `rehash()` 작업을 수행합니다.
+   4.2 `rehash()`에서는 먼저 한 차례 탐색식 정리로 만료된 `key`를 정리하고, 정리 후에도 **size >= threshold - threshold / 4**이면 실제 확장 로직을 실행합니다(확장 로직은 뒤에서 설명합니다).
 
-接着重点看下 `replaceStaleEntry()` 方法，`replaceStaleEntry()` 方法提供替换过期数据的功能，我们可以对应上面**第四种情况**的原理图来再回顾下，具体代码如下：
+이어서 `replaceStaleEntry()` 메서드를 중점적으로 보겠습니다. `replaceStaleEntry()` 메서드는 만료된 데이터를 교체하는 기능을 제공하며, 위의 **네 번째 경우** 원리 도해와 대응시켜 다시 복습해 보면 좋습니다. 구체적인 코드는 다음과 같습니다.
 
 `java.lang.ThreadLocal.ThreadLocalMap.replaceStaleEntry()`:
 
@@ -490,7 +488,7 @@ private void replaceStaleEntry(ThreadLocal<?> key, Object value,
 }
 ```
 
-`slotToExpunge` 表示开始探测式清理过期数据的开始下标，默认从当前的 `staleSlot` 开始。以当前的 `staleSlot` 开始，向前迭代查找，找到没有过期的数据，`for` 循环一直碰到 `Entry` 为 `null` 才会结束。如果向前找到了过期数据，更新探测清理过期数据的开始下标为 i，即 `slotToExpunge=i`
+`slotToExpunge`는 탐색식 정리로 만료된 데이터를 정리하기 시작하는 인덱스를 나타내며, 기본값은 현재의 `staleSlot`입니다. 현재 `staleSlot`에서 시작해 앞쪽으로 반복하며 만료된 데이터를 찾고, `for` 루프는 `Entry`가 `null`인 곳을 만나야 끝납니다. 앞쪽에서 만료된 데이터를 찾았다면 탐색식 정리의 시작 인덱스를 i로 갱신합니다. 즉 `slotToExpunge=i`입니다.
 
 ```java
 for (int i = prevIndex(staleSlot, len);
@@ -503,8 +501,8 @@ for (int i = prevIndex(staleSlot, len);
 }
 ```
 
-接着开始从 `staleSlot` 向后查找，也是碰到 `Entry` 为 `null` 的桶结束。
-如果迭代过程中，**碰到 k == key**，这说明这里是替换逻辑，替换新数据并且交换当前 `staleSlot` 位置。如果 `slotToExpunge == staleSlot`，这说明 `replaceStaleEntry()` 一开始向前查找过期数据时并未找到过期的 `Entry` 数据，接着向后查找过程中也未发现过期数据，修改开始探测式清理过期数据的下标为当前循环的 index，即 `slotToExpunge = i`。最后调用 `cleanSomeSlots(expungeStaleEntry(slotToExpunge), len);` 进行启发式过期数据清理。
+이어서 `staleSlot`에서 뒤쪽으로 탐색하며, 역시 `Entry`가 `null`인 버킷을 만나면 끝납니다.
+반복 중에 **k == key인 경우를 만나면** 교체 로직이라는 뜻이므로, 새 데이터로 교체하고 현재 `staleSlot` 위치와 교환합니다. `slotToExpunge == staleSlot`이라면 `replaceStaleEntry()`가 처음 앞쪽으로 만료 데이터를 찾을 때 만료된 `Entry`를 발견하지 못했고, 이어서 뒤쪽으로 탐색하는 동안에도 만료 데이터를 발견하지 못했다는 뜻이므로, 탐색식 정리의 시작 인덱스를 현재 루프의 index로 수정합니다. 즉 `slotToExpunge = i`입니다. 마지막으로 `cleanSomeSlots(expungeStaleEntry(slotToExpunge), len);`를 호출하여 휴리스틱 방식으로 만료 데이터를 정리합니다.
 
 ```java
 if (k == key) {
@@ -521,66 +519,66 @@ if (k == key) {
 }
 ```
 
-`cleanSomeSlots()` 和 `expungeStaleEntry()` 方法后面都会细讲，这两个是和清理相关的方法，一个是过期 `key` 相关 `Entry` 的启发式清理(`Heuristically scan`)，另一个是过期 `key` 相关 `Entry` 的探测式清理。
+`cleanSomeSlots()`와 `expungeStaleEntry()` 메서드는 뒤에서 자세히 설명합니다. 이 두 메서드는 정리와 관련된 메서드로, 하나는 만료된 `key`와 관련된 `Entry`의 휴리스틱 정리(`Heuristically scan`)이고, 다른 하나는 만료된 `key`와 관련된 `Entry`의 탐색식 정리입니다.
 
-**如果 k != key**则会接着往下走，`k == null` 说明当前遍历的 `Entry` 是一个过期数据，`slotToExpunge == staleSlot` 说明，一开始的向前查找数据并未找到过期的 `Entry`。如果条件成立，则更新 `slotToExpunge` 为当前位置，这个前提是前驱节点扫描时未发现过期数据。
+**k != key이면** 아래로 계속 진행합니다. `k == null`은 현재 순회 중인 `Entry`가 만료된 데이터라는 뜻이고, `slotToExpunge == staleSlot`은 처음에 앞쪽으로 탐색했을 때 만료된 `Entry`를 찾지 못했다는 뜻입니다. 이 조건이 성립하면 `slotToExpunge`를 현재 위치로 갱신하는데, 전제는 앞쪽 노드를 스캔할 때 만료 데이터가 발견되지 않았다는 것입니다.
 
 ```java
 if (k == null && slotToExpunge == staleSlot)
     slotToExpunge = i;
 ```
 
-往后迭代的过程中如果没有找到 `k == key` 的数据，且碰到 `Entry` 为 `null` 的数据，则结束当前的迭代操作。此时说明这里是一个添加的逻辑，将新的数据添加到 `table[staleSlot]` 对应的 `slot` 中。
+뒤로 반복하는 동안 `k == key`인 데이터를 찾지 못하고 `Entry`가 `null`인 곳을 만나면 현재 반복 작업을 끝냅니다. 이때는 추가 로직이라는 뜻이므로, 새 데이터를 `table[staleSlot]`에 대응하는 `slot`에 추가합니다.
 
 ```java
 tab[staleSlot].value = null;
 tab[staleSlot] = new Entry(key, value);
 ```
 
-最后判断除了 `staleSlot` 以外，还发现了其他过期的 `slot` 数据，就要开启清理数据的逻辑：
+마지막으로 `staleSlot` 외에 다른 만료된 `slot` 데이터가 발견되었는지 판단하여, 발견되었다면 데이터 정리 로직을 시작해야 합니다.
 
 ```java
 if (slotToExpunge != staleSlot)
     cleanSomeSlots(expungeStaleEntry(slotToExpunge), len);
 ```
 
-### `ThreadLocalMap` 过期 key 的探测式清理流程
+### `ThreadLocalMap` 만료 key의 탐색식 정리 흐름
 
-上面我们有提及 `ThreadLocalMap` 的两种过期 `key` 数据清理方式：**探测式清理**和**启发式清理**。
+앞에서 `ThreadLocalMap`의 두 가지 만료 `key` 데이터 정리 방식인 **탐색식 정리**와 **휴리스틱 정리**를 언급했습니다.
 
-我们先讲下探测式清理，也就是 `expungeStaleEntry` 方法，遍历散列数组，从开始位置向后探测清理过期数据，将过期数据的 `Entry` 设置为 `null`，沿途中碰到未过期的数据则将此数据 `rehash` 后重新在 `table` 数组中定位，如果定位的位置已经有了数据，则会将未过期的数据放到最靠近此位置的 `Entry=null` 的桶中，使 `rehash` 后的 `Entry` 数据距离正确的桶的位置更近一些。操作逻辑如下：
+먼저 탐색식 정리, 즉 `expungeStaleEntry` 메서드를 설명하겠습니다. 이 메서드는 해시 배열을 순회하며 시작 위치부터 뒤쪽으로 탐색해 만료된 데이터를 정리하고, 만료된 데이터의 `Entry`를 `null`로 설정합니다. 진행 중에 만료되지 않은 데이터를 만나면 이 데이터를 `rehash`하여 `table` 배열에서 위치를 다시 찾는데, 찾은 위치에 이미 데이터가 있으면 만료되지 않은 데이터를 그 위치에서 가장 가까운 `Entry=null` 버킷에 넣습니다. 이렇게 하면 `rehash`된 `Entry` 데이터가 올바른 버킷 위치에 더 가까워집니다. 동작 로직은 다음과 같습니다.
 
 ![](./images/thread-local/18.png)
 
-如上图，`set(27)` 经过 hash 计算后应该落到 `index=4` 的桶中，由于 `index=4` 桶已经有了数据，所以往后迭代最终数据放入到 `index=7` 的桶中，放入后一段时间后 `index=5` 中的 `Entry` 数据 `key` 变为了 `null`
+위 그림에서 `set(27)`은 hash 계산 후 `index=4` 버킷에 들어가야 하지만, `index=4` 버킷에 이미 데이터가 있어서 뒤로 반복한 끝에 `index=7` 버킷에 들어갔습니다. 넣은 뒤 시간이 지나 `index=5`의 `Entry` 데이터의 `key`가 `null`이 되었습니다.
 
 ![](./images/thread-local/19.png)
 
-如果再有其他数据 `set` 到 `map` 中，就会触发**探测式清理**操作。
+다른 데이터가 `map`에 `set`되면 **탐색식 정리** 작업이 트리거됩니다.
 
-如上图，执行**探测式清理**后，`index=5` 的数据被清理掉，继续往后迭代，到 `index=7` 的元素时，经过 `rehash` 后发现该元素正确的 `index=4`，而此位置已经有了数据，往后查找离 `index=4` 最近的 `Entry=null` 的节点(刚被探测式清理掉的数据：`index=5`)，找到后移动 `index= 7` 的数据到 `index=5` 中，此时桶的位置离正确的位置 `index=4` 更近了。
+위 그림처럼 **탐색식 정리**를 실행하면 `index=5`의 데이터가 정리됩니다. 계속 뒤로 반복하여 `index=7`의 요소에 이르면, `rehash` 후 이 요소의 올바른 `index`는 4인데 그 위치에 이미 데이터가 있음을 알게 됩니다. 그래서 뒤쪽에서 `index=4`에 가장 가까운 `Entry=null` 노드(방금 탐색식 정리로 지워진 `index=5`)를 찾고, `index=7`의 데이터를 `index=5`로 옮깁니다. 이제 버킷 위치가 올바른 위치 `index=4`에 더 가까워졌습니다.
 
-经过一轮探测式清理后，`key` 过期的数据会被清理掉，没过期的数据经过 `rehash` 重定位后所处的桶位置理论上更接近 `i= key.hashCode & (tab.len - 1)` 的位置。这种优化会提高整个散列表查询性能。
+한 차례 탐색식 정리를 거치면 `key`가 만료된 데이터는 정리되고, 만료되지 않은 데이터는 `rehash`로 재배치된 뒤 이론적으로 `i= key.hashCode & (tab.len - 1)` 위치에 더 가까운 버킷에 놓입니다. 이런 최적화는 해시 테이블 전체의 조회 성능을 높여 줍니다.
 
-接着看下 `expungeStaleEntry()` 具体流程，我们还是以先原理图后源码讲解的方式来一步步梳理：
+이어서 `expungeStaleEntry()`의 구체적인 흐름을 보겠습니다. 역시 원리 도해를 먼저 보고 소스를 설명하는 방식으로 한 단계씩 정리해 보겠습니다.
 
 ![](./images/thread-local/20.png)
 
-我们假设 `expungeStaleEntry(3)` 来调用此方法，如上图所示，我们可以看到 `ThreadLocalMap` 中 `table` 的数据情况，接着执行清理操作：
+`expungeStaleEntry(3)`으로 이 메서드를 호출한다고 가정합니다. 위 그림에서 `ThreadLocalMap`의 `table` 데이터 상태를 볼 수 있으며, 이어서 정리 작업을 수행합니다.
 
 ![](./images/thread-local/21.png)
 
-第一步是清空当前 `staleSlot` 位置的数据，`index=3` 位置的 `Entry` 变成了 `null`。然后接着往后探测：
+첫 번째 단계는 현재 `staleSlot` 위치의 데이터를 비우는 것으로, `index=3` 위치의 `Entry`가 `null`이 됩니다. 이어서 뒤쪽으로 탐색합니다.
 
 ![](./images/thread-local/22.png)
 
-执行完第二步后，index=4 的元素挪到 index=3 的槽位中。
+두 번째 단계를 실행하면 index=4의 요소가 index=3 슬롯으로 옮겨집니다.
 
-继续往后迭代检查，碰到正常数据，计算该数据位置是否偏移，如果被偏移，则重新计算 `slot` 位置，目的是让正常数据尽可能存放在正确位置或离正确位置更近的位置
+계속 뒤로 반복하며 검사합니다. 정상 데이터를 만나면 이 데이터의 위치가 어긋났는지 계산하고, 어긋났다면 `slot` 위치를 다시 계산합니다. 목적은 정상 데이터가 가능한 한 올바른 위치나 올바른 위치에 더 가까운 곳에 저장되도록 하는 것입니다.
 
 ![](./images/thread-local/23.png)
 
-在往后迭代的过程中碰到空的槽位，终止探测，这样一轮探测式清理工作就完成了，接着我们继续看看具体**实现源代码**：
+뒤로 반복하는 중에 빈 슬롯을 만나면 탐색을 종료하며, 이렇게 한 차례의 탐색식 정리 작업이 끝납니다. 이어서 구체적인 **구현 소스 코드**를 보겠습니다.
 
 ```java
 private int expungeStaleEntry(int staleSlot) {
@@ -616,8 +614,8 @@ private int expungeStaleEntry(int staleSlot) {
 }
 ```
 
-这里我们还是以 `staleSlot=3` 来做示例说明，首先是将 `tab[staleSlot]` 槽位的数据清空，然后设置 `size--`
-接着以 `staleSlot` 位置往后迭代，如果遇到 `k==null` 的过期数据，也是清空该槽位数据，然后 `size--`
+여기서도 `staleSlot=3`을 예로 들어 설명합니다. 먼저 `tab[staleSlot]` 슬롯의 데이터를 비우고 `size--`를 설정합니다.
+이어서 `staleSlot` 위치에서 뒤쪽으로 반복하며, `k==null`인 만료 데이터를 만나면 마찬가지로 그 슬롯의 데이터를 비우고 `size--`합니다.
 
 ```java
 ThreadLocal<?> k = e.get();
@@ -629,7 +627,7 @@ if (k == null) {
 }
 ```
 
-如果 `key` 没有过期，重新计算当前 `key` 的下标位置是不是当前槽位下标位置，如果不是，那么说明产生了 `hash` 冲突，此时以新计算出来正确的槽位位置往后迭代，找到最近一个可以存放 `entry` 的位置。
+`key`가 만료되지 않았다면 현재 `key`의 인덱스 위치를 다시 계산해서 그것이 현재 슬롯 인덱스와 같은지 확인합니다. 같지 않다면 `hash` 충돌이 발생했다는 뜻이므로, 이때는 새로 계산한 올바른 슬롯 위치에서 뒤쪽으로 반복하며 `entry`를 저장할 수 있는 가장 가까운 위치를 찾습니다.
 
 ```java
 int h = k.threadLocalHashCode & (len - 1);
@@ -643,18 +641,18 @@ if (h != i) {
 }
 ```
 
-这里是处理正常的产生 `Hash` 冲突的数据，经过迭代后，有过 `Hash` 冲突数据的 `Entry` 位置会更靠近正确位置，这样的话，查询的时候 效率才会更高。
+여기서는 정상적으로 `Hash` 충돌이 발생한 데이터를 처리합니다. 반복을 거치면 `Hash` 충돌이 있었던 데이터의 `Entry` 위치가 올바른 위치에 더 가까워지므로 조회할 때 효율이 더 높아집니다.
 
-### `ThreadLocalMap` 扩容机制
+### `ThreadLocalMap` 확장 메커니즘
 
-在 `ThreadLocalMap.set()` 方法的最后，如果执行完启发式清理工作后，未清理到任何数据，且当前散列数组中 `Entry` 的数量已经达到了列表的扩容阈值 `(len*2/3)`，就开始执行 `rehash()` 逻辑：
+`ThreadLocalMap.set()` 메서드의 끝에서, 휴리스틱 정리 작업을 실행한 뒤에도 정리된 데이터가 하나도 없고 현재 해시 배열의 `Entry` 개수가 리스트의 확장 임계값 `(len*2/3)`에 도달했다면 `rehash()` 로직을 실행합니다.
 
 ```java
 if (!cleanSomeSlots(i, sz) && sz >= threshold)
     rehash();
 ```
 
-接着看下 `rehash()` 具体实现：
+이어서 `rehash()`의 구체적인 구현을 보겠습니다.
 
 ```java
 private void rehash() {
@@ -675,17 +673,17 @@ private void expungeStaleEntries() {
 }
 ```
 
-这里首先是会进行探测式清理工作，从 `table` 的起始位置往后清理，上面有分析清理的详细流程。清理完成之后，`table` 中可能有一些 `key` 为 `null` 的 `Entry` 数据被清理掉，所以此时通过判断 `size >= threshold - threshold / 4` 也就是 `size >= threshold * 3/4` 来决定是否扩容。
+여기서는 먼저 탐색식 정리 작업을 수행하며, `table`의 시작 위치부터 뒤쪽으로 정리합니다. 정리의 상세 흐름은 위에서 분석했습니다. 정리가 끝나면 `table`에서 `key`가 `null`인 일부 `Entry` 데이터가 정리되었을 수 있으므로, `size >= threshold - threshold / 4`, 즉 `size >= threshold * 3/4`인지 판단하여 확장 여부를 결정합니다.
 
-我们还记得上面进行 `rehash()` 的阈值是 `size >= threshold`，所以当面试官套路我们 `ThreadLocalMap` 扩容机制的时候 我们一定要说清楚这两个步骤：
+앞에서 `rehash()`를 수행하는 임계값은 `size >= threshold`였다는 것을 기억하시죠? 그래서 면접관이 `ThreadLocalMap` 확장 메커니즘을 물어볼 때는 반드시 이 두 단계를 명확히 설명해야 합니다.
 
 ![](./images/thread-local/24.png)
 
-接着看看具体的 `resize()` 方法，为了方便演示，我们以 `oldTab.len=8` 来举例：
+이어서 구체적인 `resize()` 메서드를 보겠습니다. 시연하기 쉽도록 `oldTab.len=8`을 예로 들겠습니다.
 
 ![](./images/thread-local/25.png)
 
-扩容后的 `tab` 的大小为 `oldLen * 2`，然后遍历老的散列表，重新计算 `hash` 位置，然后放到新的 `tab` 数组中，如果出现 `hash` 冲突则往后寻找最近的 `entry` 为 `null` 的槽位，遍历完成之后，`oldTab` 中所有的 `entry` 数据都已经放入到新的 `tab` 中了。重新计算 `tab` 下次扩容的**阈值**，具体代码如下：
+확장 후 `tab`의 크기는 `oldLen * 2`입니다. 이후 기존 해시 테이블을 순회하며 `hash` 위치를 다시 계산해 새 `tab` 배열에 넣고, `hash` 충돌이 발생하면 뒤쪽에서 가장 가까운 `entry`가 `null`인 슬롯을 찾습니다. 순회가 끝나면 `oldTab`의 모든 `entry` 데이터가 새 `tab`에 들어가게 됩니다. 이어서 `tab`의 다음 확장 **임계값**을 다시 계산하며, 구체적인 코드는 다음과 같습니다.
 
 ```java
 private void resize() {
@@ -717,27 +715,27 @@ private void resize() {
 }
 ```
 
-### `ThreadLocalMap.get()` 详解
+### `ThreadLocalMap.get()` 상세 설명
 
-上面已经看完了 `set()` 方法的源码，其中包括 `set` 数据、清理数据、优化数据桶的位置等操作，接着看看 `get()` 操作的原理。
+위에서 `set()` 메서드의 소스 코드를 모두 살펴봤습니다. 여기에는 데이터 `set`, 데이터 정리, 데이터 버킷 위치 최적화 등의 작업이 포함되어 있었습니다. 이어서 `get()` 작업의 원리를 보겠습니다.
 
-#### `ThreadLocalMap.get()` 图解
+#### `ThreadLocalMap.get()` 도해
 
-**第一种情况：** 通过查找 `key` 值计算出散列表中 `slot` 位置，然后该 `slot` 位置中的 `Entry.key` 和查找的 `key` 一致，则直接返回：
+**첫 번째 경우:** 찾는 `key` 값으로 해시 테이블의 `slot` 위치를 계산했을 때 그 `slot` 위치의 `Entry.key`가 찾는 `key`와 일치하면 바로 반환합니다.
 
 ![](./images/thread-local/26.png)
 
-**第二种情况：** `slot` 位置中的 `Entry.key` 和要查找的 `key` 不一致：
+**두 번째 경우:** `slot` 위치의 `Entry.key`가 찾으려는 `key`와 일치하지 않는 경우:
 
 ![](./images/thread-local/27.png)
 
-我们以 `get(ThreadLocal1)` 为例，通过 `hash` 计算后，正确的 `slot` 位置应该是 4，而 `index=4` 的槽位已经有了数据，且 `key` 值不等于 `ThreadLocal1`，所以需要继续往后迭代查找。
+`get(ThreadLocal1)`을 예로 들겠습니다. `hash` 계산 후 올바른 `slot` 위치는 4여야 하지만, `index=4` 슬롯에는 이미 데이터가 있고 `key` 값이 `ThreadLocal1`과 같지 않으므로 계속 뒤로 반복하며 찾아야 합니다.
 
-迭代到 `index=5` 的数据时，此时 `Entry.key=null`，触发一次探测式数据回收操作，执行 `expungeStaleEntry()` 方法，执行完后，`index 5,8` 的数据都会被回收，而 `index 6,7` 的数据都会前移。`index 6,7` 前移之后，继续从 `index=5` 往后迭代，于是就在 `index=6` 找到了 `key` 值相等的 `Entry` 数据，如下图所示：
+`index=5`의 데이터까지 반복했을 때 `Entry.key=null`이므로 탐색식 데이터 회수 작업이 한 번 트리거되어 `expungeStaleEntry()` 메서드가 실행됩니다. 실행이 끝나면 `index 5,8`의 데이터는 회수되고 `index 6,7`의 데이터는 앞으로 이동합니다. `index 6,7`이 앞으로 이동한 뒤 `index=5`부터 계속 뒤로 반복하면 `index=6`에서 `key` 값이 같은 `Entry` 데이터를 찾게 되며, 아래 그림과 같습니다.
 
 ![](./images/thread-local/28.png)
 
-#### `ThreadLocalMap.get()` 源码详解
+#### `ThreadLocalMap.get()` 소스 상세 설명
 
 `java.lang.ThreadLocal.ThreadLocalMap.getEntry()`:
 
@@ -769,17 +767,17 @@ private Entry getEntryAfterMiss(ThreadLocal<?> key, int i, Entry e) {
 }
 ```
 
-### `ThreadLocalMap` 过期 key 的启发式清理流程
+### `ThreadLocalMap` 만료 key의 휴리스틱 정리 흐름
 
-上面多次提及到 `ThreadLocalMap` 过期 key 的两种清理方式：**探测式清理(expungeStaleEntry())**、**启发式清理(cleanSomeSlots())**
+위에서 `ThreadLocalMap`의 만료 key 정리 방식 두 가지를 여러 번 언급했습니다. **탐색식 정리(expungeStaleEntry())** 와 **휴리스틱 정리(cleanSomeSlots())** 입니다.
 
-探测式清理是以当前 `Entry` 往后清理，遇到值为 `null` 则结束清理，属于**线性探测清理**。
+탐색식 정리는 현재 `Entry`부터 뒤쪽으로 정리하다가 값이 `null`인 곳을 만나면 정리를 끝내는 **선형 탐색 정리**입니다.
 
-而启发式清理被作者定义为：**Heuristically scan some cells looking for stale entries**.
+반면 휴리스틱 정리를 작성자는 다음과 같이 정의했습니다. **Heuristically scan some cells looking for stale entries**.
 
 ![](./images/thread-local/29.png)
 
-具体代码如下：
+구체적인 코드는 다음과 같습니다.
 
 ```java
 private boolean cleanSomeSlots(int i, int n) {
@@ -801,37 +799,37 @@ private boolean cleanSomeSlots(int i, int n) {
 
 ### `InheritableThreadLocal`
 
-我们使用 `ThreadLocal` 的时候，在异步场景下是无法给子线程共享父线程中创建的线程副本数据的。
+`ThreadLocal`을 사용할 때, 비동기 시나리오에서는 부모 스레드에서 만든 스레드 복사본 데이터를 자식 스레드와 공유할 수 없습니다.
 
-为了解决这个问题，JDK 中还有一个 `InheritableThreadLocal` 类，我们来看一个例子：
+이 문제를 해결하기 위해 JDK에는 `InheritableThreadLocal` 클래스도 있습니다. 예제를 보겠습니다.
 
 ```java
 public class InheritableThreadLocalDemo {
     public static void main(String[] args) {
         ThreadLocal<String> ThreadLocal = new ThreadLocal<>();
         ThreadLocal<String> inheritableThreadLocal = new InheritableThreadLocal<>();
-        ThreadLocal.set("父类数据:threadLocal");
-        inheritableThreadLocal.set("父类数据:inheritableThreadLocal");
+        ThreadLocal.set("부모 데이터:threadLocal");
+        inheritableThreadLocal.set("부모 데이터:inheritableThreadLocal");
 
         new Thread(new Runnable() {
             @Override
             public void run() {
-                System.out.println("子线程获取父类ThreadLocal数据：" + ThreadLocal.get());
-                System.out.println("子线程获取父类inheritableThreadLocal数据：" + inheritableThreadLocal.get());
+                System.out.println("자식 스레드가 가져온 부모 ThreadLocal 데이터:" + ThreadLocal.get());
+                System.out.println("자식 스레드가 가져온 부모 inheritableThreadLocal 데이터:" + inheritableThreadLocal.get());
             }
         }).start();
     }
 }
 ```
 
-打印结果：
+출력 결과:
 
 ```java
-子线程获取父类ThreadLocal数据：null
-子线程获取父类inheritableThreadLocal数据：父类数据:inheritableThreadLocal
+자식 스레드가 가져온 부모 ThreadLocal 데이터:null
+자식 스레드가 가져온 부모 inheritableThreadLocal 데이터:부모 데이터:inheritableThreadLocal
 ```
 
-实现原理是子线程是通过在父线程中通过调用 `new Thread()` 方法来创建子线程，`Thread#init` 方法在 `Thread` 的构造方法中被调用。在 `init` 方法中拷贝父线程数据到子线程中：
+구현 원리는 이렇습니다. 자식 스레드는 부모 스레드에서 `new Thread()` 메서드를 호출해 생성되며, `Thread#init` 메서드가 `Thread`의 생성자에서 호출됩니다. `init` 메서드에서 부모 스레드의 데이터를 자식 스레드로 복사합니다.
 
 ```java
 private void init(ThreadGroup g, Runnable target, String name,
@@ -849,35 +847,35 @@ private void init(ThreadGroup g, Runnable target, String name,
 }
 ```
 
-但 `InheritableThreadLocal` 仍然有缺陷，一般我们做异步化处理都是使用的线程池，而 `InheritableThreadLocal` 是在 `new Thread` 中的 `init()` 方法给赋值的，而线程池是线程复用的逻辑，所以这里会存在问题。
+하지만 `InheritableThreadLocal`에도 여전히 결함이 있습니다. 보통 비동기 처리를 할 때는 스레드 풀을 사용하는데, `InheritableThreadLocal`은 `new Thread` 안의 `init()` 메서드에서 값을 할당하는 반면 스레드 풀은 스레드를 재사용하는 로직이므로 여기서 문제가 생깁니다.
 
-当然，有问题出现就会有解决问题的方案，阿里巴巴开源了一个 `TransmittableThreadLocal` 组件就可以解决这个问题，这里就不再延伸，感兴趣的可自行查阅资料。
+물론 문제가 있으면 해결책도 있습니다. 알리바바가 오픈소스로 공개한 `TransmittableThreadLocal` 컴포넌트로 이 문제를 해결할 수 있으며, 여기서는 더 확장하지 않겠습니다. 관심 있는 분은 직접 자료를 찾아보세요.
 
-### `ThreadLocal` 项目中使用实战
+### `ThreadLocal` 프로젝트 활용 실전
 
-#### `ThreadLocal` 使用场景
+#### `ThreadLocal` 사용 시나리오
 
-我们现在项目中日志记录用的是 `ELK+Logstash`，最后在 `Kibana` 中进行展示和检索。
+현재 우리 프로젝트에서는 로그 기록에 `ELK+Logstash`를 사용하고, 마지막에 `Kibana`에서 표시와 검색을 합니다.
 
-现在都是分布式系统统一对外提供服务，项目间调用的关系可以通过 `traceId` 来关联，但是不同项目之间如何传递 `traceId` 呢？
+요즘은 분산 시스템이 통합적으로 대외 서비스를 제공하며, 프로젝트 간 호출 관계는 `traceId`로 연결할 수 있습니다. 그런데 서로 다른 프로젝트 사이에서 `traceId`는 어떻게 전달할까요?
 
-这里我们使用 `org.slf4j.MDC` 来实现此功能，内部就是通过 `ThreadLocal` 来实现的，具体实现如下：
+여기서는 `org.slf4j.MDC`를 사용해 이 기능을 구현합니다. 내부적으로는 `ThreadLocal`로 구현되어 있으며, 구체적인 구현은 다음과 같습니다.
 
-当前端发送请求到**服务 A**时，**服务 A**会生成一个类似 `UUID` 的 `traceId` 字符串，将此字符串放入当前线程的 `ThreadLocal` 中，在调用**服务 B**的时候，将 `traceId` 写入到请求的 `Header` 中，**服务 B**在接收请求时会先判断请求的 `Header` 中是否有 `traceId`，如果存在则写入自己线程的 `ThreadLocal` 中。
+프런트엔드가 **서비스 A**로 요청을 보내면 **서비스 A**는 `UUID` 같은 `traceId` 문자열을 생성하여 현재 스레드의 `ThreadLocal`에 넣고, **서비스 B**를 호출할 때 `traceId`를 요청의 `Header`에 씁니다. **서비스 B**는 요청을 받을 때 먼저 요청 `Header`에 `traceId`가 있는지 확인하고, 있으면 자신의 스레드 `ThreadLocal`에 씁니다.
 
-![Kibana 日志详情中红框标出的 requestId 字段](./images/thread-local/kibana-request-id.png)
+![Kibana 로그 상세 화면에서 빨간 박스로 표시한 requestId 필드](./images/thread-local/kibana-request-id.png)
 
-这套系统把链路标识 `traceId` 记在日志的 `requestId` 字段里。用红框中的值检索，就能找到各个服务为同一次请求记录的日志。
+이 시스템은 체인 식별자인 `traceId`를 로그의 `requestId` 필드에 기록합니다. 빨간 박스 안의 값으로 검색하면 각 서비스가 같은 요청에 대해 남긴 로그를 찾을 수 있습니다.
 
-如果请求经过消息队列、线程池或 Feign 远程调用，怎样把 `traceId` 传到下一步？
+요청이 메시지 큐, 스레드 풀, Feign 원격 호출을 거치는 경우 `traceId`를 다음 단계로 어떻게 전달할까요?
 
 ![](./images/thread-local/31.png)
 
-针对于这些场景，我们都可以有相应的解决方案，如下所示
+이런 시나리오에 대해서는 모두 그에 맞는 해결책이 있으며, 아래와 같습니다.
 
-#### Feign 远程调用解决方案
+#### Feign 원격 호출 해결 방안
 
-**服务发送请求：**
+**서비스가 요청을 보낼 때:**
 
 ```java
 @Component
@@ -894,7 +892,7 @@ public class FeignInvokeInterceptor implements RequestInterceptor {
 }
 ```
 
-**服务接收请求：**
+**서비스가 요청을 받을 때:**
 
 ```java
 @Slf4j
@@ -923,9 +921,9 @@ public class LogInterceptor extends HandlerInterceptorAdapter {
 }
 ```
 
-#### 线程池异步调用，requestId 传递
+#### 스레드 풀 비동기 호출에서 requestId 전달
 
-因为 `MDC` 是基于 `ThreadLocal` 去实现的，异步过程中，子线程并没有办法获取到父线程 `ThreadLocal` 存储的数据，所以这里可以自定义线程池执行器，修改其中的 `run()` 方法：
+`MDC`는 `ThreadLocal` 기반으로 구현되어 있어서 비동기 과정에서는 자식 스레드가 부모 스레드의 `ThreadLocal`에 저장된 데이터를 가져올 방법이 없습니다. 그래서 여기서는 스레드 풀 실행기를 직접 정의하고 그 안의 `run()` 메서드를 수정할 수 있습니다.
 
 ```java
 public class MyThreadPoolTaskExecutor extends ThreadPoolTaskExecutor {
@@ -950,8 +948,6 @@ public class MyThreadPoolTaskExecutor extends ThreadPoolTaskExecutor {
 }
 ```
 
-#### 使用 MQ 发送消息给第三方系统
+#### MQ로 서드파티 시스템에 메시지 보내기
 
-在 MQ 发送的消息体中自定义属性 `requestId`，接收方消费消息后，自己解析 `requestId` 使用即可。
-
-<!-- @include: @article-footer.snippet.md -->
+MQ로 보내는 메시지 본문에 `requestId` 속성을 직접 정의해 두면, 수신 측에서 메시지를 소비한 뒤 `requestId`를 직접 파싱해 사용하면 됩니다.

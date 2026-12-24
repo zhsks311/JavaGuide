@@ -1,28 +1,28 @@
 ---
-title: Java集合使用注意事项总结
-description: Java集合使用注意事项总结：基于阿里巴巴开发手册梳理集合判空、Arrays.asList陷阱、subList问题、并发容器选择等最佳实践，避免常见错误。
+title: Java 컬렉션 사용 시 주의사항 정리
+description: "Java 컬렉션 사용 시 주의사항 정리: 알리바바 개발 매뉴얼을 바탕으로 컬렉션 빈 값 검사, Arrays.asList의 함정, subList 문제, 동시성 컨테이너 선택 등 모범 사례를 정리하여 흔한 실수를 방지합니다."
 category: Java
 tag:
-  - Java集合
+  - Java 컬렉션
 head:
   - - meta
     - name: keywords
-      content: Java集合最佳实践,集合判空,Arrays.asList,subList,并发容器,集合使用注意事项,性能优化
+      content: Java 컬렉션 모범 사례,컬렉션 빈 값 검사,Arrays.asList,subList,동시성 컨테이너,컬렉션 사용 주의사항,성능 최적화
 ---
 
-这篇文章我根据《阿里巴巴 Java 开发手册》总结了关于集合使用常见的注意事项以及其具体原理。
+이 글에서는 《알리바바 Java 개발 매뉴얼》(중국 알리바바 그룹이 공개한 Java 코딩 규약, 중국어 문서)을 바탕으로 컬렉션을 사용할 때 흔히 주의해야 할 사항과 그 구체적인 원리를 정리했습니다.
 
-强烈建议小伙伴们多多阅读几遍，避免自己写代码的时候出现这些低级的问题。
+코드를 작성할 때 이런 초보적인 문제가 생기지 않도록 여러 번 읽어 보시길 강력히 권합니다.
 
-## 集合判空
+## 컬렉션 빈 값 검사
 
-《阿里巴巴 Java 开发手册》的描述如下：
+《알리바바 Java 개발 매뉴얼》의 설명은 다음과 같습니다.
 
-> **判断所有集合内部的元素是否为空，使用 `isEmpty()` 方法，而不是 `size()==0` 的方式。**
+> **모든 컬렉션 내부의 요소가 비어 있는지 판단할 때는 `size()==0` 방식이 아니라 `isEmpty()` 메서드를 사용합니다.**
 
-这是因为 `isEmpty()` 方法的可读性更好，并且时间复杂度为 `O(1)`。
+`isEmpty()` 메서드가 가독성이 더 좋고, 시간 복잡도가 `O(1)`이기 때문입니다.
 
-绝大部分我们使用的集合的 `size()` 方法的时间复杂度也是 `O(1)`，不过，也有很多复杂度不是 `O(1)` 的，比如 `java.util.concurrent` 包下的 `ConcurrentLinkedQueue`。`ConcurrentLinkedQueue` 的 `isEmpty()` 方法通过 `first()` 方法进行判断，其中 `first()` 方法返回的是队列中第一个值不为 `null` 的节点（节点值为 `null` 的原因是在迭代器中使用的逻辑删除）
+우리가 사용하는 대부분 컬렉션의 `size()` 메서드도 시간 복잡도가 `O(1)`입니다. 하지만 `O(1)`이 아닌 경우도 많은데, 예를 들어 `java.util.concurrent` 패키지의 `ConcurrentLinkedQueue`가 그렇습니다. `ConcurrentLinkedQueue`의 `isEmpty()` 메서드는 `first()` 메서드로 판단하며, `first()` 메서드는 큐에서 값이 `null`이 아닌 첫 번째 노드를 반환합니다(노드 값이 `null`인 이유는 이터레이터에서 논리적 삭제를 사용하기 때문입니다).
 
 ```java
 public boolean isEmpty() { return first() == null; }
@@ -32,8 +32,8 @@ Node<E> first() {
     for (;;) {
         for (Node<E> h = head, p = h, q;;) {
             boolean hasItem = (p.item != null);
-            if (hasItem || (q = p.next) == null) {  // 当前节点值不为空 或 到达队尾
-                updateHead(h, p);  // 将head设置为p
+            if (hasItem || (q = p.next) == null) {  // 현재 노드 값이 null이 아니거나 큐의 끝에 도달
+                updateHead(h, p);  // head를 p로 설정
                 return hasItem ? p : null;
             }
             else if (p == q) continue restartFromHead;
@@ -43,7 +43,7 @@ Node<E> first() {
 }
 ```
 
-由于在插入与删除元素时，都会执行 `updateHead(h, p)` 方法，所以该方法的执行的时间复杂度可以近似为 `O(1)`。而 `size()` 方法需要遍历整个链表，时间复杂度为 `O(n)`
+요소를 삽입하거나 삭제할 때 항상 `updateHead(h, p)` 메서드가 실행되므로, 이 메서드의 실행 시간 복잡도는 대략 `O(1)`로 볼 수 있습니다. 반면 `size()` 메서드는 연결 리스트 전체를 순회해야 하므로 시간 복잡도가 `O(n)`입니다.
 
 ```java
 public int size() {
@@ -56,7 +56,7 @@ public int size() {
 }
 ```
 
-此外，在 `ConcurrentHashMap` 1.7 中 `size()` 方法和 `isEmpty()` 方法的时间复杂度也不太一样。`ConcurrentHashMap` 1.7 将元素数量存储在每个 `Segment` 中，`size()` 方法需要统计每个 `Segment` 的数量，而 `isEmpty()` 只需要找到第一个不为空的 `Segment` 即可。但是在 `ConcurrentHashMap` 1.8 中的 `size()` 方法和 `isEmpty()` 都需要调用 `sumCount()` 方法，汇总 `baseCount` 和 `CounterCell[]` 中的计数。下面是 `sumCount()` 方法的源码：
+또한 `ConcurrentHashMap` 1.7에서도 `size()` 메서드와 `isEmpty()` 메서드의 시간 복잡도가 서로 다릅니다. `ConcurrentHashMap` 1.7은 요소 개수를 각 `Segment`에 저장하므로 `size()` 메서드는 모든 `Segment`의 개수를 집계해야 하지만, `isEmpty()`는 비어 있지 않은 첫 번째 `Segment`만 찾으면 됩니다. 반면 `ConcurrentHashMap` 1.8의 `size()` 메서드와 `isEmpty()`는 모두 `sumCount()` 메서드를 호출하여 `baseCount`와 `CounterCell[]`에 있는 카운트를 합산합니다. 다음은 `sumCount()` 메서드의 소스 코드입니다.
 
 ```java
 final long sumCount() {
@@ -70,13 +70,13 @@ final long sumCount() {
 }
 ```
 
-在并发环境下，`ConcurrentHashMap` 1.8 使用 `baseCount` 和 `CounterCell[]` 分散计数更新时的竞争，而不是在每个 `Node` 中保存节点数量。在 `ConcurrentHashMap` 1.7 中，元素数量存储在每个 `Segment` 中，`size()` 方法需要统计每个 `Segment` 的数量，而 `isEmpty()` 只需要找到第一个不为空的 `Segment` 即可。
+동시성 환경에서 `ConcurrentHashMap` 1.8은 각 `Node`에 노드 수를 저장하는 대신 `baseCount`와 `CounterCell[]`을 사용하여 카운트 갱신 시의 경합을 분산합니다. `ConcurrentHashMap` 1.7에서는 요소 개수가 각 `Segment`에 저장되므로 `size()` 메서드는 모든 `Segment`의 개수를 집계해야 하고, `isEmpty()`는 비어 있지 않은 첫 번째 `Segment`만 찾으면 됩니다.
 
-## 集合转 Map
+## 컬렉션을 Map으로 변환
 
-《阿里巴巴 Java 开发手册》的描述如下：
+《알리바바 Java 개발 매뉴얼》의 설명은 다음과 같습니다.
 
-> **在使用 `java.util.stream.Collectors` 类的 `toMap()` 方法转为 `Map` 集合时，一定要注意当 value 为 null 时会抛 NPE 异常。**
+> **`java.util.stream.Collectors` 클래스의 `toMap()` 메서드로 `Map` 컬렉션으로 변환할 때는 value가 null이면 NPE 예외가 발생한다는 점에 반드시 주의해야 합니다.**
 
 ```java
 class Person {
@@ -88,13 +88,13 @@ class Person {
 List<Person> bookList = new ArrayList<>();
 bookList.add(new Person("jack","18163138123"));
 bookList.add(new Person("martin",null));
-// 空指针异常
+// 널 포인터 예외
 bookList.stream().collect(Collectors.toMap(Person::getName, Person::getPhoneNumber));
 ```
 
-下面我们来解释一下原因。
+그 이유를 설명해 보겠습니다.
 
-首先，我们来看 `java.util.stream.Collectors` 类的 `toMap()` 方法，可以看到其内部调用了 `Map` 接口的 `merge()` 方法。
+먼저 `java.util.stream.Collectors` 클래스의 `toMap()` 메서드를 보면, 내부에서 `Map` 인터페이스의 `merge()` 메서드를 호출하는 것을 알 수 있습니다.
 
 ```java
 public static <T, K, U, M extends Map<K, U>>
@@ -109,9 +109,9 @@ Collector<T, ?, M> toMap(Function<? super T, ? extends K> keyMapper,
 }
 ```
 
-`Map` 接口的 `merge()` 方法如下，这个方法是接口中的默认实现。
+`Map` 인터페이스의 `merge()` 메서드는 다음과 같으며, 인터페이스의 기본(default) 구현입니다.
 
-> 如果你还不了解 Java 8 新特性的话，请看这篇文章：[《Java8 新特性总结》](https://mp.weixin.qq.com/s/ojyl7B6PiHaTWADqmUq2rw)。
+> Java 8의 새로운 기능을 아직 잘 모른다면 이 글을 참고하세요: [《Java8 새로운 기능 정리》(중국어 글)](https://mp.weixin.qq.com/s/ojyl7B6PiHaTWADqmUq2rw).
 
 ```java
 default V merge(K key, V value,
@@ -130,7 +130,7 @@ default V merge(K key, V value,
 }
 ```
 
-`merge()` 方法会先调用 `Objects.requireNonNull()` 方法判断 value 是否为空。
+`merge()` 메서드는 먼저 `Objects.requireNonNull()` 메서드를 호출하여 value가 비어 있는지 판단합니다.
 
 ```java
 public static <T> T requireNonNull(T obj) {
@@ -140,51 +140,51 @@ public static <T> T requireNonNull(T obj) {
 }
 ```
 
-> `Collectors` 也提供了无需 mergeFunction 的 `toMap()` 方法，但此时若出现 key 冲突，则会抛出 `duplicateKeyException` 异常，因此强烈建议使用 `toMap()` 方法必填 mergeFunction。
+> `Collectors`는 mergeFunction이 필요 없는 `toMap()` 메서드도 제공하지만, 이 경우 key 충돌이 발생하면 `duplicateKeyException` 예외가 던져집니다. 따라서 `toMap()` 메서드를 사용할 때는 mergeFunction을 반드시 지정할 것을 강력히 권장합니다.
 
-## 集合遍历
+## 컬렉션 순회
 
-《阿里巴巴 Java 开发手册》的描述如下：
+《알리바바 Java 개발 매뉴얼》의 설명은 다음과 같습니다.
 
-> **不要在 foreach 循环里进行元素的 `remove/add` 操作。remove 元素请使用 `Iterator` 方式，如果并发操作，需要对 `Iterator` 对象加锁。**
+> **foreach 루프 안에서 요소의 `remove/add` 작업을 하지 마세요. 요소를 remove할 때는 `Iterator` 방식을 사용하고, 동시성 작업이라면 `Iterator` 객체에 락을 걸어야 합니다.**
 
-需要注意的是，仅对 `Iterator` 对象加锁并不能阻止其他线程修改集合。以 `Collections.synchronizedXxx()` 返回的同步包装器为例，遍历时应当同步包装后的集合对象，并确保所有访问都通过该包装器完成。
+다만 `Iterator` 객체에만 락을 거는 것으로는 다른 스레드가 컬렉션을 수정하는 것을 막을 수 없습니다. `Collections.synchronizedXxx()`가 반환하는 동기화 래퍼를 예로 들면, 순회할 때는 래핑된 컬렉션 객체에 대해 동기화해야 하며, 모든 접근이 해당 래퍼를 통해 이루어지도록 해야 합니다.
 
-通过反编译你会发现 foreach 语法底层其实还是依赖 `Iterator`。不过， `remove/add` 操作直接调用的是集合自己的方法，而不是 `Iterator` 的 `remove/add` 方法
+디컴파일해 보면 foreach 문법도 내부적으로는 `Iterator`에 의존한다는 것을 알 수 있습니다. 하지만 `remove/add` 작업은 `Iterator`의 `remove/add` 메서드가 아니라 컬렉션 자신의 메서드를 직접 호출합니다.
 
-这就导致 `Iterator` 莫名其妙地发现自己有元素被 `remove/add`，然后，它就会抛出一个 `ConcurrentModificationException` 来提示用户发生了并发修改异常。这就是单线程状态下产生的 **fail-fast 机制**。
+그 결과 `Iterator`는 영문도 모른 채 요소가 `remove/add`되었음을 발견하고, 동시 수정 예외가 발생했음을 알리기 위해 `ConcurrentModificationException`을 던집니다. 이것이 단일 스레드 상태에서 발생하는 **fail-fast 메커니즘** 입니다.
 
-> **fail-fast 机制**：多个线程对 fail-fast 集合进行修改的时候，可能会抛出 `ConcurrentModificationException`。 即使是单线程下也有可能会出现这种情况，上面已经提到过。
+> **fail-fast 메커니즘**: 여러 스레드가 fail-fast 컬렉션을 수정할 때 `ConcurrentModificationException`이 발생할 수 있습니다. 앞에서 언급했듯이 단일 스레드에서도 이런 상황이 생길 수 있습니다.
 >
-> 相关阅读：[什么是 fail-fast](https://www.cnblogs.com/54chensongxia/p/12470446.html)。
+> 관련 글: [fail-fast란 무엇인가](https://www.cnblogs.com/54chensongxia/p/12470446.html)(중국어 글).
 
-Java8 开始，可以使用 `Collection#removeIf()` 方法删除满足特定条件的元素，如
+Java8부터는 `Collection#removeIf()` 메서드로 특정 조건을 만족하는 요소를 삭제할 수 있습니다. 예를 들면 다음과 같습니다.
 
 ```java
 List<Integer> list = new ArrayList<>();
 for (int i = 1; i <= 10; ++i) {
     list.add(i);
 }
-list.removeIf(filter -> filter % 2 == 0); /* 删除list中的所有偶数 */
+list.removeIf(filter -> filter % 2 == 0); /* list의 모든 짝수 삭제 */
 System.out.println(list); /* [1, 3, 5, 7, 9] */
 ```
 
-除了上面介绍的直接使用 `Iterator` 进行遍历操作之外，你还可以：
+위에서 소개한 `Iterator`를 직접 사용한 순회 외에도 다음과 같은 방법이 있습니다.
 
-- 使用普通的 for 循环
-- 根据场景使用支持快照迭代或弱一致性迭代的集合类。例如，`CopyOnWriteArrayList` 的迭代器基于快照，`ConcurrentHashMap` 的迭代器是弱一致的。
+- 일반 for 루프 사용
+- 상황에 따라 스냅샷 반복 또는 약한 일관성(weakly consistent) 반복을 지원하는 컬렉션 클래스 사용. 예를 들어 `CopyOnWriteArrayList`의 이터레이터는 스냅샷 기반이고, `ConcurrentHashMap`의 이터레이터는 약한 일관성을 가집니다.
 - ……
 
-## 集合去重
+## 컬렉션 중복 제거
 
-《阿里巴巴 Java 开发手册》的描述如下：
+《알리바바 Java 개발 매뉴얼》의 설명은 다음과 같습니다.
 
-> **可以利用 `Set` 元素唯一的特性，可以快速对一个集合进行去重操作，避免使用 `List` 的 `contains()` 进行遍历去重或者判断包含操作。**
+> **`Set` 요소의 유일성이라는 특성을 이용하면 컬렉션의 중복을 빠르게 제거할 수 있습니다. `List`의 `contains()`로 순회하면서 중복을 제거하거나 포함 여부를 판단하는 방식은 피하세요.**
 
-这里我们以 `HashSet` 和 `ArrayList` 为例说明。
+여기서는 `HashSet`과 `ArrayList`를 예로 설명합니다.
 
 ```java
-// Set 去重代码示例
+// Set 중복 제거 코드 예시
 public static <T> Set<T> removeDuplicateBySet(List<T> data) {
 
     if (CollectionUtils.isEmpty(data)) {
@@ -193,7 +193,7 @@ public static <T> Set<T> removeDuplicateBySet(List<T> data) {
     return new HashSet<>(data);
 }
 
-// List 去重代码示例
+// List 중복 제거 코드 예시
 public static <T> List<T> removeDuplicateByList(List<T> data) {
 
     if (CollectionUtils.isEmpty(data)) {
@@ -211,9 +211,9 @@ public static <T> List<T> removeDuplicateByList(List<T> data) {
 
 ```
 
-两者的核心差别在于 `contains()` 方法的实现。
+두 방식의 핵심 차이는 `contains()` 메서드의 구현에 있습니다.
 
-`HashSet` 的 `contains()` 方法底部依赖的 `HashMap` 的 `containsKey()` 方法，时间复杂度接近于 O（1）（没有出现哈希冲突的时候为 O（1））。
+`HashSet`의 `contains()` 메서드는 내부적으로 `HashMap`의 `containsKey()` 메서드에 의존하며, 시간 복잡도는 O(1)에 가깝습니다(해시 충돌이 없을 때는 O(1)).
 
 ```java
 private transient HashMap<E,Object> map;
@@ -222,9 +222,9 @@ public boolean contains(Object o) {
 }
 ```
 
-我们有 N 个元素插入进 Set 中，那时间复杂度就接近是 O (n)。
+N개의 요소를 Set에 삽입하면 시간 복잡도는 O(n)에 가깝습니다.
 
-`ArrayList` 的 `contains()` 方法是通过遍历所有元素的方法来做的，时间复杂度接近是 O(n)。
+`ArrayList`의 `contains()` 메서드는 모든 요소를 순회하는 방식으로 동작하므로 시간 복잡도가 O(n)에 가깝습니다.
 
 ```java
 public boolean contains(Object o) {
@@ -245,13 +245,13 @@ public int indexOf(Object o) {
 
 ```
 
-## 集合转数组
+## 컬렉션을 배열로 변환
 
-《阿里巴巴 Java 开发手册》的描述如下：
+《알리바바 Java 개발 매뉴얼》의 설명은 다음과 같습니다.
 
-> **使用集合转数组的方法，必须使用集合的 `toArray(T[] array)`，传入的是类型完全一致、长度为 0 的空数组。**
+> **컬렉션을 배열로 변환할 때는 반드시 컬렉션의 `toArray(T[] array)`를 사용하고, 타입이 완전히 같고 길이가 0인 빈 배열을 전달해야 합니다.**
 
-`toArray(T[] array)` 方法的参数是一个泛型数组，如果 `toArray` 方法中没有传递任何参数的话返回的是 `Object` 类 型数组。
+`toArray(T[] array)` 메서드의 매개변수는 제네릭 배열입니다. `toArray` 메서드에 아무 매개변수도 전달하지 않으면 `Object` 타입 배열이 반환됩니다.
 
 ```java
 String [] s= new String[]{
@@ -259,80 +259,80 @@ String [] s= new String[]{
 };
 List<String> list = Arrays.asList(s);
 Collections.reverse(list);
-//没有指定类型的话会报错
+//타입을 지정하지 않으면 에러가 발생
 s=list.toArray(new String[0]);
 ```
 
-由于 JVM 优化，`new String[0]` 作为 `Collection.toArray()` 方法的参数现在使用更好，`new String[0]` 就是起一个模板的作用，指定了返回数组的类型，0 是为了节省空间，因为它只是为了说明返回的类型。详见：<https://shipilev.net/blog/2016/arrays-wisdom-ancients/>
+JVM 최적화 덕분에 이제는 `Collection.toArray()` 메서드의 인자로 `new String[0]`을 사용하는 편이 더 좋습니다. `new String[0]`은 템플릿 역할을 하여 반환할 배열의 타입을 지정하며, 0은 공간을 절약하기 위한 것입니다. 반환 타입을 알려 주는 용도일 뿐이기 때문입니다. 자세한 내용은 <https://shipilev.net/blog/2016/arrays-wisdom-ancients/>를 참고하세요.
 
-## 数组转集合
+## 배열을 컬렉션으로 변환
 
-《阿里巴巴 Java 开发手册》的描述如下：
+《알리바바 Java 개발 매뉴얼》의 설명은 다음과 같습니다.
 
-> **使用工具类 `Arrays.asList()` 把数组转换成集合时，不能使用其修改集合相关的方法， 它的 `add/remove/clear` 方法会抛出 `UnsupportedOperationException` 异常。**
+> **유틸리티 클래스 `Arrays.asList()`로 배열을 컬렉션으로 변환할 때는 컬렉션을 수정하는 메서드를 사용할 수 없습니다. `add/remove/clear` 메서드는 `UnsupportedOperationException` 예외를 던집니다.**
 
-我在之前的一个项目中就遇到一个类似的坑。
+저도 예전 프로젝트에서 이와 비슷한 함정에 빠진 적이 있습니다.
 
-`Arrays.asList()` 在平时开发中还是比较常见的，我们可以使用它将一个数组转换为一个 `List` 集合。
+`Arrays.asList()`는 평소 개발에서 꽤 자주 쓰이며, 배열을 `List` 컬렉션으로 변환할 수 있습니다.
 
 ```java
 String[] myArray = {"Apple", "Banana", "Orange"};
 List<String> myList = Arrays.asList(myArray);
-//上面两个语句等价于下面一条语句
+//위의 두 문장은 아래 한 문장과 같음
 List<String> myList = Arrays.asList("Apple","Banana", "Orange");
 ```
 
-JDK 源码对于这个方法的说明：
+JDK 소스 코드의 이 메서드에 대한 설명:
 
 ```java
 /**
-  *返回由指定数组支持的固定大小的列表。此方法作为基于数组和基于集合的API之间的桥梁，
-  * 与 Collection.toArray()结合使用。返回的List是可序列化并实现RandomAccess接口。
+  *지정한 배열이 뒷받침하는 고정 크기 리스트를 반환합니다. 이 메서드는 배열 기반 API와 컬렉션 기반 API 사이의 가교 역할을 하며,
+  * Collection.toArray()와 함께 사용됩니다. 반환되는 List는 직렬화 가능하며 RandomAccess 인터페이스를 구현합니다.
   */
 public static <T> List<T> asList(T... a) {
     return new ArrayList<>(a);
 }
 ```
 
-下面我们来总结一下使用注意事项。
+이제 사용 시 주의사항을 정리해 보겠습니다.
 
-**1、`Arrays.asList()` 不会将基本类型数组自动装箱并展开为列表元素。**
+**1、`Arrays.asList()`는 기본 타입 배열을 자동으로 박싱하여 리스트 요소로 펼치지 않습니다.**
 
 ```java
 int[] myArray = {1, 2, 3};
 List myList = Arrays.asList(myArray);
 System.out.println(myList.size());//1
-System.out.println(myList.get(0));//数组地址值
-System.out.println(myList.get(1));//报错：ArrayIndexOutOfBoundsException
+System.out.println(myList.get(0));//배열의 주소값
+System.out.println(myList.get(1));//에러：ArrayIndexOutOfBoundsException
 int[] array = (int[]) myList.get(0);
 System.out.println(array[0]);//1
 ```
 
-当传入一个原生数据类型数组时，`Arrays.asList()` 的真正得到的参数就不是数组中的元素，而是数组对象本身！此时 `List` 的唯一元素就是这个数组，这也就解释了上面的代码。
+원시 데이터 타입 배열을 전달하면 `Arrays.asList()`가 실제로 받는 인자는 배열 안의 요소가 아니라 배열 객체 자체입니다! 이때 `List`의 유일한 요소는 그 배열이며, 위 코드의 결과가 이렇게 나오는 이유입니다.
 
-我们使用包装类型数组就可以解决这个问题。
+래퍼 타입 배열을 사용하면 이 문제를 해결할 수 있습니다.
 
 ```java
 Integer[] myArray = {1, 2, 3};
 ```
 
-**2、使用集合的修改方法: `add()`、`remove()`、`clear()` 会抛出异常。**
+**2、컬렉션의 수정 메서드 `add()`、`remove()`、`clear()`를 사용하면 예외가 발생합니다.**
 
 ```java
 List myList = Arrays.asList(1, 2, 3);
-myList.add(4);//运行时报错：UnsupportedOperationException
-myList.remove(1);//运行时报错：UnsupportedOperationException
-myList.clear();//运行时报错：UnsupportedOperationException
+myList.add(4);//런타임 에러：UnsupportedOperationException
+myList.remove(1);//런타임 에러：UnsupportedOperationException
+myList.clear();//런타임 에러：UnsupportedOperationException
 ```
 
-`Arrays.asList()` 方法返回的并不是 `java.util.ArrayList`，而是 `java.util.Arrays` 的一个内部类，这个内部类并没有实现集合的修改方法或者说并没有重写这些方法。
+`Arrays.asList()` 메서드가 반환하는 것은 `java.util.ArrayList`가 아니라 `java.util.Arrays`의 내부 클래스입니다. 이 내부 클래스는 컬렉션의 수정 메서드를 구현하지 않았고, 즉 이 메서드들을 재정의하지 않았습니다.
 
 ```java
 List myList = Arrays.asList(1, 2, 3);
 System.out.println(myList.getClass());//class java.util.Arrays$ArrayList
 ```
 
-下图是 `java.util.Arrays$ArrayList` 的简易源码，我们可以看到这个类重写的方法有哪些。
+아래는 `java.util.Arrays$ArrayList`의 간략한 소스 코드이며, 이 클래스가 재정의한 메서드가 무엇인지 확인할 수 있습니다.
 
 ```java
   private static class ArrayList<E> extends AbstractList<E>
@@ -377,7 +377,7 @@ System.out.println(myList.getClass());//class java.util.Arrays$ArrayList
     }
 ```
 
-我们再看一下 `java.util.AbstractList` 的 `add/remove/clear` 方法就知道为什么会抛出 `UnsupportedOperationException` 了。
+`java.util.AbstractList`의 `add/remove/clear` 메서드를 보면 왜 `UnsupportedOperationException`이 발생하는지 알 수 있습니다.
 
 ```java
 public E remove(int index) {
@@ -403,11 +403,11 @@ protected void removeRange(int fromIndex, int toIndex) {
 }
 ```
 
-**那我们如何将数组转换为 `List`？**
+**그렇다면 배열을 `List`로 어떻게 변환할까요?**
 
-下面的方法返回的列表不一定可修改；如果需要增删元素，可以使用 `new ArrayList<>(Arrays.asList(array))` 创建可变列表。
+아래 방법들이 반환하는 리스트가 반드시 수정 가능한 것은 아닙니다. 요소를 추가하거나 삭제해야 한다면 `new ArrayList<>(Arrays.asList(array))`로 가변 리스트를 만들 수 있습니다.
 
-1、手动实现工具类
+1、유틸리티 메서드 직접 구현
 
 ```java
 //JDK1.5+
@@ -425,32 +425,32 @@ Integer [] myArray = { 1, 2, 3 };
 System.out.println(arrayToList(myArray).getClass());//class java.util.ArrayList
 ```
 
-2、最简便的方法
+2、가장 간단한 방법
 
 ```java
 List list = new ArrayList<>(Arrays.asList("a", "b", "c"))
 ```
 
-3、使用 Java8 的 `Stream`（推荐）
+3、Java8의 `Stream` 사용(권장)
 
 ```java
 Integer [] myArray = { 1, 2, 3 };
 List myList = Arrays.stream(myArray).collect(Collectors.toList());
-//基本类型也可以实现转换（依赖boxed的装箱操作）
+//기본 타입도 변환할 수 있음（boxed의 박싱 연산에 의존）
 int [] myArray2 = { 1, 2, 3 };
 List myList = Arrays.stream(myArray2).boxed().collect(Collectors.toList());
 ```
 
-4、使用 Guava
+4、Guava 사용
 
-对于不可变集合，你可以使用[`ImmutableList`](https://github.com/google/guava/blob/master/guava/src/com/google/common/collect/ImmutableList.java)类及其[`of()`](https://github.com/google/guava/blob/master/guava/src/com/google/common/collect/ImmutableList.java#L101)与[`copyOf()`](https://github.com/google/guava/blob/master/guava/src/com/google/common/collect/ImmutableList.java#L225)工厂方法：（参数不能为空）
+불변 컬렉션에는 [`ImmutableList`](https://github.com/google/guava/blob/master/guava/src/com/google/common/collect/ImmutableList.java) 클래스와 그 [`of()`](https://github.com/google/guava/blob/master/guava/src/com/google/common/collect/ImmutableList.java#L101) 및 [`copyOf()`](https://github.com/google/guava/blob/master/guava/src/com/google/common/collect/ImmutableList.java#L225) 팩토리 메서드를 사용할 수 있습니다(인자는 null이 될 수 없음).
 
 ```java
 List<String> il = ImmutableList.of("string", "elements");  // from varargs
 List<String> il = ImmutableList.copyOf(aStringArray);      // from array
 ```
 
-对于可变集合，你可以使用[`Lists`](https://github.com/google/guava/blob/master/guava/src/com/google/common/collect/Lists.java)类及其[`newArrayList()`](https://github.com/google/guava/blob/master/guava/src/com/google/common/collect/Lists.java#L87)工厂方法：
+가변 컬렉션에는 [`Lists`](https://github.com/google/guava/blob/master/guava/src/com/google/common/collect/Lists.java) 클래스와 그 [`newArrayList()`](https://github.com/google/guava/blob/master/guava/src/com/google/common/collect/Lists.java#L87) 팩토리 메서드를 사용할 수 있습니다.
 
 ```java
 List<String> l1 = Lists.newArrayList(anotherListOrCollection);    // from collection
@@ -458,30 +458,28 @@ List<String> l2 = Lists.newArrayList(aStringArray);               // from array
 List<String> l3 = Lists.newArrayList("or", "string", "elements"); // from varargs
 ```
 
-5、使用 Apache Commons Collections
+5、Apache Commons Collections 사용
 
 ```java
 List<String> list = new ArrayList<String>();
 CollectionUtils.addAll(list, str);
 ```
 
-6、使用 Java 9 的 `List.of()` 方法创建不可修改的列表
+6、Java 9의 `List.of()` 메서드로 수정 불가능한 리스트 생성
 
-`List.of()` 返回的不是可变的 `ArrayList`。对它调用 `add()`、`remove()` 或 `set()` 等修改方法都会抛出 `UnsupportedOperationException`。与 `Arrays.asList()` 不同，它也不支持替换元素，并且不允许包含 `null` 元素，否则创建时会抛出 `NullPointerException`。
+`List.of()`가 반환하는 것은 가변 `ArrayList`가 아닙니다. `add()`, `remove()`, `set()` 같은 수정 메서드를 호출하면 모두 `UnsupportedOperationException`이 발생합니다. `Arrays.asList()`와 달리 요소 교체도 지원하지 않으며, `null` 요소를 포함할 수 없어 포함하면 생성 시 `NullPointerException`이 발생합니다.
 
 ```java
 Integer[] array = {1, 2, 3};
 List<Integer> list = List.of(array);
-// list.add(4);    // 抛出 UnsupportedOperationException
-// list.set(0, 4); // 抛出 UnsupportedOperationException
+// list.add(4);    // UnsupportedOperationException 발생
+// list.set(0, 4); // UnsupportedOperationException 발생
 ```
 
-如果需要可变列表，可以复制到 `ArrayList` 中：
+가변 리스트가 필요하면 `ArrayList`로 복사하면 됩니다.
 
 ```java
 List<Integer> mutableList = new ArrayList<>(list);
 mutableList.add(4);    // [1, 2, 3, 4]
 mutableList.set(0, 5); // [5, 2, 3, 4]
 ```
-
-<!-- @include: @article-footer.snippet.md -->

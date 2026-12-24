@@ -1,93 +1,93 @@
 ---
-title: Docker 实战
-description: 通过实战理解 Docker 的镜像与容器管理，解决环境一致性与交付效率问题，提升开发测试部署的协同效率。
-category: 开发工具
+title: Docker 실전
+description: 실전을 통해 Docker의 이미지와 컨테이너 관리를 이해하고, 환경 일관성과 전달 효율 문제를 해결하여 개발·테스트·배포 협업 효율을 높입니다.
+category: 개발 도구
 tag:
   - Docker
 head:
   - - meta
     - name: keywords
-      content: Docker 实战,镜像构建,容器管理,环境一致性,部署,性能
+      content: Docker 실전,이미지 빌드,컨테이너 관리,환경 일관성,배포,성능
 ---
 
-## Docker 介绍
+## Docker 소개
 
-开始之前，先简单回顾一下 Docker。更完整的概念介绍可以看前一篇文章：[Docker 核心概念总结](./docker-intro.md)。
+시작하기 전에 Docker를 간단히 복습해 봅시다. 더 완전한 개념 소개는 이전 글인 [Docker 핵심 개념 정리](./docker-intro.md)를 참고하세요.
 
-### 什么是 Docker？
+### Docker란 무엇인가?
 
-可以从下面几个角度理解 Docker：
+다음과 같은 관점에서 Docker를 이해할 수 있습니다.
 
-- Docker 是常见的软件容器平台，基于 Go 语言开发实现。
-- Docker 可以把应用和运行依赖打包到镜像中，减少开发、测试、部署环境不一致带来的问题。
-- 用户可以方便地创建和使用容器，把自己的应用放入容器。容器还可以进行版本管理、复制、分享、修改，就像管理普通的代码一样。
-- Docker 可以**对进程进行封装隔离，属于操作系统层面的虚拟化技术。** 由于隔离的进程独立于宿主和其他隔离进程，因此也称其为容器。
+- Docker는 대표적인 소프트웨어 컨테이너 플랫폼으로, Go 언어로 개발되었습니다.
+- Docker는 애플리케이션과 실행 의존성을 이미지에 함께 패키징해서, 개발·테스트·배포 환경이 달라서 생기는 문제를 줄여 줍니다.
+- 사용자는 컨테이너를 쉽게 만들고 사용할 수 있으며, 자신의 애플리케이션을 컨테이너에 넣을 수 있습니다. 컨테이너도 일반 코드를 관리하듯 버전 관리, 복제, 공유, 수정을 할 수 있습니다.
+- Docker는 **프로세스를 캡슐화해 격리하며, 운영체제 수준의 가상화 기술에 속합니다.** 격리된 프로세스는 호스트와 다른 격리된 프로세스로부터 독립되어 있기 때문에 컨테이너라고도 부릅니다.
 
-官网地址：<https://www.docker.com/> 。
+공식 사이트: <https://www.docker.com/> .
 
-![认识容器](https://oss.javaguide.cn/github/javaguide/tools/docker/container.png)
+![컨테이너 이해하기](../../images/oss/github/javaguide/tools/docker/container.png)
 
-### 为什么要用 Docker?
+### 왜 Docker를 사용할까?
 
-Docker 可以让开发者打包他们的应用以及依赖包到一个轻量级、可移植的容器中，然后发布到任何流行的 Linux 机器上，也可以实现虚拟化。
+Docker를 사용하면 개발자는 애플리케이션과 의존 패키지를 가볍고 이식 가능한 컨테이너에 패키징해 널리 쓰이는 어떤 Linux 머신에든 배포할 수 있으며, 가상화도 구현할 수 있습니다.
 
-容器是完全使用沙箱机制，相互之间不会有任何接口（类似 iPhone 的 app），更重要的是容器性能开销极低。
+컨테이너는 완전히 샌드박스 메커니즘을 사용해 서로 간에 어떤 인터페이스도 없고(iPhone의 앱과 비슷합니다), 더 중요하게는 컨테이너의 성능 오버헤드가 매우 낮습니다.
 
-传统的开发流程中，我们的项目通常需要使用 MySQL、Redis、Kafka 等依赖服务。这些环境如果都手动安装和配置，不同系统下的操作差异很大，也容易出现“我本地可以，你本地不行”的问题。
+전통적인 개발 과정에서 프로젝트는 보통 MySQL, Redis, Kafka 같은 의존 서비스가 필요합니다. 이런 환경을 모두 수동으로 설치하고 설정하면 시스템마다 작업 방식이 크게 다르고, "내 로컬에서는 되는데 네 로컬에서는 안 된다"는 문제도 생기기 쉽습니다.
 
-Docker 的出现完美地解决了这一问题，我们可以在容器中安装 MySQL、Redis 等软件环境，使得应用和环境架构分开，它的优势在于：
+Docker의 등장은 이 문제를 완벽하게 해결했습니다. 컨테이너에 MySQL, Redis 같은 소프트웨어 환경을 설치해 애플리케이션과 환경 아키텍처를 분리할 수 있으며, 장점은 다음과 같습니다.
 
-1. 一致的运行环境，能够更轻松地迁移
-2. 对进程进行封装隔离，容器与容器之间互不影响，更高效地利用系统资源
-3. 可以通过镜像复制多个一致的容器
+1. 일관된 실행 환경으로 더 쉽게 마이그레이션할 수 있습니다.
+2. 프로세스를 캡슐화해 격리하므로 컨테이너끼리 서로 영향을 주지 않고 시스템 리소스를 더 효율적으로 활용할 수 있습니다.
+3. 이미지로 일관된 컨테이너를 여러 개 복제할 수 있습니다.
 
-另外，[《Docker 从入门到实践》](https://yeasy.gitbook.io/docker_practice/introduction/why) 这本开源书籍中也已经给出了使用 Docker 的原因。
+또한 오픈소스 도서 [《Docker 입문에서 실전까지》](https://yeasy.gitbook.io/docker_practice/introduction/why) (중국어 도서)에도 Docker를 사용하는 이유가 나와 있습니다.
 
-![](https://oss.javaguide.cn/github/javaguide/tools/docker/20210412220015698.png)
+![](../../images/oss/github/javaguide/tools/docker/20210412220015698.png)
 
-## Docker 的安装
+## Docker 설치
 
 ### Windows
 
-Windows 推荐安装 Docker Desktop。访问 Docker 官网下载安装包：
+Windows에서는 Docker Desktop 설치를 권장합니다. Docker 공식 사이트에서 설치 파일을 내려받습니다.
 
-![安装 Docker](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-install-windows.png)
+![Docker 설치](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-install-windows.png)
 
-然后点击 `Get Started`：
+그런 다음 `Get Started`를 클릭합니다.
 
-![安装 Docker](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-install-windows-download.png)
+![Docker 설치](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-install-windows-download.png)
 
-在此处点击 `Download for Windows` 即可下载。
+여기서 `Download for Windows`를 클릭하면 내려받을 수 있습니다.
 
-目前 Docker Desktop for Windows 推荐使用 WSL 2 后端。安装前建议确认系统满足 Docker Desktop 的版本要求，并已经启用 WSL 2。部分场景也可以使用 Hyper-V 后端，开启方式如下。打开控制面板，选择程序：
+현재 Docker Desktop for Windows는 WSL 2 백엔드 사용을 권장합니다. 설치 전에 시스템이 Docker Desktop의 버전 요구 사항을 충족하는지, 그리고 WSL 2가 활성화되어 있는지 확인하는 것이 좋습니다. 일부 상황에서는 Hyper-V 백엔드를 사용할 수도 있으며, 활성화 방법은 다음과 같습니다. 제어판을 열고 프로그램을 선택합니다.
 
-![开启 Hyper-V](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-windows-hyperv.png)
+![Hyper-V 활성화](../../images/oss/github/javaguide/tools/docker/docker-windows-hyperv.png)
 
-点击 `启用或关闭 Windows 功能`：
+`Windows 기능 켜기/끄기`를 클릭합니다.
 
-![开启 Hyper-V](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-windows-hyperv-enable.png)
+![Hyper-V 활성화](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-windows-hyperv-enable.png)
 
-勾选 `Hyper-V`，点击确定即可：
+`Hyper-V`를 체크하고 확인을 누르면 됩니다.
 
-![开启 Hyper-V](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-windows-hyperv-check.png)
+![Hyper-V 활성화](../../images/oss/github/javaguide/tools/docker/docker-windows-hyperv-check.png)
 
-完成更改后需要重启一下计算机。
+변경을 마친 뒤에는 컴퓨터를 재시작해야 합니다.
 
-开启 `Hyper-V` 后，就可以安装 Docker Desktop 了。打开安装程序后，等待片刻点击 `Ok` 即可：
+`Hyper-V`를 활성화했다면 Docker Desktop을 설치할 수 있습니다. 설치 프로그램을 열고 잠시 기다린 뒤 `Ok`를 클릭하면 됩니다.
 
-![安装 Docker](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-windows-hyperv-install.png)
+![Docker 설치](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-windows-hyperv-install.png)
 
-安装完成后，我们仍然需要重启计算机，重启后，若提示如下内容：
+설치가 끝난 뒤에도 컴퓨터를 다시 재시작해야 하며, 재시작 후 다음과 같은 내용이 표시될 수 있습니다.
 
-![安装 Docker](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-windows-hyperv-wsl2.png)
+![Docker 설치](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-windows-hyperv-wsl2.png)
 
-如果安装过程中提示使用 WSL 2，一般建议优先选择 WSL 2 后端。它是 Windows 上运行 Linux 容器更常用的方式；如果你的环境必须使用 Hyper-V，再切换到 Hyper-V 后端。
+설치 중에 WSL 2를 사용하라는 안내가 나오면 일반적으로 WSL 2 백엔드를 우선 선택하는 것이 좋습니다. Windows에서 Linux 컨테이너를 실행할 때 더 흔히 쓰는 방식입니다. 환경상 반드시 Hyper-V를 써야 한다면 그때 Hyper-V 백엔드로 전환하세요.
 
-因为是图形界面的操作，这里就不介绍 Docker Desktop 的具体用法了。
+그래픽 인터페이스 조작이므로 여기서는 Docker Desktop의 구체적인 사용법은 소개하지 않겠습니다.
 
 ### macOS
 
-直接使用 Homebrew 安装即可
+Homebrew로 바로 설치하면 됩니다.
 
 ```shell
 brew install --cask docker
@@ -95,9 +95,9 @@ brew install --cask docker
 
 ### Linux
 
-下面来看看 Linux 中如何安装 Docker。不同发行版的安装命令略有差异，生产环境建议优先参考 Docker 官方文档。这里用官方安装脚本演示测试或开发环境的快速安装方式。
+이제 Linux에서 Docker를 설치하는 방법을 살펴보겠습니다. 배포판마다 설치 명령이 조금씩 다르므로, 운영 환경에서는 Docker 공식 문서를 우선 참고하세요. 여기서는 테스트나 개발 환경에서 빠르게 설치하는 방법으로 공식 설치 스크립트를 사용해 보겠습니다.
 
-在测试或开发环境中，Docker 官方为了简化安装流程，提供了一套便捷的安装脚本，执行这个脚本后就会自动地将一切准备工作做好，并且把 Docker 的稳定版本安装在系统中。
+테스트나 개발 환경에서는 Docker 공식이 설치 절차를 단순화하기 위해 편리한 설치 스크립트를 제공합니다. 이 스크립트를 실행하면 모든 준비 작업이 자동으로 이루어지고 Docker의 안정 버전이 시스템에 설치됩니다.
 
 ```shell
 curl -fsSL get.docker.com -o get-docker.sh
@@ -107,79 +107,79 @@ curl -fsSL get.docker.com -o get-docker.sh
 sh get-docker.sh --mirror Aliyun
 ```
 
-安装完成后直接启动服务：
+설치가 끝나면 바로 서비스를 시작합니다.
 
 ```shell
 systemctl start docker
 ```
 
-推荐设置开机自启，执行指令：
+부팅 시 자동 시작되도록 설정하는 것을 권장하며, 다음 명령을 실행합니다.
 
 ```shell
 systemctl enable docker
 ```
 
-## Docker 中的几个概念
+## Docker의 주요 개념
 
-在正式学习 Docker 之前，我们需要了解 Docker 中的几个核心概念：
+본격적으로 Docker를 배우기 전에 Docker의 몇 가지 핵심 개념을 알아야 합니다.
 
-### 镜像
+### 이미지
 
-镜像就是一个只读的模板，镜像可以用来创建 Docker 容器，一个镜像可以创建多个容器
+이미지는 읽기 전용 템플릿입니다. 이미지로 Docker 컨테이너를 만들 수 있고, 하나의 이미지로 여러 컨테이너를 만들 수 있습니다.
 
-### 容器
+### 컨테이너
 
-容器是用镜像创建的运行实例，Docker 利用容器独立运行一个或一组应用。它可以被启动、开始、停止、删除，每个容器都是相互隔离的、保证安全的平台。 可以把容器看作是一个简易的 Linux 环境和运行在其中的应用程序。容器的定义和镜像几乎一模一样，也是一堆层的统一视角，唯一区别在于容器的最上面那一层是可读可写的
+컨테이너는 이미지로 만든 실행 인스턴스입니다. Docker는 컨테이너를 이용해 하나 또는 한 묶음의 애플리케이션을 독립적으로 실행합니다. 컨테이너는 시작, 실행, 중지, 삭제할 수 있고, 각 컨테이너는 서로 격리되어 안전이 보장되는 플랫폼입니다. 컨테이너를 간단한 Linux 환경과 그 안에서 실행되는 애플리케이션으로 볼 수 있습니다. 컨테이너의 정의는 이미지와 거의 똑같아서, 역시 레이어들을 통합해서 본 것이며 유일한 차이는 컨테이너의 가장 위 레이어가 읽기·쓰기가 가능하다는 점입니다.
 
-### 仓库
+### 레지스트리(저장소)
 
-仓库是集中存放镜像文件的场所。仓库和仓库注册服务器是有区别的，仓库注册服务器上往往存放着多个仓库，每个仓库中又包含了多个镜像，每个镜像有不同的标签。仓库分为公开仓库和私有仓库两种形式，最常见的公开仓库是 Docker Hub，存放了大量可直接下载的镜像。
+레지스트리는 이미지 파일을 모아서 저장하는 곳입니다. 저장소(repository)와 저장소 등록 서버(registry)는 구분됩니다. 레지스트리 서버에는 보통 여러 저장소가 있고, 각 저장소에는 여러 이미지가 있으며, 각 이미지에는 서로 다른 태그가 있습니다. 저장소는 공개 저장소와 프라이빗 저장소 두 가지 형태로 나뉘며, 가장 흔한 공개 저장소는 Docker Hub로, 바로 내려받을 수 있는 이미지가 많이 저장되어 있습니다.
 
-### 总结
+### 정리
 
-通俗点说，一个镜像就代表一个软件；而基于某个镜像运行就是生成一个程序实例，这个程序实例就是容器；而仓库是用来存储 Docker 中所有镜像的。
+쉽게 말해 이미지 하나는 소프트웨어 하나를 나타내고, 어떤 이미지를 기반으로 실행하면 프로그램 인스턴스가 생성되는데 이 프로그램 인스턴스가 바로 컨테이너입니다. 그리고 저장소는 Docker의 모든 이미지를 저장하는 데 쓰입니다.
 
-其中仓库又分为远程仓库和本地仓库，和 Maven 类似，倘若每次都从远程下载依赖，则会大大降低效率，为此，Maven 的策略是第一次访问依赖时，将其下载到本地仓库，第二次、第三次使用时直接用本地仓库的依赖即可，Docker 的远程仓库和本地仓库的作用也是类似的。
+저장소는 다시 원격 저장소와 로컬 저장소로 나뉩니다. Maven과 비슷해서, 매번 원격에서 의존성을 내려받으면 효율이 크게 떨어지므로 Maven은 의존성에 처음 접근할 때 로컬 저장소에 내려받고 두 번째, 세 번째 사용할 때는 로컬 저장소의 의존성을 바로 쓰는 전략을 취합니다. Docker의 원격 저장소와 로컬 저장소의 역할도 비슷합니다.
 
-## Docker 初体验
+## Docker 첫 체험
 
-下面我们来对 Docker 进行一个初步的使用，这里以下载一个 MySQL 镜像为例。
+이제 Docker를 처음으로 사용해 보겠습니다. 여기서는 MySQL 이미지를 내려받는 것을 예로 듭니다.
 
-和 GitHub 一样，Docker 也提供了 Docker Hub 用于查询各种镜像的地址和使用说明。我们先访问 Docker Hub：[https://hub.docker.com/](https://hub.docker.com/)
+GitHub처럼 Docker도 각종 이미지의 주소와 사용 설명을 조회할 수 있는 Docker Hub를 제공합니다. 먼저 Docker Hub에 접속합니다: [https://hub.docker.com/](https://hub.docker.com/)
 
 ![Docker Hub](https://oss.javaguide.cn/github/javaguide/tools/docker/dockerhub-com.png)
 
-在左上角的搜索框中输入 `mysql` 并回车：
+왼쪽 상단 검색창에 `mysql`을 입력하고 Enter를 누릅니다.
 
-![Docker Hub 搜索 MySQL](https://oss.javaguide.cn/github/javaguide/tools/docker/dockerhub-mysql.png)
+![Docker Hub에서 MySQL 검색](https://oss.javaguide.cn/github/javaguide/tools/docker/dockerhub-mysql.png)
 
-可以看到相关 MySQL 的镜像非常多，若右上角有 `OFFICIAL IMAGE` 标识，则说明是官方镜像，所以我们点击第一个 MySQL 镜像：
+MySQL 관련 이미지가 매우 많은 것을 볼 수 있습니다. 오른쪽 위에 `OFFICIAL IMAGE` 표시가 있으면 공식 이미지이므로, 첫 번째 MySQL 이미지를 클릭합니다.
 
-![MySQL 官方镜像](https://oss.javaguide.cn/github/javaguide/tools/docker/dockerhub-mysql-official-image.png)
+![MySQL 공식 이미지](https://oss.javaguide.cn/github/javaguide/tools/docker/dockerhub-mysql-official-image.png)
 
-右边提供了下载 MySQL 镜像的指令为 `docker pull mysql`，但该指令会拉取默认标签对应的版本。实际项目中更建议显式指定版本标签，避免环境不可控。
+오른쪽에 MySQL 이미지를 내려받는 명령으로 `docker pull mysql`이 나와 있지만, 이 명령은 기본 태그에 해당하는 버전을 가져옵니다. 실제 프로젝트에서는 환경을 통제할 수 없게 되는 것을 피하기 위해 버전 태그를 명시적으로 지정하는 것이 좋습니다.
 
-若是想下载指定版本的镜像，则点击下面的`View Available Tags`：
+특정 버전의 이미지를 내려받고 싶다면 아래의 `View Available Tags`를 클릭합니다.
 
-![查看其他版本的 MySQL](https://oss.javaguide.cn/github/javaguide/tools/docker/dockerhub-mysql-view-available-tags.png)
+![다른 버전의 MySQL 보기](https://oss.javaguide.cn/github/javaguide/tools/docker/dockerhub-mysql-view-available-tags.png)
 
-这里就可以看到各种版本的镜像，右边有下载指令。比如想下载 8.4 版本的 MySQL 镜像，可以执行：
+여기에서 다양한 버전의 이미지를 볼 수 있고 오른쪽에 내려받는 명령이 있습니다. 예를 들어 8.4 버전의 MySQL 이미지를 내려받고 싶다면 다음을 실행합니다.
 
 ```shell
 docker pull mysql:8.4
 ```
 
-在部分网络环境中，从 Docker Hub 拉取镜像可能较慢或失败。不过，不建议直接复制网上的第三方镜像加速地址：这类服务的适用范围、同步策略和可用性可能随时调整。
+일부 네트워크 환경에서는 Docker Hub에서 이미지를 가져오는 것이 느리거나 실패할 수 있습니다. 하지만 인터넷에 있는 서드파티 이미지 가속 주소를 그대로 복사해서 쓰는 것은 권장하지 않습니다. 이런 서비스의 적용 범위, 동기화 정책, 가용성은 언제든 조정될 수 있기 때문입니다.
 
-以阿里云容器镜像服务 ACR 为例，其镜像加速器自 2024 年 7 月 2 日起仅限阿里云用户在支持公网访问的阿里云产品上使用，并且只支持拉取限定范围内的容器镜像。当前官方文档还提示，该服务已停止同步最新镜像，非阿里云机器访问加速地址会返回 HTTP 403。具体限制请以[阿里云 ACR 镜像加速器功能调整公告](https://help.aliyun.com/zh/acr/product-overview/product-change-acr-mirror-accelerator-function-adjustment-announcement)和[官方镜像加速文档](https://help.aliyun.com/zh/acr/user-guide/accelerate-the-pulls-of-docker-official-images)为准。
+알리바바 클라우드 컨테이너 이미지 서비스 ACR을 예로 들면, 이 이미지 가속기는 2024년 7월 2일부터 공개 네트워크 접근을 지원하는 알리바바 클라우드 제품 위에서 알리바바 클라우드 사용자만 쓸 수 있고, 한정된 범위의 컨테이너 이미지만 가져올 수 있습니다. 현재 공식 문서에는 이 서비스가 최신 이미지 동기화를 중단했고, 알리바바 클라우드 머신이 아닌 곳에서 가속 주소에 접근하면 HTTP 403이 반환된다는 안내도 있습니다. 구체적인 제한은 [알리바바 클라우드 ACR 이미지 가속기 기능 조정 공지](https://help.aliyun.com/zh/acr/product-overview/product-change-acr-mirror-accelerator-function-adjustment-announcement) (중국어 문서)와 [공식 이미지 가속 문서](https://help.aliyun.com/zh/acr/user-guide/accelerate-the-pulls-of-docker-official-images) (중국어 문서)를 기준으로 하세요.
 
-如果使用的是阿里云 ECS，可以按照阿里云控制台提供的专属地址和官方文档进行配置。非阿里云环境不要照搬上述配置；生产环境建议减少对外部公共镜像服务的强依赖，将所需镜像同步到自建或云厂商提供的私有镜像仓库，并固定镜像版本或摘要。
+알리바바 클라우드 ECS를 사용한다면 알리바바 클라우드 콘솔이 제공하는 전용 주소와 공식 문서에 따라 설정하면 됩니다. 알리바바 클라우드가 아닌 환경에서는 위 설정을 그대로 따라 하지 마세요. 운영 환경에서는 외부 공개 이미지 서비스에 대한 강한 의존을 줄이고, 필요한 이미지를 자체 구축했거나 클라우드 업체가 제공하는 프라이빗 이미지 레지스트리에 동기화한 뒤 이미지 버전이나 다이제스트를 고정하는 것이 좋습니다.
 
-## Docker 镜像指令
+## Docker 이미지 명령어
 
-Docker 需要频繁地操作相关的镜像，所以我们先来了解一下 Docker 中的镜像指令。
+Docker는 이미지를 자주 다루므로 먼저 Docker의 이미지 명령어부터 알아보겠습니다.
 
-若想查看 Docker 中当前拥有哪些镜像，则可以使用 `docker images` 命令。
+Docker에 현재 어떤 이미지가 있는지 보려면 `docker images` 명령을 사용합니다.
 
 ```shell
 [root@izrcf5u3j3q8xaz ~]# docker images
@@ -190,15 +190,15 @@ nginx         latest    ae2feff98a0c   2 weeks ago     133MB
 hello-world   latest    bf756fb1ae65   12 months ago   13.3kB
 ```
 
-其中`REPOSITORY`为镜像名，`TAG`为版本标志，`IMAGE ID`为镜像 id(唯一的)，`CREATED`为创建时间，注意这个时间并不是我们将镜像下载到 Docker 中的时间，而是镜像创建者创建的时间，`SIZE`为镜像大小。
+`REPOSITORY`는 이미지 이름, `TAG`는 버전 표시, `IMAGE ID`는 이미지 id(고유), `CREATED`는 생성 시간입니다. 이 시간은 우리가 이미지를 Docker에 내려받은 시간이 아니라 이미지 제작자가 이미지를 만든 시간이라는 점에 주의하세요. `SIZE`는 이미지 크기입니다.
 
-该指令能够查询指定镜像名：
+이 명령으로 특정 이미지 이름을 조회할 수도 있습니다.
 
 ```shell
 docker images mysql
 ```
 
-若如此做，则会查询出 Docker 中的所有 MySQL 镜像：
+이렇게 하면 Docker에 있는 모든 MySQL 이미지가 조회됩니다.
 
 ```shell
 [root@izrcf5u3j3q8xaz ~]# docker images mysql
@@ -207,7 +207,7 @@ mysql        8.4       0ebb5600241d   11 days ago     589MB
 mysql        8.0       f07dfa83b528   11 days ago     596MB
 ```
 
-该指令还能够携带`-q`参数：`docker images -q` ， `-q`表示仅显示镜像的 id：
+이 명령에는 `-q` 옵션도 붙일 수 있습니다: `docker images -q` . `-q`는 이미지 id만 표시한다는 뜻입니다.
 
 ```shell
 [root@izrcf5u3j3q8xaz ~]# docker images -q
@@ -217,15 +217,15 @@ feba8d001e3f
 d404d78aa797
 ```
 
-若是要下载镜像，则使用：
+이미지를 내려받으려면 다음을 사용합니다.
 
 ```shell
 docker pull mysql:8.4
 ```
 
-`docker pull` 是固定命令，后面写上需要下载的镜像名及版本标签；若是不写版本标签，而是直接执行 `docker pull mysql`，Docker 会拉取默认标签对应的版本。
+`docker pull`은 고정된 명령이며 뒤에 내려받을 이미지 이름과 버전 태그를 적습니다. 버전 태그를 쓰지 않고 `docker pull mysql`을 바로 실행하면 Docker는 기본 태그에 해당하는 버전을 가져옵니다.
 
-一般在下载镜像前我们需要搜索一下镜像有哪些版本才能对指定版本进行下载，使用指令：
+보통 이미지를 내려받기 전에 이미지에 어떤 버전이 있는지 검색해 봐야 특정 버전을 내려받을 수 있으며, 이때 다음 명령을 사용합니다.
 
 ```shell
 docker search mysql
@@ -233,120 +233,120 @@ docker search mysql
 
 ![](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-search-mysql-terminal.png)
 
-不过，`docker search` 只能搜索镜像仓库，不能列出某个镜像的全部标签。想查看 MySQL 支持哪些版本，建议直接去 Docker Hub 的 Tags 页面查看。
+다만 `docker search`는 이미지 저장소만 검색할 수 있고, 어떤 이미지의 모든 태그를 나열하지는 못합니다. MySQL이 어떤 버전을 지원하는지 보고 싶다면 Docker Hub의 Tags 페이지에서 직접 확인하는 것이 좋습니다.
 
 ```shell
 docker pull mysql:8.4
 ```
 
-如果标签不存在，执行 `docker pull` 时会返回类似 `manifest unknown` 的错误：
+태그가 존재하지 않으면 `docker pull` 실행 시 `manifest unknown` 같은 오류가 반환됩니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-search-mysql-404-terminal.png)
 
-删除镜像使用指令：
+이미지를 삭제하려면 다음 명령을 사용합니다.
 
 ```shell
 docker image rm mysql:8.4
 ```
 
-若是不指定版本，则默认删除的也是最新版本。
+버전을 지정하지 않으면 기본적으로 삭제되는 것도 최신 버전입니다.
 
-还可以通过指定镜像 id 进行删除：
+이미지 id를 지정해서 삭제할 수도 있습니다.
 
 ```shell
 docker image rm bf756fb1ae65
 ```
 
-然而此时报错了：
+그런데 이때 오류가 발생합니다.
 
 ```shell
 [root@izrcf5u3j3q8xaz ~]# docker image rm bf756fb1ae65
 Error response from daemon: conflict: unable to delete bf756fb1ae65 (must be forced) - image is being used by stopped container d5b6c177c151
 ```
 
-这是因为要删除的`hello-world`镜像正在运行中，所以无法删除镜像，此时需要强制执行删除：
+삭제하려는 `hello-world` 이미지가 사용 중이어서 삭제할 수 없기 때문이며, 이때는 강제로 삭제해야 합니다.
 
 ```shell
 docker image rm -f bf756fb1ae65
 ```
 
-该指令会将镜像和通过该镜像执行的容器全部删除，谨慎使用。
+이 명령은 이미지와, 그 이미지로 실행한 컨테이너를 모두 삭제하므로 신중하게 사용해야 합니다.
 
-Docker 还提供了删除镜像的简化版本：`docker rmi 镜像名:版本标志` 。
+Docker는 이미지 삭제의 간단한 형태도 제공합니다: `docker rmi 이미지이름:버전표시` .
 
-此时我们即可借助 `rmi` 和 `-q` 进行一些联合操作。比如现在想删除所有的 MySQL 镜像，需要查询出 MySQL 镜像的 ID，并根据这些 ID 一个一个地执行 `docker rmi` 删除。也可以这样：
+이제 `rmi`와 `-q`를 이용해 몇 가지 조합 작업을 할 수 있습니다. 예를 들어 모든 MySQL 이미지를 삭제하고 싶다면 MySQL 이미지의 ID를 조회한 다음 그 ID들로 `docker rmi`를 하나씩 실행해 삭제해야 합니다. 다음과 같이 할 수도 있습니다.
 
 ```shell
 docker rmi -f $(docker images mysql -q)
 ```
 
-首先通过 `docker images mysql -q` 查询出 MySQL 的所有镜像 ID，`-q` 表示仅查询 ID，并将这些 ID 作为参数传递给 `docker rmi -f` 指令，这样所有的 MySQL 镜像就都被删除了。
+먼저 `docker images mysql -q`로 MySQL의 모든 이미지 ID를 조회하고(`-q`는 ID만 조회한다는 뜻입니다), 이 ID들을 `docker rmi -f` 명령의 인자로 넘기면 모든 MySQL 이미지가 삭제됩니다.
 
-## Docker 容器指令
+## Docker 컨테이너 명령어
 
-掌握了镜像的相关指令之后，我们需要了解一下容器的指令，容器是基于镜像的。
+이미지 관련 명령어를 익혔으니 이제 컨테이너 명령어를 알아보겠습니다. 컨테이너는 이미지를 기반으로 합니다.
 
-若需要通过镜像运行一个容器，则使用：
+이미지로 컨테이너를 실행하려면 다음을 사용합니다.
 
 ```shell
 docker run tomcat:8.0-jre8
 ```
 
-当然了，运行的前提是你拥有这个镜像，所以先下载镜像：
+물론 실행하려면 그 이미지가 있어야 하므로 먼저 이미지를 내려받습니다.
 
 ```shell
 docker pull tomcat:8.0-jre8
 ```
 
-下载完成后就可以运行了，运行后查看一下当前运行的容器：`docker ps` 。
+내려받기가 끝나면 실행할 수 있고, 실행한 뒤에는 현재 실행 중인 컨테이너를 `docker ps`로 확인합니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-ps-terminal.png)
 
-其中`CONTAINER_ID`为容器的 id，`IMAGE`为镜像名，`COMMAND`为容器内执行的命令，`CREATED`为容器的创建时间，`STATUS`为容器的状态，`PORTS`为容器内服务监听的端口，`NAMES`为容器的名称。
+`CONTAINER_ID`는 컨테이너 id, `IMAGE`는 이미지 이름, `COMMAND`는 컨테이너 안에서 실행되는 명령, `CREATED`는 컨테이너 생성 시간, `STATUS`는 컨테이너 상태, `PORTS`는 컨테이너 안의 서비스가 리슨하는 포트, `NAMES`는 컨테이너 이름입니다.
 
-通过该方式运行的 tomcat 是不能直接被外部访问的，因为容器具有隔离性，若是想直接通过 8080 端口访问容器内部的 tomcat，则需要对宿主机端口与容器内的端口进行映射：
+이 방식으로 실행한 tomcat은 외부에서 직접 접근할 수 없습니다. 컨테이너는 격리되어 있기 때문입니다. 8080 포트로 컨테이너 안의 tomcat에 직접 접근하려면 호스트 포트와 컨테이너 내부 포트를 매핑해야 합니다.
 
 ```shell
 docker run -p 8080:8080 tomcat:8.0-jre8
 ```
 
-解释一下这两个端口的作用(`8080:8080`)，第一个 8080 为宿主机端口，第二个 8080 为容器内的端口，外部访问 8080 端口就会通过映射访问容器内的 8080 端口。
+두 포트(`8080:8080`)의 역할을 설명하면, 첫 번째 8080은 호스트 포트이고 두 번째 8080은 컨테이너 내부 포트입니다. 외부에서 8080 포트에 접근하면 매핑을 통해 컨테이너 내부의 8080 포트에 접근하게 됩니다.
 
-此时外部就可以访问 Tomcat 了：
+이제 외부에서 Tomcat에 접근할 수 있습니다.
 
-![](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-run-tomact-8080.png)
+![](../../images/oss/github/javaguide/tools/docker/docker-run-tomact-8080.png)
 
-若是这样进行映射：
+다음과 같이 매핑하면
 
 ```shell
 docker run -p 8088:8080 tomcat:8.0-jre8
 ```
 
-则外部需访问 8088 端口才能访问 tomcat，需要注意的是，每次运行的容器都是相互独立的，所以同时运行多个 tomcat 容器并不会产生端口的冲突。
+외부에서는 8088 포트로 접근해야 tomcat에 접근할 수 있습니다. 실행하는 컨테이너는 매번 서로 독립적이므로 tomcat 컨테이너를 여러 개 동시에 실행해도 포트 충돌이 발생하지 않는다는 점에 유의하세요.
 
-容器还能够以后台的方式运行，这样就不会占用终端：
+컨테이너는 백그라운드로 실행할 수도 있어서 터미널을 점유하지 않습니다.
 
 ```shell
 docker run -d -p 8080:8080 tomcat:8.0-jre8
 ```
 
-启动容器时默认会给容器一个名称，但这个名称其实是可以设置的，使用指令：
+컨테이너를 시작하면 기본적으로 이름이 하나 부여되는데, 이 이름은 사실 직접 설정할 수 있으며 다음 명령을 사용합니다.
 
 ```shell
 docker run -d -p 8080:8080 --name tomcat01 tomcat:8.0-jre8
 ```
 
-此时的容器名称即为 tomcat01，容器名称必须是唯一的。
+이때 컨테이너 이름은 tomcat01이 됩니다. 컨테이너 이름은 반드시 고유해야 합니다.
 
-再来引申一下`docker ps`中的几个指令参数，比如`-a`：
+`docker ps`의 몇 가지 옵션도 더 살펴보겠습니다. 먼저 `-a`입니다.
 
 ```shell
 docker ps -a
 ```
 
-该参数会将运行和非运行的容器全部列举出来。
+이 옵션은 실행 중인 컨테이너와 실행 중이 아닌 컨테이너를 모두 나열합니다.
 
-`-q`参数将只查询正在运行的容器 id：`docker ps -q` 。
+`-q` 옵션은 실행 중인 컨테이너의 id만 조회합니다: `docker ps -q` .
 
 ```shell
 [root@izrcf5u3j3q8xaz ~]# docker ps -q
@@ -356,7 +356,7 @@ f3aac8ee94a3
 4421848ba294
 ```
 
-若是组合使用，则查询运行和非运行的所有容器 id：`docker ps -qa` 。
+조합해서 사용하면 실행 중인 것과 아닌 것을 포함한 모든 컨테이너 id를 조회합니다: `docker ps -qa` .
 
 ```shell
 [root@izrcf5u3j3q8xaz ~]# docker ps -aq
@@ -372,73 +372,73 @@ c2f5d78c5d1a
 d5b6c177c151
 ```
 
-接下来是容器的停止、重启指令，因为非常简单，就不过多介绍了。
+다음은 컨테이너의 중지와 재시작 명령인데, 매우 간단하므로 자세히 소개하지 않겠습니다.
 
 ```shell
 docker start c2f5d78c5d1a
 ```
 
-通过该指令能够将已经停止运行的容器运行起来，可以通过容器的 id 启动，也可以通过容器的名称启动。
+이 명령으로 중지된 컨테이너를 다시 실행할 수 있으며, 컨테이너 id나 컨테이너 이름으로 시작할 수 있습니다.
 
 ```shell
 docker restart c2f5d78c5d1a
 ```
 
-该指令能够重启指定的容器。
+이 명령은 지정한 컨테이너를 재시작합니다.
 
 ```shell
 docker stop c2f5d78c5d1a
 ```
 
-该指令能够停止指定的容器。
+이 명령은 지정한 컨테이너를 중지합니다.
 
 ```shell
 docker kill c2f5d78c5d1a
 ```
 
-该指令能够直接杀死指定的容器。
+이 명령은 지정한 컨테이너를 즉시 강제 종료(kill)합니다.
 
-以上指令都能够通过容器的 id 和容器名称两种方式配合使用。
+위 명령들은 모두 컨테이너 id와 컨테이너 이름 두 방식 모두 사용할 수 있습니다.
 
 ---
 
-当容器被停止之后，容器虽然不再运行了，但仍然是存在的，若是想删除它，则使用指令：
+컨테이너가 중지되면 더 이상 실행되지는 않지만 여전히 존재합니다. 삭제하고 싶다면 다음 명령을 사용합니다.
 
 ```shell
 docker rm d5b6c177c151
 ```
 
-需要注意的是容器的 id 无需全部写出来，只需唯一标识即可。
+컨테이너 id는 전부 쓸 필요 없이 고유하게 식별되기만 하면 된다는 점에 유의하세요.
 
-若是想删除正在运行的容器，则需要添加`-f`参数强制删除：
+실행 중인 컨테이너를 삭제하려면 `-f` 옵션을 추가해 강제로 삭제해야 합니다.
 
 ```shell
 docker rm -f d5b6c177c151
 ```
 
-若是想删除所有容器，则可以使用组合指令：
+모든 컨테이너를 삭제하고 싶다면 다음과 같은 조합 명령을 사용할 수 있습니다.
 
 ```shell
 docker rm -f $(docker ps -qa)
 ```
 
-先通过`docker ps -qa`查询出所有容器的 id，然后通过`docker rm -f`进行删除。
+먼저 `docker ps -qa`로 모든 컨테이너의 id를 조회한 다음 `docker rm -f`로 삭제합니다.
 
 ---
 
-当容器以后台的方式运行时，我们无法知晓容器的运行状态，若此时需要查看容器的运行日志，则使用指令：
+컨테이너를 백그라운드로 실행하면 컨테이너의 실행 상태를 알 수 없습니다. 이때 컨테이너의 실행 로그를 보려면 다음 명령을 사용합니다.
 
 ```shell
 docker logs 289cc00dc5ed
 ```
 
-这样的方式显示的日志并不是实时的，若是想实时显示，需要使用`-f`参数：
+이 방식으로 표시되는 로그는 실시간이 아니며, 실시간으로 보려면 `-f` 옵션을 사용해야 합니다.
 
 ```shell
 docker logs -f 289cc00dc5ed
 ```
 
-通过`-t`参数还能够显示日志的时间戳，通常与`-f`参数联合使用：
+`-t` 옵션을 쓰면 로그의 타임스탬프도 표시할 수 있으며, 보통 `-f` 옵션과 함께 사용합니다.
 
 ```shell
 docker logs -ft 289cc00dc5ed
@@ -446,27 +446,27 @@ docker logs -ft 289cc00dc5ed
 
 ---
 
-查看容器内运行了哪些进程，可以使用指令：
+컨테이너 안에서 어떤 프로세스가 실행 중인지 보려면 다음 명령을 사용할 수 있습니다.
 
 ```shell
 docker top 289cc00dc5ed
 ```
 
-若是想与容器进行交互，则使用指令：
+컨테이너와 상호작용하고 싶다면 다음 명령을 사용합니다.
 
 ```shell
 docker exec -it 289cc00dc5ed bash
 ```
 
-此时终端将会进入容器内部，执行的指令都将在容器中生效，在容器内只能执行一些比较简单的指令，如：ls、cd 等，若是想退出容器终端，重新回到 CentOS 中，则执行`exit`即可。
+이렇게 하면 터미널이 컨테이너 내부로 들어가며, 실행하는 명령은 모두 컨테이너 안에서 적용됩니다. 컨테이너 안에서는 ls, cd 같은 비교적 간단한 명령만 실행할 수 있습니다. 컨테이너 터미널에서 나와 다시 CentOS로 돌아오려면 `exit`를 실행하면 됩니다.
 
-现在我们已经能够进入容器终端执行相关操作了，那么该如何向 tomcat 容器中部署一个项目呢？
+이제 컨테이너 터미널에 들어가 관련 작업을 할 수 있게 되었는데, tomcat 컨테이너에 프로젝트를 배포하려면 어떻게 해야 할까요?
 
 ```shell
 docker cp ./test.html 289cc00dc5ed:/usr/local/tomcat/webapps
 ```
 
-通过`docker cp`指令能够将文件从 CentOS 复制到容器中，`./test.html`为 CentOS 中的资源路径，`289cc00dc5ed`为容器 id，`/usr/local/tomcat/webapps`为容器的资源路径，此时`test.html`文件将会被复制到该路径下。
+`docker cp` 명령으로 CentOS의 파일을 컨테이너로 복사할 수 있습니다. `./test.html`은 CentOS 안의 리소스 경로, `289cc00dc5ed`는 컨테이너 id, `/usr/local/tomcat/webapps`는 컨테이너 안의 리소스 경로이며, 이렇게 하면 `test.html` 파일이 해당 경로로 복사됩니다.
 
 ```shell
 [root@izrcf5u3j3q8xaz ~]# docker exec -it 289cc00dc5ed bash
@@ -476,17 +476,17 @@ test.html
 root@289cc00dc5ed:/usr/local/tomcat/webapps#
 ```
 
-若是想将容器内的文件复制到 CentOS 中，则反过来写即可：
+컨테이너 안의 파일을 CentOS로 복사하고 싶다면 순서를 반대로 쓰면 됩니다.
 
 ```shell
 docker cp 289cc00dc5ed:/usr/local/tomcat/webapps/test.html ./
 ```
 
-所以现在若是想要部署项目，则先将项目上传到 CentOS，然后将项目从 CentOS 复制到容器内，此时启动容器即可。
+따라서 프로젝트를 배포하려면 먼저 프로젝트를 CentOS에 업로드하고, CentOS에서 컨테이너 안으로 복사한 뒤 컨테이너를 시작하면 됩니다.
 
 ---
 
-虽然使用 Docker 启动软件环境非常简单，但同时也面临着一个问题，我们无法知晓容器内部具体的细节，比如监听的端口、绑定的 ip 地址等等，好在这些 Docker 都帮我们想到了，只需使用指令：
+Docker로 소프트웨어 환경을 시작하는 것은 매우 간단하지만, 컨테이너 내부의 구체적인 세부 사항(리슨 중인 포트, 바인딩된 ip 주소 등)을 알 수 없다는 문제도 있습니다. 다행히 Docker가 이런 부분도 준비해 두었으며, 다음 명령만 사용하면 됩니다.
 
 ```shell
 docker inspect 923c969b0d91
@@ -494,23 +494,23 @@ docker inspect 923c969b0d91
 
 ![](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-inspect-terminal.png)
 
-## Docker 数据卷
+## Docker 볼륨
 
-学习了容器的相关指令之后，我们来了解一下 Docker 中的数据卷，它能够实现宿主机与容器之间的文件共享，它的好处在于我们对宿主机的文件进行修改将直接影响容器，而无需再将宿主机的文件再复制到容器中。
+컨테이너 관련 명령어를 배웠으니 이제 Docker의 볼륨(data volume)을 알아보겠습니다. 볼륨은 호스트와 컨테이너 사이의 파일 공유를 가능하게 하며, 장점은 호스트의 파일을 수정하면 컨테이너에 바로 영향을 주므로 호스트의 파일을 다시 컨테이너로 복사할 필요가 없다는 것입니다.
 
-现在若是想将宿主机中`/opt/apps`目录与容器中`webapps`目录做一个数据卷，则应该这样编写指令：
+호스트의 `/opt/apps` 디렉터리와 컨테이너의 `webapps` 디렉터리를 하나의 볼륨으로 만들고 싶다면 다음과 같이 명령을 작성합니다.
 
 ```shell
 docker run -d -p 8080:8080 --name tomcat01 -v /opt/apps:/usr/local/tomcat/webapps tomcat:8.0-jre8
 ```
 
-然而此时访问 tomcat 会发现无法访问：
+그런데 이때 tomcat에 접근해 보면 접근할 수 없습니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-data-volume-webapp-8080.png)
 
-这就说明我们的数据卷设置成功了，Docker 会将容器内的`webapps`目录与`/opt/apps`目录进行同步，而此时`/opt/apps`目录是空的，导致`webapps`目录也会变成空目录，所以就访问不到了。
+이는 볼륨 설정이 성공했다는 뜻입니다. Docker가 컨테이너 안의 `webapps` 디렉터리와 `/opt/apps` 디렉터리를 동기화하는데, 지금 `/opt/apps` 디렉터리가 비어 있어서 `webapps` 디렉터리도 빈 디렉터리가 되었고, 그래서 접근할 수 없는 것입니다.
 
-此时我们只需向`/opt/apps`目录下添加文件，就会使得`webapps`目录也会拥有相同的文件，达到文件共享，测试一下：
+이제 `/opt/apps` 디렉터리에 파일을 추가하기만 하면 `webapps` 디렉터리에도 같은 파일이 생겨 파일 공유가 이루어집니다. 테스트해 보겠습니다.
 
 ```shell
 [root@centos-7 opt]# cd apps/
@@ -521,7 +521,7 @@ test.html
 <h1>This is a test html!</h1>
 ```
 
-在`/opt/apps`目录下创建了一个 `test.html` 文件，那么容器内的`webapps`目录是否会有该文件呢？进入容器的终端：
+`/opt/apps` 디렉터리에 `test.html` 파일을 만들었는데, 컨테이너 안의 `webapps` 디렉터리에도 이 파일이 있을까요? 컨테이너 터미널로 들어가 봅니다.
 
 ```shell
 [root@centos-7 apps]# docker exec -it tomcat01 bash
@@ -530,7 +530,7 @@ root@115155c08687:/usr/local/tomcat/webapps# ls
 test.html
 ```
 
-容器内确实已经有了该文件，那接下来我们编写一个简单的 Web 应用：
+컨테이너 안에 실제로 그 파일이 있습니다. 그럼 간단한 Web 애플리케이션을 작성해 보겠습니다.
 
 ```java
 public class HelloServlet extends HttpServlet {
@@ -547,17 +547,17 @@ public class HelloServlet extends HttpServlet {
 }
 ```
 
-这是一个非常简单的 Servlet，我们将其打包上传到`/opt/apps`中，那么容器内肯定就会同步到该文件，此时进行访问：
+매우 간단한 Servlet이며, 이를 패키징해 `/opt/apps`에 업로드하면 컨테이너 안에도 반드시 그 파일이 동기화됩니다. 이제 접근해 보겠습니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-data-volume-webapp-8080-hello-world.png)
 
-这种方式通常称为绑定挂载（bind mount），因为宿主机目录由我们自己指定。Docker 还提供了另一种更常见的数据卷方式：命名卷（named volume）。
+이 방식은 호스트 디렉터리를 직접 지정하기 때문에 보통 바인드 마운트(bind mount)라고 합니다. Docker는 더 흔히 쓰이는 또 다른 볼륨 방식인 네임드 볼륨(named volume)도 제공합니다.
 
 ```shell
 docker run -d -p 8080:8080 --name tomcat01 -v aa:/usr/local/tomcat/webapps tomcat:8.0-jre8
 ```
 
-此时的 `aa` 并不是宿主机目录，而是数据卷名称。Docker 会自动创建一个名为 `aa` 的数据卷，并且会将容器内 `webapps` 目录下的已有内容复制到数据卷中。默认情况下，Docker 管理的数据卷位于 `/var/lib/docker/volumes` 目录下：
+이때의 `aa`는 호스트 디렉터리가 아니라 볼륨 이름입니다. Docker가 `aa`라는 이름의 볼륨을 자동으로 만들고, 컨테이너 안의 `webapps` 디렉터리에 이미 있던 내용을 볼륨으로 복사합니다. 기본적으로 Docker가 관리하는 볼륨은 `/var/lib/docker/volumes` 디렉터리 아래에 있습니다.
 
 ```shell
 [root@centos-7 volumes]# pwd
@@ -570,17 +570,17 @@ _data
 docs  examples  host-manager  manager  ROOT
 ```
 
-此时我们只需修改该目录的内容，就能影响到容器。不过，实际项目中不建议直接修改 `/var/lib/docker/volumes` 下的文件，优先通过容器、应用程序或者明确的绑定挂载目录来管理数据。
+이제 이 디렉터리의 내용을 수정하기만 하면 컨테이너에 영향을 줄 수 있습니다. 다만 실제 프로젝트에서는 `/var/lib/docker/volumes` 아래의 파일을 직접 수정하는 것을 권장하지 않으며, 컨테이너나 애플리케이션 또는 명시적인 바인드 마운트 디렉터리를 통해 데이터를 관리하는 것이 좋습니다.
 
 ---
 
-最后再介绍几个容器和镜像相关的指令：
+마지막으로 컨테이너와 이미지 관련 명령어를 몇 가지 더 소개합니다.
 
 ```shell
-docker commit -m "描述信息" -a "镜像作者" tomcat01 my_tomcat:1.0
+docker commit -m "설명 정보" -a "이미지 작성자" tomcat01 my_tomcat:1.0
 ```
 
-该指令能够将容器打包成一个镜像，此时查询镜像：
+이 명령은 컨테이너를 하나의 이미지로 패키징할 수 있으며, 이때 이미지를 조회하면 다음과 같습니다.
 
 ```shell
 [root@centos-7 _data]# docker images
@@ -590,7 +590,7 @@ tomcat              8                   a041be4a5ba5        2 weeks ago         
 mysql               8.4                 db2b37ec6181        2 months ago        589MB
 ```
 
-若是想将镜像备份出来，则可以使用指令：
+이미지를 백업하고 싶다면 다음 명령을 사용할 수 있습니다.
 
 ```shell
 docker save my_tomcat:1.0 -o my-tomcat-1.0.tar
@@ -599,11 +599,11 @@ docker save my_tomcat:1.0 -o my-tomcat-1.0.tar
 ```shell
 [root@centos-7 ~]# docker save my_tomcat:1.0 -o my-tomcat-1.0.tar
 [root@centos-7 ~]# ls
-anaconda-ks.cfg  initial-setup-ks.cfg  公共  视频  文档  音乐
-get-docker.sh    my-tomcat-1.0.tar     模板  图片  下载  桌面
+anaconda-ks.cfg  initial-setup-ks.cfg  공개  비디오  문서  음악
+get-docker.sh    my-tomcat-1.0.tar     템플릿  사진  다운로드  바탕화면
 ```
 
-若是拥有`.tar`格式的镜像，该如何将其加载到 Docker 中呢？执行指令：
+`.tar` 형식의 이미지가 있다면 이를 Docker에 어떻게 불러올까요? 다음 명령을 실행합니다.
 
 ```shell
 docker load -i my-tomcat-1.0.tar
@@ -620,27 +620,25 @@ REPOSITORY          TAG                 IMAGE ID            CREATED             
 my_tomcat           1.0                 79ab047fade5        7 minutes ago       463MB
 ```
 
-## 常见排查命令
+## 자주 쓰는 문제 해결 명령어
 
-Docker 上手之后，真正经常用到的是排查命令。下面这些命令建议熟悉：
+Docker에 익숙해진 뒤 실제로 자주 쓰게 되는 것은 문제 해결 명령어입니다. 다음 명령어들은 익혀 두는 것을 권장합니다.
 
 ```shell
-# 查看容器启动参数、网络、挂载目录和环境变量
+# 컨테이너 시작 인자, 네트워크, 마운트 디렉터리, 환경 변수 확인
 docker inspect tomcat01
 
-# 查看最近的容器日志
+# 최근 컨테이너 로그 확인
 docker logs --tail=100 tomcat01
 
-# 持续查看容器日志
+# 컨테이너 로그를 계속 확인
 docker logs -f tomcat01
 
-# 查看容器资源占用
+# 컨테이너 리소스 사용량 확인
 docker stats
 
-# 查看 Docker 占用的磁盘空间
+# Docker가 사용하는 디스크 공간 확인
 docker system df
 ```
 
-清理资源时要小心，尤其是带 `-f` 的命令。`docker system prune` 会删除未使用的容器、网络、镜像和构建缓存，如果加上 `--volumes`，还会清理未使用的数据卷，数据库、本地测试数据都可能被删掉。
-
-<!-- @include: @article-footer.snippet.md -->
+리소스를 정리할 때는 특히 `-f`가 붙은 명령을 조심해야 합니다. `docker system prune`은 사용하지 않는 컨테이너, 네트워크, 이미지, 빌드 캐시를 삭제하며, `--volumes`를 추가하면 사용하지 않는 볼륨까지 정리하므로 데이터베이스나 로컬 테스트 데이터가 삭제될 수 있습니다.

@@ -10,7 +10,8 @@ export const aboutTheAuthor = arraySidebar([
       "internet-addiction-teenager",
       "my-college-life",
       "javaguide-100k-star",
-      "my-first-year-at-work",
+      "feelings-after-one-month-of-induction-training",
+      "feelings-of-half-a-year-from-graduation-to-entry",
       {
         text: "毕业后在外企的两年",
         link: "my-first-two-years-after-graduation",

@@ -1,41 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="520" height="294" viewBox="0 0 520 294" role="img" lang="zh-CN" aria-labelledby="structured-output-fallback-title structured-output-fallback-desc">
-  <title id="structured-output-fallback-title">结构化输出失败，业务还能怎样继续？</title>
-  <desc id="structured-output-fallback-desc">按失败场景决定如何处理。工单转人工，订单缺参时追问，风险评分由规则引擎接管，调用超时不猜结果，非关键字段缺失时采用默认值并告警。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="294" viewBox="0 0 520 294" role="img" lang="ko" aria-labelledby="structured-output-fallback-title structured-output-fallback-desc">
+  <title id="structured-output-fallback-title">구조화 출력이 실패해도 업무는 어떻게 이어갈 수 있을까?</title>
+  <desc id="structured-output-fallback-desc">실패 상황별로 처리 방식을 정한다. 티켓은 담당자에게 넘기고, 주문 조회에 파라미터가 빠지면 되묻고, 위험 점수는 규칙 엔진이 대신 맡고, 호출 시간이 초과되면 결과를 추측하지 않으며, 비핵심 필드가 없으면 기본값을 채우고 경고를 남긴다.</desc>
   <rect width="520" height="294" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="structured-output-fallback-policy">
-      <text x="20" y="32" text-anchor="start" font-size="17" fill="#232A2B" font-weight="610">业务可以降级，不能编造事实</text>
+      <text x="20" y="32" text-anchor="start" font-size="17" fill="#232A2B" font-weight="610">기능은 낮춰도 사실 날조는 금지</text>
       <path d="M20 48H500" stroke="#D8D9D1" stroke-width="1.2" fill="none"/>
-      <text x="20" y="84" text-anchor="start" font-size="16" fill="#232A2B">工单分类失败</text>
+      <text x="20" y="84" text-anchor="start" font-size="16" fill="#232A2B">티켓 분류 실패</text>
       <path d="M147 79L181 79" stroke="#315570" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M181 79m-6 -4 6 4 -6 4" stroke="#315570" stroke-width="1.9" fill="none"/>
       <rect x="187" y="63" width="106" height="32" rx="7" fill="#E3ECF2"/>
-      <text x="240" y="85" text-anchor="middle" font-size="16" fill="#315570" font-weight="610">转人工</text>
-      <text x="315" y="84" text-anchor="start" font-size="15" fill="#535957">标记 AI_PARSE_FAILED</text>
-      <text x="20" y="130" text-anchor="start" font-size="16" fill="#232A2B">订单查询缺参</text>
+      <text x="240" y="85" text-anchor="middle" font-size="16" fill="#315570" font-weight="610">이관</text>
+      <text x="315" y="84" text-anchor="start" font-size="15" fill="#535957">AI_PARSE_FAILED 표시</text>
+      <text x="20" y="130" text-anchor="start" font-size="12.8" fill="#232A2B" textLength="106.7" lengthAdjust="spacingAndGlyphs">주문조회 파라미터 누락</text>
       <path d="M147 125L181 125" stroke="#315570" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M181 125m-6 -4 6 4 -6 4" stroke="#315570" stroke-width="1.9" fill="none"/>
       <rect x="187" y="109" width="106" height="32" rx="7" fill="#E3ECF2"/>
-      <text x="240" y="131" text-anchor="middle" font-size="16" fill="#315570" font-weight="610">追问</text>
-      <text x="315" y="130" text-anchor="start" font-size="15" fill="#535957">请用户补充订单号</text>
-      <text x="20" y="176" text-anchor="start" font-size="16" fill="#232A2B">风险评分失败</text>
+      <text x="240" y="131" text-anchor="middle" font-size="12.8" fill="#315570" font-weight="610">재질문</text>
+      <text x="315" y="130" text-anchor="start" font-size="15" fill="#535957">주문번호 요청</text>
+      <text x="20" y="176" text-anchor="start" font-size="16" fill="#232A2B">위험 점수 실패</text>
       <path d="M147 171L181 171" stroke="#315570" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M181 171m-6 -4 6 4 -6 4" stroke="#315570" stroke-width="1.9" fill="none"/>
       <rect x="187" y="155" width="106" height="32" rx="7" fill="#E3ECF2"/>
-      <text x="240" y="177" text-anchor="middle" font-size="16" fill="#315570" font-weight="610">规则兜底</text>
-      <text x="315" y="176" text-anchor="start" font-size="15" fill="#535957">改用规则引擎评分</text>
-      <text x="20" y="222" text-anchor="start" font-size="16" fill="#232A2B">工具调用超时</text>
+      <text x="240" y="177" text-anchor="middle" font-size="16" fill="#315570" font-weight="610">규칙 대체</text>
+      <text x="315" y="176" text-anchor="start" font-size="15" fill="#535957">규칙엔진 점수 전환</text>
+      <text x="20" y="222" text-anchor="start" font-size="12.8" fill="#232A2B" textLength="106.7" lengthAdjust="spacingAndGlyphs">도구 호출 타임아웃</text>
       <path d="M147 217L181 217" stroke="#315570" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M181 217m-6 -4 6 4 -6 4" stroke="#315570" stroke-width="1.9" fill="none"/>
       <rect x="187" y="201" width="106" height="32" rx="7" fill="#F6E8CF"/>
-      <text x="240" y="223" text-anchor="middle" font-size="16" fill="#96550F" font-weight="610" data-text-role="key">暂停</text>
-      <text x="315" y="222" text-anchor="start" font-size="15" fill="#535957">提示系统繁忙，不猜结果</text>
-      <text x="20" y="268" text-anchor="start" font-size="16" fill="#232A2B">非关键字段缺失</text>
+      <text x="240" y="223" text-anchor="middle" font-size="16" fill="#96550F" font-weight="610" data-text-role="key">중지</text>
+      <text x="315" y="222" text-anchor="start" font-size="15" fill="#535957">시스템 혼잡 안내, 추측 금지</text>
+      <text x="20" y="268" text-anchor="start" font-size="16" fill="#232A2B">비핵심 필드 누락</text>
       <path d="M147 263L181 263" stroke="#315570" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M181 263m-6 -4 6 4 -6 4" stroke="#315570" stroke-width="1.9" fill="none"/>
       <rect x="187" y="247" width="106" height="32" rx="7" fill="#E3ECF2"/>
-      <text x="240" y="269" text-anchor="middle" font-size="16" fill="#315570" font-weight="610">填默认值</text>
-      <text x="315" y="268" text-anchor="start" font-size="15" fill="#535957">同时记录告警</text>
+      <text x="240" y="269" text-anchor="middle" font-size="13.6" fill="#315570" font-weight="610">기본값 채움</text>
+      <text x="315" y="268" text-anchor="start" font-size="15" fill="#535957">경고도 기록</text>
     </g>
   </g>
 </svg>

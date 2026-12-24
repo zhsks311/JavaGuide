@@ -1,15 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="271" viewBox="0 0 720 271" role="img" lang="zh-CN" aria-labelledby="green-tea-bitmap-title green-tea-bitmap-desc">
-  <title id="green-tea-bitmap-title">Green Tea GC 怎么从同一个 span 中挑出待扫描的回单？</title>
-  <desc id="green-tea-bitmap-desc">这里截取同一个 span 中 6 个带指针的回单对象。A 和 F 已扫描，C 尚未发现。B、D、E 对应的已发现位是 1，已扫描位是 0，本次可以放在一起扫描。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="271" viewBox="0 0 720 271" role="img" lang="ko" aria-labelledby="green-tea-bitmap-title green-tea-bitmap-desc">
+  <title id="green-tea-bitmap-title">Green Tea GC는 같은 span에서 스캔할 회단 객체를 어떻게 고를까?</title>
+  <desc id="green-tea-bitmap-desc">같은 span 안에서 포인터를 가진 회단 객체 6개를 발췌한 그림이다. A와 F는 이미 스캔되었고 C는 아직 발견되지 않았다. B, D, E는 발견 비트가 1이고 스캔 비트가 0이므로 이번에 함께 스캔할 수 있다.</desc>
   <rect width="720" height="271" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="600" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="600" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="green-tea-bitmap-header">
       <text x="22" y="32" fill="#315570" font-size="18" font-family="Menlo, Consolas, monospace">Green Tea GC</text>
-      <text x="698" y="32" text-anchor="end" fill="#535957" font-size="15">同一个 span 中的 6 个回单对象</text>
+      <text x="698" y="32" text-anchor="end" fill="#535957" font-size="15">같은 span의 회단 객체 6개</text>
       <path d="M22 48H698" fill="none" stroke="#D8D9D1" stroke-width="1.3"/>
     </g>
     <g transform="translate(5 5) scale(.81)" font-size="20" id="green-tea-bitmap-span">
-      <text x="22" y="100">回单对象</text>
+      <text x="22" y="100">회단 객체</text>
       <rect x="136" y="70" width="360" height="44" rx="7" fill="#E3ECF2"/>
       <path d="M196 70v44m60-44v44m60-44v44m60-44v44m60-44v44" stroke="#A1B5B2" stroke-width="1.5"/>
       <g font-family="Menlo, Consolas, monospace" text-anchor="middle" font-size="23" fill="#315570">
@@ -22,8 +22,8 @@
       </g>
     </g>
     <g transform="translate(5 5) scale(.81)" font-size="20" id="green-tea-bitmap-bits">
-      <text x="22" y="159">已发现</text>
-      <text x="22" y="211">已扫描</text>
+      <text x="22" y="159">발견됨</text>
+      <text x="22" y="211">스캔됨</text>
       <rect x="136" y="125" width="360" height="104" rx="7" fill="#FFFEFA"/>
       <path d="M196 125h60v104h-60ZM316 125h120v104H316Z" fill="#DDEFE5"/>
       <g stroke="#A1B5B2" stroke-width="1.5" fill="none">
@@ -51,7 +51,7 @@
     </g>
     <g transform="translate(5 5) scale(.81)" font-size="20" id="green-tea-bitmap-scan" fill="#216A53" data-text-role="key">
       <path d="M226 236v19m-6-7 6 7 6-7M346 236v19m-6-7 6 7 6-7M406 236v19m-6-7 6 7 6-7" stroke="#26765D" stroke-width="2.5" fill="none"/>
-      <text x="22" y="291">本次扫描</text>
+      <text x="22" y="291">이번 스캔</text>
       <g fill="#DDEFE5">
         <rect x="203" y="263" width="46" height="40" rx="6"/>
         <rect x="323" y="263" width="46" height="40" rx="6"/>
@@ -65,16 +65,16 @@
     </g>
     <g id="green-tea-bitmap-filter">
       <path d="M433 69V250" fill="none" stroke="#D8D9D1" stroke-width="1.3"/>
-      <text x="576" y="91" text-anchor="middle" fill="#216A53" font-size="17">已发现 = 1 且已扫描 = 0</text>
+      <text x="576" y="91" text-anchor="middle" fill="#216A53" font-size="17">발견됨 = 1 이고 스캔됨 = 0</text>
       <rect x="455" y="116" width="97" height="35" rx="7" fill="#E8EBE8"/>
-      <text x="503" y="139" text-anchor="middle" fill="#535957" font-size="16">A、F</text>
-      <text x="573" y="139" fill="#535957" font-size="16">已经扫描</text>
+      <text x="503" y="139" text-anchor="middle" fill="#535957" font-size="16">A, F</text>
+      <text x="573" y="139" fill="#535957" font-size="16">스캔 완료</text>
       <rect x="455" y="162" width="97" height="35" rx="7" fill="#E8EBE8"/>
       <text x="503" y="185" text-anchor="middle" fill="#535957" font-size="16">C</text>
-      <text x="573" y="185" fill="#535957" font-size="16">尚未发现</text>
+      <text x="573" y="185" fill="#535957" font-size="16">미발견</text>
       <rect x="455" y="208" width="97" height="35" rx="7" fill="#DDEFE5"/>
-      <text x="503" y="231" text-anchor="middle" fill="#216A53" font-size="16">B、D、E</text>
-      <text x="573" y="231" fill="#216A53" font-size="16">本次一起扫描</text>
+      <text x="503" y="231" text-anchor="middle" fill="#216A53" font-size="16">B, D, E</text>
+      <text x="573" y="231" fill="#216A53" font-size="16">이번 동시스캔</text>
     </g>
   </g>
 </svg>

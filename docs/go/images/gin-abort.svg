@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="215" viewBox="0 0 720 215" role="img" lang="zh-CN" aria-labelledby="gin-abort-title gin-abort-desc">
-  <title id="gin-abort-title">暂停接单时，两种中间件都返回 503，下单函数还会执行吗？</title>
-  <desc id="gin-abort-desc">分别测试两种写法。c.JSON 后 return，Gin 继续调用下单函数，计数为 1。c.AbortWithStatusJSON 后 return，Gin 跳过下单函数，计数为 0。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="215" viewBox="0 0 720 215" role="img" lang="ko" aria-labelledby="gin-abort-title gin-abort-desc">
+  <title id="gin-abort-title">주문 접수 중단 시 두 미들웨어 모두 503을 반환하는데, 주문 함수는 계속 실행될까?</title>
+  <desc id="gin-abort-desc">두 가지 방식을 각각 테스트한다. c.JSON 뒤에 return하면 Gin이 주문 함수를 계속 호출하여 카운트는 1이다. c.AbortWithStatusJSON 뒤에 return하면 Gin이 주문 함수를 건너뛰어 카운트는 0이다.</desc>
   <rect width="720" height="215" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="15" font-weight="560" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="15" font-weight="560" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="gin-abort-request">
       <g transform="translate(21 13) scale(.74)" stroke="#315570" stroke-width="2" fill="none">
         <path d="M4 9v18h23V9" fill="#EDF1F3"/>
@@ -11,7 +11,7 @@
         <path d="M10 10l2-9m8 9-2-9M9 21h13"/>
       </g>
       <text x="57" y="30" fill="#315570" font-size="16" font-family="Menlo, Consolas, monospace" font-weight="640" data-text-role="key">POST /orders</text>
-      <text x="699" y="30" text-anchor="end" font-size="16" font-weight="640" data-text-role="key">暂停接单，两次请求都返回 503</text>
+      <text x="699" y="30" text-anchor="end" font-size="14.3" font-weight="640" data-text-role="key">주문 접수 중단, 두 요청 모두 503 반환</text>
       <path d="M20 46H700" fill="none" stroke="#D8D9D1" stroke-width="1.25"/>
       <path d="M360 62V197" fill="none" stroke="#D8D9D1" stroke-width="1.25"/>
     </g>
@@ -23,9 +23,9 @@
       <text x="270" y="112" text-anchor="middle" fill="#535957" font-size="16" font-family="Menlo, Consolas, monospace">return</text>
       <path d="M270 129v10q0 6-6 6h-69" fill="none" stroke="#A54430" stroke-width="1.7"/>
       <path d="M200 141l-5 4 5 4" fill="none" stroke="#A54430" stroke-width="1.7"/>
-      <text x="175" y="150" text-anchor="end" fill="#A54430">继续调用</text>
+      <text x="175" y="150" text-anchor="end" fill="#A54430">계속 호출</text>
       <rect x="46" y="163" width="278" height="34" rx="6" fill="#F7E4DF"/>
-      <text x="185" y="186" text-anchor="middle" fill="#A54430" font-size="17" font-weight="640" data-text-role="key">下单函数执行 1 次</text>
+      <text x="185" y="186" text-anchor="middle" fill="#A54430" font-size="17" font-weight="640" data-text-role="key">주문 함수 1회 실행</text>
     </g>
     <g id="gin-abort-abort">
       <text x="535" y="77" text-anchor="middle" font-size="16" font-family="Menlo, Consolas, monospace" font-weight="640" data-text-role="key">c.AbortWithStatusJSON</text>
@@ -35,9 +35,9 @@
       <text x="620" y="112" text-anchor="middle" fill="#535957" font-size="16" font-family="Menlo, Consolas, monospace">return</text>
       <path d="M620 129v10q0 6-6 6h-69" fill="none" stroke="#216A53" stroke-width="1.7"/>
       <path d="M545 139v12" fill="none" stroke="#216A53" stroke-width="2.3"/>
-      <text x="525" y="150" text-anchor="end" fill="#216A53">跳过后续</text>
+      <text x="525" y="150" text-anchor="end" fill="#216A53">이후 생략</text>
       <rect x="396" y="163" width="278" height="34" rx="6" fill="#DDEFE6"/>
-      <text x="535" y="186" text-anchor="middle" fill="#216A53" font-size="17" font-weight="640" data-text-role="key">下单函数执行 0 次</text>
+      <text x="535" y="186" text-anchor="middle" fill="#216A53" font-size="17" font-weight="640" data-text-role="key">주문 함수 0회 실행</text>
     </g>
   </g>
 </svg>

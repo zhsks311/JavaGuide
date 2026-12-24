@@ -1,16 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="640" height="344" viewBox="0 0 640 344" role="img" lang="zh-CN" aria-labelledby="innodb-leaf-pages-title innodb-leaf-pages-desc">
-  <title id="innodb-leaf-pages-title">同一行在 InnoDB 的两棵索引树里各存了什么？</title>
-  <desc id="innodb-leaf-pages-desc">上排按主键 id 排列行记录，下排按 score 和主键排列二级索引记录。每排的三个叶子页都通过前页、后页指针双向连接。分数 80 对应主键 12。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="344" viewBox="0 0 640 344" role="img" lang="ko" aria-labelledby="innodb-leaf-pages-title innodb-leaf-pages-desc">
+  <title id="innodb-leaf-pages-title">같은 행이 InnoDB의 두 인덱스 트리에 각각 무엇으로 저장되는가?</title>
+  <desc id="innodb-leaf-pages-desc">위쪽 줄은 기본 키 id 순으로 정렬된 행 레코드이고, 아래쪽 줄은 score와 기본 키 순으로 정렬된 보조 인덱스 레코드이다. 각 줄의 리프 페이지 세 개는 이전 페이지·다음 페이지 포인터로 양방향 연결된다. 점수 80은 기본 키 12에 대응한다.</desc>
   <defs>
     <marker id="innodb-leaf-pages-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
       <path d="M0 0L8 4L0 8Z" fill="#315570"/>
     </marker>
   </defs>
   <rect width="640" height="344" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" text-anchor="middle" fill="#232A2B" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" text-anchor="middle" fill="#232A2B" stroke-linejoin="round">
     <g id="innodb-leaf-pages-clustered">
-      <text x="16" y="31" fill="#315570" font-size="18" font-weight="600" text-anchor="start">聚簇索引</text>
-      <text x="624" y="31" fill="#536360" font-size="15" text-anchor="end">按 id 排序，叶子页存放行记录</text>
+      <text x="16" y="31" fill="#315570" font-size="18" font-weight="600" text-anchor="start">클러스터</text>
+      <text x="624" y="31" fill="#536360" font-size="15" text-anchor="end">id순 정렬, 리프에 행 저장</text>
     </g>
     <g id="innodb-leaf-pages-primary1">
       <rect id="innodb-leaf-pages-primary1-page" data-node="true" x="16" y="44" width="174" height="98" rx="8" fill="#FFFEFA" stroke="#B8C9D0"/>
@@ -65,8 +65,8 @@
       <path d="M449 99h-41" fill="none" stroke="#315570" stroke-width="1.8" marker-end="url(#innodb-leaf-pages-arrow)"/>
     </g>
     <g id="innodb-leaf-pages-secondary">
-      <text x="16" y="174" fill="#315570" font-size="18" font-weight="600" text-anchor="start">二级索引</text>
-      <text x="624" y="174" fill="#536360" font-size="15" text-anchor="end">按 score 排序，同分时按主键 id 排序</text>
+      <text x="16" y="174" fill="#315570" font-size="18" font-weight="600" text-anchor="start">보조 인덱</text>
+      <text x="624" y="174" fill="#536360" font-size="15" text-anchor="end">score 순 정렬, 동점이면 기본 키 id 순</text>
     </g>
     <g id="innodb-leaf-pages-score1">
       <rect id="innodb-leaf-pages-score1-page" data-node="true" x="16" y="187" width="174" height="98" rx="8" fill="#FFFEFA" stroke="#B8C9D0"/>
@@ -114,8 +114,8 @@
     <g id="innodb-leaf-pages-page-pointers">
       <path d="M18 308h40" fill="none" stroke="#315570" stroke-width="1.8" marker-end="url(#innodb-leaf-pages-arrow)"/>
       <path d="M58 320h-40" fill="none" stroke="#315570" stroke-width="1.8" marker-end="url(#innodb-leaf-pages-arrow)"/>
-      <text x="68" y="320" fill="#536360" font-size="15" text-anchor="start">相邻叶子页双向连接</text>
-      <text x="624" y="320" fill="#176653" font-weight="600" text-anchor="end">同一行记录　id = 12，score = 80</text>
+      <text x="68" y="320" fill="#536360" font-size="15" text-anchor="start">리프 양방향 연결</text>
+      <text x="624" y="320" fill="#176653" font-weight="600" text-anchor="end">같은 행 레코드　id = 12, score = 80</text>
     </g>
   </g>
 </svg>

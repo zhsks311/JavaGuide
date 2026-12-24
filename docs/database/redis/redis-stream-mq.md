@@ -1,183 +1,176 @@
 ---
-title: 如何基于Redis实现消息队列？
-description: 讲解 Redis 做消息队列的三种方式：List、Pub/Sub、Stream。对比生产级 MQ 核心能力，详解 Redis 5.0 Stream 的消费者组、ACK 机制及与 Kafka/RabbitMQ 的适用场景对比。
-category: 数据库
+title: Redis로 메시지 큐를 구현하려면?
+description: Redis를 메시지 큐로 사용하는 세 가지 방식인 List, Pub/Sub, Stream을 설명합니다. 운영 환경급 MQ의 핵심 능력과 비교하고, Redis 5.0 Stream의 Consumer Group, ACK 메커니즘, Kafka/RabbitMQ와의 적용 시나리오 차이를 자세히 다룹니다.
+category: 데이터베이스
 tag:
   - Redis
-  - 消息队列
+  - 메시지 큐
 head:
   - - meta
     - name: keywords
-      content: Redis消息队列,Redis Stream,Redis List,Redis Pub/Sub,消息队列,消费者组,ACK机制,XREADGROUP,XADD,XACK
+      content: Redis 메시지 큐,Redis Stream,Redis List,Redis Pub/Sub,메시지 큐,Consumer Group,ACK 메커니즘,XREADGROUP,XADD,XACK
 ---
 
-先说结论：**可以是可以，但要看具体场景。和专业的消息队列（如 Kafka、RabbitMQ）相比，还是有一些欠缺的地方。**
+먼저 결론부터 말씀드리면, **가능은 하지만 구체적인 시나리오에 따라 다릅니다. Kafka, RabbitMQ 같은 전문 메시지 큐와 비교하면 부족한 부분이 있습니다.**
 
-正式开始介绍之前，我们先来看看：**一个生产级 MQ 需要具备哪些核心能力？**
+본격적으로 소개하기 전에 먼저 살펴보겠습니다. **운영 환경급 MQ에는 어떤 핵심 능력이 필요할까요?**
 
-| 能力维度         | 定义                            | 关键指标/特征                       |
-| :--------------- | :------------------------------ | :---------------------------------- |
-| **持久化**       | 消息写入后不因进程/节点故障丢失 | 同步刷盘/多副本确认、RPO ≈ 0        |
-| **至少一次投递** | 消息最终被消费，允许重复        | 需配合消费者幂等性                  |
-| **消费确认**     | 消费者显式告知处理成功          | ACK 机制、超时重试、死信队列        |
-| **消息重试**     | 消费失败可自动重新投递          | 退避策略、最大重试次数、死信转移    |
-| **消费者组**     | 多消费者协作消费，故障自动转移  | 组内负载均衡、分区分配、Rebalance   |
-| **消息堆积能力** | 生产速率 > 消费速率时的缓冲能力 | 磁盘存储、TTL、堆积告警             |
-| **顺序保证**     | 消息按发送顺序被消费            | 分区有序/全局有序、乱序惩罚         |
-| **可扩展性**     | 水平扩展以提升吞吐或容灾        | 分片机制、无状态 Broker、动态扩缩容 |
+| 능력 차원             | 정의                                         | 핵심 지표/특징                                  |
+| :-------------------- | :------------------------------------------- | :---------------------------------------------- |
+| **영속성**            | 메시지가 기록된 뒤 프로세스/노드 장애로 유실되지 않음 | 동기 플러시/다중 복제본 확인, RPO ≈ 0           |
+| **최소 한 번 전달**   | 메시지가 결국 소비되며 중복을 허용함         | 소비자 멱등성과 함께 사용해야 함                |
+| **소비 확인**         | 소비자가 처리 성공을 명시적으로 알림         | ACK 메커니즘, 타임아웃 재시도, 데드 레터 큐     |
+| **메시지 재시도**     | 소비에 실패하면 자동으로 다시 전달할 수 있음 | 백오프 전략, 최대 재시도 횟수, 데드 레터 이동   |
+| **Consumer Group**    | 여러 소비자가 협력해 소비하고, 장애 시 자동 전환됨 | 그룹 내 로드 밸런싱, 파티션 할당, Rebalance     |
+| **메시지 적체 능력**  | 생산 속도 > 소비 속도일 때의 버퍼링 능력     | 디스크 저장, TTL, 적체 알림                     |
+| **순서 보장**         | 메시지가 전송된 순서대로 소비됨              | 파티션 내 순서/전역 순서, 순서 뒤바뀜의 대가    |
+| **확장성**            | 수평 확장으로 처리량이나 재해 복구 능력을 높임 | 샤딩 메커니즘, 무상태 Broker, 동적 확장/축소    |
 
-Redis 提供了多种实现 MQ 的方式，从早期的 `List` 到 `Pub/Sub`，再到 Redis 5.0 新增的 `Stream` 数据结构（基于有序链表实现，支持消费者组和 ACK 机制，可用于构建轻量级消息队列）。
+Redis는 MQ를 구현하는 여러 방식을 제공합니다. 초기의 `List`에서 `Pub/Sub`을 거쳐, Redis 5.0에서 새로 추가된 `Stream` 데이터 구조(정렬된 연결 리스트 기반으로 구현되며 Consumer Group과 ACK 메커니즘을 지원하여 경량 메시지 큐를 구축하는 데 사용할 수 있음)에 이르기까지 다양합니다.
 
-### 第一阶段：早期用 List 数据结构
+### 1단계: 초기에는 List 데이터 구조 사용
 
-**Redis 2.0 之前，如果想要使用 Redis 来做消息队列的话，只能通过 List 来实现。**
+**Redis 2.0 이전에는 Redis로 메시지 큐를 만들고 싶다면 List로 구현하는 방법뿐이었습니다.**
 
-通过 `RPUSH/LPOP` 或者 `LPUSH/RPOP` 即可实现简易版消息队列：
+`RPUSH/LPOP` 또는 `LPUSH/RPOP`만으로 간단한 메시지 큐를 구현할 수 있습니다.
 
 ```bash
-# 生产者生产消息
+# 생산자가 메시지 생산
 > RPUSH myList msg1 msg2
 (integer) 2
 > RPUSH myList msg3
 (integer) 3
-# 消费者消费消息
+# 소비자가 메시지 소비
 > LPOP myList
 "msg1"
 ```
 
-不过，通过 `RPUSH/LPOP` 或者 `LPUSH/RPOP` 这样的方式存在性能问题，我们需要不断轮询去调用 `RPOP` 或 `LPOP` 来消费消息。当 List 为空时，大部分的轮询的请求都是无效请求，这种方式大量浪费了系统资源。
+하지만 `RPUSH/LPOP` 또는 `LPUSH/RPOP` 방식에는 성능 문제가 있습니다. 메시지를 소비하려면 `RPOP`이나 `LPOP`을 계속 폴링하며 호출해야 합니다. List가 비어 있을 때는 대부분의 폴링 요청이 무의미한 요청이 되므로, 이 방식은 시스템 자원을 크게 낭비합니다.
 
-因此，Redis 还提供了 `BLPOP`、`BRPOP` 这种阻塞式读取的命令（带 B-Blocking 的都是阻塞式），并且还支持一个超时参数。如果 List 为空，Redis 服务端不会立刻返回结果，它会等待 List 中有新数据后再返回或者是等待最多一个超时时间后返回空。如果将超时时间设置为 0 时，即可无限等待，直到弹出消息
+그래서 Redis는 `BLPOP`, `BRPOP` 같은 블로킹 읽기 명령(B-Blocking이 붙은 것은 모두 블로킹 방식입니다)도 제공하며, 타임아웃 파라미터도 지원합니다. List가 비어 있으면 Redis 서버는 결과를 즉시 반환하지 않고, List에 새 데이터가 들어올 때까지 기다렸다가 반환하거나 최대 타임아웃 시간만큼 기다린 뒤 빈 값을 반환합니다. 타임아웃을 0으로 설정하면 메시지가 꺼내질 때까지 무한정 기다립니다.
 
 ```bash
-# 超时时间为 10s
-# 如果有数据立刻返回，否则最多等待10秒
+# 타임아웃은 10초
+# 데이터가 있으면 즉시 반환하고, 없으면 최대 10초 동안 대기
 > BRPOP myList 10
 null
 ```
 
-List 实现消息队列功能太简单，像消息确认机制等功能还需要我们自己实现。**最致命的是，它不支持一个消息被多个消费者消费（广播），而且消息一旦被取出，就没有了，如果消费者处理失败，消息就永久丢失了。**
+List로 구현한 메시지 큐는 기능이 너무 단순해서, 메시지 확인 메커니즘 같은 기능은 직접 구현해야 합니다. **가장 치명적인 점은 하나의 메시지를 여러 소비자가 소비하는 것(브로드캐스트)을 지원하지 않는다는 것이며, 메시지가 한번 꺼내지면 사라지기 때문에 소비자의 처리가 실패하면 메시지가 영구적으로 유실된다는 것입니다.**
 
-### 第二阶段：引入 Pub/Sub（发布/订阅）模式
+### 2단계: Pub/Sub(발행/구독) 모드 도입
 
-**Redis 2.0 引入了发布订阅 (Pub/Sub) 功能，解决了 List 实现消息队列没有广播机制的问题。**
+**Redis 2.0에서는 발행/구독(Pub/Sub) 기능을 도입하여, List로 구현한 메시지 큐에 브로드캐스트 메커니즘이 없다는 문제를 해결했습니다.**
 
-![Redis 发布订阅 (Pub/Sub) 功能](https://oss.javaguide.cn/github/javaguide/database/redis/redis-pub-sub.png)
+![Redis 발행/구독(Pub/Sub) 기능](https://oss.javaguide.cn/github/javaguide/database/redis/redis-pub-sub.png)
 
-Pub/Sub 中引入了一个概念叫 **Channel（频道）**，发布订阅机制的实现就是基于这个 Channel 来做的。
+Pub/Sub에는 **Channel(채널)** 이라는 개념이 도입되었고, 발행/구독 메커니즘은 이 Channel을 기반으로 구현됩니다.
 
-Pub/Sub 涉及发布者（Publisher）和订阅者（Subscriber，也叫消费者）两个角色：
+Pub/Sub에는 발행자(Publisher)와 구독자(Subscriber, 소비자라고도 함)라는 두 가지 역할이 있습니다.
 
-- 发布者通过 `PUBLISH` 投递消息给指定 Channel。
-- 订阅者通过`SUBSCRIBE`订阅它关心的 Channel。并且，订阅者可以订阅一个或者多个 Channel。
+- 발행자는 `PUBLISH`로 지정한 Channel에 메시지를 전달합니다.
+- 구독자는 `SUBSCRIBE`로 관심 있는 Channel을 구독합니다. 구독자는 하나 이상의 Channel을 구독할 수 있습니다.
 
-也就是说，多个消费者可以订阅同一个 Channel，生产者向这个 Channel 发布消息，所有订阅者都能收到。
+즉, 여러 소비자가 같은 Channel을 구독할 수 있고, 생산자가 이 Channel에 메시지를 발행하면 모든 구독자가 받을 수 있습니다.
 
-我们这里启动 3 个 Redis 客户端来简单演示一下：
+여기서는 Redis 클라이언트 3개를 띄워 간단히 시연해 보겠습니다.
 
-![Pub/Sub 实现消息队列演示](https://oss.javaguide.cn/github/javaguide/database/redis/redis-pubsub-message-queue.png)
+![Pub/Sub으로 메시지 큐를 구현하는 시연](../../images/oss/github/javaguide/database/redis/redis-pubsub-message-queue.png)
 
-Pub/Sub 既能单播又能广播，还支持 Channel 的简单正则匹配。
+Pub/Sub은 유니캐스트와 브로드캐스트를 모두 지원하며, Channel에 대한 간단한 정규식 매칭도 지원합니다.
 
-Pub/Sub 有一个致命的缺陷：**它发后即忘，完全没有持久化和可靠性保证**。 如果消息发布时，某个消费者不在线，或者网络抖动了一下，那这条消息对它来说就永远丢失了。此外，它也**没有 ACK 机制**，无法知道消费者是否成功处理，更别提**消息堆积**的问题了。所以，Pub/Sub 只适合做一些对可靠性要求极低的实时通知，绝对不能用于任何严肃的业务消息队列。
+Pub/Sub에는 치명적인 결함이 있습니다. **보내고 나면 잊어버리는 방식이라서 영속성과 신뢰성 보장이 전혀 없다는 점입니다.** 메시지가 발행될 때 어떤 소비자가 오프라인이거나 네트워크가 잠깐 흔들리면, 그 메시지는 해당 소비자에게 영원히 사라집니다. 또한 **ACK 메커니즘이 없어** 소비자가 성공적으로 처리했는지 알 수 없으며, **메시지 적체** 문제는 말할 것도 없습니다. 따라서 Pub/Sub은 신뢰성 요구가 매우 낮은 실시간 알림에만 적합하며, 중요한 업무용 메시지 큐로는 절대 사용해서는 안 됩니다.
 
-### 第三阶段：Redis 5.0 新增 Stream
+### 3단계: Redis 5.0에서 Stream 추가
 
-Redis 5.0 新增了 `Stream` 数据结构。这是一个基于 Radix Tree（基数树）实现的有序消息日志，天然支持消费者组和 ACK 机制，可用于构建轻量级消息队列。
+Redis 5.0에서는 `Stream` 데이터 구조가 새로 추가되었습니다. 이는 Radix Tree(기수 트리)로 구현된 정렬된 메시지 로그로, Consumer Group과 ACK 메커니즘을 기본적으로 지원하여 경량 메시지 큐를 구축하는 데 사용할 수 있습니다.
 
-**为什么要用 Radix Tree？** 很多人好奇，为什么不继续用 `List/LinkedList`？
+**왜 Radix Tree를 사용할까요?** 왜 계속 `List/LinkedList`를 쓰지 않는지 궁금해하는 분이 많습니다.
 
-1. **内存极度压缩**：`Stream` 的消息 ID（如 `1625000000000-0`）是高度有序且前缀高度重合的。Radix Tree 是一种压缩前缀树，它会将具有相同前缀的节点合并。而 List/LinkedList
-   每个元素都要完整的链表节点开销，并且无法利用 ID 的前缀重复特性来节省空间。
-2. **高效检索**：在处理数百万级消息堆积时，Radix Tree 能保持极高的查询效率，这也是 `Stream` 能支持大数据量范围查询（`XRANGE`）的底层底气。相比之下，`List/LinkedList`只能从头尾操作，无法高效按 ID 范围查询，执行 `XRANGE` 需要遍历整个列表。
+1. **메모리를 극도로 압축**: `Stream`의 메시지 ID(예: `1625000000000-0`)는 순서가 매우 엄격하고 접두사가 크게 겹칩니다. Radix Tree는 압축된 접두사 트리로, 접두사가 같은 노드를 병합합니다. 반면 List/LinkedList는 원소마다 완전한 연결 리스트 노드 오버헤드가 필요하고, ID 접두사가 반복되는 특성을 활용해 공간을 절약할 수도 없습니다.
+2. **효율적인 검색**: 수백만 건 규모의 메시지가 적체된 상황에서도 Radix Tree는 매우 높은 조회 효율을 유지합니다. 이것이 `Stream`이 대용량 범위 조회(`XRANGE`)를 지원할 수 있는 밑바탕입니다. 반면 `List/LinkedList`는 양 끝에서만 조작할 수 있어 ID 범위로 효율적으로 조회할 수 없고, `XRANGE`를 실행하려면 리스트 전체를 순회해야 합니다.
 
-它借鉴了 Kafka 等专业 MQ 的核心概念：
+Stream은 Kafka 등 전문 MQ의 핵심 개념을 차용했습니다.
 
-1. **消费者组（Consumer Groups）**：实现消息在多个消费者间的负载均衡，支持故障自动转移。
-2. **持久化**：可以通过 RDB 和 AOF 保证消息在 Redis 重启后不丢失（取决于 `appendfsync` 配置，`everysec` 模式下通常最多丢失 1 秒数据）。
-3. **ACK 机制**：消费者处理完消息后，需要手动 `XACK` 确认，否则消息会保留在 `Pending List` 中。这保证了消息至少被成功消费一次。
-4. **消息回溯与转移**：支持 `XRANGE` 按时间范围回溯消息，以及 `XCLAIM` 将挂起的消息转移到其他消费者处理。
+1. **Consumer Group**: 메시지를 여러 소비자에게 로드 밸런싱하고, 장애 시 자동 전환을 지원합니다.
+2. **영속성**: RDB와 AOF로 Redis가 재시작된 뒤에도 메시지가 유실되지 않도록 할 수 있습니다(`appendfsync` 설정에 따라 다르며, `everysec` 모드에서는 보통 최대 1초 분량의 데이터가 유실될 수 있습니다).
+3. **ACK 메커니즘**: 소비자는 메시지를 처리한 뒤 수동으로 `XACK`를 실행해 확인해야 하며, 그렇지 않으면 메시지가 `Pending List`에 남습니다. 이를 통해 메시지가 최소 한 번은 성공적으로 소비되도록 보장합니다.
+4. **메시지 되감기와 이전**: `XRANGE`로 시간 범위에 따라 메시지를 되감아 볼 수 있고, `XCLAIM`으로 대기 중인 메시지를 다른 소비자에게 넘겨 처리할 수 있습니다.
 
-> 🌈 版本演进：
+> 🌈 버전 변화:
 >
-> - Redis 8.2：`XACKDEL`、`XDELEX`、`XADD` 和 `XTRIM 命令提供了对流操作如何与多个消费者组交互的细粒度控制，简化了跨不同应用程序的消息处理协调。
-> - Redis 8.6：支持幂等消息处理（最多一次生产），防止在使用至少一次交付模式时出现重复条目。此功能可实现可靠的消息提交，并自动去重。
+> - Redis 8.2: `XACKDEL`, `XDELEX`, `XADD`, `XTRIM` 명령이 스트림 작업이 여러 Consumer Group과 어떻게 상호작용할지 세밀하게 제어할 수 있게 하여, 다양한 애플리케이션 전반의 메시지 처리 조정을 단순화합니다.
+> - Redis 8.6: 멱등 메시지 처리(최대 한 번 생산)를 지원하여, 최소 한 번 전달 모드를 사용할 때 중복 항목이 생기는 것을 방지합니다. 이 기능으로 신뢰할 수 있는 메시지 제출과 자동 중복 제거를 구현할 수 있습니다.
 
-`Stream` 的结构如下：
+`Stream`의 구조는 다음과 같습니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/database/redis/redis-stream-structure.png)
 
-这是一个有序的消息链表，每个消息都有一个唯一的 ID 和对应的内容。ID 是一个时间戳和序列号的组合，用来保证消息的唯一性和递增性。内容是一个或多个键值对（类似 Hash 基本数据类型），用来存储消息的数据。
+이것은 정렬된 메시지 연결 리스트이며, 각 메시지에는 고유한 ID와 그에 대응하는 내용이 있습니다. ID는 타임스탬프와 시퀀스 번호의 조합으로, 메시지의 고유성과 증가하는 순서를 보장합니다. 내용은 하나 이상의 키-값 쌍(Hash 기본 데이터 타입과 유사)으로, 메시지의 데이터를 저장합니다.
 
-这里再对图中涉及到的一些概念，进行简单解释：
+그림에 등장하는 몇 가지 개념을 간단히 설명하겠습니다.
 
-- `Consumer Group`：消费者组用于组织和管理多个消费者。消费者组本身不处理消息，而是再将消息分发给消费者，由消费者进行真正的消费。
-- `last_delivered_id`：标识消费者组当前消费位置的游标，消费者组中任意一个消费者读取了消息都会使 last_delivered_id 往前移动。
-- `pending_ids`：记录已经被客户端消费但没有 ack 的消息的 ID。
+- `Consumer Group`: 여러 소비자를 조직하고 관리하는 데 사용합니다. Consumer Group 자체는 메시지를 처리하지 않고 메시지를 소비자에게 분배하며, 실제 소비는 소비자가 수행합니다.
+- `last_delivered_id`: Consumer Group의 현재 소비 위치를 나타내는 커서입니다. Consumer Group 안의 어느 소비자든 메시지를 읽으면 last_delivered_id가 앞으로 이동합니다.
+- `pending_ids`: 클라이언트가 소비했지만 아직 ack하지 않은 메시지의 ID를 기록합니다.
 
-下面是`Stream` 用作消息队列时常用的命令：
+다음은 `Stream`을 메시지 큐로 사용할 때 자주 쓰는 명령입니다.
 
-- `XADD`：向流中添加新的消息。
-- `XREAD`：从流中读取消息。
-- `XREADGROUP`：从消费组中读取消息。
-- `XRANGE`：根据消息 ID 范围读取流中的消息。
-- `XREVRANGE`：与 `XRANGE` 类似，但以相反顺序返回结果。
-- `XDEL`：从流中删除消息。
-- `XTRIM`：修剪流的长度，可以指定修建策略（`MAXLEN`/`MINID`）。
-- `XLEN`：获取流的长度。
-- `XGROUP CREATE`：创建消费者组。
-- `XGROUP DESTROY`：删除消费者组。
-- `XGROUP DELCONSUMER`：从消费者组中删除一个消费者。
-- `XGROUP SETID`：为消费者组设置新的最后递送消息 ID。
-- `XACK`：确认消费组中的消息已被处理。
-- `XPENDING`：查询消费组中挂起（未确认）的消息。
-- `XCLAIM`：将挂起的消息从一个消费者转移到另一个消费者。
-- `XINFO`：获取流（`XINFO STREAM`）、消费组（`XINFO GROUPS`）或消费者（`XINFO CONSUMERS`）的详细信息。
+- `XADD`: 스트림에 새 메시지를 추가합니다.
+- `XREAD`: 스트림에서 메시지를 읽습니다.
+- `XREADGROUP`: Consumer Group에서 메시지를 읽습니다.
+- `XRANGE`: 메시지 ID 범위에 따라 스트림의 메시지를 읽습니다.
+- `XREVRANGE`: `XRANGE`와 비슷하지만 결과를 반대 순서로 반환합니다.
+- `XDEL`: 스트림에서 메시지를 삭제합니다.
+- `XTRIM`: 스트림의 길이를 잘라냅니다. 트리밍 전략(`MAXLEN`/`MINID`)을 지정할 수 있습니다.
+- `XLEN`: 스트림의 길이를 가져옵니다.
+- `XGROUP CREATE`: Consumer Group을 생성합니다.
+- `XGROUP DESTROY`: Consumer Group을 삭제합니다.
+- `XGROUP DELCONSUMER`: Consumer Group에서 소비자 하나를 삭제합니다.
+- `XGROUP SETID`: Consumer Group에 새로운 마지막 전달 메시지 ID를 설정합니다.
+- `XACK`: Consumer Group의 메시지가 처리되었음을 확인합니다.
+- `XPENDING`: Consumer Group에서 대기 중인(확인되지 않은) 메시지를 조회합니다.
+- `XCLAIM`: 대기 중인 메시지를 한 소비자에서 다른 소비자로 이전합니다.
+- `XINFO`: 스트림(`XINFO STREAM`), Consumer Group(`XINFO GROUPS`), 소비자(`XINFO CONSUMERS`)의 상세 정보를 가져옵니다.
 
-下面这张时序图展示了 Stream 消费者组消息流转与 ACK 机制：
+다음 시퀀스 다이어그램은 Stream Consumer Group의 메시지 흐름과 ACK 메커니즘을 보여 줍니다.
 
-![消息 1001 交给 consumer-1 后进入待确认列表。若它崩溃，consumer-2 可以认领并处理，再用 XACK 确认](./images/redis-stream-mq/stream-pending-claim.svg)
+![메시지 1001은 consumer-1에게 전달된 뒤 확인 대기 목록에 들어갑니다. consumer-1이 장애로 중단되면 consumer-2가 이를 인수해 처리하고 XACK로 확인할 수 있습니다](./images/redis-stream-mq/stream-pending-claim.svg)
 
-总的来说，`Stream` 已经可以满足一个消息队列的基本要求了。不过，`Stream` 在实际使用中需要注意以下几点：
+종합하면 `Stream`은 이미 메시지 큐의 기본 요건을 충족할 수 있습니다. 다만 `Stream`을 실제로 사용할 때는 다음 사항에 유의해야 합니다.
 
-1. **持久化限制**：Redis 5.0 的 Stream 依赖 RDB/AOF 异步持久化，在故障恢复时可能丢失最近未持久化的消息（取决于 `appendfsync` 配置）。AOF 的 `everysec` 模式下通常最多丢失 1 秒数据。
-2. **消息堆积受限**：Redis Stream 的数据存储在内存中，受服务器内存容量限制。相比 Kafka 基于磁盘的存储，Redis Stream 不适合海量堆积场景。
-3. **消费组管理**：Consumer Group 的状态信息（如 `last_delivered_id`）需要定期维护，长时间未处理的 Pending 消息会占用内存。
+1. **영속성 한계**: Redis 5.0의 Stream은 RDB/AOF 비동기 영속화에 의존하므로, 장애 복구 시 아직 영속화되지 않은 최근 메시지가 유실될 수 있습니다(`appendfsync` 설정에 따라 다름). AOF의 `everysec` 모드에서는 보통 최대 1초 분량의 데이터가 유실될 수 있습니다.
+2. **메시지 적체 제한**: Redis Stream의 데이터는 메모리에 저장되므로 서버 메모리 용량의 제약을 받습니다. 디스크 기반으로 저장하는 Kafka와 비교하면 Redis Stream은 대량 적체 시나리오에 적합하지 않습니다.
+3. **Consumer Group 관리**: Consumer Group의 상태 정보(예: `last_delivered_id`)는 주기적으로 관리해야 하며, 오랫동안 처리되지 않은 Pending 메시지는 메모리를 차지합니다.
 
-下面这张表格是 Redis Stream 和常见 MQ 的对比：
+다음 표는 Redis Stream과 일반적인 MQ를 비교한 것입니다.
 
-| 维度           | Redis Stream               | RabbitMQ                         | Kafka                               | 内存队列                 |
-| :------------- | :------------------------- | :------------------------------- | :---------------------------------- | :----------------------- |
-| **吞吐量**     | 高（十万级 QPS）           | 中（万级 QPS）                   | **极高（百万级，靠分区水平扩展）**  | 极高（受限于 CPU/内存）  |
-| **延迟**       | **极低（亚毫秒级）**       | **低（微秒/毫秒级，实时性强）**  | 中（毫秒级，受批处理影响）          | 极低（纳秒/微秒级）      |
-| **持久化**     | 支持（RDB/AOF 异步）       | 支持（磁盘）                     | **强支持（原生磁盘顺序写）**        | 无                       |
-| **消息堆积**   | 一般（受内存限制）         | 中（堆积多时性能下降明显）       | **极强（TB 级磁盘存储，性能稳定）** | 差（易 OOM）             |
-| **消息回溯**   | 支持（按 ID/时间）         | **不支持（传统队列模式下）**     | **强支持（按 Offset/时间）**        | 不支持                   |
-| **可靠性**     | 中（AOF 丢数据风险）       | **高（Confirm/确认机制成熟）**   | **极高（多副本 + 强一致性配置）**   | 低                       |
-| **运维复杂度** | 低（运维 Redis 即可）      | 中（Erlang 环境，集群管理）      | 高（依赖 ZK 或 KRaft）              | 极低                     |
-| **适用场景**   | 轻量级、低延迟、已有 Redis | **复杂路由、高可靠性、金融业务** | **大数据、日志聚合、高吞吐流处理**  | 进程内解耦、极致性能要求 |
+| 항목             | Redis Stream                     | RabbitMQ                              | Kafka                                       | 인메모리 큐                     |
+| :--------------- | :------------------------------- | :------------------------------------ | :------------------------------------------ | :------------------------------ |
+| **처리량**       | 높음(십만 단위 QPS)              | 중간(만 단위 QPS)                     | **매우 높음(백만 단위, 파티션 수평 확장)**  | 매우 높음(CPU/메모리에 제한)    |
+| **지연 시간**    | **극히 낮음(서브밀리초 수준)**   | **낮음(마이크로초/밀리초 수준, 실시간성 강함)** | 중간(밀리초 수준, 배치 처리 영향)           | 극히 낮음(나노초/마이크로초 수준) |
+| **영속성**       | 지원(RDB/AOF 비동기)             | 지원(디스크)                          | **강력히 지원(네이티브 디스크 순차 쓰기)**  | 없음                            |
+| **메시지 적체**  | 보통(메모리 제한)                | 중간(적체가 많으면 성능 저하가 뚜렷함) | **매우 강함(TB급 디스크 저장, 성능 안정)**  | 나쁨(OOM 발생 쉬움)             |
+| **메시지 되감기** | 지원(ID/시간 기준)               | **미지원(전통적인 큐 모드에서)**      | **강력히 지원(Offset/시간 기준)**           | 미지원                          |
+| **신뢰성**       | 중간(AOF 데이터 유실 위험)       | **높음(Confirm/확인 메커니즘이 성숙함)** | **매우 높음(다중 복제본 + 강한 일관성 설정)** | 낮음                            |
+| **운영 복잡도**  | 낮음(Redis만 운영하면 됨)        | 중간(Erlang 환경, 클러스터 관리)      | 높음(ZK 또는 KRaft에 의존)                  | 극히 낮음                       |
+| **적합한 시나리오** | 경량, 저지연, 이미 Redis를 사용 중인 경우 | **복잡한 라우팅, 높은 신뢰성, 금융 업무** | **빅데이터, 로그 집계, 고처리량 스트림 처리** | 프로세스 내 분리, 극한의 성능 요구 |
 
-### 总结
+### 정리
 
-**回到最初的问题：Redis 到底能不能做 MQ？**
+**처음의 질문으로 돌아가 보겠습니다. Redis는 과연 MQ로 쓸 수 있을까요?**
 
-- **如果业务简单、量小、追求极致性能**，且能容忍极小概率的数据丢失，使用 **Redis Stream** 是最优解，因为它省去了部署维护 MQ 的成本，可以复用现有的 Redis 组件（大部分需要用到 MQ 的项目，通常都会需要 Redis）。
-- **如果是金融级业务、海量数据、需要严格保证不丢消息**，必须选择 **Kafka、RabbitMQ** 等更成熟的 MQ。
+- **업무가 단순하고 규모가 작으며 극한의 성능을 추구하고**, 극히 낮은 확률의 데이터 유실을 감수할 수 있다면 **Redis Stream**을 사용하는 것이 최선입니다. MQ를 배포하고 유지하는 비용을 아낄 수 있고, 기존 Redis 구성 요소를 재사용할 수 있기 때문입니다(MQ가 필요한 프로젝트 대부분은 보통 Redis도 필요합니다).
+- **금융급 업무이거나 데이터 규모가 방대하고 메시지가 절대 유실되지 않도록 엄격히 보장해야 한다면** 반드시 **Kafka, RabbitMQ** 같은 더 성숙한 MQ를 선택해야 합니다.
 
-更多 Redis 高频知识点和面试题总结，可以阅读笔者写的这几篇文章：
+Redis의 자주 나오는 핵심 지식과 면접 문제를 더 정리한 글은 필자가 쓴 아래 글들에서 읽어 보실 수 있습니다.
 
-- [Redis 常见面试题总结（上）](https://javaguide.cn/database/redis/redis-questions-01.html "Redis 常见面试题总结（上）")（Redis 基础、应用、数据类型、持久化机制、线程模型等）
-- [Redis 常见面试题总结(下)](https://javaguide.cn/database/redis/redis-questions-02.html "Redis 常见面试题总结(下)")（Redis 事务、性能优化、生产问题、集群、使用规范等）
-- [如何基于Redis实现延时任务](https://javaguide.cn/database/redis/redis-delayed-task.html "如何基于Redis实现延时任务")
-- [Redis 5 种基本数据类型详解](https://javaguide.cn/database/redis/redis-data-structures-01.html "Redis 5 种基本数据类型详解")
-- [Redis 3 种特殊数据类型详解](https://javaguide.cn/database/redis/redis-data-structures-02.html "Redis 3 种特殊数据类型详解")
-- [Redis为什么用跳表实现有序集合](https://javaguide.cn/database/redis/redis-skiplist.html "Redis为什么用跳表实现有序集合")
-- [Redis 持久化机制详解](https://javaguide.cn/database/redis/redis-persistence.html "Redis 持久化机制详解")
-- [Redis 内存碎片详解](https://javaguide.cn/database/redis/redis-memory-fragmentation.html "Redis 内存碎片详解")
-- [Redis 常见阻塞原因总结](https://javaguide.cn/database/redis/redis-common-blocking-problems-summary.html "Redis 常见阻塞原因总结")
-
-我的 [《SpringAI 智能面试平台+RAG 知识库》](https://javaguide.cn/zhuanlan/interview-guide.html)项目就是用的 Redis Stream 作为消息队列。在我的项目的场景下，它几乎是最合适的选择，完全够用了。
-
-![系统架构图](https://oss.javaguide.cn/xingqiu/pratical-project/interview-guide/interview-guide-architecture-diagram.png)
-
-![AI 智能面试平台效果展示](https://oss.javaguide.cn/xingqiu/pratical-project/interview-guide/page-resume-history.png)
+- [Redis 자주 나오는 면접 문제 정리(상)](./redis-questions-01.md "Redis 자주 나오는 면접 문제 정리(상)")(Redis 기초, 활용, 데이터 타입, 영속화 메커니즘, 스레드 모델 등)
+- [Redis 자주 나오는 면접 문제 정리(하)](./redis-questions-02.md "Redis 자주 나오는 면접 문제 정리(하)")(Redis 트랜잭션, 성능 최적화, 운영 환경 문제, 클러스터, 사용 규범 등)
+- [Redis로 지연 작업을 구현하는 방법](./redis-delayed-task.md "Redis로 지연 작업을 구현하는 방법")
+- [Redis 5가지 기본 데이터 타입 상세 설명](./redis-data-structures-01.md "Redis 5가지 기본 데이터 타입 상세 설명")
+- [Redis 3가지 특수 데이터 타입 상세 설명](./redis-data-structures-02.md "Redis 3가지 특수 데이터 타입 상세 설명")
+- [Redis는 왜 Skip List로 Sorted Set을 구현할까](./redis-skiplist.md "Redis는 왜 Skip List로 Sorted Set을 구현할까")
+- [Redis 영속화 메커니즘 상세 설명](./redis-persistence.md "Redis 영속화 메커니즘 상세 설명")
+- [Redis 메모리 단편화 상세 설명](./redis-memory-fragmentation.md "Redis 메모리 단편화 상세 설명")
+- [Redis 자주 발생하는 블로킹 원인 정리](./redis-common-blocking-problems-summary.md "Redis 자주 발생하는 블로킹 원인 정리")

@@ -1,136 +1,134 @@
 ---
-title: SSO 单点登录详解
-description: SSO单点登录原理详解，涵盖统一认证中心设计、CAS协议、跨域登录实现及登录态同步机制。
-category: 系统设计
+title: SSO 싱글 사인온 상세 설명
+description: SSO 싱글 사인온의 원리를 상세히 설명하며, 통합 인증 센터 설계, CAS 프로토콜, 크로스 도메인 로그인 구현, 로그인 상태 동기화 메커니즘을 다룹니다.
+category: 시스템 설계
 tag:
-  - 安全
+  - 보안
 head:
   - - meta
     - name: keywords
-      content: SSO,单点登录,统一认证,登录态,票据,TGT,ST,CAS协议,跨域登录
+      content: SSO,싱글 사인온,통합 인증,로그인 상태,티켓,TGT,ST,CAS 프로토콜,크로스 도메인 로그인
 ---
 
-> 本文授权转载自：<https://ken.io/note/sso-design-implement> 作者：ken.io
+> 이 글은 <https://ken.io/note/sso-design-implement> 에서 허가를 받아 전재했습니다. 작성자: ken.io
 
-## SSO 介绍
+## SSO 소개
 
-### 什么是 SSO？
+### SSO란 무엇인가?
 
-SSO 英文全称 Single Sign On，单点登录。SSO 是在多个应用系统中，用户只需要登录一次就可以访问所有相互信任的应用系统。
+SSO는 영문 Single Sign On의 약자로, 싱글 사인온(단일 로그인)을 뜻합니다. SSO는 여러 애플리케이션 시스템에서 사용자가 한 번만 로그인하면 서로 신뢰하는 모든 애플리케이션 시스템에 접근할 수 있게 해 주는 방식입니다.
 
-例如你登录网易账号中心（<https://reg.163.com/> ）之后访问以下站点都是登录状态。
+예를 들어 넷이즈(NetEase, 중국 IT 기업) 계정 센터(<https://reg.163.com/> )에 로그인한 뒤에는 아래 사이트에 접속해도 모두 로그인된 상태입니다.
 
-- 网易直播 [https://v.163.com](https://v.163.com/)
-- 网易博客 [https://blog.163.com](https://blog.163.com/)
-- 网易花田 [https://love.163.com](https://love.163.com/)
-- 网易考拉 [https://www.kaola.com](https://www.kaola.com/)
-- 网易 Lofter [http://www.lofter.com](http://www.lofter.com/)
+- 넷이즈 라이브 [https://v.163.com](https://v.163.com/)
+- 넷이즈 블로그 [https://blog.163.com](https://blog.163.com/)
+- 넷이즈 화톈 [https://love.163.com](https://love.163.com/)
+- 넷이즈 카오라 [https://www.kaola.com](https://www.kaola.com/)
+- 넷이즈 Lofter [http://www.lofter.com](http://www.lofter.com/)
 
-### SSO 有什么好处？
+### SSO의 장점은 무엇인가?
 
-1. **用户角度** :用户能够做到一次登录多次使用，无需记录多套用户名和密码，省心。
-2. **系统管理员角度** : 管理员只需维护好一个统一的账号中心就可以了，方便。
-3. **新系统开发角度:** 新系统开发时只需直接对接统一的账号中心即可，简化开发流程，省时。
+1. **사용자 관점** : 한 번 로그인하면 여러 곳에서 계속 사용할 수 있고, 여러 벌의 사용자 이름과 비밀번호를 기억할 필요가 없어 편리합니다.
+2. **시스템 관리자 관점** : 관리자는 통합 계정 센터 하나만 잘 관리하면 되므로 편리합니다.
+3. **신규 시스템 개발 관점:** 신규 시스템을 개발할 때 통합 계정 센터에 바로 연동하기만 하면 되므로 개발 과정이 단순해지고 시간이 절약됩니다.
 
-## SSO 设计与实现
+## SSO 설계와 구현
 
-本篇文章也主要是为了探讨如何设计&实现一个 SSO 系统
+이 글은 SSO 시스템을 어떻게 설계하고 구현할지 살펴보는 것을 주된 목적으로 합니다.
 
-以下为需要实现的核心功能：
+구현해야 할 핵심 기능은 다음과 같습니다.
 
-- 单点登录
-- 单点登出
-- 支持跨域单点登录
-- 支持跨域单点登出
+- 싱글 사인온
+- 싱글 로그아웃
+- 크로스 도메인 싱글 사인온 지원
+- 크로스 도메인 싱글 로그아웃 지원
 
-### 核心应用与依赖
+### 핵심 애플리케이션과 의존 관계
 
-![单点登录（SSO）设计](https://oss.javaguide.cn/github/javaguide/system-design/security/sso/sso-system.png-kblb.png)
+![싱글 사인온(SSO) 설계](../../images/oss/github/javaguide/system-design/security/sso/sso-system.png-kblb.png)
 
-| 应用/模块/对象    | 说明                                |
-| ----------------- | ----------------------------------- |
-| 前台站点          | 需要登录的站点                      |
-| SSO 站点-登录     | 提供登录的页面                      |
-| SSO 站点-登出     | 提供注销登录的入口                  |
-| SSO 服务-登录     | 提供登录服务                        |
-| SSO 服务-登录状态 | 提供登录状态校验/登录信息查询的服务 |
-| SSO 服务-登出     | 提供用户注销登录的服务              |
-| 数据库            | 存储用户账户信息                    |
-| 缓存              | 存储用户的登录信息，通常使用 Redis  |
+| 애플리케이션/모듈/객체 | 설명                                              |
+| ---------------------- | ------------------------------------------------- |
+| 프런트 사이트          | 로그인이 필요한 사이트                            |
+| SSO 사이트-로그인      | 로그인 페이지 제공                                |
+| SSO 사이트-로그아웃    | 로그아웃 진입점 제공                              |
+| SSO 서비스-로그인      | 로그인 서비스 제공                                |
+| SSO 서비스-로그인 상태 | 로그인 상태 검증/로그인 정보 조회 서비스 제공     |
+| SSO 서비스-로그아웃    | 사용자 로그아웃 서비스 제공                       |
+| 데이터베이스           | 사용자 계정 정보 저장                             |
+| 캐시                   | 사용자의 로그인 정보 저장, 보통 Redis를 사용      |
 
-### 用户登录状态的存储与校验
+### 사용자 로그인 상태의 저장과 검증
 
-常见的 Web 框架对于 Session 的实现都是生成一个 SessionId 存储在浏览器 Cookie 中。然后将 Session 内容存储在服务器端内存中，这个 [ken.io](https://ken.io/) 在之前[Session 工作原理](https://ken.io/note/session-principle-skill)中也提到过。整体也是借鉴这个思路。
+일반적인 Web 프레임워크는 Session을 구현할 때 SessionId를 생성해 브라우저 Cookie에 저장하고, Session 내용은 서버 메모리에 저장합니다. 이 내용은 [ken.io](https://ken.io/)가 예전에 쓴 [Session 동작 원리](https://ken.io/note/session-principle-skill)(중국어 글)에서도 다룬 적이 있으며, 전체적으로 이 방식을 참고했습니다.
 
-用户登录成功后，SSO 站点建立自己的登录会话。浏览器中的会话标识应保存在设置了 `Secure`、`HttpOnly` 和合适 `SameSite` 属性的 Cookie 中；Cookie 尽量只作用于当前主机，不要为了共享登录态而直接扩大到整个父域。手机 App 则应使用系统浏览器完成标准授权流程，并把必要凭据保存在 Keychain、Keystore 等安全存储中。本篇主要探讨基于 Web 站点的 SSO。
+사용자가 로그인에 성공하면 SSO 사이트는 자체 로그인 세션을 만듭니다. 브라우저의 세션 식별자는 `Secure`, `HttpOnly`, 적절한 `SameSite` 속성이 설정된 Cookie에 저장해야 합니다. Cookie는 가능하면 현재 호스트에만 적용하고, 로그인 상태를 공유하려는 목적으로 상위 도메인 전체로 범위를 넓히지 않는 것이 좋습니다. 모바일 App은 시스템 브라우저로 표준 인가 흐름을 완료하고, 필요한 자격 증명은 Keychain, Keystore 같은 안전한 저장소에 보관해야 합니다. 이 글에서는 주로 Web 사이트 기반의 SSO를 다룹니다.
 
-用户在浏览需要登录的页面时，客户端将 AuthToken 提交给 SSO 服务校验登录状态/获取用户登录信息
+사용자가 로그인이 필요한 페이지를 열면 클라이언트는 AuthToken을 SSO 서비스에 제출해 로그인 상태를 검증하거나 사용자 로그인 정보를 가져옵니다.
 
-对于登录信息的存储，建议采用 Redis，使用 Redis 集群来存储登录信息，既可以保证高可用，又可以线性扩充。同时也可以让 SSO 服务满足负载均衡/可伸缩的需求。
+로그인 정보 저장에는 Redis를 권장하며, Redis 클러스터로 로그인 정보를 저장하면 고가용성을 보장하면서 선형 확장도 가능합니다. 또한 SSO 서비스가 로드 밸런싱/확장성 요구를 충족하도록 할 수 있습니다.
 
-| 对象      | 说明                                                                                                                                                 |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| AuthToken | 使用密码学安全随机数生成的高熵、不可预测标识，并设置过期、轮换和撤销机制。不要使用可预测的 UUID 版本，也不要自行把 UserName+时间戳加密后当作会话令牌 |
-| 登录信息  | 通常是将 UserId，UserName 缓存起来                                                                                                                   |
+| 객체      | 설명                                                                                                                                                                              |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AuthToken | 암호학적으로 안전한 난수로 생성한, 엔트로피가 높고 예측할 수 없는 식별자이며, 만료, 교체(rotation), 폐기 메커니즘을 갖춰야 합니다. 예측 가능한 UUID 버전을 사용하지 말고, UserName+타임스탬프를 직접 암호화해서 세션 토큰으로 쓰지도 마세요 |
+| 로그인 정보 | 보통 UserId, UserName을 캐시에 저장합니다                                                                                                                                       |
 
-### 用户登录/登录校验
+### 사용자 로그인/로그인 검증
 
-**登录时序图**
+**로그인 시퀀스 다이어그램**
 
-![SSO系统设计-登录时序图](https://oss.javaguide.cn/github/javaguide/system-design/security/sso/sso-login-sequence.png-kbrb.png)
+![SSO 시스템 설계-로그인 시퀀스 다이어그램](../../images/oss/github/javaguide/system-design/security/sso/sso-login-sequence.png-kbrb.png)
 
-上图展示的是通过父域 Cookie 在多个子域间共享 AuthToken 的做法。新系统不建议把认证 Cookie 的 `Domain` 设置为 `.test.com`：这样会把同一凭据发送给所有匹配的子域，任一薄弱、废弃或被接管的子域都可能扩大攻击面。
+위 그림은 상위 도메인 Cookie를 통해 여러 하위 도메인 사이에서 AuthToken을 공유하는 방식을 보여 줍니다. 새로 만드는 시스템에서는 인증 Cookie의 `Domain`을 `.test.com`으로 설정하는 것을 권장하지 않습니다. 이렇게 하면 같은 자격 증명이 일치하는 모든 하위 도메인으로 전송되므로, 취약하거나 폐기되었거나 탈취당한 하위 도메인이 하나라도 있으면 공격 표면이 넓어질 수 있습니다.
 
-更稳妥的做法是让 SSO 站点和各业务站点分别维护 host-only 会话。业务站点需要登录时跳转到 SSO 站点，SSO 站点利用自己的 Cookie 判断用户是否已登录，再通过一次性、短时有效的授权码把认证结果返回业务站点，由业务站点后端换取用户信息并建立本地会话。
+더 안전한 방법은 SSO 사이트와 각 업무 사이트가 각자 host-only 세션을 유지하게 하는 것입니다. 업무 사이트에서 로그인이 필요하면 SSO 사이트로 리디렉션하고, SSO 사이트는 자신의 Cookie로 사용자의 로그인 여부를 판단한 다음, 일회용이며 짧은 시간만 유효한 인가 코드(authorization code)를 통해 인증 결과를 업무 사이트로 돌려줍니다. 업무 사이트의 백엔드가 이 코드로 사용자 정보를 교환받아 로컬 세션을 만듭니다.
 
-**登录信息获取/登录状态校验**
+**로그인 정보 조회/로그인 상태 검증**
 
-![SSO系统设计-登录信息获取/登录状态校验](https://oss.javaguide.cn/github/javaguide/system-design/security/sso/sso-logincheck-sequence.png-kbrb.png)
+![SSO 시스템 설계-로그인 정보 조회/로그인 상태 검증](../../images/oss/github/javaguide/system-design/security/sso/sso-logincheck-sequence.png-kbrb.png)
 
-### 用户登出
+### 사용자 로그아웃
 
-SSO 登出不只是删除一个 Cookie：
+SSO 로그아웃은 Cookie 하나를 삭제하는 것으로 끝나지 않습니다.
 
-1. SSO 服务端撤销中央登录会话和相关刷新授权。
-2. SSO 站点清除自己的会话 Cookie。
-3. 根据协议和业务风险，通过前通道或后通道通知各业务站点清理本地会话，并处理通知失败、站点离线等情况。
+1. SSO 서버가 중앙 로그인 세션과 관련된 리프레시 인가를 폐기합니다.
+2. SSO 사이트가 자신의 세션 Cookie를 삭제합니다.
+3. 프로토콜과 업무 위험도에 따라 프런트 채널 또는 백 채널로 각 업무 사이트에 로컬 세션 정리를 알리고, 알림 실패나 사이트 오프라인 같은 상황도 처리합니다.
 
-**登出时序图**
+**로그아웃 시퀀스 다이어그램**
 
-![SSO系统设计-用户登出](https://oss.javaguide.cn/github/javaguide/system-design/security/sso/sso-logout-sequence.png-kbrb.png)
+![SSO 시스템 설계-사용자 로그아웃](../../images/oss/github/javaguide/system-design/security/sso/sso-logout-sequence.png-kbrb.png)
 
-### 跨域登录、登出
+### 크로스 도메인 로그인, 로그아웃
 
-跨域 SSO 不应尝试解决 Cookie 的跨域读写问题，而应通过标准的浏览器重定向和后端令牌交换建立各站点自己的会话。常见选择是 OpenID Connect Authorization Code Flow。
+크로스 도메인 SSO는 Cookie의 크로스 도메인 읽기/쓰기 문제를 해결하려 해서는 안 되며, 표준 브라우저 리디렉션과 백엔드 토큰 교환을 통해 각 사이트가 자체 세션을 만들도록 해야 합니다. 일반적으로 선택하는 방식은 OpenID Connect Authorization Code Flow입니다.
 
-解决跨域的核心思路就是：
+크로스 도메인 문제를 해결하는 핵심 아이디어는 다음과 같습니다.
 
-- 登录完成后，SSO 服务只向预先登记并严格匹配的回调地址返回一次性、短时有效的授权码。业务站点后端使用该授权码换取认证结果，并建立自己的会话，不在多个域之间复制同一个长期 Bearer Token。
-- 授权请求需要校验 `state`；使用 OpenID Connect 时还要校验 Issuer、Audience 和签名，并在使用 `nonce` 时核对其值。公共客户端使用 Authorization Code Flow 时还应使用 PKCE。
-- 跨站登出使用协议定义的前通道或后通道通知，并允许业务站点在通知失败时通过会话过期、令牌撤销和重新校验收敛状态。
+- 로그인이 끝나면 SSO 서비스는 사전에 등록하고 엄격하게 일치 검사를 하는 콜백 주소로만 일회용이며 짧은 시간만 유효한 인가 코드를 돌려줍니다. 업무 사이트 백엔드는 이 인가 코드로 인증 결과를 교환받아 자체 세션을 만들며, 같은 장기 Bearer Token을 여러 도메인에 복사하지 않습니다.
+- 인가 요청에서는 `state`를 검증해야 합니다. OpenID Connect를 사용할 때는 Issuer, Audience, 서명도 검증해야 하고, `nonce`를 사용했다면 그 값도 대조해야 합니다. 퍼블릭 클라이언트가 Authorization Code Flow를 사용할 때는 PKCE도 함께 사용해야 합니다.
+- 크로스 사이트 로그아웃은 프로토콜에 정의된 프런트 채널 또는 백 채널 알림을 사용하며, 알림이 실패하더라도 업무 사이트가 세션 만료, 토큰 폐기, 재검증을 통해 상태를 수렴시킬 수 있게 합니다.
 
-**跨域登录（主域名已登录）**
+**크로스 도메인 로그인(메인 도메인에 이미 로그인한 경우)**
 
-![SSO系统设计-跨域登录（主域名已登录）](https://oss.javaguide.cn/github/javaguide/system-design/security/sso/sso-crossdomain-login-loggedin-sequence.png-kbrb.png)
+![SSO 시스템 설계-크로스 도메인 로그인(메인 도메인에 이미 로그인한 경우)](../../images/oss/github/javaguide/system-design/security/sso/sso-crossdomain-login-loggedin-sequence.png-kbrb.png)
 
-**跨域登录（主域名未登录）**
+**크로스 도메인 로그인(메인 도메인에 로그인하지 않은 경우)**
 
-![SSO系统设计-跨域登录（主域名未登录）](https://oss.javaguide.cn/github/javaguide/system-design/security/sso/sso-crossdomain-login-unlogin-sequence.png-kbrb.png)
+![SSO 시스템 설계-크로스 도메인 로그인(메인 도메인에 로그인하지 않은 경우)](../../images/oss/github/javaguide/system-design/security/sso/sso-crossdomain-login-unlogin-sequence.png-kbrb.png)
 
-**跨域登出**
+**크로스 도메인 로그아웃**
 
-![SSO系统设计-跨域登出](https://oss.javaguide.cn/github/javaguide/system-design/security/sso/sso-crossdomain-logout-sequence.png-kbrb.png)
+![SSO 시스템 설계-크로스 도메인 로그아웃](../../images/oss/github/javaguide/system-design/security/sso/sso-crossdomain-logout-sequence.png-kbrb.png)
 
-上面的时序图来自原转载方案，主要用于帮助理解登录跳转和通知关系，其中直接传递 AuthToken、共享父域 Cookie 等细节不应作为新系统的实现依据。新系统应以所选 OpenID Connect/OAuth 协议的当前安全规范为准。
+위 시퀀스 다이어그램은 전재한 원래 방안에서 가져온 것으로, 주로 로그인 리디렉션과 알림 관계를 이해하는 데 도움을 주기 위한 것입니다. 다이어그램에 나오는 AuthToken 직접 전달, 상위 도메인 Cookie 공유 같은 세부 사항은 새 시스템의 구현 근거로 삼아서는 안 됩니다. 새 시스템은 선택한 OpenID Connect/OAuth 프로토콜의 최신 보안 사양을 따라야 합니다.
 
-## 说明
+## 설명
 
-- 关于方案：这次设计方案更多是提供实现思路。APP 用户登录不应只增加一个自定义“APP 签名”就作为安全方案，推荐使用系统浏览器完成 OpenID Connect/OAuth Authorization Code Flow，并使用 PKCE；APP 不能被当作能够永久保守客户端密钥的可信环境。
-- 关于时序图：时序图中并没有包含所有场景，只列举了核心/主要场景，另外对于一些不影响理解思路的消息能省就省了。
+- 방안에 대해: 이번 설계 방안은 구현 아이디어를 제공하는 데 더 중점을 둡니다. APP 사용자 로그인은 사용자 정의 "APP 서명" 하나를 추가하는 것만으로 보안 방안이 되어서는 안 되며, 시스템 브라우저로 OpenID Connect/OAuth Authorization Code Flow를 수행하고 PKCE를 사용하기를 권장합니다. APP은 클라이언트 비밀키를 영구적으로 지킬 수 있는 신뢰 환경으로 간주해서는 안 됩니다.
+- 시퀀스 다이어그램에 대해: 시퀀스 다이어그램이 모든 시나리오를 담고 있지는 않으며 핵심/주요 시나리오만 나열했습니다. 또한 흐름을 이해하는 데 영향을 주지 않는 일부 메시지는 가능한 한 생략했습니다.
 
-## 参考
+## 참고
 
 - [OpenID Connect Core 1.0](https://openid.net/specs/openid-connect-core-1_0-18.html)
 - [RFC 9700：Best Current Practice for OAuth 2.0 Security](https://www.rfc-editor.org/rfc/rfc9700.html)
-
-<!-- @include: @article-footer.snippet.md -->

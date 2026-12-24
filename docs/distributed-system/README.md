@@ -1,138 +1,134 @@
 ---
-title: 分布式系统知识体系：入门、理论协议、RPC、网关、锁、事务与 ID
-description: 分布式系统面试与学习路线，涵盖分布式系统入门、中心化与去中心化、CAP、BASE、拜占庭将军问题、Paxos、Raft、ZAB、Gossip、一致性哈希、RPC、API 网关、分布式锁、分布式事务和 ZooKeeper。
-category: 分布式
+title: "분산 시스템 지식 체계: 입문, 이론과 프로토콜, RPC, 게이트웨이, 락, 트랜잭션, ID"
+description: 분산 시스템 면접과 학습 로드맵. 분산 시스템 입문, 중앙화와 탈중앙화, CAP, BASE, 비잔틴 장군 문제, Paxos, Raft, ZAB, Gossip, 일관된 해싱, RPC, API 게이트웨이, 분산 락, 분산 트랜잭션, ZooKeeper를 다룹니다.
+category: 분산
 tag:
-  - 分布式
-  - 系统设计
-  - 后端面试
+  - 분산
+  - 시스템 설계
+  - 백엔드 면접
 sitemap:
   changefreq: weekly
   priority: 0.95
 head:
   - - meta
     - name: keywords
-      content: 分布式系统,分布式系统入门,分布式系统面试题,中心化,去中心化,CAP,BASE,拜占庭将军问题,Paxos,Raft,ZAB,Gossip,RPC,Dubbo,API网关,分布式ID,分布式锁,分布式事务,配置中心,ZooKeeper,后端面试
+      content: 분산 시스템,분산 시스템 입문,분산 시스템 면접 질문,중앙화,탈중앙화,CAP,BASE,비잔틴 장군 문제,Paxos,Raft,ZAB,Gossip,RPC,Dubbo,API 게이트웨이,분산 ID,분산 락,분산 트랜잭션,설정 센터,ZooKeeper,백엔드 면접
 ---
 
-<!-- @include: @small-advertisement.snippet.md -->
+이 **분산 시스템 지식 체계**는 백엔드 학습, 시스템 설계, 면접 준비를 위해 만들었습니다. 이 사이트의 분산 관련 글을 "분산 입문 -> 통신과 호출 -> 서비스 거버넌스 -> 일관성과 조율 -> 엔지니어링 실무" 순서로 정리했습니다.
 
-这份 **分布式系统知识体系** 面向后端学习、系统设计和面试复习，按“分布式入门 -> 通信调用 -> 服务治理 -> 一致性与协调 -> 工程实践”的顺序整理本站分布式相关文章。
+분산을 막 공부하기 시작했다면 먼저 [분산 시스템 입문](./distributed-system-intro.md)을 읽고 전체적인 그림을 잡는 것을 권장합니다. 시간이 부족하다면 [분산 시스템 면접 질문 정리](./distributed-system-interview-questions.md)를 먼저 읽고 빈출 질문 목록을 빠르게 파악하세요. 직무에서 마이크로서비스를 명확히 묻는다면 [마이크로서비스 면접 질문 정리](./microservices-interview-questions.md)를 이어서 읽으면 서비스 분리, 통신, 데이터 일관성, 안정성을 한 줄로 연결할 수 있습니다.
 
-如果你刚开始学分布式，建议先看 [分布式系统入门](./distributed-system-intro.md)，建立整体认知；如果你时间有限，建议先看 [分布式系统面试题总结](./distributed-system-interview-questions.md)，快速建立高频问题清单。岗位明确考察微服务时，可以再看 [微服务面试题总结](./microservices-interview-questions.md)，串联服务拆分、通信、数据一致性和稳定性。
+## 이런 분께 적합합니다
 
-## 适合谁看
+- 분산 시스템을 체계적으로 공부하는 백엔드 개발자.
+- 신입·경력 공채, 중대형 IT 기업의 백엔드 면접을 준비하는 분.
+- 분산 이론, 엔지니어링 실무, 방안 선택 역량을 보강하고 싶은 엔지니어.
+- 이미 비즈니스 코드를 작성해 봤지만 RPC, 분산 락, 분산 트랜잭션, 설정 센터 같은 하위 원리에 익숙하지 않은 독자.
 
-- 正在系统学习分布式系统的后端开发者。
-- 准备校招、社招、中大厂后端面试的同学。
-- 想补齐分布式理论、工程实践和方案选型能力的工程师。
-- 已经写过业务代码，但对 RPC、分布式锁、分布式事务、配置中心等底层原理不够熟的读者。
+## 학습 포인트
 
-## 学习重点
+- 분산 시스템은 왜 일관성, 가용성, 성능, 복잡도 사이에서 트레이드오프를 해야 할까요?
+- CAP, BASE, Paxos, Raft, ZAB, Gossip, 일관된 해싱은 각각 어떤 문제를 해결할까요?
+- RPC, API 게이트웨이, 설정 센터, 레지스트리는 마이크로서비스 체계에서 각각 어떤 역할을 맡을까요?
+- 분산 ID, 분산 락, 분산 트랜잭션에는 실제 비즈니스에서 어떤 흔한 방안과 함정이 있을까요?
+- 면접에서 "개념, 원리, 시나리오, 방안 비교, 적용 경험"을 하나의 완결된 답변으로 엮으려면 어떻게 해야 할까요?
 
-- 分布式系统为什么需要在一致性、可用性、性能和复杂度之间做取舍？
-- CAP、BASE、Paxos、Raft、ZAB、Gossip、一致性哈希分别解决什么问题？
-- RPC、API 网关、配置中心、注册中心在微服务体系里分别承担什么职责？
-- 分布式 ID、分布式锁、分布式事务在真实业务里有哪些常见方案和坑？
-- 面试中如何把“概念、原理、场景、方案对比、落地经验”串成完整回答？
+## 이 글들은 어떻게 이어질까요?
 
-## 这组文章怎么串起来？
+이 글들은 4개의 흐름으로 함께 읽을 수 있습니다.
 
-这组文章可以按 4 条线一起看。
+첫 번째는 **이론 흐름**입니다. [분산 시스템 입문](./distributed-system-intro.md)은 다중 노드 시스템이 왜 복잡해지는지 설명하고, [CAP 정리와 BASE 이론 상세 설명](./protocol/cap-and-base-theorem.md)은 파티션이 발생했을 때 일관성과 가용성을 어떻게 취사선택하는지 설명하며, [분산 조율 상세 설명](./protocol/centralized-and-decentralized.md)은 Leader, Quorum, Lease, Fencing Token, Gossip을 하나의 흐름으로 정리합니다.
 
-第一条是**理论线**：[分布式系统入门](./distributed-system-intro.md) 先解释多节点系统为什么会变复杂，[CAP 定理与 BASE 理论详解](./protocol/cap-and-base-theorem.md) 解释分区发生时一致性和可用性怎么取舍，[分布式协调详解](./protocol/centralized-and-decentralized.md) 再把 Leader、Quorum、Lease、Fencing Token、Gossip 放到同一条线上。
+두 번째는 **호출 흐름**입니다. [RPC 원격 프로시저 호출 주제](./rpc/README.md)는 서비스끼리 서로 어떻게 호출하는지를 다루고, [API 게이트웨이 상세 설명](./api-gateway.md)은 외부 트래픽이 시스템에 어떻게 들어오는지를 다루며, [Spring Cloud Gateway 면접 질문 정리](./spring-cloud-gateway-questions.md)는 Spring Cloud Gateway의 라우팅, Predicate, 필터, Rate Limiting(요청 제한)을 풀어서 설명합니다.
 
-第二条是**调用线**：[RPC 远程过程调用专题](./rpc/) 解决服务之间怎么互相调用，[API 网关详解](./api-gateway.md) 解决外部流量怎么进入系统，[Spring Cloud Gateway 面试题总结](./spring-cloud-gateway-questions.md) 则展开 Spring Cloud Gateway 的路由、断言、过滤器和限流。
+세 번째는 **데이터 일관성 흐름**입니다. [분산 ID 생성 방안 상세 설명](./distributed-id.md)은 전역 고유 식별자 문제를 해결하고, [분산 ID 설계 실전](./distributed-id-design.md)은 ID를 주문 번호, 쿠폰, 단축 URL 같은 비즈니스에 적용해 봅니다. [분산 락](./distributed-lock.md)과 [분산 트랜잭션](./distributed-transaction.md)은 노드 간 상호 배제와 서비스 간 쓰기 일관성 문제를 이어서 다룹니다.
 
-第三条是**数据一致性线**：[分布式 ID 生成方案详解](./distributed-id.md) 解决全局唯一标识问题，[分布式 ID 设计实战](./distributed-id-design.md) 把 ID 放到订单号、优惠券、短网址这些业务里，[分布式锁](./distributed-lock.md) 和 [分布式事务](./distributed-transaction.md) 继续处理跨节点互斥和跨服务写入一致性。
+네 번째는 **조율 컴포넌트 흐름**입니다. [분산 설정 센터 상세 설명](./distributed-configuration-center.md)은 설정 배포와 클라이언트 장애 대응을 다루고, [ZooKeeper 주제](./distributed-process-coordination/zookeeper/README.md)는 조율 컴포넌트의 개념, ZAB, 세션, Watcher, Curator 실전을 다룹니다.
 
-第四条是**协调组件线**：[分布式配置中心详解](./distributed-configuration-center.md) 讲配置发布和客户端容灾，[ZooKeeper 专题](./distributed-process-coordination/zookeeper/) 讲协调组件的概念、ZAB、会话、Watcher 和 Curator 实战。
+## 권장 읽기 순서
 
-## 建议阅读顺序
+1. [분산 시스템 입문](./distributed-system-intro.md): 분산 시스템이 무엇인지, 그리고 다중 노드로 나누면 왜 통신, 장애, 일관성 문제가 생기는지 먼저 이해합니다.
+2. [분산 시스템 면접 질문 정리](./distributed-system-interview-questions.md): 빈출 질문 목록을 잡아 면접에서 가장 자주 나오는 포인트를 파악합니다.
+3. [마이크로서비스 면접 질문 정리](./microservices-interview-questions.md): 서비스 분리, 서비스 통신, 데이터 일관성, 안정성, 마이그레이션 문제를 이해합니다.
+4. [분산 조율 상세 설명](./protocol/centralized-and-decentralized.md): Leader, Quorum, Gossip, Lease, 스플릿 브레인, Fencing Token 사이의 관계를 이해합니다.
+5. [CAP 정리와 BASE 이론 상세 설명](./protocol/cap-and-base-theorem.md): 분산 시스템에서 가장 핵심적인 트레이드오프 논리를 이해합니다.
+6. [비잔틴 장군 문제 상세 설명](./protocol/byzantine-generals-problem.md): 합의 문제에서의 악의적 노드, 장애 가정, BFT 내결함성의 경계를 이해합니다.
+7. [RPC 원격 프로시저 호출 상세 설명](./rpc/rpc-intro.md): 서비스 사이에서 어떻게 통신하는지, RPC 프레임워크가 어떤 엔지니어링 문제를 해결하는지 익힙니다.
+8. [분산 ID 생성 방안 상세 설명](./distributed-id.md), [분산 락 입문](./distributed-lock.md), [분산 트랜잭션 해결 방안 상세 설명](./distributed-transaction.md): 빈출 엔지니어링 실무를 보강합니다.
+9. [ZooKeeper 입문 가이드](./distributed-process-coordination/zookeeper/zookeeper-intro.md)와 [분산 설정 센터 상세 설명](./distributed-configuration-center.md): 분산 조율과 설정 거버넌스를 이해합니다.
 
-1. [分布式系统入门](./distributed-system-intro.md)：先理解什么是分布式系统，以及为什么拆成多节点后会引入通信、故障和一致性问题。
-2. [分布式系统面试题总结](./distributed-system-interview-questions.md)：建立高频问题清单，知道面试最常考哪些点。
-3. [微服务面试题总结](./microservices-interview-questions.md)：理解服务拆分、服务通信、数据一致性、稳定性和迁移问题。
-4. [分布式协调详解](./protocol/centralized-and-decentralized.md)：理解 Leader、Quorum、Gossip、Lease、脑裂和 Fencing Token 之间的关系。
-5. [CAP 定理与 BASE 理论详解](./protocol/cap-and-base-theorem.md)：理解分布式系统最核心的取舍逻辑。
-6. [拜占庭将军问题详解](./protocol/byzantine-generals-problem.md)：理解共识问题里的恶意节点、故障假设和 BFT 容错边界。
-7. [RPC 远程过程调用详解](./rpc/rpc-intro.md)：掌握服务之间如何通信，以及 RPC 框架解决了哪些工程问题。
-8. [分布式 ID 生成方案详解](./distributed-id.md)、[分布式锁入门](./distributed-lock.md)、[分布式事务解决方案详解](./distributed-transaction.md)：补齐高频工程实践。
-9. [ZooKeeper 入门指南](./distributed-process-coordination/zookeeper/zookeeper-intro.md) 和 [分布式配置中心详解](./distributed-configuration-center.md)：理解分布式协调和配置治理。
+## 핵심 글
 
-## 核心文章
+### 분산 기초와 이론, 프로토콜
 
-### 分布式基础与理论协议
+이 부분은 분산 시스템의 밑바탕 인식을 먼저 세우는 데 적합하며, 일관성, 가용성, 파티션 내성, 합의 알고리즘, 데이터 분산을 중점적으로 이해합니다.
 
-这部分适合先建立分布式系统的底层认知，重点理解一致性、可用性、分区容错、共识算法和数据分布。
+- [분산 시스템 입문](./distributed-system-intro.md): 분산 시스템의 정의, 아키텍처 발전, 전형적인 특징, 대표적인 시스템, 학습 로드맵을 이해합니다.
+- [마이크로서비스 면접 질문 정리](./microservices-interview-questions.md): 서비스 분리, RPC와 메시지, 데이터 귀속, 분산 트랜잭션, 장애 허용, 관측, 마이그레이션을 한데 엮습니다.
+- [분산 이론, 알고리즘, 프로토콜 주제](./protocol/README.md): CAP, BASE, Paxos, Raft, ZAB, Gossip, 일관된 해싱을 하나의 학습 흐름에 놓았습니다.
+- [분산 조율 상세 설명](./protocol/centralized-and-decentralized.md): Leader/Quorum, 스플릿 브레인, Lease, Fencing Token, Gossip을 엮어 "누가 결정하는가, 상태는 어떻게 전파되는가"라는 두 가지 질문을 이해합니다.
+- [CAP 정리와 BASE 이론 상세 설명](./protocol/cap-and-base-theorem.md): 일관성, 가용성, 파티션 내성, 최종 일관성을 이해합니다.
+- [비잔틴 장군 문제 상세 설명](./protocol/byzantine-generals-problem.md): 악의적 노드 시나리오에서의 합의의 어려움, `3m + 1` 노드 요구 사항, BFT 내결함성을 이해합니다.
+- [Raft 알고리즘 상세 설명](./protocol/raft-algorithm.md): 더 이해하기 쉬운 합의 알고리즘으로 Leader 선출과 로그 복제를 입문합니다.
+- [Paxos 알고리즘 상세 설명](./protocol/paxos-algorithm.md): 고전 합의 알고리즘의 역할, 흐름, 난점을 보강합니다.
+- [ZAB 프로토콜 상세 설명](./protocol/zab.md): ZooKeeper의 원자적 브로드캐스트, 크래시 복구, 트랜잭션 로그 메커니즘을 이해합니다.
+- [Gossip 프로토콜 상세 설명](./protocol/gossip-protocol.md): 대규모 노드 사이의 정보 전파와 최종 일관성을 이해합니다.
+- [일관된 해싱 알고리즘 상세 설명](./protocol/consistent-hashing.md): 분산 캐시, 로드 밸런싱, 샤딩(분할 저장)에서의 데이터 분산 문제를 이해합니다.
 
-- [分布式系统入门](./distributed-system-intro.md)：理解分布式系统的定义、架构演进、典型特征、常见系统和学习路线。
-- [微服务面试题总结](./microservices-interview-questions.md)：串联服务拆分、RPC 与消息、数据归属、分布式事务、容错、观测和迁移。
-- [分布式理论、算法与协议专题](./protocol/)：把 CAP、BASE、Paxos、Raft、ZAB、Gossip 和一致性哈希放在同一条学习线上。
-- [分布式协调详解](./protocol/centralized-and-decentralized.md)：串起 Leader/Quorum、脑裂、Lease、Fencing Token 和 Gossip，理解“谁来做决定、状态怎么传播”这两个问题。
-- [CAP 定理与 BASE 理论详解](./protocol/cap-and-base-theorem.md)：理解一致性、可用性、分区容错和最终一致性。
-- [拜占庭将军问题详解](./protocol/byzantine-generals-problem.md)：理解恶意节点场景下的共识难点、`3m + 1` 节点要求和 BFT 容错。
-- [Raft 算法详解](./protocol/raft-algorithm.md)：用更易理解的共识算法入门 Leader 选举和日志复制。
-- [Paxos 算法详解](./protocol/paxos-algorithm.md)：补齐经典共识算法的角色、流程和难点。
-- [ZAB 协议详解](./protocol/zab.md)：理解 ZooKeeper 的原子广播、崩溃恢复和事务日志机制。
-- [Gossip 协议详解](./protocol/gossip-protocol.md)：理解大规模节点之间的信息传播和最终一致性。
-- [一致性哈希算法详解](./protocol/consistent-hashing.md)：理解分布式缓存、负载均衡和分库分表中的数据分布问题。
+### RPC와 서비스 호출
 
-### RPC 与服务调用
+RPC가 해결하는 것은 원격 서비스 호출의 엔지니어링 복잡도이며, 직렬화, 네트워크 전송, 서비스 디스커버리, 로드 밸런싱, 타임아웃과 재시도, 서비스 거버넌스를 포함합니다.
 
-RPC 解决的是远程服务调用的工程复杂度，包括序列化、网络传输、服务发现、负载均衡、超时重试和服务治理。
+- [RPC 주제](./rpc/README.md): RPC 기초, Dubbo, HTTP와 RPC의 관계까지 다루며 서비스 호출에 대한 완전한 인식을 세웁니다.
+- [RPC 원격 프로시저 호출 상세 설명](./rpc/rpc-intro.md): RPC 호출 흐름, 동적 프록시, 직렬화, 네트워크 전송, 프레임워크 선택을 이해합니다.
+- [Dubbo 면접 질문 정리](./rpc/dubbo.md): Dubbo 아키텍처, 서비스 노출과 참조, SPI, 로드 밸런싱, 클러스터 장애 허용을 엮어 정리합니다.
+- [HTTP 프로토콜이 있는데 왜 RPC가 필요할까?](../cs-basics/network/http-vs-rpc.md): HTTP와 RPC의 계층 관계와 선택 기준을 분명히 합니다.
 
-- [RPC 专题](./rpc/)：从 RPC 基础、Dubbo 到 HTTP 与 RPC 的关系，建立服务调用完整认知。
-- [RPC 远程过程调用详解](./rpc/rpc-intro.md)：理解 RPC 调用流程、动态代理、序列化、网络传输和框架选型。
-- [Dubbo 面试题总结](./rpc/dubbo.md)：串联 Dubbo 架构、服务暴露与引用、SPI、负载均衡和集群容错。
-- [有了 HTTP 协议，为什么还要 RPC？](../cs-basics/network/http-vs-rpc.md)：厘清 HTTP 和 RPC 的层次关系与选型边界。
+### API 게이트웨이와 트래픽 진입점
 
-### API 网关与流量入口
+API 게이트웨이는 통합 접속, 라우팅과 전달, 인증과 인가, Rate Limiting(요청 제한)과 Circuit Breaker, 카나리 배포, CORS 처리를 담당하며, 마이크로서비스 체계의 중요한 진입 계층입니다.
 
-API 网关负责统一接入、路由转发、认证鉴权、限流熔断、灰度发布和跨域处理，是微服务体系里的重要入口层。
+- [API 게이트웨이 상세 설명](./api-gateway.md): 요청 라우팅, 인증과 인가, Rate Limiting(요청 제한)과 Circuit Breaker, 로드 밸런싱, 2계층 게이트웨이 아키텍처를 이해합니다.
+- [Spring Cloud Gateway 면접 질문 정리](./spring-cloud-gateway-questions.md): Predicate, GatewayFilter, GlobalFilter, Rate Limiting(요청 제한)과 Circuit Breaker, 흔한 운영 문제를 익힙니다.
 
-- [API 网关详解](./api-gateway.md)：理解请求路由、认证鉴权、限流熔断、负载均衡和双层网关架构。
-- [Spring Cloud Gateway 面试题总结](./spring-cloud-gateway-questions.md)：掌握 Predicate、GatewayFilter、GlobalFilter、限流熔断和常见生产问题。
+### 분산 ID, 락, 트랜잭션
 
-### 分布式 ID、锁与事务
+이 부분은 엔지니어링 적용에 치중되어 있으며, 주문, 결제, 플래시 세일, 재고 차감, 데이터 일관성, 서비스 간 협업 시나리오에서 자주 등장합니다.
 
-这部分偏工程落地，常见于订单、支付、秒杀、库存扣减、数据一致性和跨服务协作场景。
+- [분산 ID 생성 방안 상세 설명](./distributed-id.md): UUID, 데이터베이스 자동 증가, 세그먼트 모드, Redis, Snowflake, Leaf, Tinyid 등의 방안을 비교합니다.
+- [분산 ID 설계 실전](./distributed-id-design.md): 주문 번호, 결제 코드, 쿠폰, 통합 QR 결제(중국 알리페이·위챗페이 통합 결제) 등의 비즈니스 시나리오와 결합해 비즈니스 ID 설계를 이해합니다.
+- [분산 락 입문](./distributed-lock.md): 상호 배제 의미론, 락 단위(Granularity), 안전한 해제, 타임아웃 갱신, Fencing Token을 이해합니다.
+- [분산 락 구현 방안 상세 설명](./distributed-lock-implementations.md): Redis, Redisson, Redlock, ZooKeeper, Curator 분산 락을 비교합니다.
+- [분산 트랜잭션 해결 방안 상세 설명](./distributed-transaction.md): XA, AT, TCC, Saga, 로컬 메시지 테이블, 트랜잭션 메시지, 최선 노력 알림을 체계적으로 이해합니다.
 
-- [分布式 ID 生成方案详解](./distributed-id.md)：对比 UUID、数据库自增、号段模式、Redis、Snowflake、Leaf、Tinyid 等方案。
-- [分布式 ID 设计实战](./distributed-id-design.md)：结合订单号、支付码、优惠券、一码付等业务场景理解业务 ID 设计。
-- [分布式锁入门](./distributed-lock.md)：理解互斥语义、锁粒度、安全释放、超时续约和 Fencing Token。
-- [分布式锁实现方案详解](./distributed-lock-implementations.md)：对比 Redis、Redisson、Redlock、ZooKeeper 和 Curator 分布式锁。
-- [分布式事务解决方案详解](./distributed-transaction.md)：系统理解 XA、AT、TCC、Saga、本地消息表、事务消息和最大努力通知。
+### 설정 센터와 ZooKeeper
 
-### 配置中心与 ZooKeeper
+설정 센터와 ZooKeeper는 주로 서비스 설정, 등록과 디스커버리, 분산 조율, 클러스터 일관성 문제를 해결합니다.
 
-配置中心和 ZooKeeper 主要解决服务配置、注册发现、分布式协调和集群一致性问题。
+- [분산 설정 센터 상세 설명](./distributed-configuration-center.md): Apollo, Nacos, Spring Cloud Config, Kubernetes ConfigMap을 비교합니다.
+- [ZooKeeper 주제](./distributed-process-coordination/zookeeper/README.md): ZooKeeper 핵심 개념부터 ZAB, Leader 선출, Curator, 분산 락 실습까지 설명합니다.
+- [ZooKeeper 입문 가이드](./distributed-process-coordination/zookeeper/zookeeper-intro.md): ZNode, Watcher, ACL과 전형적인 활용 시나리오를 익힙니다.
+- [ZooKeeper 심화 상세 설명](./distributed-process-coordination/zookeeper/zookeeper-plus.md): ZAB 프로토콜, Leader 선출, 클러스터 배포, 세션 관리를 이해합니다.
+- [ZooKeeper 실전 튜토리얼](./distributed-process-coordination/zookeeper/zookeeper-in-action.md): Docker, zkCli, 4글자 명령(Four Letter Words), Curator로 실습합니다.
 
-- [分布式配置中心详解](./distributed-configuration-center.md)：对比 Apollo、Nacos、Spring Cloud Config 和 Kubernetes ConfigMap。
-- [ZooKeeper 专题](./distributed-process-coordination/zookeeper/)：从 ZooKeeper 核心概念讲到 ZAB、Leader 选举、Curator 和分布式锁实践。
-- [ZooKeeper 入门指南](./distributed-process-coordination/zookeeper/zookeeper-intro.md)：掌握 ZNode、Watcher、ACL 和典型应用场景。
-- [ZooKeeper 进阶详解](./distributed-process-coordination/zookeeper/zookeeper-plus.md)：理解 ZAB 协议、Leader 选举、集群部署和会话管理。
-- [ZooKeeper 实战教程](./distributed-process-coordination/zookeeper/zookeeper-in-action.md)：通过 Docker、zkCli、四字命令和 Curator 完成实践。
+## 빈출 질문
 
-## 高频问题
+- 분산 시스템은 왜 일관성, 가용성, 파티션 내성을 동시에 완벽하게 만족할 수 없을까요?
+- CAP과 BASE는 어떤 관계일까요? 최종 일관성은 어떤 시나리오에 적합할까요?
+- 분산 시스템에는 왜 조율이 필요할까요? 중앙화와 탈중앙화는 각각 어떤 시나리오에 적합할까요?
+- Paxos, Raft, ZAB는 어떤 차이가 있고, 각각 어디에 쓰일까요?
+- RPC와 HTTP는 어떤 차이가 있을까요? 내부 서비스 호출에 왜 RPC를 자주 사용할까요?
+- 분산 ID는 어떻게 전역 고유성, 추세 증가, 비즈니스 가독성을 보장할까요?
+- Redis 분산 락에는 어떤 함정이 있을까요? Redlock은 반드시 신뢰할 수 있을까요?
+- 분산 트랜잭션에는 어떤 방안이 있을까요? TCC, Saga, 로컬 메시지 테이블은 각각 어떤 시나리오에 적합할까요?
+- 설정 센터와 레지스트리는 어떻게 다를까요? Apollo, Nacos, Spring Cloud Config는 어떻게 선택할까요?
+- 마이크로서비스는 어떻게 분리해야 할까요? 어떤 경우에 분리가 분산 모놀리스로 변질될까요?
+- 마이크로서비스 사이의 통신 실패, 서비스 간 데이터 일관성, 카나리 배포는 어떻게 처리할까요?
 
-- 分布式系统为什么不能同时完美满足一致性、可用性和分区容错？
-- CAP 和 BASE 是什么关系？最终一致性适合哪些场景？
-- 分布式系统为什么需要协调？中心化和去中心化分别适合哪些场景？
-- Paxos、Raft、ZAB 有什么区别，分别用在什么地方？
-- RPC 和 HTTP 有什么区别？为什么内部服务调用常用 RPC？
-- 分布式 ID 如何保证全局唯一、趋势递增和业务可读？
-- Redis 分布式锁有哪些坑？Redlock 是否一定可靠？
-- 分布式事务有哪些方案？TCC、Saga、本地消息表分别适合什么场景？
-- 配置中心和注册中心有什么区别？Apollo、Nacos、Spring Cloud Config 如何选型？
-- 微服务应该怎样拆分？什么情况下拆分会变成分布式单体？
-- 微服务之间怎样处理通信失败、跨服务数据一致性和灰度发布？
+## 관련 주제
 
-## 相关专题
-
-- [系统设计](../system-design/)
-- [高可用系统设计](../high-availability/)
-- [高性能系统设计](../high-performance/)
-- [计算机网络](../cs-basics/network/)
-
-<!-- @include: @article-footer.snippet.md -->
+- [시스템 설계](../system-design/README.md)
+- [고가용성 시스템 설계](../high-availability/README.md)
+- [고성능 시스템 설계](../high-performance/README.md)
+- [컴퓨터 네트워크](../cs-basics/network/README.md)

@@ -1,20 +1,20 @@
 ---
-title: ArrayList 源码分析
-description: ArrayList源码深度解析：详解ArrayList底层数组结构、1.5倍扩容机制、RandomAccess快速随机访问、序列化实现及与Vector性能对比。
+title: ArrayList 소스 코드 분석
+description: ArrayList 소스 코드 심층 분석：ArrayList의 내부 배열 구조, 1.5배 확장 메커니즘, RandomAccess를 통한 빠른 임의 접근, 직렬화 구현, Vector와의 성능 비교를 자세히 설명합니다.
 category: Java
 tag:
-  - Java集合
+  - Java 컬렉션
 head:
   - - meta
     - name: keywords
-      content: ArrayList源码,ArrayList扩容机制,动态数组,RandomAccess,ArrayList序列化,ArrayList与Vector区别
+      content: ArrayList 소스 코드,ArrayList 확장 메커니즘,동적 배열,RandomAccess,ArrayList 직렬화,ArrayList와 Vector 차이
 ---
 
-## ArrayList 简介
+## ArrayList 소개
 
-`ArrayList` 的底层是数组队列，相当于动态数组。与 Java 中的数组相比，它的容量能动态增长。在添加大量元素前，应用程序可以使用 `ensureCapacity` 操作来增加 `ArrayList` 实例的容量。这可以减少递增式再分配的数量。
+`ArrayList`의 내부는 배열 큐로, 동적 배열에 해당합니다. Java의 일반 배열과 달리 용량이 동적으로 늘어납니다. 애플리케이션은 대량의 요소를 추가하기 전에 `ensureCapacity` 연산으로 `ArrayList` 인스턴스의 용량을 늘려 둘 수 있습니다. 이렇게 하면 점진적 재할당 횟수를 줄일 수 있습니다.
 
-`ArrayList` 继承于 `AbstractList`，实现了 `List`, `RandomAccess`, `Cloneable`, `java.io.Serializable` 这些接口。
+`ArrayList`는 `AbstractList`를 상속하고 `List`, `RandomAccess`, `Cloneable`, `java.io.Serializable` 인터페이스를 구현합니다.
 
 ```java
 
@@ -24,23 +24,23 @@ public class ArrayList<E> extends AbstractList<E>
   }
 ```
 
-- `List` : 表明它是一个列表，支持添加、删除、查找等操作，并且可以通过下标进行访问。
-- `RandomAccess`：这是一个标志接口，表明实现这个接口的 `List` 集合是支持 **快速随机访问** 的。在 `ArrayList` 中，我们就可以通过元素的序号快速获取元素对象，这就是快速随机访问。
-- `Cloneable`：表明它支持通过 `clone()` 方法进行拷贝，`ArrayList#clone()` 返回的是浅拷贝。
-- `Serializable` : 表明它可以进行序列化操作，也就是可以将对象转换为字节流进行持久化存储或网络传输，非常方便。
+- `List` : 리스트임을 나타내며, 추가·삭제·조회 등의 연산을 지원하고 인덱스로 접근할 수 있습니다.
+- `RandomAccess`：마커 인터페이스로, 이 인터페이스를 구현한 `List` 컬렉션이 **빠른 임의 접근**을 지원함을 나타냅니다. `ArrayList`에서는 요소의 순번으로 요소 객체를 빠르게 가져올 수 있는데, 이것이 바로 빠른 임의 접근입니다.
+- `Cloneable`：`clone()` 메서드를 통한 복사를 지원함을 나타내며, `ArrayList#clone()`은 얕은 복사(shallow copy)를 반환합니다.
+- `Serializable` : 직렬화를 지원함을 나타냅니다. 즉 객체를 바이트 스트림으로 변환하여 영속 저장하거나 네트워크로 전송할 수 있어 매우 편리합니다.
 
-![ArrayList 类图](https://oss.javaguide.cn/github/javaguide/java/collection/arraylist-class-diagram.png)
+![ArrayList 클래스 다이어그램](https://oss.javaguide.cn/github/javaguide/java/collection/arraylist-class-diagram.png)
 
-### ArrayList 和 Vector 的区别?（了解即可）
+### ArrayList 와 Vector 의 차이?（알아 두는 정도면 충분합니다）
 
-- `ArrayList` 是 `List` 的主要实现类，底层使用 `Object[]` 存储，适用于频繁的查找工作，线程不安全。
-- `Vector` 是 `List` 的古老实现类，底层使用 `Object[]` 存储，线程安全。
+- `ArrayList`는 `List`의 주요 구현 클래스로, 내부적으로 `Object[]`를 사용해 저장하며 빈번한 조회 작업에 적합하고 스레드 안전하지 않습니다.
+- `Vector`는 `List`의 오래된 구현 클래스로, 내부적으로 `Object[]`를 사용해 저장하며 스레드 안전합니다.
 
-### ArrayList 可以添加 null 值吗？
+### ArrayList 에 null 값을 추가할 수 있나요？
 
-`ArrayList` 中可以存储任何类型的对象，包括 `null` 值。不过，不建议向 `ArrayList` 中添加 `null` 值， `null` 值无意义，会让代码难以维护比如忘记做判空处理就会导致空指针异常。
+`ArrayList`에는 `null` 값을 포함해 어떤 타입의 객체든 저장할 수 있습니다. 다만 `ArrayList`에 `null` 값을 추가하는 것은 권장하지 않습니다. `null` 값은 의미가 없고, 예를 들어 null 검사를 깜빡하면 NullPointerException이 발생하는 등 코드 유지보수를 어렵게 만들기 때문입니다.
 
-示例代码：
+예제 코드：
 
 ```java
 ArrayList<String> listOfStrings = new ArrayList<>();
@@ -49,25 +49,25 @@ listOfStrings.add("java");
 System.out.println(listOfStrings);
 ```
 
-输出：
+출력：
 
 ```plain
 [null, java]
 ```
 
-### Arraylist 与 LinkedList 区别？
+### Arraylist 와 LinkedList 의 차이？
 
-- **是否保证线程安全：** `ArrayList` 和 `LinkedList` 都是不同步的，也就是不保证线程安全；
-- **底层数据结构：** `ArrayList` 底层使用的是 **`Object` 数组**；`LinkedList` 底层使用的是 **双向链表** 数据结构（JDK1.6 之前为循环链表，JDK1.7 取消了循环。注意双向链表和双向循环链表的区别，下面有介绍到！）
-- **插入和删除是否受元素位置的影响：**
-  - `ArrayList` 采用数组存储，所以插入和删除元素的时间复杂度受元素位置的影响。 比如：执行 `add(E e)` 方法的时候， `ArrayList` 会默认在将指定的元素追加到此列表的末尾，这种情况时间复杂度就是 O(1)。但是如果要在指定位置 i 插入和删除元素的话（`add(int index, E element)`），时间复杂度就为 O(n)。因为在进行上述操作的时候集合中第 i 和第 i 个元素之后的(n-i)个元素都要执行向后位/向前移一位的操作。
-  - `LinkedList` 采用链表存储，所以在头尾插入或者删除元素不受元素位置的影响（`add(E e)`、`addFirst(E e)`、`addLast(E e)`、`removeFirst()`、 `removeLast()`），时间复杂度为 O(1)，如果是要在指定位置 `i` 插入和删除元素的话（`add(int index, E element)`，`remove(Object o)`,`remove(int index)`）， 时间复杂度为 O(n)，因为需要先移动到指定位置再插入和删除。
-- **是否支持快速随机访问：** `LinkedList` 不支持高效的随机元素访问，而 `ArrayList`（实现了 `RandomAccess` 接口） 支持。快速随机访问就是通过元素的序号快速获取元素对象(对应于 `get(int index)` 方法)。
-- **内存空间占用：** `ArrayList` 的空间浪费主要体现在在 list 列表的结尾会预留一定的容量空间，而 LinkedList 的空间花费则体现在它的每一个元素都需要消耗比 ArrayList 更多的空间（因为要存放直接后继和直接前驱以及数据）。
+- **스레드 안전성 보장 여부：** `ArrayList`와 `LinkedList`는 모두 동기화되지 않으므로 스레드 안전을 보장하지 않습니다；
+- **내부 데이터 구조：** `ArrayList`는 내부적으로 **`Object` 배열**을 사용하고, `LinkedList`는 내부적으로 **이중 연결 리스트** 자료구조를 사용합니다（JDK1.6 이전에는 순환 연결 리스트였고 JDK1.7에서 순환이 제거되었습니다. 이중 연결 리스트와 이중 순환 연결 리스트의 차이에 주의하세요. 아래에서 소개합니다！）
+- **삽입과 삭제가 요소 위치의 영향을 받는지 여부：**
+  - `ArrayList`는 배열로 저장하므로 요소 삽입·삭제의 시간 복잡도가 요소 위치의 영향을 받습니다. 예를 들어 `add(E e)` 메서드를 실행하면 `ArrayList`는 기본적으로 지정한 요소를 리스트의 끝에 추가하며, 이 경우 시간 복잡도는 O(1)입니다. 하지만 지정한 위치 i에 요소를 삽입하거나 삭제하려면（`add(int index, E element)`） 시간 복잡도가 O(n)입니다. 이런 연산을 할 때 컬렉션의 i번째 요소와 그 뒤의 (n-i)개 요소를 모두 한 칸씩 뒤로/앞으로 이동해야 하기 때문입니다.
+  - `LinkedList`는 연결 리스트로 저장하므로 머리와 꼬리에서의 삽입·삭제는 요소 위치의 영향을 받지 않아（`add(E e)`、`addFirst(E e)`、`addLast(E e)`、`removeFirst()`、 `removeLast()`） 시간 복잡도가 O(1)입니다. 지정한 위치 `i`에 요소를 삽입하거나 삭제하려면（`add(int index, E element)`，`remove(Object o)`,`remove(int index)`） 먼저 해당 위치까지 이동한 뒤 삽입·삭제해야 하므로 시간 복잡도는 O(n)입니다.
+- **빠른 임의 접근 지원 여부：** `LinkedList`는 효율적인 임의 요소 접근을 지원하지 않지만, `ArrayList`（`RandomAccess` 인터페이스를 구현）는 지원합니다. 빠른 임의 접근이란 요소의 순번으로 요소 객체를 빠르게 가져오는 것입니다(`get(int index)` 메서드에 해당).
+- **메모리 공간 사용량：** `ArrayList`의 공간 낭비는 주로 list 끝에 일정한 용량 공간을 미리 확보해 둔다는 점에서 나타나고, LinkedList의 공간 비용은 각 요소가 ArrayList보다 더 많은 공간을 소모한다는 점에서 나타납니다(직접 후속 노드와 직접 선행 노드, 그리고 데이터를 저장해야 하기 때문입니다).
 
-## ArrayList 核心源码解读
+## ArrayList 핵심 소스 코드 해설
 
-这里以 JDK1.8 为例，分析一下 `ArrayList` 的底层源码。
+여기서는 JDK1.8을 예로 `ArrayList`의 내부 소스 코드를 분석합니다.
 
 ```java
 public class ArrayList<E> extends AbstractList<E>
@@ -75,74 +75,74 @@ public class ArrayList<E> extends AbstractList<E>
     private static final long serialVersionUID = 8683452581122892189L;
 
     /**
-     * 默认初始容量大小
+     * 기본 초기 용량 크기
      */
     private static final int DEFAULT_CAPACITY = 10;
 
     /**
-     * 空数组（用于空实例）。
+     * 빈 배열（빈 인스턴스용）.
      */
     private static final Object[] EMPTY_ELEMENTDATA = {};
 
-    //用于默认大小空实例的共享空数组实例。
-    //我们把它从EMPTY_ELEMENTDATA数组中区分出来，以知道在添加第一个元素时容量需要增加多少。
+    //기본 크기의 빈 인스턴스를 위한 공유 빈 배열 인스턴스.
+    //첫 번째 요소를 추가할 때 용량을 얼마나 늘려야 하는지 알 수 있도록 EMPTY_ELEMENTDATA 배열과 구분했습니다.
     private static final Object[] DEFAULTCAPACITY_EMPTY_ELEMENTDATA = {};
 
     /**
-     * 保存ArrayList数据的数组
+     * ArrayList 데이터를 저장하는 배열
      */
     transient Object[] elementData; // non-private to simplify nested class access
 
     /**
-     * ArrayList 所包含的元素个数
+     * ArrayList 가 포함하는 요소의 개수
      */
     private int size;
 
     /**
-     * 带初始容量参数的构造函数（用户可以在创建ArrayList对象时自己指定集合的初始大小）
+     * 초기 용량 매개변수가 있는 생성자（사용자가 ArrayList 객체를 생성할 때 컬렉션의 초기 크기를 직접 지정할 수 있습니다）
      */
     public ArrayList(int initialCapacity) {
         if (initialCapacity > 0) {
-            //如果传入的参数大于0，创建initialCapacity大小的数组
+            //전달된 인자가 0보다 크면 initialCapacity 크기의 배열을 생성
             this.elementData = new Object[initialCapacity];
         } else if (initialCapacity == 0) {
-            //如果传入的参数等于0，创建空数组
+            //전달된 인자가 0이면 빈 배열을 생성
             this.elementData = EMPTY_ELEMENTDATA;
         } else {
-            //其他情况，抛出异常
+            //그 외의 경우 예외를 던짐
             throw new IllegalArgumentException("Illegal Capacity: " +
                     initialCapacity);
         }
     }
 
     /**
-     * 默认无参构造函数
-     * DEFAULTCAPACITY_EMPTY_ELEMENTDATA 为0.初始化为10，也就是说初始其实是空数组 当添加第一个元素的时候数组容量才变成10
+     * 기본 무인자 생성자
+     * DEFAULTCAPACITY_EMPTY_ELEMENTDATA 는 0이며 10으로 초기화됩니다. 즉 처음에는 사실 빈 배열이고 첫 번째 요소를 추가할 때 배열 용량이 10이 됩니다
      */
     public ArrayList() {
         this.elementData = DEFAULTCAPACITY_EMPTY_ELEMENTDATA;
     }
 
     /**
-     * 构造一个包含指定集合的元素的列表，按照它们由集合的迭代器返回的顺序。
+     * 지정한 컬렉션의 요소를 포함하는 리스트를 생성합니다. 요소 순서는 컬렉션의 이터레이터가 반환하는 순서를 따릅니다.
      */
     public ArrayList(Collection<? extends E> c) {
-        //将指定集合转换为数组
+        //지정한 컬렉션을 배열로 변환
         elementData = c.toArray();
-        //如果elementData数组的长度不为0
+        //elementData 배열의 길이가 0이 아니면
         if ((size = elementData.length) != 0) {
-            // 如果elementData不是Object类型数据（c.toArray可能返回的不是Object类型的数组所以加上下面的语句用于判断）
+            // elementData 가 Object 타입 배열이 아니라면（c.toArray 가 Object 타입이 아닌 배열을 반환할 수 있으므로 아래 문장으로 판단합니다）
             if (elementData.getClass() != Object[].class)
-                //将原来不是Object类型的elementData数组的内容，赋值给新的Object类型的elementData数组
+                //Object 타입이 아니던 elementData 배열의 내용을 새로운 Object 타입 elementData 배열에 대입
                 elementData = Arrays.copyOf(elementData, size, Object[].class);
         } else {
-            // 其他情况，用空数组代替
+            // 그 외의 경우 빈 배열로 대체
             this.elementData = EMPTY_ELEMENTDATA;
         }
     }
 
     /**
-     * 修改这个ArrayList实例的容量是列表的当前大小。 应用程序可以使用此操作来最小化ArrayList实例的存储。
+     * 이 ArrayList 인스턴스의 용량을 리스트의 현재 크기로 조정합니다. 애플리케이션은 이 연산으로 ArrayList 인스턴스의 저장 공간을 최소화할 수 있습니다.
      */
     public void trimToSize() {
         modCount++;
@@ -152,83 +152,83 @@ public class ArrayList<E> extends AbstractList<E>
                     : Arrays.copyOf(elementData, size);
         }
     }
-//下面是ArrayList的扩容机制
-//ArrayList的扩容机制提高了性能，如果每次只扩充一个，
-//那么频繁的插入会导致频繁的拷贝，降低性能，而ArrayList的扩容机制避免了这种情况。
+//아래는 ArrayList 의 확장 메커니즘입니다
+//ArrayList 의 확장 메커니즘은 성능을 높여 줍니다. 매번 하나씩만 확장한다면
+//빈번한 삽입이 빈번한 복사로 이어져 성능이 떨어지는데, ArrayList 의 확장 메커니즘은 이런 상황을 피합니다.
 
     /**
-     * 如有必要，增加此ArrayList实例的容量，以确保它至少能容纳元素的数量
+     * 필요한 경우 이 ArrayList 인스턴스의 용량을 늘려, 최소한 지정한 개수의 요소를 담을 수 있도록 보장합니다
      *
-     * @param minCapacity 所需的最小容量
+     * @param minCapacity 필요한 최소 용량
      */
     public void ensureCapacity(int minCapacity) {
-        // 如果不是默认空数组，则minExpand的值为0；
-        // 如果是默认空数组，则minExpand的值为10
+        // 기본 빈 배열이 아니면 minExpand 의 값은 0;
+        // 기본 빈 배열이면 minExpand 의 값은 10
         int minExpand = (elementData != DEFAULTCAPACITY_EMPTY_ELEMENTDATA)
-                // 如果不是默认元素表，则可以使用任意大小
+                // 기본 요소 테이블이 아니면 임의의 크기를 사용할 수 있음
                 ? 0
-                // 如果是默认空数组，它应该已经是默认大小
+                // 기본 빈 배열이면 이미 기본 크기여야 함
                 : DEFAULT_CAPACITY;
 
-        // 如果最小容量大于已有的最大容量
+        // 최소 용량이 기존의 최대 용량보다 크면
         if (minCapacity > minExpand) {
-            // 根据需要的最小容量，确保容量足够
+            // 필요한 최소 용량에 따라 용량이 충분하도록 보장
             ensureExplicitCapacity(minCapacity);
         }
     }
 
 
-    // 根据给定的最小容量和当前数组元素来计算所需容量。
+    // 주어진 최소 용량과 현재 배열 요소를 기준으로 필요한 용량을 계산합니다.
     private static int calculateCapacity(Object[] elementData, int minCapacity) {
-        // 如果当前数组元素为空数组（初始情况），返回默认容量和最小容量中的较大值作为所需容量
+        // 현재 배열 요소가 빈 배열이면（초기 상태）, 기본 용량과 최소 용량 중 큰 값을 필요한 용량으로 반환
         if (elementData == DEFAULTCAPACITY_EMPTY_ELEMENTDATA) {
             return Math.max(DEFAULT_CAPACITY, minCapacity);
         }
-        // 否则直接返回最小容量
+        // 그렇지 않으면 최소 용량을 그대로 반환
         return minCapacity;
     }
 
-    // 确保内部容量达到指定的最小容量。
+    // 내부 용량이 지정한 최소 용량에 도달하도록 보장합니다.
     private void ensureCapacityInternal(int minCapacity) {
         ensureExplicitCapacity(calculateCapacity(elementData, minCapacity));
     }
 
-    //判断是否需要扩容
+    //확장이 필요한지 판단
     private void ensureExplicitCapacity(int minCapacity) {
         modCount++;
         // overflow-conscious code
         if (minCapacity - elementData.length > 0)
-            //调用grow方法进行扩容，调用此方法代表已经开始扩容了
+            //grow 메서드를 호출해 확장합니다. 이 메서드를 호출했다는 것은 이미 확장이 시작되었다는 뜻입니다
             grow(minCapacity);
     }
 
     /**
-     * 要分配的最大数组大小
+     * 할당할 수 있는 최대 배열 크기
      */
     private static final int MAX_ARRAY_SIZE = Integer.MAX_VALUE - 8;
 
     /**
-     * ArrayList扩容的核心方法。
+     * ArrayList 확장의 핵심 메서드.
      */
     private void grow(int minCapacity) {
-        // oldCapacity为旧容量，newCapacity为新容量
+        // oldCapacity 는 이전 용량, newCapacity 는 새 용량
         int oldCapacity = elementData.length;
-        //将oldCapacity 右移一位，其效果相当于oldCapacity /2，
-        //我们知道位运算的速度远远快于整除运算，整句运算式的结果就是将新容量更新为旧容量的1.5倍，
+        //oldCapacity 를 오른쪽으로 한 비트 이동하면 oldCapacity /2 와 같은 효과입니다.
+        //비트 연산이 나눗셈보다 훨씬 빠르다는 것은 잘 알려져 있으며, 이 식의 결과는 새 용량을 이전 용량의 1.5배로 갱신하는 것입니다,
         int newCapacity = oldCapacity + (oldCapacity >> 1);
-        //然后检查新容量是否大于最小需要容量，若还是小于最小需要容量，那么就把最小需要容量当作数组的新容量，
+        //그런 다음 새 용량이 필요한 최소 용량보다 큰지 확인하고, 여전히 최소 필요 용량보다 작으면 최소 필요 용량을 배열의 새 용량으로 사용합니다,
         if (newCapacity - minCapacity < 0)
             newCapacity = minCapacity;
-        //再检查新容量是否超出了ArrayList所定义的最大容量，
-        //若超出了，则调用hugeCapacity()来比较minCapacity和 MAX_ARRAY_SIZE，
-        //如果minCapacity大于MAX_ARRAY_SIZE，则新容量则为Integer.MAX_VALUE，否则，新容量大小则为 MAX_ARRAY_SIZE。
+        //다시 새 용량이 ArrayList 에 정의된 최대 용량을 넘었는지 확인하고,
+        //넘었다면 hugeCapacity() 를 호출해 minCapacity 와 MAX_ARRAY_SIZE 를 비교합니다.
+        //minCapacity 가 MAX_ARRAY_SIZE 보다 크면 새 용량은 Integer.MAX_VALUE 이고, 그렇지 않으면 새 용량 크기는 MAX_ARRAY_SIZE 입니다.
         if (newCapacity - MAX_ARRAY_SIZE > 0)
             newCapacity = hugeCapacity(minCapacity);
         // minCapacity is usually close to size, so this is a win:
         elementData = Arrays.copyOf(elementData, newCapacity);
     }
 
-    //比较minCapacity和 MAX_ARRAY_SIZE
+    //minCapacity 와 MAX_ARRAY_SIZE 를 비교
     private static int hugeCapacity(int minCapacity) {
         if (minCapacity < 0) // overflow
             throw new OutOfMemoryError();
@@ -238,30 +238,30 @@ public class ArrayList<E> extends AbstractList<E>
     }
 
     /**
-     * 返回此列表中的元素数。
+     * 이 리스트의 요소 수를 반환합니다.
      */
     public int size() {
         return size;
     }
 
     /**
-     * 如果此列表不包含元素，则返回 true 。
+     * 이 리스트에 요소가 없으면 true 를 반환합니다 .
      */
     public boolean isEmpty() {
-        //注意=和==的区别
+        //=와 == 의 차이에 주의하세요
         return size == 0;
     }
 
     /**
-     * 如果此列表包含指定的元素，则返回true 。
+     * 이 리스트가 지정한 요소를 포함하면 true 를 반환합니다 .
      */
     public boolean contains(Object o) {
-        //indexOf()方法：返回此列表中指定元素的首次出现的索引，如果此列表不包含此元素，则为-1
+        //indexOf() 메서드：이 리스트에서 지정한 요소가 처음 나타나는 인덱스를 반환하며, 리스트에 이 요소가 없으면 -1 입니다
         return indexOf(o) >= 0;
     }
 
     /**
-     * 返回此列表中指定元素的首次出现的索引，如果此列表不包含此元素，则为-1
+     * 이 리스트에서 지정한 요소가 처음 나타나는 인덱스를 반환하며, 리스트에 이 요소가 없으면 -1 입니다
      */
     public int indexOf(Object o) {
         if (o == null) {
@@ -270,7 +270,7 @@ public class ArrayList<E> extends AbstractList<E>
                     return i;
         } else {
             for (int i = 0; i < size; i++)
-                //equals()方法比较
+                //equals() 메서드로 비교
                 if (o.equals(elementData[i]))
                     return i;
         }
@@ -278,7 +278,7 @@ public class ArrayList<E> extends AbstractList<E>
     }
 
     /**
-     * 返回此列表中指定元素的最后一次出现的索引，如果此列表不包含元素，则返回-1。.
+     * 이 리스트에서 지정한 요소가 마지막으로 나타나는 인덱스를 반환하며, 리스트에 요소가 없으면 -1 을 반환합니다。.
      */
     public int lastIndexOf(Object o) {
         if (o == null) {
@@ -294,46 +294,46 @@ public class ArrayList<E> extends AbstractList<E>
     }
 
     /**
-     * 返回此ArrayList实例的浅拷贝。 （元素本身不被复制。）
+     * 이 ArrayList 인스턴스의 얕은 복사본을 반환합니다. （요소 자체는 복사되지 않습니다.）
      */
     public Object clone() {
         try {
             ArrayList<?> v = (ArrayList<?>) super.clone();
-            //Arrays.copyOf功能是实现数组的复制，返回复制后的数组。参数是被复制的数组和复制的长度
+            //Arrays.copyOf 는 배열을 복사하고 복사된 배열을 반환하는 기능입니다. 인자는 복사할 배열과 복사할 길이입니다
             v.elementData = Arrays.copyOf(elementData, size);
             v.modCount = 0;
             return v;
         } catch (CloneNotSupportedException e) {
-            // 这不应该发生，因为我们是可以克隆的
+            // 우리는 clone 이 가능하므로 이런 일은 일어나지 않아야 합니다
             throw new InternalError(e);
         }
     }
 
     /**
-     * 以正确的顺序（从第一个到最后一个元素）返回一个包含此列表中所有元素的数组。
-     * 返回的数组将是“安全的”，因为该列表不保留对它的引用。
-     * （换句话说，这个方法必须分配一个新的数组）。
-     * 因此，调用者可以自由地修改返回的数组结构。
-     * 注意：如果元素是引用类型，修改元素的内容会影响到原列表中的对象。
-     * 此方法充当基于数组和基于集合的API之间的桥梁。
+     * 올바른 순서（첫 번째 요소부터 마지막 요소까지）로 이 리스트의 모든 요소를 담은 배열을 반환합니다.
+     * 반환된 배열은 “안전”합니다. 리스트가 그 배열에 대한 참조를 유지하지 않기 때문입니다.
+     * （즉 이 메서드는 반드시 새로운 배열을 할당해야 합니다）.
+     * 따라서 호출자는 반환된 배열의 구조를 자유롭게 수정할 수 있습니다.
+     * 참고：요소가 참조 타입이면 요소의 내용을 수정하는 것은 원래 리스트의 객체에 영향을 줍니다.
+     * 이 메서드는 배열 기반 API와 컬렉션 기반 API 사이의 다리 역할을 합니다.
      */
     public Object[] toArray() {
         return Arrays.copyOf(elementData, size);
     }
 
     /**
-     * 以正确的顺序返回一个包含此列表中所有元素的数组（从第一个到最后一个元素）;
-     * 返回的数组的运行时类型是指定数组的运行时类型。 如果列表适合指定的数组，则返回其中。
-     * 否则，将为指定数组的运行时类型和此列表的大小分配一个新数组。
-     * 如果列表适用于指定的数组，其余空间（即数组的列表数量多于此元素），则紧跟在集合结束后的数组中的元素设置为null 。
-     * （这仅在调用者知道列表不包含任何空元素的情况下才能确定列表的长度。）
+     * 올바른 순서로 이 리스트의 모든 요소를 담은 배열을 반환합니다（첫 번째 요소부터 마지막 요소까지）;
+     * 반환되는 배열의 런타임 타입은 지정한 배열의 런타임 타입입니다. 리스트가 지정한 배열에 들어맞으면 그 배열에 담아 반환합니다.
+     * 그렇지 않으면 지정한 배열의 런타임 타입과 이 리스트의 크기로 새 배열을 할당합니다.
+     * 리스트가 지정한 배열에 들어가고 남는 공간이 있으면（즉 배열이 리스트보다 요소 수가 더 많으면）, 컬렉션이 끝난 직후 위치의 배열 요소는 null 로 설정됩니다 .
+     * （이는 호출자가 리스트에 null 요소가 없다는 것을 알고 있는 경우에만 리스트의 길이를 판단하는 데 유용합니다.）
      */
     @SuppressWarnings("unchecked")
     public <T> T[] toArray(T[] a) {
         if (a.length < size)
-            // 新建一个运行时类型的数组，但是ArrayList数组的内容
+            // 새로운 런타임 타입의 배열을 만들지만 내용은 ArrayList 배열의 것입니다
             return (T[]) Arrays.copyOf(elementData, size, a.getClass());
-        //调用System提供的arraycopy()方法实现数组之间的复制
+        //System 이 제공하는 arraycopy() 메서드를 호출해 배열 간 복사를 수행
         System.arraycopy(elementData, 0, a, 0, size);
         if (a.length > size)
             a[size] = null;
@@ -348,7 +348,7 @@ public class ArrayList<E> extends AbstractList<E>
     }
 
     /**
-     * 返回此列表中指定位置的元素。
+     * 이 리스트의 지정한 위치에 있는 요소를 반환합니다.
      */
     public E get(int index) {
         rangeCheck(index);
@@ -357,38 +357,38 @@ public class ArrayList<E> extends AbstractList<E>
     }
 
     /**
-     * 用指定的元素替换此列表中指定位置的元素。
+     * 이 리스트의 지정한 위치에 있는 요소를 지정한 요소로 교체합니다.
      */
     public E set(int index, E element) {
-        //对index进行界限检查
+        //index 에 대한 범위 검사
         rangeCheck(index);
 
         E oldValue = elementData(index);
         elementData[index] = element;
-        //返回原来在这个位置的元素
+        //원래 이 위치에 있던 요소를 반환
         return oldValue;
     }
 
     /**
-     * 将指定的元素追加到此列表的末尾。
+     * 지정한 요소를 이 리스트의 끝에 추가합니다.
      */
     public boolean add(E e) {
         ensureCapacityInternal(size + 1);  // Increments modCount!!
-        //这里看到ArrayList添加元素的实质就相当于为数组赋值
+        //여기서 ArrayList 에 요소를 추가하는 본질이 사실상 배열에 값을 대입하는 것임을 알 수 있습니다
         elementData[size++] = e;
         return true;
     }
 
     /**
-     * 在此列表中的指定位置插入指定的元素。
-     * 先调用 rangeCheckForAdd 对index进行界限检查；然后调用 ensureCapacityInternal 方法保证capacity足够大；
-     * 再将从index开始之后的所有成员后移一个位置；将element插入index位置；最后size加1。
+     * 이 리스트의 지정한 위치에 지정한 요소를 삽입합니다.
+     * 먼저 rangeCheckForAdd 를 호출해 index 에 대한 범위 검사를 하고, ensureCapacityInternal 메서드를 호출해 capacity 가 충분히 크도록 보장합니다；
+     * 그다음 index 이후의 모든 요소를 한 칸씩 뒤로 이동시키고, element 를 index 위치에 삽입하며, 마지막으로 size 를 1 증가시킵니다.
      */
     public void add(int index, E element) {
         rangeCheckForAdd(index);
 
         ensureCapacityInternal(size + 1);  // Increments modCount!!
-        //arraycopy()这个实现数组之间复制的方法一定要看一下，下面就用到了arraycopy()方法实现数组自己复制自己
+        //arraycopy() 는 배열 간 복사를 구현하는 메서드이므로 꼭 살펴보세요. 아래에서는 arraycopy() 메서드로 배열이 자기 자신을 복사하도록 합니다
         System.arraycopy(elementData, index, elementData, index + 1,
                 size - index);
         elementData[index] = element;
@@ -396,7 +396,7 @@ public class ArrayList<E> extends AbstractList<E>
     }
 
     /**
-     * 删除该列表中指定位置的元素。 将任何后续元素移动到左侧（从其索引中减去一个元素）。
+     * 이 리스트의 지정한 위치에 있는 요소를 삭제합니다. 이후의 모든 요소를 왼쪽으로 이동합니다（인덱스에서 1을 뺍니다）.
      */
     public E remove(int index) {
         rangeCheck(index);
@@ -409,13 +409,13 @@ public class ArrayList<E> extends AbstractList<E>
             System.arraycopy(elementData, index + 1, elementData, index,
                     numMoved);
         elementData[--size] = null; // clear to let GC do its work
-        //从列表中删除的元素
+        //리스트에서 삭제된 요소
         return oldValue;
     }
 
     /**
-     * 从列表中删除指定元素的第一个出现（如果存在）。 如果列表不包含该元素，则它不会更改。
-     * 返回true，如果此列表包含指定的元素
+     * 리스트에서 지정한 요소가 처음 나타나는 것을 삭제합니다（존재하는 경우）. 리스트가 해당 요소를 포함하지 않으면 변경되지 않습니다.
+     * 이 리스트가 지정한 요소를 포함했다면 true 를 반환합니다
      */
     public boolean remove(Object o) {
         if (o == null) {
@@ -435,7 +435,7 @@ public class ArrayList<E> extends AbstractList<E>
     }
 
     /*
-     * 该方法为私有的移除方法，跳过了边界检查，并且不返回被移除的值。
+     * 이 메서드는 private 제거 메서드로, 경계 검사를 건너뛰고 제거된 값을 반환하지 않습니다.
      */
     private void fastRemove(int index) {
         modCount++;
@@ -443,16 +443,16 @@ public class ArrayList<E> extends AbstractList<E>
         if (numMoved > 0)
             System.arraycopy(elementData, index + 1, elementData, index,
                     numMoved);
-        elementData[--size] = null; // 在移除元素后，将该位置的元素设为 null，以便垃圾回收器（GC）能够回收该元素。
+        elementData[--size] = null; // 요소를 제거한 뒤 해당 위치의 요소를 null 로 설정해 가비지 컬렉터（GC）가 그 요소를 회수할 수 있도록 합니다.
     }
 
     /**
-     * 从列表中删除所有元素。
+     * 리스트에서 모든 요소를 삭제합니다.
      */
     public void clear() {
         modCount++;
 
-        // 把数组中所有的元素的值设为null
+        // 배열의 모든 요소 값을 null 로 설정
         for (int i = 0; i < size; i++)
             elementData[i] = null;
 
@@ -460,7 +460,7 @@ public class ArrayList<E> extends AbstractList<E>
     }
 
     /**
-     * 按指定集合的Iterator返回的顺序将指定集合中的所有元素追加到此列表的末尾。
+     * 지정한 컬렉션의 Iterator 가 반환하는 순서대로 지정한 컬렉션의 모든 요소를 이 리스트의 끝에 추가합니다.
      */
     public boolean addAll(Collection<? extends E> c) {
         Object[] a = c.toArray();
@@ -472,7 +472,7 @@ public class ArrayList<E> extends AbstractList<E>
     }
 
     /**
-     * 将指定集合中的所有元素插入到此列表中，从指定的位置开始。
+     * 지정한 컬렉션의 모든 요소를 지정한 위치부터 시작하여 이 리스트에 삽입합니다.
      */
     public boolean addAll(int index, Collection<? extends E> c) {
         rangeCheckForAdd(index);
@@ -492,8 +492,8 @@ public class ArrayList<E> extends AbstractList<E>
     }
 
     /**
-     * 从此列表中删除所有索引为fromIndex （含）和toIndex之间的元素。
-     * 将任何后续元素移动到左侧（减少其索引）。
+     * 이 리스트에서 인덱스가 fromIndex （포함）와 toIndex 사이인 모든 요소를 삭제합니다.
+     * 이후의 모든 요소를 왼쪽으로 이동합니다（인덱스를 줄입니다）.
      */
     protected void removeRange(int fromIndex, int toIndex) {
         modCount++;
@@ -510,7 +510,7 @@ public class ArrayList<E> extends AbstractList<E>
     }
 
     /**
-     * 检查给定的索引是否在范围内。
+     * 주어진 인덱스가 범위 안에 있는지 검사합니다.
      */
     private void rangeCheck(int index) {
         if (index >= size)
@@ -518,7 +518,7 @@ public class ArrayList<E> extends AbstractList<E>
     }
 
     /**
-     * add和addAll使用的rangeCheck的一个版本
+     * add 와 addAll 에서 사용하는 rangeCheck 의 한 버전
      */
     private void rangeCheckForAdd(int index) {
         if (index > size || index < 0)
@@ -526,24 +526,24 @@ public class ArrayList<E> extends AbstractList<E>
     }
 
     /**
-     * 返回IndexOutOfBoundsException细节信息
+     * IndexOutOfBoundsException 의 상세 정보를 반환
      */
     private String outOfBoundsMsg(int index) {
         return "Index: " + index + ", Size: " + size;
     }
 
     /**
-     * 从此列表中删除指定集合中包含的所有元素。
+     * 이 리스트에서 지정한 컬렉션에 포함된 모든 요소를 삭제합니다.
      */
     public boolean removeAll(Collection<?> c) {
         Objects.requireNonNull(c);
-        //如果此列表被修改则返回true
+        //이 리스트가 수정되었으면 true 를 반환
         return batchRemove(c, false);
     }
 
     /**
-     * 仅保留此列表中包含在指定集合中的元素。
-     * 换句话说，从此列表中删除其中不包含在指定集合中的所有元素。
+     * 이 리스트에서 지정한 컬렉션에 포함된 요소만 남깁니다.
+     * 다시 말해 이 리스트에서 지정한 컬렉션에 포함되지 않은 모든 요소를 삭제합니다.
      */
     public boolean retainAll(Collection<?> c) {
         Objects.requireNonNull(c);
@@ -552,9 +552,9 @@ public class ArrayList<E> extends AbstractList<E>
 
 
     /**
-     * 从列表中的指定位置开始，返回列表中的元素（按正确顺序）的列表迭代器。
-     * 指定的索引表示初始调用将返回的第一个元素为next 。 初始调用previous将返回指定索引减1的元素。
-     * 返回的列表迭代器是fail-fast 。
+     * 리스트의 지정한 위치부터 시작하여 리스트의 요소를（올바른 순서로） 순회하는 리스트 이터레이터를 반환합니다.
+     * 지정한 인덱스는 최초 호출 시 next 로 반환될 첫 번째 요소를 나타냅니다. 최초로 previous 를 호출하면 지정한 인덱스에서 1을 뺀 위치의 요소를 반환합니다.
+     * 반환된 리스트 이터레이터는 fail-fast 입니다 .
      */
     public ListIterator<E> listIterator(int index) {
         if (index < 0 || index > size)
@@ -563,62 +563,62 @@ public class ArrayList<E> extends AbstractList<E>
     }
 
     /**
-     * 返回列表中的列表迭代器（按适当的顺序）。
-     * 返回的列表迭代器是fail-fast 。
+     * 리스트의 리스트 이터레이터를（적절한 순서로） 반환합니다.
+     * 반환된 리스트 이터레이터는 fail-fast 입니다 .
      */
     public ListIterator<E> listIterator() {
         return new ListItr(0);
     }
 
     /**
-     * 以正确的顺序返回该列表中的元素的迭代器。
-     * 返回的迭代器是fail-fast 。
+     * 올바른 순서로 이 리스트의 요소를 순회하는 이터레이터를 반환합니다.
+     * 반환된 이터레이터는 fail-fast 입니다 .
      */
     public Iterator<E> iterator() {
         return new Itr();
     }
 ```
 
-## ArrayList 扩容机制分析
+## ArrayList 확장 메커니즘 분석
 
-### 先从 ArrayList 的构造函数说起
+### 먼저 ArrayList 의 생성자부터 살펴보겠습니다
 
-ArrayList 有三种方式来初始化，构造方法源码如下（JDK8）：
+ArrayList 를 초기화하는 방법은 세 가지이며, 생성자 소스 코드는 다음과 같습니다（JDK8）：
 
 ```java
 /**
- * 默认初始容量大小
+ * 기본 초기 용량 크기
  */
 private static final int DEFAULT_CAPACITY = 10;
 
 private static final Object[] DEFAULTCAPACITY_EMPTY_ELEMENTDATA = {};
 
 /**
- * 默认构造函数，使用初始容量10构造一个空列表(无参数构造)
+ * 기본 생성자로, 초기 용량 10 으로 빈 리스트를 생성합니다(인자 없는 생성)
  */
 public ArrayList() {
     this.elementData = DEFAULTCAPACITY_EMPTY_ELEMENTDATA;
 }
 
 /**
- * 带初始容量参数的构造函数。（用户自己指定容量）
+ * 초기 용량 매개변수가 있는 생성자。（사용자가 직접 용량을 지정）
  */
 public ArrayList(int initialCapacity) {
-    if (initialCapacity > 0) {//初始容量大于0
-        //创建initialCapacity大小的数组
+    if (initialCapacity > 0) {//초기 용량이 0보다 큼
+        //initialCapacity 크기의 배열 생성
         this.elementData = new Object[initialCapacity];
-    } else if (initialCapacity == 0) {//初始容量等于0
-        //创建空数组
+    } else if (initialCapacity == 0) {//초기 용량이 0 과 같음
+        //빈 배열 생성
         this.elementData = EMPTY_ELEMENTDATA;
-    } else {//初始容量小于0，抛出异常
+    } else {//초기 용량이 0보다 작으면 예외를 던짐
         throw new IllegalArgumentException("Illegal Capacity: " + initialCapacity);
     }
 }
 
 
 /**
- *构造包含指定collection元素的列表，这些元素利用该集合的迭代器按顺序返回
- *如果指定的集合为null，throws NullPointerException。
+ *지정한 collection 의 요소를 포함하는 리스트를 생성하며, 이 요소들은 해당 컬렉션의 이터레이터가 반환하는 순서를 따릅니다
+ *지정한 컬렉션이 null 이면 NullPointerException 을 던집니다.
  */
 public ArrayList(Collection<? extends E> c) {
     elementData = c.toArray();
@@ -633,95 +633,95 @@ public ArrayList(Collection<? extends E> c) {
 }
 ```
 
-细心的同学一定会发现：**以无参数构造方法创建 `ArrayList` 时，实际上初始化赋值的是一个空数组。当真正对数组进行添加元素操作时，才真正分配容量。即向数组中添加第一个元素时，数组容量扩为 10。** 下面在我们分析 `ArrayList` 扩容时会讲到这一点内容！
+꼼꼼한 분이라면 눈치채셨을 겁니다. **인자 없는 생성자로 `ArrayList` 를 생성하면 실제로는 빈 배열이 초기값으로 대입됩니다. 배열에 요소를 추가하는 작업을 실제로 할 때 비로소 용량이 할당됩니다. 즉 배열에 첫 번째 요소를 추가할 때 배열 용량이 10 으로 확장됩니다.** 아래에서 `ArrayList` 확장을 분석하면서 이 내용을 다룹니다!
 
-> 补充：JDK6 new 无参构造的 `ArrayList` 对象时，直接创建了长度是 10 的 `Object[]` 数组 `elementData`。
+> 참고：JDK6 에서는 인자 없는 생성자로 `ArrayList` 객체를 new 하면 길이 10 의 `Object[]` 배열 `elementData` 를 바로 생성했습니다.
 
-### 一步一步分析 ArrayList 扩容机制
+### ArrayList 확장 메커니즘 단계별 분석
 
-这里以无参构造函数创建的 `ArrayList` 为例分析。
+여기서는 인자 없는 생성자로 만든 `ArrayList` 를 예로 분석합니다.
 
-#### add 方法
+#### add 메서드
 
 ```java
 /**
-* 将指定的元素追加到此列表的末尾。
+* 지정한 요소를 이 리스트의 끝에 추가합니다.
 */
 public boolean add(E e) {
-    // 加元素之前，先调用ensureCapacityInternal方法
+    // 요소를 추가하기 전에 먼저 ensureCapacityInternal 메서드를 호출
     ensureCapacityInternal(size + 1);  // Increments modCount!!
-    // 这里看到ArrayList添加元素的实质就相当于为数组赋值
+    // 여기서 ArrayList 에 요소를 추가하는 본질이 사실상 배열에 값을 대입하는 것임을 알 수 있습니다
     elementData[size++] = e;
     return true;
 }
 ```
 
-**注意**：JDK11 移除了 `ensureCapacityInternal()` 和 `ensureExplicitCapacity()` 方法
+**참고**：JDK11 에서는 `ensureCapacityInternal()` 과 `ensureExplicitCapacity()` 메서드가 제거되었습니다
 
-`ensureCapacityInternal` 方法的源码如下：
+`ensureCapacityInternal` 메서드의 소스 코드는 다음과 같습니다：
 
 ```java
-// 根据给定的最小容量和当前数组元素来计算所需容量。
+// 주어진 최소 용량과 현재 배열 요소를 기준으로 필요한 용량을 계산합니다.
 private static int calculateCapacity(Object[] elementData, int minCapacity) {
-    // 如果当前数组元素为空数组（初始情况），返回默认容量和最小容量中的较大值作为所需容量
+    // 현재 배열 요소가 빈 배열이면（초기 상태）, 기본 용량과 최소 용량 중 큰 값을 필요한 용량으로 반환
     if (elementData == DEFAULTCAPACITY_EMPTY_ELEMENTDATA) {
         return Math.max(DEFAULT_CAPACITY, minCapacity);
     }
-    // 否则直接返回最小容量
+    // 그렇지 않으면 최소 용량을 그대로 반환
     return minCapacity;
 }
 
-// 确保内部容量达到指定的最小容量。
+// 내부 용량이 지정한 최소 용량에 도달하도록 보장합니다.
 private void ensureCapacityInternal(int minCapacity) {
     ensureExplicitCapacity(calculateCapacity(elementData, minCapacity));
 }
 ```
 
-`ensureCapacityInternal` 方法非常简单，内部直接调用了 `ensureExplicitCapacity` 方法：
+`ensureCapacityInternal` 메서드는 매우 단순하며, 내부에서 `ensureExplicitCapacity` 메서드를 바로 호출합니다：
 
 ```java
-//判断是否需要扩容
+//확장이 필요한지 판단
 private void ensureExplicitCapacity(int minCapacity) {
     modCount++;
-    //判断当前数组容量是否足以存储minCapacity个元素
+    //현재 배열 용량이 minCapacity 개의 요소를 저장하기에 충분한지 판단
     if (minCapacity - elementData.length > 0)
-        //调用grow方法进行扩容
+        //grow 메서드를 호출해 확장
         grow(minCapacity);
 }
 ```
 
-我们来仔细分析一下：
+자세히 분석해 보겠습니다：
 
-- 当我们要 `add` 进第 1 个元素到 `ArrayList` 时，`elementData.length` 为 0（因为还是一个空的 list），因为执行了 `ensureCapacityInternal()` 方法，所以 `minCapacity` 此时为 10。此时，`minCapacity - elementData.length > 0` 成立，所以会进入 `grow(minCapacity)` 方法。
-- 当 `add` 第 2 个元素时，`minCapacity` 为 2，此时 `elementData.length`（容量）在添加第一个元素后扩容成 `10` 了。此时，`minCapacity - elementData.length > 0` 不成立，所以不会进入（执行）`grow(minCapacity)` 方法。
-- 添加第 3、4···到第 10 个元素时，依然不会执行 grow 方法，数组容量都为 10。
+- `ArrayList` 에 첫 번째 요소를 `add` 할 때 `elementData.length` 는 0 입니다（아직 빈 list 이므로）. `ensureCapacityInternal()` 메서드가 실행되었기 때문에 이때 `minCapacity` 는 10 입니다. 그러면 `minCapacity - elementData.length > 0` 이 성립하므로 `grow(minCapacity)` 메서드로 들어갑니다.
+- 두 번째 요소를 `add` 할 때 `minCapacity` 는 2 이고, 이때 `elementData.length`（용량）는 첫 번째 요소를 추가한 뒤 `10` 으로 확장되어 있습니다. 그러면 `minCapacity - elementData.length > 0` 이 성립하지 않으므로 `grow(minCapacity)` 메서드로 들어가지（실행되지） 않습니다.
+- 3번째, 4번째 ··· 10번째 요소를 추가할 때도 grow 메서드는 실행되지 않으며 배열 용량은 계속 10 입니다.
 
-直到添加第 11 个元素，`minCapacity`（为 11）比 `elementData.length`（为 10）要大。进入 `grow` 方法进行扩容。
+11번째 요소를 추가할 때가 되면 `minCapacity`（11）가 `elementData.length`（10）보다 커집니다. 그러면 `grow` 메서드로 들어가 확장합니다.
 
-#### grow 方法
+#### grow 메서드
 
 ```java
 /**
- * 要分配的最大数组大小
+ * 할당할 수 있는 최대 배열 크기
  */
 private static final int MAX_ARRAY_SIZE = Integer.MAX_VALUE - 8;
 
 /**
- * ArrayList扩容的核心方法。
+ * ArrayList 확장의 핵심 메서드.
  */
 private void grow(int minCapacity) {
-    // oldCapacity为旧容量，newCapacity为新容量
+    // oldCapacity 는 이전 용량, newCapacity 는 새 용량
     int oldCapacity = elementData.length;
-    // 将oldCapacity 右移一位，其效果相当于oldCapacity /2，
-    // 我们知道位运算的速度远远快于整除运算，整句运算式的结果就是将新容量更新为旧容量的1.5倍，
+    // oldCapacity 를 오른쪽으로 한 비트 이동하면 oldCapacity /2 와 같은 효과입니다.
+    // 비트 연산이 나눗셈보다 훨씬 빠르다는 것은 잘 알려져 있으며, 이 식의 결과는 새 용량을 이전 용량의 1.5배로 갱신하는 것입니다,
     int newCapacity = oldCapacity + (oldCapacity >> 1);
 
-    // 然后检查新容量是否大于最小需要容量，若还是小于最小需要容量，那么就把最小需要容量当作数组的新容量，
+    // 그런 다음 새 용량이 필요한 최소 용량보다 큰지 확인하고, 여전히 최소 필요 용량보다 작으면 최소 필요 용량을 배열의 새 용량으로 사용합니다,
     if (newCapacity - minCapacity < 0)
         newCapacity = minCapacity;
 
-    // 如果新容量大于 MAX_ARRAY_SIZE,进入(执行) `hugeCapacity()` 方法来比较 minCapacity 和 MAX_ARRAY_SIZE，
-    // 如果minCapacity大于最大容量，则新容量则为`Integer.MAX_VALUE`，否则，新容量大小则为 MAX_ARRAY_SIZE 即为 `Integer.MAX_VALUE - 8`。
+    // 새 용량이 MAX_ARRAY_SIZE 보다 크면 `hugeCapacity()` 메서드로 들어가(실행하여) minCapacity 와 MAX_ARRAY_SIZE 를 비교합니다,
+    // minCapacity 가 최대 용량보다 크면 새 용량은 `Integer.MAX_VALUE` 이고, 그렇지 않으면 새 용량 크기는 MAX_ARRAY_SIZE 즉 `Integer.MAX_VALUE - 8` 입니다.
     if (newCapacity - MAX_ARRAY_SIZE > 0)
         newCapacity = hugeCapacity(minCapacity);
 
@@ -730,33 +730,33 @@ private void grow(int minCapacity) {
 }
 ```
 
-**`int newCapacity = oldCapacity + (oldCapacity >> 1)`,所以 ArrayList 每次扩容之后容量都会变为原来的 1.5 倍左右（oldCapacity 为偶数就是 1.5 倍，否则是 1.5 倍左右）！** 奇偶不同，比如：10+10/2 = 15, 33+33/2=49。如果是奇数的话会丢掉小数.
+**`int newCapacity = oldCapacity + (oldCapacity >> 1)` 이므로 ArrayList 는 확장할 때마다 용량이 원래의 1.5배 정도가 됩니다（oldCapacity 가 짝수면 정확히 1.5배이고, 그렇지 않으면 약 1.5배입니다）!** 홀짝에 따라 다른데, 예를 들어 10+10/2 = 15, 33+33/2=49 입니다. 홀수이면 소수점 이하는 버려집니다.
 
-> ">>"（移位运算符）：>>1 右移一位相当于除 2，右移 n 位相当于除以 2 的 n 次方。这里 oldCapacity 明显右移了 1 位所以相当于 oldCapacity /2。对于大数据的 2 进制运算，位移运算符比那些普通运算符的运算要快很多，因为程序仅仅移动一下而已，不去计算，这样提高了效率，节省了资源
+> ">>"（시프트 연산자）：>>1 은 오른쪽으로 한 비트 이동하는 것으로 2 로 나누는 것과 같고, n 비트 오른쪽 이동은 2 의 n 제곱으로 나누는 것과 같습니다. 여기서 oldCapacity 는 명백히 1 비트 오른쪽으로 이동했으므로 oldCapacity /2 에 해당합니다. 큰 수의 2진 연산에서 시프트 연산자는 일반 연산자보다 훨씬 빠릅니다. 프로그램이 단지 비트를 옮기기만 할 뿐 계산하지 않기 때문에 효율이 높아지고 자원이 절약됩니다
 
-**我们再来通过例子探究一下 `grow()` 方法：**
+**예제를 통해 `grow()` 메서드를 다시 살펴보겠습니다：**
 
-- 当 `add` 第 1 个元素时，`oldCapacity` 为 0，经比较后第一个 if 判断成立，`newCapacity = minCapacity`（为 10）。但是第二个 if 判断不会成立，即 `newCapacity` 不比 `MAX_ARRAY_SIZE` 大，则不会进入 `hugeCapacity` 方法。数组容量为 10，`add` 方法中 return true,size 增为 1。
-- 当 `add` 第 11 个元素进入 `grow` 方法时，`newCapacity` 为 15，比 `minCapacity`（为 11）大，第一个 if 判断不成立。新容量没有大于数组最大 size，不会进入 `hugeCapacity` 方法。数组容量扩为 15，add 方法中 return true,size 增为 11。
-- 以此类推······
+- 첫 번째 요소를 `add` 할 때 `oldCapacity` 는 0 이고, 비교 후 첫 번째 if 판단이 성립하여 `newCapacity = minCapacity`（10）가 됩니다. 하지만 두 번째 if 판단은 성립하지 않습니다. 즉 `newCapacity` 가 `MAX_ARRAY_SIZE` 보다 크지 않으므로 `hugeCapacity` 메서드로 들어가지 않습니다. 배열 용량은 10 이 되고 `add` 메서드에서 return true, size 는 1 이 됩니다.
+- 11번째 요소를 `add` 하여 `grow` 메서드에 들어가면 `newCapacity` 는 15 이고 `minCapacity`（11）보다 크므로 첫 번째 if 판단은 성립하지 않습니다. 새 용량이 배열 최대 size 를 넘지 않았으므로 `hugeCapacity` 메서드로 들어가지 않습니다. 배열 용량은 15 로 확장되고 add 메서드에서 return true, size 는 11 이 됩니다.
+- 이런 식으로 계속됩니다······
 
-**这里补充一点比较重要，但是容易被忽视掉的知识点：**
+**여기서 비교적 중요하지만 간과하기 쉬운 지식을 하나 보충합니다：**
 
-- Java 中的 `length` 属性是针对数组说的，比如说你声明了一个数组，想知道这个数组的长度则用到了 length 这个属性.
-- Java 中的 `length()` 方法是针对字符串说的，如果想看这个字符串的长度则用到 `length()` 这个方法.
-- Java 中的 `size()` 方法是针对泛型集合说的，如果想看这个泛型有多少个元素，就调用此方法来查看！
+- Java 의 `length` 속성은 배열에 대한 것으로, 배열을 선언하고 그 길이를 알고 싶을 때 length 속성을 사용합니다.
+- Java 의 `length()` 메서드는 문자열에 대한 것으로, 문자열의 길이를 보고 싶을 때 `length()` 메서드를 사용합니다.
+- Java 의 `size()` 메서드는 제네릭 컬렉션에 대한 것으로, 그 제네릭 컬렉션에 요소가 몇 개 있는지 보고 싶을 때 이 메서드를 호출합니다!
 
-#### hugeCapacity() 方法
+#### hugeCapacity() 메서드
 
-从上面 `grow()` 方法源码我们知道：如果新容量大于 `MAX_ARRAY_SIZE`,进入（执行） `hugeCapacity()` 方法来比较 `minCapacity` 和 `MAX_ARRAY_SIZE`，如果 `minCapacity` 大于最大容量，则新容量则为 `Integer.MAX_VALUE`，否则，新容量大小则为 `MAX_ARRAY_SIZE` 即为 `Integer.MAX_VALUE - 8`。
+위의 `grow()` 메서드 소스 코드에서 알 수 있듯이, 새 용량이 `MAX_ARRAY_SIZE` 보다 크면 `hugeCapacity()` 메서드로 들어가（실행하여） `minCapacity` 와 `MAX_ARRAY_SIZE` 를 비교하고, `minCapacity` 가 최대 용량보다 크면 새 용량은 `Integer.MAX_VALUE` 이며, 그렇지 않으면 새 용량 크기는 `MAX_ARRAY_SIZE` 즉 `Integer.MAX_VALUE - 8` 입니다.
 
 ```java
 private static int hugeCapacity(int minCapacity) {
     if (minCapacity < 0) // overflow
         throw new OutOfMemoryError();
-    // 对minCapacity和MAX_ARRAY_SIZE进行比较
-    // 若minCapacity大，将Integer.MAX_VALUE作为新数组的大小
-    // 若MAX_ARRAY_SIZE大，将MAX_ARRAY_SIZE作为新数组的大小
+    // minCapacity 와 MAX_ARRAY_SIZE 를 비교
+    // minCapacity 가 크면 Integer.MAX_VALUE 를 새 배열의 크기로 사용
+    // MAX_ARRAY_SIZE 가 크면 MAX_ARRAY_SIZE 를 새 배열의 크기로 사용
     // MAX_ARRAY_SIZE = Integer.MAX_VALUE - 8;
     return (minCapacity > MAX_ARRAY_SIZE) ?
         Integer.MAX_VALUE :
@@ -764,50 +764,50 @@ private static int hugeCapacity(int minCapacity) {
 }
 ```
 
-### `System.arraycopy()` 和 `Arrays.copyOf()` 方法
+### `System.arraycopy()` 와 `Arrays.copyOf()` 메서드
 
-阅读源码的话，我们就会发现 `ArrayList` 中大量调用了这两个方法。比如：我们上面讲的扩容操作以及 `add(int index, E element)`、`toArray()` 等方法中都用到了该方法！
+소스 코드를 읽다 보면 `ArrayList` 에서 이 두 메서드가 많이 호출됨을 알 수 있습니다. 예를 들어 위에서 설명한 확장 연산과 `add(int index, E element)`、`toArray()` 등의 메서드에서 모두 이 메서드를 사용합니다!
 
-#### `System.arraycopy()` 方法
+#### `System.arraycopy()` 메서드
 
-源码：
+소스 코드：
 
 ```java
-    // 我们发现 arraycopy 是一个 native 方法,接下来我们解释一下各个参数的具体意义
+    // arraycopy 가 native 메서드임을 알 수 있습니다. 이제 각 매개변수의 구체적인 의미를 설명하겠습니다
     /**
-    *   复制数组
-    * @param src 源数组
-    * @param srcPos 源数组中的起始位置
-    * @param dest 目标数组
-    * @param destPos 目标数组中的起始位置
-    * @param length 要复制的数组元素的数量
+    *   배열 복사
+    * @param src 원본 배열
+    * @param srcPos 원본 배열에서의 시작 위치
+    * @param dest 대상 배열
+    * @param destPos 대상 배열에서의 시작 위치
+    * @param length 복사할 배열 요소의 개수
     */
     public static native void arraycopy(Object src,  int  srcPos,
                                         Object dest, int destPos,
                                         int length);
 ```
 
-场景：
+사용 사례：
 
 ```java
     /**
-     * 在此列表中的指定位置插入指定的元素。
-     *先调用 rangeCheckForAdd 对index进行界限检查；然后调用 ensureCapacityInternal 方法保证capacity足够大；
-     *再将从index开始之后的所有成员后移一个位置；将element插入index位置；最后size加1。
+     * 이 리스트의 지정한 위치에 지정한 요소를 삽입합니다.
+     *먼저 rangeCheckForAdd 를 호출해 index 에 대한 범위 검사를 하고, ensureCapacityInternal 메서드를 호출해 capacity 가 충분히 크도록 보장합니다；
+     *그다음 index 이후의 모든 요소를 한 칸씩 뒤로 이동시키고, element 를 index 위치에 삽입하며, 마지막으로 size 를 1 증가시킵니다.
      */
     public void add(int index, E element) {
         rangeCheckForAdd(index);
 
         ensureCapacityInternal(size + 1);  // Increments modCount!!
-        //arraycopy()方法实现数组自己复制自己
-        //elementData:源数组;index:源数组中的起始位置;elementData：目标数组；index + 1：目标数组中的起始位置； size - index：要复制的数组元素的数量；
+        //arraycopy() 메서드로 배열이 자기 자신을 복사
+        //elementData:원본 배열;index:원본 배열에서의 시작 위치;elementData：대상 배열；index + 1：대상 배열에서의 시작 위치； size - index：복사할 배열 요소의 개수；
         System.arraycopy(elementData, index, elementData, index + 1, size - index);
         elementData[index] = element;
         size++;
     }
 ```
 
-我们写一个简单的方法测试以下：
+간단한 메서드를 작성해 테스트해 보겠습니다：
 
 ```java
 public class ArraycopyTest {
@@ -829,40 +829,40 @@ public class ArraycopyTest {
 }
 ```
 
-结果：
+결과：
 
 ```plain
 0 1 99 2 3 0 0 0 0 0
 ```
 
-#### `Arrays.copyOf()` 方法
+#### `Arrays.copyOf()` 메서드
 
-源码：
+소스 코드：
 
 ```java
     public static int[] copyOf(int[] original, int newLength) {
-      // 申请一个新的数组
+      // 새 배열을 할당
         int[] copy = new int[newLength];
-  // 调用System.arraycopy,将源数组中的数据进行拷贝,并返回新的数组
+  // System.arraycopy 를 호출해 원본 배열의 데이터를 복사하고 새 배열을 반환
         System.arraycopy(original, 0, copy, 0,
                          Math.min(original.length, newLength));
         return copy;
     }
 ```
 
-场景：
+사용 사례：
 
 ```java
    /**
-     以正确的顺序返回一个包含此列表中所有元素的数组（从第一个到最后一个元素）; 返回的数组的运行时类型是指定数组的运行时类型。
+     올바른 순서로 이 리스트의 모든 요소를 담은 배열을 반환합니다（첫 번째 요소부터 마지막 요소까지）; 반환되는 배열의 런타임 타입은 지정한 배열의 런타임 타입입니다.
      */
     public Object[] toArray() {
-    //elementData：要复制的数组；size：要复制的长度
+    //elementData：복사할 배열；size：복사할 길이
         return Arrays.copyOf(elementData, size);
     }
 ```
 
-个人觉得使用 `Arrays.copyOf()` 方法主要是为了给原有数组扩容，测试代码如下：
+개인적으로 `Arrays.copyOf()` 메서드는 주로 기존 배열을 확장하기 위해 사용한다고 생각하며, 테스트 코드는 다음과 같습니다：
 
 ```java
 public class ArrayscopyOfTest {
@@ -878,31 +878,31 @@ public class ArrayscopyOfTest {
 }
 ```
 
-结果：
+결과：
 
 ```plain
 10
 ```
 
-#### 两者联系和区别
+#### 둘의 관계와 차이
 
-**联系：**
+**관계：**
 
-看两者源代码可以发现 `copyOf()` 内部实际调用了 `System.arraycopy()` 方法
+두 메서드의 소스 코드를 보면 `copyOf()` 가 내부적으로 실제로는 `System.arraycopy()` 메서드를 호출함을 알 수 있습니다
 
-**区别：**
+**차이：**
 
-`arraycopy()` 需要目标数组，将原数组拷贝到你自己定义的数组里或者原数组，而且可以选择拷贝的起点和长度以及放入新数组中的位置 `copyOf()` 是系统自动在内部新建一个数组，并返回该数组。
+`arraycopy()` 는 대상 배열이 필요하며, 원본 배열을 직접 정의한 배열이나 원본 배열 자신에 복사합니다. 또한 복사 시작 위치와 길이, 그리고 새 배열에 넣을 위치를 선택할 수 있습니다. `copyOf()` 는 시스템이 내부에서 자동으로 새 배열을 만들어 그 배열을 반환합니다.
 
-### `ensureCapacity` 方法
+### `ensureCapacity` 메서드
 
-`ArrayList` 源码中有一个 `ensureCapacity` 方法不知道大家注意到没有，这个方法 `ArrayList` 内部没有被调用过，所以很显然是提供给用户调用的，那么这个方法有什么作用呢？
+`ArrayList` 소스 코드에는 `ensureCapacity` 메서드가 하나 있는데, 눈치채셨는지 모르겠습니다. 이 메서드는 `ArrayList` 내부에서 호출되지 않으므로 사용자가 호출하도록 제공된 것이 분명한데, 그렇다면 이 메서드는 어떤 역할을 할까요?
 
 ```java
     /**
-    如有必要，增加此 ArrayList 实例的容量，以确保它至少可以容纳由minimum capacity参数指定的元素数。
+    필요한 경우 이 ArrayList 인스턴스의 용량을 늘려, 최소한 minimum capacity 인자로 지정한 개수의 요소를 담을 수 있도록 보장합니다.
      *
-     * @param   minCapacity   所需的最小容量
+     * @param   minCapacity   필요한 최소 용량
      */
     public void ensureCapacity(int minCapacity) {
         int minExpand = (elementData != DEFAULTCAPACITY_EMPTY_ELEMENTDATA)
@@ -919,9 +919,9 @@ public class ArrayscopyOfTest {
 
 ```
 
-理论上来说，最好在向 `ArrayList` 添加大量元素之前用 `ensureCapacity` 方法，以减少增量重新分配的次数
+이론적으로는 `ArrayList` 에 대량의 요소를 추가하기 전에 `ensureCapacity` 메서드를 사용하는 것이 좋으며, 이렇게 하면 점진적 재할당 횟수를 줄일 수 있습니다
 
-我们通过下面的代码实际测试以下这个方法的效果：
+아래 코드로 이 메서드의 효과를 실제로 테스트해 보겠습니다：
 
 ```java
 public class EnsureCapacityTest {
@@ -933,16 +933,16 @@ public class EnsureCapacityTest {
       list.add(i);
     }
     long endTime = System.currentTimeMillis();
-    System.out.println("使用ensureCapacity方法前："+(endTime - startTime));
+    System.out.println("ensureCapacity 메서드 사용 전："+(endTime - startTime));
 
   }
 }
 ```
 
-运行结果：
+실행 결과：
 
 ```plain
-使用ensureCapacity方法前：2158
+ensureCapacity 메서드 사용 전：2158
 ```
 
 ```java
@@ -956,17 +956,15 @@ public class EnsureCapacityTest {
             list.add(i);
         }
         long endTime1 = System.currentTimeMillis();
-        System.out.println("使用ensureCapacity方法后："+(endTime1 - startTime1));
+        System.out.println("ensureCapacity 메서드 사용 후："+(endTime1 - startTime1));
     }
 }
 ```
 
-运行结果：
+실행 결과：
 
 ```plain
-使用ensureCapacity方法后：1773
+ensureCapacity 메서드 사용 후：1773
 ```
 
-通过运行结果，我们可以看出向 `ArrayList` 添加大量元素之前使用 `ensureCapacity` 方法可以提升性能。不过，这个性能差距几乎可以忽略不计。而且，实际项目根本也不可能往 `ArrayList` 里面添加这么多元素。
-
-<!-- @include: @article-footer.snippet.md -->
+실행 결과를 보면 `ArrayList` 에 대량의 요소를 추가하기 전에 `ensureCapacity` 메서드를 사용하면 성능을 높일 수 있음을 알 수 있습니다. 다만 이 성능 차이는 거의 무시해도 될 정도입니다. 게다가 실제 프로젝트에서는 `ArrayList` 에 이렇게 많은 요소를 추가할 일이 애초에 없습니다.

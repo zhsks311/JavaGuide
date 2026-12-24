@@ -1,45 +1,45 @@
 ---
-title: Java 18 新特性概览
-description: 概览 JDK 18 的更新与预览特性，理解新 API 带来的改进。
+title: Java 18 새로운 기능 개요
+description: JDK 18의 업데이트와 프리뷰 기능을 개괄하고, 새 API가 가져온 개선점을 이해합니다.
 category: Java
 tag:
-  - Java新特性
+  - Java 새로운 기능
 head:
   - - meta
     - name: keywords
-      content: Java 18,JDK18,预览特性,API 更新,JEP
+      content: Java 18,JDK18,프리뷰 기능,API 업데이트,JEP
 ---
 
-Java 18 在 2022 年 3 月 22 日正式发布，非长期支持版本。
+Java 18은 2022년 3월 22일에 정식 출시되었으며 장기 지원 버전이 아닙니다.
 
-JDK 18 共有 8 个新特性，这篇文章会挑选其中较为重要的一些新特性进行详细介绍：
+JDK 18에는 총 8개의 새로운 기능이 있으며, 이 글에서는 그중 비교적 중요한 기능을 골라 자세히 소개합니다.
 
-- [JEP 400: UTF-8 by Default（UTF-8 作为默认字符集）](https://openjdk.java.net/jeps/400)
-- [JEP 408: Simple Web Server（简单 Web 服务器）](https://openjdk.java.net/jeps/408)
-- [JEP 413: Code Snippets in Java API Documentation（API 文档代码片段）](https://openjdk.java.net/jeps/413)
-- [JEP 416: Reimplement Core Reflection with Method Handles（方法句柄重构核心反射）](https://openjdk.java.net/jeps/416)
-- [JEP 417: Vector API (Third Incubator)（向量 API，第三次孵化）](https://openjdk.java.net/jeps/417)
-- [JEP 418: Internet-Address Resolution SPI（互联网地址解析 SPI）](https://openjdk.java.net/jeps/418)
-- [JEP 419: Foreign Function & Memory API (Second Incubator)（外部函数和内存 API，第二次孵化）](https://openjdk.java.net/jeps/419)
+- [JEP 400: UTF-8 by Default (UTF-8을 기본 문자셋으로)](https://openjdk.java.net/jeps/400)
+- [JEP 408: Simple Web Server (간단한 Web 서버)](https://openjdk.java.net/jeps/408)
+- [JEP 413: Code Snippets in Java API Documentation (API 문서의 코드 스니펫)](https://openjdk.java.net/jeps/413)
+- [JEP 416: Reimplement Core Reflection with Method Handles (메서드 핸들로 핵심 리플렉션 재구현)](https://openjdk.java.net/jeps/416)
+- [JEP 417: Vector API (Third Incubator) (벡터 API, 세 번째 인큐베이션)](https://openjdk.java.net/jeps/417)
+- [JEP 418: Internet-Address Resolution SPI (인터넷 주소 해석 SPI)](https://openjdk.java.net/jeps/418)
+- [JEP 419: Foreign Function & Memory API (Second Incubator) (외부 함수 및 메모리 API, 두 번째 인큐베이션)](https://openjdk.java.net/jeps/419)
 
-下图是从 JDK 8 到 JDK 25 每个版本的更新带来的新特性数量和更新时间：
+아래 그림은 JDK 8부터 JDK 25까지 각 버전의 업데이트에서 추가된 새로운 기능의 수와 출시 시점입니다.
 
-![ JDK 8 到 JDK 25 每个版本的更新带来的新特性数量和更新时间](https://oss.javaguide.cn/github/javaguide/java/new-features/jdk8~jdk24.png)
+![JDK 8부터 JDK 25까지 각 버전의 업데이트에서 추가된 새로운 기능의 수와 출시 시점](https://oss.javaguide.cn/github/javaguide/java/new-features/jdk8~jdk24.png)
 
-相关阅读：
+관련 자료:
 
-- [OpenJDK Java 18 文档](https://openjdk.java.net/projects/jdk/18/)
-- [IntelliJ IDEA | Java 18 功能支持](https://mp.weixin.qq.com/s/PocFKR9z9u7-YCZHsrA5kQ)
+- [OpenJDK Java 18 문서](https://openjdk.java.net/projects/jdk/18/)
+- [IntelliJ IDEA | Java 18 기능 지원 (중국어 글)](https://mp.weixin.qq.com/s/PocFKR9z9u7-YCZHsrA5kQ)
 
-## JEP 400: UTF-8 by Default（UTF-8 作为默认字符集，转正）
+## JEP 400: UTF-8 by Default (UTF-8을 기본 문자셋으로, 정식 전환)
 
-JDK 终于将 UTF-8 设置为默认字符集。
+JDK가 마침내 UTF-8을 기본 문자셋으로 설정했습니다.
 
-在 Java 17 及更早版本中，默认字符集是在 Java 虚拟机运行时才确定的，取决于不同的操作系统、区域设置等因素，因此存在潜在的风险。就比如说你在 Mac 上运行正常的一段打印文字到控制台的 Java 程序到了 Windows 上就会出现乱码，如果你不手动更改字符集的话。
+Java 17 및 이전 버전에서는 기본 문자셋이 Java 가상 머신이 실행될 때 비로소 결정되며 운영체제, 로케일 등 여러 요인에 따라 달라지므로 잠재적인 위험이 있었습니다. 예를 들어 Mac에서 정상적으로 동작하던, 콘솔에 문자를 출력하는 Java 프로그램이 Windows에서는 문자셋을 직접 바꾸지 않으면 글자가 깨져 보일 수 있습니다.
 
-## JEP 408: Simple Web Server（简单 Web 服务器，转正）
+## JEP 408: Simple Web Server (간단한 Web 서버, 정식 전환)
 
-Java 18 之后，你可以使用 `jwebserver` 命令启动一个简易的静态 Web 服务器。
+Java 18부터는 `jwebserver` 명령어로 간단한 정적 Web 서버를 시작할 수 있습니다.
 
 ```bash
 $ jwebserver
@@ -48,11 +48,11 @@ Serving /cwd and subdirectories on 127.0.0.1 port 8000
 URL: http://127.0.0.1:8000/
 ```
 
-这个服务器不支持 CGI 和 Servlet，只限于静态文件。
+이 서버는 CGI와 Servlet을 지원하지 않으며 정적 파일만 제공합니다.
 
-## JEP 413: Code Snippets in Java API Documentation（API 文档代码片段，转正）
+## JEP 413: Code Snippets in Java API Documentation (API 문서의 코드 스니펫, 정식 전환)
 
-在 Java 18 之前，如果我们想要在 Javadoc 中引入代码片段可以使用 `<pre>{@code ...}</pre>`。
+Java 18 이전에 Javadoc에 코드 스니펫을 넣으려면 `<pre>{@code ...}</pre>`를 사용할 수 있었습니다.
 
 ```java
 <pre>{@code
@@ -60,9 +60,9 @@ URL: http://127.0.0.1:8000/
 }</pre>
 ```
 
-`<pre>{@code ...}</pre>` 这种方式生成的效果比较一般。
+`<pre>{@code ...}</pre>` 방식으로 생성되는 결과는 그다지 좋지 않습니다.
 
-在 Java 18 之后，可以通过 `@snippet` 标签来做这件事情。
+Java 18 이후에는 `@snippet` 태그로 이를 할 수 있습니다.
 
 ```java
 /**
@@ -75,25 +75,25 @@ URL: http://127.0.0.1:8000/
  */
 ```
 
-`@snippet` 这种方式生成的效果更好且使用起来更方便一些。
+`@snippet` 방식은 생성 결과가 더 좋고 사용도 더 편리합니다.
 
-## JEP 416: Reimplement Core Reflection with Method Handles（方法句柄重构核心反射，转正）
+## JEP 416: Reimplement Core Reflection with Method Handles (메서드 핸들로 핵심 리플렉션 재구현, 정식 전환)
 
-Java 18 改进了 `java.lang.reflect.Method`、`Constructor` 的实现逻辑，使之性能更好，速度更快。这项改动不会改动相关 API，这意味着开发中不需要改动反射相关代码，就可以体验到性能更好的反射。
+Java 18은 `java.lang.reflect.Method`, `Constructor`의 구현 로직을 개선하여 성능을 높이고 속도를 빠르게 했습니다. 이 변경은 관련 API를 바꾸지 않으므로, 개발 중에 리플렉션 관련 코드를 수정하지 않고도 성능이 더 좋은 리플렉션을 경험할 수 있습니다.
 
-OpenJDK 官方给出了新老实现的反射性能基准测试结果。
+OpenJDK 공식 사이트에서 기존 구현과 새 구현의 리플렉션 성능 벤치마크 결과를 제공했습니다.
 
-![新老实现的反射性能基准测试结果](https://oss.javaguide.cn/github/javaguide/java/new-features/JEP416Benchmark.png)
+![기존 구현과 새 구현의 리플렉션 성능 벤치마크 결과](https://oss.javaguide.cn/github/javaguide/java/new-features/JEP416Benchmark.png)
 
-## JEP 417: Vector API（向量 API，第三次孵化）
+## JEP 417: Vector API (벡터 API, 세 번째 인큐베이션)
 
-向量（Vector） API 最初由 [JEP 338](https://openjdk.java.net/jeps/338) 提出，并作为[孵化 API](http://openjdk.java.net/jeps/11)集成到 Java 16 中。第二轮孵化由 [JEP 414](https://openjdk.java.net/jeps/414) 提出并集成到 Java 17 中，第三轮孵化由 [JEP 417](https://openjdk.java.net/jeps/417) 提出并集成到 Java 18 中，第四轮由 [JEP 426](https://openjdk.java.net/jeps/426) 提出并集成到了 Java 19 中。
+벡터(Vector) API는 [JEP 338](https://openjdk.java.net/jeps/338)에서 처음 제안되어 [인큐베이터 API](http://openjdk.java.net/jeps/11)로 Java 16에 통합되었습니다. 두 번째 인큐베이션은 [JEP 414](https://openjdk.java.net/jeps/414)로 제안되어 Java 17에, 세 번째 인큐베이션은 [JEP 417](https://openjdk.java.net/jeps/417)로 제안되어 Java 18에, 네 번째는 [JEP 426](https://openjdk.java.net/jeps/426)으로 제안되어 Java 19에 통합되었습니다.
 
-向量计算由对向量的一系列操作组成。向量 API 用来表达向量计算，该计算可以在运行时可靠地编译为支持的 CPU 架构上的最佳向量指令，从而实现优于等效标量计算的性能。
+벡터 연산은 벡터에 대한 일련의 연산으로 이루어집니다. 벡터 API는 벡터 연산을 표현하는 데 사용되며, 이 연산은 런타임에 지원되는 CPU 아키텍처의 최적 벡터 명령어로 안정적으로 컴파일되어 동등한 스칼라 연산보다 뛰어난 성능을 냅니다.
 
-向量 API 的目标是为用户提供简洁易用且与平台无关的表达范围广泛的向量计算。
+벡터 API의 목표는 사용자에게 간결하고 사용하기 쉬우며 플랫폼에 독립적인 방식으로 폭넓은 벡터 연산을 표현할 수 있게 하는 것입니다.
 
-这是对数组元素的简单标量计算：
+다음은 배열 요소에 대한 단순한 스칼라 연산입니다.
 
 ```java
 void scalarComputation(float[] a, float[] b, float[] c) {
@@ -103,7 +103,7 @@ void scalarComputation(float[] a, float[] b, float[] c) {
 }
 ```
 
-这是使用 Vector API 进行的等效向量计算：
+다음은 Vector API를 사용한 동등한 벡터 연산입니다.
 
 ```java
 static final VectorSpecies<Float> SPECIES = FloatVector.SPECIES_PREFERRED;
@@ -127,18 +127,16 @@ void vectorComputation(float[] a, float[] b, float[] c) {
 
 ```
 
-在 JDK 18 中，向量 API 的性能得到了进一步的优化。
+JDK 18에서는 벡터 API의 성능이 더욱 최적화되었습니다.
 
-## JEP 418: Internet-Address Resolution SPI（互联网地址解析 SPI，转正）
+## JEP 418: Internet-Address Resolution SPI (인터넷 주소 해석 SPI, 정식 전환)
 
-Java 18 定义了一个全新的 SPI（service-provider interface），用于主要名称和地址的解析，以便 `java.net.InetAddress` 可以使用平台之外的第三方解析器。
+Java 18은 주로 이름과 주소의 해석을 위한 완전히 새로운 SPI(service-provider interface)를 정의하여, `java.net.InetAddress`가 플랫폼 외부의 서드파티 리졸버를 사용할 수 있게 했습니다.
 
-## JEP 419: Foreign Function & Memory API（外部函数和内存 API，第二次孵化）
+## JEP 419: Foreign Function & Memory API (외부 함수 및 메모리 API, 두 번째 인큐베이션)
 
-Java 程序可以通过该 API 与 Java 运行时之外的代码和数据进行互操作。通过高效地调用外部函数（即 JVM 之外的代码）和安全地访问外部内存（即不受 JVM 管理的内存），该 API 使 Java 程序能够调用本机库并处理本机数据，而不会像 JNI 那样危险和脆弱。
+Java 프로그램은 이 API를 통해 Java 런타임 외부의 코드 및 데이터와 상호 운용할 수 있습니다. 외부 함수(즉 JVM 밖의 코드)를 효율적으로 호출하고 외부 메모리(즉 JVM이 관리하지 않는 메모리)에 안전하게 접근함으로써, 이 API는 JNI처럼 위험하고 취약하지 않으면서 Java 프로그램이 네이티브 라이브러리를 호출하고 네이티브 데이터를 처리할 수 있게 합니다.
 
-外部函数和内存 API 在 Java 17 中进行了第一轮孵化，由 [JEP 412](https://openjdk.java.net/jeps/412) 提出。第二轮孵化由[JEP 419](https://openjdk.org/jeps/419) 提出并集成到了 Java 18 中，预览由 [JEP 424](https://openjdk.org/jeps/424) 提出并集成到了 Java 19 中。
+외부 함수 및 메모리 API는 Java 17에서 [JEP 412](https://openjdk.java.net/jeps/412)로 제안되어 첫 번째 인큐베이션을 했습니다. 두 번째 인큐베이션은 [JEP 419](https://openjdk.org/jeps/419)로 제안되어 Java 18에 통합되었고, 프리뷰는 [JEP 424](https://openjdk.org/jeps/424)로 제안되어 Java 19에 통합되었습니다.
 
-在 [Java 19 新特性概览](./java19.md) 中，我有详细介绍到外部函数和内存 API，这里就不再做额外的介绍了。
-
-<!-- @include: @article-footer.snippet.md -->
+[Java 19 새로운 기능 개요](./java19.md)에서 외부 함수 및 메모리 API를 자세히 소개했으므로 여기서는 추가로 다루지 않습니다.

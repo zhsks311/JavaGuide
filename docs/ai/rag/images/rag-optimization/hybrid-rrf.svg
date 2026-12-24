@@ -1,47 +1,47 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="542" height="316" viewBox="0 0 542 316" role="img" lang="zh-CN" aria-labelledby="hybrid-rrf-title hybrid-rrf-desc">
-  <title id="hybrid-rrf-title">两路召回怎样把排名合在一起？</title>
-  <desc id="hybrid-rrf-desc">同一问题分别走向量和 BM25 检索。以 RRF 常数 60 且等权为例，A 在两路都出现，B 只在向量检索出现。融合去重后再重排并保留 Top-N。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="542" height="316" viewBox="0 0 542 316" role="img" lang="ko" aria-labelledby="hybrid-rrf-title hybrid-rrf-desc">
+  <title id="hybrid-rrf-title">두 갈래 검색 결과의 순위는 어떻게 하나로 합쳐질까?</title>
+  <desc id="hybrid-rrf-desc">같은 질문이 벡터 검색과 BM25 검색으로 각각 전달된다. RRF 상수 60과 동일 가중치를 예로 들면, A는 두 검색 모두에 나타나고 B는 벡터 검색에서만 나타난다. 융합과 중복 제거 후 재순위화하여 Top-N을 남긴다.</desc>
   <rect width="542" height="316" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="hybrid-rrf-query">
-      <text x="20" y="32" text-anchor="start" font-size="17" fill="#232A2B" font-weight="610">同一个问题，两路检索</text>
-      <text x="522" y="32" text-anchor="end" font-size="15" fill="#535957">示例取等权，RRF 常数为 60</text>
+      <text x="20" y="32" text-anchor="start" font-size="17" fill="#232A2B" font-weight="610">같은 질문, 두 갈래 검색</text>
+      <text x="522" y="32" text-anchor="end" font-size="15" fill="#535957">동일 가중치, RRF 상수 60</text>
       <path d="M20 48H522" stroke="#D8D9D1" stroke-width="1.2" fill="none"/>
-      <text x="24" y="84" text-anchor="start" font-size="16" fill="#315570" font-weight="610">向量检索</text>
-      <text x="117" y="84" text-anchor="start" font-size="15" fill="#535957">语义相似</text>
+      <text x="24" y="84" text-anchor="start" font-size="16" fill="#315570" font-weight="610">벡터 검색</text>
+      <text x="117" y="84" text-anchor="start" font-size="15" fill="#535957">의미 유사</text>
       <text x="24" y="137" text-anchor="start" font-size="16" fill="#315570" font-weight="610">BM25</text>
-      <text x="117" y="137" text-anchor="start" font-size="15" fill="#535957">词项匹配</text>
+      <text x="117" y="137" text-anchor="start" font-size="15" fill="#535957">용어 매칭</text>
       <rect x="244" y="60" width="122" height="36" rx="7" fill="#E3ECF2"/>
-      <text x="305" y="84" text-anchor="middle" font-size="15" fill="#315570" font-weight="610">片段 A · 第 3 名</text>
+      <text x="305" y="84" text-anchor="middle" font-size="15" fill="#315570" font-weight="610">조각 A · 3위</text>
       <rect x="244" y="113" width="122" height="36" rx="7" fill="#E3ECF2"/>
-      <text x="305" y="137" text-anchor="middle" font-size="15" fill="#315570" font-weight="610">片段 A · 第 1 名</text>
+      <text x="305" y="137" text-anchor="middle" font-size="15" fill="#315570" font-weight="610">조각 A · 1위</text>
       <path d="M305 153L305 177" stroke="#216A53" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M305 177m-4 -6 4 6 4 -6" stroke="#216A53" stroke-width="1.9" fill="none"/>
       <rect x="395" y="60" width="122" height="36" rx="7" fill="#E3ECF2"/>
-      <text x="456" y="84" text-anchor="middle" font-size="15" fill="#315570" font-weight="610">片段 B · 第 1 名</text>
+      <text x="456" y="84" text-anchor="middle" font-size="15" fill="#315570" font-weight="610">조각 B · 1위</text>
       <rect x="395" y="113" width="122" height="36" rx="7" fill="#ECEDE9"/>
-      <text x="456" y="137" text-anchor="middle" font-size="15" fill="#535957" font-weight="610">片段 B · 未召回</text>
+      <text x="456" y="137" text-anchor="middle" font-size="15" fill="#535957" font-weight="610">조각 B · 미검색</text>
       <path d="M456 153L456 177" stroke="#216A53" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M456 177m-4 -6 4 6 4 -6" stroke="#216A53" stroke-width="1.9" fill="none"/>
     </g>
     <g id="hybrid-rrf-fuse">
-      <text x="24" y="202" text-anchor="start" font-size="17" fill="#216A53" font-weight="610">RRF 融合</text>
-      <text x="24" y="228" text-anchor="start" font-size="15" fill="#535957">按名次累加得分</text>
+      <text x="24" y="202" text-anchor="start" font-size="17" fill="#216A53" font-weight="610">RRF 융합</text>
+      <text x="24" y="228" text-anchor="start" font-size="15" fill="#535957">순위별 점수 누적</text>
       <text x="305" y="201" text-anchor="middle" font-size="16" fill="#315570" font-weight="610" font-family="Menlo, Consolas, monospace">1/63 + 1/61</text>
       <text x="305" y="229" text-anchor="middle" font-size="17" fill="#216A53" font-weight="610" font-family="Menlo, Consolas, monospace" data-text-role="key">≈ 0.0323</text>
       <text x="456" y="201" text-anchor="middle" font-size="16" fill="#315570" font-weight="610" font-family="Menlo, Consolas, monospace">1/61</text>
       <text x="456" y="229" text-anchor="middle" font-size="17" fill="#216A53" font-weight="610" font-family="Menlo, Consolas, monospace" data-text-role="key">≈ 0.0164</text>
       <path d="M20 246H522" stroke="#D8D9D1" stroke-width="1.2" fill="none"/>
       <rect x="35" y="262" width="140" height="36" rx="7" fill="#E3ECF2"/>
-      <text x="105" y="286" text-anchor="middle" font-size="16" fill="#315570" font-weight="610">去重合并</text>
+      <text x="105" y="286" text-anchor="middle" font-size="16" fill="#315570" font-weight="610">중복병합</text>
       <path d="M179 280L216 280" stroke="#315570" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M216 280m-6 -4 6 4 -6 4" stroke="#315570" stroke-width="1.9" fill="none"/>
       <rect x="221" y="262" width="110" height="36" rx="7" fill="#E3ECF2"/>
-      <text x="276" y="286" text-anchor="middle" font-size="16" fill="#315570" font-weight="610">重排</text>
+      <text x="276" y="286" text-anchor="middle" font-size="12.8" fill="#315570" font-weight="610">재순위</text>
       <path d="M335 280L372 280" stroke="#315570" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M372 280m-6 -4 6 4 -6 4" stroke="#315570" stroke-width="1.9" fill="none"/>
       <rect x="377" y="262" width="130" height="36" rx="7" fill="#DDEFE5"/>
-      <text x="442" y="286" text-anchor="middle" font-size="16" fill="#216A53" font-weight="610" data-text-role="key">Top-N 候选</text>
+      <text x="442" y="286" text-anchor="middle" font-size="16" fill="#216A53" font-weight="610" data-text-role="key">Top-N 후보</text>
     </g>
   </g>
 </svg>

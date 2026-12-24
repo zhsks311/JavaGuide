@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="640" height="264" viewBox="0 0 640 264" role="img" lang="zh-CN" aria-labelledby="py-await-title py-await-desc">
-  <title id="py-await-title">三次独立查询串行和并发各要等多久？</title>
-  <desc id="py-await-desc">查商品、查价格、查库存分别耗时 100、200、300 毫秒。串行时，每次等上一次查询返回再发起下一次，约 600 毫秒后拿到全部结果。并发时，三次查询一起发出，约 300 毫秒后库存返回，三项结果就齐了。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="264" viewBox="0 0 640 264" role="img" lang="ko" aria-labelledby="py-await-title py-await-desc">
+  <title id="py-await-title">서로 독립적인 세 쿼리를 직렬과 동시로 실행하면 각각 얼마나 기다릴까?</title>
+  <desc id="py-await-desc">상품 조회, 가격 조회, 재고 조회에는 각각 100, 200, 300밀리초가 걸린다. 직렬로 실행하면 이전 조회가 반환되기를 기다린 뒤 다음 조회를 시작하므로 약 600밀리초 후에 모든 결과를 얻는다. 동시에 실행하면 세 조회를 한꺼번에 보내고, 약 300밀리초 후 재고가 반환되면 세 결과가 모두 갖춰진다.</desc>
   <rect width="640" height="264" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" fill="#232A2B" text-anchor="middle" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" fill="#232A2B" text-anchor="middle" stroke-linecap="round" stroke-linejoin="round">
     <g id="py-await-axis" fill="#535957" data-text-role="aux">
-      <text x="62" y="27">时间（ms）</text>
+      <text x="62" y="27">시간(ms)</text>
       <text x="128" y="27">0</text>
       <text x="208" y="27">100</text>
       <text x="288" y="27">200</text>
@@ -17,28 +17,28 @@
       <path d="M20 106H620" stroke="#D8D9D1"/>
     </g>
     <g id="py-await-serial" font-weight="600">
-      <text x="62" y="66" font-size="17">串行</text>
-      <text x="62" y="89" font-size="19" data-text-role="key">约 600 ms</text>
+      <text x="62" y="66" font-size="17">직렬</text>
+      <text x="62" y="89" font-size="19" data-text-role="key">약 600 ms</text>
       <path d="M136 52H208V92H136q-8 0-8-8V60q0-8 8-8Z" fill="#E2ECF3"/>
       <rect x="208" y="52" width="160" height="40" fill="#F9EBCD"/>
       <path d="M368 52H600q8 0 8 8V84q0 8-8 8H368Z" fill="#DDEFE5"/>
-      <text x="168" y="78" fill="#315570">查商品</text>
-      <text x="288" y="78" fill="#8C5017">查价格</text>
-      <text x="488" y="78" fill="#216A53">查库存</text>
+      <text x="168" y="78" fill="#315570">상품</text>
+      <text x="288" y="78" fill="#8C5017">가격</text>
+      <text x="488" y="78" fill="#216A53">재고</text>
     </g>
     <g id="py-await-concurrent" font-weight="600">
-      <text x="62" y="176" font-size="17">并发</text>
-      <text x="62" y="199" font-size="19" data-text-role="key">约 300 ms</text>
+      <text x="62" y="176" font-size="17">동시</text>
+      <text x="62" y="199" font-size="19" data-text-role="key">약 300 ms</text>
       <rect x="128" y="120" width="80" height="36" rx="8" fill="#E2ECF3"/>
       <rect x="128" y="164" width="160" height="36" rx="8" fill="#F9EBCD"/>
       <rect x="128" y="208" width="240" height="36" rx="8" fill="#DDEFE5"/>
-      <text x="168" y="144" fill="#315570">查商品</text>
-      <text x="208" y="188" fill="#8C5017">查价格</text>
-      <text x="248" y="232" fill="#216A53">查库存</text>
+      <text x="168" y="144" fill="#315570">상품</text>
+      <text x="208" y="188" fill="#8C5017">가격</text>
+      <text x="248" y="232" fill="#216A53">재고</text>
     </g>
     <g id="py-await-saved">
       <path d="M368 162v6h114l6 6 6-6h114v-6" fill="none" stroke="#708582" stroke-width="1.6"/>
-      <text x="488" y="202" font-size="17" fill="#216A53" font-weight="600">少等约 300 ms</text>
+      <text x="488" y="202" font-size="17" fill="#216A53" font-weight="600">약 300 ms 단축</text>
     </g>
   </g>
 </svg>

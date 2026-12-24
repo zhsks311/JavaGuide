@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="536" height="306" viewBox="0 0 536 306" role="img" lang="zh-CN" aria-labelledby="object-oriented-features-title object-oriented-features-desc">
-  <title id="object-oriented-features-title">如何用一个学生对象理解封装、继承和多态？</title>
-  <desc id="object-oriented-features-desc">以 Student 继承 Person 为例。Student 将 id 设为私有，通过 getId() 对外读取。Java 类只能直接继承一个父类。Student 可以复用父类的方法，也可以重写其中的 getName()。当 Person 引用 p 指向 Student 对象时，调用 p.getName() 会执行子类重写的方法。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="536" height="306" viewBox="0 0 536 306" role="img" lang="ko" aria-labelledby="object-oriented-features-title object-oriented-features-desc">
+  <title id="object-oriented-features-title">학생 객체 하나로 캡슐화, 상속, 다형성을 어떻게 이해할 수 있을까?</title>
+  <desc id="object-oriented-features-desc">Student가 Person을 상속하는 경우를 예로 든다. Student는 id를 private으로 선언하고 getId()를 통해 외부에서 읽을 수 있게 한다. Java 클래스는 하나의 부모 클래스만 직접 상속할 수 있다. Student는 부모의 메서드를 재사용할 수도 있고 getName()을 오버라이딩할 수도 있다. Person 참조 p가 Student 객체를 가리킬 때 p.getName()을 호출하면 자식 클래스가 오버라이딩한 메서드가 실행된다.</desc>
   <rect width="536" height="306" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="object-oriented-features-encapsulation">
-      <text x="20" y="37" font-size="18" font-weight="620">封装</text>
+      <text x="20" y="37" font-size="18" font-weight="620">캡슐</text>
       <text x="20" y="60" font-size="14" fill="#535957" font-family="Menlo, Consolas, monospace">Encapsulation</text>
       <rect x="159" y="19" width="137" height="36" rx="7" fill="#E3ECF2"/>
       <text x="227" y="43" text-anchor="middle" font-size="17" fill="#315570" font-weight="600" font-family="Menlo, Consolas, monospace">getId()</text>
@@ -12,11 +12,11 @@
       <path d="M337 41L343 37 337 33" fill="none" stroke="#315570" stroke-width="1.8"/>
       <rect x="347" y="19" width="168" height="36" rx="7" fill="#E3ECF2"/>
       <text x="431" y="43" text-anchor="middle" fill="#315570" font-weight="600" font-family="Menlo, Consolas, monospace">private int id</text>
-      <text x="159" y="81" font-size="15" fill="#535957">外部通过公开方法读取私有字段</text>
+      <text x="159" y="81" font-size="15" fill="#535957">공개 메서드로 private 읽기</text>
       <path d="M20 99H516" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
     </g>
     <g id="object-oriented-features-inheritance">
-      <text x="20" y="135" font-size="18" font-weight="620">继承</text>
+      <text x="20" y="135" font-size="18" font-weight="620">상속</text>
       <text x="20" y="158" font-size="14" fill="#535957" font-family="Menlo, Consolas, monospace">Inheritance</text>
       <rect x="159" y="117" width="137" height="36" rx="7" fill="#DDEFE5"/>
       <text x="227" y="141" text-anchor="middle" font-size="17" fill="#216A53" font-weight="600" font-family="Menlo, Consolas, monospace">Student</text>
@@ -25,11 +25,11 @@
       <text x="342" y="125" text-anchor="middle" font-size="14" fill="#216A53" font-family="Menlo, Consolas, monospace">extends</text>
       <rect x="390" y="117" width="125" height="36" rx="7" fill="#DDEFE5"/>
       <text x="452" y="141" text-anchor="middle" font-size="17" fill="#216A53" font-weight="600" font-family="Menlo, Consolas, monospace">Person</text>
-      <text x="159" y="179" font-size="15" fill="#535957">只能直接继承一个父类，可复用和扩展其功能</text>
+      <text x="159" y="179" font-size="15" fill="#535957">단일 부모 상속, 기능 재사용·확장</text>
       <path d="M20 197H516" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
     </g>
     <g id="object-oriented-features-polymorphism">
-      <text x="20" y="234" font-size="18" font-weight="620">多态</text>
+      <text x="20" y="234" font-size="18" font-weight="620">다형</text>
       <text x="20" y="257" font-size="14" fill="#535957" font-family="Menlo, Consolas, monospace">Polymorphism</text>
       <text x="159" y="228" fill="#315570" font-weight="580" font-family="Menlo, Consolas, monospace">Person p = new Student()</text>
       <text x="159" y="271" font-weight="540" font-family="Menlo, Consolas, monospace">p.getName()</text>

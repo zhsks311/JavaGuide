@@ -1,17 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="564" height="288" viewBox="0 0 564 288" role="img" lang="zh-CN" aria-labelledby="int-bit-shifts-title int-bit-shifts-desc">
-  <title id="int-bit-shifts-title">Java int 移动两位后，哪两位是新补的？</title>
-  <desc id="int-bit-shifts-desc">用完整的 32 位补码展示结果。左移舍弃高位、低位补零，8 左移两位得到 32。右移舍弃低位，-8 算术右移两位补两个 1，得到 -2。逻辑右移两位补两个 0，得到 1073741822。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="564" height="288" viewBox="0 0 564 288" role="img" lang="ko" aria-labelledby="int-bit-shifts-title int-bit-shifts-desc">
+  <title id="int-bit-shifts-title">Java int를 두 칸 시프트하면 새로 채워지는 두 비트는 무엇인가?</title>
+  <desc id="int-bit-shifts-desc">전체 32비트 2의 보수 표현으로 결과를 보여준다. 왼쪽 시프트는 상위 비트를 버리고 하위 비트를 0으로 채우며, 8을 두 칸 왼쪽 시프트하면 32가 된다. 오른쪽 시프트는 하위 비트를 버리며, -8을 산술 오른쪽 시프트로 두 칸 이동하면 1 두 개가 채워져 -2가 된다. 논리 오른쪽 시프트로 두 칸 이동하면 0 두 개가 채워져 1073741822가 된다.</desc>
   <rect width="564" height="288" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="int-bit-shifts-heading">
-      <text x="20" y="32" font-size="17" font-weight="620">int 的 32 位移位结果</text>
-      <text x="544" y="32" text-anchor="end" font-size="15" fill="#535957">底色标出新补的两位</text>
+      <text x="20" y="32" font-size="17" font-weight="620">int 32비트 시프트 결과</text>
+      <text x="544" y="32" text-anchor="end" font-size="15" fill="#535957">배경색=새 2비트</text>
       <path d="M20 48H544" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
     </g>
     <g id="int-bit-shifts-left">
       <text x="20" y="78" font-size="17" fill="#315570" font-weight="600" font-family="Menlo, Consolas, monospace">8 &lt;&lt; 2</text>
-      <text x="156" y="78" font-weight="600">左移</text>
-      <text x="544" y="78" text-anchor="end" font-size="15" fill="#535957">丢弃高位，低位补 0</text>
+      <text x="156" y="78" font-weight="600">&lt;&lt;</text>
+      <text x="544" y="78" text-anchor="end" font-size="15" fill="#535957">상위 버림, 하위 0 채움</text>
       <rect x="383" y="88" width="31" height="30" rx="5" fill="#DDEFE5"/>
       <text x="30" y="109" text-anchor="middle" font-size="17" font-family="Menlo, Consolas, monospace">0</text>
       <text x="41" y="109" text-anchor="middle" font-size="17" font-family="Menlo, Consolas, monospace">0</text>
@@ -49,8 +49,8 @@
     </g>
     <g id="int-bit-shifts-signed">
       <text x="20" y="154" font-size="17" fill="#315570" font-weight="600" font-family="Menlo, Consolas, monospace">-8 &gt;&gt; 2</text>
-      <text x="156" y="154" font-weight="600">带符号右移</text>
-      <text x="544" y="154" text-anchor="end" font-size="15" fill="#535957">丢弃低位，高位补符号位</text>
+      <text x="156" y="154" font-weight="600" font-size="12.8" textLength="88" lengthAdjust="spacingAndGlyphs">부호 우측 시프트</text>
+      <text x="544" y="154" text-anchor="end" font-size="13.3" fill="#535957">하위 버림, 상위 부호비트 채움</text>
       <rect x="20" y="164" width="31" height="30" rx="5" fill="#F6E8CF"/>
       <text x="30" y="185" text-anchor="middle" font-size="17" fill="#96550F" font-weight="650" font-family="Menlo, Consolas, monospace" data-text-role="key">1</text>
       <text x="41" y="185" text-anchor="middle" font-size="17" fill="#96550F" font-weight="650" font-family="Menlo, Consolas, monospace" data-text-role="key">1</text>
@@ -88,8 +88,8 @@
     </g>
     <g id="int-bit-shifts-unsigned">
       <text x="20" y="230" font-size="17" fill="#315570" font-weight="600" font-family="Menlo, Consolas, monospace">-8 &gt;&gt;&gt; 2</text>
-      <text x="156" y="230" font-weight="600">无符号右移</text>
-      <text x="544" y="230" text-anchor="end" font-size="15" fill="#535957">丢弃低位，高位补 0</text>
+      <text x="156" y="230" font-weight="600" font-size="12.8" textLength="88" lengthAdjust="spacingAndGlyphs">무부호 우시프트</text>
+      <text x="544" y="230" text-anchor="end" font-size="15" fill="#535957">하위 버림, 상위 0 채움</text>
       <rect x="20" y="240" width="31" height="30" rx="5" fill="#DDEFE5"/>
       <text x="30" y="261" text-anchor="middle" font-size="17" fill="#216A53" font-weight="650" font-family="Menlo, Consolas, monospace" data-text-role="key">0</text>
       <text x="41" y="261" text-anchor="middle" font-size="17" fill="#216A53" font-weight="650" font-family="Menlo, Consolas, monospace" data-text-role="key">0</text>

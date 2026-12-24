@@ -1,189 +1,189 @@
 ---
-title: Claude Code 接入第三方模型实战：JVM 智能诊断与慢查询治理
-description: 通过 Claude Code 接入 GLM-5.1 模型，完成 JVM 智能诊断助手从零搭建和百万级数据量慢查询治理两个实战任务，分享 AI 辅助编程的工作方法与踩坑经验。
-category: AI 编程实战
+title: "Claude Code에 서드파티 모델 연동 실전: JVM 지능형 진단과 슬로우 쿼리 개선"
+description: Claude Code에 GLM-5.1 모델을 연동해 JVM 지능형 진단 어시스턴트를 처음부터 구축하고, 수백만 건 규모 데이터에서 슬로우 쿼리를 개선하는 두 가지 실전 과제를 수행하며 AI 지원 코딩의 작업 방식과 시행착오 경험을 공유합니다.
+category: AI 코딩 실전
 head:
   - - meta
     - name: keywords
-      content: Claude Code,AI编程,GLM-5.1,JVM诊断,慢查询优化,AI辅助开发,Arthas,Agent,Spring AI
+      content: Claude Code,AI 코딩,GLM-5.1,JVM 진단,슬로우 쿼리 최적화,AI 지원 개발,Arthas,Agent,Spring AI
 ---
 
-大家好，我是小 G。前面分享过 [IDEA 搭配 Qoder 插件的实战](./idea-qoder-plugin.md)和 [Trae 接入大模型的实战](./trae-m2.7.md)，分别覆盖了 JetBrains 体系和 VS Code 体系下的 AI 辅助编码。这篇换个角度，聊聊 **Claude Code 接入第三方模型** 的实战体验。
+안녕하세요, 샤오 G입니다. 앞서 [IDEA와 Qoder 플러그인 실전](./idea-qoder-plugin.md)과 [Trae에 대형 모델을 연동한 실전](./trae-m2.7.md)을 공유했는데, 각각 JetBrains 계열과 VS Code 계열에서의 AI 지원 코딩을 다뤘습니다. 이번 글에서는 관점을 바꿔 **Claude Code에 서드파티 모델을 연동**한 실전 경험을 이야기해 보려 합니다.
 
-Claude Code 本身是 Anthropic 官方的 CLI 编码工具。部分服务商通过 Anthropic 兼容接口和环境变量提供第三方模型接入，但兼容程度、可用功能和数据处理方式由服务商决定，不能默认与 Claude 模型完全一致。本文记录的是 GLM-5.1 当时的使用过程。
+Claude Code는 원래 Anthropic 공식 CLI 코딩 도구입니다. 일부 서비스 제공업체는 Anthropic 호환 인터페이스와 환경 변수를 통해 서드파티 모델 연동을 제공하지만, 호환 정도, 사용 가능한 기능, 데이터 처리 방식은 제공업체가 결정하므로 Claude 모델과 완전히 같다고 가정해서는 안 됩니다. 이 글에서 기록한 것은 당시 GLM-5.1(중국 Zhipu AI의 모델)을 사용한 과정이며, 한국 독자는 가입과 결제, 접근 가능 여부, 데이터 처리 위치를 먼저 확인하시기 바랍니다.
 
-目前，GLM-5.2 也发布了，后续还会发布更新的模型。不过，接入方法以及编码实战都是一致的，不受模型影响。
+현재는 GLM-5.2도 출시되었고, 앞으로 더 새로운 모델도 나올 것입니다. 하지만 연동 방법과 코딩 실전 방식은 모델과 관계없이 동일합니다.
 
-我选了两个比较有代表性的复杂场景来验证：
+대표성 있는 복잡한 시나리오 두 가지를 골라 검증했습니다.
 
-- **场景一**：从零搭建一个基于 Arthas 的 JVM 智能诊断 Agent，涵盖技术选型、架构设计、编码落地的完整流程
-- **场景二**：在百万级数据量的既有订单系统中定位并治理慢查询，考验 AI 对现有代码库的理解和增量优化能力
+- **시나리오 1**: Arthas 기반 JVM 지능형 진단 Agent를 처음부터 구축합니다. 기술 선정, 아키텍처 설계, 코딩 구현까지의 전체 과정을 포함합니다.
+- **시나리오 2**: 수백만 건 규모의 기존 주문 시스템에서 슬로우 쿼리를 찾아 개선합니다. 기존 코드베이스에 대한 AI의 이해력과 점진적 최적화 능력을 시험합니다.
 
-一个是从零开始的工程交付，另一个是面对既有系统的性能治理，正好覆盖 AI 辅助编程的两种典型工作模式。
+하나는 처음부터 시작하는 엔지니어링 산출물 작업이고, 다른 하나는 기존 시스템을 마주한 성능 개선으로, AI 지원 코딩의 두 가지 전형적인 작업 방식을 모두 다룹니다.
 
-## 环境准备：Claude Code 接入第三方模型
+## 환경 준비: Claude Code에 서드파티 모델 연동
 
-在正式开始之前，需要完成 Claude Code 与第三方模型的对接。整个配置过程分三步：
+본격적으로 시작하기 전에 Claude Code와 서드파티 모델을 연결해야 합니다. 설정 과정은 세 단계입니다.
 
-**第一步**：安装 Claude Code
+**1단계**: Claude Code 설치
 
 ```bash
 npm i -g @anthropic-ai/claude-code@latest
 ```
 
-**第二步**：安装 cc-switch 完成模型切换（macOS 用户可通过 homebrew 安装，详情参考 cc-switch 官方文档：<https://github.com/farion1231/cc-switch/blob/main/README_ZH.md>）
+**2단계**: cc-switch를 설치해 모델을 전환합니다(macOS 사용자는 homebrew로 설치할 수 있습니다. 자세한 내용은 cc-switch 공식 문서를 참고하세요: <https://github.com/farion1231/cc-switch/blob/main/README_ZH.md>)
 
-**第三步**：按照模型提供方的说明，完成 Claude Code 内部模型环境变量与目标模型的对应关系配置。以 GLM-5.1 为例，参考：<https://docs.bigmodel.cn/cn/coding-plan/tool/claude>
+**3단계**: 모델 제공업체의 안내에 따라 Claude Code 내부 모델 환경 변수와 대상 모델의 대응 관계를 설정합니다. GLM-5.1의 경우 다음을 참고하세요: <https://docs.bigmodel.cn/cn/coding-plan/tool/claude>
 
-配置过程截图如下：
+설정 과정 스크린샷은 다음과 같습니다.
 
-点击加号添加模型：
+플러스 버튼을 눌러 모델을 추가합니다.
 
-![点击添加模型](https://oss.javaguide.cn/ai/coding/glm5.1-cc/add-model-entry.png)
+![모델 추가 클릭](https://oss.javaguide.cn/ai/coding/glm5.1-cc/add-model-entry.png)
 
-选择对应的模型：
+해당 모델을 선택합니다.
 
-![选择模型](https://oss.javaguide.cn/ai/coding/glm5.1-cc/select-model.png)
+![모델 선택](../../images/oss/ai/coding/glm5.1-cc/select-model.png)
 
-配置参数：
+파라미터를 설정합니다.
 
-![配置参数](https://oss.javaguide.cn/ai/coding/glm5.1-cc/config-params.png)
+![파라미터 설정](../../images/oss/ai/coding/glm5.1-cc/config-params.png)
 
-Claude Code 内部模型环境变量与目标模型对应关系的 JSON 配置：
+Claude Code 내부 모델 환경 변수와 대상 모델의 대응 관계를 나타내는 JSON 설정입니다.
 
-![Claude Code 内部模型环境变量与模型对应关系 JSON 配置](https://oss.javaguide.cn/ai/coding/glm5.1-cc/model-env-json-config.png)
+![Claude Code 내부 모델 환경 변수와 모델 대응 관계 JSON 설정](../../images/oss/ai/coding/glm5.1-cc/model-env-json-config.png)
 
-如果你更偏向页面开发，推荐通过 VSCode + Claude Code for VS Code 方式进行交互和编码验收。完成插件安装之后，可以直接在 IDE 中与模型对话和代码审查，相对于 CLI 界面会更直观一些：
+화면 개발 쪽에 더 가깝다면 VSCode + Claude Code for VS Code 방식으로 상호작용하고 코딩 결과를 검수하는 것을 추천합니다. 플러그인을 설치한 뒤에는 IDE 안에서 바로 모델과 대화하고 코드 리뷰를 할 수 있어, CLI 화면보다 조금 더 직관적입니다.
 
-![VSCode + Claude Code for VS Code](https://oss.javaguide.cn/ai/coding/glm5.1-cc/vscode-claude-code.png)
+![VSCode + Claude Code for VS Code](../../images/oss/ai/coding/glm5.1-cc/vscode-claude-code.png)
 
-## 场景一：从零搭建 JVM 智能诊断 Agent
+## 시나리오 1: 처음부터 JVM 지능형 진단 Agent 구축
 
-### 为什么需要 JVM 智能诊断助手？
+### JVM 지능형 진단 어시스턴트가 왜 필요할까요?
 
-JVM 线上诊断一直以来都是 Java 开发最棘手的问题。在传统开发模式下，面对性能瓶颈或线上故障，研发人员的排查路径基本固定：
+JVM 운영 환경 진단은 예로부터 Java 개발에서 가장 까다로운 문제였습니다. 기존 개발 방식에서 성능 병목이나 운영 장애를 만나면 개발자의 추적 경로는 대체로 정해져 있습니다.
 
-1. 查看 Grafana 监控面板，初步定位异常方向
-2. 登录线上服务器，排查 CPU、内存、GC 等各项指标
-3. 明确 Java 应用层面的问题后，启动 Arthas 执行一系列诊断指令，逐步缩小问题范围
-4. 定位到具体代码段，分析根因并制定修复方案
+1. Grafana 모니터링 대시보드를 보고 이상 방향을 대략 파악합니다.
+2. 운영 서버에 로그인해 CPU, 메모리, GC 등 각종 지표를 확인합니다.
+3. Java 애플리케이션 수준의 문제임을 확인한 뒤 Arthas를 실행해 일련의 진단 명령을 수행하며 문제 범위를 점차 좁힙니다.
+4. 구체적인 코드 구간을 찾아 근본 원인을 분석하고 수정 방안을 세웁니다.
 
-在 AI 出现以前，这套流程虽然繁琐，但确实是最直接有效的手段。但随着业务越来越复杂，故障响应时效要求也越来越高，传统模式的弊端越来越明显：
+AI가 등장하기 전에는 이 과정이 번거롭긴 해도 가장 직접적이고 효과적인 수단이었습니다. 하지만 비즈니스가 점점 복잡해지고 장애 대응 시간에 대한 요구도 높아지면서 기존 방식의 단점이 갈수록 분명해졌습니다.
 
-- **监控指标过于主观**：面对 CPU 飙升、内存泄漏、OOM 等千奇百怪的问题，监控面板上的指标繁多，研发人员往往依赖经验做主观推断，缺乏系统化的诊断方法论
-- **诊断链路过于冗长**：从 Grafana 面板到线上服务器再到 Arthas 诊断，整个排查链路涉及多个工具的切换和衔接，不仅耗时，对于紧急的线上故障止血来说显得非常低效
-- **高度依赖工程师经验**：Arthas 确实是一款强大的 JVM 诊断利器，内置各种增强指令可以深入字节码查看运行时细节。但代价是开发人员必须熟悉各种指令参数和推理路径，才能准确完成问题定位
+- **모니터링 지표 해석이 지나치게 주관적입니다**: CPU 급증, 메모리 누수, OOM 등 온갖 문제 앞에서 모니터링 대시보드의 지표는 너무 많고, 개발자는 경험에 의존해 주관적으로 추론하는 경우가 많아 체계적인 진단 방법론이 부족합니다.
+- **진단 경로가 지나치게 깁니다**: Grafana 대시보드에서 운영 서버, 다시 Arthas 진단까지 추적 경로에 여러 도구의 전환과 연결이 필요합니다. 시간이 오래 걸릴 뿐 아니라 긴급한 운영 장애를 수습하는 데는 매우 비효율적입니다.
+- **엔지니어의 경험에 크게 의존합니다**: Arthas는 정말 강력한 JVM 진단 도구이며, 내장된 다양한 확장 명령으로 바이트코드까지 파고들어 런타임 세부 사항을 볼 수 있습니다. 하지만 그 대가로 개발자는 각종 명령 파라미터와 추론 경로에 익숙해야 문제를 정확히 찾아낼 수 있습니다.
 
-随着 Agent 和 Skill 等能力逐渐成熟，笔者有了一个工程化构想：把诊断经验整理成可审计的步骤，让 AI 根据故障现象选择只读诊断流程，收集证据并生成候选原因。连接生产实例、执行命令和确认根因仍需要明确的权限与人工控制，不能只由“服务名 + 故障表象”驱动。
+Agent와 Skill 등의 기능이 점차 성숙하면서 저는 엔지니어링 구상을 하나 하게 되었습니다. 진단 경험을 감사 가능한 단계로 정리하고, AI가 장애 현상에 따라 읽기 전용 진단 흐름을 선택해 증거를 수집하고 후보 원인을 생성하게 한다는 것입니다. 운영 인스턴스 연결, 명령 실행, 근본 원인 확정에는 여전히 명확한 권한과 사람의 통제가 필요하며, "서비스 이름 + 장애 증상"만으로 구동해서는 안 됩니다.
 
-### 需求交付与架构设计
+### 요구사항 전달과 아키텍처 설계
 
-有了构想之后，接下来就是技术选型和方案落地。笔者将完整的需求描述交给 AI：
-
-```bash
-研发一款基于Arthas的智能体诊断工具，该工具需实现以下核心功能：
-1. 当用户输入线上故障服务名称及具体故障现象后，系统能够自动定位至目标故障服务器，主动对目标服务进行实时监控与深度分析。
-2. 通过集成Arthas的反编译功能，精准定位到引发故障的具体代码段
-3. 基于分析结果生成包含问题根因、代码修复建议及实施步骤的完整解决思路。
-
-请提供该工具的技术选型方案，包括但不限于开发语言（优先考虑Java技术栈）、核心框架、数据库表设计、部署架构等，并设计详细的系统实现方案，涵盖功能模块划分、数据流程设计、关键技术难点及解决方案等内容。
-```
-
-AI 收到需求后，没有立刻开始写代码，而是先根据空项目整理出一份分阶段技术方案。它适合用来生成待评审的路径，但方案是否安全、是否符合现有运维体系，仍要由开发和运维人员确认。
-
-![AI 自主完成技术方案规划](https://oss.javaguide.cn/ai/coding/glm5.1-cc/ai-tech-plan.png)
-
-AI 结合需求，针对 Agent 拆解出技术选型和 Arthas 集成方案的检索。从检索关键字可以看出，它在方案选取上优先考虑成熟稳定的解决方案：
-
-![AI 检索 Agent 技术选型和 Arthas 集成方案](https://oss.javaguide.cn/ai/coding/glm5.1-cc/agent-arthas-integration-research.png)
-
-AI 检索 Arthas 官方文档后，输出了下面这份系统架构设计图。从上到下分三层：用户层输入服务名和故障现象，Agent 层由 Skill 引擎、Arthas HTTP Client 和 AI 分析引擎协同工作，最底层通过 Arthas HTTP API 对接目标服务实例。这张图覆盖了主要业务模块，但没有画出认证、审批、命令策略和审计等生产控制面，后文会单独补充：
-
-![AI 输出的系统架构设计图](https://oss.javaguide.cn/ai/coding/glm5.1-cc/system-architecture-design.png)
-
-AI 给出了架构图之后，还进一步拆解了 6 个核心组件的职责分工——从 AI Agent Server 的流程编排，到 Arthas HTTP Client 的会话管理，到 Skill 引擎的诊断步骤链定义，再到 AI 分析引擎的报告生成，每个组件的边界和协作关系都交代得比较清楚：
-
-![AI 输出的核心角色分工表](https://oss.javaguide.cn/ai/coding/glm5.1-cc/core-component-roles.png)
-
-最后看数据流设计。AI 结合一个常见的 RT 超时场景，给出了从 Skill 匹配、诊断步骤执行到报告输出的链路。这里采用的 `init_session → async_exec → pull_results → interrupt_job → close_session` 会话流程与 [Arthas HTTP API](https://arthas.aliyun.com/doc/http-api.html) 的异步作业模型一致，可以管理持续输出的异步命令。`watch`、`trace` 等命令会增强目标类，不能因为“不修改业务数据”就当作普通只读查询。评审重点不应停留在“这个 API 是否由 AI 编造”，而应继续检查命令分级、会话清理、超时和安全控制：
-
-![AI 输出的数据流设计](https://oss.javaguide.cn/ai/coding/glm5.1-cc/data-flow-design.png)
-
-Arthas HTTP API 可以直接接收诊断命令，官方也提供了[认证配置](https://arthas.aliyun.com/doc/auth.html)。因此，这个 Agent 在进入生产环境前至少需要补齐以下控制：
-
-1. **身份与网络边界**：启用 Arthas 认证，把诊断入口放在隔离网络内；Agent 使用独立服务身份和最小权限凭据，不能把账号、口令交给模型。
-2. **目标实例白名单**：服务名只能解析到经过登记的实例，禁止用户或模型传入任意 IP、端口和 URL；生产与测试环境使用不同凭据和策略。
-3. **命令白名单**：默认只开放经过评审、不会做字节码增强的只读诊断模板。类名、方法名等动态参数必须按类型和长度校验，禁止把模型生成的字符串直接作为 Arthas 命令执行。
-4. **高风险操作审批**：`watch`、`trace`、`tt` 等动态增强命令默认禁用。确需执行时使用受审模板并走人工审批，限制执行次数、最大运行时间、采样范围和输出量；OGNL 表达式只能从白名单模板生成，任务结束后确认增强已撤销。其他可能改变运行状态、产生高负载或暴露敏感数据的操作同样需要短时授权和双人复核。
-5. **资源保护**：为每个实例设置超时、并发上限、速率限制和熔断；持续型命令必须设置最大运行时间，并保证 `interrupt_job` 与 `close_session` 在异常路径也会执行。
-6. **审计与脱敏**：记录发起人、目标实例、模板、实际参数、开始/结束时间和结果摘要；日志、反编译代码和报告进入模型前先做密钥、个人信息和业务数据脱敏。
-
-扩展方向也应受同一边界约束。比如“告警联动”可以自动创建诊断任务，但不应绕过审批自动执行任意命令；“自动修复补丁”只能生成候选 Diff，不能直接修改生产实例。
-
-![AI 给出的后续扩展建议](https://oss.javaguide.cn/ai/coding/glm5.1-cc/extension-suggestions.png)
-
-### 编码交付与工程结构
-
-确认方案没有问题后，笔者直接下达开发指令：
+구상이 생겼으니 다음은 기술 선정과 방안 구체화입니다. 저는 완성된 요구사항 설명을 AI에게 전달했습니다.
 
 ```bash
-整体方案没有问题，请完成开发工作吧
+Arthas 기반의 에이전트 진단 도구를 개발한다. 이 도구는 다음 핵심 기능을 구현해야 한다.
+1. 사용자가 운영 장애 서비스 이름과 구체적인 장애 현상을 입력하면, 시스템이 자동으로 대상 장애 서버를 찾아 대상 서비스를 실시간으로 모니터링하고 심층 분석한다.
+2. Arthas의 디컴파일 기능을 연동해 장애를 일으킨 구체적인 코드 구간을 정확히 찾아낸다.
+3. 분석 결과를 바탕으로 근본 원인, 코드 수정 제안, 실행 단계를 포함한 완전한 해결 방안을 생성한다.
+
+이 도구의 기술 선정 방안을 제시하라. 개발 언어(Java 기술 스택 우선), 핵심 프레임워크, 데이터베이스 테이블 설계, 배포 아키텍처 등을 포함하되 이에 한정하지 않는다. 또한 기능 모듈 분할, 데이터 흐름 설계, 핵심 기술 난제와 해결 방안 등을 포함한 상세한 시스템 구현 방안을 설계하라.
 ```
 
-AI 收到指令后，开始自主编码。按照之前的架构设计，逐模块推进——从父 POM 和 Maven 多模块骨架搭建，到通用工具类、数据模型、数据访问层、Arthas 客户端封装、Skill 引擎、AI 分析引擎、业务逻辑层、Web 控制器，直到启动模块和部署配置，11 个子步骤全部完成：
+AI는 요구사항을 받은 뒤 바로 코드를 작성하지 않고, 먼저 빈 프로젝트를 기준으로 단계별 기술 방안을 정리했습니다. 검토할 경로를 생성하는 데는 적합하지만, 방안이 안전한지, 기존 운영 체계에 맞는지는 개발자와 운영 담당자가 확인해야 합니다.
 
-![AI 自主编码过程](https://oss.javaguide.cn/ai/coding/glm5.1-cc/ai-coding-process.png)
+![AI가 자율적으로 완성한 기술 방안 기획](../../images/oss/ai/coding/glm5.1-cc/ai-tech-plan.png)
 
-片刻之后，AI 生成了 9 个模块、46 个文件的候选实现，覆盖通用工具类、7 个诊断 Skill、Arthas HTTP API 客户端和 Spring AI Alibaba 分析器。文件数量只能说明交付范围，不能说明安全性和正确性：
+AI는 요구사항에 맞춰 Agent의 기술 선정과 Arthas 연동 방안에 대한 검색을 세분화했습니다. 검색 키워드를 보면 방안을 고를 때 성숙하고 안정적인 솔루션을 우선시한다는 것을 알 수 있습니다.
 
-![AI 完成编码后输出的交付清单](https://oss.javaguide.cn/ai/coding/glm5.1-cc/delivery-checklist.png)
+![AI가 Agent 기술 선정과 Arthas 연동 방안을 검색](../../images/oss/ai/coding/glm5.1-cc/agent-arthas-integration-research.png)
 
-先看整体模块结构，AI 按照 Java 多模块的标准规范完成了工程划分，从上到下严格遵循 common→model→dal→client→skill→ai→service→web→bootstrap 的依赖层级，命名规范统一。
+AI는 Arthas 공식 문서를 검색한 뒤 아래 시스템 아키텍처 설계도를 출력했습니다. 위에서 아래로 3계층입니다. 사용자 계층은 서비스 이름과 장애 현상을 입력하고, Agent 계층은 Skill 엔진, Arthas HTTP Client, AI 분석 엔진이 협업하며, 최하단은 Arthas HTTP API를 통해 대상 서비스 인스턴스와 연결됩니다. 이 그림은 주요 비즈니스 모듈을 포괄하지만 인증, 승인, 명령 정책, 감사 같은 운영 환경의 통제 영역은 그려져 있지 않으며, 이는 뒤에서 별도로 보완하겠습니다.
 
-agent-skill 模块值得关注，AI 设计了 Skill 引擎的抽象接口，并内置了 7 个覆盖常见 JVM 故障场景的诊断技能（CPU 飙高、OOM、死锁、慢接口、GC 异常、线程泄漏、类找不到），每个 Skill 都定义了完整的诊断步骤链。这种“框架 + 内置实现”的设计思路，扩展性不错：
+![AI가 출력한 시스템 아키텍처 설계도](../../images/oss/ai/coding/glm5.1-cc/system-architecture-design.png)
+
+아키텍처 그림을 제시한 뒤 AI는 6개 핵심 컴포넌트의 역할 분담까지 더 세분화했습니다. AI Agent Server의 흐름 오케스트레이션부터 Arthas HTTP Client의 세션 관리, Skill 엔진의 진단 단계 체인 정의, AI 분석 엔진의 보고서 생성까지, 각 컴포넌트의 경계와 협업 관계가 비교적 명확하게 정리되어 있습니다.
+
+![AI가 출력한 핵심 역할 분담표](../../images/oss/ai/coding/glm5.1-cc/core-component-roles.png)
+
+마지막으로 데이터 흐름 설계입니다. AI는 흔한 RT 타임아웃 시나리오를 예로 들어, Skill 매칭, 진단 단계 실행부터 보고서 출력까지의 경로를 제시했습니다. 여기서 사용한 `init_session → async_exec → pull_results → interrupt_job → close_session` 세션 흐름은 [Arthas HTTP API](https://arthas.aliyun.com/doc/http-api.html) (중국어)의 비동기 작업 모델과 일치하며, 지속적으로 출력되는 비동기 명령을 관리할 수 있습니다. `watch`, `trace` 등의 명령은 대상 클래스를 enhance하므로, "비즈니스 데이터를 수정하지 않는다"는 이유로 일반적인 읽기 전용 조회로 취급해서는 안 됩니다. 검토의 초점은 "이 API를 AI가 지어낸 것은 아닌가"에 머물러서는 안 되고, 명령 등급 분류, 세션 정리, 타임아웃, 보안 통제를 계속 점검해야 합니다.
+
+![AI가 출력한 데이터 흐름 설계](../../images/oss/ai/coding/glm5.1-cc/data-flow-design.png)
+
+Arthas HTTP API는 진단 명령을 직접 받을 수 있고, 공식적으로 [인증 설정](https://arthas.aliyun.com/doc/auth.html) (중국어)도 제공합니다. 따라서 이 Agent는 운영 환경에 투입하기 전에 최소한 다음 통제를 보완해야 합니다.
+
+1. **신원과 네트워크 경계**: Arthas 인증을 켜고 진단 진입점을 격리된 네트워크에 둡니다. Agent는 독립된 서비스 신원과 최소 권한 자격 증명을 사용하며, 계정과 비밀번호를 모델에게 넘겨서는 안 됩니다.
+2. **대상 인스턴스 화이트리스트**: 서비스 이름은 등록된 인스턴스로만 해석되어야 하며, 사용자나 모델이 임의의 IP, 포트, URL을 전달하는 것을 금지합니다. 운영 환경과 테스트 환경은 서로 다른 자격 증명과 정책을 사용합니다.
+3. **명령 화이트리스트**: 기본적으로 검토를 거쳤고 바이트코드 enhance를 하지 않는 읽기 전용 진단 템플릿만 개방합니다. 클래스 이름, 메서드 이름 같은 동적 파라미터는 타입과 길이를 검증해야 하며, 모델이 생성한 문자열을 그대로 Arthas 명령으로 실행하는 것은 금지합니다.
+4. **고위험 작업 승인**: `watch`, `trace`, `tt` 등 동적 enhance 명령은 기본적으로 비활성화합니다. 꼭 실행해야 한다면 검토를 거친 템플릿을 사용하고 사람의 승인을 거치며, 실행 횟수, 최대 실행 시간, 샘플링 범위, 출력량을 제한합니다. OGNL 표현식은 화이트리스트 템플릿에서만 생성할 수 있고, 작업이 끝나면 enhance가 해제되었는지 확인합니다. 그 밖에 런타임 상태를 바꾸거나, 높은 부하를 일으키거나, 민감한 데이터를 노출할 수 있는 작업도 단기 권한 부여와 이중 검토가 필요합니다.
+5. **리소스 보호**: 인스턴스마다 타임아웃, 동시성 상한, Rate Limiting, Circuit Breaker를 설정합니다. 지속형 명령은 최대 실행 시간을 반드시 설정하고, 예외 경로에서도 `interrupt_job`과 `close_session`이 실행되도록 보장해야 합니다.
+6. **감사와 마스킹**: 요청자, 대상 인스턴스, 템플릿, 실제 파라미터, 시작/종료 시간, 결과 요약을 기록합니다. 로그, 디컴파일된 코드, 보고서는 모델에 들어가기 전에 키, 개인정보, 비즈니스 데이터를 먼저 마스킹합니다.
+
+확장 방향도 같은 경계의 제약을 받아야 합니다. 예를 들어 "알림 연동"은 진단 작업을 자동으로 생성할 수 있지만 승인을 우회해 임의의 명령을 자동 실행해서는 안 되고, "자동 수정 패치"는 후보 Diff만 생성할 수 있을 뿐 운영 인스턴스를 직접 수정해서는 안 됩니다.
+
+![AI가 제시한 향후 확장 제안](../../images/oss/ai/coding/glm5.1-cc/extension-suggestions.png)
+
+### 코딩 산출물과 프로젝트 구조
+
+방안에 문제가 없음을 확인한 뒤, 저는 바로 개발 지시를 내렸습니다.
+
+```bash
+전체 방안에 문제 없습니다. 개발을 진행해 주세요
+```
+
+AI는 지시를 받고 자율적으로 코딩을 시작했습니다. 앞서의 아키텍처 설계에 따라 모듈별로 진행했습니다. 부모 POM과 Maven 멀티 모듈 골격 구성에서 시작해 공통 유틸 클래스, 데이터 모델, 데이터 접근 계층, Arthas 클라이언트 래핑, Skill 엔진, AI 분석 엔진, 비즈니스 로직 계층, Web 컨트롤러를 거쳐 기동 모듈과 배포 설정까지, 11개의 하위 단계가 모두 완료되었습니다.
+
+![AI의 자율 코딩 과정](../../images/oss/ai/coding/glm5.1-cc/ai-coding-process.png)
+
+잠시 후 AI는 9개 모듈, 46개 파일로 구성된 후보 구현을 생성했고, 여기에는 공통 유틸 클래스, 7개의 진단 Skill, Arthas HTTP API 클라이언트, Spring AI Alibaba 분석기가 포함되었습니다. 파일 수는 산출물의 범위만 보여줄 뿐, 안전성과 정확성을 보증하지는 않습니다.
+
+![AI가 코딩 완료 후 출력한 산출물 목록](../../images/oss/ai/coding/glm5.1-cc/delivery-checklist.png)
+
+먼저 전체 모듈 구조를 보겠습니다. AI는 Java 멀티 모듈의 표준 규범에 따라 프로젝트를 나눴고, 위에서 아래로 common→model→dal→client→skill→ai→service→web→bootstrap의 의존 계층을 엄격히 따르며 네이밍 규칙도 통일되어 있습니다.
+
+agent-skill 모듈은 주목할 만합니다. AI는 Skill 엔진의 추상 인터페이스를 설계하고, 흔한 JVM 장애 시나리오(CPU 급증, OOM, 데드락, 느린 API, GC 이상, 스레드 누수, 클래스 not found)를 포괄하는 7개의 진단 스킬을 내장했으며, 각 Skill은 완전한 진단 단계 체인을 정의합니다. 이런 "프레임워크 + 내장 구현" 설계 방식은 확장성이 괜찮습니다.
 
 ```bash
 jvm-ai-agent/
-├── jvm-ai-agent-server/                 # 智能体服务端（核心）
-│   ├── agent-common/                    # 通用模块：工具类、常量、DTO
-│   ├── agent-model/                     # 数据模型：实体、数据库映射
-│   ├── agent-dal/                       # 数据访问层：Mapper、Repository
-│   ├── agent-arthas-client/             # Arthas HTTP API 客户端封装
-│   ├── agent-skill/                     # Skill 引擎（诊断方法论）
-│   ├── agent-ai/                        # AI 分析引擎
-│   ├── agent-service/                   # 业务逻辑层（含服务实例查询）
-│   ├── agent-web/                       # Web 层：REST API、WebSocket
-│   └── agent-server-bootstrap/          # 启动模块
+├── jvm-ai-agent-server/                 # 에이전트 서버(핵심)
+│   ├── agent-common/                    # 공통 모듈: 유틸 클래스, 상수, DTO
+│   ├── agent-model/                     # 데이터 모델: 엔티티, 데이터베이스 매핑
+│   ├── agent-dal/                       # 데이터 접근 계층: Mapper, Repository
+│   ├── agent-arthas-client/             # Arthas HTTP API 클라이언트 래핑
+│   ├── agent-skill/                     # Skill 엔진(진단 방법론)
+│   ├── agent-ai/                        # AI 분석 엔진
+│   ├── agent-service/                   # 비즈니스 로직 계층(서비스 인스턴스 조회 포함)
+│   ├── agent-web/                       # Web 계층: REST API, WebSocket
+│   └── agent-server-bootstrap/          # 기동 모듈
 │
-└── pom.xml                              # 父 POM
+└── pom.xml                              # 부모 POM
 ```
 
-再看诊断核心逻辑，`executeDiagnosis` 按照 Skill 匹配、实例定位、诊断链执行、结果分析和报告生成推进。原实现还允许从 Arthas 输出提取变量并拼接后续命令；生产实现必须把命令固定在受审模板中，只允许校验后的变量替换。所谓“非关键步骤失败后继续”也要逐项定义，认证失败、目标不在白名单、超时和审计失败都不能静默跳过：
+이제 진단 핵심 로직을 보겠습니다. `executeDiagnosis`는 Skill 매칭, 인스턴스 위치 확인, 진단 체인 실행, 결과 분석, 보고서 생성 순으로 진행됩니다. 원래 구현은 Arthas 출력에서 변수를 추출해 이후 명령에 이어 붙이는 것도 허용했는데, 운영 구현에서는 명령을 검토된 템플릿에 고정하고 검증된 변수 치환만 허용해야 합니다. 이른바 "핵심이 아닌 단계는 실패해도 계속"하는 것도 항목별로 정의해야 하며, 인증 실패, 대상이 화이트리스트에 없음, 타임아웃, 감사 실패는 모두 조용히 건너뛰어서는 안 됩니다.
 
-1. **Skill 匹配**：通过`DefaultSkillMatcher`根据故障现象关键词匹配最佳诊断技能
-2. **实例定位**：通过`ServiceInstanceLocator`根据服务名解析目标实例 IP 和 Arthas 端口
-3. **诊断链执行**：遍历经过审批的只读诊断模板，依次执行 Arthas 命令并收集结果
-4. **受限参数替换**：从结果中提取类名、方法名等变量，完成格式、长度和允许范围校验后，才能注入后续模板
-5. **AI 分析报告**：将全部诊断数据交给 AI 分析引擎，生成包含根因、修复建议、严重程度的结构化报告
+1. **Skill 매칭**: `DefaultSkillMatcher`가 장애 현상 키워드로 가장 적합한 진단 스킬을 매칭합니다.
+2. **인스턴스 위치 확인**: `ServiceInstanceLocator`가 서비스 이름으로 대상 인스턴스 IP와 Arthas 포트를 해석합니다.
+3. **진단 체인 실행**: 승인된 읽기 전용 진단 템플릿을 순회하며 Arthas 명령을 차례로 실행하고 결과를 수집합니다.
+4. **제한된 파라미터 치환**: 결과에서 클래스 이름, 메서드 이름 등의 변수를 추출하고, 형식, 길이, 허용 범위 검증을 마친 뒤에만 이후 템플릿에 주입할 수 있습니다.
+5. **AI 분석 보고서**: 모든 진단 데이터를 AI 분석 엔진에 넘겨 근본 원인, 수정 제안, 심각도를 포함한 구조화된 보고서를 생성합니다.
 
 ```java
 private void executeDiagnosis(DiagnosisRecord record, DiagnosisRequest request) {
     try {
-        // 1. 匹配 Skill
+        // 1. Skill 매칭
         Optional<SkillDefinition> skillOpt = skillMatcher.findBestMatch(request.getSymptom());
         if (skillOpt.isEmpty()) {
-            failDiagnosis(record, "无法匹配到合适的诊断技能");
+            failDiagnosis(record, "적합한 진단 스킬을 찾을 수 없습니다");
             return;
         }
         SkillDefinition skill = skillOpt.get();
         // ......
 
-        // 2. 定位目标实例
+        // 2. 대상 인스턴스 찾기
         ServiceRegistry instance = instanceLocator.resolveInstance(
                 request.getServiceName(), request.getInstanceIp());
         // ......
 
-        // 3. 执行诊断步骤链
+        // 3. 진단 단계 체인 실행
         List<DiagnosticStep> chain = skill.getDiagnosticChain();
         StringBuilder allDiagnosticData = new StringBuilder();
         String decompiledCode = "";
@@ -191,37 +191,37 @@ private void executeDiagnosis(DiagnosisRecord record, DiagnosisRequest request) 
 
         for (int i = 0; i < chain.size(); i++) {
             DiagnosticStep step = chain.get(i);
-            // ...... 初始化步骤实体
+            // ...... 단계 엔티티 초기화
 
             try {
-                // 只解析预先审核的命令模板；变量必须经过类型和白名单校验
+                // 사전에 검토된 명령 템플릿만 해석한다. 변수는 타입과 화이트리스트 검증을 거쳐야 한다
                 String command = resolveCommand(step, contextVars);
                 // ......
 
-                // 执行Arthas命令并记录耗时
+                // Arthas 명령을 실행하고 소요 시간을 기록
                 String result = executeStep(host, port, step, command);
 
-                // 如果是 jad 结果，记录为反编译代码
+                // jad 결과라면 디컴파일된 코드로 기록
                 if ("jad".equals(step.getResultType())) {
                     decompiledCode = result;
                 }
 
-                // 从结果中提取上下文变量供后续步骤使用
+                // 결과에서 컨텍스트 변수를 추출해 이후 단계에서 사용
                 extractContextVars(result, contextVars);
             } catch (Exception e) {
-                // 仅允许明确标记为非关键的只读步骤失败后继续
+                // 핵심이 아닌 것으로 명시된 읽기 전용 단계만 실패 후 계속 진행을 허용
                 // ......
             }
         }
 
-        // 4. AI 分析
+        // 4. AI 분석
         String report = diagnosisAnalyzer.analyze(
                 request.getSymptom(), allDiagnosticData.toString(), decompiledCode, skill);
 
-        // 5. 保存报告（从Markdown报告中提取根因、严重程度等结构化字段）
+        // 5. 보고서 저장(Markdown 보고서에서 근본 원인, 심각도 등 구조화된 필드를 추출)
         // ......
 
-        // 6. 更新诊断记录状态
+        // 6. 진단 기록 상태 갱신
         record.setStatus(DiagnosisStatus.COMPLETED.getCode());
         // ......
     } catch (Exception e) {
@@ -230,19 +230,19 @@ private void executeDiagnosis(DiagnosisRecord record, DiagnosisRequest request) 
 }
 ```
 
-### Agent 交互页面集成
+### Agent 인터랙션 화면 통합
 
-在 AI 编码期间，笔者查阅了 Spring AI Alibaba 的官方文档，发现它提供了现成的 Agent Chat UI。与其让 AI 从头生成前端页面，不如直接集成这个交互组件，实现 SSE 流式输出的诊断体验。于是笔者给了一条简短的指令：
+AI가 코딩하는 동안 저는 Spring AI Alibaba 공식 문서를 살펴보다가 이미 만들어진 Agent Chat UI를 제공한다는 것을 알게 되었습니다. AI에게 프런트엔드 화면을 처음부터 생성하게 하느니 이 인터랙션 컴포넌트를 바로 통합해 SSE 스트리밍 출력 방식의 진단 경험을 구현하는 편이 낫다고 판단했습니다. 그래서 짧은 지시를 하나 내렸습니다.
 
 ```bash
-根据 Spring AI Alibaba 官方文档（参考链接 https://java2ai.com/docs/frameworks/studio/quick-start/），实现 Agent 智能体交互页面开发工作
+Spring AI Alibaba 공식 문서(참고 링크 https://java2ai.com/docs/frameworks/studio/quick-start/)에 따라 Agent 에이전트 인터랙션 화면 개발을 진행해 주세요
 ```
 
-只给了一个文档链接和一句话，AI 就自己去读官方文档、理解集成步骤、完成了页面开发。这也是使用 AI 辅助编程的一个实用技巧：当你只需要集成某个现成组件时，直接给出文档链接往往比详细描述需求更高效。
+문서 링크 하나와 한 문장만 줬는데도 AI가 스스로 공식 문서를 읽고 통합 단계를 이해해 화면 개발을 완료했습니다. 이것도 AI 지원 코딩의 실용적인 팁입니다. 이미 만들어진 컴포넌트를 통합하기만 하면 될 때는 요구사항을 자세히 설명하는 것보다 문서 링크를 바로 주는 편이 효율적인 경우가 많습니다.
 
-![AI 完成 Agent Chat UI 页面集成](https://oss.javaguide.cn/ai/coding/glm5.1-cc/agent-chat-ui-integration.png)
+![AI가 Agent Chat UI 화면 통합을 완료](https://oss.javaguide.cn/ai/coding/glm5.1-cc/agent-chat-ui-integration.png)
 
-到这里，本地演示所需的主要链路已经生成。它还不是可以直接部署到生产的诊断平台；除了功能测试，还要补齐前述安全控制、故障注入和负载保护。为了验证基本流程，笔者在本地起了一个 CPU 飙升的测试接口：
+여기까지 로컬 데모에 필요한 주요 경로가 생성되었습니다. 아직 운영 환경에 바로 배포할 수 있는 진단 플랫폼은 아니며, 기능 테스트 외에도 앞서 언급한 보안 통제, 장애 주입, 부하 보호를 보완해야 합니다. 기본 흐름을 검증하기 위해 로컬에 CPU가 급증하는 테스트 API를 하나 띄웠습니다.
 
 ```java
 @Slf4j
@@ -256,26 +256,26 @@ public class TestController {
 }
 ```
 
-启动 Agent 服务，访问 `http://localhost:{应用端口}/chatui/index.html`，在聊天框输入：`order-service 程序CPU飙升,请协助排查`。在这个本地受控样例中，Agent 先通过 Dashboard 获取概览，再根据线程栈定位代码，并用 `jad` 输出反编译结果，最后生成诊断报告。报告是待复核结论，不能仅凭模型输出直接处置线上故障：
+Agent 서비스를 기동하고 `http://localhost:{애플리케이션 포트}/chatui/index.html`에 접속해 채팅창에 `order-service 프로그램 CPU 급증, 원인 추적을 도와주세요`를 입력합니다. 이 로컬 통제 샘플에서 Agent는 먼저 Dashboard로 개요를 얻고, 스레드 스택을 바탕으로 코드를 찾은 뒤 `jad`로 디컴파일 결과를 출력하고, 마지막으로 진단 보고서를 생성했습니다. 보고서는 검토가 필요한 결론이므로 모델 출력만으로 운영 장애를 곧바로 처리해서는 안 됩니다.
 
-![Agent 诊断效果演示](https://oss.javaguide.cn/ai/coding/glm5.1-cc/agent-diagnosis-demo.png)
+![Agent 진단 결과 시연](../../images/oss/ai/coding/glm5.1-cc/agent-diagnosis-demo.png)
 
-## 场景二：百万级数据量下的慢查询治理
+## 시나리오 2: 수백만 건 데이터에서의 슬로우 쿼리 개선
 
-场景一验证的是 AI“从 0 到 1 的规划与交付能力”，那场景二要验证的就是另一个维度：**在一个已有一定复杂度的代码库中，AI 能否准确理解既有架构、定位问题、并完成增量优化。**
+시나리오 1이 AI의 "0에서 1까지의 기획과 산출 능력"을 검증했다면, 시나리오 2는 또 다른 차원을 검증합니다. **어느 정도 복잡도가 있는 기존 코드베이스에서 AI가 기존 아키텍처를 정확히 이해하고, 문제를 찾아내고, 점진적 최적화를 완료할 수 있는가.**
 
-### 问题定位：搜索接口耗时 18 秒
+### 문제 파악: 검색 API 응답 시간 18초
 
-这是一个基于 Spring Boot + MyBatis 的订单查询服务（glm-testing-service），核心业务围绕订单的查询和分析展开，包含四个接口：
+Spring Boot + MyBatis 기반의 주문 조회 서비스(glm-testing-service)이며, 핵심 비즈니스는 주문 조회와 분석을 중심으로 하고 4개의 API를 포함합니다.
 
-| 接口         | 路径                           | 说明                                 |
+| API | 경로 | 설명 |
 | ------------ | ------------------------------ | ------------------------------------ |
-| 用户订单查询 | POST /api/orders/user          | 按用户 ID 查询订单列表，支持状态筛选 |
-| 订单搜索     | POST /api/orders/search        | 按时间区间+金额+商品关键词搜索订单   |
-| 品类销售统计 | GET /api/orders/category-stats | 按订单状态统计各品类销售汇总         |
-| 组合条件筛选 | POST /api/orders/filter        | 按用户+多状态+多品类组合筛选         |
+| 사용자 주문 조회 | POST /api/orders/user | 사용자 ID로 주문 목록을 조회하며 상태 필터를 지원 |
+| 주문 검색 | POST /api/orders/search | 기간 + 금액 + 상품 키워드로 주문 검색 |
+| 카테고리 판매 통계 | GET /api/orders/category-stats | 주문 상태별로 각 카테고리의 판매 합계를 집계 |
+| 복합 조건 필터링 | POST /api/orders/filter | 사용자 + 다중 상태 + 다중 카테고리 조합으로 필터링 |
 
-数据库中灌入了百万级测试数据，对应的表结构如下：
+데이터베이스에는 수백만 건의 테스트 데이터를 채워 넣었고, 해당 테이블 구조는 다음과 같습니다.
 
 ```sql
 CREATE TABLE `orders` (
@@ -296,7 +296,7 @@ CREATE TABLE `orders` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ```
 
-项目通过 AOP 切面自动记录每个接口的执行耗时，用于快速定位性能瓶颈：
+프로젝트는 AOP 애스펙트로 각 API의 실행 시간을 자동 기록해 성능 병목을 빠르게 찾을 수 있게 합니다.
 
 ```java
 @Around("controllerPointcut()")
@@ -304,60 +304,60 @@ public Object printExecutionTime(ProceedingJoinPoint joinPoint) throws Throwable
     long startTime = System.currentTimeMillis();
     Object result = joinPoint.proceed();
     long costTime = System.currentTimeMillis() - startTime;
-    log.info("[{}] {}.{} 耗时: {}ms", Thread.currentThread().getName(), className, methodName, costTime);
+    log.info("[{}] {}.{} 소요 시간: {}ms", Thread.currentThread().getName(), className, methodName, costTime);
     return result;
 }
 ```
 
-向数据库灌入百万级测试数据后，对搜索订单接口进行压测。该接口涉及关键词模糊匹配+时间区间+金额过滤的组合查询，例如下面这个搜索请求：
+데이터베이스에 수백만 건의 테스트 데이터를 채운 뒤 주문 검색 API에 부하 테스트를 했습니다. 이 API는 키워드 부분 일치 + 기간 + 금액 필터를 조합한 조회를 수행하며, 예를 들어 다음과 같은 검색 요청입니다.
 
 ```bash
 curl -X POST http://localhost:8080/api/orders/search \
   -H "Content-Type: application/json" \
-  -d '{"startTime": "2025-01-01", "endTime": "2026-12-31", "minAmount": 500, "productName": "蓝牙", "pageNum": 1, "pageSize": 10}'
+  -d '{"startTime": "2025-01-01", "endTime": "2026-12-31", "minAmount": 500, "productName": "블루투스", "pageNum": 1, "pageSize": 10}'
 ```
 
-系统日志直接输出了刺眼的慢查询告警：
+시스템 로그에 눈에 띄는 슬로우 쿼리 경고가 그대로 찍혔습니다.
 
 ```bash
-[http-nio-8080-exec-1] OrderController.searchOrders 耗时: 18375ms
+[http-nio-8080-exec-1] OrderController.searchOrders 소요 시간: 18375ms
 ```
 
-`LIKE '%蓝牙%'`的全表扫描导致接口耗时近 18 秒，当前业务接口的实现性能完全无法满足线上要求：
+`LIKE '%블루투스%'`의 풀 테이블 스캔 때문에 API 응답 시간이 18초 가까이 걸렸고, 현재 비즈니스 API 구현의 성능으로는 운영 요구를 전혀 충족할 수 없습니다.
 
-![搜索接口耗时 18 秒的调测结果](https://oss.javaguide.cn/ai/coding/glm5.1-cc/search-api-18s-result.png)
+![검색 API 응답 시간 18초 테스트 결과](https://oss.javaguide.cn/ai/coding/glm5.1-cc/search-api-18s-result.png)
 
-### 分析与优化方案设计
+### 분석과 최적화 방안 설계
 
-笔者直接将系统日志中的慢查询告警丢给 AI，让其结合项目既有代码完成推理分析和优化方案设计：
+저는 시스템 로그의 슬로우 쿼리 경고를 그대로 AI에게 넘기고, 프로젝트의 기존 코드와 결합해 추론 분석과 최적화 방안 설계를 하게 했습니다.
 
 ```bash
-针对系统日志中记录的"[http-nio-8080-exec-1] OrderController.searchOrders 耗时: 18375ms"这一慢查询接口问题，对订单业务进行全面梳理分析并提供优化建议。
+시스템 로그에 기록된 "[http-nio-8080-exec-1] OrderController.searchOrders 소요 시간: 18375ms" 슬로우 쿼리 API 문제에 대해 주문 비즈니스를 전반적으로 분석하고 최적화 제안을 해 주세요.
 ```
 
-AI 定位到目标业务代码，结合 SQL 和表结构，从索引设计维度给出了系统性的解决方案：
+AI는 대상 비즈니스 코드를 찾아내 SQL과 테이블 구조를 결합하여 인덱스 설계 관점에서 체계적인 해결 방안을 제시했습니다.
 
-![AI 给出的慢查询解决方案](https://oss.javaguide.cn/ai/coding/glm5.1-cc/slow-query-solution.png)
+![AI가 제시한 슬로우 쿼리 해결 방안](../../images/oss/ai/coding/glm5.1-cc/slow-query-solution.png)
 
-同时给出了分阶段优化建议和预期效果：
+단계별 최적화 제안과 예상 효과도 함께 제시했습니다.
 
-![AI 给出的分阶段优化建议](https://oss.javaguide.cn/ai/coding/glm5.1-cc/phased-optimization-suggestions.png)
+![AI가 제시한 단계별 최적화 제안](../../images/oss/ai/coding/glm5.1-cc/phased-optimization-suggestions.png)
 
-确认方向没问题后，笔者给出最终优化指令：
+방향에 문제가 없음을 확인한 뒤 저는 최종 최적화 지시를 내렸습니다.
 
 ```bash
-请结合项目现有技术栈，对慢查询模块进行系统性优化
+프로젝트의 기존 기술 스택에 맞춰 슬로우 쿼리 모듈을 체계적으로 최적화해 주세요
 ```
 
-AI 逐个梳理了每个接口的业务逻辑和查询细节。优化步骤自底向上，从数据库层面推进到应用层面，方案涵盖以下几个关键点：
+AI는 각 API의 비즈니스 로직과 쿼리 세부 사항을 하나씩 정리했습니다. 최적화 단계는 아래에서 위로, 데이터베이스 수준에서 애플리케이션 수준으로 진행되었고, 방안은 다음 핵심 사항을 포함합니다.
 
-**数据库层面**——AI 给出的 5 个候选索引：
+**데이터베이스 수준** — AI가 제시한 5개의 후보 인덱스:
 
-- 全文索引`ft_product_name`（ngram 解析器，支持中文分词）替代`LIKE '%xxx%'`全表扫描
-- 复合索引`idx_create_time_amount`尝试支持时间、金额过滤与排序
-- 候选覆盖索引`idx_search_covering`尝试减少 COUNT 查询的回表
-- 组合索引`idx_user_status_category`优化多条件筛选
-- 覆盖索引`idx_status_category_amount`优化品类聚合统计
+- 전문 검색 인덱스 `ft_product_name`(ngram 파서, 중국어 토큰 분리 지원)으로 `LIKE '%xxx%'` 풀 테이블 스캔을 대체
+- 복합 인덱스 `idx_create_time_amount`로 기간, 금액 필터링과 정렬을 지원하도록 시도
+- 후보 커버링 인덱스 `idx_search_covering`으로 COUNT 쿼리의 테이블 재조회를 줄이도록 시도
+- 조합 인덱스 `idx_user_status_category`로 다중 조건 필터링을 최적화
+- 커버링 인덱스 `idx_status_category_amount`로 카테고리 집계 통계를 최적화
 
 ```sql
 ALTER TABLE `orders` ADD FULLTEXT INDEX `ft_product_name` (`product_name`) WITH PARSER ngram;
@@ -367,27 +367,27 @@ ALTER TABLE `orders` ADD INDEX `idx_user_status_category` (`user_id`, `status`, 
 ALTER TABLE `orders` ADD INDEX `idx_status_category_amount` (`status`, `category`, `total_amount`);
 ```
 
-**应用层面**——SQL 和 Service 层同步优化：
+**애플리케이션 수준** — SQL과 Service 계층을 함께 최적화:
 
-- 将`LIKE '%xxx%'`搜索语义迁移为`MATCH ... AGAINST`全文检索
-- 深分页场景自动切换延迟关联（Deferred Join），通过覆盖索引子查询先定位主键再回表
-- 按需 COUNT：默认不查总数，仅前端显式传`needTotal=true`时才执行
+- `LIKE '%xxx%'` 검색 의미를 `MATCH ... AGAINST` 전문 검색으로 이전
+- 깊은 페이지네이션 시나리오에서는 지연 조인(Deferred Join)으로 자동 전환하여, 커버링 인덱스 서브쿼리로 기본 키를 먼저 찾은 뒤 테이블을 조회
+- 필요할 때만 COUNT: 기본적으로 총 건수를 조회하지 않고, 프런트엔드에서 `needTotal=true`를 명시적으로 전달할 때만 실행
 
-下面是 AI 输出的索引优化方案。复合索引是否有效取决于最左前缀、过滤选择性、排序方式和优化器选择；全文索引也会增加写入与存储成本。执行 DDL 前应使用真实 SQL 和数据分布运行 `EXPLAIN ANALYZE`，并删除功能重叠或收益不足的索引。可参考 [MySQL 多列索引](https://dev.mysql.com/doc/refman/8.4/en/multiple-column-indexes.html)与 [ngram 全文索引](https://dev.mysql.com/doc/refman/8.4/en/fulltext-search-ngram.html)文档：
+아래는 AI가 출력한 인덱스 최적화 방안입니다. 복합 인덱스가 유효한지는 최좌측 접두사, 필터 선택도, 정렬 방식, 옵티마이저의 선택에 달려 있고, 전문 검색 인덱스는 쓰기와 저장 비용도 늘립니다. DDL을 실행하기 전에 실제 SQL과 데이터 분포로 `EXPLAIN ANALYZE`를 실행하고, 기능이 겹치거나 이득이 부족한 인덱스는 삭제해야 합니다. [MySQL 다중 컬럼 인덱스](https://dev.mysql.com/doc/refman/8.4/en/multiple-column-indexes.html)와 [ngram 전문 검색 인덱스](https://dev.mysql.com/doc/refman/8.4/en/fulltext-search-ngram.html) 문서를 참고하세요.
 
-![AI 输出的索引优化 SQL 脚本](https://oss.javaguide.cn/ai/coding/glm5.1-cc/index-optimization-sql.png)
+![AI가 출력한 인덱스 최적화 SQL 스크립트](../../images/oss/ai/coding/glm5.1-cc/index-optimization-sql.png)
 
-从代码 diff 可以看到，AI 在既有代码中将`LIKE`模糊查询替换为全文检索。这不是透明的性能替换：分词、停用词、短词、子串匹配和默认排序都可能变化。上线前要用真实搜索样本验收中文分词、短词、特殊字符和排序结果，并为需要保留的旧语义设计兼容路径：
+코드 diff를 보면 AI가 기존 코드에서 `LIKE` 부분 일치 조회를 전문 검색으로 교체했습니다. 이는 투명한 성능 교체가 아닙니다. 토큰 분리, 불용어, 짧은 단어, 부분 문자열 일치, 기본 정렬이 모두 달라질 수 있습니다. 배포 전에 실제 검색 샘플로 중국어 토큰 분리, 짧은 단어, 특수 문자, 정렬 결과를 검수하고, 유지해야 하는 기존 의미에 대한 호환 경로를 설계해야 합니다.
 
-![AI 在既有代码中完成增量优化](https://oss.javaguide.cn/ai/coding/glm5.1-cc/incremental-code-optimization.png)
+![AI가 기존 코드에서 완성한 점진적 최적화](../../images/oss/ai/coding/glm5.1-cc/incremental-code-optimization.png)
 
-对于深分页的问题，AI 结合当前百万级数据量给出了具体的分页阈值——当 offset 超过 1000 时自动切换为延迟关联查询（Deferred Join），浅分页走普通查询，深分页走覆盖索引子查询先定位主键再回表：
+깊은 페이지네이션 문제에 대해 AI는 현재의 수백만 건 데이터 규모에 맞춰 구체적인 페이지 임계값을 제시했습니다. offset이 1000을 넘으면 자동으로 지연 조인(Deferred Join) 조회로 전환하며, 얕은 페이지는 일반 조회를, 깊은 페이지는 커버링 인덱스 서브쿼리로 기본 키를 먼저 찾은 뒤 테이블을 조회합니다.
 
 ```java
-/** 深分页阈值：offset 超过此值时自动切换为延迟关联查询 */
+/** 깊은 페이지네이션 임계값: offset이 이 값을 넘으면 자동으로 지연 조인 조회로 전환 */
 private static final int DEEP_PAGE_THRESHOLD = 1000;
 
-// 深分页（offset > 1000）走延迟关联，浅分页走普通查询
+// 깊은 페이지(offset > 1000)는 지연 조인, 얕은 페이지는 일반 조회
 boolean isDeepPage = offset > DEEP_PAGE_THRESHOLD;
 List<Order> orders;
 if (isDeepPage) {
@@ -397,73 +397,65 @@ if (isDeepPage) {
 }
 ```
 
-`1000` 只是这次生成的初始阈值，不能因为数据量是百万级就认定它合理。行宽、过滤选择性、索引覆盖、排序方式和接口 SLO 都会影响拐点；应分别压测不同 offset，观察扫描行数和 p95/p99，再确定是否切换延迟关联。若产品允许，基于稳定排序键的游标分页通常更值得优先评估。
+`1000`은 이번에 생성된 초기 임계값일 뿐이며, 데이터가 수백만 건이라고 해서 합리적이라고 단정해서는 안 됩니다. 행 너비, 필터 선택도, 인덱스 커버리지, 정렬 방식, API의 SLO가 모두 변곡점에 영향을 줍니다. offset별로 따로 부하 테스트를 해서 스캔 행 수와 p95/p99를 관찰한 뒤 지연 조인으로 전환할지 정해야 합니다. 제품이 허용한다면 안정적인 정렬 키 기반의 커서 페이지네이션을 우선 검토하는 것이 보통 더 가치 있습니다.
 
-![AI 针对深分页场景基于阈值自动切换查询策略的代码实现](https://oss.javaguide.cn/ai/coding/glm5.1-cc/deep-pagination-threshold-code.png)
+![AI가 깊은 페이지네이션 시나리오에서 임계값에 따라 조회 전략을 자동 전환하도록 구현한 코드](../../images/oss/ai/coding/glm5.1-cc/deep-pagination-threshold-code.png)
 
-全部优化完成后，AI 输出了最终的优化效果总结，涵盖各接口的优化前后对比：
+모든 최적화가 끝난 뒤 AI는 각 API의 최적화 전후 비교를 포함한 최종 최적화 효과 요약을 출력했습니다.
 
-![AI 输出的最终优化效果总结](https://oss.javaguide.cn/ai/coding/glm5.1-cc/optimization-summary.png)
+![AI가 출력한 최종 최적화 효과 요약](../../images/oss/ai/coding/glm5.1-cc/optimization-summary.png)
 
-### 优化效果验证
+### 최적화 효과 검증
 
-完成改造后再次请求接口，这张截图记录到一次预热后的耗时低于 300ms；与原先的 18375ms 相比，这一次请求约快 60 倍。单个前后截图不能证明“稳定低于 300ms”：要形成可复现结论，还需说明硬件、MySQL 版本与配置、数据分布、缓存冷热、并发量和样本数，并报告 p50/p95/p99 与错误率。
+개선을 마친 뒤 API를 다시 요청했을 때, 이 스크린샷에는 워밍업 이후 소요 시간이 300ms 미만으로 기록되었습니다. 기존의 18375ms와 비교하면 이번 요청은 약 60배 빨라졌습니다. 전후 스크린샷 한 장으로는 "안정적으로 300ms 미만"임을 증명할 수 없습니다. 재현 가능한 결론을 내려면 하드웨어, MySQL 버전과 설정, 데이터 분포, 캐시 콜드/핫 상태, 동시성, 샘플 수를 밝히고 p50/p95/p99와 오류율을 보고해야 합니다.
 
-![优化后接口耗时降至 300ms 以内](https://oss.javaguide.cn/ai/coding/glm5.1-cc/optimized-api-300ms.png)
+![최적화 후 API 응답 시간이 300ms 이내로 감소](https://oss.javaguide.cn/ai/coding/glm5.1-cc/optimized-api-300ms.png)
 
-## 实战总结
+## 실전 정리
 
-通过两个场景的实战，总结一下 Claude Code + 第三方模型辅助编程的经验和思考。
+두 시나리오의 실전을 통해 Claude Code + 서드파티 모델 지원 코딩의 경험과 생각을 정리해 봅니다.
 
-### AI 辅助编程能做什么
+### AI 지원 코딩으로 할 수 있는 것
 
-| 能力维度         | 场景表现                                            | 说明                                     |
+| 능력 차원 | 시나리오에서의 모습 | 설명 |
 | ---------------- | --------------------------------------------------- | ---------------------------------------- |
-| 需求到架构的规划 | 场景一：给出需求描述，AI 自主完成技术选型和架构设计 | 适合快速验证构想，但方案仍需人工评审     |
-| 端到端编码交付   | 场景一：9 个模块 46 个文件自主交付                  | 从骨架搭建到业务逻辑，减少重复编码工作量 |
-| 既有代码增量优化 | 场景二：在百万级数据量的项目中定位慢查询并优化      | 能结合表结构和 SQL 给出分阶段优化方案    |
-| 参数候选生成     | 场景二：结合数据量给出分页阈值初值                  | 阈值仍需基准测试和执行计划验证           |
+| 요구사항에서 아키텍처까지의 기획 | 시나리오 1: 요구사항 설명을 주면 AI가 자율적으로 기술 선정과 아키텍처 설계를 완료 | 구상을 빠르게 검증하기에 적합하지만 방안은 여전히 사람의 검토가 필요 |
+| 엔드 투 엔드 코딩 산출 | 시나리오 1: 9개 모듈, 46개 파일을 자율적으로 산출 | 골격 구성부터 비즈니스 로직까지, 반복적인 코딩 작업량을 줄임 |
+| 기존 코드의 점진적 최적화 | 시나리오 2: 수백만 건 규모 프로젝트에서 슬로우 쿼리를 찾아 최적화 | 테이블 구조와 SQL을 결합해 단계별 최적화 방안을 제시할 수 있음 |
+| 파라미터 후보 생성 | 시나리오 2: 데이터 규모에 맞춰 페이지 임계값 초깃값을 제시 | 임계값은 여전히 벤치마크와 실행 계획으로 검증해야 함 |
 
-### 实战中需要注意的地方
+### 실전에서 주의할 점
 
-**做得好的地方**：
+**잘한 점**:
 
-- **快速形成评审材料**：场景一中，模型较快生成了技术方案和架构草图，适合作为评审起点
-- **多层级方案输出**：慢查询场景中，数据库层面的索引优化和应用层面的 SQL 重构同步推进，覆盖比较全面
-- **给出可测试的参数**：场景二给出了深分页阈值初值，后续可以据此设计基准测试
+- **검토 자료를 빠르게 만듭니다**: 시나리오 1에서 모델이 기술 방안과 아키텍처 초안을 비교적 빠르게 생성해, 검토의 출발점으로 삼기에 적합했습니다.
+- **다층적인 방안 출력**: 슬로우 쿼리 시나리오에서 데이터베이스 수준의 인덱스 최적화와 애플리케이션 수준의 SQL 리팩터링이 함께 진행되어 비교적 포괄적이었습니다.
+- **테스트 가능한 파라미터 제시**: 시나리오 2에서 깊은 페이지네이션 임계값 초깃값을 제시했으므로, 이를 바탕으로 벤치마크 테스트를 설계할 수 있습니다.
 
-**需要注意的地方**：
+**주의할 점**:
 
-- **生产安全需要单独设计**：Arthas 会话流程本身有官方依据，真正不能遗漏的是认证、实例与命令白名单、审批、限流和审计
-- **长链路执行中偶尔断链**：在复杂的持续编码任务中，AI 有时会在后半程遗忘前面的设计约束。建议将复杂任务拆分成明确的阶段，每个阶段独立确认
-- **代码风格与工程规范**：生成的代码结构合理，但与个人/团队既有规范的契合度需要磨合。场景一中有部分命名和文件组织就需要手动调整
-- **方案选择的权衡**：AI 会给出多个方案，但不会替你做权衡。比如场景二中全文索引 vs ES 的选择、延迟关联 vs 游标分页的取舍，这些需要根据业务场景判断
+- **운영 환경의 안전은 별도로 설계해야 합니다**: Arthas 세션 흐름 자체는 공식 근거가 있으며, 정말로 빠뜨려서는 안 되는 것은 인증, 인스턴스와 명령 화이트리스트, 승인, Rate Limiting, 감사입니다.
+- **긴 작업 경로에서 가끔 끊깁니다**: 복잡하고 지속적인 코딩 작업에서 AI가 후반부에 앞서의 설계 제약을 잊어버리는 경우가 있습니다. 복잡한 작업은 명확한 단계로 나누고 각 단계를 독립적으로 확인하는 것을 권합니다.
+- **코드 스타일과 엔지니어링 규범**: 생성된 코드는 구조가 합리적이지만, 개인/팀의 기존 규범과 맞추려면 조율이 필요합니다. 시나리오 1에서도 일부 네이밍과 파일 구성은 수동으로 조정해야 했습니다.
+- **방안 선택의 트레이드오프**: AI는 여러 방안을 제시하지만 트레이드오프를 대신 해 주지는 않습니다. 예를 들어 시나리오 2에서 전문 검색 인덱스와 Elasticsearch(ES) 중 선택, 지연 조인과 커서 페이지네이션 중 선택은 비즈니스 상황에 따라 판단해야 합니다.
 
-### 使用 Claude Code + 第三方模型的一些建议
+### Claude Code + 서드파티 모델 사용 제안
 
-1. **需求描述要具体**：场景一中完整的需求 prompt 直接决定了架构方案的质量，模糊的需求只会得到模糊的方案
-2. **分阶段确认**：复杂项目不要一次性让 AI 从头到尾生成，技术选型 → 架构设计 → 编码实现，每个阶段独立评审
-3. **关键决策人工把控**：架构层面的选择（如缓存策略、分页方案）需要根据业务场景判断，AI 无法替你做
-4. **善用文档链接**：当需要集成某个现成组件时（如场景一的 Spring AI Alibaba），直接给出文档链接比详细描述需求更高效
+1. **요구사항 설명은 구체적으로**: 시나리오 1에서 완성된 요구사항 프롬프트가 아키텍처 방안의 품질을 직접 좌우했습니다. 모호한 요구사항은 모호한 방안만 낳습니다.
+2. **단계별 확인**: 복잡한 프로젝트는 AI에게 처음부터 끝까지 한 번에 생성시키지 말고, 기술 선정 → 아키텍처 설계 → 코딩 구현의 각 단계를 독립적으로 검토하세요.
+3. **핵심 결정은 사람이 통제**: 캐시 전략, 페이지네이션 방식 같은 아키텍처 수준의 선택은 비즈니스 상황에 따라 판단해야 하며, AI가 대신해 줄 수 없습니다.
+4. **문서 링크를 잘 활용**: 이미 만들어진 컴포넌트를 통합해야 할 때(예: 시나리오 1의 Spring AI Alibaba)는 요구사항을 자세히 설명하는 것보다 문서 링크를 바로 주는 편이 효율적입니다.
 
-## 写在最后
+## 마치며
 
-Claude Code 接入第三方模型后，在 Agent 模式下的上下文理解、任务拆解、代码生成形成了比较完整的工作流。两个场景跑下来，AI 辅助编程确实能缩短“从想法到代码”的时间。
+Claude Code에 서드파티 모델을 연동한 뒤, Agent 모드에서의 컨텍스트 이해, 작업 분해, 코드 생성이 비교적 완결된 워크플로우를 이루었습니다. 두 시나리오를 진행해 보니 AI 지원 코딩은 확실히 "아이디어에서 코드까지"의 시간을 단축해 줍니다.
 
-但工具终究只是工具。回顾本文的两个场景：
+하지만 도구는 결국 도구입니다. 이 글의 두 시나리오를 돌아보면 다음과 같습니다.
 
-- **场景一中的 JVM 智能诊断 Agent**，需要理解 Arthas 会话生命周期和 JVM 诊断方法论，更要把生产权限边界设计清楚。模型只能生成候选步骤，不能获得任意目标和任意命令的执行权。
+- **시나리오 1의 JVM 지능형 진단 Agent**는 Arthas 세션 라이프사이클과 JVM 진단 방법론을 이해해야 하고, 운영 권한 경계를 분명히 설계하는 것이 더욱 중요합니다. 모델은 후보 단계를 생성할 뿐, 임의의 대상과 임의의 명령을 실행할 권한을 가져서는 안 됩니다.
 
-- **场景二中的慢查询治理**，需要对 MySQL 索引原理、全文检索机制、深分页优化策略有深入理解，才能判断 AI 给出的优化方案是否适用于你的业务场景——比如全文索引在写入频繁的场景下可能带来性能损耗，延迟关联的阈值需要根据实际数据量调整。
+- **시나리오 2의 슬로우 쿼리 개선**은 MySQL 인덱스 원리, 전문 검색 메커니즘, 깊은 페이지네이션 최적화 전략을 깊이 이해해야 AI가 제시한 최적화 방안이 내 비즈니스 상황에 맞는지 판단할 수 있습니다. 예컨대 전문 검색 인덱스는 쓰기가 잦은 상황에서 성능 손실을 가져올 수 있고, 지연 조인의 임계값은 실제 데이터 규모에 따라 조정해야 합니다.
 
-AI 编程工具正在改变开发者的工作方式——从“写代码的人”变成“评审代码的人”。用好 AI 的前提，是比 AI 更懂你在做什么。
+AI 코딩 도구는 개발자의 작업 방식을 바꾸고 있습니다. "코드를 쓰는 사람"에서 "코드를 리뷰하는 사람"으로 말입니다. AI를 잘 쓰기 위한 전제는, AI보다 내가 지금 무엇을 하고 있는지 더 잘 아는 것입니다.
 
-## 参考
-
-- GLM Coding Plan 模型切换说明：<https://docs.bigmodel.cn/cn/coding-plan/using5-1>
-- Claude Code 安装指南：<https://docs.anthropic.com/en/docs/claude-code>
-- cc-switch 模型切换工具：<https://github.com/farion1231/cc-switch>
-- Spring AI Alibaba Agent Chat UI 文档：<https://java2ai.com/docs/frameworks/studio/quick-start/>
-- Arthas 官方文档：<https://arthas.aliyun.com/doc/>
-- Arthas HTTP API：<https://arthas.aliyun.com/doc/http-api.html>
-- Arthas 认证配置：<https://arthas.aliyun.com/doc/auth.html>
+## 참고

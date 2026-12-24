@@ -1,119 +1,119 @@
 ---
-title: 程序员最该拿的几种高含金量证书
-description: "程序员最该拿的几种高含金量证书：围绕技术知识与面试总结梳理关键概念、常见问题与实践要点，帮助你高效学习与备战面试。"
-category: 技术文章精选集
+title: 개발자가 꼭 따야 할 가치 높은 자격증
+description: "개발자가 꼭 따야 할 가치 높은 자격증: 기술 지식과 면접 정리를 바탕으로 핵심 개념, 자주 나오는 질문, 실무 포인트를 짚어 효율적인 학습과 면접 준비를 돕습니다."
+category: 기술 아티클 모음
 tag:
-  - 程序员
+  - 개발자
 head:
   - - meta
     - name: keywords
-      content: 程序员证书,软考,PMP认证,AWS认证,阿里云认证,华为认证,OCP认证,Kubernetes认证,职业资格证书
+      content: 개발자 자격증,소프트웨어 자격시험,PMP 인증,AWS 인증,알리바바 클라우드 인증,화웨이 인증,OCP 인증,Kubernetes 인증,직업 자격증
 ---
 
-证书是能有效证明自己能力的好东西，它就是你实力的象征。在短短的面试时间内，证书可以为你加不少分。通过考证来提升自己，是一种性价比很高的办法。不过，相比金融、建筑、医疗等行业，IT 行业的职业资格证书并没有那么多。
+자격증은 자신의 능력을 효과적으로 증명해 주는 좋은 수단이며, 실력의 상징이기도 합니다. 짧은 면접 시간 안에 자격증은 가산점이 될 수 있습니다. 자격증을 취득하며 스스로를 성장시키는 것은 가성비가 매우 높은 방법입니다. 다만 금융, 건축, 의료 등의 업계와 비교하면 IT 업계의 직업 자격증은 그렇게 많지 않습니다.
 
-下面我总结了一下程序员可以考的一些常见证书。
+아래에서는 개발자가 취득할 수 있는 대표적인 자격증을 정리했습니다. 원문은 중국 개발자를 대상으로 쓴 글이라, 소프트웨어 자격시험(루안카오), 알리바바 클라우드 인증, 화웨이 인증, 중국 내 PostgreSQL 인증은 주로 중국에서 인정되는 자격입니다.
 
-## 软考
+## 소프트웨어 자격시험
 
-全国计算机技术与软件专业技术资格（水平）考试，简称“软考”，是国内认可度较高的一项计算机技术资格认证。尽管一些人吐槽其实际价值，但在特定领域和情况下，它还是非常有用的，例如软考证书在国企和事业单位中具有较高的认可度、在某些城市软考证书可以用于积分落户、可用于个税补贴。
+전국 컴퓨터 기술 및 소프트웨어 전문 기술 자격(수준) 시험, 줄여서 "루안카오"로 부르는 이 시험은 중국 내에서 인정도가 비교적 높은 컴퓨터 기술 자격 인증입니다. 실제 가치에 대해 불평하는 사람도 있지만, 특정 분야와 상황에서는 여전히 매우 유용합니다. 예를 들어 이 자격증은 국유기업과 공공기관에서 인정도가 높고, 일부 도시에서는 호구 취득 점수로 쓸 수 있으며, 개인소득세 보조금에도 활용할 수 있습니다.
 
-软考有初、中、高三个级别，建议直接考高级。相比于 PMP（项目管理专业人士认证），软考高项的难度更大，特别是论文部分，绝大部分人都挂在了论文部分。过了软考高项，在一些单位可以内部挂证，每个月多拿几百。
+시험은 초급, 중급, 고급 세 단계가 있으며 바로 고급에 응시하는 것을 권장합니다. PMP(프로젝트 관리 전문가 인증)와 비교하면 고급 시험은 난도가 더 높고, 특히 논문 파트에서 대부분의 응시자가 탈락합니다. 고급에 합격하면 일부 기관에서는 내부적으로 자격증을 등록(대여)해 매달 수백 위안을 더 받을 수 있습니다.
 
-![软考高级证书](https://oss.javaguide.cn/github/javaguide/programmer-life/programmer-certification/ruankao-advanced-certification%20.jpg)
+![소프트웨어 자격시험 고급 증서](../../images/oss/_enc/9386dba8b362.jpg)
 
-官网地址：<https://www.ruankao.org.cn/>。
+공식 웹사이트: <https://www.ruankao.org.cn/>.
 
-备考建议：[2024 年上半年，一次通过软考高级架构师考试的备考秘诀 - 阿里云开发者](https://mp.weixin.qq.com/s/9aUXHJ7dXgrHuT19jRhCnw)
+준비 팁: [2024년 상반기, 한 번에 소프트웨어 자격시험 고급 아키텍트 시험에 합격한 준비 비법 - 알리바바 클라우드 개발자](https://mp.weixin.qq.com/s/9aUXHJ7dXgrHuT19jRhCnw) (중국어 글)
 
 ## PAT
 
-攀拓计算机能力测评（PAT）是一个专注于考察算法能力的测评体系，由浙江大学主办。该测评分为四个级别：基础级、乙级、甲级和顶级。
+PAT(Programming Ability Test, 컴퓨터 능력 평가)는 알고리즘 능력을 중점적으로 평가하는 시험 체계로, 저장대학교가 주최합니다. 기초급, 을급, 갑급, 최상급의 네 단계로 나뉩니다.
 
-通过 PAT 测评并达到联盟企业规定的相应评级和分数，可以跳过学历门槛，免除筛选简历和笔试环节，直接获得面试机会。具体有哪些公司可以去官网看看：<https://www.patest.cn/company> 。
+PAT에서 제휴 기업이 요구하는 등급과 점수를 달성하면 학력 조건을 건너뛰고, 이력서 심사와 필기시험 단계를 면제받아 바로 면접 기회를 얻을 수 있습니다. 어떤 회사가 있는지는 공식 사이트에서 확인해 보세요: <https://www.patest.cn/company> .
 
-对于考研浙江大学的同学来说，PAT（甲级）成绩在一年内可以作为硕士研究生招生考试上机复试成绩。
+저장대학교 대학원 입시를 준비하는 학생이라면, PAT(갑급) 성적을 1년 이내에 석사 입학시험의 컴퓨터 실기 재시험 성적으로 사용할 수 있습니다.
 
-![PAT（甲级）成绩作用](https://oss.javaguide.cn/github/javaguide/programmer-life/programmer-certification/pat-enterprise-alliance.png)
+![PAT(갑급) 성적의 활용](../../images/oss/github/javaguide/programmer-life/programmer-certification/pat-enterprise-alliance.png)
 
 ## PMP
 
-PMP（Project Management Professional）认证由美国项目管理协会（PMI）提供，是全球范围内认可度最高的项目管理专业人士资格认证。PMP 认证旨在提升项目管理专业人士的知识和技能，确保项目顺利完成。
+PMP(Project Management Professional) 인증은 미국 프로젝트 관리 협회(PMI)에서 제공하며, 전 세계에서 인정도가 가장 높은 프로젝트 관리 전문가 자격 인증입니다. PMP 인증은 프로젝트 관리 전문가의 지식과 기술을 높이고 프로젝트가 순조롭게 완료되도록 하는 데 목적이 있습니다.
 
-![PMP 证书](https://oss.javaguide.cn/github/javaguide/programmer-life/programmer-certification/pmp-certification.png)
+![PMP 증서](https://oss.javaguide.cn/github/javaguide/programmer-life/programmer-certification/pmp-certification.png)
 
-PMP 是“一证在手，全球通用”的资格认证，对项目管理人士来说，PMP 证书含金量还是比较高的。放眼全球，很多成功企业都会将 PMP 认证作为项目经理的入职标准。
+PMP는 "자격증 하나로 전 세계 어디서나 통한다"는 자격 인증으로, 프로젝트 관리 종사자에게는 가치가 상당히 높은 편입니다. 전 세계적으로 성공한 많은 기업이 PMP 인증을 프로젝트 매니저의 입사 기준으로 삼습니다.
 
-但是！真正有价值的不是 PMP 证书，而是《PMBOK》 那套项目管理体系，在《PMBOK》（PMP 考试指定用书）中也包含了非常多商业活动、实业项目、组织规划、建筑行业等各个领域的项目案例。
+하지만 진짜 가치 있는 것은 PMP 증서가 아니라 《PMBOK》의 프로젝트 관리 체계입니다. 《PMBOK》(PMP 시험 지정 교재)에는 상업 활동, 실물 산업 프로젝트, 조직 기획, 건설업 등 다양한 분야의 프로젝트 사례도 매우 많이 담겨 있습니다.
 
-另外，PMP 证书不是一个高大上的证书，而是一个基础的证书。
+또한 PMP 증서는 대단히 대단한 자격증이 아니라 기본적인 자격증입니다.
 
 ## ACP
 
-ACP（Agile Certified Practitioner）认证同样由美国项目管理协会（PMI）提供，是项目管理领域的另一个重要认证。与 PMP（Project Management Professional）注重传统的瀑布方法论不同，ACP 专注于敏捷项目管理方法论，如 Scrum、Kanban、Lean、Extreme Programming（XP）等。
+ACP(Agile Certified Practitioner) 인증도 미국 프로젝트 관리 협회(PMI)에서 제공하며, 프로젝트 관리 분야의 또 다른 중요한 인증입니다. 전통적인 워터폴 방법론을 중시하는 PMP(Project Management Professional)와 달리, ACP는 Scrum, Kanban, Lean, Extreme Programming(XP) 같은 애자일 프로젝트 관리 방법론에 초점을 맞춥니다.
 
 ## OCP
 
-Oracle Certified Professional（OCP）是 Oracle 公司提供的一项专业认证，专注于 Oracle 数据库及相关技术。这个认证旨在验证和认证个人在使用和管理 Oracle 数据库方面的专业知识和技能。
+Oracle Certified Professional(OCP)은 Oracle에서 제공하는 전문 인증으로, Oracle 데이터베이스와 관련 기술에 초점을 맞춥니다. 이 인증은 Oracle 데이터베이스를 사용하고 관리하는 데 필요한 전문 지식과 기술을 검증하고 인증하는 것을 목적으로 합니다.
 
-下图展示了 Oracle 认证的不同路径和相应的认证级别，分别是核心路径（Core Track）和专业路径（Speciality Track）。
+아래 그림은 Oracle 인증의 여러 경로와 해당 인증 등급을 보여 주며, 각각 핵심 경로(Core Track)와 전문 경로(Speciality Track)입니다.
 
-![OCP 认证路径](https://oss.javaguide.cn/github/javaguide/programmer-life/programmer-certification/oracle-certified-professional.jpg)
+![OCP 인증 경로](https://oss.javaguide.cn/github/javaguide/programmer-life/programmer-certification/oracle-certified-professional.jpg)
 
-## 阿里云认证
+## 알리바바 클라우드 인증
 
-阿里云（Alibaba Cloud）提供的专业认证，认证方向包括云计算、大数据、人工智能、Devops 等。职业认证分为 ACA、ACP、ACE 三个等级，除了职业认证之外，还有一个开发者 Clouder 认证，这是专门为开发者设立的专项技能认证。
+알리바바 클라우드(Alibaba Cloud)가 제공하는 전문 인증으로, 클라우드 컴퓨팅, 빅데이터, 인공지능, DevOps 등의 분야가 있습니다. 직무 인증은 ACA, ACP, ACE의 세 등급으로 나뉘며, 직무 인증 외에 개발자를 위해 별도로 마련한 전문 기술 인증인 개발자 Clouder 인증도 있습니다.
 
-![](https://oss.javaguide.cn/github/javaguide/programmer-life/programmer-certification/aliyun-professional-certification.png)
+![](../../images/oss/github/javaguide/programmer-life/programmer-certification/aliyun-professional-certification.png)
 
-官网地址：<https://edu.aliyun.com/certification/>。
+공식 웹사이트: <https://edu.aliyun.com/certification/> (중국어).
 
-## 华为认证
+## 화웨이 인증
 
-华为认证是由华为技术有限公司提供的面向 ICT（信息与通信技术）领域的专业认证，认证方向包括网络、存储、云计算、大数据、人工智能等，非常庞大的认证体系。
+화웨이 인증은 화웨이 기술 유한공사가 제공하는 ICT(정보통신기술) 분야의 전문 인증으로, 네트워크, 스토리지, 클라우드 컴퓨팅, 빅데이터, 인공지능 등 다양한 분야를 아우르는 매우 방대한 인증 체계입니다.
 
-![](https://oss.javaguide.cn/github/javaguide/programmer-life/programmer-certification/huawei-professional-certification.png)
+![](../../images/oss/github/javaguide/programmer-life/programmer-certification/huawei-professional-certification.png)
 
-## AWS 认证
+## AWS 인증
 
-AWS 云认证考试是 AWS 云计算服务的官方认证考试，旨在验证 IT 专业人士在设计、部署和管理 AWS 基础架构方面的技能。
+AWS 클라우드 인증 시험은 AWS 클라우드 서비스의 공식 인증 시험으로, IT 전문가가 AWS 인프라를 설계, 배포, 관리하는 기술을 검증하기 위한 것입니다.
 
-AWS 认证分为多个级别，包括基础级、从业者级、助理级、专业级和专家级（Specialty），涵盖多个角色和技能：
+AWS 인증은 기초(Foundational), 실무자(Practitioner), 어소시에이트(Associate), 프로페셔널(Professional), 전문가(Specialty) 등 여러 등급으로 나뉘며, 다양한 역할과 기술을 다룹니다.
 
-- **基础级别**：AWS Certified Cloud Practitioner，适合初学者，验证对 AWS 基础知识的理解，是最简单的入门认证。
-- **助理级别**：包括 AWS Certified Solutions Architect – Associate、AWS Certified Developer – Associate 和 AWS Certified SysOps Administrator – Associate，适合中级专业人士，验证其设计、开发和管理 AWS 应用的能力。
-- **专业级别**：包括 AWS Certified Solutions Architect – Professional 和 AWS Certified DevOps Engineer – Professional，适合高级专业人士，验证其在复杂和大规模 AWS 环境中的能力。
-- **专家级别**：包括 AWS Certified Advanced Networking – Specialty、AWS Certified Big Data – Specialty 等，专注于特定技术领域的深度知识和技能。
+- **기초 레벨**: AWS Certified Cloud Practitioner. 입문자에게 적합하며 AWS 기초 지식에 대한 이해를 검증하는, 가장 쉬운 입문 인증입니다.
+- **어소시에이트 레벨**: AWS Certified Solutions Architect – Associate, AWS Certified Developer – Associate, AWS Certified SysOps Administrator – Associate가 포함됩니다. 중급 전문가에게 적합하며 AWS 애플리케이션을 설계, 개발, 관리하는 능력을 검증합니다.
+- **프로페셔널 레벨**: AWS Certified Solutions Architect – Professional과 AWS Certified DevOps Engineer – Professional이 포함됩니다. 고급 전문가에게 적합하며 복잡하고 대규모인 AWS 환경에서의 역량을 검증합니다.
+- **전문가 레벨**: AWS Certified Advanced Networking – Specialty, AWS Certified Big Data – Specialty 등이 포함되며, 특정 기술 분야의 깊이 있는 지식과 기술에 초점을 맞춥니다.
 
-备考建议：[小白入门云计算的最佳方式，是去考一张 AWS 的证书（附备考经验）](https://mp.weixin.qq.com/s/xAqNOnfZ05GDRuUbAiMHIA)
+준비 팁: [클라우드 컴퓨팅 입문자가 시작하는 가장 좋은 방법은 AWS 자격증을 따는 것입니다(준비 경험 포함)](https://mp.weixin.qq.com/s/xAqNOnfZ05GDRuUbAiMHIA) (중국어 글)
 
-## Google Cloud 认证
+## Google Cloud 인증
 
-与 AWS 认证不同，Google Cloud 认证只有一门助理级认证（Associate Cloud Engineer），其他大部分为专业级（专家级）认证。
+AWS 인증과 달리 Google Cloud 인증에는 어소시에이트 등급이 Associate Cloud Engineer 하나뿐이며, 나머지 대부분은 프로페셔널(전문가) 등급 인증입니다.
 
-备考建议：[如何备考谷歌云认证](https://mp.weixin.qq.com/s/Vw5LGPI_akA7TQl1FMygWw)
+준비 팁: [구글 클라우드 인증을 준비하는 방법](https://mp.weixin.qq.com/s/Vw5LGPI_akA7TQl1FMygWw) (중국어 글)
 
-官网地址：<https://cloud.google.com/certification>
+공식 웹사이트: <https://cloud.google.com/certification>
 
-## 微软认证
+## Microsoft 인증
 
-微软的认证体系主要针对其 Azure 云平台，分为基础级别、助理级别和专家级别，认证方向包括云计算、数据管理、开发、生产力工具等。
+Microsoft의 인증 체계는 주로 Azure 클라우드 플랫폼을 대상으로 하며, 기초, 어소시에이트, 전문가 레벨로 나뉩니다. 클라우드 컴퓨팅, 데이터 관리, 개발, 생산성 도구 등의 분야가 있습니다.
 
-![](https://oss.javaguide.cn/github/javaguide/programmer-life/programmer-certification/microsoft-certification.png)
+![](../../images/oss/github/javaguide/programmer-life/programmer-certification/microsoft-certification.png)
 
-## Elastic 认证
+## Elastic 인증
 
-Elastic 认证是由 Elastic 公司提供的一系列专业认证，旨在验证个人在使用 Elastic Stack（包括 Elasticsearch、Logstash、Kibana 、Beats 等）方面的技能和知识。
+Elastic 인증은 Elastic에서 제공하는 일련의 전문 인증으로, Elastic Stack(Elasticsearch, Logstash, Kibana, Beats 등)을 사용하는 기술과 지식을 검증하기 위한 것입니다.
 
-如果你在日常开发核心工作是负责 ElasticSearch 相关业务的话，还是比较建议考的，含金量挺高。
+평소 개발 업무의 핵심이 ElasticSearch 관련 업무라면 취득을 꽤 권장하며, 가치도 상당히 높습니다.
 
-目前 Elastic 认证证书分为四类：Elastic Certified Engineer、Elastic Certified Analyst、Elastic Certified Observability Engineer、Elastic Certified SIEM Specialist。
+현재 Elastic 인증은 Elastic Certified Engineer, Elastic Certified Analyst, Elastic Certified Observability Engineer, Elastic Certified SIEM Specialist의 네 가지로 나뉩니다.
 
-比较建议考 **Elastic Certified Engineer**，这个是 Elastic Stack 的基础认证，考察安装、配置、管理和维护 Elasticsearch 集群等核心技能。
+그중 **Elastic Certified Engineer**를 가장 권장합니다. 이는 Elastic Stack의 기본 인증으로, Elasticsearch 클러스터의 설치, 설정, 관리, 유지보수 같은 핵심 기술을 평가합니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/programmer-life/programmer-certification/elastic-certified-engineer-certification.png)
 
-## 其他
+## 기타
 
-- PostgreSQL 认证：国内的 PostgreSQL 认证分为专员级（PCA）、专家级（PCP）和大师级（PCM），主要考查 PostgreSQL 数据库管理和优化，价格略贵，不是很推荐。
-- Kubernetes 认证：Cloud Native Computing Foundation (CNCF) 提供了几个官方认证，例如 Certified Kubernetes Administrator (CKA)、Certified Kubernetes Application Developer (CKAD)，主要考察 Kubernetes 方面的技能和知识。
+- PostgreSQL 인증: 중국 내 PostgreSQL 인증은 전문가(PCA), 상급 전문가(PCP), 마스터(PCM) 등급으로 나뉘며, 주로 PostgreSQL 데이터베이스의 관리와 최적화를 평가합니다. 가격이 다소 비싸서 그다지 추천하지는 않습니다.
+- Kubernetes 인증: Cloud Native Computing Foundation(CNCF)은 Certified Kubernetes Administrator(CKA), Certified Kubernetes Application Developer(CKAD) 등 여러 공식 인증을 제공하며, 주로 Kubernetes 관련 기술과 지식을 평가합니다.

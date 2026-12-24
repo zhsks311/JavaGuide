@@ -1,31 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="696" height="360" viewBox="0 0 696 360" role="img" lang="zh-CN" aria-labelledby="student-enrollment-title student-enrollment-desc">
-  <title id="student-enrollment-title">学生与课程的多对多关系如何表示？</title>
-  <desc id="student-enrollment-desc">学生表以学号为主键。课程表以课程编号为主键，credits 表示学分。每条选课记录恰好关联一个学生和一门课程，由 grade 保存成绩。每个学生和每门课程都可对应零到多条选课记录。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="696" height="360" viewBox="0 0 696 360" role="img" lang="ko" aria-labelledby="student-enrollment-title student-enrollment-desc">
+  <title id="student-enrollment-title">학생과 과목의 다대다 관계는 어떻게 표현하는가?</title>
+  <desc id="student-enrollment-desc">학생 테이블은 학번을 기본 키로 사용한다. 과목 테이블은 과목 번호를 기본 키로 사용하며, credits는 학점을 나타낸다. 각 수강 기록은 정확히 한 명의 학생과 한 과목에 연결되고, grade에 성적을 저장한다. 각 학생과 각 과목은 0개 이상의 수강 기록에 대응할 수 있다.</desc>
   <rect width="696" height="360" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="student-enrollment-student">
       <rect x="14" y="20" width="185" height="212" rx="7" fill="#FFFEFA" stroke="#D8D9D1"/>
       <rect x="15" y="21" width="183" height="39" rx="5" fill="#E3ECF2"/>
-      <text x="106" y="46" fill="#315570" font-weight="620" text-anchor="middle">STUDENT · 学生</text>
+      <text x="106" y="46" fill="#315570" font-weight="620" text-anchor="middle">STUDENT · 학생</text>
       <text x="24" y="83" fill="#315570" font-size="15" font-weight="620" font-family="Menlo, Consolas, monospace" text-anchor="start" data-text-role="key">student_id</text>
       <text x="189" y="83" fill="#315570" font-size="15" font-weight="620" font-family="Menlo, Consolas, monospace" text-anchor="end">PK</text>
       <path d="M22 95H191" stroke="#D8D9D1" stroke-width="1.3" fill="none"/>
       <text x="24" y="117" font-size="15" font-family="Menlo, Consolas, monospace" text-anchor="start">name</text>
-      <text x="189" y="117" fill="#535957" font-size="14" text-anchor="end">姓名</text>
+      <text x="189" y="117" fill="#535957" font-size="14" text-anchor="end">이름</text>
       <path d="M22 129H191" stroke="#D8D9D1" stroke-width="1.3" fill="none"/>
       <text x="24" y="151" font-size="15" font-family="Menlo, Consolas, monospace" text-anchor="start">gender</text>
-      <text x="189" y="151" fill="#535957" font-size="14" text-anchor="end">性别</text>
+      <text x="189" y="151" fill="#535957" font-size="14" text-anchor="end">성별</text>
       <path d="M22 163H191" stroke="#D8D9D1" stroke-width="1.3" fill="none"/>
       <text x="24" y="185" font-size="15" font-family="Menlo, Consolas, monospace" text-anchor="start">birth_date</text>
-      <text x="189" y="185" fill="#535957" font-size="14" text-anchor="end">出生日期</text>
+      <text x="189" y="185" fill="#535957" font-size="14" text-anchor="end">생년월일</text>
       <path d="M22 197H191" stroke="#D8D9D1" stroke-width="1.3" fill="none"/>
       <text x="24" y="219" font-size="15" font-family="Menlo, Consolas, monospace" text-anchor="start">department</text>
-      <text x="189" y="219" fill="#535957" font-size="14" text-anchor="end">学院</text>
+      <text x="189" y="219" fill="#535957" font-size="14" text-anchor="end">학과</text>
     </g>
     <g id="student-enrollment-enrollment">
       <rect x="254" y="20" width="188" height="144" rx="7" fill="#FFFEFA" stroke="#D8D9D1"/>
       <rect x="255" y="21" width="186" height="39" rx="5" fill="#DDEFE5"/>
-      <text x="348" y="46" fill="#216A53" font-weight="620" text-anchor="middle">ENROLLMENT · 选课</text>
+      <text x="348" y="46" fill="#216A53" font-weight="620" text-anchor="middle">ENROLLMENT · 수강</text>
       <text x="264" y="83" fill="#216A53" font-size="15" font-weight="620" font-family="Menlo, Consolas, monospace" text-anchor="start" data-text-role="key">student_id</text>
       <text x="432" y="83" fill="#216A53" font-size="15" font-weight="620" font-family="Menlo, Consolas, monospace" text-anchor="end">FK</text>
       <path d="M262 95H434" stroke="#D8D9D1" stroke-width="1.3" fill="none"/>
@@ -33,26 +33,26 @@
       <text x="432" y="117" fill="#216A53" font-size="15" font-weight="620" font-family="Menlo, Consolas, monospace" text-anchor="end">FK</text>
       <path d="M262 129H434" stroke="#D8D9D1" stroke-width="1.3" fill="none"/>
       <text x="264" y="151" font-size="15" font-family="Menlo, Consolas, monospace" text-anchor="start">grade</text>
-      <text x="432" y="151" fill="#535957" font-size="14" text-anchor="end">成绩</text>
+      <text x="432" y="151" fill="#535957" font-size="14" text-anchor="end">성적</text>
     </g>
     <g id="student-enrollment-course">
       <rect x="497" y="54" width="185" height="212" rx="7" fill="#FFFEFA" stroke="#D8D9D1"/>
       <rect x="498" y="55" width="183" height="39" rx="5" fill="#E3ECF2"/>
-      <text x="589" y="80" fill="#315570" font-weight="620" text-anchor="middle">COURSE · 课程</text>
+      <text x="589" y="80" fill="#315570" font-weight="620" text-anchor="middle">COURSE · 과목</text>
       <text x="507" y="117" fill="#315570" font-size="15" font-weight="620" font-family="Menlo, Consolas, monospace" text-anchor="start" data-text-role="key">course_id</text>
       <text x="672" y="117" fill="#315570" font-size="15" font-weight="620" font-family="Menlo, Consolas, monospace" text-anchor="end">PK</text>
       <path d="M505 129H674" stroke="#D8D9D1" stroke-width="1.3" fill="none"/>
       <text x="507" y="151" font-size="15" font-family="Menlo, Consolas, monospace" text-anchor="start">course_name</text>
-      <text x="672" y="151" fill="#535957" font-size="14" text-anchor="end">课程名称</text>
+      <text x="672" y="151" fill="#535957" font-size="14" text-anchor="end">과목명</text>
       <path d="M505 163H674" stroke="#D8D9D1" stroke-width="1.3" fill="none"/>
       <text x="507" y="185" font-size="15" font-family="Menlo, Consolas, monospace" text-anchor="start">location</text>
-      <text x="672" y="185" fill="#535957" font-size="14" text-anchor="end">地点</text>
+      <text x="672" y="185" fill="#535957" font-size="14" text-anchor="end">장소</text>
       <path d="M505 197H674" stroke="#D8D9D1" stroke-width="1.3" fill="none"/>
       <text x="507" y="219" font-size="15" font-family="Menlo, Consolas, monospace" text-anchor="start">instructor</text>
-      <text x="672" y="219" fill="#535957" font-size="14" text-anchor="end">教师</text>
+      <text x="672" y="219" fill="#535957" font-size="14" text-anchor="end">교수</text>
       <path d="M505 231H674" stroke="#D8D9D1" stroke-width="1.3" fill="none"/>
       <text x="507" y="253" font-size="15" font-family="Menlo, Consolas, monospace" text-anchor="start">credits</text>
-      <text x="672" y="253" fill="#535957" font-size="14" text-anchor="end">学分</text>
+      <text x="672" y="253" fill="#535957" font-size="14" text-anchor="end">학점</text>
     </g>
     <g id="student-enrollment-links">
       <path d="M199 78H254" stroke="#216A53" stroke-width="1.8" fill="none"/>
@@ -61,11 +61,11 @@
       <path d="M497 112H442" stroke="#216A53" stroke-width="1.8" fill="none"/>
       <text x="489" y="102" fill="#216A53" font-size="14" font-weight="620" text-anchor="middle">1</text>
       <text x="460" y="102" fill="#216A53" font-size="14" font-weight="620" text-anchor="middle">0..N</text>
-      <text x="348" y="210" fill="#216A53" font-weight="620" text-anchor="middle">每条记录对应</text>
-      <text x="348" y="235" fill="#216A53" font-weight="620" text-anchor="middle">一名学生和一门课程</text>
+      <text x="348" y="210" fill="#216A53" font-weight="620" text-anchor="middle">각 기록은</text>
+      <text x="348" y="235" fill="#216A53" font-weight="620" text-anchor="middle">학생1·과목1 대응</text>
       <path d="M20 281H676" stroke="#D8D9D1" stroke-width="1.3" fill="none"/>
-      <text x="348" y="311" font-weight="620" text-anchor="middle">学生和课程各自都能关联多条选课记录，构成多对多关系</text>
-      <text x="348" y="338" fill="#535957" font-size="15" text-anchor="middle">birth_date 为 date，grade 和 credits 为 float，其余字段为 string</text>
+      <text x="348" y="311" font-weight="620" text-anchor="middle">학생·과목이 여러 수강기록에 연결, 다대다 관계</text>
+      <text x="348" y="338" fill="#535957" font-size="15" text-anchor="middle">birth_date는 date, grade와 credits는 float, 나머지 필드는 string</text>
     </g>
   </g>
 </svg>

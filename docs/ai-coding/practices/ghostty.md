@@ -1,97 +1,97 @@
 ---
-title: 比 iTerm2 更适合 Claude Code/Codex 的终端，我换成 Ghostty 了
-description: 介绍 Ghostty 终端的安装、配置文件位置、字体主题、Starship、分屏快捷键、Quick Terminal、Shell Integration、SSH 和常见问题，适合 Claude Code 与 Codex CLI 用户搭建顺手的终端工作台。
-category: AI 编程技巧
+title: iTerm2보다 Claude Code/Codex에 잘 맞는 터미널, 저는 Ghostty로 갈아탔습니다
+description: Ghostty 터미널의 설치, 설정 파일 위치, 폰트와 테마, Starship, 분할 화면 단축키, Quick Terminal, Shell Integration, SSH, 자주 겪는 문제를 소개합니다. Claude Code와 Codex CLI 사용자가 손에 익는 터미널 작업 환경을 구성하는 데 적합합니다.
+category: AI 코딩 팁
 tag:
   - Ghostty
   - Claude Code
   - Codex
-  - 终端工具
+  - 터미널 도구
 head:
   - - meta
     - name: keywords
-      content: Ghostty,Ghostty安装,Ghostty配置,Ghostty教程,Claude Code终端,Codex CLI,AI编程终端,终端工具,Starship,Shell Integration
+      content: Ghostty,Ghostty 설치,Ghostty 설정,Ghostty 튜토리얼,Claude Code 터미널,Codex CLI,AI 코딩 터미널,터미널 도구,Starship,Shell Integration
 ---
 
-你好，我是小 G。我把终端从 iTerm2 换到 Ghostty 已经有三个月了。
+안녕하세요, 샤오 G입니다. 터미널을 iTerm2에서 Ghostty로 바꾼 지 어느새 석 달이 되었습니다.
 
-整体体验还不错，这篇文章来分享一下。
+전반적인 사용감이 꽤 좋아서, 이 글로 공유해 보려 합니다.
 
-Ghostty 不是 Claude Code 的官方指定终端，但确实被 Claude Code 带火了一把。Claude Code 创始人 Boris Cherny 在聊团队使用习惯时提到，他们的开发团队程序员非常喜欢 Ghostty。
+Ghostty는 Claude Code가 공식 지정한 터미널은 아니지만, Claude Code 덕분에 크게 유명해진 것은 사실입니다. Claude Code 창시자 Boris Cherny는 팀의 사용 습관을 이야기하면서, 개발팀 프로그래머들이 Ghostty를 매우 좋아한다고 언급했습니다.
 
-![Boris Cherny 提到 Claude Code 团队喜欢 Ghostty](https://oss.javaguide.cn/github/javaguide/ai/coding/boris-ghostty-x.png)
+![Claude Code 팀이 Ghostty를 좋아한다고 언급한 Boris Cherny](../../images/oss/github/javaguide/ai/coding/boris-ghostty-x.png)
 
-我自己也是看了这个分享，后来被 iTerm2 搞烦了之后转去的。
+저도 이 이야기를 보았고, 나중에 iTerm2에 질려서 넘어가게 되었습니다.
 
-用 Claude Code 或 Codex CLI 跑久了，终端会变成一个小工作台：一边看 Agent 输出，一边跑测试、看日志、处理 Git。iTerm2 当然也能做，但要调到顺手，通常得花不少时间配字体、主题、快捷键和分屏。Ghostty 的好处是下载下来就已经比较能用，后面只是按自己的习惯微调。
+Claude Code나 Codex CLI를 오래 쓰다 보면 터미널은 작은 작업대가 됩니다. 한쪽에서는 Agent의 출력을 보고, 다른 쪽에서는 테스트를 돌리고, 로그를 보고, Git을 처리합니다. iTerm2로도 물론 가능하지만, 손에 익게 만들려면 폰트, 테마, 단축키, 분할 화면을 설정하는 데 보통 꽤 많은 시간이 듭니다. Ghostty의 장점은 내려받은 상태에서 이미 쓸 만하다는 점이고, 이후에는 자기 습관에 맞게 조금만 미세 조정하면 됩니다.
 
-Ghostty 做的事情就是把终端模拟器这件事做好，没有什么花里花哨的。它没有内置 AI，也不是服务器管理器。
+Ghostty가 하는 일은 터미널 에뮬레이터를 제대로 만드는 것이고, 화려한 기능은 없습니다. AI가 내장되어 있지도 않고, 서버 관리 도구도 아닙니다.
 
-当然了，iTerm2、Warp、Kitty 等等，都是不错的，我希望看到这篇文章的朋友不要因为这些争论，你自己用着顺手才是最重要的！
+물론 iTerm2, Warp, Kitty 등도 모두 훌륭합니다. 이 글을 보시는 분들이 이런 것으로 논쟁하지 않으셨으면 합니다. 자기가 쓰기에 편한 것이 가장 중요합니다!
 
-![Ghostty 官网首页](https://oss.javaguide.cn/github/javaguide/ai/coding/ghostty-homepage.png)
+![Ghostty 공식 홈페이지](../../images/oss/github/javaguide/ai/coding/ghostty-homepage.png)
 
-## 安装
+## 설치
 
-macOS 直接用 Homebrew：
+macOS에서는 Homebrew를 바로 쓰면 됩니다.
 
 ```bash
 brew install --cask ghostty
 ```
 
-也可以去官网下载 `.dmg`，拖到 Applications。官方 macOS 包是 Ghostty 项目签名并经过 notarize 的；Homebrew cask 用的也是官方 `.dmg`。
+공식 사이트에서 `.dmg`를 내려받아 Applications로 드래그해도 됩니다. 공식 macOS 패키지는 Ghostty 프로젝트가 서명하고 notarize를 거친 것이며, Homebrew cask도 공식 `.dmg`를 사용합니다.
 
-装完看一下版本：
+설치 후 버전을 확인합니다.
 
 ```bash
 /Applications/Ghostty.app/Contents/MacOS/ghostty +version
 ```
 
-如果 CLI 已经进 PATH：
+CLI가 이미 PATH에 들어 있다면 다음과 같이 합니다.
 
 ```bash
 ghostty +version
 ```
 
-![Ghostty 版本检查输出](https://oss.javaguide.cn/github/javaguide/ai/coding/ghostty-version.png)
+![Ghostty 버전 확인 출력](https://oss.javaguide.cn/github/javaguide/ai/coding/ghostty-version.png)
 
-> 版本说明：本文配置按我本机的 Ghostty 1.3.1（1.3.x 系列）校对。Ghostty 更新挺快，配置项以你本机的 `ghostty +show-config --default --docs` 为准。Ghostty 1.4.0 计划提供 `ghostty +ssh`；下文保留 1.3.x 的 SSH 处理方式，1.4 用户请先看 [Ghostty SSH 文档](https://ghostty.org/docs/features/ssh)，不要直接照抄旧配置。
+> 버전 안내: 이 글의 설정은 제 로컬의 Ghostty 1.3.1(1.3.x 시리즈)을 기준으로 검증했습니다. Ghostty는 업데이트가 꽤 빠르므로, 설정 항목은 로컬에서 `ghostty +show-config --default --docs`로 확인한 내용을 기준으로 하세요. Ghostty 1.4.0에서는 `ghostty +ssh`를 제공할 예정입니다. 아래에서는 1.3.x의 SSH 처리 방식을 그대로 남겨 두었으니, 1.4 사용자는 먼저 [Ghostty SSH 문서](https://ghostty.org/docs/features/ssh)를 보시고 예전 설정을 그대로 베끼지 마세요.
 
-Linux 安装方式要看发行版。Arch Linux 可以直接：
+Linux 설치 방법은 배포판에 따라 다릅니다. Arch Linux에서는 바로 다음과 같이 하면 됩니다.
 
 ```bash
 sudo pacman -S ghostty
 ```
 
-其他发行版优先看官方安装页。Ghostty 官方直接分发的是 macOS 预构建包，Linux 包多由发行版维护者或社区维护；工作机、公司机器上别随手跑来路不明的安装脚本。
+다른 배포판은 공식 설치 페이지를 먼저 보시기 바랍니다. Ghostty가 공식적으로 직접 배포하는 것은 macOS 사전 빌드 패키지이고, Linux 패키지는 대개 배포판 메인테이너나 커뮤니티가 관리합니다. 업무용 PC나 회사 PC에서는 출처가 불분명한 설치 스크립트를 함부로 실행하지 마세요.
 
-## 先用默认值跑一天
+## 먼저 기본값으로 하루 써 보기
 
-其实你不需要做任何配置都能用，已经能够满足大部分朋友的需求了。
+사실 아무 설정을 하지 않아도 쓸 수 있고, 대부분의 사용자 요구는 이미 충족합니다.
 
-Ghostty 默认内置 JetBrains Mono，也带 Nerd Fonts 能力。大多数人不配字体也能直接用。
+Ghostty는 기본적으로 JetBrains Mono를 내장하고 있고 Nerd Fonts 기능도 갖추고 있습니다. 대부분의 사람은 폰트를 따로 설정하지 않아도 바로 쓸 수 있습니다.
 
-刚开始用，别一上来复制几百行配置。先打开跑一天，再改字体、主题、窗口内边距、透明度、剪贴板、Shell Integration 和分屏快捷键。终端配置越长，出问题越难查；Ghostty 值得用的一点，就是可以少配。
+처음 쓸 때는 수백 줄짜리 설정을 대뜸 복사하지 마세요. 먼저 열어서 하루 써 본 다음, 폰트, 테마, 창 내부 여백, 투명도, 클립보드, Shell Integration, 분할 화면 단축키를 바꿔 나가세요. 터미널 설정이 길어질수록 문제가 생겼을 때 원인을 찾기 어렵습니다. Ghostty를 쓸 만한 이유 중 하나가 바로 설정을 적게 해도 된다는 점입니다.
 
-## 配置文件在哪里
+## 설정 파일은 어디에 있나요?
 
-Ghostty 配置就是 `key = value`。当前推荐文件名是 `config.ghostty`，旧文件名 `config` 仍会被读取。常见路径：
+Ghostty 설정은 그냥 `key = value` 형식입니다. 현재 권장하는 파일 이름은 `config.ghostty`이고, 예전 파일 이름인 `config`도 여전히 읽힙니다. 흔한 경로는 다음과 같습니다.
 
 ```text
 ~/.config/ghostty/config.ghostty
 ~/.config/ghostty/config
 ```
 
-macOS 还会读：
+macOS에서는 다음 경로도 읽습니다.
 
 ```text
 ~/Library/Application Support/com.mitchellh.ghostty/config.ghostty
 ~/Library/Application Support/com.mitchellh.ghostty/config
 ```
 
-两个地方都有配置时，macOS 的 Application Support 路径后加载，冲突项会覆盖前面的值。配置不生效，先查这个。
+두 곳 모두에 설정이 있으면 macOS의 Application Support 경로가 나중에 로드되어, 충돌하는 항목은 앞의 값을 덮어씁니다. 설정이 적용되지 않으면 이것부터 확인하세요.
 
-常用检查命令：
+자주 쓰는 점검 명령은 다음과 같습니다.
 
 ```bash
 ghostty +list-fonts
@@ -100,43 +100,43 @@ ghostty +list-keybinds --default
 ghostty +validate-config
 ```
 
-改完配置后，macOS 按 `Cmd + Shift + ,` 重载，Linux 按 `Ctrl + Shift + ,`。透明度这类窗口项不一定热更新，没变化就重启 Ghostty。
+설정을 바꾼 뒤에는 macOS에서 `Cmd + Shift + ,`, Linux에서 `Ctrl + Shift + ,`로 다시 로드합니다. 투명도 같은 창 관련 항목은 즉시 반영되지 않을 수 있으니, 변화가 없으면 Ghostty를 재시작하세요.
 
-## 我的最小配置
+## 제가 쓰는 최소 설정
 
-先建目录：
+먼저 디렉터리를 만듭니다.
 
 ```bash
 mkdir -p ~/.config/ghostty
 ```
 
-编辑配置：
+설정을 편집합니다.
 
 ```bash
 nano ~/.config/ghostty/config.ghostty
 ```
 
-可直接用这一份：
+다음 내용을 그대로 쓰셔도 됩니다.
 
 ```ini
-# 字体
+# 폰트
 font-family = "JetBrainsMono Nerd Font Mono"
 font-size = 14
 font-thicken = true
 font-thicken-strength = 80
 font-codepoint-map = U+2E80-U+9FFF,U+F900-U+FAFF,U+FF00-U+FFEF=PingFang SC
 
-# 主题
+# 테마
 theme = Catppuccin Mocha
 
-# 窗口
+# 창
 window-padding-x = 12
 window-padding-y = 10
 window-save-state = always
 background-opacity = 0.95
 background-blur = 20
 
-# 光标和滚动
+# 커서와 스크롤
 cursor-style = bar
 cursor-style-blink = true
 scrollback-limit = 10000000
@@ -151,121 +151,121 @@ macos-option-as-alt = left
 macos-titlebar-style = transparent
 macos-titlebar-proxy-icon = hidden
 
-# 分屏
+# 분할 화면
 split-divider-color = #45475a
 unfocused-split-opacity = 0.92
 
-# 剪贴板
+# 클립보드
 copy-on-select = false
 clipboard-paste-protection = true
 clipboard-paste-bracketed-safe = true
 ```
 
-字体这里用的是 JetBrainsMono Nerd Font Mono，主要是为了让 Git 分支符号、Starship prompt、Powerline 图标别变成方块。没装的话：
+폰트는 JetBrainsMono Nerd Font Mono를 쓰는데, 주된 이유는 Git 브랜치 기호, Starship prompt, Powerline 아이콘이 네모 칸으로 깨지지 않게 하기 위해서입니다. 설치되어 있지 않다면 다음과 같이 설치합니다.
 
 ```bash
 brew install --cask font-jetbrains-mono-nerd-font
 ```
 
-中文不要直接把 `PingFang SC` 当第二个 `font-family` 乱塞。主字体没命中时，英文可能也落到中文字体上，字距会很怪。`font-codepoint-map` 只把中文码位交给 `PingFang SC`，更稳。
+중국어 폰트로 쓰는 `PingFang SC`(한국어 환경이라면 한글 폰트에 해당)를 두 번째 `font-family`로 아무렇게나 끼워 넣지 마세요. 주 폰트가 매칭되지 않으면 영문도 중국어 폰트로 떨어져서 자간이 이상해질 수 있습니다. `font-codepoint-map`은 중국어 코드포인트만 `PingFang SC`에 넘기므로 더 안정적입니다.
 
-`copy-on-select = false` 是我的习惯。Ghostty 默认选中文本会复制，Linux 用户可能喜欢；在 macOS 上，我更愿意手动 `Cmd + C`，避免剪贴板被误覆盖。
+`copy-on-select = false`는 제 습관입니다. Ghostty는 기본적으로 텍스트를 선택하면 복사되는데, Linux 사용자는 이것을 좋아할 수도 있습니다. macOS에서는 직접 `Cmd + C`를 누르는 쪽이 클립보드가 실수로 덮어쓰이는 것을 막아 주어 더 좋습니다.
 
-`clipboard-paste-protection = true` 建议留着。从网页复制多行命令进终端，本来就应该多一道提醒。
+`clipboard-paste-protection = true`는 켜 두기를 권합니다. 웹 페이지에서 복사한 여러 줄짜리 명령을 터미널에 붙여 넣을 때는 원래 한 번 더 경고가 나오는 편이 맞습니다.
 
-`scrollback-limit` 的单位是字节，不是行数；`10000000` 大约是 10 MB，而且每个分屏、标签页都会单独算。
+`scrollback-limit`의 단위는 줄 수가 아니라 바이트입니다. `10000000`은 약 10 MB이며, 분할 화면과 탭마다 따로 계산됩니다.
 
-![Ghostty 配合 Catppuccin Mocha、JetBrainsMono Nerd Font 和 Starship 的效果](https://oss.javaguide.cn/github/javaguide/ai/coding/ghostty-terminal-demo.png)
+![Ghostty에 Catppuccin Mocha, JetBrainsMono Nerd Font, Starship을 조합한 모습](https://oss.javaguide.cn/github/javaguide/ai/coding/ghostty-terminal-demo.png)
 
-## 主题
+## 테마
 
-列出内置主题：
+내장 테마를 나열합니다.
 
 ```bash
 ghostty +list-themes
 ```
 
-换主题只要一行：
+테마를 바꾸는 데는 한 줄이면 충분합니다.
 
 ```ini
 theme = TokyoNight
 ```
 
-我一般用：
+저는 보통 다음을 씁니다.
 
 ```ini
 theme = Catppuccin Mocha
 ```
 
-想跟随系统明暗模式：
+시스템의 라이트/다크 모드를 따라가게 하려면 다음과 같이 합니다.
 
 ```ini
 theme = dark:Catppuccin Mocha,light:Catppuccin Latte
 ```
 
-Ghostty 内置主题已经够多。自定义主题本质上也是一段会被 Ghostty 加载的配置片段，大多数只改颜色；从陌生来源下载时，打开看一眼，确认它没有顺手改字体、透明度或 keybind。
+Ghostty 내장 테마만으로도 충분히 많습니다. 커스텀 테마도 본질적으로는 Ghostty가 로드하는 설정 조각이고 대부분 색만 바꿉니다. 출처가 불분명한 곳에서 내려받았다면 열어서 한 번 훑어보고, 슬쩍 폰트나 투명도, keybind를 바꿔 놓지 않았는지 확인하세요.
 
-## Starship 可选
+## Starship은 선택 사항
 
-Ghostty 管终端窗口、字体、主题和协议；Starship 管 shell prompt。
+Ghostty는 터미널 창, 폰트, 테마, 프로토콜을 담당하고, Starship은 shell prompt를 담당합니다.
 
-想让 prompt 和 Catppuccin 风格一致，可以装：
+prompt를 Catppuccin 스타일과 맞추고 싶다면 다음과 같이 설치할 수 있습니다.
 
 ```bash
 brew install starship
 ```
 
-`~/.zshrc` 末尾加：
+`~/.zshrc` 끝에 다음을 추가합니다.
 
 ```bash
 command -v starship >/dev/null && eval "$(starship init zsh)"
 ```
 
-想确认 Starship 到底显示了哪些模块，可以在 Git 仓库里跑：
+Starship이 실제로 어떤 모듈을 표시하는지 확인하고 싶다면 Git 저장소 안에서 다음을 실행하면 됩니다.
 
 ```bash
 starship explain
 ```
 
-![Starship explain 展示 prompt 中的路径、分支和 Git 状态](https://oss.javaguide.cn/github/javaguide/ai/coding/starship-explain.png)
+![Starship explain이 prompt의 경로, 브랜치, Git 상태를 보여 주는 모습](https://oss.javaguide.cn/github/javaguide/ai/coding/starship-explain.png)
 
-我不建议一开始就把 Starship 模块全开。目录、Git 分支、Git 状态、耗时够用；Kubernetes、云账号、容器这些东西，用到再加。prompt 每次回车都要计算，信息太满反而慢。
+처음부터 Starship 모듈을 전부 켜는 것은 권하지 않습니다. 디렉터리, Git 브랜치, Git 상태, 소요 시간이면 충분합니다. Kubernetes, 클라우드 계정, 컨테이너 같은 것은 필요할 때 추가하세요. prompt는 Enter를 칠 때마다 계산해야 하므로 정보가 너무 많으면 오히려 느려집니다.
 
-## 分屏和常用快捷键
+## 분할 화면과 자주 쓰는 단축키
 
-macOS 下先记这些：
+macOS에서는 먼저 다음을 기억해 두세요.
 
-| 快捷键                  | 作用               |
-| ----------------------- | ------------------ |
-| `Cmd + T`               | 新标签页           |
-| `Cmd + W`               | 关闭当前终端或分屏 |
-| `Cmd + D`               | 向右分屏           |
-| `Cmd + Shift + D`       | 向下分屏           |
-| `Cmd + [` / `Cmd + ]`   | 前后切换分屏       |
-| `Cmd + Option + 方向键` | 按方向切换分屏     |
-| `Cmd + Shift + Enter`   | 放大/恢复当前分屏  |
-| `Cmd + F`               | 搜索历史输出       |
-| `Cmd + Shift + ,`       | 重载配置           |
-| `Cmd + Shift + P`       | 命令面板           |
+| 단축키                  | 기능                       |
+| ----------------------- | -------------------------- |
+| `Cmd + T`               | 새 탭                      |
+| `Cmd + W`               | 현재 터미널 또는 분할 화면 닫기 |
+| `Cmd + D`               | 오른쪽으로 분할            |
+| `Cmd + Shift + D`       | 아래쪽으로 분할            |
+| `Cmd + [` / `Cmd + ]`   | 이전/다음 분할 화면으로 이동 |
+| `Cmd + Option + 방향키` | 방향에 따라 분할 화면 이동 |
+| `Cmd + Shift + Enter`   | 현재 분할 화면 확대/복원   |
+| `Cmd + F`               | 이전 출력 검색             |
+| `Cmd + Shift + ,`       | 설정 다시 로드             |
+| `Cmd + Shift + P`       | 명령 팔레트                |
 
-跑 Claude Code 时，三块布局最顺手：
+Claude Code를 실행할 때는 3분할 레이아웃이 가장 편합니다.
 
-1. `Cmd + D` 左右分屏。
-2. 光标放到右侧，`Cmd + Shift + D` 再上下分屏。
-3. 左侧跑 Claude Code，右上跑测试，右下看日志或 Git。
-4. Claude 输出太长，按 `Cmd + Shift + Enter` 临时放大。
+1. `Cmd + D`로 좌우 분할합니다.
+2. 커서를 오른쪽에 두고 `Cmd + Shift + D`로 다시 상하 분할합니다.
+3. 왼쪽에서는 Claude Code를, 오른쪽 위에서는 테스트를, 오른쪽 아래에서는 로그나 Git을 봅니다.
+4. Claude의 출력이 너무 길면 `Cmd + Shift + Enter`로 잠시 확대합니다.
 
-这个布局不用 tmux，也不用多个窗口来回摆。
+이 레이아웃은 tmux도, 여러 창을 오가며 배치하는 일도 필요하지 않습니다.
 
-![Ghostty 分屏运行 Claude Code、开发服务和日志](https://oss.javaguide.cn/github/javaguide/ai/coding/ghostty-split-claude-code.png)
+![Ghostty 분할 화면에서 Claude Code, 개발 서버, 로그를 실행하는 모습](../../images/oss/github/javaguide/ai/coding/ghostty-split-claude-code.png)
 
-想自己绑快捷键，用这个格式：
+단축키를 직접 지정하고 싶다면 다음 형식을 씁니다.
 
 ```ini
 keybind = trigger=action
 ```
 
-例如：
+예를 들면 다음과 같습니다.
 
 ```ini
 keybind = cmd+shift+e=equalize_splits
@@ -274,9 +274,9 @@ keybind = cmd+shift+f=toggle_split_zoom
 
 ## Quick Terminal
 
-Quick Terminal 是从屏幕上方滑下来的临时终端。适合临时跑命令，不适合承载整天的主工作流。
+Quick Terminal은 화면 위쪽에서 슬라이드로 내려오는 임시 터미널입니다. 잠깐 명령을 실행하는 데 적합하고, 하루 종일 쓰는 주 작업 흐름을 맡기기에는 맞지 않습니다.
 
-配置：
+설정은 다음과 같습니다.
 
 ```ini
 quick-terminal-position = top
@@ -286,41 +286,41 @@ quick-terminal-animation-duration = 0.15
 keybind = global:ctrl+grave_accent=toggle_quick_terminal
 ```
 
-Quick Terminal 没有默认快捷键，必须自己绑定 `toggle_quick_terminal`。`global:` 不是所有平台都能用：macOS 需要给 Ghostty 辅助功能权限；Linux Quick Terminal 只支持 Wayland，并要求 compositor 提供 `wlr-layer-shell-v1`，X11 不支持。Linux 的滑入动画目前只支持 KDE，还要启用 KWin 的 “Sliding Popups” 插件并完整重启 Ghostty；GNOME 等环境即使配置了 `quick-terminal-animation-duration` 也不会出现该动画。配置没问题但快捷键没反应时，先查显示协议、桌面环境能力、系统权限和快捷键冲突。
+Quick Terminal에는 기본 단축키가 없으므로 `toggle_quick_terminal`을 직접 바인딩해야 합니다. `global:`은 모든 플랫폼에서 쓸 수 있는 것은 아닙니다. macOS에서는 Ghostty에 손쉬운 사용(Accessibility) 권한을 주어야 합니다. Linux의 Quick Terminal은 Wayland만 지원하고, compositor가 `wlr-layer-shell-v1`을 제공해야 하며, X11은 지원하지 않습니다. Linux의 슬라이드 애니메이션은 현재 KDE에서만 지원되고, KWin의 "Sliding Popups" 플러그인을 켠 뒤 Ghostty를 완전히 재시작해야 합니다. GNOME 등의 환경에서는 `quick-terminal-animation-duration`을 설정해도 이 애니메이션이 나타나지 않습니다. 설정에 문제가 없는데 단축키가 반응하지 않는다면, 먼저 디스플레이 프로토콜, 데스크톱 환경의 기능, 시스템 권한, 단축키 충돌 여부를 확인하세요.
 
-另外，macOS 上改 `quick-terminal-position` 后需要完整重启 Ghostty。
+또한 macOS에서 `quick-terminal-position`을 바꾼 뒤에는 Ghostty를 완전히 재시작해야 합니다.
 
 ## Shell Integration
 
-这一项我会留着：
+이 항목은 켜 두겠습니다.
 
 ```ini
 shell-integration = detect
 ```
 
-Ghostty 会给 zsh、fish、bash、nushell、elvish 加一段集成脚本。开了以后，新分屏会跟着当前目录走；比如你在项目根目录里开右侧分屏，右边不会又回到 home 目录。复杂 prompt 换行和 resize 也少一点错位，历史输出还能按 prompt 跳。
+Ghostty는 zsh, fish, bash, nushell, elvish에 통합 스크립트를 추가합니다. 켜 두면 새 분할 화면이 현재 디렉터리를 따라갑니다. 예를 들어 프로젝트 루트에서 오른쪽 분할 화면을 열면 오른쪽이 다시 홈 디렉터리로 돌아가지 않습니다. 복잡한 prompt의 줄바꿈이나 resize 때 어긋나는 일도 줄고, 이전 출력을 prompt 단위로 건너뛸 수도 있습니다.
 
-有两个小坑。
+작은 함정이 두 가지 있습니다.
 
-macOS 自带 `/bin/bash` 太老，官方文档说它不支持自动注入；默认 zsh 用户一般不用管。另一个是你在 Ghostty 里手动切 shell，比如进 `nix-shell`，集成能力可能会丢，需要手动加载对应脚本。
+macOS에 기본 포함된 `/bin/bash`는 너무 오래되어 공식 문서에 따르면 자동 주입을 지원하지 않습니다. 기본 zsh 사용자는 보통 신경 쓰지 않아도 됩니다. 다른 하나는 Ghostty 안에서 `nix-shell`처럼 shell을 수동으로 바꾸면 통합 기능이 사라질 수 있어서, 해당 스크립트를 수동으로 로드해야 한다는 점입니다.
 
-## SSH 不急着配
+## SSH는 서둘러 설정하지 않아도 됩니다
 
-Ghostty 1.3.x 有自己的 terminfo 和协议能力。远程主机不认识时，Neovim、htop 这类 TUI 可能显示异常。
+Ghostty 1.3.x에는 자체 terminfo와 프로토콜 기능이 있습니다. 원격 호스트가 이를 인식하지 못하면 Neovim, htop 같은 TUI가 비정상적으로 표시될 수 있습니다.
 
-如果你只是偶尔 SSH，先别动。真遇到远程显示问题，再考虑：
+가끔 SSH를 쓰는 정도라면 먼저 건드리지 마세요. 정말 원격 화면 문제를 겪고 나서 다음을 고려하면 됩니다.
 
 ```ini
 shell-integration-features = cursor,title,ssh-env,ssh-terminfo
 ```
 
-SSH 环境本来就复杂，没问题时少加一层包装。
+SSH 환경은 원래 복잡하므로, 문제가 없을 때는 래핑 계층을 하나 덜 얹는 편이 낫습니다.
 
-Ghostty 1.4.0 发布后，优先评估 `ghostty +ssh` 提供的集成方式，再决定是否保留上述 1.3.x 配置。
+Ghostty 1.4.0이 나오면 `ghostty +ssh`가 제공하는 통합 방식을 우선 평가한 다음, 위의 1.3.x 설정을 유지할지 결정하세요.
 
-## 常见问题
+## 자주 겪는 문제
 
-配置不生效，先查两个目录，再跑校验：
+설정이 적용되지 않으면 먼저 두 디렉터리를 확인한 뒤 검증을 실행하세요.
 
 ```bash
 ls -la ~/.config/ghostty
@@ -328,34 +328,34 @@ ls -la "$HOME/Library/Application Support/com.mitchellh.ghostty"
 ghostty +validate-config
 ```
 
-网上有些配置会写 `=== 字体 ===` 这种分隔符，Ghostty 不认。注释要写成 `# 字体`。
+인터넷의 일부 설정에는 `=== 폰트 ===` 같은 구분자가 쓰여 있는데, Ghostty는 이를 인식하지 못합니다. 주석은 `# 폰트`처럼 써야 합니다.
 
-英文字距很怪，先看字体名有没有命中：
+영문 자간이 이상하다면 먼저 폰트 이름이 매칭되었는지 확인합니다.
 
 ```bash
 ghostty +list-fonts | rg -i "JetBrains|Mono|Nerd"
 ```
 
-如果你写了 `font-family = JetBrains Mono`，但本机没这个字体，Ghostty 会 fallback。fallback 到中文字体时，英文就容易变丑。装字体，或者改成 Ghostty 实际识别到的 family 名。
+`font-family = JetBrains Mono`라고 썼는데 로컬에 이 폰트가 없으면 Ghostty는 fallback합니다. 중국어 폰트로 fallback되면 영문이 보기 흉해지기 쉽습니다. 폰트를 설치하거나, Ghostty가 실제로 인식하는 family 이름으로 바꾸세요.
 
-主题名以 `ghostty +list-themes` 输出为准。看到 `Catppuccin Mocha`，配置里就原样写：
+테마 이름은 `ghostty +list-themes`의 출력을 기준으로 합니다. `Catppuccin Mocha`가 보이면 설정에도 그대로 쓰세요.
 
 ```ini
 theme = Catppuccin Mocha
 ```
 
-透明度没变化，先完整重启 Ghostty。还有一种情况是 Neovim、tmux 自己画了背景色；Ghostty 默认只让窗口背景透明，不保证所有显式背景色的单元格都透明。真要连这些 cell 也一起透明，再看 `background-opacity-cells`。
+투명도에 변화가 없다면 먼저 Ghostty를 완전히 재시작하세요. 다른 경우로는 Neovim이나 tmux가 직접 배경색을 그리는 경우가 있습니다. Ghostty는 기본적으로 창 배경만 투명하게 하며, 명시적인 배경색이 있는 모든 셀이 투명해지는 것은 보장하지 않습니다. 이런 셀까지 함께 투명하게 하고 싶다면 `background-opacity-cells`를 살펴보세요.
 
-选中文本把剪贴板覆盖了，就关掉：
+텍스트를 선택하면 클립보드가 덮어쓰이는 것이 싫다면 끄세요.
 
 ```ini
 copy-on-select = false
 ```
 
-Quick Terminal 全局快捷键没反应，查三件事：配置里有没有 `global:`，系统权限或桌面环境是否支持，快捷键是不是被其他软件占了。
+Quick Terminal의 전역 단축키가 반응하지 않으면 세 가지를 확인하세요. 설정에 `global:`이 있는지, 시스템 권한이나 데스크톱 환경이 이를 지원하는지, 단축키를 다른 소프트웨어가 선점하고 있지 않은지입니다.
 
-## 总结
+## 정리
 
-如果只是想换个好看的终端，iTerm2 也能调主题和透明度。对我来说，Ghostty 在原生窗口、默认分屏、可读配置和长输出时的体感更轻；这属于个人机器和使用方式下的感受，不是统一性能结论。
+그저 예쁜 터미널로 바꾸고 싶은 것이라면 iTerm2에서도 테마와 투명도를 조정할 수 있습니다. 저에게는 네이티브 창, 기본 분할 화면, 읽기 쉬운 설정, 긴 출력에서의 체감이 Ghostty 쪽이 더 가볍게 느껴졌습니다. 이것은 개인 PC와 사용 방식에서 느낀 점이지, 통일된 성능 결론은 아닙니다.
 
-建议先用默认值跑一天，再按实际问题调整字体、主题和快捷键；分屏用顺后，再决定是否启用 Quick Terminal。也可以让 Coding Agent 根据本文生成候选配置，但写入前要先确认本机 Ghostty 版本、平台和已有配置，避免覆盖个人快捷键。
+먼저 기본값으로 하루 써 본 다음, 실제 문제에 맞춰 폰트, 테마, 단축키를 조정하시길 권합니다. 분할 화면이 손에 익은 뒤에 Quick Terminal을 켤지 결정하면 됩니다. Coding Agent에게 이 글을 바탕으로 설정 후보를 생성하게 할 수도 있지만, 파일에 쓰기 전에 로컬 Ghostty 버전, 플랫폼, 기존 설정을 먼저 확인해서 개인 단축키를 덮어쓰지 않도록 하세요.

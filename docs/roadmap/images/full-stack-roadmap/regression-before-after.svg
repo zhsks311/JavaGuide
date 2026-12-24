@@ -1,48 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="408" viewBox="0 0 480 272" role="img" aria-labelledby="regression-before-after-title regression-before-after-desc" lang="zh-CN">
-  <title id="regression-before-after-title">同一条回归测试，修复前后各跑一次</title>
-  <desc id="regression-before-after-desc">销售部主管尝试修改研发部员工资料。两次都要求拒绝修改。修复前实际允许，断言失败。修复后实际拒绝，断言通过。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="408" viewBox="0 0 480 272" role="img" aria-labelledby="regression-before-after-title regression-before-after-desc" lang="ko">
+  <title id="regression-before-after-title">동일한 회귀 테스트를 수정 전후에 각각 한 번씩 실행한다</title>
+  <desc id="regression-before-after-desc">영업부 팀장이 연구개발부 직원 정보를 수정하려고 시도한다. 두 번 모두 수정 거부가 기대 결과다. 수정 전에는 실제로 허용되어 단언문이 실패한다. 수정 후에는 실제로 거부되어 단언문이 통과한다.</desc>
   <rect x="0" y="0" width="480" height="272" rx="14" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" stroke-linecap="round" stroke-linejoin="round">
     <g id="regression-before-after-heading">
       <g transform="translate(20 13)">
         <rect x="3" y="4" width="22" height="24" rx="3" fill="#FFFEFA" stroke="#315570" stroke-width="2"/>
         <rect x="9" y="1" width="10" height="6" rx="2" fill="#E4EEF5" stroke="#315570" stroke-width="2"/>
         <path d="M8 17l4 4 8-9" stroke="#226651" stroke-width="2.5" fill="none"/>
       </g>
-      <text x="60" y="35" font-size="21" fill="#232A2B" font-weight="650" text-anchor="start">同一条回归测试，修复前后各跑一次</text>
+      <text x="60" y="35" font-size="21" fill="#232A2B" font-weight="650" text-anchor="start">동일 회귀 테스트, 수정 전후 각 1회 실행</text>
     </g>
     <g id="regression-case">
       <rect x="20" y="54" width="440" height="42" rx="8" fill="#E4EEF5"/>
-      <text x="240" y="81" font-size="18" fill="#315570" font-weight="600" text-anchor="middle">销售部主管尝试修改研发部员工资料</text>
+      <text x="240" y="81" font-size="18" fill="#315570" font-weight="600" text-anchor="middle">영업팀장 연구개발직원 정보수정 시도</text>
     </g>
     <g id="regression-labels" transform="translate(0 33)">
-      <text x="23" y="129" font-size="17" fill="#545F60" font-weight="500" text-anchor="start">预期</text>
-      <text x="23" y="172" font-size="17" fill="#545F60" font-weight="500" text-anchor="start">实际</text>
-      <text x="23" y="215" font-size="17" fill="#545F60" font-weight="500" text-anchor="start">断言</text>
+      <text x="23" y="129" font-size="17" fill="#545F60" font-weight="500" text-anchor="start">기대</text>
+      <text x="23" y="172" font-size="17" fill="#545F60" font-weight="500" text-anchor="start">실제</text>
+      <text x="23" y="215" font-size="17" fill="#545F60" font-weight="500" text-anchor="start">단언</text>
     </g>
     <g id="regression-before" transform="translate(0 33)">
-      <text x="163" y="91" font-size="18" fill="#315570" font-weight="600" text-anchor="middle">修复前</text>
+      <text x="163" y="91" font-size="18" fill="#315570" font-weight="600" text-anchor="middle">수정 전</text>
       <rect x="79" y="103" width="168" height="121" rx="9" fill="#FFFEFA" stroke="#CFD5D0" stroke-width="1.2"/>
-      <text x="163" y="129" font-size="18" fill="#232A2B" font-weight="500" text-anchor="middle">拒绝修改</text>
+      <text x="163" y="129" font-size="18" fill="#232A2B" font-weight="500" text-anchor="middle">수정 거부</text>
       <rect x="86" y="142" width="154" height="39" rx="6" fill="#F8E5DE"/>
-      <text x="163" y="169" font-size="20" fill="#A34231" font-weight="650" text-anchor="middle" data-text-role="key">允许修改</text>
+      <text x="163" y="169" font-size="20" fill="#A34231" font-weight="650" text-anchor="middle" data-text-role="key">수정 허용</text>
       <g transform="translate(135 208)">
         <circle r="12" fill="#A34231"/>
         <path d="M-4-4l8 8m0-8-8 8" stroke="#FFFEFA" stroke-width="2.6" fill="none"/>
       </g>
-      <text x="177" y="215" font-size="19" fill="#A34231" font-weight="650" text-anchor="middle" data-text-role="key">失败</text>
+      <text x="177" y="215" font-size="19" fill="#A34231" font-weight="650" text-anchor="middle" data-text-role="key">실패</text>
     </g>
     <g id="regression-after" transform="translate(0 33)">
-      <text x="361" y="91" font-size="18" fill="#315570" font-weight="600" text-anchor="middle">修复后</text>
+      <text x="361" y="91" font-size="18" fill="#315570" font-weight="600" text-anchor="middle">수정 후</text>
       <rect x="277" y="103" width="168" height="121" rx="9" fill="#FFFEFA" stroke="#CFD5D0" stroke-width="1.2"/>
-      <text x="361" y="129" font-size="18" fill="#232A2B" font-weight="500" text-anchor="middle">拒绝修改</text>
+      <text x="361" y="129" font-size="18" fill="#232A2B" font-weight="500" text-anchor="middle">수정 거부</text>
       <rect x="284" y="142" width="154" height="39" rx="6" fill="#DCEEE5"/>
-      <text x="361" y="169" font-size="20" fill="#226651" font-weight="650" text-anchor="middle" data-text-role="key">拒绝修改</text>
+      <text x="361" y="169" font-size="20" fill="#226651" font-weight="650" text-anchor="middle" data-text-role="key">수정 거부</text>
       <g transform="translate(333 208)">
         <circle r="12" fill="#226651"/>
         <path d="M-6 0l4 4 8-9" stroke="#FFFEFA" stroke-width="2.6" fill="none"/>
       </g>
-      <text x="375" y="215" font-size="19" fill="#226651" font-weight="650" text-anchor="middle" data-text-role="key">通过</text>
+      <text x="375" y="215" font-size="19" fill="#226651" font-weight="650" text-anchor="middle" data-text-role="key">통과</text>
     </g>
   </g>
 </svg>

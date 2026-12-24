@@ -1,21 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="660" height="350" viewBox="0 0 660 350" lang="zh-CN" role="img" aria-labelledby="exc-title exc-descr">
-  <title id="exc-title">同样记录十次解析错误，为什么一种写法会留住 200 MiB 的文件内容？</title>
-  <desc id="exc-descr">示例中 parse() 每次读取不同的 20 MiB 数据后抛出 ValueError。保存异常对象时，errors[0] 引用 ValueError。它的 __traceback__ 指向 Traceback，后者的 tb_frame 指向 parse() 栈帧，局部变量 data 指向文件数据。保存十条这样的异常共保留 200 MiB。改存 str(exc) 时，记录只引用错误消息，不通过这条链保留文件数据。零只表示保留的文件数据为零。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="350" viewBox="0 0 660 350" lang="ko" role="img" aria-labelledby="exc-title exc-descr">
+  <title id="exc-title">똑같이 파싱 오류를 열 번 기록하는데, 왜 한 가지 방식만 200 MiB의 파일 내용을 붙잡아 둘까?</title>
+  <desc id="exc-descr">예시에서 parse()는 매번 서로 다른 20 MiB 데이터를 읽은 뒤 ValueError를 던진다. 예외 객체를 저장하면 errors[0]이 ValueError를 참조한다. 그 __traceback__은 Traceback을 가리키고, Traceback의 tb_frame은 parse() 스택 프레임을, 지역 변수 data는 파일 데이터를 가리킨다. 이런 예외 열 개를 저장하면 총 200 MiB가 유지된다. str(exc)를 저장하면 기록은 오류 메시지만 참조하므로 이 사슬을 통해 파일 데이터가 유지되지 않는다. 0은 유지되는 파일 데이터가 0이라는 뜻일 뿐이다.</desc>
   <defs>
     <marker id="exc-link" markerWidth="7" markerHeight="7" refX="6.2" refY="3.5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 7 7">
       <path d="M0 0 L7 3.5 L0 7 Z" fill="#315570"/>
     </marker>
   </defs>
   <rect width="660" height="350" rx="13" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="exc-case">
-      <text x="18" y="27" font-size="17" font-weight="600">连续 10 次解析失败，每次读入 20 MiB</text>
-      <text x="640" y="27" text-anchor="end" fill="#465458" font-size="15">保留的文件数据</text>
+      <text x="18" y="27" font-size="17" font-weight="600">파싱 10회 연속 실패, 매번 20 MiB 읽기</text>
+      <text x="640" y="27" text-anchor="end" fill="#465458" font-size="15">유지 파일 데이터</text>
     </g>
     <g id="exc-save-object">
       <rect x="10" y="41" width="640" height="133" rx="10" fill="#FFFEFA" stroke="#D8D9D1"/>
       <path d="M20 41 H640 Q650 41 650 51 V86 H10 V51 Q10 41 20 41Z" fill="#F9E9DE"/>
-      <text x="23" y="70" fill="#893C23" font-size="18" font-weight="650">保存异常对象</text>
+      <text x="23" y="70" fill="#893C23" font-size="18" font-weight="650">예외 객체 저장</text>
       <text x="163" y="70" font-family="Menlo, Consolas, monospace" font-size="18" font-weight="600">errors.append(<tspan fill="#A33F19">exc</tspan>)</text>
       <text x="635" y="72" text-anchor="end" font-size="25" font-weight="700" data-text-role="key" fill="#96381D">200 MiB</text>
       <g id="exc-objects" text-anchor="middle">
@@ -36,13 +36,13 @@
         </g>
         <g id="exc-local">
           <rect id="exc-frame" data-node="true" x="434" y="100" width="107" height="61" rx="7" fill="#EDF3F7" stroke="#B7CAD7"/>
-          <text x="487.5" y="122" font-size="16" font-weight="600">parse() 栈帧</text>
+          <text x="487.5" y="122" font-size="16" font-weight="600">parse() 스택</text>
           <path d="M435 130 H540" stroke="#B7CAD7"/>
           <text x="487.5" y="150" font-family="Menlo, Consolas, monospace" fill="#315570">data</text>
         </g>
         <g id="exc-buffer">
           <rect id="exc-data" data-node="true" x="566" y="100" width="74" height="61" rx="7" fill="#FAEFD4" stroke="#DEC38D"/>
-          <text x="603" y="122" font-size="15" fill="#704715">文件内容</text>
+          <text x="603" y="122" font-size="15" fill="#704715">파일 내용</text>
           <text x="603" y="150" font-size="17" font-weight="650" fill="#784910">20 MiB</text>
         </g>
       </g>
@@ -56,7 +56,7 @@
     <g id="exc-save-message">
       <rect x="10" y="185" width="640" height="114" rx="10" fill="#FFFEFA" stroke="#D8D9D1"/>
       <path d="M20 185 H640 Q650 185 650 195 V230 H10 V195 Q10 185 20 185Z" fill="#DFEFE7"/>
-      <text x="23" y="214" fill="#15594A" font-size="18" font-weight="650">保存错误消息</text>
+      <text x="23" y="214" fill="#15594A" font-size="18" font-weight="650">오류 메시지</text>
       <text x="163" y="214" font-family="Menlo, Consolas, monospace" font-size="18" font-weight="600">errors.append(<tspan fill="#11604C">str(exc)</tspan>)</text>
       <text x="635" y="216" text-anchor="end" font-size="25" font-weight="700" data-text-role="key" fill="#13614D">0 MiB</text>
       <text x="63" y="270" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-weight="600" fill="#315570">errors[0]</text>
@@ -64,11 +64,11 @@
       <rect id="exc-string" data-node="true" x="133" y="243" width="194" height="43" rx="7" fill="#EEF6F1" stroke="#B5D1C4"/>
       <text x="145" y="270" font-family="Menlo, Consolas, monospace" font-weight="600" fill="#15594A">str</text>
       <path d="M185 244 V285" stroke="#B5D1C4"/>
-      <text x="256" y="270" text-anchor="middle" font-size="17" font-weight="500">“文件格式错误”</text>
-      <text x="349" y="270" fill="#37504A">字符串没有 <tspan font-family="Menlo, Consolas, monospace">__traceback__</tspan> 属性</text>
+      <text x="256" y="270" text-anchor="middle" font-size="17" font-weight="500">“파일 형식 오류”</text>
+      <text x="349" y="270" fill="#37504A" font-size="14.4">문자열에는 <tspan font-family="Menlo, Consolas, monospace">__traceback__</tspan> 속성이 없음</text>
     </g>
     <g id="exc-note" fill="#515D5D">
-      <text x="18" y="330" font-size="15">这里只画出第 1 条记录。10 份文件数据合计 10 × 20 MiB = 200 MiB。</text>
+      <text x="18" y="330" font-size="15">여기서는 첫 번째 기록만 그렸다. 파일 데이터 10개 합계 10 × 20 MiB = 200 MiB.</text>
       <text x="640" y="330" text-anchor="end" font-size="14" font-weight="600" data-text-role="aux">JavaGuide</text>
     </g>
   </g>

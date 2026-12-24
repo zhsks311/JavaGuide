@@ -1,181 +1,179 @@
 ---
-title: TCP TIME_WAIT 详解：为什么要等、会不会出问题、能不能复用？
-description: 深入分析 TCP TIME_WAIT 状态的两个存在原因（最后 ACK 补救机会 + 防旧包混入新连接），大量 TIME_WAIT 的危害边界与粗略估算，tcp_tw_reuse 的正确使用姿势，以及 TIME_WAIT 与 CLOSE_WAIT 的区分与线上排查思路。
-category: 计算机基础
+title: "TCP TIME_WAIT 상세 설명: 왜 기다려야 하고, 문제가 될 수 있고, 재사용할 수 있나요?"
+description: TCP TIME_WAIT 상태가 존재하는 두 가지 이유(마지막 ACK의 복구 기회 + 오래된 패킷이 새 연결에 섞이는 것 방지), 대량의 TIME_WAIT가 미치는 피해의 경계와 대략적인 추정, tcp_tw_reuse의 올바른 사용법, 그리고 TIME_WAIT와 CLOSE_WAIT의 구분 및 운영 환경 조사 방법을 깊이 있게 분석합니다.
+category: 컴퓨터 기초
 tag:
-  - 计算机网络
+  - 컴퓨터 네트워크
 head:
   - - meta
     - name: keywords
-      content: TCP,TIME_WAIT,CLOSE_WAIT,2MSL,tcp_tw_reuse,tcp_tw_recycle,四次挥手,端口耗尽,连接复用,MSL,PAWS
+      content: TCP,TIME_WAIT,CLOSE_WAIT,2MSL,tcp_tw_reuse,tcp_tw_recycle,4-way Handshake,포트 고갈,연결 재사용,MSL,PAWS
 ---
 
-TCP 四次挥手的最后一步，主动关闭方发完 ACK 后不是立刻关闭，而是进入 `TIME_WAIT` 状态，默认要等上 60 秒。
+TCP 4-way Handshake의 마지막 단계에서 능동적으로 닫는 쪽은 ACK를 보낸 뒤 곧바로 연결을 닫지 않고 `TIME_WAIT` 상태에 들어가 기본적으로 60초를 기다립니다.
 
-这 60 秒经常被误解：有人觉得是浪费资源，有人想着用内核参数强行关掉，有人把 `CLOSE_WAIT` 和 `TIME_WAIT` 混着排查。
+이 60초는 자주 오해를 받습니다. 리소스 낭비라고 생각하는 사람도 있고, 커널 파라미터로 강제로 끄려는 사람도 있으며, `CLOSE_WAIT`와 `TIME_WAIT`를 섞어서 조사하는 사람도 있습니다.
 
-这篇文章回答线上最常见的几个问题：
+이 글은 운영 환경에서 가장 흔한 몇 가지 질문에 답합니다.
 
-1. `TIME_WAIT` 到底在等什么？
-2. `TIME_WAIT` 大量堆积会不会真的出问题？
-3. `tcp_tw_reuse` 能不能随便开？
-4. `TIME_WAIT` 和 `CLOSE_WAIT` 怎么区分？
+1. `TIME_WAIT`는 도대체 무엇을 기다릴까요?
+2. `TIME_WAIT`가 대량으로 쌓이면 정말 문제가 될까요?
+3. `tcp_tw_reuse`를 마음대로 켜도 될까요?
+4. `TIME_WAIT`와 `CLOSE_WAIT`는 어떻게 구분할까요?
 
-## TIME_WAIT 不只是“等一会儿再关”
+## TIME_WAIT는 단순히 "잠깐 기다렸다가 닫는" 것이 아닙니다
 
-ACK 都已经发出去了，为什么还要占着端口等几十秒？
+ACK는 이미 보냈는데 왜 포트를 점유한 채 수십 초를 기다릴까요?
 
-主动关闭方发出最后一个 ACK 后，不会立刻释放连接，而是进入 `TIME_WAIT`。RFC 9293 的连接状态图里也能看到，`TIME_WAIT` 会在 2MSL 超时后删除 TCB，并进入 `CLOSED`。
+능동적으로 닫는 쪽은 마지막 ACK를 보낸 뒤 곧바로 연결을 해제하지 않고 `TIME_WAIT`에 들어갑니다. RFC 9293의 연결 상태 다이어그램에서도 `TIME_WAIT`가 2MSL 타임아웃 후 TCB를 삭제하고 `CLOSED`로 들어가는 것을 볼 수 있습니다.
 
-这里要注意一个细节：不是“谁收到 FIN 谁就一定进入 TIME_WAIT”。被动关闭方收到 FIN 后，通常会先进入 `CLOSE_WAIT`，等待本端应用处理完剩余数据并调用 `close()` 或 `shutdown()`。更常见的情况是，主动关闭方收到对端最后的 FIN，并回复最后一个 ACK 后，进入 `TIME_WAIT`。
+여기서 세부 사항 하나에 주의해야 합니다. "FIN을 받은 쪽이 반드시 TIME_WAIT에 들어가는" 것은 아닙니다. 수동적으로 닫는 쪽은 FIN을 받으면 보통 먼저 `CLOSE_WAIT`에 들어가, 로컬 애플리케이션이 남은 데이터를 처리하고 `close()` 또는 `shutdown()`을 호출하기를 기다립니다. 더 흔한 경우는 능동적으로 닫는 쪽이 상대의 마지막 FIN을 받고 마지막 ACK로 응답한 뒤 `TIME_WAIT`에 들어가는 것입니다.
 
-**谁主动关闭连接，谁就更容易进入 TIME_WAIT。** 比如客户端主动断开 HTTP 短连接，`TIME_WAIT` 往往出现在客户端；如果服务端主动断开连接，服务端也可能堆出大量 `TIME_WAIT`。
+**연결을 먼저 닫는 쪽이 TIME_WAIT에 들어가기 쉽습니다.** 예를 들어 클라이언트가 HTTP 단기 연결을 먼저 끊으면 `TIME_WAIT`는 대개 클라이언트에 나타나고, 서버가 먼저 연결을 끊으면 서버에도 `TIME_WAIT`가 대량으로 쌓일 수 있습니다.
 
-看起来像是多等了一会儿，实际上是在解决两个问题。
+조금 더 기다리는 것처럼 보이지만, 실제로는 두 가지 문제를 해결하고 있습니다.
 
-## 第一个原因：让最后一个 ACK 有补救机会
+## 첫 번째 이유: 마지막 ACK에 복구 기회를 주기 위해서
 
-主动关闭方发送最后一个 ACK 后，如果这个 ACK 在网络中丢了，被动关闭方会以为自己的 FIN 没被确认，于是重发 FIN。主动关闭方还在 `TIME_WAIT` 里，就能再次回复 ACK；如果它已经进入 `CLOSED`，就可能回 RST，让对端感知为异常关闭或连接被重置。
+능동적으로 닫는 쪽이 마지막 ACK를 보낸 뒤 이 ACK가 네트워크에서 유실되면, 수동적으로 닫는 쪽은 자신의 FIN이 확인되지 않았다고 생각하여 FIN을 다시 보냅니다. 능동적으로 닫는 쪽이 아직 `TIME_WAIT`에 있으면 다시 ACK로 응답할 수 있지만, 이미 `CLOSED`에 들어갔다면 RST로 응답할 수 있어 상대는 비정상 종료나 연결 리셋으로 인식하게 됩니다.
 
-![最后一个 ACK 丢失后，主动关闭方在 TIME_WAIT 期间收到重传的 FIN，再次回复 ACK](./images/tcp-connection-and-disconnection/time-wait-retry.svg)
+![마지막 ACK가 유실된 뒤, 능동적으로 닫는 쪽이 TIME_WAIT 동안 재전송된 FIN을 받고 ACK로 다시 응답하는 과정](./images/tcp-connection-and-disconnection/time-wait-retry.svg)
 
-**MSL（Maximum Segment Lifetime）** 是报文段在网络中的最大生存时间。2MSL 不是一次请求-响应的最大 RTT，而是一个保守等待窗口：既给最后 ACK 丢失后的 FIN 重传留出处理机会，也尽量保证旧连接中的延迟报文从网络中消失。
+**MSL(Maximum Segment Lifetime)** 은 세그먼트가 네트워크에서 존재할 수 있는 최대 시간입니다. 2MSL은 요청-응답 한 번의 최대 RTT가 아니라 보수적으로 잡은 대기 구간입니다. 마지막 ACK가 유실된 뒤 FIN이 재전송될 때 처리할 기회를 주는 동시에, 이전 연결에서 지연된 세그먼트가 네트워크에서 사라지도록 가능한 한 보장하기 위한 것입니다.
 
-需要注意，RFC 里的 MSL 是协议层概念，具体系统实现可能不同。Linux 常见实现中，`TIME_WAIT` 保留时间通常是 60 秒。还有一个常见误区：`tcp_fin_timeout` 控制的是 orphaned connection 的 `FIN_WAIT_2` 超时，不是 `TIME_WAIT`。想缓解 `TIME_WAIT` 带来的端口压力，优先看连接复用、端口范围、主动关闭方和 `tcp_tw_reuse` 条件，而不是试图用 `tcp_fin_timeout` 缩短 `TIME_WAIT`。
+RFC의 MSL은 프로토콜 계층의 개념이며 실제 시스템 구현은 다를 수 있다는 점에 유의해야 합니다. 일반적인 Linux 구현에서 `TIME_WAIT` 유지 시간은 보통 60초입니다. 또 하나 흔한 오해가 있습니다. `tcp_fin_timeout`이 제어하는 것은 orphaned connection의 `FIN_WAIT_2` 타임아웃이지 `TIME_WAIT`가 아닙니다. `TIME_WAIT`로 인한 포트 부담을 줄이고 싶다면 `tcp_fin_timeout`으로 `TIME_WAIT`를 줄이려 하기보다 연결 재사용, 포트 범위, 능동적으로 닫는 쪽, `tcp_tw_reuse` 조건을 먼저 살펴보는 것이 좋습니다.
 
-## 第二个原因：别让旧连接的包混进新连接
+## 두 번째 이유: 오래된 연결의 패킷이 새 연결에 섞이지 않게 하기 위해서
 
-TCP 连接靠四元组定位：源 IP、源端口、目的 IP、目的端口。如果旧连接刚关闭，立刻用同一个四元组建立新连接，旧连接里延迟到达的数据包可能刚好落在新连接接收窗口里，被当成新连接的数据处理。
+TCP 연결은 4-tuple로 식별됩니다. 출발지 IP, 출발지 포트, 목적지 IP, 목적지 포트입니다. 오래된 연결이 방금 닫혔는데 곧바로 같은 4-tuple로 새 연결을 수립하면, 오래된 연결에서 뒤늦게 도착한 데이터 패킷이 마침 새 연결의 수신 윈도우에 들어가 새 연결의 데이터로 처리될 수 있습니다.
 
-举个例子：
+예를 들어 보겠습니다.
 
 ```text
-旧连接：client:50000 -> server:443
-服务端发出的 SEQ=301 数据包在网络里绕了一圈，迟迟没到。
+이전 연결: client:50000 -> server:443
+서버가 보낸 SEQ=301 데이터 패킷이 네트워크를 한 바퀴 돌며 좀처럼 도착하지 않는다.
 
-旧连接关闭后，客户端很快复用了同一个源端口：
-新连接：client:50000 -> server:443
+이전 연결이 닫힌 뒤 클라이언트가 같은 출발지 포트를 금방 재사용했다:
+새 연결: client:50000 -> server:443
 
-这时旧的 SEQ=301 抵达客户端。
-如果它刚好落在新连接接收窗口里，就有可能被误收。
+이때 이전의 SEQ=301이 클라이언트에 도착한다.
+마침 새 연결의 수신 윈도우 안에 들어가면 잘못 수신될 수 있다.
 ```
 
-TCP 序列号空间是 0 到 2^32 - 1，会按模 2^32 回绕，所以不能只靠序列号永久区分新老报文。实际系统还有时间戳、PAWS（Protection Against Wrapped Sequences）、随机 ISN 等保护，但它们不是“完全替代 TIME_WAIT”的万能方案。RFC 1337 也讨论过旧重复报文导致的 TIME_WAIT 风险。
+TCP 시퀀스 번호 공간은 0부터 2^32 - 1까지이며 2^32를 모듈로로 하여 한 바퀴 돌아오기(wrap around) 때문에, 시퀀스 번호만으로는 새 세그먼트와 오래된 세그먼트를 영구적으로 구분할 수 없습니다. 실제 시스템에는 타임스탬프, PAWS(Protection Against Wrapped Sequences), 무작위 ISN 같은 보호 장치도 있지만, 이것들이 `TIME_WAIT`를 "완전히 대체하는" 만능 방안은 아닙니다. RFC 1337에서도 오래된 중복 세그먼트로 인한 TIME_WAIT 위험을 논의합니다.
 
-## 大量 TIME_WAIT 到底有没有问题？
+## 대량의 TIME_WAIT는 정말 문제가 될까요?
 
-`TIME_WAIT` 本身是正常状态。真正的问题通常出现在主动关闭方短时间内创建大量到同一个目标 IP + 目标端口的连接，导致本地临时端口被占住。
+`TIME_WAIT` 자체는 정상 상태입니다. 진짜 문제는 보통 능동적으로 닫는 쪽이 짧은 시간에 같은 목적지 IP + 목적지 포트로 대량의 연결을 만들어 로컬 임시 포트가 점유될 때 발생합니다.
 
-Linux 本地临时端口范围可通过 `net.ipv4.ip_local_port_range` 查看和调整。上游内核文档里的默认范围是 `32768 60999`，实际环境以本机输出为准：
+Linux의 로컬 임시 포트 범위는 `net.ipv4.ip_local_port_range`로 확인하고 조정할 수 있습니다. 업스트림 커널 문서의 기본 범위는 `32768 60999`이며, 실제 환경은 해당 머신의 출력을 기준으로 해야 합니다.
 
 ```bash
 cat /proc/sys/net/ipv4/ip_local_port_range
 ```
 
-如果客户端短时间内反复连接同一个目标 IP + 目标端口，旧连接又都停在 `TIME_WAIT`，本地可用临时端口可能被占满，导致新连接无法分配源端口，常见报错如：
+클라이언트가 짧은 시간에 같은 목적지 IP + 목적지 포트로 반복해서 연결하고 이전 연결이 모두 `TIME_WAIT`에 머물러 있으면, 로컬에서 사용 가능한 임시 포트가 가득 차서 새 연결에 출발지 포트를 할당하지 못할 수 있습니다. 흔한 오류는 다음과 같습니다.
 
 ```text
 Cannot assign requested address
 ```
 
-可以按这个思路判断：
+다음 방식으로 판단할 수 있습니다.
 
-- **如果服务端上看到很多 TIME_WAIT**：先看是不是服务端主动关闭了连接，比如服务端主动断开短连接、网关主动关闭上游连接、连接池主动淘汰连接。
-- **如果客户端或网关上看到很多 TIME_WAIT**：重点看是否存在短连接风暴、连接池未复用、HTTP keep-alive 没打开、上游频繁断连。
+- **서버에서 TIME_WAIT가 많이 보이는 경우**: 서버가 먼저 연결을 닫았는지 먼저 확인합니다. 예를 들어 서버가 단기 연결을 먼저 끊었거나, 게이트웨이가 업스트림 연결을 먼저 닫았거나, 커넥션 풀이 연결을 먼저 퇴출했을 수 있습니다.
+- **클라이언트나 게이트웨이에서 TIME_WAIT가 많이 보이는 경우**: 단기 연결 폭주가 있는지, 커넥션 풀이 재사용되지 않는지, HTTP keep-alive가 꺼져 있는지, 업스트림이 자주 연결을 끊는지를 중점적으로 봅니다.
 
-还可以做一个粗略估算：
+대략적인 추정도 해 볼 수 있습니다.
 
 ```text
-同一目标 IP:Port 的短连接上限 ≈ 可用临时端口数 / TIME_WAIT 保留时间
+같은 목적지 IP:Port로의 단기 연결 상한 ≈ 사용 가능한 임시 포트 수 / TIME_WAIT 유지 시간
 ```
 
-比如默认端口范围 `32768~60999`，大约 2.8 万个端口。如果 `TIME_WAIT` 保留约 60 秒，那么同一目标 IP:Port 上持续新建短连接的上限大约是数百 QPS 量级。实际结果还会受到连接复用、端口保留、NAT、内核策略和不同远端四元组复用规则影响，不能只看 `TIME_WAIT` 总数就下结论。
+예를 들어 기본 포트 범위 `32768~60999`는 대략 2.8만 개의 포트입니다. `TIME_WAIT` 유지 시간이 약 60초라면, 같은 목적지 IP:Port에 단기 연결을 지속적으로 새로 만드는 상한은 대략 수백 QPS 수준입니다. 실제 결과는 연결 재사용, 포트 예약, NAT, 커널 정책, 서로 다른 원격 4-tuple의 재사용 규칙의 영향도 받으므로 `TIME_WAIT` 총 개수만 보고 결론을 내려서는 안 됩니다.
 
-## 为什么不建议随便开 tcp_tw_reuse？
+## 왜 tcp_tw_reuse를 마음대로 켜지 말라고 할까요?
 
-`tcp_tw_reuse` 允许在协议认为安全的条件下，为新的主动连接复用 `TIME_WAIT` socket。它看起来像是缓解端口压力的捷径，但这类参数改变的是 TCP 对旧连接报文的等待策略，不能当成通用开关。
+`tcp_tw_reuse`는 프로토콜이 안전하다고 판단하는 조건에서 새로운 능동적 연결을 위해 `TIME_WAIT` socket을 재사용하도록 허용합니다. 포트 부담을 줄이는 지름길처럼 보이지만, 이런 파라미터는 TCP가 오래된 연결의 세그먼트를 기다리는 정책을 바꾸는 것이므로 범용 스위치로 취급해서는 안 됩니다.
 
-这里要分三层看：
+세 가지 층위로 나눠서 봐야 합니다.
 
-1. **它依赖时间戳等条件判断“新报文是否足够新”**。时间戳可以过滤一部分旧报文，但不是所有异常都能覆盖。RFC 1337 重点讨论过 `TIME_WAIT` 状态被旧 RST 等报文提前终止的风险。旧数据段如果落入新连接可接受窗口，可能造成新旧数据混淆；旧 ACK 的影响则依赖序列号、窗口和实现细节，不宜和旧 RST 直接并列成同一种断连风险。
-2. **当前上游 Linux 文档中，`tcp_tw_reuse` 可取 0/1/2，默认值为 2**，表示仅允许 loopback 流量复用；`1` 才是全局开启。但旧版内核文档、发行版 man page 或历史资料可能仍写作“默认关闭”，实际机器必须以 `sysctl net.ipv4.tcp_tw_reuse` 为准。内核文档也明确提示，不要在没有专家建议或明确需求时修改。
-3. **不要把 `tcp_tw_reuse` 和已经废弃的 `tcp_tw_recycle` 搞混**。`tcp_tw_recycle` 在 NAT 环境下会导致时间戳冲突，大量连接被异常丢弃，Linux 4.12 之后已经被移除。网上很多老文章仍然会建议同时打开 `tcp_tw_reuse` 和 `tcp_tw_recycle`，这类配置不要照搬。
+1. **"새 세그먼트가 충분히 새로운가"를 타임스탬프 같은 조건으로 판단합니다.** 타임스탬프는 일부 오래된 세그먼트를 걸러낼 수 있지만 모든 이상 상황을 커버하지는 못합니다. RFC 1337은 `TIME_WAIT` 상태가 오래된 RST 같은 세그먼트로 인해 일찍 종료되는 위험을 중점적으로 논의했습니다. 오래된 데이터 세그먼트가 새 연결이 받아들일 수 있는 윈도우에 들어가면 새 데이터와 오래된 데이터가 섞일 수 있으며, 오래된 ACK의 영향은 시퀀스 번호, 윈도우, 구현 세부 사항에 달려 있으므로 오래된 RST와 같은 종류의 연결 끊김 위험으로 곧바로 나란히 놓는 것은 적절하지 않습니다.
+2. **현재 업스트림 Linux 문서에서 `tcp_tw_reuse`는 0/1/2를 가질 수 있고 기본값은 2입니다.** loopback 트래픽에만 재사용을 허용한다는 뜻이며, `1`이 전역 활성화입니다. 하지만 오래된 버전의 커널 문서, 배포판 man page, 과거 자료에는 여전히 "기본값은 꺼짐"으로 쓰여 있을 수 있으므로, 실제 머신에서는 `sysctl net.ipv4.tcp_tw_reuse`를 기준으로 해야 합니다. 커널 문서도 전문가의 조언이나 명확한 필요 없이 수정하지 말라고 분명히 경고합니다.
+3. **`tcp_tw_reuse`를 이미 폐기된 `tcp_tw_recycle`과 혼동하지 마세요.** `tcp_tw_recycle`은 NAT 환경에서 타임스탬프 충돌을 일으켜 대량의 연결이 비정상적으로 폐기되며, Linux 4.12 이후 제거되었습니다. 인터넷의 오래된 글 중에는 여전히 `tcp_tw_reuse`와 `tcp_tw_recycle`을 함께 켜라고 권하는 것이 많은데, 이런 설정은 그대로 따라 하면 안 됩니다.
 
-一句话：`tcp_tw_reuse` 可以讨论，但必须结合 Linux 版本、是否 loopback、是否经过 NAT、是否启用时间戳、是否真的存在端口耗尽来判断。能在应用层解决的，优先在应用层解决。
+한마디로, `tcp_tw_reuse`는 논의할 수 있지만 Linux 버전, loopback 여부, NAT 경유 여부, 타임스탬프 활성화 여부, 정말로 포트 고갈이 존재하는지를 종합해서 판단해야 합니다. 애플리케이션 계층에서 해결할 수 있는 것은 애플리케이션 계층에서 먼저 해결하세요.
 
-## TIME_WAIT 和 CLOSE_WAIT：一个正常等待，一个更像应用没收尾
+## TIME_WAIT와 CLOSE_WAIT: 하나는 정상적인 대기이고, 다른 하나는 애플리케이션이 마무리하지 못한 쪽에 가깝습니다
 
-排查连接状态时，`CLOSE_WAIT` 通常比 `TIME_WAIT` 更值得警惕。
+연결 상태를 조사할 때는 `CLOSE_WAIT`가 `TIME_WAIT`보다 대개 더 경계할 만합니다.
 
-收到对端 FIN 后，本端内核会回 ACK，然后进入 `CLOSE_WAIT`，等待应用处理完剩余数据并调用 `close()` 或 `shutdown()`。在 Java 服务里，`CLOSE_WAIT` 堆积经常和连接没有正确关闭有关。比如手写 Socket、HTTP 客户端响应体没有 close、异常分支提前 return、连接池连接没有归还，都可能让内核已经 ACK 了对端 FIN，但应用迟迟不调用 close。
+상대의 FIN을 받으면 로컬 커널은 ACK로 응답한 뒤 `CLOSE_WAIT`에 들어가, 애플리케이션이 남은 데이터를 처리하고 `close()` 또는 `shutdown()`을 호출하기를 기다립니다. Java 서비스에서 `CLOSE_WAIT`가 쌓이는 것은 흔히 연결이 제대로 닫히지 않은 것과 관련이 있습니다. 예를 들어 직접 작성한 Socket, close하지 않은 HTTP 클라이언트 응답 본문, 예외 분기에서 일찍 return한 경우, 반납되지 않은 커넥션 풀 연결 등이 모두 커널은 이미 상대의 FIN에 ACK를 보냈는데도 애플리케이션이 close를 호출하지 않는 상황을 만들 수 있습니다.
 
-可以先按这个思路判断：
+먼저 다음 방식으로 판단해 볼 수 있습니다.
 
-- **TIME_WAIT**：主动关闭方在等 2MSL，通常是协议设计的一部分。
-- **CLOSE_WAIT**：被动关闭方已经知道对端不发了，但本端应用还没关闭 socket。大量堆积时，优先怀疑应用代码没释放连接、线程卡住、连接池归还异常、读写流程没有走到 finally。
+- **TIME_WAIT**: 능동적으로 닫는 쪽이 2MSL을 기다리는 상태로, 보통 프로토콜 설계의 일부입니다.
+- **CLOSE_WAIT**: 수동적으로 닫는 쪽이 상대가 더 이상 보내지 않는다는 것은 이미 알고 있지만, 로컬 애플리케이션이 아직 socket을 닫지 않은 상태입니다. 대량으로 쌓였다면 애플리케이션 코드가 연결을 해제하지 않았는지, 스레드가 멈췄는지, 커넥션 풀 반납에 이상이 있는지, 읽기/쓰기 흐름이 finally까지 도달하지 못했는지를 우선 의심하세요.
 
-| 状态       | 常见出现方 | 含义                                | 排查方向                                          |
-| ---------- | ---------- | ----------------------------------- | ------------------------------------------------- |
-| TIME_WAIT  | 主动关闭方 | 等最后 ACK 重传机会，也等旧报文消失 | 短连接、连接池、keep-alive、端口范围              |
-| CLOSE_WAIT | 被动关闭方 | 对端已关闭，本端应用还没 close      | 代码是否释放 socket、线程是否卡住、连接池是否泄漏 |
+| 상태       | 주로 나타나는 쪽     | 의미                                                    | 조사 방향                                                        |
+| ---------- | -------------------- | ------------------------------------------------------- | ---------------------------------------------------------------- |
+| TIME_WAIT  | 능동적으로 닫는 쪽   | 마지막 ACK 재전송 기회를 기다리고, 오래된 세그먼트가 사라지기도 기다림 | 단기 연결, 커넥션 풀, keep-alive, 포트 범위                      |
+| CLOSE_WAIT | 수동적으로 닫는 쪽   | 상대는 이미 닫았지만 로컬 애플리케이션이 아직 close하지 않음 | 코드가 socket을 해제하는지, 스레드가 멈췄는지, 커넥션 풀이 누수되는지 |
 
-## 排查时别只盯着数量，要先看谁在主动关闭
+## 조사할 때는 개수만 보지 말고 누가 먼저 닫는지부터 확인하세요
 
-![TIME_WAIT 与 CLOSE_WAIT 问题的排查流程](https://oss.javaguide.cn/github/javaguide/cs-basics/network/tcp-time-wait-close-wait-troubleshooting-flowchart.png)
+![TIME_WAIT와 CLOSE_WAIT 문제의 조사 흐름](../../images/oss/github/javaguide/cs-basics/network/tcp-time-wait-close-wait-troubleshooting-flowchart.png)
 
-看到大量 `TIME_WAIT` 或 `CLOSE_WAIT`，可以先用下面几条命令定位方向：
+`TIME_WAIT`나 `CLOSE_WAIT`가 대량으로 보이면 먼저 아래 몇 가지 명령으로 방향을 잡을 수 있습니다.
 
-`ss` 是 Linux 上 `iproute2` 提供的命令，macOS 默认没有。如果你的开发环境是 macOS，可以用 `netstat` 和 `lsof` 替代。
+`ss`는 Linux에서 `iproute2`가 제공하는 명령이며 macOS에는 기본으로 없습니다. 개발 환경이 macOS라면 `netstat`과 `lsof`로 대체할 수 있습니다.
 
 ```bash
-# Linux：查看各 TCP 状态数量
+# Linux: TCP 상태별 개수 확인
 ss -ant | awk 'NR>1 {cnt[$1]++} END {for (s in cnt) print s, cnt[s]}'
 
-# macOS：查看各 TCP 状态数量
+# macOS: TCP 상태별 개수 확인
 netstat -anp tcp | awk '$1 ~ /^tcp/ {cnt[$NF]++} END {for (s in cnt) print s, cnt[s]}'
 
-# Linux：查看 TIME-WAIT 主要集中在哪些目标
+# Linux: TIME-WAIT가 주로 어떤 목적지에 몰려 있는지 확인
 ss -ant state time-wait | awk 'NR>1 {print $5}' | sort | uniq -c | sort -nr | head
 
-# macOS：查看 TIME-WAIT 主要集中在哪些远端
+# macOS: TIME-WAIT가 주로 어떤 원격에 몰려 있는지 확인
 netstat -anp tcp | awk '$1 ~ /^tcp/ && $NF=="TIME_WAIT" {print $(NF-1)}' | sort | uniq -c | sort -nr | head
 
-# Linux：查看 CLOSE-WAIT 对应哪个进程（需要 sudo 才能看到进程信息）
+# Linux: CLOSE-WAIT가 어느 프로세스에 대응하는지 확인 (프로세스 정보를 보려면 sudo 필요)
 sudo ss -tanp state close-wait
 
-# macOS：查看 CLOSE-WAIT 对应哪个进程
+# macOS: CLOSE-WAIT가 어느 프로세스에 대응하는지 확인
 sudo lsof -nP -iTCP -sTCP:CLOSE_WAIT
 
-# Linux：查看监听 socket 的 accept queue 情况
+# Linux: listen socket의 accept queue 상황 확인
 ss -ltn
 ```
 
-![macOS：查看各 TCP 状态数量和 TIME-WAIT 主要集中在哪些远端](https://oss.javaguide.cn/github/javaguide/cs-basics/network/macos-check-tcp-state-count-and-time-wait-remote-distribution.png)
+![macOS: TCP 상태별 개수와 TIME-WAIT가 주로 어떤 원격에 몰려 있는지 확인](https://oss.javaguide.cn/github/javaguide/cs-basics/network/macos-check-tcp-state-count-and-time-wait-remote-distribution.png)
 
-命令背后的判断：
+명령 뒤에 있는 판단 기준은 다음과 같습니다.
 
-- **TIME_WAIT 集中在某个远端服务**：检查是否短连接太多、HTTP 连接复用没生效、连接池配置过小、连接池被频繁销毁，或者对端频繁主动断开。
-- **CLOSE_WAIT 集中在某个本地进程**：优先查应用代码，尤其是异常分支有没有关闭响应体、socket 或连接对象。
-- **LISTEN socket 的 Recv-Q 长时间接近 Send-Q**：重点排查 accept queue 堆积，看看应用 accept 是否及时、线程池是否卡住、backlog 配置是否过小。
-- 如果是网关、代理、爬虫、压测客户端，`TIME_WAIT` 更常见；如果是 Java 服务端内部依赖调用泄漏，`CLOSE_WAIT` 更常见。
+- **TIME_WAIT가 특정 원격 서비스에 몰려 있는 경우**: 단기 연결이 너무 많지 않은지, HTTP 연결 재사용이 동작하지 않는지, 커넥션 풀 설정이 너무 작지 않은지, 커넥션 풀이 자주 파괴되지 않는지, 또는 상대가 자주 먼저 연결을 끊지 않는지 확인합니다.
+- **CLOSE_WAIT가 특정 로컬 프로세스에 몰려 있는 경우**: 애플리케이션 코드를 우선 점검하세요. 특히 예외 분기에서 응답 본문, socket, 연결 객체를 닫았는지 봅니다.
+- **LISTEN socket의 Recv-Q가 오랫동안 Send-Q에 가까운 경우**: accept queue 적체를 중점적으로 조사하여, 애플리케이션 accept가 제때 이루어지는지, 스레드 풀이 멈추지 않았는지, backlog 설정이 너무 작지 않은지 살펴봅니다.
+- 게이트웨이, 프록시, 크롤러, 부하 테스트 클라이언트에서는 `TIME_WAIT`가 더 흔하고, Java 서버 내부의 의존성 호출에서 누수가 발생하면 `CLOSE_WAIT`가 더 흔합니다.
 
-## 克制的优化建议
+## 절제된 최적화 제안
 
-按优先级排查：
+우선순위에 따라 조사하세요.
 
-1. **优先减少不必要的短连接**：开启 HTTP keep-alive，复用连接池。
-2. **确认谁在主动关闭连接**：服务端、客户端、网关、连接池都有可能成为主动关闭方。
-3. **检查应用侧资源释放**：尤其是 HTTP 响应体、Socket、数据库连接、连接池连接归还。
-4. **扩大本地端口范围**：在客户端短连接确实很高、且存在端口耗尽证据时，再考虑调整 `ip_local_port_range`。
-5. **最后才看内核参数**：`tcp_tw_reuse`、`tcp_abort_on_overflow`、`tcp_syncookies` 都要结合 Linux 版本、业务连接模型、是否经过 NAT、是否被攻击、是否有真实观测数据来判断，不建议直接照抄网上配置。
+1. **불필요한 단기 연결을 우선 줄이기**: HTTP keep-alive를 켜고 커넥션 풀을 재사용합니다.
+2. **누가 연결을 먼저 닫는지 확인**: 서버, 클라이언트, 게이트웨이, 커넥션 풀 모두 능동적으로 닫는 쪽이 될 수 있습니다.
+3. **애플리케이션 측 리소스 해제 점검**: 특히 HTTP 응답 본문, Socket, 데이터베이스 연결, 커넥션 풀 연결의 반납을 확인합니다.
+4. **로컬 포트 범위 확대**: 클라이언트의 단기 연결이 실제로 매우 많고 포트 고갈의 증거가 있을 때에 한해 `ip_local_port_range` 조정을 고려합니다.
+5. **커널 파라미터는 마지막에**: `tcp_tw_reuse`, `tcp_abort_on_overflow`, `tcp_syncookies`는 모두 Linux 버전, 비즈니스 연결 모델, NAT 경유 여부, 공격 여부, 실제 관측 데이터가 있는지를 종합해서 판단해야 하며, 인터넷의 설정을 그대로 따라 하는 것은 권장하지 않습니다.
 
-`TIME_WAIT` 多，不一定是故障；`CLOSE_WAIT` 多，通常要先看代码。这两个状态看起来都像“连接没关干净”，但问题方向完全不同。
+`TIME_WAIT`가 많다고 해서 반드시 장애는 아닙니다. `CLOSE_WAIT`가 많다면 보통 먼저 코드를 봐야 합니다. 이 두 상태는 모두 "연결이 깔끔하게 닫히지 않은 것"처럼 보이지만 문제의 방향은 완전히 다릅니다.
 
-## 参考
+## 참고
 
 - RFC 9293: Transmission Control Protocol（TCP）：<https://www.rfc-editor.org/rfc/rfc9293>
 - RFC 1337: TIME-WAIT Assassination Hazards in TCP：<https://www.rfc-editor.org/rfc/rfc1337>
-- Linux 内核 ip-sysctl 文档：<https://www.kernel.org/doc/Documentation/networking/ip-sysctl.txt>
-- SoByte - 为什么 TCP 需要 TIME_WAIT 状态：<https://www.sobyte.net/post/2022-10/tcp-time-wait/>
-
-<!-- @include: @article-footer.snippet.md -->
+- Linux 커널 ip-sysctl 문서：<https://www.kernel.org/doc/Documentation/networking/ip-sysctl.txt>
+- SoByte - 왜 TCP에는 TIME_WAIT 상태가 필요한가 (중국어 글)：<https://www.sobyte.net/post/2022-10/tcp-time-wait/>

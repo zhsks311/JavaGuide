@@ -1,92 +1,90 @@
 ---
-title: Java 基础专题：语法、面向对象、泛型、反射、代理与序列化
-description: Java 基础面试与学习路线，涵盖基础语法、面向对象、关键字、值传递、泛型、反射、代理、序列化、SPI、Unsafe 和语法糖。
+title: "Java 기초 주제: 문법, 객체 지향, 제네릭, 리플렉션, 프록시, 직렬화"
+description: Java 기초 면접과 학습 로드맵으로, 기초 문법, 객체 지향, 키워드, 값 전달, 제네릭, 리플렉션, 프록시, 직렬화, SPI, Unsafe, 문법적 설탕(Syntactic Sugar)을 다룹니다.
 category: Java
 tag:
   - Java
-  - Java基础
-  - Java面试
+  - Java 기초
+  - Java 면접
 sitemap:
   changefreq: weekly
   priority: 0.9
 head:
   - - meta
     - name: keywords
-      content: Java基础,Java基础面试题,Java关键字,Java值传递,Java泛型,Java反射,Java代理,Java序列化,Java SPI,Java Unsafe,Java语法糖
+      content: Java 기초,Java 기초 면접 문제,Java 키워드,Java 값 전달,Java 제네릭,Java 리플렉션,Java 프록시,Java 직렬화,Java SPI,Java Unsafe,Java 문법적 설탕
 ---
 
-Java 基础是后续学习集合、并发、JVM、Spring 和各类中间件的前置能力。这部分内容不只是背语法，更重要的是理解 Java 的对象模型、参数传递、泛型擦除、反射调用、动态代理、序列化边界和框架扩展机制。
+Java 기초는 이후 컬렉션, 동시성, JVM, Spring, 각종 미들웨어를 학습하기 위한 선행 역량입니다. 이 부분은 단순히 문법을 외우는 것이 아니라, Java의 객체 모델, 인자 전달 방식, 제네릭 소거, 리플렉션 호출, 동적 프록시, 직렬화의 경계, 프레임워크 확장 메커니즘을 이해하는 것이 더 중요합니다.
 
-## 适合谁看
+## 이런 분에게 적합합니다
 
-- 刚开始系统学习 Java，想把基础语法和核心机制串起来的读者。
-- 准备 Java 基础面试题，希望快速查漏补缺的同学。
-- 已经写过 Java 项目，但对反射、代理、泛型、SPI、序列化等机制理解不深的开发者。
-- 想继续学习集合、并发、JVM、Spring 源码前，需要补齐前置知识的工程师。
+- Java를 막 체계적으로 공부하기 시작해 기초 문법과 핵심 메커니즘을 하나로 엮고 싶은 독자.
+- Java 기초 면접 문제를 준비하며 부족한 부분을 빠르게 점검하고 싶은 분.
+- 이미 Java 프로젝트를 작성해 봤지만 리플렉션, 프록시, 제네릭, SPI, 직렬화 등의 메커니즘에 대한 이해가 깊지 않은 개발자.
+- 컬렉션, 동시성, JVM, Spring 소스 코드를 계속 학습하기 전에 선행 지식을 보충해야 하는 엔지니어.
 
-## 学习重点
+## 학습 핵심
 
-- Java 基本语法、面向对象、异常、常用类、关键字和编码细节。
-- 值传递、引用变量、对象可变性和方法调用之间的关系。
-- 泛型、通配符、类型擦除以及它们对集合、API 设计和反射的影响。
-- 反射、动态代理、SPI 等框架底层常见机制。
-- 序列化、`BigDecimal`、`Unsafe`、语法糖等容易在项目和面试中踩坑的知识点。
+- Java 기본 문법, 객체 지향, 예외, 자주 쓰는 클래스, 키워드, 코딩 세부 사항.
+- 값 전달, 참조 변수, 객체 가변성, 메서드 호출 사이의 관계.
+- 제네릭, 와일드카드, 타입 소거와 그것이 컬렉션, API 설계, 리플렉션에 미치는 영향.
+- 리플렉션, 동적 프록시, SPI 등 프레임워크 내부에서 자주 쓰이는 메커니즘.
+- 직렬화, `BigDecimal`, `Unsafe`, 문법적 설탕 등 프로젝트와 면접에서 자주 함정이 되는 지식 포인트.
 
-## 建议阅读顺序
+## 권장 읽기 순서
 
-1. [Java基础常见面试题总结(上)](./java-basic-questions-01.md)：先过一遍 Java 基础语法、面向对象和常用类。
-2. [Java基础常见面试题总结(中)](./java-basic-questions-02.md) 和 [Java基础常见面试题总结(下)](./java-basic-questions-03.md)：补齐异常、泛型、反射、注解和常见易错点。
-3. [Java 关键字总结](./java-keyword-summary.md) 和 [Java 值传递详解](./why-there-only-value-passing-in-java.md)：厘清基础概念中的高频误区。
-4. [泛型&通配符详解](./generics-and-wildcards.md)、[Java 反射机制详解](./reflection.md)、[Java 代理模式详解](./proxy.md)：理解框架底层常见能力。
-5. [Java 序列化详解](./serialization.md)、[Java SPI 机制详解](./spi.md)、[Java 魔法类 Unsafe 详解](./unsafe.md)：继续补齐工程实践和源码阅读中的扩展知识。
+1. [Java 기초 자주 나오는 면접 문제 정리(상)](./java-basic-questions-01.md): 먼저 Java 기초 문법, 객체 지향, 자주 쓰는 클래스를 훑어봅니다.
+2. [Java 기초 자주 나오는 면접 문제 정리(중)](./java-basic-questions-02.md)와 [Java 기초 자주 나오는 면접 문제 정리(하)](./java-basic-questions-03.md): 예외, 제네릭, 리플렉션, 애너테이션, 자주 틀리는 부분을 보충합니다.
+3. [Java 키워드 정리](./java-keyword-summary.md)와 [Java 값 전달 상세 설명](./why-there-only-value-passing-in-java.md): 기초 개념 중 자주 생기는 오해를 바로잡습니다.
+4. [제네릭&와일드카드 상세 설명](./generics-and-wildcards.md), [Java 리플렉션 메커니즘 상세 설명](./reflection.md), [Java 프록시 패턴 상세 설명](./proxy.md): 프레임워크 내부에서 자주 쓰이는 기능을 이해합니다.
+5. [Java 직렬화 상세 설명](./serialization.md), [Java SPI 메커니즘 상세 설명](./spi.md), [Java 매직 클래스 Unsafe 상세 설명](./unsafe.md): 엔지니어링 실무와 소스 코드 읽기에서 필요한 확장 지식을 계속 보충합니다.
 
-## 核心文章
+## 핵심 글
 
-### 基础面试题
+### 기초 면접 문제
 
-- [Java基础常见面试题总结(上)](./java-basic-questions-01.md)：覆盖 Java 语言特点、基础语法、面向对象、常用类和常见易错点。
-- [Java基础常见面试题总结(中)](./java-basic-questions-02.md)：继续梳理异常、泛型、反射、注解等基础能力。
-- [Java基础常见面试题总结(下)](./java-basic-questions-03.md)：补齐更偏细节和进阶的基础面试题。
+- [Java 기초 자주 나오는 면접 문제 정리(상)](./java-basic-questions-01.md): Java 언어의 특징, 기초 문법, 객체 지향, 자주 쓰는 클래스, 자주 틀리는 부분을 다룹니다.
+- [Java 기초 자주 나오는 면접 문제 정리(중)](./java-basic-questions-02.md): 이어서 예외, 제네릭, 리플렉션, 애너테이션 등 기초 역량을 정리합니다.
+- [Java 기초 자주 나오는 면접 문제 정리(하)](./java-basic-questions-03.md): 더 세부적이고 심화된 기초 면접 문제를 보충합니다.
 
-### 语言机制
+### 언어 메커니즘
 
-- [Java 关键字总结](./java-keyword-summary.md)：讲清 `final`、`static`、`this`、`super` 等关键字。
-- [Java 值传递详解](./why-there-only-value-passing-in-java.md)：解释 Java 为什么只有值传递，以及引用变量传参时的真实语义。
-- [泛型&通配符详解](./generics-and-wildcards.md)：理解泛型语法、上下界通配符、类型擦除和常见使用场景。
-- [Java 语法糖详解](./syntactic-sugar.md)：了解编译器如何处理增强 for、自动装箱拆箱、枚举、Lambda 等语法糖。
+- [Java 키워드 정리](./java-keyword-summary.md): `final`, `static`, `this`, `super` 등의 키워드를 명확히 설명합니다.
+- [Java 값 전달 상세 설명](./why-there-only-value-passing-in-java.md): Java에 왜 값 전달만 있는지, 참조 변수를 인자로 넘길 때의 실제 의미를 설명합니다.
+- [제네릭&와일드카드 상세 설명](./generics-and-wildcards.md): 제네릭 문법, 상한/하한 와일드카드, 타입 소거, 자주 쓰는 사용 시나리오를 이해합니다.
+- [Java 문법적 설탕 상세 설명](./syntactic-sugar.md): 컴파일러가 향상된 for, 오토박싱/언박싱, 열거형, Lambda 등의 문법적 설탕을 어떻게 처리하는지 알아봅니다.
 
-### 框架底层机制
+### 프레임워크 내부 메커니즘
 
-- [Java 反射机制详解](./reflection.md)：理解 Class 对象、反射调用、性能开销和使用场景。
-- [Java 代理模式详解](./proxy.md)：掌握静态代理、JDK 动态代理和 CGLIB 代理。
-- [Java SPI 机制详解](./spi.md)：理解服务发现和插件化扩展机制。
-- [Java 序列化详解](./serialization.md)：理解序列化流程、serialVersionUID、安全风险和替代方案。
+- [Java 리플렉션 메커니즘 상세 설명](./reflection.md): Class 객체, 리플렉션 호출, 성능 오버헤드, 사용 시나리오를 이해합니다.
+- [Java 프록시 패턴 상세 설명](./proxy.md): 정적 프록시, JDK 동적 프록시, CGLIB 프록시를 익힙니다.
+- [Java SPI 메커니즘 상세 설명](./spi.md): 서비스 탐색과 플러그인식 확장 메커니즘을 이해합니다.
+- [Java 직렬화 상세 설명](./serialization.md): 직렬화 과정, serialVersionUID, 보안 위험, 대안을 이해합니다.
 
-### 实用细节
+### 실용 세부 사항
 
-- [BigDecimal 详解](./bigdecimal.md)：掌握金额计算、精度、舍入模式和构造方式的注意点。
-- [Java 金额用 long 还是 BigDecimal？](./money-long-vs-bigdecimal.md)：区分金额存储与计算场景，掌握最小单位、舍入、溢出和数据库字段设计。
-- [Java 魔法类 Unsafe 详解](./unsafe.md)：了解堆外内存、CAS、对象字段偏移和源码中的底层能力。
+- [BigDecimal 상세 설명](./bigdecimal.md): 금액 계산, 정밀도, 반올림 모드, 생성 방식의 주의점을 익힙니다.
+- [Java에서 금액은 long으로 할까, BigDecimal로 할까?](./money-long-vs-bigdecimal.md): 금액 저장과 계산 시나리오를 구분하고, 최소 단위, 반올림, 오버플로, 데이터베이스 필드 설계를 익힙니다.
+- [Java 매직 클래스 Unsafe 상세 설명](./unsafe.md): 오프힙 메모리, CAS, 객체 필드 오프셋, 소스 코드 속 저수준 기능을 알아봅니다.
 
-## 高频问题
+## 빈출 질문
 
-- Java 是值传递还是引用传递？对象作为参数传递时为什么能修改字段？
-- `==` 和 `equals()` 有什么区别？为什么重写 `equals()` 必须重写 `hashCode()`？
-- `String`、`StringBuilder`、`StringBuffer` 如何选择？
-- `final`、`static`、`this`、`super` 分别有什么作用？
-- 泛型擦除是什么？`List<String>` 和 `List<Integer>` 在运行时有什么区别？
-- 反射为什么慢？有哪些典型使用场景？
-- JDK 动态代理和 CGLIB 动态代理有什么区别？
-- 为什么不建议直接使用 Java 原生序列化？
-- `BigDecimal` 为什么推荐用字符串构造？
-- 金额应该用 `long` 存最小单位，还是用 `BigDecimal`？
+- Java는 값 전달일까요, 참조 전달일까요? 객체를 인자로 전달하면 왜 필드를 수정할 수 있을까요?
+- `==`와 `equals()`는 어떻게 다른가요? `equals()`를 재정의하면 왜 `hashCode()`도 반드시 재정의해야 하나요?
+- `String`, `StringBuilder`, `StringBuffer`는 어떻게 선택하나요?
+- `final`, `static`, `this`, `super`는 각각 어떤 역할을 하나요?
+- 제네릭 소거란 무엇인가요? `List<String>`과 `List<Integer>`는 런타임에 어떤 차이가 있나요?
+- 리플렉션은 왜 느린가요? 대표적인 사용 시나리오는 무엇인가요?
+- JDK 동적 프록시와 CGLIB 동적 프록시는 어떻게 다른가요?
+- 왜 Java 기본 직렬화를 직접 사용하는 것을 권장하지 않나요?
+- `BigDecimal`은 왜 문자열로 생성하는 것을 권장하나요?
+- 금액은 `long`으로 최소 단위를 저장해야 할까요, 아니면 `BigDecimal`을 써야 할까요?
 
-## 相关专题
+## 관련 주제
 
-- [Java 知识体系](../)
-- [Java 集合专题](../collection/)
-- [Java 并发编程专题](../concurrent/)
-- [JVM 专题](../jvm/)
-- [Spring](../../system-design/framework/spring/)
-
-<!-- @include: @article-footer.snippet.md -->
+- [Java 지식 체계](../README.md)
+- [Java 컬렉션 주제](../collection/README.md)
+- [Java 동시성 프로그래밍 주제](../concurrent/README.md)
+- [JVM 주제](../jvm/README.md)
+- [Spring](../../system-design/framework/spring/README.md)

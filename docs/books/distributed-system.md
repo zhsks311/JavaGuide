@@ -1,86 +1,88 @@
 ---
-title: 分布式必读经典书籍
-description: 分布式系统书籍推荐，DDIA、分布式事务、共识算法、微服务架构等经典书籍，掌握分布式系统设计核心知识。
-category: 计算机书籍
+title: 분산 시스템 필독 고전 도서
+description: 분산 시스템 도서 추천입니다. DDIA, 분산 트랜잭션, 합의 알고리즘, 마이크로서비스 아키텍처 등의 고전 도서를 통해 분산 시스템 설계의 핵심 지식을 익힐 수 있습니다.
+category: 컴퓨터 도서
 icon: "mdi:transit-connection-variant"
 ---
 
-## 《深入理解分布式系统》
+> 이 목록은 원작자가 중국 독자를 기준으로 고른 책입니다. 중국 저자의 중국어 도서와 한국에서 구하기 어려운 책이 섞여 있습니다. 한국에서 구할 수 있는 책은 [한국 독자를 위한 분산 시스템과 시스템 설계 추천 도서](./korean/distributed-system.md)를 보세요.
 
-![](https://oss.javaguide.cn/github/javaguide/books/deep-understanding-of-distributed-system.png)
+## 『분산 시스템 깊이 이해하기』
 
-**[《深入理解分布式系统》](https://book.douban.com/subject/35794814/)** 是 2022 年出版的一本分布式中文原创书籍，主要讲的是分布式领域的基本概念、常见挑战以及共识算法。
+![](../images/oss/github/javaguide/books/deep-understanding-of-distributed-system.png)
 
-作者用了大量篇幅来介绍分布式领域中非常重要的共识算法，并且还会基于 Go 语言带着你从零实现了一个共识算法的鼻祖 Paxos 算法。
+**[『분산 시스템 깊이 이해하기』(중국어 도서)](https://book.douban.com/subject/35794814/)** 는 2022년에 출간된 중국어 원작 분산 시스템 도서로, 분산 분야의 기본 개념, 흔히 겪는 어려움, 그리고 합의 알고리즘을 주로 다룹니다.
 
-实话说，我还没有开始看这本书。但是！这本书的作者的博客上的分布式相关的文章我几乎每一篇都认真看过。作者从 2019 年开始构思《深入理解分布式系统》，2020 年开始动笔，花了接近两年的时间才最终交稿。
+저자는 분산 분야에서 매우 중요한 합의 알고리즘을 소개하는 데 많은 지면을 할애했고, Go 언어를 바탕으로 합의 알고리즘의 원조인 Paxos 알고리즘을 처음부터 구현해 보도록 이끌어 줍니다.
 
-![](https://oss.javaguide.cn/github/javaguide/books/image-20220706121952258.png)
+솔직히 말하면 저는 아직 이 책을 읽기 시작하지 못했습니다. 하지만! 이 책 저자의 블로그에 있는 분산 관련 글은 거의 모두 꼼꼼히 읽었습니다. 저자는 2019년부터 『분산 시스템 깊이 이해하기』를 구상하기 시작해 2020년에 집필에 들어갔고, 거의 2년이 걸려서야 원고를 최종 넘겼습니다.
 
-作者专门写了一篇文章来介绍这本书的背后的故事，感兴趣的小伙伴可以自行查阅：<https://zhuanlan.zhihu.com/p/487534882> 。
+![](../images/oss/github/javaguide/books/image-20220706121952258.png)
 
-最后，放上这本书的代码仓库和勘误地址：<https://github.com/tangwz/DistSysDeepDive> 。
+저자는 이 책의 뒷이야기를 소개하는 글을 중국 Q&A 커뮤니티 즈후 전문 칼럼에 따로 썼으니, 관심 있는 분은 직접 찾아보세요: <https://zhuanlan.zhihu.com/p/487534882> (중국어) .
 
-## 《数据密集型应用系统设计》
+마지막으로 이 책의 코드 저장소와 정오표 주소를 올려 둡니다: <https://github.com/tangwz/DistSysDeepDive> .
 
-![](https://oss.javaguide.cn/github/javaguide/books/ddia.png)
+## 『데이터 중심 애플리케이션 설계』
 
-强推一波 **[《Designing Data-Intensive Application》](https://book.douban.com/subject/30329536/)** （DDIA，数据密集型应用系统设计），值得读很多遍！豆瓣有接近 90% 的人看了这本书之后给了五星好评。
+![](../images/oss/github/javaguide/books/ddia.png)
 
-这本书主要讲了分布式数据库、数据分区、事务、分布式系统等内容。
+**[『데이터 중심 애플리케이션 설계』(위키북스)](https://wikibook.co.kr/ddia-rev/)**(원서 *Designing Data-Intensive Applications*)를 강력히 추천합니다. 여러 번 읽을 가치가 있습니다!
 
-书中介绍的大部分概念你可能之前都听过，但是在看了书中的内容之后，你可能会豁然开朗：“哇塞！原来是这样的啊！这不是某技术的原理么？”。
+이 책은 분산 데이터베이스, 데이터 파티셔닝, 트랜잭션, 분산 시스템 등의 내용을 주로 다룹니다.
 
-这本书我之前专门写过知乎回答介绍和推荐，没看过的朋友可以看看：[有哪些你看了以后大呼过瘾的编程书？](https://www.zhihu.com/question/50408698/answer/2278198495) 。另外，如果你在阅读这本书的时候感觉难度比较大，很多地方读不懂的话，我这里推荐一下《深入理解分布式系统》作者写的[《DDIA 逐章精读》小册](https://ddia.qtmuniao.com)。
+책에서 소개하는 개념의 대부분은 이전에 들어 본 적이 있을 수 있지만, 책의 내용을 읽고 나면 눈이 확 트이는 경험을 할 수 있습니다. "와! 원래 이런 거였구나! 이게 그 기술의 원리잖아?" 하고 말이죠.
 
-## 《深入理解分布式事务》
+저는 이전에 이 책을 소개하고 추천하는 중국 Q&A 커뮤니티 즈후 답변을 따로 쓴 적이 있으니, 보지 못한 분은 참고하세요: [읽고 나서 무릎을 칠 만큼 속이 시원했던 프로그래밍 책은 무엇인가요?](https://www.zhihu.com/question/50408698/answer/2278198495) (중국어) . 또한 이 책을 읽을 때 난이도가 높게 느껴지고 이해되지 않는 부분이 많다면, 『분산 시스템 깊이 이해하기』의 저자가 쓴 소책자 [『DDIA 장별 정독』](https://ddia.qtmuniao.com) (중국어)을 추천합니다.
 
-![](https://oss.javaguide.cn/github/javaguide/books/In-depth-understanding-of-distributed-transactions-xiaoyu.png)
+## 『분산 트랜잭션 깊이 이해하기』
 
-**[《深入理解分布式事务》](https://book.douban.com/subject/35626925/)** 这本书的其中一位作者是 Apache ShenYu（incubating）网关创始人、Hmily、RainCat、Myth 等分布式事务框架的创始人。
+![](../images/oss/github/javaguide/books/In-depth-understanding-of-distributed-transactions-xiaoyu.png)
 
-学习分布式事务的时候，可以参考一下这本书。虽有一些小错误以及逻辑不通顺的地方，但对于各种分布式事务解决方案的介绍，总体来说还是不错的。
+**[『분산 트랜잭션 깊이 이해하기』(중국어 도서)](https://book.douban.com/subject/35626925/)** 의 저자 중 한 명은 Apache ShenYu(incubating) 게이트웨이의 창시자이자 Hmily, RainCat, Myth 등 분산 트랜잭션 프레임워크의 창시자입니다.
 
-## 《从 Paxos 到 Zookeeper》
+분산 트랜잭션을 공부할 때 이 책을 참고할 수 있습니다. 작은 오류나 논리가 매끄럽지 않은 부분이 조금 있지만, 다양한 분산 트랜잭션 해결 방안을 소개하는 부분은 전체적으로 괜찮습니다.
 
-![](https://oss.javaguide.cn/github/javaguide/books/image-20211216161350118.png)
+## 『Paxos에서 Zookeeper까지』
 
-**[《从 Paxos 到 Zookeeper》](https://book.douban.com/subject/26292004/)** 是一本带你入门分布式理论的好书。这本书主要介绍几种典型的分布式一致性协议，以及解决分布式一致性问题的思路，其中重点讲解了 Paxos 和 ZAB 协议。
+![](../images/oss/github/javaguide/books/image-20211216161350118.png)
 
-PS：Zookeeper 现在用的不多，可以不用重点学习，但 Paxos 和 ZAB 协议还是非常值得深入研究的。
+**[『Paxos에서 Zookeeper까지』(중국어 도서)](https://book.douban.com/subject/26292004/)** 는 분산 이론에 입문하도록 이끌어 주는 좋은 책입니다. 이 책은 몇 가지 대표적인 분산 일관성 프로토콜과 분산 일관성 문제를 해결하는 접근 방식을 주로 소개하며, 특히 Paxos와 ZAB 프로토콜을 중점적으로 설명합니다.
 
-## 《深入理解分布式共识算法》
+PS: Zookeeper는 요즘 많이 쓰이지 않으므로 중점적으로 공부하지 않아도 되지만, Paxos와 ZAB 프로토콜은 여전히 깊이 연구할 가치가 충분합니다.
 
-![](https://oss.javaguide.cn/github/javaguide/books/deep-dive-into-distributed-consensus-algorithms.png)
+## 『분산 합의 알고리즘 깊이 이해하기』
 
-**[《深入理解分布式共识算法》](https://book.douban.com/subject/36335459/)** 详细剖析了 Paxos、Raft、Zab 等主流分布式共识算法的核心原理和实现细节。如果你想要了解分布式共识算法的话，不妨参考一下这本书的总结。
+![](../images/oss/github/javaguide/books/deep-dive-into-distributed-consensus-algorithms.png)
 
-## 《微服务架构设计模式》
+**[『분산 합의 알고리즘 깊이 이해하기』(중국어 도서)](https://book.douban.com/subject/36335459/)** 는 Paxos, Raft, Zab 등 주류 분산 합의 알고리즘의 핵심 원리와 구현 세부 사항을 상세히 분석합니다. 분산 합의 알고리즘을 알고 싶다면 이 책의 정리를 참고해 보셔도 좋습니다.
 
-![](https://oss.javaguide.cn/github/javaguide/books/microservices-patterns.png)
+## 『마이크로서비스 패턴』
 
-**[《微服务架构设计模式》](https://book.douban.com/subject/33425123/)** 的作者 Chris Richardson 被评为世界十大软件架构师之一、微服务架构先驱。这本书汇集了 44 个经过实践验证的架构设计模式，这些模式用来解决诸如服务拆分、事务管理、查询和跨服务通信等难题。书中的内容不仅理论扎实，还通过丰富的 Java 代码示例，引导读者一步步掌握开发和部署生产级别的微服务架构应用。
+![](../images/oss/github/javaguide/books/microservices-patterns.png)
 
-## 《凤凰架构》
+**[『마이크로서비스 패턴』(길벗)](https://www.gilbut.co.kr/book/view?bookcode=BN002687)**(원서 *Microservices Patterns*)의 저자 Chris Richardson은 세계 10대 소프트웨어 아키텍트 중 한 명으로 선정되었으며 마이크로서비스 아키텍처의 선구자입니다. 이 책은 서비스 분할, 트랜잭션 관리, 쿼리, 서비스 간 통신 같은 난제를 해결하기 위해 실전에서 검증된 44가지 아키텍처 설계 패턴을 모았습니다. 책의 내용은 이론이 탄탄할 뿐 아니라 풍부한 Java 코드 예제를 통해 독자가 프로덕션 수준의 마이크로서비스 아키텍처 애플리케이션을 개발하고 배포하는 방법을 단계별로 익히도록 이끕니다.
 
-![](https://oss.javaguide.cn/github/javaguide/books/f5bec14d3b404ac4b041d723153658b5.png)
+## 『봉황 아키텍처』
 
-**[《凤凰架构》](https://book.douban.com/subject/35492898/)** 这本书是周志明老师多年架构和研发经验的总结，内容非常干货，深度与广度并存，理论结合实践！
+![](../images/oss/github/javaguide/books/f5bec14d3b404ac4b041d723153658b5.png)
 
-正如书名的副标题“构建可靠的大型分布式系统”所说的那样，这本书的主要内容就是讲：“如何构建一套可靠的分布式大型软件系统” ，涵盖了下面这些方面的内容：
+**[『봉황 아키텍처』(중국어 도서)](https://book.douban.com/subject/35492898/)** 는 저우즈밍 선생님의 다년간의 아키텍처 및 개발 경험을 정리한 책으로, 내용이 매우 알차고 깊이와 폭을 겸비했으며 이론과 실전을 결합했습니다!
 
-- 软件架构从单体到微服务再到无服务的演进之路。
-- 架构师应该在架构设计时应该注意哪些问题，有哪些比较好的实践。
-- 分布式的基石比如常见的分布式共识算法 Paxos、Multi Paxos。
-- 不可变基础设施比如虚拟化容器、服务网格。
-- 向微服务迈进的避坑指南。
+책 이름의 부제 "신뢰할 수 있는 대규모 분산 시스템 구축"이 말하듯, 이 책의 주요 내용은 "어떻게 신뢰할 수 있는 대규모 분산 소프트웨어 시스템을 구축할 것인가"이며, 다음과 같은 내용을 다룹니다.
 
-这本书我推荐过很多次了。详见历史文章：
+- 소프트웨어 아키텍처가 모놀리식에서 마이크로서비스, 그리고 서버리스로 진화해 온 길.
+- 아키텍트가 아키텍처를 설계할 때 주의해야 할 문제와 좋은 실천 사례.
+- 일반적인 분산 합의 알고리즘 Paxos, Multi Paxos 같은 분산의 기반.
+- 가상화 컨테이너, 서비스 메시 같은 불변 인프라.
+- 마이크로서비스로 나아가는 길의 함정 회피 가이드.
 
-- [周志明老师的又一神书！发现宝藏！](https://mp.weixin.qq.com/s?__biz=Mzg2OTA0Njk0OA==&mid=2247505254&idx=1&sn=04faf3093d6002354f06fffbfc2954e0&chksm=cea19aadf9d613bbba7ed0e02ccc4a9ef3a30f4d83530e7ad319c2cc69cd1770e43d1d470046&scene=178&cur_album_id=1646812382221926401#rd)
-- [Java 领域的又一神书！周志明老师 YYDS！](https://mp.weixin.qq.com/s/9nbzfZGAWM9_qIMp1r6uUQ)
+이 책은 제가 여러 번 추천했습니다. 자세한 내용은 이전 글을 참고하세요.
 
-## 其他
+- [위챗 공식계정 글: 저우즈밍 선생님의 또 하나의 명저! 보물을 발견했습니다!(중국어 글)](https://mp.weixin.qq.com/s?__biz=Mzg2OTA0Njk0OA==&mid=2247505254&idx=1&sn=04faf3093d6002354f06fffbfc2954e0&chksm=cea19aadf9d613bbba7ed0e02ccc4a9ef3a30f4d83530e7ad319c2cc69cd1770e43d1d470046&scene=178&cur_album_id=1646812382221926401#rd)
+- [위챗 공식계정 글: Java 분야의 또 하나의 명저! 저우즈밍 선생님 YYDS!(중국어 글)](https://mp.weixin.qq.com/s/9nbzfZGAWM9_qIMp1r6uUQ)
 
-- [《分布式系统 : 概念与设计》](https://book.douban.com/subject/21624776/)：偏教材类型，内容全而无趣，可作为参考书籍；
-- [《分布式架构原理与实践》](https://book.douban.com/subject/35689350/)：2021 年出版的，没什么热度，我也还没看过。
+## 기타
+
+- [『Distributed Systems: Concepts and Design』(Pearson)](https://www.pearson.com/en-us/subject-catalog/p/distributed-systems-concepts-and-design/P200000003160/9780137521081): 교재 성격이 강하고 내용은 방대하지만 재미는 없으며, 참고서로 삼을 수 있습니다.
+- [『분산 아키텍처 원리와 실전』(중국어 도서)](https://book.douban.com/subject/35689350/): 2021년에 출간되었으며 주목도는 크지 않고, 저도 아직 읽어 보지 못했습니다.

@@ -1,41 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="550" height="286" viewBox="0 0 550 286" role="img" lang="zh-CN" aria-labelledby="agent-tool-evaluation-title agent-tool-evaluation-desc">
-  <title id="agent-tool-evaluation-title">Agent 任务完成了，工具调用也正确吗？</title>
-  <desc id="agent-tool-evaluation-desc">以发送会议邀请为例，一条可行轨迹是查收件人、查会议、发送邮件。评测既要核对任务结果，也要核对工具选择、参数、路径、冗余调用与错误恢复。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="550" height="286" viewBox="0 0 550 286" role="img" lang="ko" aria-labelledby="agent-tool-evaluation-title agent-tool-evaluation-desc">
+  <title id="agent-tool-evaluation-title">Agent가 작업을 완료했다면 도구 호출도 올바른가?</title>
+  <desc id="agent-tool-evaluation-desc">회의 초대장 발송을 예로 들면, 가능한 실행 경로는 수신자 조회, 회의 조회, 메일 발송 순이다. 평가에서는 작업 결과뿐 아니라 도구 선택, 인자, 경로, 불필요한 호출, 오류 복구까지 확인한다.</desc>
   <rect width="550" height="286" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="agent-tool-evaluation-trace">
-      <text x="20" y="32" text-anchor="start" font-size="17" fill="#232A2B" font-weight="610">评测任务  ·  给团队发会议邀请</text>
-      <text x="530" y="32" text-anchor="end" font-size="15" fill="#535957">一条可行的执行轨迹</text>
+      <text x="20" y="32" text-anchor="start" font-size="17" fill="#232A2B" font-weight="610">평가 · 팀 회의 초대 발송</text>
+      <text x="530" y="32" text-anchor="end" font-size="15" fill="#535957">가능한 실행 경로 예시</text>
       <path d="M20 48H530" stroke="#D8D9D1" stroke-width="1.2" fill="none"/>
       <rect x="20" y="69" width="110" height="36" rx="7" fill="#E3ECF2"/>
-      <text x="75" y="93" text-anchor="middle" font-size="16" fill="#315570" font-weight="610">查团队成员</text>
+      <text x="75" y="93" text-anchor="middle" font-size="16" fill="#315570" font-weight="610">팀원 조회</text>
       <path d="M134 87L160 87" stroke="#315570" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M160 87m-6 -4 6 4 -6 4" stroke="#315570" stroke-width="1.9" fill="none"/>
       <rect x="165" y="69" width="104" height="36" rx="7" fill="#E3ECF2"/>
-      <text x="217" y="93" text-anchor="middle" font-size="16" fill="#315570" font-weight="610">查会议信息</text>
+      <text x="217" y="93" text-anchor="middle" font-size="16" fill="#315570" font-weight="610">회의 조회</text>
       <path d="M273 87L299 87" stroke="#315570" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M299 87m-6 -4 6 4 -6 4" stroke="#315570" stroke-width="1.9" fill="none"/>
       <rect x="304" y="69" width="100" height="36" rx="7" fill="#E3ECF2"/>
-      <text x="354" y="93" text-anchor="middle" font-size="16" fill="#315570" font-weight="610">发送邮件</text>
+      <text x="354" y="93" text-anchor="middle" font-size="16" fill="#315570" font-weight="610">메일 발송</text>
       <path d="M408 87L434 87" stroke="#315570" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M434 87m-6 -4 6 4 -6 4" stroke="#315570" stroke-width="1.9" fill="none"/>
       <rect x="439" y="69" width="90" height="36" rx="7" fill="#DDEFE5"/>
-      <text x="484" y="93" text-anchor="middle" font-size="16" fill="#216A53" font-weight="610" data-text-role="key">邮件已发</text>
+      <text x="484" y="93" text-anchor="middle" font-size="16" fill="#216A53" font-weight="610" data-text-role="key">발송 완료</text>
       <path d="M77 116v6H346v-6M211 122v14M485 108v28" stroke="#95AAA2" stroke-width="1.6" fill="none"/>
     </g>
     <g id="agent-tool-evaluation-measures">
-      <text x="23" y="160" text-anchor="start" font-size="17" fill="#315570" font-weight="610">检查执行轨迹</text>
-      <text x="521" y="160" text-anchor="end" font-size="17" fill="#216A53" font-weight="610">检查任务结果</text>
+      <text x="23" y="160" text-anchor="start" font-size="17" fill="#315570" font-weight="610">실행 경로 점검</text>
+      <text x="521" y="160" text-anchor="end" font-size="17" fill="#216A53" font-weight="610">작업 결과 점검</text>
       <path d="M357 149V264" stroke="#D8D9D1" stroke-width="1.2" fill="none"/>
-      <text x="22" y="191" text-anchor="start" font-size="15" fill="#232A2B">工具选择精确率、召回率</text>
-      <text x="225" y="191" text-anchor="start" font-size="15" fill="#232A2B">参数准确率</text>
-      <text x="22" y="225" text-anchor="start" font-size="15" fill="#232A2B">轨迹准确率</text>
-      <text x="225" y="225" text-anchor="start" font-size="15" fill="#232A2B">不必要调用率</text>
-      <text x="22" y="259" text-anchor="start" font-size="15" fill="#232A2B">错误恢复率</text>
-      <text x="453" y="197" text-anchor="middle" font-size="15" fill="#535957">收件人齐全吗？</text>
-      <text x="453" y="224" text-anchor="middle" font-size="15" fill="#535957">时间地点正确吗？</text>
+      <text x="22" y="191" text-anchor="start" font-size="15" fill="#232A2B">도구 선택 정밀도·재현율</text>
+      <text x="225" y="191" text-anchor="start" font-size="15" fill="#232A2B">인자 정확도</text>
+      <text x="22" y="225" text-anchor="start" font-size="15" fill="#232A2B">경로 정확도</text>
+      <text x="225" y="225" text-anchor="start" font-size="15" fill="#232A2B">불필요 호출률</text>
+      <text x="22" y="259" text-anchor="start" font-size="15" fill="#232A2B">오류 복구율</text>
+      <text x="453" y="197" text-anchor="middle" font-size="15" fill="#535957">수신자 누락?</text>
+      <text x="453" y="224" text-anchor="middle" font-size="15" fill="#535957">일시·장소가 맞는가?</text>
       <rect x="381" y="238" width="144" height="32" rx="7" fill="#DDEFE5"/>
-      <text x="453" y="260" text-anchor="middle" font-size="16" fill="#216A53" font-weight="610" data-text-role="key">任务完成率</text>
+      <text x="453" y="260" text-anchor="middle" font-size="16" fill="#216A53" font-weight="610" data-text-role="key">작업 완료율</text>
     </g>
   </g>
 </svg>

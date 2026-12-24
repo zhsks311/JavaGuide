@@ -14,7 +14,7 @@ const docsearchOptions =
     ? {
         appId: docsearchAppId,
         apiKey: docsearchApiKey,
-        indices: [docsearchIndexName],
+        indexName: docsearchIndexName,
         locales: {
           "/": {
             placeholder: "搜索 JavaGuide",
@@ -48,8 +48,6 @@ const legacyRedirects = {
     "/distributed-system/protocol/raft-algorithm.html",
   "/distributed-system/理论&算法/paxos&raft算法/":
     "/distributed-system/protocol/",
-  "/full-stack/ai-generated-tests.html":
-    "/roadmap/full-stack-roadmap.html#给-ai-写的代码补几条测试",
   "/high-performance/读写分离&分库分表/":
     "/high-performance/read-and-write-separation-and-library-subtable.html",
   "/interview-preparation/java-interview-plan.html":
@@ -197,11 +195,13 @@ const buildSeoDescription = (page, app) => {
     page.frontmatter.description,
   );
 
-  if (page.path === "/")
-    return trimDescription(existingDescription || app.siteData.description);
-
   if (existingDescription.length >= MIN_META_DESCRIPTION_LENGTH)
     return trimDescription(existingDescription);
+
+  if (page.path === "/")
+    return trimDescription(
+      "JavaGuide 是一份面向 Java 后端开发者和面试准备人群的学习指南，系统覆盖 Java 基础、集合、并发、JVM、MySQL、Redis、分布式、高并发、高可用、系统设计、消息队列、计算机基础和 AI 应用开发等核心知识，适合校招社招复习、查缺补漏和规划学习路线。",
+    );
 
   if (page.path === "/home.html")
     return trimDescription(
@@ -256,11 +256,6 @@ export default hopeTheme({
   print: false,
   breadcrumb: false,
   navbar,
-  navbarLayout: {
-    start: ["Brand", "AuthorLink"],
-    center: ["Links"],
-    end: ["Language", "Repo", "Outlook", "Search", "SiteAnnouncement"],
-  },
   sidebar,
   footer:
     '<a href="https://beian.miit.gov.cn/" target="_blank">鄂ICP备2020015769号-1</a>',
@@ -280,6 +275,7 @@ export default hopeTheme({
   markdown: {
     align: true,
     codeTabs: true,
+    mermaid: true,
     gfm: true,
     linksCheck: {
       build: "error",
@@ -315,9 +311,7 @@ export default hopeTheme({
       customHead: (head, page, app) => {
         page.frontmatter.description = buildSeoDescription(page, app);
 
-        if (page.path === "/") {
-          // 首页标题已包含站名，避免 VuePress 再追加「 | JavaGuide」。
-          head.push(["title", {}, page.title]);
+        if (page.path === "/")
           head.push([
             "script",
             { type: "application/ld+json" },
@@ -325,10 +319,11 @@ export default hopeTheme({
               "@context": "https://schema.org",
               "@type": "WebSite",
               name: "JavaGuide",
-              alternateName: "Java面试指南",
+              alternateName: "Java 面试指南",
               url: "https://javaguide.cn/",
               inLanguage: "zh-CN",
-              description: page.frontmatter.description,
+              description:
+                "JavaGuide 是一份 Java 面试和后端通用面试指南，覆盖 Java、MySQL、Redis、Spring、分布式和系统设计等核心知识。",
               publisher: {
                 "@type": "Person",
                 name: "Guide",
@@ -336,7 +331,6 @@ export default hopeTheme({
               },
             }),
           ]);
-        }
 
         if (page.path === "/home.html")
           head.push([

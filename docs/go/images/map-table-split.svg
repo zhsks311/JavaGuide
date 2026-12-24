@@ -1,48 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="258" viewBox="0 0 720 258" role="img" lang="zh-CN" aria-labelledby="map-table-split-title map-table-split-desc">
-  <title id="map-table-split-title">Go 1.26 的 map 拆分一张表时，其他表也要搬吗？</title>
-  <desc id="map-table-split-desc">示例目录用哈希值的前两位选表。表 A 有 1024 个槽位，再次扩容时拆成两张表。哈希前缀 00 的键移入 A0，01 的键移入 A1。原来 10 和 11 对应的 B、C 两张表保留，里面的键值对不必搬迁。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="258" viewBox="0 0 720 258" role="img" lang="ko" aria-labelledby="map-table-split-title map-table-split-desc">
+  <title id="map-table-split-title">Go 1.26의 map이 표 하나를 쪼갤 때 다른 표도 옮겨야 할까?</title>
+  <desc id="map-table-split-desc">예시 디렉터리는 해시값의 앞 두 비트로 표를 고른다. 표 A는 슬롯이 1024개이며, 다시 확장할 때 두 표로 쪼개진다. 해시 접두사가 00인 키는 A0으로, 01인 키는 A1로 옮겨진다. 원래 10과 11에 대응하던 B, C 두 표는 그대로 유지되며 안의 키-값 쌍을 옮길 필요가 없다.</desc>
   <rect width="720" height="258" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-weight="550" font-size="16" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-weight="550" font-size="16" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="map-table-split-header">
       <text x="22" y="32" fill="#315570" font-size="17" font-family="Menlo, Consolas, monospace" font-weight="650" data-text-role="key">Go 1.26 · map</text>
-      <text x="698" y="32" text-anchor="end" fill="#536360" font-size="15">表 A 有 1024 个槽位，再次扩容时拆分</text>
+      <text x="698" y="32" text-anchor="end" fill="#536360" font-size="15">표 A 슬롯 1024개, 재확장 시 분할</text>
       <path d="M22 47H698" fill="none" stroke="#D3DCD8" stroke-width="1.25"/>
     </g>
-      <text x="136" y="73" text-anchor="middle" fill="#315570">拆分前</text>
-      <text x="360" y="73" text-anchor="middle" fill="#536360">哈希前两位</text>
-      <text x="584" y="73" text-anchor="middle" fill="#216A53">拆分后</text>
+      <text x="136" y="73" text-anchor="middle" fill="#315570">분할 전</text>
+      <text x="360" y="73" text-anchor="middle" fill="#536360" font-size="14.8">해시 앞2비트</text>
+      <text x="584" y="73" text-anchor="middle" fill="#216A53">분할 후</text>
     <g id="map-table-split-split">
       <rect x="22" y="84" width="228" height="65" rx="7" fill="#E3ECF2"/>
-      <text x="136" y="122" text-anchor="middle" fill="#315570" font-size="18">表 A</text>
+      <text x="136" y="122" text-anchor="middle" fill="#315570" font-size="18">표 A</text>
       <rect x="304" y="84" width="112" height="30" rx="7" fill="#F9EBCF"/>
       <text x="360" y="105" text-anchor="middle" fill="#8D5117" font-size="17" font-family="Menlo, Consolas, monospace">00</text>
       <path d="M294 99L260 99m6-5-6 5 6 5" fill="none" stroke="#315570" stroke-width="1.8"/>
       <path d="M426 99L460 99m-6-5 6 5-6 5" fill="none" stroke="#216A53" stroke-width="1.8"/>
       <rect x="470" y="84" width="228" height="30" rx="7" fill="#DDEFE5"/>
-      <text x="584" y="105" text-anchor="middle" fill="#216A53">新表 A0</text>
+      <text x="584" y="105" text-anchor="middle" fill="#216A53">새 표 A0</text>
       <rect x="304" y="119" width="112" height="30" rx="7" fill="#F9EBCF"/>
       <text x="360" y="140" text-anchor="middle" fill="#8D5117" font-size="17" font-family="Menlo, Consolas, monospace">01</text>
       <path d="M294 134L260 134m6-5-6 5 6 5" fill="none" stroke="#315570" stroke-width="1.8"/>
       <path d="M426 134L460 134m-6-5 6 5-6 5" fill="none" stroke="#216A53" stroke-width="1.8"/>
       <rect x="470" y="119" width="228" height="30" rx="7" fill="#DDEFE5"/>
-      <text x="584" y="140" text-anchor="middle" fill="#216A53">新表 A1</text>
+      <text x="584" y="140" text-anchor="middle" fill="#216A53">새 표 A1</text>
       <rect x="304" y="154" width="112" height="30" rx="7" fill="#E9EBE7"/>
       <text x="360" y="175" text-anchor="middle" fill="#536360" font-size="17" font-family="Menlo, Consolas, monospace">10</text>
       <path d="M294 169L260 169m6-5-6 5 6 5" fill="none" stroke="#536360" stroke-width="1.8"/>
       <path d="M426 169L460 169m-6-5 6 5-6 5" fill="none" stroke="#536360" stroke-width="1.8"/>
       <rect x="22" y="154" width="228" height="30" rx="7" fill="#E9EBE7"/>
-      <text x="136" y="175" text-anchor="middle" fill="#536360">表 B</text>
+      <text x="136" y="175" text-anchor="middle" fill="#536360">표 B</text>
       <rect x="470" y="154" width="228" height="30" rx="7" fill="#E9EBE7"/>
-      <text x="584" y="175" text-anchor="middle" fill="#536360">原表 B</text>
+      <text x="584" y="175" text-anchor="middle" fill="#536360">원표 B</text>
       <rect x="304" y="189" width="112" height="30" rx="7" fill="#E9EBE7"/>
       <text x="360" y="210" text-anchor="middle" fill="#536360" font-size="17" font-family="Menlo, Consolas, monospace">11</text>
       <path d="M294 204L260 204m6-5-6 5 6 5" fill="none" stroke="#536360" stroke-width="1.8"/>
       <path d="M426 204L460 204m-6-5 6 5-6 5" fill="none" stroke="#536360" stroke-width="1.8"/>
       <rect x="22" y="189" width="228" height="30" rx="7" fill="#E9EBE7"/>
-      <text x="136" y="210" text-anchor="middle" fill="#536360">表 C</text>
+      <text x="136" y="210" text-anchor="middle" fill="#536360">표 C</text>
       <rect x="470" y="189" width="228" height="30" rx="7" fill="#E9EBE7"/>
-      <text x="584" y="210" text-anchor="middle" fill="#536360">原表 C</text>
+      <text x="584" y="210" text-anchor="middle" fill="#536360">원표 C</text>
     </g>
-      <text x="360" y="244" text-anchor="middle" font-size="15">只重新分配表 A 的键值对，表 B、C 不动</text>
+      <text x="360" y="244" text-anchor="middle" font-size="15">표 A의 키-값 쌍만 재배치, 표 B·C는 그대로</text>
   </g>
 </svg>

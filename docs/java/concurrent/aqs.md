@@ -1,235 +1,235 @@
 ---
-title: AQS 详解
-description: AQS抽象队列同步器深度解析：详解AQS核心原理、CLH队列结构、独占锁与共享锁实现、ReentrantLock/Semaphore等同步器应用、线程阻塞唤醒机制。
+title: AQS 상세 해설
+description: "AQS(AbstractQueuedSynchronizer) 심층 분석: AQS의 핵심 원리, CLH 큐 구조, 독점 락과 공유 락 구현, ReentrantLock/Semaphore 등 동기화 도구의 활용, 스레드 블로킹과 깨우기 메커니즘을 상세히 설명합니다."
 category: Java
 tag:
-  - Java并发
+  - Java 동시성
 head:
   - - meta
     - name: keywords
-      content: AQS,AbstractQueuedSynchronizer,队列同步器,独占锁,共享锁,CLH队列,ReentrantLock实现原理
+      content: AQS,AbstractQueuedSynchronizer,큐 동기화기,독점 락,공유 락,CLH 큐,ReentrantLock 구현 원리
 ---
 
 <!-- markdownlint-disable MD024 -->
 
-## AQS 介绍
+## AQS 소개
 
-AQS 的全称为 `AbstractQueuedSynchronizer`，翻译过来的意思就是抽象队列同步器。这个类在 `java.util.concurrent.locks` 包下面。
+AQS의 전체 이름은 `AbstractQueuedSynchronizer`이며, 번역하면 추상 큐 동기화기(Abstract Queued Synchronizer)라는 뜻입니다. 이 클래스는 `java.util.concurrent.locks` 패키지 아래에 있습니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/AQS.png)
 
-AQS 就是一个抽象类，主要用来构建锁和同步器。
+AQS는 추상 클래스이며, 주로 락과 동기화기를 구축하는 데 사용됩니다.
 
 ```java
 public abstract class AbstractQueuedSynchronizer extends AbstractOwnableSynchronizer implements java.io.Serializable {
 }
 ```
 
-AQS 为构建锁和同步器提供了一些通用功能的实现。因此，使用 AQS 能简单且高效地构造出应用广泛的大量同步器，比如 `ReentrantLock`、`Semaphore`、`ReentrantReadWriteLock` 等。`SynchronousQueue` 虽然也使用等待队列和 CAS 实现线程配对，但并不基于 AQS。
+AQS는 락과 동기화기를 구축하기 위한 여러 공통 기능의 구현을 제공합니다. 따라서 AQS를 사용하면 널리 쓰이는 다양한 동기화기를 간단하고 효율적으로 만들 수 있으며, `ReentrantLock`, `Semaphore`, `ReentrantReadWriteLock` 등이 그 예입니다. `SynchronousQueue`도 대기 큐와 CAS를 사용해 스레드 짝짓기를 구현하지만 AQS를 기반으로 하지는 않습니다.
 
-## AQS 原理
+## AQS 원리
 
-> 说明：下文的 AQS 源码和节点状态分析主要基于 JDK 8。AQS 的内部实现后来持续演进：JDK 11 中仍能看到本文涉及的 `waitStatus`、`addWaiter()`、`acquireQueued()` 等字段或方法，JDK 17 及当前版本的节点字段和入队、等待实现则已有较大变化。基于同步状态、等待队列和模板方法构建同步器的整体思路没有改变。
+> 참고: 아래의 AQS 소스 코드와 노드 상태 분석은 주로 JDK 8을 기준으로 합니다. AQS의 내부 구현은 이후에도 계속 발전했습니다. JDK 11에서는 이 글에서 다루는 `waitStatus`, `addWaiter()`, `acquireQueued()` 등의 필드나 메서드를 여전히 볼 수 있지만, JDK 17과 현재 버전에서는 노드 필드와 큐 삽입, 대기 구현이 크게 달라졌습니다. 동기화 상태, 대기 큐, 템플릿 메서드를 기반으로 동기화기를 구축한다는 전체적인 설계 사상은 바뀌지 않았습니다.
 
-在面试中被问到并发知识的时候，大多都会被问到“请你说一下自己对于 AQS 原理的理解”。下面给大家一个示例供大家参考，面试不是背题，大家一定要加入自己的思想，即使加入不了自己的思想也要保证自己能够通俗的讲出来而不是背出来。
+면접에서 동시성 지식을 물을 때 "AQS 원리에 대해 어떻게 이해하고 있는지 말씀해 보세요"라는 질문이 대부분 나옵니다. 아래에 참고할 만한 예시 답변을 소개합니다. 면접은 문제를 외우는 자리가 아니므로 반드시 자신의 생각을 더해야 하며, 설령 자신의 생각을 더하지 못하더라도 외운 것이 아니라 쉽게 풀어서 설명할 수 있어야 합니다.
 
-### AQS 快速了解
+### AQS 빠르게 이해하기
 
-在真正讲解 AQS 源码之前，需要对 AQS 有一个整体层面的认识。这里会先通过几个问题，从整体层面上认识 AQS，了解 AQS 在整个 Java 并发中所位于的层面，之后在学习 AQS 源码的过程中，才能更加了解同步器和 AQS 之间的关系。
+AQS 소스 코드를 본격적으로 설명하기 전에 AQS에 대한 전체적인 이해가 필요합니다. 여기서는 먼저 몇 가지 질문을 통해 AQS를 전체적인 관점에서 이해하고, AQS가 Java 동시성 전반에서 어느 계층에 위치하는지 살펴봅니다. 그래야 이후 AQS 소스 코드를 학습하면서 동기화기와 AQS의 관계를 더 잘 이해할 수 있습니다.
 
-#### AQS 的作用是什么？
+#### AQS의 역할은 무엇인가요?
 
-AQS 解决了开发者在实现同步器时的复杂性问题。它提供了一个通用框架，用于实现各种同步器，例如 **可重入锁**（`ReentrantLock`）、**信号量**（`Semaphore`）和 **倒计时器**（`CountDownLatch`）。通过封装底层的线程同步机制，AQS 将复杂的线程管理逻辑隐藏起来，使开发者只需专注于具体的同步逻辑。
+AQS는 개발자가 동기화기를 구현할 때 겪는 복잡성 문제를 해결합니다. 다양한 동기화기를 구현하기 위한 범용 프레임워크를 제공하며, 예를 들어 **재진입 락**(`ReentrantLock`), **세마포어**(`Semaphore`), **카운트다운 래치**(`CountDownLatch`)가 있습니다. 하위 계층의 스레드 동기화 메커니즘을 캡슐화하여 복잡한 스레드 관리 로직을 감추므로, 개발자는 구체적인 동기화 로직에만 집중하면 됩니다.
 
-简单来说，AQS 是一个抽象类，为同步器提供了通用的 **执行框架**。它定义了 **资源获取和释放的通用流程**，而具体的资源获取逻辑则由具体同步器通过重写模板方法来实现。 因此，可以将 AQS 看作是同步器的 **基础“底座”**，而同步器则是基于 AQS 实现的 **具体“应用”**。
+간단히 말해 AQS는 추상 클래스로서 동기화기에 범용 **실행 프레임워크**를 제공합니다. **리소스 획득과 해제의 공통 흐름**을 정의하고, 구체적인 리소스 획득 로직은 각 동기화기가 템플릿 메서드를 재정의하여 구현합니다. 따라서 AQS는 동기화기의 **기반 "토대"**이고, 동기화기는 AQS를 기반으로 구현된 **구체적인 "애플리케이션"**이라고 볼 수 있습니다.
 
-#### AQS 为什么使用 CLH 锁队列的变体？
+#### AQS는 왜 CLH 락 큐의 변형을 사용하나요?
 
-CLH 锁是一种基于 **自旋锁** 的优化实现。
+CLH 락은 **스핀 락**을 기반으로 한 최적화 구현입니다.
 
-先说一下自旋锁存在的问题：自旋锁通过线程不断对一个原子变量执行 `compareAndSet`（简称 `CAS`）操作来尝试获取锁。在高并发场景下，多个线程会同时竞争同一个原子变量，容易造成某个线程的 `CAS` 操作长时间失败，从而导致 **“饥饿”问题**（某些线程可能永远无法获取锁）。
+먼저 스핀 락의 문제점을 짚어 보겠습니다. 스핀 락은 스레드가 하나의 원자 변수에 계속 `compareAndSet`(줄여서 `CAS`) 연산을 수행하면서 락 획득을 시도하는 방식입니다. 고동시성 상황에서는 여러 스레드가 같은 원자 변수를 동시에 경쟁하므로, 특정 스레드의 `CAS` 연산이 오랫동안 실패하기 쉽고 그 결과 **"기아(Starvation)" 문제**(일부 스레드가 영원히 락을 얻지 못할 수 있음)가 발생합니다.
 
-CLH 锁通过引入一个队列来组织并发竞争的线程，对自旋锁进行了改进：
+CLH 락은 큐를 도입해 동시에 경쟁하는 스레드들을 조직화함으로써 스핀 락을 개선했습니다.
 
-- 每个线程会作为一个节点加入到队列中，并通过自旋监控前一个线程节点的状态，而不是直接竞争共享变量。
-- 线程按顺序排队，确保公平性，从而避免了 “饥饿” 问题。
+- 각 스레드는 하나의 노드로서 큐에 추가되며, 공유 변수를 직접 경쟁하는 대신 스핀하면서 앞 스레드 노드의 상태를 감시합니다.
+- 스레드가 순서대로 줄을 서므로 공정성이 보장되어 "기아" 문제를 피할 수 있습니다.
 
-AQS（AbstractQueuedSynchronizer）在 CLH 锁的基础上进一步优化，形成了其内部的 **CLH 队列变体**。主要改进点有以下两方面：
+AQS(AbstractQueuedSynchronizer)는 CLH 락을 기반으로 한 단계 더 최적화하여 내부적으로 **CLH 큐 변형**을 구성했습니다. 주요 개선점은 다음 두 가지입니다.
 
-1. **自旋 + 阻塞**： CLH 锁使用纯自旋方式等待锁的释放，但大量的自旋操作会占用过多的 CPU 资源。AQS 引入了 **自旋 + 阻塞** 的混合机制：
-   - 如果线程获取锁失败，会先短暂自旋尝试获取锁；
-   - 如果仍然失败，则线程会进入阻塞状态，等待被唤醒，从而减少 CPU 的浪费。
-2. **单向队列改为双向队列**：CLH 锁使用单向队列，节点只知道前驱节点的状态，而当某个节点释放锁时，需要通过队列唤醒后续节点。AQS 将队列改为 **双向队列**，新增了 `next` 指针，使得节点不仅知道前驱节点，也可以直接唤醒后继节点，从而简化了队列操作，提高了唤醒效率。
+1. **스핀 + 블로킹**: CLH 락은 순수 스핀 방식으로 락이 해제되기를 기다리지만, 대량의 스핀 연산은 CPU 자원을 너무 많이 차지합니다. AQS는 **스핀 + 블로킹**의 혼합 메커니즘을 도입했습니다.
+   - 스레드가 락 획득에 실패하면 먼저 짧게 스핀하며 락 획득을 시도합니다.
+   - 그래도 실패하면 스레드는 블로킹 상태로 들어가 깨워지기를 기다리므로 CPU 낭비가 줄어듭니다.
+2. **단방향 큐에서 양방향 큐로 변경**: CLH 락은 단방향 큐를 사용하므로 노드는 앞쪽(전임) 노드의 상태만 알 수 있고, 어떤 노드가 락을 해제할 때는 큐를 통해 뒤쪽 노드를 깨워야 합니다. AQS는 큐를 **양방향 큐**로 바꾸고 `next` 포인터를 추가했습니다. 그 덕분에 노드가 전임 노드뿐 아니라 후속 노드도 직접 깨울 수 있어 큐 연산이 단순해지고 깨우기 효율이 높아졌습니다.
 
-#### AQS 的性能比较好，原因是什么？
+#### AQS의 성능이 좋은 이유는 무엇인가요?
 
-因为 AQS 内部大量使用了 `CAS` 操作。
+AQS 내부에서 `CAS` 연산을 많이 사용하기 때문입니다.
 
-AQS 内部通过队列来存储等待的线程节点。由于队列是共享资源，在多线程场景下，需要保证队列的同步访问。
+AQS는 내부적으로 큐를 통해 대기 중인 스레드 노드를 저장합니다. 큐는 공유 리소스이므로 멀티 스레드 환경에서는 큐에 대한 접근을 동기화해야 합니다.
 
-AQS 内部通过 `CAS` 操作来控制队列的同步访问，`CAS` 操作主要用于控制 `队列初始化`、 `线程节点入队` 两个操作的并发安全。虽然利用 `CAS` 控制并发安全可以保证比较好的性能，但同时会带来比较高的 **编码复杂度**。
+AQS 내부에서는 `CAS` 연산으로 큐에 대한 동기화된 접근을 제어하며, `CAS` 연산은 주로 `큐 초기화`와 `스레드 노드 큐 삽입` 두 연산의 동시성 안전성을 제어하는 데 쓰입니다. `CAS`로 동시성 안전성을 제어하면 비교적 좋은 성능을 보장할 수 있지만, 동시에 **코드 복잡도**가 상당히 높아집니다.
 
-#### AQS 中为什么 Node 节点需要不同的状态？
+#### AQS에서 Node 노드에 서로 다른 상태가 필요한 이유는 무엇인가요?
 
-AQS 中的 `waitStatus` 状态类似于 **状态机**，通过不同状态来表明 Node 节点的不同含义，并且根据不同操作，来控制状态之间的流转。
+AQS의 `waitStatus`는 **상태 머신**과 비슷하게 동작합니다. 서로 다른 상태로 Node 노드의 서로 다른 의미를 나타내고, 연산에 따라 상태 간 전이를 제어합니다.
 
-- 状态 `0`：新节点加入队列之后，初始状态为 `0`。
+- 상태 `0`: 새 노드가 큐에 추가된 직후의 초기 상태는 `0`입니다.
 
-- 状态 `SIGNAL`：当有新的节点加入队列，此时新节点的前继节点状态就会由 `0` 更新为 `SIGNAL`，表示前继节点释放锁之后，需要对新节点进行唤醒操作。如果唤醒 `SIGNAL` 状态节点的后续节点，就会将 `SIGNAL` 状态更新为 `0`。即通过清除 `SIGNAL` 状态，表示已经执行了唤醒操作。
+- 상태 `SIGNAL`: 새 노드가 큐에 추가되면 새 노드의 전임 노드 상태가 `0`에서 `SIGNAL`로 갱신되며, 이는 전임 노드가 락을 해제한 뒤 새 노드를 깨워야 한다는 뜻입니다. `SIGNAL` 상태 노드의 후속 노드를 깨울 때는 `SIGNAL` 상태를 `0`으로 갱신합니다. 즉 `SIGNAL` 상태를 지우는 것으로 깨우기 동작이 이미 수행되었음을 나타냅니다.
 
-- 状态 `CANCELLED`：如果一个节点在队列中等待获取锁锁时，因为某种原因失败了，该节点的状态就会变为 `CANCELLED`，表明取消获取锁，这种状态的节点是异常的，无法被唤醒，也无法唤醒后继节点。
+- 상태 `CANCELLED`: 노드가 큐에서 락을 얻기 위해 대기하다가 어떤 이유로 실패하면 해당 노드의 상태가 `CANCELLED`로 바뀌며, 이는 락 획득을 취소했음을 나타냅니다. 이 상태의 노드는 비정상 노드로서 깨워질 수 없고 후속 노드를 깨울 수도 없습니다.
 
-### AQS 核心思想
+### AQS 핵심 사상
 
-AQS 核心思想是，如果被请求的共享资源空闲，则将当前请求资源的线程设置为有效的工作线程，并且将共享资源设置为锁定状态。如果被请求的共享资源被占用，那么就需要一套线程阻塞等待以及被唤醒时锁分配的机制，这个机制 AQS 是基于 **CLH 锁**（Craig, Landin, and Hagersten locks） 进一步优化实现的。
+AQS의 핵심 사상은 다음과 같습니다. 요청한 공유 리소스가 비어 있으면 해당 리소스를 요청한 스레드를 유효한 작업 스레드로 설정하고 공유 리소스를 잠금 상태로 설정합니다. 요청한 공유 리소스가 이미 사용 중이라면 스레드를 블로킹하여 대기시키고, 깨워졌을 때 락을 할당하는 메커니즘이 필요합니다. AQS는 이 메커니즘을 **CLH 락**(Craig, Landin, and Hagersten locks)을 기반으로 더 최적화하여 구현했습니다.
 
-**CLH 锁** 对自旋锁进行了改进，是基于单链表的自旋锁。在多线程场景下，会将请求获取锁的线程组织成一个单向队列，每个等待的线程会通过自旋访问前一个线程节点的状态，前一个节点释放锁之后，当前节点才可以获取锁。**CLH 锁** 的队列结构如下图所示。
+**CLH 락**은 스핀 락을 개선한 것으로, 단일 연결 리스트 기반의 스핀 락입니다. 멀티 스레드 환경에서 락 획득을 요청한 스레드들을 단방향 큐로 구성하며, 각 대기 스레드는 스핀하면서 앞 스레드 노드의 상태에 접근합니다. 앞 노드가 락을 해제해야 현재 노드가 락을 얻을 수 있습니다. **CLH 락**의 큐 구조는 아래 그림과 같습니다.
 
-![CLH 锁的队列结构](https://oss.javaguide.cn/github/javaguide/open-source-project/clh-lock-queue-structure.png)
+![CLH 락의 큐 구조](../../images/oss/github/javaguide/open-source-project/clh-lock-queue-structure.png)
 
-AQS 中使用的 **等待队列** 是 CLH 锁队列的变体（接下来简称为 CLH 变体队列）。
+AQS에서 사용하는 **대기 큐**는 CLH 락 큐의 변형입니다(이하 CLH 변형 큐라고 부릅니다).
 
-AQS 的 CLH 变体队列是一个双向队列，会暂时获取不到锁的线程将被加入到该队列中，CLH 变体队列和原本的 CLH 锁队列的区别主要有两点：
+AQS의 CLH 변형 큐는 양방향 큐이며, 당장 락을 얻지 못하는 스레드가 이 큐에 추가됩니다. CLH 변형 큐와 원래의 CLH 락 큐의 차이는 크게 두 가지입니다.
 
-- 由 **自旋** 优化为 **自旋 + 阻塞**：自旋操作的性能很高，但大量的自旋操作比较占用 CPU 资源，因此在 CLH 变体队列中会先通过自旋尝试获取锁，如果失败再进行阻塞等待。
-- 由 **单向队列** 优化为 **双向队列**：在 CLH 变体队列中，会对等待的线程进行阻塞操作，当队列前边的线程释放锁之后，需要对后边的线程进行唤醒，因此增加了 `next` 指针，成为了双向队列。
+- **스핀**에서 **스핀 + 블로킹**으로 최적화: 스핀 연산은 성능이 높지만 대량의 스핀은 CPU 자원을 많이 차지합니다. 그래서 CLH 변형 큐에서는 먼저 스핀으로 락 획득을 시도하고, 실패하면 블로킹 상태로 대기합니다.
+- **단방향 큐**에서 **양방향 큐**로 최적화: CLH 변형 큐에서는 대기 중인 스레드를 블로킹하므로, 큐 앞쪽 스레드가 락을 해제하면 뒤쪽 스레드를 깨워야 합니다. 그래서 `next` 포인터가 추가되어 양방향 큐가 되었습니다.
 
-AQS 将每条请求共享资源的线程封装成一个 CLH 变体队列的一个结点（Node）来实现锁的分配。在 CLH 变体队列中，一个节点表示一个线程，它保存着线程的引用（thread）、 当前节点在队列中的状态（waitStatus）、前驱节点（prev）、后继节点（next）。
+AQS는 공유 리소스를 요청하는 각 스레드를 CLH 변형 큐의 노드(Node) 하나로 캡슐화하여 락 할당을 구현합니다. CLH 변형 큐에서 노드 하나는 스레드 하나를 나타내며, 스레드 참조(thread), 큐에서 현재 노드의 상태(waitStatus), 전임 노드(prev), 후속 노드(next)를 보관합니다.
 
-AQS 中的 CLH 变体队列结构如下图所示：
+AQS의 CLH 변형 큐 구조는 아래 그림과 같습니다.
 
-![CLH 变体队列结构](https://oss.javaguide.cn/github/javaguide/java/concurrent/clh-queue-structure-bianti.png)
+![CLH 변형 큐 구조](https://oss.javaguide.cn/github/javaguide/java/concurrent/clh-queue-structure-bianti.png)
 
-关于 AQS 核心数据结构-CLH 锁的详细解读，强烈推荐阅读 [Java AQS 核心数据结构-CLH 锁 - Qunar 技术沙龙](https://mp.weixin.qq.com/s/jEx-4XhNGOFdCo4Nou5tqg) 这篇文章。
+AQS의 핵심 데이터 구조인 CLH 락에 대한 자세한 해설은 [Java AQS 핵심 데이터 구조-CLH 락 - Qunar 기술 살롱(중국어 글)](https://mp.weixin.qq.com/s/jEx-4XhNGOFdCo4Nou5tqg) 글을 강력히 추천합니다.
 
-AQS(`AbstractQueuedSynchronizer`)的核心原理图：
+AQS(`AbstractQueuedSynchronizer`)의 핵심 원리도는 다음과 같습니다.
 
-![CLH 变体队列](https://oss.javaguide.cn/github/javaguide/java/concurrent/clh-queue-state.png)
+![CLH 변형 큐](https://oss.javaguide.cn/github/javaguide/java/concurrent/clh-queue-state.png)
 
-AQS 使用 **int 成员变量 `state` 表示同步状态**，通过内置的 **FIFO 线程等待/等待队列** 来完成获取资源线程的排队工作。
+AQS는 **int 멤버 변수 `state`로 동기화 상태를 나타내고**, 내장된 **FIFO 스레드 대기 큐**로 리소스를 획득하려는 스레드의 줄 세우기를 처리합니다.
 
-`state` 变量由 `volatile` 修饰，用于展示当前临界资源的获取情况。这里 `volatile` 的作用不仅仅是保证可见性，更重要的是通过 happens-before 规则（volatile 变量的写操作先行发生于后续的读操作）防止编译器和处理器对指令进行重排序，从而保证锁语义的正确性。
+`state` 변수는 `volatile`로 수식되어 현재 임계 자원의 획득 상황을 나타냅니다. 여기서 `volatile`의 역할은 가시성 보장만이 아닙니다. 더 중요한 것은 happens-before 규칙(volatile 변수의 쓰기 연산이 이후의 읽기 연산보다 먼저 발생함)을 통해 컴파일러와 프로세서의 명령어 재정렬을 막아 락 의미론의 정확성을 보장한다는 점입니다.
 
 ```java
-// 共享变量，使用volatile修饰，保证线程可见性并防止指令重排序
+// 공유 변수. volatile로 수식하여 스레드 가시성을 보장하고 명령어 재정렬을 방지한다
 private volatile int state;
 ```
 
-另外，状态信息 `state` 可以通过 `protected` 类型的 `getState()`、`setState()` 和 `compareAndSetState()` 进行操作。并且，这几个方法都是 `final` 修饰的，在子类中无法被重写。
+또한 상태 정보 `state`는 `protected` 타입의 `getState()`, `setState()`, `compareAndSetState()`로 조작할 수 있습니다. 이 메서드들은 모두 `final`로 수식되어 있어 하위 클래스에서 재정의할 수 없습니다.
 
 ```java
-//返回同步状态的当前值
+//동기화 상태의 현재 값을 반환
 protected final int getState() {
      return state;
 }
- // 设置同步状态的值
+ // 동기화 상태의 값을 설정
 protected final void setState(int newState) {
      state = newState;
 }
-//原子地（CAS操作）将同步状态值设置为给定值update如果当前同步状态的值等于expect（期望值）
+//현재 동기화 상태의 값이 expect(기대값)와 같으면 원자적으로(CAS 연산) 동기화 상태 값을 주어진 값 update로 설정
 protected final boolean compareAndSetState(int expect, int update) {
       return unsafe.compareAndSwapInt(this, stateOffset, expect, update);
 }
 ```
 
-以可重入的互斥锁 `ReentrantLock` 为例，它的内部维护了一个 `state` 变量，用来表示锁的占用状态。`state` 的初始值为 0，表示锁处于未锁定状态。当线程 A 调用 `lock()` 方法时，会尝试通过 `tryAcquire()` 方法独占该锁，并让 `state` 的值加 1。如果成功了，那么线程 A 就获取到了锁。如果失败了，那么线程 A 就会被加入到一个等待队列（CLH 变体队列）中，直到其他线程释放该锁。假设线程 A 获取锁成功了，释放锁之前，A 线程自己是可以重复获取此锁的（`state` 会累加）。这就是可重入性的体现：一个线程可以多次获取同一个锁而不会被阻塞。但是，这也意味着，一个线程必须释放与获取的次数相同的锁，才能让 `state` 的值回到 0，也就是让锁恢复到未锁定状态。只有这样，其他等待的线程才能有机会获取该锁。
+재진입 가능한 상호 배제 락인 `ReentrantLock`을 예로 들면, 내부에 `state` 변수를 유지하며 락의 점유 상태를 나타냅니다. `state`의 초기값은 0이고 락이 잠기지 않은 상태를 뜻합니다. 스레드 A가 `lock()` 메서드를 호출하면 `tryAcquire()` 메서드로 해당 락을 독점하려 시도하고 `state` 값을 1 증가시킵니다. 성공하면 스레드 A가 락을 획득한 것입니다. 실패하면 스레드 A는 대기 큐(CLH 변형 큐)에 추가되어 다른 스레드가 락을 해제할 때까지 기다립니다. 스레드 A가 락 획득에 성공했다고 가정하면, 락을 해제하기 전까지 A 스레드는 이 락을 반복해서 획득할 수 있습니다(`state`가 누적됩니다). 이것이 재진입성의 의미이며, 한 스레드가 같은 락을 여러 번 획득해도 블로킹되지 않습니다. 하지만 이는 스레드가 획득한 횟수와 같은 횟수만큼 락을 해제해야 `state` 값이 0으로 돌아가고 락이 잠기지 않은 상태로 복원된다는 뜻이기도 합니다. 그래야만 대기 중인 다른 스레드가 이 락을 획득할 기회를 얻습니다.
 
-线程 A 尝试获取锁的过程如下图所示（图源[从 ReentrantLock 的实现看 AQS 的原理及应用 - 美团技术团队](./reentrantlock.md)）：
+스레드 A가 락을 획득하려 시도하는 과정은 아래 그림과 같습니다(그림 출처: [ReentrantLock 구현으로 보는 AQS의 원리와 응용 - 메이퇀(중국의 생활 서비스 플랫폼 기업) 기술팀](./reentrantlock.md)).
 
-![AQS 独占模式获取锁](https://oss.javaguide.cn/github/javaguide/java/concurrent/aqs-exclusive-mode-acquire-lock.png)
+![AQS 독점 모드 락 획득](../../images/oss/github/javaguide/java/concurrent/aqs-exclusive-mode-acquire-lock.png)
 
-再以倒计时器 `CountDownLatch` 为例，可以将 `state` 初始化为 N，表示需要等待 N 次 `countDown()` 调用。N 表示事件数或计数次数，不要求与线程数一致；同一个线程可以调用多次 `countDown()`，也可以由多个线程分别调用。当 `state` 变为 0 时，AQS 会唤醒等待队列中因调用 `await()` 而阻塞的线程，这些线程随后可以继续执行。
+카운트다운 래치 `CountDownLatch`를 다시 예로 들면, `state`를 N으로 초기화하여 `countDown()`이 N번 호출되기를 기다린다는 뜻으로 사용할 수 있습니다. N은 이벤트 수 또는 카운트 횟수를 나타내며 스레드 수와 같을 필요는 없습니다. 같은 스레드가 `countDown()`을 여러 번 호출할 수도 있고 여러 스레드가 각각 호출할 수도 있습니다. `state`가 0이 되면 AQS는 `await()` 호출로 블로킹된 채 대기 큐에 있던 스레드들을 깨우고, 이 스레드들은 이어서 실행을 계속할 수 있습니다.
 
-### Node 节点 waitStatus 状态含义
+### Node 노드의 waitStatus 상태 의미
 
-AQS 中的 `waitStatus` 状态类似于 **状态机**，通过不同状态来表明 Node 节点的不同含义，并且根据不同操作，来控制状态之间的流转。
+AQS의 `waitStatus`는 **상태 머신**과 비슷하게 동작합니다. 서로 다른 상태로 Node 노드의 서로 다른 의미를 나타내고, 연산에 따라 상태 간 전이를 제어합니다.
 
-| Node 节点状态 | 值  | 含义                                                                                                                      |
-| ------------- | --- | ------------------------------------------------------------------------------------------------------------------------- |
-| `CANCELLED`   | 1   | 表示线程已经取消获取锁。线程在等待获取资源时被中断、等待资源超时会更新为该状态。                                          |
-| `SIGNAL`      | -1  | 表示后继节点需要当前节点唤醒。在当前线程节点释放锁之后，需要对后继节点进行唤醒。                                          |
-| `CONDITION`   | -2  | 表示节点在等待 Condition。当其他线程调用了 Condition 的 `signal()` 方法后，节点会从等待队列转移到同步队列中等待获取资源。 |
-| `PROPAGATE`   | -3  | 用于共享模式。在共享模式下，可能会出现线程在队列中无法被唤醒的情况，因此引入了 `PROPAGATE` 状态来解决这个问题。           |
-|               | 0   | 加入队列的新节点的初始状态。                                                                                              |
+| Node 노드 상태 | 값  | 의미                                                                                                                                  |
+| -------------- | --- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `CANCELLED`    | 1   | 스레드가 락 획득을 취소했음을 나타냅니다. 스레드가 리소스를 기다리는 중 인터럽트되거나 대기 시간이 초과되면 이 상태로 갱신됩니다.     |
+| `SIGNAL`       | -1  | 후속 노드를 현재 노드가 깨워야 함을 나타냅니다. 현재 스레드 노드가 락을 해제한 뒤 후속 노드를 깨워야 합니다.                           |
+| `CONDITION`    | -2  | 노드가 Condition을 기다리고 있음을 나타냅니다. 다른 스레드가 Condition의 `signal()` 메서드를 호출하면 노드는 대기 큐에서 동기화 큐로 이동하여 리소스 획득을 기다립니다. |
+| `PROPAGATE`    | -3  | 공유 모드에서 사용합니다. 공유 모드에서는 큐 안의 스레드가 깨워지지 못하는 상황이 생길 수 있어, 이를 해결하기 위해 `PROPAGATE` 상태를 도입했습니다. |
+|                | 0   | 큐에 추가된 새 노드의 초기 상태입니다.                                                                                                |
 
-在 AQS 的源码中，经常使用 `> 0`、 `< 0` 来对 `waitStatus` 进行判断。
+AQS 소스 코드에서는 `waitStatus`를 판단할 때 `> 0`, `< 0` 비교를 자주 사용합니다.
 
-如果 `waitStatus > 0`，表明节点的状态已经取消等待获取资源。
+`waitStatus > 0`이면 노드가 리소스 획득을 위한 대기를 이미 취소한 상태입니다.
 
-如果 `waitStatus < 0`，表明节点的状态处于正常的状态，即没有取消等待。
+`waitStatus < 0`이면 노드가 정상 상태이며, 대기를 취소하지 않았다는 뜻입니다.
 
-其中 `SIGNAL` 状态是最重要的，节点状态流转以及对应操作如下：
+이 중 `SIGNAL` 상태가 가장 중요하며, 노드 상태 전이와 그에 대응하는 동작은 다음과 같습니다.
 
-| 状态流转         | 对应操作                                                                                                                                                  |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`              | 新节点入队时，初始状态为 `0` 。                                                                                                                           |
-| `0 -> SIGNAL`    | 新节点入队时，它的前继节点状态会由 `0` 更新为 `SIGNAL` 。`SIGNAL` 状态表明该节点的后续节点需要被唤醒。                                                    |
-| `SIGNAL -> 0`    | 在唤醒后继节点时，需要清除当前节点的状态。通常发生在 `head` 节点，比如 `head` 节点的状态由 `SIGNAL` 更新为 `0` ，表示已经对 `head` 节点的后继节点唤醒了。 |
-| `0 -> PROPAGATE` | AQS 内部引入了 `PROPAGATE` 状态，为了解决并发场景下，可能造成的线程节点无法唤醒的情况。（在 AQS 共享模式获取资源的源码分析会讲到）                        |
+| 상태 전이        | 대응 동작                                                                                                                                                                         |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`              | 새 노드가 큐에 들어갈 때의 초기 상태는 `0`입니다.                                                                                                                                 |
+| `0 -> SIGNAL`    | 새 노드가 큐에 들어갈 때 그 전임 노드의 상태가 `0`에서 `SIGNAL`로 갱신됩니다. `SIGNAL` 상태는 해당 노드의 후속 노드를 깨워야 함을 나타냅니다.                                      |
+| `SIGNAL -> 0`    | 후속 노드를 깨울 때 현재 노드의 상태를 지워야 합니다. 보통 `head` 노드에서 일어나며, 예를 들어 `head` 노드의 상태가 `SIGNAL`에서 `0`으로 갱신되면 `head` 노드의 후속 노드를 이미 깨웠음을 나타냅니다. |
+| `0 -> PROPAGATE` | AQS 내부에 도입된 `PROPAGATE` 상태는 동시성 상황에서 발생할 수 있는, 스레드 노드를 깨우지 못하는 상황을 해결하기 위한 것입니다. (AQS 공유 모드 리소스 획득 소스 코드 분석에서 설명합니다)       |
 
-### 自定义同步器
+### 사용자 정의 동기화기
 
-基于 AQS 可以实现自定义的同步器， AQS 提供了 5 个模板方法（模板方法模式）。如果需要自定义同步器一般的方式是这样（模板方法模式很经典的一个应用）：
+AQS를 기반으로 사용자 정의 동기화기를 구현할 수 있으며, AQS는 5개의 템플릿 메서드(템플릿 메서드 패턴)를 제공합니다. 사용자 정의 동기화기를 만드는 일반적인 방법은 다음과 같습니다(템플릿 메서드 패턴의 대표적인 응용입니다).
 
-1. 自定义的同步器继承 `AbstractQueuedSynchronizer`。
-2. 重写 AQS 暴露的模板方法。
+1. 사용자 정의 동기화기가 `AbstractQueuedSynchronizer`를 상속합니다.
+2. AQS가 노출한 템플릿 메서드를 재정의합니다.
 
-**AQS 使用了模板方法模式，自定义同步器时需要重写下面几个 AQS 提供的钩子方法：**
+**AQS는 템플릿 메서드 패턴을 사용하므로, 사용자 정의 동기화기를 만들 때 AQS가 제공하는 다음 훅(Hook) 메서드를 재정의해야 합니다.**
 
 ```java
-//独占方式。尝试获取资源，成功则返回true，失败则返回false。
+//독점 방식. 리소스 획득을 시도하며, 성공하면 true, 실패하면 false를 반환한다.
 protected boolean tryAcquire(int)
-//独占方式。尝试释放资源，成功则返回true，失败则返回false。
+//독점 방식. 리소스 해제를 시도하며, 성공하면 true, 실패하면 false를 반환한다.
 protected boolean tryRelease(int)
-//共享方式。尝试获取资源。负数表示失败；0表示成功，但没有剩余可用资源；正数表示成功，且有剩余资源。
+//공유 방식. 리소스 획득을 시도한다. 음수는 실패, 0은 성공했지만 남은 사용 가능 리소스가 없음, 양수는 성공했고 남은 리소스도 있음을 뜻한다.
 protected int tryAcquireShared(int)
-//共享方式。尝试释放资源，成功则返回true，失败则返回false。
+//공유 방식. 리소스 해제를 시도하며, 성공하면 true, 실패하면 false를 반환한다.
 protected boolean tryReleaseShared(int)
-//该线程是否正在独占资源。只有用到condition才需要去实现它。
+//해당 스레드가 리소스를 독점 중인지 여부. condition을 사용할 때만 구현하면 된다.
 protected boolean isHeldExclusively()
 ```
 
-**什么是钩子方法呢？** 钩子方法是一种被声明在抽象类中的方法，一般使用 `protected` 关键字修饰，它可以是空方法（由子类实现），也可以是默认实现的方法。模板设计模式通过钩子方法控制固定步骤的实现。
+**훅 메서드란 무엇일까요?** 훅 메서드는 추상 클래스에 선언된 메서드로, 보통 `protected` 키워드로 수식합니다. 빈 메서드(하위 클래스가 구현)일 수도 있고 기본 구현이 있는 메서드일 수도 있습니다. 템플릿 디자인 패턴은 훅 메서드를 통해 고정된 단계의 구현을 제어합니다.
 
-篇幅问题，这里就不详细介绍模板方法模式了，不太了解的小伙伴可以看看这篇文章：[用 Java8 改造后的模板方法模式真的是 yyds!](https://mp.weixin.qq.com/s/zpScSCktFpnSWHWIQem2jg)。
+지면 관계상 여기서 템플릿 메서드 패턴을 자세히 소개하지는 않겠습니다. 잘 모르시는 분은 이 글을 참고하세요: [Java8로 개선한 템플릿 메서드 패턴, 정말 최고입니다!(중국어 글)](https://mp.weixin.qq.com/s/zpScSCktFpnSWHWIQem2jg).
 
-除了上面提到的钩子方法之外，AQS 类中的其他方法都是 `final`，所以无法被其他类重写。
+위에서 언급한 훅 메서드 외에 AQS 클래스의 다른 메서드는 모두 `final`이므로 다른 클래스에서 재정의할 수 없습니다.
 
-### AQS 资源共享方式
+### AQS 리소스 공유 방식
 
-AQS 定义两种资源共享方式：`Exclusive`（独占，只有一个线程能执行，如 `ReentrantLock`）和 `Share`（共享，多个线程可同时执行，如 `Semaphore`/`CountDownLatch`）。
+AQS는 두 가지 리소스 공유 방식을 정의합니다. `Exclusive`(독점, 한 스레드만 실행할 수 있음. 예: `ReentrantLock`)와 `Share`(공유, 여러 스레드가 동시에 실행할 수 있음. 예: `Semaphore`/`CountDownLatch`)입니다.
 
-一般来说，自定义同步器的共享方式要么是独占，要么是共享，他们也只需实现 `tryAcquire-tryRelease`、`tryAcquireShared-tryReleaseShared` 中的一种即可。但 AQS 也支持自定义同步器同时实现独占和共享两种方式，如 `ReentrantReadWriteLock`。
+일반적으로 사용자 정의 동기화기의 공유 방식은 독점이거나 공유 중 하나이며, `tryAcquire-tryRelease`, `tryAcquireShared-tryReleaseShared` 중 한 쌍만 구현하면 됩니다. 하지만 AQS는 `ReentrantReadWriteLock`처럼 사용자 정의 동기화기가 독점과 공유 두 방식을 모두 구현하는 것도 지원합니다.
 
-### 独占模式与共享模式的深入对比
+### 독점 모드와 공유 모드 심층 비교
 
-上面简要介绍了 AQS 的两种资源共享方式，下面从多个维度对独占模式和共享模式进行系统对比，帮助更深入地理解二者的差异。
+앞에서 AQS의 두 가지 리소스 공유 방식을 간단히 소개했습니다. 이제 여러 관점에서 독점 모드와 공유 모드를 체계적으로 비교하여 둘의 차이를 더 깊이 이해해 보겠습니다.
 
-#### 特性对比
+#### 특성 비교
 
-| 对比维度               | 独占模式（Exclusive）                            | 共享模式（Share）                                                                                    |
-| ---------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| **并发度**             | 同一时刻只有一个线程能获取到资源                 | 同一时刻可以有多个线程同时获取到资源                                                                 |
-| **获取资源入口**       | `acquire(int arg)`                               | `acquireShared(int arg)`                                                                             |
-| **释放资源入口**       | `release(int arg)`                               | `releaseShared(int arg)`                                                                             |
-| **需要重写的模板方法** | `tryAcquire(int)` / `tryRelease(int)`            | `tryAcquireShared(int)` / `tryReleaseShared(int)`                                                    |
-| **tryXxx 返回值**      | `boolean`，`true` 表示获取/释放成功              | `int`（获取时），负数表示失败，0 表示成功但无剩余资源，正数表示成功且有剩余资源；`boolean`（释放时） |
-| **唤醒后继节点**       | 释放资源时唤醒一个后继节点                       | 获取资源成功后，如果还有剩余资源，会继续唤醒后续节点（传播唤醒）                                     |
-| **Node 类型标识**      | `Node.EXCLUSIVE`（`null`）                       | `Node.SHARED`（一个静态的 `Node` 实例）                                                              |
-| **典型实现**           | `ReentrantLock`、`ReentrantReadWriteLock` 的写锁 | `Semaphore`、`CountDownLatch`、`ReentrantReadWriteLock` 的读锁                                       |
+| 비교 항목                | 독점 모드(Exclusive)                               | 공유 모드(Share)                                                                                                  |
+| ------------------------ | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **동시성 수준**          | 같은 시점에 한 스레드만 리소스를 획득할 수 있음    | 같은 시점에 여러 스레드가 동시에 리소스를 획득할 수 있음                                                          |
+| **리소스 획득 진입점**   | `acquire(int arg)`                                 | `acquireShared(int arg)`                                                                                          |
+| **리소스 해제 진입점**   | `release(int arg)`                                 | `releaseShared(int arg)`                                                                                          |
+| **재정의할 템플릿 메서드** | `tryAcquire(int)` / `tryRelease(int)`            | `tryAcquireShared(int)` / `tryReleaseShared(int)`                                                                 |
+| **tryXxx 반환값**        | `boolean`, `true`는 획득/해제 성공을 의미          | `int`(획득 시): 음수는 실패, 0은 성공했지만 남은 리소스 없음, 양수는 성공했고 남은 리소스 있음. `boolean`(해제 시) |
+| **후속 노드 깨우기**     | 리소스를 해제할 때 후속 노드 하나를 깨움           | 리소스 획득에 성공한 뒤 남은 리소스가 있으면 계속해서 후속 노드를 깨움(전파 깨우기)                               |
+| **Node 유형 표식**       | `Node.EXCLUSIVE`(`null`)                           | `Node.SHARED`(정적 `Node` 인스턴스)                                                                               |
+| **대표 구현**            | `ReentrantLock`, `ReentrantReadWriteLock`의 쓰기 락 | `Semaphore`, `CountDownLatch`, `ReentrantReadWriteLock`의 읽기 락                                                 |
 
-#### `state` 在不同同步器中的语义
+#### 동기화기별 `state`의 의미
 
-AQS 中的 `state` 是一个通用的同步状态变量，不同的同步器赋予它不同的含义：
+AQS의 `state`는 범용 동기화 상태 변수이며, 동기화기마다 서로 다른 의미를 부여합니다.
 
-| 同步器                   | 模式        | `state` 的语义                                                                    |
-| ------------------------ | ----------- | --------------------------------------------------------------------------------- |
-| `ReentrantLock`          | 独占        | 表示锁的重入次数。`state == 0` 表示锁空闲；`state > 0` 表示锁被持有，值为重入次数 |
-| `ReentrantReadWriteLock` | 独占 + 共享 | 高 16 位表示读锁的持有数量（共享），低 16 位表示写锁的重入次数（独占）            |
-| `Semaphore`              | 共享        | 表示可用许可证的数量。每次 `acquire()` 减少，`release()` 增加                     |
-| `CountDownLatch`         | 共享        | 表示需要等待的计数。每次 `countDown()` 减 1，到 0 时唤醒所有等待线程              |
+| 동기화기                 | 모드        | `state`의 의미                                                                                        |
+| ------------------------ | ----------- | ----------------------------------------------------------------------------------------------------- |
+| `ReentrantLock`          | 독점        | 락의 재진입 횟수를 나타냅니다. `state == 0`은 락이 비어 있음, `state > 0`은 락이 점유 중이며 값이 재진입 횟수입니다 |
+| `ReentrantReadWriteLock` | 독점 + 공유 | 상위 16비트는 읽기 락의 보유 수(공유), 하위 16비트는 쓰기 락의 재진입 횟수(독점)를 나타냅니다         |
+| `Semaphore`              | 공유        | 사용 가능한 허가(permit)의 수를 나타냅니다. `acquire()`할 때마다 줄고 `release()`할 때마다 늘어납니다 |
+| `CountDownLatch`         | 공유        | 기다려야 하는 카운트를 나타냅니다. `countDown()`할 때마다 1씩 줄고, 0이 되면 대기 중인 모든 스레드를 깨웁니다 |
 
-下面通过一个代码示例来直观感受独占模式和共享模式在使用上的区别：
+아래 코드 예제로 독점 모드와 공유 모드의 사용상 차이를 직관적으로 느껴 보겠습니다.
 
 ```java
 import java.util.concurrent.Semaphore;
@@ -237,18 +237,18 @@ import java.util.concurrent.locks.ReentrantLock;
 
 public class ExclusiveVsSharedDemo {
     public static void main(String[] args) {
-        // 独占模式：同一时刻只有 1 个线程能进入临界区
+        // 독점 모드: 같은 시점에 1개의 스레드만 임계 영역에 진입할 수 있다
         ReentrantLock lock = new ReentrantLock();
 
-        // 共享模式：同一时刻最多 3 个线程能进入临界区
+        // 공유 모드: 같은 시점에 최대 3개의 스레드가 임계 영역에 진입할 수 있다
         Semaphore semaphore = new Semaphore(3);
 
-        // 独占模式示例
+        // 독점 모드 예제
         Runnable exclusiveTask = () -> {
             lock.lock();
             try {
                 System.out.println(Thread.currentThread().getName()
-                        + " 获取到独占锁，正在执行...");
+                        + " 독점 락을 획득했습니다. 실행 중...");
                 Thread.sleep(500);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
@@ -257,14 +257,14 @@ public class ExclusiveVsSharedDemo {
             }
         };
 
-        // 共享模式示例
+        // 공유 모드 예제
         Runnable sharedTask = () -> {
             boolean acquired = false;
             try {
                 semaphore.acquire();
                 acquired = true;
                 System.out.println(Thread.currentThread().getName()
-                        + " 获取到许可证，正在执行...");
+                        + " 허가를 획득했습니다. 실행 중...");
                 Thread.sleep(500);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
@@ -275,26 +275,26 @@ public class ExclusiveVsSharedDemo {
             }
         };
 
-        System.out.println("=== 独占模式（ReentrantLock）===");
+        System.out.println("=== 독점 모드(ReentrantLock)===");
         for (int i = 0; i < 5; i++) {
-            new Thread(exclusiveTask, "独占线程-" + i).start();
+            new Thread(exclusiveTask, "독점 스레드-" + i).start();
         }
 
         try { Thread.sleep(3000); } catch (InterruptedException e) { }
 
-        System.out.println("\n=== 共享模式（Semaphore）===");
+        System.out.println("\n=== 공유 모드(Semaphore)===");
         for (int i = 0; i < 5; i++) {
-            new Thread(sharedTask, "共享线程-" + i).start();
+            new Thread(sharedTask, "공유 스레드-" + i).start();
         }
     }
 }
 ```
 
-运行上面的代码可以观察到：独占模式下同一时刻只有一个线程执行，但默认的非公平 `ReentrantLock` 不保证线程严格按启动或等待顺序获得锁；共享模式下最多有 3 个线程同时执行。
+위 코드를 실행하면 다음을 관찰할 수 있습니다. 독점 모드에서는 같은 시점에 하나의 스레드만 실행되지만, 기본값인 비공정 `ReentrantLock`은 스레드가 시작된 순서나 대기한 순서대로 락을 얻는 것을 엄격하게 보장하지 않습니다. 공유 모드에서는 최대 3개의 스레드가 동시에 실행됩니다.
 
-### AQS 资源获取源码分析（独占模式）
+### AQS 리소스 획득 소스 코드 분석(독점 모드)
 
-AQS 中以独占模式获取资源的入口方法是 `acquire()`，如下：
+AQS에서 독점 모드로 리소스를 획득하는 진입 메서드는 `acquire()`이며 다음과 같습니다.
 
 ```JAVA
 // AQS
@@ -305,15 +305,15 @@ public final void acquire(int arg) {
 }
 ```
 
-在 `acquire()` 中，线程会先尝试获取共享资源；如果获取失败，会将线程封装为 Node 节点加入到 AQS 的等待队列中；加入队列之后，会让等待队列中的线程尝试获取资源，并且会对线程进行阻塞操作。分别对应以下三个方法：
+`acquire()`에서 스레드는 먼저 공유 리소스 획득을 시도합니다. 획득에 실패하면 스레드를 Node 노드로 캡슐화하여 AQS의 대기 큐에 추가합니다. 큐에 추가된 뒤에는 대기 큐의 스레드가 리소스 획득을 시도하게 하고, 스레드를 블로킹합니다. 이는 다음 세 메서드에 각각 대응합니다.
 
-- `tryAcquire()`：尝试获取锁（模板方法），`AQS` 不提供具体实现，由子类实现。
-- `addWaiter()`：如果获取锁失败，会将当前线程封装为 Node 节点加入到 AQS 的 CLH 变体队列中等待获取锁。
-- `acquireQueued()`：对线程进行阻塞，并调用 `tryAcquire()` 方法让队列中的线程尝试获取锁。
+- `tryAcquire()`: 락 획득을 시도합니다(템플릿 메서드). `AQS`는 구체적인 구현을 제공하지 않으며 하위 클래스가 구현합니다.
+- `addWaiter()`: 락 획득에 실패하면 현재 스레드를 Node 노드로 캡슐화하여 AQS의 CLH 변형 큐에 추가하고 락 획득을 기다리게 합니다.
+- `acquireQueued()`: 스레드를 블로킹하고, `tryAcquire()` 메서드를 호출하여 큐 안의 스레드가 락 획득을 시도하게 합니다.
 
-#### `tryAcquire()` 分析
+#### `tryAcquire()` 분석
 
-AQS 中对应的 `tryAcquire()` 模板方法如下：
+AQS의 `tryAcquire()` 템플릿 메서드는 다음과 같습니다.
 
 ```JAVA
 // AQS
@@ -322,80 +322,80 @@ protected boolean tryAcquire(int arg) {
 }
 ```
 
-`tryAcquire()` 方法是 AQS 提供的模板方法，不提供默认实现。
+`tryAcquire()` 메서드는 AQS가 제공하는 템플릿 메서드이며 기본 구현이 없습니다.
 
-因此，这里分析 `tryAcquire()` 方法时，以 `ReentrantLock` 的非公平锁（独占锁）为例进行分析，`ReentrantLock` 内部实现的 `tryAcquire()` 会调用到下边的 `nonfairTryAcquire()`：
+따라서 여기서는 `tryAcquire()` 메서드를 분석할 때 `ReentrantLock`의 비공정 락(독점 락)을 예로 들겠습니다. `ReentrantLock` 내부에서 구현한 `tryAcquire()`는 아래의 `nonfairTryAcquire()`를 호출합니다.
 
 ```JAVA
 // ReentrantLock
 final boolean nonfairTryAcquire(int acquires) {
     final Thread current = Thread.currentThread();
-    // 1、获取 AQS 中的 state 状态
+    // 1、AQS의 state 상태를 가져온다
     int c = getState();
-    // 2、如果 state 为 0，证明锁没有被其他线程占用
+    // 2、state가 0이면 락이 다른 스레드에 점유되지 않았음을 의미한다
     if (c == 0) {
-        // 2.1、通过 CAS 对 state 进行更新
+        // 2.1、CAS로 state를 갱신한다
         if (compareAndSetState(0, acquires)) {
-            // 2.2、如果 CAS 更新成功，就将锁的持有者设置为当前线程
+            // 2.2、CAS 갱신에 성공하면 락의 소유자를 현재 스레드로 설정한다
             setExclusiveOwnerThread(current);
             return true;
         }
     }
-    // 3、如果当前线程和锁的持有线程相同，说明发生了「锁的重入」
+    // 3、현재 스레드가 락을 보유한 스레드와 같으면 「락 재진입」이 발생한 것이다
     else if (current == getExclusiveOwnerThread()) {
         int nextc = c + acquires;
         if (nextc < 0) // overflow
             throw new Error("Maximum lock count exceeded");
-        // 3.1、将锁的重入次数加 1
+        // 3.1、락의 재진입 횟수를 1 증가시킨다
         setState(nextc);
         return true;
     }
-    // 4、如果锁被其他线程占用，就返回 false，表示获取锁失败
+    // 4、락이 다른 스레드에 점유되어 있으면 false를 반환하여 락 획득에 실패했음을 나타낸다
     return false;
 }
 ```
 
-在 `nonfairTryAcquire()` 方法内部，主要通过两个核心操作去完成资源的获取：
+`nonfairTryAcquire()` 메서드 내부에서는 두 가지 핵심 연산으로 리소스 획득을 완료합니다.
 
-- 通过 `CAS` 更新 `state` 变量。`state == 0` 表示资源没有被占用。`state > 0` 表示资源被占用，此时 `state` 表示重入次数。
-- 通过 `setExclusiveOwnerThread()` 设置持有资源的线程。
+- `CAS`로 `state` 변수를 갱신합니다. `state == 0`은 리소스가 점유되지 않았음을 의미하고, `state > 0`은 리소스가 점유 중임을 의미하며 이때 `state`는 재진입 횟수를 나타냅니다.
+- `setExclusiveOwnerThread()`로 리소스를 보유한 스레드를 설정합니다.
 
-如果线程更新 `state` 变量成功，就表明获取到了资源， 因此将持有资源的线程设置为当前线程即可。
+스레드가 `state` 변수를 갱신하는 데 성공했다면 리소스를 획득한 것이므로, 리소스를 보유한 스레드를 현재 스레드로 설정하면 됩니다.
 
-#### `addWaiter()` 分析
+#### `addWaiter()` 분석
 
-在通过 `tryAcquire()` 方法尝试获取资源失败之后，会调用 `addWaiter()` 方法将当前线程封装为 Node 节点加入 `AQS` 内部的队列中。`addWaite()` 代码如下：
+`tryAcquire()` 메서드로 리소스 획득을 시도했다가 실패하면 `addWaiter()` 메서드를 호출해 현재 스레드를 Node 노드로 캡슐화하여 `AQS` 내부 큐에 추가합니다. `addWaite()` 코드는 다음과 같습니다.
 
 ```JAVA
 // AQS
 private Node addWaiter(Node mode) {
-    // 1、将当前线程封装为 Node 节点。
+    // 1、현재 스레드를 Node 노드로 캡슐화한다.
     Node node = new Node(Thread.currentThread(), mode);
     Node pred = tail;
-    // 2、如果 pred ！= null，则证明 tail 节点已经被初始化，直接将 Node 节点加入队列即可。
+    // 2、pred ！= null이면 tail 노드가 이미 초기화되었다는 뜻이므로 Node 노드를 바로 큐에 추가하면 된다.
     if (pred != null) {
         node.prev = pred;
-        // 2.1、通过 CAS 控制并发安全。
+        // 2.1、CAS로 동시성 안전성을 제어한다.
         if (compareAndSetTail(pred, node)) {
             pred.next = node;
             return node;
         }
     }
-    // 3、初始化队列，并将新创建的 Node 节点加入队列。
+    // 3、큐를 초기화하고 새로 생성한 Node 노드를 큐에 추가한다.
     enq(node);
     return node;
 }
 ```
 
-**节点入队的并发安全：**
+**노드 큐 삽입의 동시성 안전성:**
 
-在 `addWaiter()` 方法中，需要执行 Node 节点 **入队** 的操作。由于是在多线程环境下，因此需要通过 `CAS` 操作保证并发安全。
+`addWaiter()` 메서드에서는 Node 노드를 **큐에 삽입**하는 연산을 수행합니다. 멀티 스레드 환경이므로 `CAS` 연산으로 동시성 안전성을 보장해야 합니다.
 
-通过 `CAS` 操作去更新 `tail` 指针指向新入队的 Node 节点，`CAS` 可以保证只有一个线程会成功修改 `tail` 指针，以此来保证 Node 节点入队时的并发安全。
+`CAS` 연산으로 `tail` 포인터가 새로 삽입된 Node 노드를 가리키도록 갱신하며, `CAS`는 오직 하나의 스레드만 `tail` 포인터를 수정하는 데 성공함을 보장합니다. 이를 통해 Node 노드가 큐에 삽입될 때의 동시성 안전성을 보장합니다.
 
-**AQS 内部队列的初始化：**
+**AQS 내부 큐의 초기화:**
 
-在执行 `addWaiter()` 时，如果发现 `pred == null`，即 `tail` 指针为 null，则证明队列没有初始化，需要调用 `enq()` 方法初始化队列，并将 `Node` 节点加入到初始化后的队列中，代码如下：
+`addWaiter()`를 실행할 때 `pred == null`, 즉 `tail` 포인터가 null이면 큐가 초기화되지 않았다는 뜻이므로 `enq()` 메서드를 호출해 큐를 초기화하고, 초기화된 큐에 `Node` 노드를 추가해야 합니다. 코드는 다음과 같습니다.
 
 ```JAVA
 // AQS
@@ -403,11 +403,11 @@ private Node enq(final Node node) {
     for (;;) {
         Node t = tail;
         if (t == null) {
-            // 1、通过 CAS 操作保证队列初始化的并发安全
+            // 1、CAS 연산으로 큐 초기화의 동시성 안전성을 보장한다
             if (compareAndSetHead(new Node()))
                 tail = head;
         } else {
-            // 2、与 addWaiter() 方法中节点入队的操作相同
+            // 2、addWaiter() 메서드의 노드 큐 삽입 연산과 동일하다
             node.prev = t;
             if (compareAndSetTail(t, node)) {
                 t.next = node;
@@ -418,17 +418,17 @@ private Node enq(final Node node) {
 }
 ```
 
-在 `enq()` 方法中初始化队列，在初始化过程中，也需要通过 `CAS` 来保证并发安全。
+`enq()` 메서드에서 큐를 초기화하는데, 초기화 과정에서도 `CAS`로 동시성 안전성을 보장해야 합니다.
 
-初始化队列总共包含两个步骤：初始化 `head` 节点、`tail` 指向 `head` 节点。
+큐 초기화는 모두 두 단계로 이루어집니다. `head` 노드를 초기화하고, `tail`이 `head` 노드를 가리키게 합니다.
 
-**初始化后的队列如下图所示：**
+**초기화된 큐는 아래 그림과 같습니다.**
 
 ![](https://oss.javaguide.cn/github/javaguide/java/concurrent/clh-queue-structure-init.png)
 
-#### `acquireQueued()` 分析
+#### `acquireQueued()` 분석
 
-为了方便阅读，这里再贴一下 `AQS` 中 `acquire()` 获取资源的代码：
+읽기 편하도록 `AQS`의 `acquire()` 리소스 획득 코드를 다시 붙여 둡니다.
 
 ```JAVA
 // AQS
@@ -439,16 +439,16 @@ public final void acquire(int arg) {
 }
 ```
 
-在 `acquire()` 方法中，通过 `addWaiter()` 方法将 `Node` 节点加入队列之后，就会调用 `acquireQueued()` 方法。代码如下：
+`acquire()` 메서드에서 `addWaiter()` 메서드로 `Node` 노드를 큐에 추가한 뒤에는 `acquireQueued()` 메서드를 호출합니다. 코드는 다음과 같습니다.
 
 ```JAVA
-// AQS：令队列中的节点尝试获取锁，并且对线程进行阻塞。
+// AQS: 큐 안의 노드가 락 획득을 시도하게 하고, 스레드를 블로킹한다.
 final boolean acquireQueued(final Node node, int arg) {
     boolean failed = true;
     try {
         boolean interrupted = false;
         for (;;) {
-            // 1、尝试获取锁。
+            // 1、락 획득을 시도한다.
             final Node p = node.predecessor();
             if (p == head && tryAcquire(arg)) {
                 setHead(node);
@@ -456,99 +456,99 @@ final boolean acquireQueued(final Node node, int arg) {
                 failed = false;
                 return interrupted;
             }
-            // 2、判断线程是否可以阻塞，如果可以，则阻塞当前线程。
+            // 2、스레드를 블로킹할 수 있는지 판단하고, 가능하면 현재 스레드를 블로킹한다.
             if (shouldParkAfterFailedAcquire(p, node) &&
                 parkAndCheckInterrupt())
                 interrupted = true;
         }
     } finally {
-        // 3、如果获取锁失败，就会取消获取锁，将节点状态更新为 CANCELLED。
+        // 3、락 획득에 실패하면 락 획득을 취소하고 노드 상태를 CANCELLED로 갱신한다.
         if (failed)
             cancelAcquire(node);
     }
 }
 ```
 
-在 `acquireQueued()` 方法中，主要做两件事情：
+`acquireQueued()` 메서드는 주로 두 가지 일을 합니다.
 
-- **尝试获取资源：** 当前线程加入队列之后，如果发现前继节点是 `head` 节点，说明当前线程是队列中第一个等待的节点，于是调用 `tryAcquire()` 尝试获取资源。
+- **리소스 획득 시도:** 현재 스레드가 큐에 추가된 뒤 전임 노드가 `head` 노드라면 현재 스레드가 큐에서 가장 먼저 기다리는 노드라는 뜻이므로, `tryAcquire()`를 호출해 리소스 획득을 시도합니다.
 
-- **阻塞当前线程**：如果尝试获取资源失败，就需要阻塞当前线程，等待被唤醒之后获取资源。
+- **현재 스레드 블로킹**: 리소스 획득 시도에 실패하면 현재 스레드를 블로킹하고, 깨워진 뒤에 리소스를 획득해야 합니다.
 
-**1、尝试获取资源**
+**1、리소스 획득 시도**
 
-在 `acquireQueued()` 方法中，尝试获取资源总共有 2 个步骤：
+`acquireQueued()` 메서드에서 리소스 획득을 시도하는 데는 모두 2가지 조건이 있습니다.
 
-- `p == head`：表明当前节点的前继节点为 `head` 节点。此时当前节点为 AQS 队列中的第一个等待节点。
-- `tryAcquire(arg) == true`：表明当前线程尝试获取资源成功。
+- `p == head`: 현재 노드의 전임 노드가 `head` 노드임을 나타냅니다. 이때 현재 노드는 AQS 큐에서 첫 번째로 기다리는 노드입니다.
+- `tryAcquire(arg) == true`: 현재 스레드가 리소스 획득에 성공했음을 나타냅니다.
 
-在成功获取资源之后，就需要将当前线程的节点 **从等待队列中移除**。移除操作为：将当前等待的线程节点设置为 `head` 节点（`head` 节点是虚拟节点，并不参与排队获取资源）。
+리소스 획득에 성공하면 현재 스레드의 노드를 **대기 큐에서 제거**해야 합니다. 제거 방법은 현재 대기하던 스레드 노드를 `head` 노드로 설정하는 것입니다(`head` 노드는 가상 노드이며 리소스를 얻기 위한 줄 서기에 참여하지 않습니다).
 
-**2、阻塞当前线程**
+**2、현재 스레드 블로킹**
 
-在 `AQS` 中，当前节点的唤醒需要依赖于上一个节点。如果上一个节点取消获取锁，它的状态就会变为 `CANCELLED`，`CANCELLED` 状态的节点没有获取到锁，也就无法执行解锁操作对当前节点进行唤醒。因此在阻塞当前线程之前，需要跳过 `CANCELLED` 状态的节点。
+`AQS`에서 현재 노드를 깨우는 일은 이전 노드에 의존합니다. 이전 노드가 락 획득을 취소하면 상태가 `CANCELLED`로 바뀌는데, `CANCELLED` 상태의 노드는 락을 얻지 못했으므로 락 해제 동작으로 현재 노드를 깨울 수도 없습니다. 따라서 현재 스레드를 블로킹하기 전에 `CANCELLED` 상태의 노드를 건너뛰어야 합니다.
 
-通过 `shouldParkAfterFailedAcquire()` 方法来判断当前线程节点是否可以阻塞，如下：
+`shouldParkAfterFailedAcquire()` 메서드로 현재 스레드 노드를 블로킹해도 되는지 판단하며, 코드는 다음과 같습니다.
 
 ```JAVA
-// AQS：判断当前线程节点是否可以阻塞。
+// AQS: 현재 스레드 노드를 블로킹해도 되는지 판단한다.
 private static boolean shouldParkAfterFailedAcquire(Node pred, Node node) {
     int ws = pred.waitStatus;
-    // 1、前继节点状态正常，直接返回 true 即可。
+    // 1、전임 노드 상태가 정상이면 바로 true를 반환하면 된다.
     if (ws == Node.SIGNAL)
         return true;
-    // 2、ws > 0 表示前继节点的状态异常，即为 CANCELLED 状态，需要跳过异常状态的节点。
+    // 2、ws > 0이면 전임 노드 상태가 비정상, 즉 CANCELLED 상태이므로 비정상 상태의 노드를 건너뛰어야 한다.
     if (ws > 0) {
         do {
             node.prev = pred = pred.prev;
         } while (pred.waitStatus > 0);
         pred.next = node;
     } else {
-        // 3、如果前继节点的状态不是 SIGNAL，也不是 CANCELLED，就将状态设置为 SIGNAL。
+        // 3、전임 노드의 상태가 SIGNAL도 CANCELLED도 아니면 상태를 SIGNAL로 설정한다.
         compareAndSetWaitStatus(pred, ws, Node.SIGNAL);
     }
     return false;
 }
 ```
 
-`shouldParkAfterFailedAcquire()` 方法中的判断逻辑：
+`shouldParkAfterFailedAcquire()` 메서드의 판단 로직은 다음과 같습니다.
 
-- 如果发现前继节点的状态是 `SIGNAL`，则可以阻塞当前线程。
-- 如果发现前继节点的状态是 `CANCELLED`，则需要跳过 `CANCELLED` 状态的节点。
-- 如果发现前继节点的状态不是 `SIGNAL` 和 `CANCELLED`，表明前继节点的状态处于正常等待资源的状态，因此将前继节点的状态设置为 `SIGNAL`，表明该前继节点需要对后续节点进行唤醒。
+- 전임 노드의 상태가 `SIGNAL`이면 현재 스레드를 블로킹해도 됩니다.
+- 전임 노드의 상태가 `CANCELLED`이면 `CANCELLED` 상태의 노드를 건너뛰어야 합니다.
+- 전임 노드의 상태가 `SIGNAL`도 `CANCELLED`도 아니면, 전임 노드가 정상적으로 리소스를 기다리는 상태라는 뜻이므로 전임 노드의 상태를 `SIGNAL`로 설정하여 해당 전임 노드가 후속 노드를 깨워야 함을 나타냅니다.
 
-当判断当前线程可以阻塞之后，通过调用 `parkAndCheckInterrupt()` 方法来阻塞当前线程。内部使用了 `LockSupport` 来实现阻塞。`LockSupoprt` 底层是基于 `Unsafe` 类来阻塞线程，代码如下：
-
-```JAVA
-// AQS
-private final boolean parkAndCheckInterrupt() {
-    // 1、线程阻塞到这里
-    LockSupport.park(this);
-    // 2、线程被唤醒之后，返回线程中断状态
-    return Thread.interrupted();
-}
-```
-
-**为什么在线程被唤醒之后，要返回线程的中断状态呢？**
-
-在 `parkAndCheckInterrupt()` 方法中，当执行完 `LockSupport.park(this)`，线程会被阻塞，代码如下：
+현재 스레드를 블로킹해도 된다고 판단되면 `parkAndCheckInterrupt()` 메서드를 호출해 현재 스레드를 블로킹합니다. 내부적으로 `LockSupport`를 사용해 블로킹을 구현합니다. `LockSupoprt`는 내부적으로 `Unsafe` 클래스를 기반으로 스레드를 블로킹하며, 코드는 다음과 같습니다.
 
 ```JAVA
 // AQS
 private final boolean parkAndCheckInterrupt() {
+    // 1、스레드가 여기서 블로킹된다
     LockSupport.park(this);
-    // 线程被唤醒之后，需要返回线程中断状态
+    // 2、스레드가 깨워진 뒤 스레드의 인터럽트 상태를 반환한다
     return Thread.interrupted();
 }
 ```
 
-当线程被唤醒之后，需要执行 `Thread.interrupted()` 来返回线程的中断状态，这是为什么呢？
+**스레드가 깨워진 뒤 왜 스레드의 인터럽트 상태를 반환할까요?**
 
-这个和线程的中断协作机制有关系，线程被唤醒之后，并不确定是被中断唤醒，还是被 `LockSupport.unpark()` 唤醒，因此需要通过线程的中断状态来判断。
+`parkAndCheckInterrupt()` 메서드에서 `LockSupport.park(this)`가 실행되면 스레드가 블로킹되며, 코드는 다음과 같습니다.
 
-**在 `acquire()` 方法中，为什么需要调用 `selfInterrupt()`？**
+```JAVA
+// AQS
+private final boolean parkAndCheckInterrupt() {
+    LockSupport.park(this);
+    // 스레드가 깨워진 뒤에는 스레드의 인터럽트 상태를 반환해야 한다
+    return Thread.interrupted();
+}
+```
 
-`acquire()` 方法代码如下：
+스레드가 깨워진 뒤 `Thread.interrupted()`를 실행해 스레드의 인터럽트 상태를 반환해야 하는데, 왜 그럴까요?
+
+이는 스레드의 인터럽트 협력 메커니즘과 관련이 있습니다. 스레드가 깨워졌을 때 인터럽트 때문에 깨어난 것인지 `LockSupport.unpark()` 때문에 깨어난 것인지 확실하지 않으므로, 스레드의 인터럽트 상태로 판단해야 합니다.
+
+**`acquire()` 메서드에서 왜 `selfInterrupt()`를 호출해야 할까요?**
+
+`acquire()` 메서드 코드는 다음과 같습니다.
 
 ```JAVA
 // AQS
@@ -559,25 +559,26 @@ public final void acquire(int arg) {
 }
 ```
 
-在 `acquire()` 方法中，当 `if` 语句的条件返回 `true` 后，就会调用 `selfInterrupt()`，该方法会中断当前线程，为什么需要中断当前线程呢？
+`acquire()` 메서드에서 `if` 문의 조건이 `true`를 반환하면 `selfInterrupt()`를 호출하는데, 이 메서드는 현재 스레드를 인터럽트합니다. 왜 현재 스레드를 인터럽트해야 할까요?
 
-当 `if` 判断为 `true` 时，需要 `tryAcquire()` 返回 `false`，并且 `acquireQueued()` 返回 `true`。
+`if` 판단이 `true`가 되려면 `tryAcquire()`가 `false`를 반환하고 `acquireQueued()`가 `true`를 반환해야 합니다.
 
-其中 `acquireQueued()` 方法返回的是线程被唤醒之后的 **中断状态**，通过执行 `Thread.interrupted()` 来返回。该方法在返回中断状态的同时，会清除线程的中断状态。
+여기서 `acquireQueued()` 메서드가 반환하는 것은 스레드가 깨워진 뒤의 **인터럽트 상태**이며, `Thread.interrupted()`를 실행해 반환합니다. 이 메서드는 인터럽트 상태를 반환하면서 동시에 스레드의 인터럽트 상태를 지웁니다.
 
-因此如果 `if` 判断为 `true`，表明线程的中断状态为 `true`，但是调用 `Thread.interrupted()` 之后，线程的中断状态被清除为 `false`，因此需要重新执行 `selfInterrupt()` 来重新设置线程的中断状态。
+따라서 `if` 판단이 `true`라면 스레드의 인터럽트 상태가 `true`였다는 뜻인데, `Thread.interrupted()`를 호출한 뒤 스레드의 인터럽트 상태는 `false`로 지워졌으므로, `selfInterrupt()`를 다시 실행해 스레드의 인터럽트 상태를 재설정해야 합니다.
 
-### AQS 资源释放源码分析（独占模式）
+### AQS 리소스 해제 소스 코드 분석(독점 모드)
 
-AQS 中以独占模式释放资源的入口方法是 `release()`，代码如下：
+AQS에서 독점 모드로 리소스를 해제하는 진입 메서드는 `release()`이며 코드는 다음과 같습니다.
 
 ```JAVA
 // AQS
+
 public final boolean release(int arg) {
-    // 1、尝试释放锁
+    // 1、락 해제를 시도한다
     if (tryRelease(arg)) {
         Node h = head;
-        // 2、唤醒后继节点
+        // 2、후속 노드를 깨운다
         if (h != null && h.waitStatus != 0)
             unparkSuccessor(h);
         return true;
@@ -586,63 +587,63 @@ public final boolean release(int arg) {
 }
 ```
 
-在 `release()` 方法中，主要做两件事：尝试释放锁和唤醒后继节点。对应方法如下：
+`release()` 메서드는 주로 락 해제 시도와 후속 노드 깨우기라는 두 가지 일을 합니다. 각각에 대응하는 메서드는 다음과 같습니다.
 
-**1、尝试释放锁**
+**1、락 해제 시도**
 
-通过 `tryRelease()` 方法尝试释放锁，该方法为模板方法，由自定义同步器实现，因此这里仍然以 `ReentrantLock` 为例来讲解。
+`tryRelease()` 메서드로 락 해제를 시도합니다. 이 메서드는 템플릿 메서드로서 사용자 정의 동기화기가 구현하므로, 여기서도 `ReentrantLock`을 예로 들어 설명합니다.
 
-`ReentrantLock` 中实现的 `tryRelease()` 方法如下：
+`ReentrantLock`에 구현된 `tryRelease()` 메서드는 다음과 같습니다.
 
 ```JAVA
 // ReentrantLock
 protected final boolean tryRelease(int releases) {
     int c = getState() - releases;
-    // 1、判断持有锁的线程是否为当前线程
+    // 1、락을 보유한 스레드가 현재 스레드인지 확인한다
     if (Thread.currentThread() != getExclusiveOwnerThread())
         throw new IllegalMonitorStateException();
     boolean free = false;
-    // 2、如果 state 为 0，则表明当前线程已经没有重入次数。因此将 free 更新为 true，表明该线程会释放锁。
+    // 2、state가 0이면 현재 스레드에 남은 재진입 횟수가 없다는 뜻이다. 따라서 free를 true로 갱신하여 이 스레드가 락을 해제함을 나타낸다.
     if (c == 0) {
         free = true;
-        // 3、更新持有资源的线程为 null
+        // 3、리소스를 보유한 스레드를 null로 갱신한다
         setExclusiveOwnerThread(null);
     }
-    // 4、更新 state 值
+    // 4、state 값을 갱신한다
     setState(c);
     return free;
 }
 ```
 
-在 `tryRelease()` 方法中，会先计算释放锁之后的 `state` 值，判断 `state` 值是否为 0。
+`tryRelease()` 메서드에서는 먼저 락을 해제한 뒤의 `state` 값을 계산하고, `state` 값이 0인지 확인합니다.
 
-- 如果 `state == 0`，表明该线程没有重入次数了，更新 `free = true`，并修改持有资源的线程为 null，表明该线程完全释放这把锁。
-- 如果 `state != 0`，表明该线程还存在重入次数，因此不更新 `free` 值，`free` 值为 `false` 表明该线程没有完全释放这把锁。
+- `state == 0`이면 해당 스레드에 남은 재진입 횟수가 없다는 뜻이므로 `free = true`로 갱신하고 리소스를 보유한 스레드를 null로 바꿔, 이 스레드가 락을 완전히 해제했음을 나타냅니다.
+- `state != 0`이면 해당 스레드에 아직 재진입 횟수가 남아 있다는 뜻이므로 `free` 값을 갱신하지 않으며, `free`가 `false`이면 이 스레드가 락을 완전히 해제하지 않았음을 나타냅니다.
 
-之后更新 `state` 值，并返回 `free` 值，`free` 值表明线程是否完全释放锁。
+이후 `state` 값을 갱신하고 `free` 값을 반환하며, `free` 값은 스레드가 락을 완전히 해제했는지를 나타냅니다.
 
-**2、唤醒后继节点**
+**2、후속 노드 깨우기**
 
-如果 `tryRelease()` 返回 `true`，表明线程已经没有重入次数了，锁已经被完全释放，因此需要唤醒后继节点。
+`tryRelease()`가 `true`를 반환하면 스레드에 남은 재진입 횟수가 없고 락이 완전히 해제되었다는 뜻이므로 후속 노드를 깨워야 합니다.
 
-在唤醒后继节点之前，需要判断是否可以唤醒后继节点，判断条件为： `h != null && h.waitStatus != 0`。这里解释一下为什么要这样判断：
+후속 노드를 깨우기 전에 깨워도 되는지 판단해야 하며, 판단 조건은 `h != null && h.waitStatus != 0`입니다. 왜 이렇게 판단하는지 설명하면 다음과 같습니다.
 
-- `h == null`：表明 `head` 节点还没有被初始化，也就是 AQS 中的队列没有被初始化，因此无法唤醒队列中的线程节点。
-- `h != null && h.waitStatus == 0`：表明头节点刚刚初始化完毕（节点的初始化状态为 0），后继节点线程还没有成功入队，因此不需要对后续节点进行唤醒。（当后继节点入队之后，会将前继节点的状态修改为 `SIGNAL`，表明需要对后继节点进行唤醒）
-- `h != null && h.waitStatus != 0`：其中 `waitStatus` 有可能大于 0，也有可能小于 0。其中 `> 0` 表明节点已经取消等待获取资源，`< 0` 表明节点处于正常等待状态。
+- `h == null`: `head` 노드가 아직 초기화되지 않았다는 뜻, 즉 AQS의 큐가 초기화되지 않았다는 뜻이므로 큐 안의 스레드 노드를 깨울 수 없습니다.
+- `h != null && h.waitStatus == 0`: 헤드 노드가 막 초기화를 마쳤고(노드의 초기 상태는 0) 후속 노드 스레드가 아직 큐에 삽입되지 못했다는 뜻이므로 후속 노드를 깨울 필요가 없습니다. (후속 노드가 큐에 삽입되면 전임 노드의 상태를 `SIGNAL`로 바꿔 후속 노드를 깨워야 함을 나타냅니다)
+- `h != null && h.waitStatus != 0`: 이때 `waitStatus`는 0보다 클 수도, 작을 수도 있습니다. `> 0`은 노드가 리소스 획득 대기를 이미 취소했음을, `< 0`은 노드가 정상적으로 대기 중임을 나타냅니다.
 
-接下来进入 `unparkSuccessor()` 方法查看如何唤醒后继节点：
+이어서 `unparkSuccessor()` 메서드로 들어가 후속 노드를 어떻게 깨우는지 살펴보겠습니다.
 
 ```JAVA
-// AQS：这里的入参 node 为队列的头节点（虚拟头节点）
+// AQS: 여기서 입력 인자 node는 큐의 헤드 노드(가상 헤드 노드)이다
 private void unparkSuccessor(Node node) {
     int ws = node.waitStatus;
-    // 1、将头节点的状态进行清除，为后续的唤醒做准备。
+    // 1、이후의 깨우기를 준비하기 위해 헤드 노드의 상태를 지운다.
     if (ws < 0)
         compareAndSetWaitStatus(node, ws, 0);
 
     Node s = node.next;
-    // 2、如果后继节点异常，则需要从 tail 向前遍历，找到正常状态的节点进行唤醒。
+    // 2、후속 노드가 비정상이면 tail에서 앞으로 순회하며 정상 상태의 노드를 찾아 깨워야 한다.
     if (s == null || s.waitStatus > 0) {
         s = null;
         for (Node t = tail; t != null && t != node; t = t.prev)
@@ -650,31 +651,31 @@ private void unparkSuccessor(Node node) {
                 s = t;
     }
     if (s != null)
-        // 3、唤醒后继节点
+        // 3、후속 노드를 깨운다
         LockSupport.unpark(s.thread);
 }
 ```
 
-在 `unparkSuccessor()` 中，如果头节点的状态 `< 0`（在正常情况下，只要有后继节点，头节点的状态应该为 `SIGNAL`，即 -1），表示需要对后继节点进行唤醒，因此这里提前清除头节点的状态标识，将状态修改为 0，表示已经执行了对后续节点唤醒的操作。
+`unparkSuccessor()`에서 헤드 노드의 상태가 `< 0`이면(정상적인 경우 후속 노드가 있는 한 헤드 노드의 상태는 `SIGNAL`, 즉 -1이어야 합니다) 후속 노드를 깨워야 한다는 뜻입니다. 그래서 헤드 노드의 상태 표식을 미리 지워 상태를 0으로 바꾸며, 이는 후속 노드를 깨우는 동작을 이미 수행했음을 나타냅니다.
 
-如果 `s == null` 或者 `s.waitStatus > 0`，表明后继节点异常，此时不能唤醒异常节点，而是要找到正常状态的节点进行唤醒。
+`s == null`이거나 `s.waitStatus > 0`이면 후속 노드가 비정상이라는 뜻입니다. 이때는 비정상 노드를 깨울 수 없으므로 정상 상태의 노드를 찾아 깨워야 합니다.
 
-因此需要从 `tail` 指针向前遍历，来找到第一个状态正常（`waitStatus <= 0`）的节点进行唤醒。
+따라서 `tail` 포인터에서 앞으로 순회하며 처음으로 상태가 정상(`waitStatus <= 0`)인 노드를 찾아 깨웁니다.
 
-**为什么要从 `tail` 指针向前遍历，而不是从 `head` 指针向后遍历，寻找正常状态的节点呢？**
+**정상 상태의 노드를 찾을 때 왜 `head` 포인터에서 뒤로 순회하지 않고 `tail` 포인터에서 앞으로 순회할까요?**
 
-遍历的方向和 **节点的入队操作** 有关。入队方法如下：
+순회 방향은 **노드의 큐 삽입 연산**과 관련이 있습니다. 큐 삽입 메서드는 다음과 같습니다.
 
 ```JAVA
-// AQS：节点入队方法
+// AQS: 노드 큐 삽입 메서드
 private Node addWaiter(Node mode) {
     Node node = new Node(Thread.currentThread(), mode);
     Node pred = tail;
     if (pred != null) {
-        // 1、先修改 prev 指针。
+        // 1、먼저 prev 포인터를 수정한다.
         node.prev = pred;
         if (compareAndSetTail(pred, node)) {
-            // 2、再修改 next 指针。
+            // 2、그다음 next 포인터를 수정한다.
             pred.next = node;
             return node;
         }
@@ -684,68 +685,69 @@ private Node addWaiter(Node mode) {
 }
 ```
 
-在 `addWaiter()` 方法中，`node` 节点入队需要修改 `node.prev` 和 `pred.next` 两个指针，但是这两个操作并不是 **原子操作**，先修改了 `node.prev` 指针，之后才修改 `pred.next` 指针。
+`addWaiter()` 메서드에서 `node` 노드를 큐에 삽입하려면 `node.prev`와 `pred.next` 두 포인터를 수정해야 하는데, 이 두 연산은 **원자 연산**이 아닙니다. `node.prev` 포인터를 먼저 수정한 뒤에 `pred.next` 포인터를 수정합니다.
 
-在极端情况下，可能会出现 `head` 节点的下一个节点状态为 `CANCELLED`，此时新入队的节点仅更新了 `node.prev` 指针，还未更新 `pred.next` 指针，如下图：
+극단적인 경우 `head` 노드의 다음 노드 상태가 `CANCELLED`이고, 새로 큐에 삽입된 노드는 `node.prev` 포인터만 갱신되었을 뿐 아직 `pred.next` 포인터가 갱신되지 않은 상황이 생길 수 있습니다. 아래 그림과 같습니다.
 
-![](https://oss.javaguide.cn/github/javaguide/java/concurrent/aqs-addWaiter.png)
+![](../../images/oss/github/javaguide/java/concurrent/aqs-addWaiter.png)
 
-这样如果从 `head` 指针向后遍历，无法找到新入队的节点，因此需要从 `tail` 指针向前遍历找到新入队的节点。
+이 경우 `head` 포인터에서 뒤로 순회하면 새로 삽입된 노드를 찾을 수 없으므로, `tail` 포인터에서 앞으로 순회해야 새로 삽입된 노드를 찾을 수 있습니다.
 
-### 图解 AQS 工作原理（独占模式）
+### AQS 동작 원리 그림으로 보기(독점 모드)
 
-至此，AQS 中以独占模式获取资源、释放资源的源码就讲完了。为了对 AQS 的工作原理、节点状态变化有一个更加清晰的认识，接下来会通过画图的方式来了解整个 AQS 的工作原理。
+여기까지 AQS에서 독점 모드로 리소스를 획득하고 해제하는 소스 코드 설명을 마쳤습니다. AQS의 동작 원리와 노드 상태 변화를 더 명확히 이해할 수 있도록, 이제 그림을 통해 AQS 전체의 동작 원리를 살펴보겠습니다.
 
-由于 AQS 是底层同步工具，获取和释放资源的方法并没有提供具体实现，因此这里基于 `ReentrantLock` 来画图进行讲解。
+AQS는 하위 계층의 동기화 도구라서 리소스를 획득하고 해제하는 메서드에 구체적인 구현이 없으므로, 여기서는 `ReentrantLock`을 기반으로 그림을 그려 설명합니다.
 
-假设总共有 3 个线程尝试获取锁，线程分别为 `T1`、 `T2` 和 `T3`。
+총 3개의 스레드 `T1`, `T2`, `T3`가 락 획득을 시도한다고 가정합니다.
 
-此时，假设线程 `T1` 先获取到锁，线程 `T2` 排队等待获取锁。在线程 `T2` 进入队列之前，需要对 AQS 内部队列进行初始化。`head` 节点在初始化后状态为 `0`。AQS 内部初始化后的队列如下图：
+먼저 스레드 `T1`이 락을 획득하고, 스레드 `T2`는 줄을 서서 락 획득을 기다린다고 가정합니다. 스레드 `T2`가 큐에 들어가기 전에 AQS 내부 큐를 초기화해야 합니다. `head` 노드는 초기화 후 상태가 `0`입니다. AQS 내부가 초기화된 뒤의 큐는 아래 그림과 같습니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/java/concurrent/aqs-acquire-and-release-process.png)
 
-此时，线程 `T2` 尝试获取锁。由于线程 `T1` 持有锁，因此线程 `T2` 会进入队列中等待获取锁。同时会将前继节点（`head` 节点）的状态由 `0` 更新为 `SIGNAL`，表示需要对 `head` 节点的后继节点进行唤醒。此时，AQS 内部队列如下图所示：
+이때 스레드 `T2`가 락 획득을 시도합니다. 스레드 `T1`이 락을 보유하고 있으므로 스레드 `T2`는 큐에 들어가 락 획득을 기다립니다. 동시에 전임 노드(`head` 노드)의 상태를 `0`에서 `SIGNAL`로 갱신하여 `head` 노드의 후속 노드를 깨워야 함을 나타냅니다. 이때 AQS 내부 큐는 아래 그림과 같습니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/java/concurrent/aqs-acquire-and-release-process-2.png)
 
-此时，线程 `T3` 尝试获取锁。由于线程 `T1` 持有锁，因此线程 `T3` 会进入队列中等待获取锁。同时会将前继节点（线程 `T2` 节点）的状态由 `0` 更新为 `SIGNAL`，表示线程 `T2` 节点需要对后继节点进行唤醒。此时，AQS 内部队列如下图所示：
+이때 스레드 `T3`가 락 획득을 시도합니다. 스레드 `T1`이 락을 보유하고 있으므로 스레드 `T3`는 큐에 들어가 락 획득을 기다립니다. 동시에 전임 노드(스레드 `T2` 노드)의 상태를 `0`에서 `SIGNAL`로 갱신하여 스레드 `T2` 노드가 후속 노드를 깨워야 함을 나타냅니다. 이때 AQS 내부 큐는 아래 그림과 같습니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/java/concurrent/aqs-acquire-and-release-process-3.png)
 
-此时，假设线程 `T1` 释放锁，会唤醒后继节点 `T2`。线程 `T2` 被唤醒后获取到锁，并且会从等待队列中退出。
+이때 스레드 `T1`이 락을 해제하면 후속 노드 `T2`를 깨웁니다. 스레드 `T2`는 깨어난 뒤 락을 획득하고 대기 큐에서 빠져나옵니다.
 
-这里线程 `T2` 节点退出等待队列并不是直接从队列移除，而是令线程 `T2` 节点成为新的 `head` 节点，以此来退出资源获取的等待。此时 AQS 内部队列如下所示：
+여기서 스레드 `T2` 노드가 대기 큐에서 빠져나온다는 것은 큐에서 직접 제거된다는 뜻이 아니라, 스레드 `T2` 노드가 새로운 `head` 노드가 되어 리소스 획득 대기에서 벗어난다는 뜻입니다. 이때 AQS 내부 큐는 다음과 같습니다.
 
-![](https://oss.javaguide.cn/github/javaguide/java/concurrent/aqs-acquire-and-release-process-4.png)
+![](../../images/oss/github/javaguide/java/concurrent/aqs-acquire-and-release-process-4.png)
 
-此时，假设线程 `T2` 释放锁，会唤醒后继节点 `T3`。线程 `T3` 获取到锁之后，同样也退出等待队列，即将线程 `T3` 节点变为 `head` 节点来退出资源获取的等待。此时 AQS 内部队列如下所示：
+이때 스레드 `T2`가 락을 해제하면 후속 노드 `T3`를 깨웁니다. 스레드 `T3`가 락을 획득한 뒤에도 마찬가지로 대기 큐에서 빠져나오며, 즉 스레드 `T3` 노드가 `head` 노드가 되어 리소스 획득 대기에서 벗어납니다. 이때 AQS 내부 큐는 다음과 같습니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/java/concurrent/aqs-acquire-and-release-process-5.png)
 
-### AQS 资源获取源码分析（共享模式）
+### AQS 리소스 획득 소스 코드 분석(공유 모드)
 
-AQS 中以共享模式获取资源的入口方法是 `acquireShared()`，如下：
+AQS에서 공유 모드로 리소스를 획득하는 진입 메서드는 `acquireShared()`이며 다음과 같습니다.
 
 ```JAVA
 // AQS
+
 public final void acquireShared(int arg) {
     if (tryAcquireShared(arg) < 0)
         doAcquireShared(arg);
 }
 ```
 
-在 `acquireShared()` 方法中，会先尝试获取共享锁，如果获取失败，则将当前线程加入到队列中阻塞，等待唤醒后尝试获取共享锁，分别对应一下两个方法：`tryAcquireShared()` 和 `doAcquireShared()`。
+`acquireShared()` 메서드에서는 먼저 공유 락 획득을 시도하고, 실패하면 현재 스레드를 큐에 추가해 블로킹한 뒤 깨워지면 다시 공유 락 획득을 시도합니다. 이는 `tryAcquireShared()`와 `doAcquireShared()` 두 메서드에 각각 대응합니다.
 
-其中 `tryAcquireShared()` 方法是 AQS 提供的模板方法，由同步器来实现具体逻辑。因此这里以 `Semaphore` 为例，来分析共享模式下，如何获取资源。
+이 중 `tryAcquireShared()` 메서드는 AQS가 제공하는 템플릿 메서드로, 구체적인 로직은 동기화기가 구현합니다. 따라서 여기서는 `Semaphore`를 예로 들어 공유 모드에서 리소스를 어떻게 획득하는지 분석합니다.
 
-#### `tryAcquireShared()` 分析
+#### `tryAcquireShared()` 분석
 
-`Semaphore` 中实现了公平锁和非公平锁，接下来以非公平锁为例来分析 `tryAcquireShared()` 源码。
+`Semaphore`는 공정 락과 비공정 락을 모두 구현하고 있으며, 여기서는 비공정 락을 예로 들어 `tryAcquireShared()` 소스 코드를 분석합니다.
 
-`Semaphore` 中重写的 `tryAcquireShared()` 方法会调用下边的 `nonfairTryAcquireShared()` 方法：
+`Semaphore`에서 재정의한 `tryAcquireShared()` 메서드는 아래의 `nonfairTryAcquireShared()` 메서드를 호출합니다.
 
 ```JAVA
-// Semaphore 重写 AQS 的模板方法
+// Semaphore가 AQS의 템플릿 메서드를 재정의한 것
 protected int tryAcquireShared(int acquires) {
     return nonfairTryAcquireShared(acquires);
 }
@@ -753,11 +755,11 @@ protected int tryAcquireShared(int acquires) {
 // Semaphore
 final int nonfairTryAcquireShared(int acquires) {
     for (;;) {
-        // 1、获取可用资源数量。
+        // 1、사용 가능한 리소스 수를 가져온다.
         int available = getState();
-        // 2、计算剩余资源数量。
+        // 2、남은 리소스 수를 계산한다.
         int remaining = available - acquires;
-        // 3、如果剩余资源数量 < 0，则说明资源不足，直接返回；如果 CAS 更新 state 成功，则说明当前线程获取到了共享资源，直接返回。
+        // 3、남은 리소스 수 < 0이면 리소스가 부족하다는 뜻이므로 바로 반환한다. CAS로 state 갱신에 성공하면 현재 스레드가 공유 리소스를 획득한 것이므로 바로 반환한다.
         if (remaining < 0 ||
             compareAndSetState(available, remaining))
             return remaining;
@@ -765,17 +767,17 @@ final int nonfairTryAcquireShared(int acquires) {
 }
 ```
 
-在共享模式下，AQS 中的 `state` 值表示共享资源的数量。
+공유 모드에서 AQS의 `state` 값은 공유 리소스의 수를 나타냅니다.
 
-在 `nonfairTryAcquireShared()` 方法中，会在死循环中不断尝试获取资源，如果 「剩余资源数不足」 或者 「当前线程成功获取资源」，就退出死循环。方法返回 **剩余的资源数量**，根据返回值的不同，分为 3 种情况：
+`nonfairTryAcquireShared()` 메서드는 무한 루프 안에서 계속 리소스 획득을 시도하며, 「남은 리소스 수가 부족」하거나 「현재 스레드가 리소스를 성공적으로 획득」하면 루프를 빠져나옵니다. 메서드는 **남은 리소스 수**를 반환하며, 반환값에 따라 3가지 경우로 나뉩니다.
 
-- **剩余资源数量 > 0**：表示成功获取资源，并且后续的线程也可以成功获取资源。
-- **剩余资源数量 = 0**：表示成功获取资源，但是后续的线程无法成功获取资源。
-- **剩余资源数量 < 0**：表示获取资源失败。
+- **남은 리소스 수 > 0**: 리소스를 성공적으로 획득했고 이후의 스레드도 리소스를 획득할 수 있음을 나타냅니다.
+- **남은 리소스 수 = 0**: 리소스를 성공적으로 획득했지만 이후의 스레드는 리소스를 획득할 수 없음을 나타냅니다.
+- **남은 리소스 수 < 0**: 리소스 획득에 실패했음을 나타냅니다.
 
-#### `doAcquireShared()` 分析
+#### `doAcquireShared()` 분석
 
-为了方便阅读，这里再贴一下获取资源的入口方法 `acquireShared()`：
+읽기 편하도록 리소스 획득의 진입 메서드 `acquireShared()`를 다시 붙여 둡니다.
 
 ```JAVA
 // AQS
@@ -785,14 +787,14 @@ public final void acquireShared(int arg) {
 }
 ```
 
-在 `acquireShared()` 方法中，会先通过 `tryAcquireShared()` 尝试获取资源。
+`acquireShared()` 메서드에서는 먼저 `tryAcquireShared()`로 리소스 획득을 시도합니다.
 
-如果发现方法的返回值 `< 0`，即剩余的资源数小于 0，则表明当前线程获取资源失败。因此会进入 `doAcquireShared()` 方法，将当前线程加入到 AQS 队列进行等待。如下：
+메서드의 반환값이 `< 0`, 즉 남은 리소스 수가 0보다 작으면 현재 스레드가 리소스 획득에 실패했다는 뜻입니다. 따라서 `doAcquireShared()` 메서드로 들어가 현재 스레드를 AQS 큐에 추가해 대기시킵니다. 코드는 다음과 같습니다.
 
 ```JAVA
 // AQS
 private void doAcquireShared(int arg) {
-    // 1、将当前线程加入到队列中等待。
+    // 1、현재 스레드를 큐에 추가해 대기시킨다.
     final Node node = addWaiter(Node.SHARED);
     boolean failed = true;
     try {
@@ -800,10 +802,10 @@ private void doAcquireShared(int arg) {
         for (;;) {
             final Node p = node.predecessor();
             if (p == head) {
-                // 2、如果当前线程是等待队列的第一个节点，则尝试获取资源。
+                // 2、현재 스레드가 대기 큐의 첫 번째 노드이면 리소스 획득을 시도한다.
                 int r = tryAcquireShared(arg);
                 if (r >= 0) {
-					// 3、将当前线程节点移出等待队列，并唤醒后续线程节点。
+					// 3、현재 스레드 노드를 대기 큐에서 빼내고 후속 스레드 노드를 깨운다.
                     setHeadAndPropagate(node, r);
                     p.next = null; // help GC
                     if (interrupted)
@@ -817,26 +819,26 @@ private void doAcquireShared(int arg) {
                 interrupted = true;
         }
     } finally {
-        // 3、如果获取资源失败，就会取消获取资源，将节点状态更新为 CANCELLED。
+        // 3、리소스 획득에 실패하면 리소스 획득을 취소하고 노드 상태를 CANCELLED로 갱신한다.
         if (failed)
             cancelAcquire(node);
     }
 }
 ```
 
-由于当前线程已经尝试获取资源失败了，因此在 `doAcquireShared()` 方法中，需要将当前线程封装为 Node 节点，加入到队列中进行等待。
+현재 스레드는 이미 리소스 획득을 시도했다가 실패했으므로, `doAcquireShared()` 메서드에서는 현재 스레드를 Node 노드로 캡슐화해 큐에 추가하고 대기시켜야 합니다.
 
-以 **共享模式** 获取资源和 **独占模式** 获取资源最大的不同之处在于：共享模式下，资源的数量可能会大于 1，即可以多个线程同时持有资源。
+**공유 모드**로 리소스를 획득하는 것과 **독점 모드**로 리소스를 획득하는 것의 가장 큰 차이는, 공유 모드에서는 리소스 수가 1보다 클 수 있다는 점, 즉 여러 스레드가 동시에 리소스를 보유할 수 있다는 점입니다.
 
-因此在共享模式下，当线程线程被唤醒之后，获取到了资源，如果发现还存在剩余资源，就会尝试唤醒后边的线程去尝试获取资源。对应的 `setHeadAndPropagate()` 方法如下：
+따라서 공유 모드에서는 스레드가 깨워져 리소스를 획득한 뒤 남은 리소스가 있으면 뒤쪽 스레드를 깨워 리소스 획득을 시도하게 합니다. 이에 대응하는 `setHeadAndPropagate()` 메서드는 다음과 같습니다.
 
 ```JAVA
 // AQS
 private void setHeadAndPropagate(Node node, int propagate) {
     Node h = head;
-    // 1、将当前线程节点移出等待队列。
+    // 1、현재 스레드 노드를 대기 큐에서 빼낸다.
     setHead(node);
-	// 2、唤醒后续等待节点。
+	// 2、후속 대기 노드를 깨운다.
     if (propagate > 0 || h == null || h.waitStatus < 0 ||
         (h = head) == null || h.waitStatus < 0) {
         Node s = node.next;
@@ -846,44 +848,44 @@ private void setHeadAndPropagate(Node node, int propagate) {
 }
 ```
 
-在 `setHeadAndPropagate()` 方法中，唤醒后续节点需要满足一定的条件，主要需要满足 2 个条件：
+`setHeadAndPropagate()` 메서드에서 후속 노드를 깨우려면 일정한 조건을 만족해야 하며, 주로 다음 2가지 조건입니다.
 
-- `propagate > 0`：`propagate` 代表获取资源之后剩余的资源数量，如果 `> 0`，则可以唤醒后续线程去获取资源。
-- `h.waitStatus < 0`：这里的 `h` 节点是执行 `setHead()` 之前的 `head` 节点。判断 `head.waitStatus` 时使用 `< 0`，主要为了确定 `head` 节点的状态为 `SIGNAL` 或 `PROPAGATE`。如果 `head` 节点为 `SIGNAL`，则可以唤醒后续节点；如果 `head` 节点状态为 `PROPAGATE`，也可以唤醒后续节点（这是为了解决并发场景下出现的问题，后续会细讲）。
+- `propagate > 0`: `propagate`는 리소스를 획득한 뒤 남은 리소스 수를 나타내며, `> 0`이면 후속 스레드를 깨워 리소스를 획득하게 할 수 있습니다.
+- `h.waitStatus < 0`: 여기서 `h` 노드는 `setHead()`를 실행하기 전의 `head` 노드입니다. `head.waitStatus`를 판단할 때 `< 0`을 사용하는 것은 주로 `head` 노드의 상태가 `SIGNAL` 또는 `PROPAGATE`임을 확인하기 위해서입니다. `head` 노드가 `SIGNAL`이면 후속 노드를 깨울 수 있고, `head` 노드 상태가 `PROPAGATE`여도 후속 노드를 깨울 수 있습니다(동시성 상황에서 발생하는 문제를 해결하기 위한 것이며, 뒤에서 자세히 설명합니다).
 
-代码中关于 **唤醒后续等待节点** 的 `if` 判断稍微复杂一些，这里来讲一下为什么这样写：
+코드에서 **후속 대기 노드를 깨우는** `if` 판단은 조금 복잡하므로, 왜 이렇게 작성했는지 설명하겠습니다.
 
 ```JAVA
 if (propagate > 0 || h == null || h.waitStatus < 0 ||
     (h = head) == null || h.waitStatus < 0)
 ```
 
-- `h == null || h.waitStatus < 0` ： `h == null` 用于防止空指针异常。正常情况下 h 不会为 `null` ，因为执行到这里之前，当前节点已经加入到队列中了，队列不可能还没有初始化。
+- `h == null || h.waitStatus < 0`: `h == null`은 널 포인터 예외를 방지하기 위한 것입니다. 정상적인 경우 h는 `null`이 아닙니다. 여기까지 실행되기 전에 현재 노드가 이미 큐에 추가되었으므로 큐가 아직 초기화되지 않았을 리 없기 때문입니다.
 
-  `h.waitStatus < 0` 主要判断 `head` 节点的状态是否为 `SIGNAL` 或者 `PROPAGATE`，直接使用 `< 0` 来判断比较方便。
+  `h.waitStatus < 0`은 주로 `head` 노드의 상태가 `SIGNAL` 또는 `PROPAGATE`인지 판단하는 것이며, `< 0`으로 직접 판단하는 것이 편리합니다.
 
-- `(h = head) == null || h.waitStatus < 0` ：如果到这里说明之前判断的 `h.waitStatus < 0` ，说明存在并发。
+- `(h = head) == null || h.waitStatus < 0`: 여기까지 왔다면 앞서 판단한 `h.waitStatus < 0`이 거짓이었다는 뜻이고, 동시성 상황이 존재한다는 뜻입니다.
 
-  同时存在其他线程在唤醒后续节点，已经将 `head` 节点的值由 `SIGNAL` 修改为 `0` 了。因此，这里重新获取新的 `head` 节点，这次获取的 `head` 节点为通过 `setHead()` 设置的当前线程节点，之后再次判断 `waitStatus` 状态。
+  동시에 다른 스레드가 후속 노드를 깨우면서 `head` 노드의 값을 `SIGNAL`에서 `0`으로 이미 수정했습니다. 그래서 여기서는 새로운 `head` 노드를 다시 가져오며, 이번에 가져오는 `head` 노드는 `setHead()`로 설정한 현재 스레드 노드이고, 그 뒤에 `waitStatus` 상태를 다시 판단합니다.
 
-如果 `if` 条件判断通过，就会走到 `doReleaseShared()` 方法唤醒后续等待节点，如下：
+`if` 조건 판단을 통과하면 `doReleaseShared()` 메서드로 가서 후속 대기 노드를 깨웁니다. 코드는 다음과 같습니다.
 
 ```JAVA
 private void doReleaseShared() {
     for (;;) {
         Node h = head;
-        // 1、队列中至少需要一个等待的线程节点。
+        // 1、큐에 대기 중인 스레드 노드가 최소 하나는 있어야 한다.
         if (h != null && h != tail) {
             int ws = h.waitStatus;
-            // 2、如果 head 节点的状态为 SIGNAL，则可以唤醒后继节点。
+            // 2、head 노드의 상태가 SIGNAL이면 후속 노드를 깨울 수 있다.
             if (ws == Node.SIGNAL) {
-                // 2.1 清除 head 节点的 SIGNAL 状态，更新为 0。表示已经唤醒该节点的后继节点了。
+                // 2.1 head 노드의 SIGNAL 상태를 지우고 0으로 갱신한다. 해당 노드의 후속 노드를 이미 깨웠음을 나타낸다.
                 if (!compareAndSetWaitStatus(h, Node.SIGNAL, 0))
                     continue;
-                // 2.2 唤醒后继节点
+                // 2.2 후속 노드를 깨운다
                 unparkSuccessor(h);
             }
-            // 3、如果 head 节点的状态为 0，则更新为 PROPAGATE。这是为了解决并发场景下存在的问题，接下来会细讲。
+            // 3、head 노드의 상태가 0이면 PROPAGATE로 갱신한다. 동시성 상황에서 존재하는 문제를 해결하기 위한 것이며, 이어서 자세히 설명한다.
             else if (ws == 0 &&
                      !compareAndSetWaitStatus(h, 0, Node.PROPAGATE))
                 continue;
@@ -894,102 +896,102 @@ private void doReleaseShared() {
 }
 ```
 
-在 `doReleaseShared()` 方法中，会判断 `head` 节点的 `waitStatus` 状态来决定接下来的操作，有两种情况：
+`doReleaseShared()` 메서드에서는 `head` 노드의 `waitStatus` 상태를 판단해 이후 동작을 결정하며, 두 가지 경우가 있습니다.
 
-- `head` 节点的状态为 `SIGNAL`：表明 `head` 节点存在后继节点需要唤醒，因此通过 `CAS` 操作将 `head` 节点的 `SIGNAL` 状态更新为 `0`。通过清除 `SIGNAL` 状态来表示已经对 `head` 节点的后继节点进行唤醒操作了。
-- `head` 节点的状态为 `0`：表明存在并发情况，需要将 `0` 修改为 `PROPAGATE` 来保证在并发场景下可以正常唤醒线程。
+- `head` 노드의 상태가 `SIGNAL`: `head` 노드에 깨워야 할 후속 노드가 있다는 뜻이므로, `CAS` 연산으로 `head` 노드의 `SIGNAL` 상태를 `0`으로 갱신합니다. `SIGNAL` 상태를 지우는 것으로 `head` 노드의 후속 노드를 깨우는 동작을 이미 수행했음을 나타냅니다.
+- `head` 노드의 상태가 `0`: 동시성 상황이 존재한다는 뜻이므로, 동시성 환경에서도 스레드를 정상적으로 깨울 수 있도록 `0`을 `PROPAGATE`로 수정해야 합니다.
 
-#### 为什么需要 `PROPAGATE` 状态？
+#### 왜 `PROPAGATE` 상태가 필요할까요?
 
-在 `doReleaseShared()` 释放资源时，第 3 步不太容易理解，即如果发现 `head` 节点的状态是 `0`，就将 `head` 节点的状态由 `0` 更新为 `PROPAGATE`。
+`doReleaseShared()`로 리소스를 해제할 때 3번째 단계는 이해하기 쉽지 않습니다. 즉 `head` 노드의 상태가 `0`이면 `head` 노드의 상태를 `0`에서 `PROPAGATE`로 갱신하는 부분입니다.
 
-AQS 中，Node 节点的 `PROPAGATE` 就是为了处理并发场景下可能出现的无法唤醒线程节点的问题。`PROPAGATE` 只在 `doReleaseShared()` 方法中用到一次。
+AQS에서 Node 노드의 `PROPAGATE`는 동시성 상황에서 스레드 노드를 깨우지 못하는 문제를 처리하기 위한 것입니다. `PROPAGATE`는 `doReleaseShared()` 메서드에서 단 한 번만 사용됩니다.
 
-**接下来通过案例分析，为什么需要 `PROPAGATE` 状态？**
+**이제 사례를 통해 왜 `PROPAGATE` 상태가 필요한지 분석해 보겠습니다.**
 
-在共享模式下，线程获取和释放资源的方法调用链如下：
+공유 모드에서 스레드가 리소스를 획득하고 해제하는 메서드 호출 체인은 다음과 같습니다.
 
-- 线程获取资源的方法调用链为： `acquireShared() -> tryAcquireShared() -> 线程阻塞等待唤醒 -> tryAcquireShared() -> setHeadAndPropagate() -> if (剩余资源数 > 0) || (head.waitStatus < 0) 则唤醒后续节点` 。
+- 스레드가 리소스를 획득하는 메서드 호출 체인: `acquireShared() -> tryAcquireShared() -> 스레드 블로킹 후 깨우기 대기 -> tryAcquireShared() -> setHeadAndPropagate() -> if (남은 리소스 수 > 0) || (head.waitStatus < 0)이면 후속 노드를 깨움`.
 
-- 线程释放资源的方法调用链为： `releaseShared() -> tryReleaseShared() -> doReleaseShared()`。
+- 스레드가 리소스를 해제하는 메서드 호출 체인: `releaseShared() -> tryReleaseShared() -> doReleaseShared()`.
 
-**如果在释放资源时，没有将 `head` 节点的状态由 `0` 改为 `PROPAGATE`：**
+**리소스를 해제할 때 `head` 노드의 상태를 `0`에서 `PROPAGATE`로 바꾸지 않는다면:**
 
-假设总共有 4 个线程尝试以共享模式获取资源，总共有 2 个资源。初始 `T3` 和 `T4` 线程获取到了资源，`T1` 和 `T2` 线程没有获取到，因此在队列中排队等候。
+총 4개의 스레드가 공유 모드로 리소스 획득을 시도하고, 리소스는 총 2개라고 가정합니다. 처음에 `T3`와 `T4` 스레드가 리소스를 획득했고 `T1`과 `T2` 스레드는 획득하지 못해 큐에서 줄을 서 기다립니다.
 
-- 在时刻 1 时，线程 `T1` 和 `T2` 在等待队列中，`T3` 和 `T4` 持有资源。此时等待队列内节点以及对应状态为（括号内为节点的 `waitStatus` 状态）：
+- 시점 1에서 스레드 `T1`과 `T2`는 대기 큐에 있고 `T3`와 `T4`가 리소스를 보유하고 있습니다. 이때 대기 큐 안의 노드와 해당 상태는 다음과 같습니다(괄호 안은 노드의 `waitStatus` 상태).
 
-  `head(-1) -> T1(-1) -> T2(0)`。
+  `head(-1) -> T1(-1) -> T2(0)`.
 
-- 在时刻 2 时，线程 `T3` 释放资源，通过 `doReleaseShared()` 方法将 `head` 节点的状态由 `SIGNAL` 更新为 `0`，并唤醒线程 `T1`，之后线程 `T3` 退出。
+- 시점 2에서 스레드 `T3`가 리소스를 해제하며, `doReleaseShared()` 메서드로 `head` 노드의 상태를 `SIGNAL`에서 `0`으로 갱신하고 스레드 `T1`을 깨운 뒤 스레드 `T3`는 종료됩니다.
 
-  线程 `T1` 被唤醒之后，通过 `tryAcquireShared()` 获取到资源，但是此时还未来得及执行 `setHeadAndPropagate()` 将自己设置为 `head` 节点。此时等待队列内节点状态为：
+  스레드 `T1`은 깨어난 뒤 `tryAcquireShared()`로 리소스를 획득했지만, 아직 `setHeadAndPropagate()`를 실행해 자신을 `head` 노드로 설정하지는 못했습니다. 이때 대기 큐 안의 노드 상태는 다음과 같습니다.
 
-  `head(0) -> T1(-1) -> T2(0)`。
+  `head(0) -> T1(-1) -> T2(0)`.
 
-- 在时刻 3 时，线程 `T4` 释放资源，由于此时 `head` 节点的状态为 `0`，如果 `doReleaseShared()` 中 `ws == 0` 时什么都不做（即没有 `PROPAGATE` 状态），那么 `T4` 无法唤醒 `head` 的后继节点，之后线程 `T4` 退出。
+- 시점 3에서 스레드 `T4`가 리소스를 해제합니다. 이때 `head` 노드의 상태가 `0`이므로, `doReleaseShared()`에서 `ws == 0`일 때 아무것도 하지 않으면(즉 `PROPAGATE` 상태가 없다면) `T4`는 `head`의 후속 노드를 깨우지 못하고 스레드 `T4`는 종료됩니다.
 
-- 在时刻 4 时，线程 `T1` 继续执行 `setHeadAndPropagate()` 方法。先保存旧 `head`（`waitStatus == 0`），再执行 `setHead(T1)` 将自己设置为 `head` 节点。
+- 시점 4에서 스레드 `T1`이 `setHeadAndPropagate()` 메서드를 계속 실행합니다. 먼저 기존 `head`(`waitStatus == 0`)를 저장한 뒤 `setHead(T1)`을 실행해 자신을 `head` 노드로 설정합니다.
 
-  此时 `propagate == 0`，旧 `head.waitStatus == 0`，前两个条件不满足。但由于 `setHead()` 不会重置 `waitStatus`，新 `head`（即原来的 `T1` 节点）的 `waitStatus` 仍然是 `-1`（SIGNAL），所以第二次判断 `(h = head).waitStatus < 0` 仍然成立，会调用 `doReleaseShared()` 唤醒 `T2`。
+  이때 `propagate == 0`이고 기존 `head.waitStatus == 0`이므로 앞의 두 조건은 만족하지 않습니다. 하지만 `setHead()`는 `waitStatus`를 초기화하지 않으므로 새 `head`(즉 원래의 `T1` 노드)의 `waitStatus`는 여전히 `-1`(SIGNAL)입니다. 따라서 두 번째 판단 `(h = head).waitStatus < 0`이 여전히 성립하여 `doReleaseShared()`를 호출해 `T2`를 깨웁니다.
 
-  在这个时序下，二次 head 判断确实能兜住。那 `PROPAGATE` 解决的是什么问题呢？
+  이 타이밍에서는 두 번째 head 판단이 실제로 문제를 막아 줍니다. 그렇다면 `PROPAGATE`가 해결하는 문제는 무엇일까요?
 
-- 在时刻 5（更极端的时序），考虑这样的交错：线程 `T1` 执行完 `setHead(T1)` 之后、判断新 `head.waitStatus` **之前**，线程 `T4` 的 `doReleaseShared()` 恰好执行了 `unparkSuccessor()` 唤醒了 `T2`，`T2` 快速获取资源并执行 `setHead(T2)` 将自己设为新的 `head`。由于 `T2` 原来是队列尾部节点，其 `waitStatus` 为 `0`。当 `T1` 恢复执行读取新 `head` 时，读到的是 `T2` 节点（`waitStatus == 0`），此时二次判断也无法通过了。
+- 시점 5(더 극단적인 타이밍)에서 다음과 같은 교차 실행을 생각해 봅니다. 스레드 `T1`이 `setHead(T1)`을 실행한 뒤 새 `head.waitStatus`를 판단하기 **전에**, 스레드 `T4`의 `doReleaseShared()`가 마침 `unparkSuccessor()`를 실행해 `T2`를 깨우고, `T2`가 빠르게 리소스를 획득한 뒤 `setHead(T2)`를 실행해 자신을 새 `head`로 설정합니다. `T2`는 원래 큐의 꼬리 노드였으므로 `waitStatus`가 `0`입니다. `T1`이 실행을 재개해 새 `head`를 읽으면 `T2` 노드(`waitStatus == 0`)가 읽히므로, 이때는 두 번째 판단도 통과하지 못합니다.
 
-  在这种极端并发时序下，`propagate == 0`、旧 `head.waitStatus == 0`、新 `head.waitStatus == 0`，三个条件全部不满足，`T1` 不会调用 `doReleaseShared()`。如果此时队列中还有后续等待节点，就会导致唤醒信号丢失。
+  이런 극단적인 동시성 타이밍에서는 `propagate == 0`, 기존 `head.waitStatus == 0`, 새 `head.waitStatus == 0`으로 세 조건이 모두 만족되지 않아 `T1`이 `doReleaseShared()`를 호출하지 않습니다. 이때 큐에 후속 대기 노드가 더 있다면 깨우기 신호가 유실됩니다.
 
-对应时刻表如下：
+대응하는 시간표는 다음과 같습니다.
 
-| 时刻   | 线程 T1                                                                           | 线程 T2                                                          | 线程 T3          | 线程 T4                                                       | 等待队列                          |
-| ------ | --------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ---------------- | ------------------------------------------------------------- | --------------------------------- |
-| 时刻 1 | 等待队列                                                                          | 等待队列                                                         | 持有资源         | 持有资源                                                      | `head(-1) -> T1(-1) -> T2(0)`     |
-| 时刻 2 | （执行）被唤醒后，获取资源，但未来得及将自己设置为 `head` 节点                    | 等待队列                                                         | （执行）释放资源 | 持有资源                                                      | `head(0) -> T1(-1) -> T2(0)`      |
-| 时刻 3 |                                                                                   | 等待队列                                                         | 已退出           | （执行）释放资源。但 `head` 节点状态为 `0` ，无法唤醒后继节点 | `head(0) -> T1(-1) -> T2(0)`      |
-| 时刻 4 | （执行）`setHead(T1)` 完成，尚未判断新 `head.waitStatus`                          | 等待队列                                                         | 已退出           | 已退出                                                        | `head(-1，线程 T1 节点) -> T2(0)` |
-| 时刻 5 |                                                                                   | （执行）被 T4 唤醒，获取资源，执行 `setHead(T2)` 成为新的 `head` | 已退出           | （执行）`doReleaseShared()` 唤醒 T2                           | `head(0，线程 T2 节点)`           |
-| 时刻 6 | （执行）读取新 `head` 为 T2 节点，`waitStatus == 0`，二次判断失败，不唤醒后续节点 | 已获取资源                                                       | 已退出           | 已退出                                                        | `head(0，线程 T2 节点)`           |
+| 시점   | 스레드 T1                                                                              | 스레드 T2                                                         | 스레드 T3         | 스레드 T4                                                              | 대기 큐                           |
+| ------ | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------- | --------------------------------- |
+| 시점 1 | 대기 큐                                                                                | 대기 큐                                                           | 리소스 보유       | 리소스 보유                                                            | `head(-1) -> T1(-1) -> T2(0)`     |
+| 시점 2 | (실행) 깨어난 뒤 리소스를 획득했지만 자신을 `head` 노드로 설정하지는 못함              | 대기 큐                                                           | (실행) 리소스 해제 | 리소스 보유                                                            | `head(0) -> T1(-1) -> T2(0)`      |
+| 시점 3 |                                                                                        | 대기 큐                                                           | 종료됨            | (실행) 리소스 해제. 하지만 `head` 노드 상태가 `0`이라 후속 노드를 깨우지 못함 | `head(0) -> T1(-1) -> T2(0)`      |
+| 시점 4 | (실행) `setHead(T1)` 완료, 새 `head.waitStatus`는 아직 판단하지 않음                   | 대기 큐                                                           | 종료됨            | 종료됨                                                                 | `head(-1, 스레드 T1 노드) -> T2(0)` |
+| 시점 5 |                                                                                        | (실행) T4에 의해 깨어나 리소스를 획득하고 `setHead(T2)`를 실행해 새 `head`가 됨 | 종료됨            | (실행) `doReleaseShared()`로 T2를 깨움                                 | `head(0, 스레드 T2 노드)`         |
+| 시점 6 | (실행) 새 `head`를 T2 노드로 읽음. `waitStatus == 0`이라 두 번째 판단 실패, 후속 노드를 깨우지 않음 | 리소스 획득 완료                                                  | 종료됨            | 종료됨                                                                 | `head(0, 스레드 T2 노드)`         |
 
-**如果在线程释放资源时，将 `head` 节点的状态由 `0` 改为 `PROPAGATE`，则可以解决上边出现的并发问题，如下：**
+**스레드가 리소스를 해제할 때 `head` 노드의 상태를 `0`에서 `PROPAGATE`로 바꾸면 위에서 나타난 동시성 문제를 해결할 수 있으며, 과정은 다음과 같습니다.**
 
-`PROPAGATE` 的关键在于：它修改的是**旧 `head`** 的状态，而旧 `head` 的引用在 `setHeadAndPropagate()` 方法开头就已经保存到了局部变量 `h` 中，不会被后续的并发修改影响。
+`PROPAGATE`의 핵심은 **기존 `head`**의 상태를 수정한다는 점입니다. 그리고 기존 `head`의 참조는 `setHeadAndPropagate()` 메서드 시작 부분에서 이미 지역 변수 `h`에 저장되어 있으므로 이후의 동시 수정에 영향을 받지 않습니다.
 
-- 在时刻 1~2 时，与上述场景相同：
+- 시점 1~2는 위 시나리오와 같습니다.
 
-  时刻 1：`head(-1) -> T1(-1) -> T2(0)`。
+  시점 1: `head(-1) -> T1(-1) -> T2(0)`.
 
-  时刻 2：`T3` 释放资源，`head` 状态变为 `0` 并唤醒 `T1`。
+  시점 2: `T3`가 리소스를 해제하여 `head` 상태가 `0`이 되고 `T1`을 깨웁니다.
 
-- 在时刻 3 时，线程 `T4` 释放资源，由于此时 `head` 节点的状态为 `0`，`doReleaseShared()` 会将 `head` 节点的状态由 `0` 更新为 `PROPAGATE(-3)`，之后线程 `T4` 退出。此时等待队列内节点状态为：
+- 시점 3에서 스레드 `T4`가 리소스를 해제합니다. 이때 `head` 노드의 상태가 `0`이므로 `doReleaseShared()`는 `head` 노드의 상태를 `0`에서 `PROPAGATE(-3)`로 갱신하고, 이후 스레드 `T4`는 종료됩니다. 이때 대기 큐 안의 노드 상태는 다음과 같습니다.
 
-  `head(PROPAGATE) -> T1(-1) -> T2(0)`。
+  `head(PROPAGATE) -> T1(-1) -> T2(0)`.
 
-- 在时刻 4 时，线程 `T1` 继续执行 `setHeadAndPropagate()` 方法。先保存旧 `head` 到局部变量 `h`，此时 `h.waitStatus == PROPAGATE(-3)`。再执行 `setHead(T1)` 将自己设置为 `head` 节点。
+- 시점 4에서 스레드 `T1`이 `setHeadAndPropagate()` 메서드를 계속 실행합니다. 먼저 기존 `head`를 지역 변수 `h`에 저장하며, 이때 `h.waitStatus == PROPAGATE(-3)`입니다. 그다음 `setHead(T1)`을 실행해 자신을 `head` 노드로 설정합니다.
 
-- 在时刻 5 时，即使发生了与之前相同的极端交错（`T4` 唤醒了 `T2`，`T2` 成为新 `head`），`T1` 在判断时：
+- 시점 5에서 앞서와 같은 극단적인 교차 실행(`T4`가 `T2`를 깨우고 `T2`가 새 `head`가 됨)이 일어나더라도, `T1`은 다음과 같이 판단합니다.
 
   - `propagate > 0` → `0 > 0` → false
   - `h == null` → false
-  - `h.waitStatus < 0` → `PROPAGATE(-3) < 0` → **true**！
+  - `h.waitStatus < 0` → `PROPAGATE(-3) < 0` → **true**!
 
-  由于旧 `head` 的引用 `h` 在方法开头就已保存，不受后续 `setHead()` 和并发操作的影响，所以 `PROPAGATE` 状态确保了 `h.waitStatus < 0` 一定能通过。因此线程 `T1` 会在 `setHeadAndPropagate()` 方法中调用 `doReleaseShared()` 唤醒后续节点。
+  기존 `head`의 참조 `h`는 메서드 시작 부분에서 이미 저장되어 이후의 `setHead()`와 동시 연산의 영향을 받지 않으므로, `PROPAGATE` 상태는 `h.waitStatus < 0`이 반드시 통과하도록 보장합니다. 따라서 스레드 `T1`은 `setHeadAndPropagate()` 메서드에서 `doReleaseShared()`를 호출해 후속 노드를 깨웁니다.
 
-有了 `PROPAGATE` 状态，就可以避免极端并发时序下唤醒信号丢失的问题。对应时刻表如下：
+`PROPAGATE` 상태가 있으면 극단적인 동시성 타이밍에서 깨우기 신호가 유실되는 문제를 피할 수 있습니다. 대응하는 시간표는 다음과 같습니다.
 
-| 时刻   | 线程 T1                                                                                             | 线程 T2                                                            | 线程 T3          | 线程 T4                                                             | 等待队列                             |
-| ------ | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ---------------- | ------------------------------------------------------------------- | ------------------------------------ |
-| 时刻 1 | 等待队列                                                                                            | 等待队列                                                           | 持有资源         | 持有资源                                                            | `head(-1) -> T1(-1) -> T2(0)`        |
-| 时刻 2 | （执行）被唤醒后，获取资源，但未来得及将自己设置为 `head` 节点                                      | 等待队列                                                           | （执行）释放资源 | 持有资源                                                            | `head(0) -> T1(-1) -> T2(0)`         |
-| 时刻 3 | 未继续向下执行                                                                                      | 等待队列                                                           | 已退出           | （执行）释放资源。此时会将 `head` 节点状态由 `0` 更新为 `PROPAGATE` | `head(PROPAGATE) -> T1(-1) -> T2(0)` |
-| 时刻 4 | （执行）保存旧 `head`（`waitStatus == PROPAGATE`），执行 `setHead(T1)`                              | 等待队列                                                           | 已退出           | 已退出                                                              | `head(-1，线程 T1 节点) -> T2(0)`    |
-| 时刻 5 | （执行）判断旧 `h.waitStatus < 0`（`PROPAGATE(-3) < 0`）成立，调用 `doReleaseShared()` 唤醒后续节点 | 等待队列                                                           | 已退出           | 已退出                                                              | `head(0，线程 T1 节点) -> T2(0)`     |
-| 时刻 6 | 已退出                                                                                              | （执行）线程 `T2` 被唤醒后，获取到资源，并将自己设置为 `head` 节点 | 已退出           | 已退出                                                              | `head(0，线程 T2 节点)`              |
+| 시점   | 스레드 T1                                                                                                | 스레드 T2                                                  | 스레드 T3         | 스레드 T4                                                              | 대기 큐                              |
+| ------ | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------- | ------------------------------------ |
+| 시점 1 | 대기 큐                                                                                                  | 대기 큐                                                    | 리소스 보유       | 리소스 보유                                                            | `head(-1) -> T1(-1) -> T2(0)`        |
+| 시점 2 | (실행) 깨어난 뒤 리소스를 획득했지만 자신을 `head` 노드로 설정하지는 못함                                | 대기 큐                                                    | (실행) 리소스 해제 | 리소스 보유                                                            | `head(0) -> T1(-1) -> T2(0)`         |
+| 시점 3 | 아직 아래로 진행하지 않음                                                                                | 대기 큐                                                    | 종료됨            | (실행) 리소스 해제. 이때 `head` 노드 상태를 `0`에서 `PROPAGATE`로 갱신 | `head(PROPAGATE) -> T1(-1) -> T2(0)` |
+| 시점 4 | (실행) 기존 `head`(`waitStatus == PROPAGATE`)를 저장하고 `setHead(T1)` 실행                             | 대기 큐                                                    | 종료됨            | 종료됨                                                                 | `head(-1, 스레드 T1 노드) -> T2(0)`  |
+| 시점 5 | (실행) 기존 `h.waitStatus < 0`(`PROPAGATE(-3) < 0`)이 성립하여 `doReleaseShared()`를 호출해 후속 노드를 깨움 | 대기 큐                                                    | 종료됨            | 종료됨                                                                 | `head(0, 스레드 T1 노드) -> T2(0)`   |
+| 시점 6 | 종료됨                                                                                                   | (실행) 스레드 `T2`가 깨어난 뒤 리소스를 획득하고 자신을 `head` 노드로 설정 | 종료됨            | 종료됨                                                                 | `head(0, 스레드 T2 노드)`            |
 
-简单总结：`PROPAGATE` 状态和 `setHeadAndPropagate()` 中的二次 head 判断是 JDK 7 中同一个 bug fix（[JDK-6801020](https://bugs.openjdk.org/browse/JDK-6801020)）的**双重保险**。`PROPAGATE` 通过修改旧 `head` 的状态来提供更可靠的保障，因为旧 `head` 的引用在方法开头就已保存到局部变量，不会被并发的 `setHead()` 操作替换。
+간단히 정리하면, `PROPAGATE` 상태와 `setHeadAndPropagate()`의 두 번째 head 판단은 JDK 7에서 같은 버그 수정([JDK-6801020](https://bugs.openjdk.org/browse/JDK-6801020))으로 도입된 **이중 안전장치**입니다. `PROPAGATE`는 기존 `head`의 상태를 수정하는 방식으로 더 신뢰할 수 있는 보장을 제공합니다. 기존 `head`의 참조는 메서드 시작 부분에서 지역 변수에 저장되므로 동시에 실행되는 `setHead()` 연산으로 교체되지 않기 때문입니다.
 
-### AQS 资源释放源码分析（共享模式）
+### AQS 리소스 해제 소스 코드 분석(공유 모드)
 
-AQS 中以共享模式释放资源的入口方法是 `releaseShared()`，代码如下：
+AQS에서 공유 모드로 리소스를 해제하는 진입 메서드는 `releaseShared()`이며 코드는 다음과 같습니다.
 
 ```JAVA
 // AQS
@@ -1002,7 +1004,7 @@ public final boolean releaseShared(int arg) {
 }
 ```
 
-其中 `tryReleaseShared()` 方法是 AQS 提供的模板方法，这里同样以 `Semaphore` 来讲解，如下：
+이 중 `tryReleaseShared()` 메서드는 AQS가 제공하는 템플릿 메서드이며, 여기서도 `Semaphore`로 설명합니다.
 
 ```JAVA
 // Semaphore
@@ -1018,56 +1020,56 @@ protected final boolean tryReleaseShared(int releases) {
 }
 ```
 
-在 `Semaphore` 实现的 `tryReleaseShared()` 方法中，会在死循环内不断尝试释放资源，即通过 `CAS` 操作来更新 `state` 值。
+`Semaphore`가 구현한 `tryReleaseShared()` 메서드는 무한 루프 안에서 계속 리소스 해제를 시도하며, 즉 `CAS` 연산으로 `state` 값을 갱신합니다.
 
-如果更新成功，则证明资源释放成功，会进入到 `doReleaseShared()` 方法。
+갱신에 성공하면 리소스 해제에 성공한 것이므로 `doReleaseShared()` 메서드로 들어갑니다.
 
-`doReleaseShared()` 方法在前文获取资源（共享模式）的部分已进行了详细的源码分析，此处不再重复。
+`doReleaseShared()` 메서드는 앞서 리소스 획득(공유 모드) 부분에서 소스 코드를 자세히 분석했으므로 여기서는 반복하지 않습니다.
 
-### Condition 条件队列的工作机制
+### Condition 조건 큐의 동작 메커니즘
 
-前面在 `waitStatus` 状态表格中提到过 `CONDITION`（值为 -2）状态，表示节点在 Condition 条件队列中等待。这里系统讲解 Condition 条件队列的工作机制。
+앞서 `waitStatus` 상태 표에서 `CONDITION`(값 -2) 상태를 언급했으며, 이는 노드가 Condition 조건 큐에서 대기 중임을 나타냅니다. 여기서는 Condition 조건 큐의 동작 메커니즘을 체계적으로 설명합니다.
 
-#### 什么是 Condition？
+#### Condition이란 무엇인가요?
 
-`Condition` 是 `java.util.concurrent.locks` 包中定义的接口，它提供了类似于 `Object.wait()` / `Object.notify()` 的线程等待/通知机制，但功能更加强大和灵活。`Condition` 必须与 `Lock` 配合使用，就像 `wait/notify` 必须与 `synchronized` 配合使用一样。
+`Condition`은 `java.util.concurrent.locks` 패키지에 정의된 인터페이스로, `Object.wait()` / `Object.notify()`와 비슷한 스레드 대기/통지 메커니즘을 제공하지만 기능이 더 강력하고 유연합니다. `wait/notify`가 `synchronized`와 함께 써야 하는 것처럼 `Condition`도 반드시 `Lock`과 함께 사용해야 합니다.
 
-与 `Object` 的 `wait/notify` 相比，`Condition` 的主要优势在于：
+`Object`의 `wait/notify`와 비교했을 때 `Condition`의 주요 장점은 다음과 같습니다.
 
-- **支持多个等待队列**：一个 `Lock` 可以创建多个 `Condition` 实例，不同的线程可以在不同的条件上等待，实现更精细的线程协作。而 `synchronized` 只有一个等待队列。
-- **支持不响应中断的等待**：`Condition` 提供了 `awaitUninterruptibly()` 方法。
-- **支持超时等待**：`Condition` 提供了 `awaitNanos(long)` 和 `await(long, TimeUnit)` 方法，可以设定等待的截止时间。
+- **여러 대기 큐 지원**: 하나의 `Lock`으로 여러 `Condition` 인스턴스를 만들 수 있으며, 서로 다른 스레드가 서로 다른 조건에서 대기하게 하여 더 정교한 스레드 협력을 구현할 수 있습니다. 반면 `synchronized`에는 대기 큐가 하나뿐입니다.
+- **인터럽트에 응답하지 않는 대기 지원**: `Condition`은 `awaitUninterruptibly()` 메서드를 제공합니다.
+- **타임아웃 대기 지원**: `Condition`은 `awaitNanos(long)`과 `await(long, TimeUnit)` 메서드를 제공하여 대기 마감 시간을 지정할 수 있습니다.
 
-#### AQS 中的两种队列
+#### AQS의 두 가지 큐
 
-在 AQS 内部实际上维护了 **两种队列**：
+AQS 내부에서는 실제로 **두 가지 큐**를 유지합니다.
 
-1. **同步队列（CLH 变体队列）**：就是前面详细分析过的双向队列，用于存放获取资源失败而等待的线程节点。
-2. **条件队列（Condition Queue）**：是一个单向链表，用于存放调用了 `Condition.await()` 方法而等待的线程节点。每个 `Condition` 实例维护一个独立的条件队列。
+1. **동기화 큐(CLH 변형 큐)**: 앞서 자세히 분석한 양방향 큐로, 리소스 획득에 실패해 대기하는 스레드 노드를 저장합니다.
+2. **조건 큐(Condition Queue)**: 단방향 연결 리스트이며, `Condition.await()` 메서드를 호출해 대기하는 스레드 노드를 저장합니다. 각 `Condition` 인스턴스가 독립적인 조건 큐를 유지합니다.
 
-条件队列中的节点使用 `Node` 的 `nextWaiter` 指针来链接下一个节点，形成单向链表。条件队列的头节点为 `firstWaiter`，尾节点为 `lastWaiter`。
+조건 큐의 노드는 `Node`의 `nextWaiter` 포인터로 다음 노드를 연결하여 단방향 연결 리스트를 이룹니다. 조건 큐의 헤드 노드는 `firstWaiter`, 테일 노드는 `lastWaiter`입니다.
 
-#### Condition 的核心工作流程
+#### Condition의 핵심 동작 흐름
 
-AQS 的内部类 `ConditionObject` 实现了 `Condition` 接口，其核心方法为 `await()` 和 `signal()`。
+AQS의 내부 클래스 `ConditionObject`가 `Condition` 인터페이스를 구현하며, 핵심 메서드는 `await()`와 `signal()`입니다.
 
-**`await()` 方法的工作流程：**
+**`await()` 메서드의 동작 흐름:**
 
-1. 将当前线程封装为 `Node` 节点（`waitStatus` 设置为 `CONDITION`），加入到条件队列的尾部。
-2. 完全释放当前线程持有的锁（即将 `state` 值置为 0），并保存释放前的 `state` 值。
-3. 阻塞当前线程，等待被 `signal()` 唤醒或被中断。
-4. 被唤醒后，重新通过 `acquireQueued()` 进入同步队列竞争锁，并恢复之前保存的 `state` 值（重入次数）。
+1. 현재 스레드를 `Node` 노드(`waitStatus`를 `CONDITION`으로 설정)로 캡슐화하여 조건 큐의 끝에 추가합니다.
+2. 현재 스레드가 보유한 락을 완전히 해제하고(즉 `state` 값을 0으로 만들고) 해제하기 전의 `state` 값을 저장합니다.
+3. 현재 스레드를 블로킹하여 `signal()`로 깨워지거나 인터럽트되기를 기다립니다.
+4. 깨워진 뒤에는 `acquireQueued()`를 통해 다시 동기화 큐에 들어가 락을 경쟁하며, 앞서 저장해 둔 `state` 값(재진입 횟수)을 복원합니다.
 
-**`signal()` 方法的工作流程：**
+**`signal()` 메서드의 동작 흐름:**
 
-1. 检查调用 `signal()` 的线程是否持有锁（不持有则抛出 `IllegalMonitorStateException`）。
-2. 将条件队列中第一个等待的节点从条件队列移除。
-3. 将该节点的 `waitStatus` 从 `CONDITION` 修改为 `0`，并通过 `enq()` 方法将其加入到同步队列的尾部。
-4. 如果同步队列中前驱节点的状态异常（`CANCELLED`）或者 CAS 设置前驱节点状态为 `SIGNAL` 失败，则直接唤醒该线程。
+1. `signal()`을 호출한 스레드가 락을 보유하고 있는지 확인합니다(보유하지 않으면 `IllegalMonitorStateException`을 던집니다).
+2. 조건 큐에서 첫 번째로 대기 중인 노드를 조건 큐에서 제거합니다.
+3. 해당 노드의 `waitStatus`를 `CONDITION`에서 `0`으로 수정하고, `enq()` 메서드로 동기화 큐의 끝에 추가합니다.
+4. 동기화 큐에서 전임 노드의 상태가 비정상(`CANCELLED`)이거나 전임 노드 상태를 `SIGNAL`로 설정하는 CAS가 실패하면, 해당 스레드를 바로 깨웁니다.
 
-`signalAll()` 方法与 `signal()` 类似，区别在于它会将条件队列中的 **所有** 节点都转移到同步队列中。
+`signalAll()` 메서드는 `signal()`과 비슷하지만, 조건 큐의 **모든** 노드를 동기화 큐로 옮긴다는 점이 다릅니다.
 
-下面的代码示例展示了 `Condition` 的典型用法——实现一个简单的有界阻塞队列：
+아래 코드 예제는 `Condition`의 대표적인 사용법인 간단한 유한 블로킹 큐 구현을 보여 줍니다.
 
 ```java
 import java.util.LinkedList;
@@ -1079,7 +1081,7 @@ public class SimpleBlockingQueue<T> {
     private final Queue<T> queue = new LinkedList<>();
     private final int capacity;
     private final ReentrantLock lock = new ReentrantLock();
-    // 两个不同的条件队列：分别用于"队列不满"和"队列不空"
+    // 서로 다른 두 조건 큐: 각각 "큐가 가득 차지 않음"과 "큐가 비어 있지 않음"에 사용한다
     private final Condition notFull = lock.newCondition();
     private final Condition notEmpty = lock.newCondition();
 
@@ -1088,17 +1090,17 @@ public class SimpleBlockingQueue<T> {
     }
 
     /**
-     * 向队列中添加元素，如果队列已满则等待。
+     * 큐에 요소를 추가하며, 큐가 가득 찼으면 대기한다.
      */
     public void put(T item) throws InterruptedException {
         lock.lock();
         try {
-            // 队列满时，在 notFull 条件上等待
+            // 큐가 가득 차면 notFull 조건에서 대기한다
             while (queue.size() == capacity) {
                 notFull.await();
             }
             queue.offer(item);
-            // 添加元素后，通知在 notEmpty 条件上等待的消费者线程
+            // 요소를 추가한 뒤 notEmpty 조건에서 대기 중인 소비자 스레드에 통지한다
             notEmpty.signal();
         } finally {
             lock.unlock();
@@ -1106,17 +1108,17 @@ public class SimpleBlockingQueue<T> {
     }
 
     /**
-     * 从队列中取出元素，如果队列为空则等待。
+     * 큐에서 요소를 꺼내며, 큐가 비어 있으면 대기한다.
      */
     public T take() throws InterruptedException {
         lock.lock();
         try {
-            // 队列空时，在 notEmpty 条件上等待
+            // 큐가 비면 notEmpty 조건에서 대기한다
             while (queue.isEmpty()) {
                 notEmpty.await();
             }
             T item = queue.poll();
-            // 取出元素后，通知在 notFull 条件上等待的生产者线程
+            // 요소를 꺼낸 뒤 notFull 조건에서 대기 중인 생산자 스레드에 통지한다
             notFull.signal();
             return item;
         } finally {
@@ -1127,24 +1129,24 @@ public class SimpleBlockingQueue<T> {
     public static void main(String[] args) {
         SimpleBlockingQueue<Integer> blockingQueue = new SimpleBlockingQueue<>(5);
 
-        // 生产者线程
+        // 생산자 스레드
         Thread producer = new Thread(() -> {
             try {
                 for (int i = 0; i < 10; i++) {
                     blockingQueue.put(i);
-                    System.out.println("生产: " + i);
+                    System.out.println("생산: " + i);
                 }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
         }, "Producer");
 
-        // 消费者线程
+        // 소비자 스레드
         Thread consumer = new Thread(() -> {
             try {
                 for (int i = 0; i < 10; i++) {
                     int item = blockingQueue.take();
-                    System.out.println("消费: " + item);
+                    System.out.println("소비: " + item);
                 }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
@@ -1157,27 +1159,27 @@ public class SimpleBlockingQueue<T> {
 }
 ```
 
-在上面的例子中，`notFull` 和 `notEmpty` 是两个独立的 `Condition` 实例，分别维护各自的条件队列。生产者在队列满时在 `notFull` 上等待，消费者在队列空时在 `notEmpty` 上等待。这种分离等待条件的设计，避免了不必要的线程唤醒，比 `synchronized` + `wait/notifyAll` 更加高效。
+위 예제에서 `notFull`과 `notEmpty`는 서로 독립된 `Condition` 인스턴스이며 각자의 조건 큐를 유지합니다. 생산자는 큐가 가득 차면 `notFull`에서 대기하고, 소비자는 큐가 비어 있으면 `notEmpty`에서 대기합니다. 이처럼 대기 조건을 분리한 설계는 불필요한 스레드 깨우기를 피할 수 있어 `synchronized` + `wait/notifyAll`보다 효율적입니다.
 
-#### `await()` 核心源码分析
+#### `await()` 핵심 소스 코드 분석
 
 ```java
-// AQS 内部类 ConditionObject
+// AQS 내부 클래스 ConditionObject
 public final void await() throws InterruptedException {
     if (Thread.interrupted())
         throw new InterruptedException();
-    // 1、将当前线程封装为 Node 节点，加入条件队列
+    // 1、현재 스레드를 Node 노드로 캡슐화하여 조건 큐에 추가한다
     Node node = addConditionWaiter();
-    // 2、完全释放锁，并保存释放前的 state 值
+    // 2、락을 완전히 해제하고, 해제하기 전의 state 값을 저장한다
     int savedState = fullyRelease(node);
     int interruptMode = 0;
-    // 3、如果节点不在同步队列中，则阻塞当前线程
+    // 3、노드가 동기화 큐에 없으면 현재 스레드를 블로킹한다
     while (!isOnSyncQueue(node)) {
         LockSupport.park(this);
         if ((interruptMode = checkInterruptWhileWaiting(node)) != 0)
             break;
     }
-    // 4、被唤醒后，重新进入同步队列竞争锁
+    // 4、깨워진 뒤 다시 동기화 큐에 들어가 락을 경쟁한다
     if (acquireQueued(node, savedState) && interruptMode != THROW_IE)
         interruptMode = REINTERRUPT;
     if (node.nextWaiter != null)
@@ -1187,27 +1189,27 @@ public final void await() throws InterruptedException {
 }
 ```
 
-`await()` 方法中有两个关键操作：
+`await()` 메서드에는 두 가지 핵심 연산이 있습니다.
 
-- `fullyRelease(node)`：完全释放锁（而不是只释放一次），这样即使线程重入了多次锁，也能在等待期间让其他线程获取到锁。被唤醒后会通过 `acquireQueued(node, savedState)` 恢复之前的重入次数。
-- `isOnSyncQueue(node)`：判断节点是否已经被转移到同步队列。当其他线程调用 `signal()` 时，节点会从条件队列转移到同步队列，此时 `isOnSyncQueue()` 返回 `true`，线程退出 `while` 循环，开始竞争锁。
+- `fullyRelease(node)`: 락을 한 번만 해제하는 것이 아니라 완전히 해제합니다. 그래서 스레드가 락을 여러 번 재진입했더라도 대기하는 동안 다른 스레드가 락을 획득할 수 있습니다. 깨워진 뒤에는 `acquireQueued(node, savedState)`를 통해 이전의 재진입 횟수를 복원합니다.
+- `isOnSyncQueue(node)`: 노드가 이미 동기화 큐로 옮겨졌는지 판단합니다. 다른 스레드가 `signal()`을 호출하면 노드가 조건 큐에서 동기화 큐로 옮겨지고, 이때 `isOnSyncQueue()`가 `true`를 반환하여 스레드가 `while` 루프를 빠져나와 락 경쟁을 시작합니다.
 
-### 公平锁与非公平锁的性能差异分析
+### 공정 락과 비공정 락의 성능 차이 분석
 
-前面的源码分析中，以 `ReentrantLock` 的非公平锁为例讲解了 `tryAcquire()` 的实现。实际上 `ReentrantLock` 同时支持公平锁和非公平锁两种模式。这里深入分析二者的实现差异及其对性能的影响。
+앞의 소스 코드 분석에서는 `ReentrantLock`의 비공정 락을 예로 들어 `tryAcquire()` 구현을 설명했습니다. 실제로 `ReentrantLock`은 공정 락과 비공정 락 두 가지 모드를 모두 지원합니다. 여기서는 둘의 구현 차이와 그것이 성능에 미치는 영향을 깊이 있게 분석합니다.
 
-#### 源码层面的差异
+#### 소스 코드 수준의 차이
 
-`ReentrantLock` 默认使用非公平锁，通过构造参数可以切换为公平锁：
+`ReentrantLock`은 기본적으로 비공정 락을 사용하며, 생성자 인자로 공정 락으로 전환할 수 있습니다.
 
 ```java
-// 非公平锁（默认）
+// 비공정 락(기본값)
 ReentrantLock unfairLock = new ReentrantLock();
-// 公平锁
+// 공정 락
 ReentrantLock fairLock = new ReentrantLock(true);
 ```
 
-二者的核心差异在于 `tryAcquire()` 方法的实现。非公平锁的 `nonfairTryAcquire()` 前面已经分析过，下面看公平锁的实现：
+둘의 핵심 차이는 `tryAcquire()` 메서드의 구현에 있습니다. 비공정 락의 `nonfairTryAcquire()`는 앞에서 이미 분석했으므로, 이제 공정 락의 구현을 살펴보겠습니다.
 
 ```java
 // ReentrantLock.FairSync
@@ -1215,7 +1217,7 @@ protected final boolean tryAcquire(int acquires) {
     final Thread current = Thread.currentThread();
     int c = getState();
     if (c == 0) {
-        // 关键差异：先调用 hasQueuedPredecessors() 判断同步队列中是否有等待更久的线程
+        // 핵심 차이: 먼저 hasQueuedPredecessors()를 호출해 동기화 큐에 더 오래 기다린 스레드가 있는지 판단한다
         if (!hasQueuedPredecessors() &&
             compareAndSetState(0, acquires)) {
             setExclusiveOwnerThread(current);
@@ -1233,7 +1235,7 @@ protected final boolean tryAcquire(int acquires) {
 }
 ```
 
-**唯一的区别** 就是公平锁在 CAS 修改 `state` 之前多了一个 `hasQueuedPredecessors()` 判断：
+**유일한 차이**는 공정 락이 CAS로 `state`를 수정하기 전에 `hasQueuedPredecessors()` 판단을 하나 더 한다는 점입니다.
 
 ```java
 // AQS
@@ -1246,42 +1248,42 @@ public final boolean hasQueuedPredecessors() {
 }
 ```
 
-这个方法用于判断当前线程之前是否有其他线程在排队。如果有，则当前线程不能直接获取锁，必须排队等待，从而保证了 **FIFO** 的公平性。
+이 메서드는 현재 스레드보다 앞에서 줄을 서 있는 다른 스레드가 있는지 판단합니다. 있다면 현재 스레드는 락을 바로 획득할 수 없고 줄을 서서 기다려야 하므로 **FIFO** 공정성이 보장됩니다.
 
-而非公平锁没有这个判断，当锁刚好释放时，新来的线程可以直接通过 CAS 抢到锁，即使同步队列中已经有其他线程在等待。
+반면 비공정 락에는 이 판단이 없어서, 락이 마침 해제되는 순간 새로 도착한 스레드가 CAS로 락을 바로 가로챌 수 있습니다. 동기화 큐에 이미 대기 중인 다른 스레드가 있더라도 마찬가지입니다.
 
-#### 性能差异对比
+#### 성능 차이 비교
 
-| 对比维度       | 非公平锁（默认）                                                               | 公平锁                                             |
-| -------------- | ------------------------------------------------------------------------------ | -------------------------------------------------- |
-| **吞吐量**     | 更高。新线程有机会直接获取锁，减少了线程上下文切换                             | 较低。所有线程都必须排队，增加了上下文切换的开销   |
-| **线程饥饿**   | 可能发生。极端情况下某些线程长时间无法获取锁                                   | 通常更不容易发生，但公平锁不保证操作系统的线程调度 |
-| **上下文切换** | 较少。持有锁的线程释放锁后，新到达的线程可能直接获取锁，不需要唤醒队列中的线程 | 较多。每次释放锁都需要唤醒队列中的下一个线程       |
-| **适用场景**   | 大多数场景（对响应时间和吞吐量要求较高）                                       | 对公平性有严格要求的场景（如资源分配、任务调度）   |
+| 비교 항목            | 비공정 락(기본값)                                                                          | 공정 락                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| **처리량**           | 더 높음. 새 스레드가 락을 바로 획득할 기회가 있어 스레드 컨텍스트 스위칭이 줄어듭니다      | 더 낮음. 모든 스레드가 줄을 서야 하므로 컨텍스트 스위칭 비용이 늘어납니다 |
+| **스레드 기아**      | 발생할 수 있음. 극단적인 경우 일부 스레드가 오랫동안 락을 얻지 못합니다                    | 보통 더 잘 발생하지 않지만, 공정 락이 운영체제의 스레드 스케줄링까지 보장하지는 않습니다 |
+| **컨텍스트 스위칭**  | 적음. 락을 보유한 스레드가 락을 해제한 뒤 새로 도착한 스레드가 락을 바로 획득할 수 있어 큐의 스레드를 깨울 필요가 없습니다 | 많음. 락을 해제할 때마다 큐의 다음 스레드를 깨워야 합니다 |
+| **적합한 상황**      | 대부분의 상황(응답 시간과 처리량 요구가 높은 경우)                                         | 공정성에 대한 요구가 엄격한 상황(리소스 할당, 작업 스케줄링 등) |
 
-**为什么非公平锁性能通常更好？**
+**비공정 락의 성능이 보통 더 좋은 이유는 무엇일까요?**
 
-关键原因在于 **减少了线程上下文切换的次数**。当持有锁的线程 A 释放锁后：
+핵심 이유는 **스레드 컨텍스트 스위칭 횟수를 줄이기** 때문입니다. 락을 보유한 스레드 A가 락을 해제했을 때:
 
-- **非公平锁**：此时如果恰好有线程 B 正在尝试获取锁（还没有进入同步队列），线程 B 可以直接通过 CAS 获取到锁并立即执行，省去了唤醒队列中线程的开销。而队列中等待的线程被唤醒后发现锁被占用，会重新阻塞，虽然看起来“浪费”了一次唤醒，但总体上减少了线程切换次数。
-- **公平锁**：线程 B 必须排到队列尾部，然后唤醒队列头部的线程。从线程被唤醒到真正开始执行之间，存在一段 **调度延迟**（线程状态从阻塞切换到运行），在这段延迟期间锁处于空闲状态，降低了锁的利用率。
+- **비공정 락**: 이때 마침 스레드 B가 락 획득을 시도하고 있다면(아직 동기화 큐에 들어가지 않은 상태), 스레드 B는 CAS로 락을 바로 획득해 즉시 실행할 수 있어 큐의 스레드를 깨우는 비용이 절약됩니다. 큐에서 대기하던 스레드는 깨어난 뒤 락이 이미 점유된 것을 알고 다시 블로킹되므로, 깨우기를 한 번 "낭비"한 것처럼 보이지만 전체적으로는 스레드 전환 횟수가 줄어듭니다.
+- **공정 락**: 스레드 B는 반드시 큐의 끝에 줄을 서야 하고, 큐 앞쪽의 스레드를 깨웁니다. 스레드가 깨워진 시점부터 실제로 실행을 시작하기까지 **스케줄링 지연**(스레드 상태가 블로킹에서 실행으로 전환되는 시간)이 존재하며, 이 지연 동안 락이 유휴 상태로 남아 락의 활용률이 떨어집니다.
 
-Doug Lea 在 `ReentrantLock` 的文档中指出：使用公平锁的程序在多线程环境下的总体吞吐量通常低于使用非公平锁的程序（即更慢），因此 `ReentrantLock` 默认使用非公平模式。但在需要保证请求处理顺序或避免线程饥饿的场景中（如连接池分配），公平锁是更好的选择。
+Doug Lea는 `ReentrantLock` 문서에서, 공정 락을 사용하는 프로그램은 멀티 스레드 환경에서 전체 처리량이 보통 비공정 락을 사용하는 프로그램보다 낮다(즉 더 느리다)고 지적했습니다. 그래서 `ReentrantLock`은 기본적으로 비공정 모드를 사용합니다. 다만 요청 처리 순서를 보장하거나 스레드 기아를 피해야 하는 상황(예: 커넥션 풀 할당)에서는 공정 락이 더 좋은 선택입니다.
 
-下面通过代码示例来演示公平锁与非公平锁在行为上的差异：
+아래 코드 예제로 공정 락과 비공정 락의 동작 차이를 살펴보겠습니다.
 
 ```java
 import java.util.concurrent.locks.ReentrantLock;
 
 public class FairVsUnfairLockDemo {
-    // 分别测试公平锁和非公平锁
+    // 공정 락과 비공정 락을 각각 테스트한다
     private static void testLock(ReentrantLock lock, String lockType) {
         System.out.println("=== " + lockType + " ===");
         Runnable task = () -> {
             for (int i = 0; i < 2; i++) {
                 lock.lock();
                 try {
-                    System.out.println(Thread.currentThread().getName() + " 获取到锁");
+                    System.out.println(Thread.currentThread().getName() + " 락 획득");
                 } finally {
                     lock.unlock();
                 }
@@ -1290,7 +1292,7 @@ public class FairVsUnfairLockDemo {
 
         Thread[] threads = new Thread[5];
         for (int i = 0; i < 5; i++) {
-            threads[i] = new Thread(task, lockType + "-线程-" + i);
+            threads[i] = new Thread(task, lockType + "-스레드-" + i);
         }
         for (Thread t : threads) {
             t.start();
@@ -1302,44 +1304,45 @@ public class FairVsUnfairLockDemo {
     }
 
     public static void main(String[] args) {
-        // 非公平锁：同一个线程可能连续多次获取到锁
-        testLock(new ReentrantLock(false), "非公平锁");
+        // 비공정 락: 같은 스레드가 연속으로 여러 번 락을 획득할 수 있다
+        testLock(new ReentrantLock(false), "비공정 락");
 
-        // 公平锁：存在竞争时倾向于让等待更久的线程先获取锁
-        testLock(new ReentrantLock(true), "公平锁");
+        // 공정 락: 경쟁이 있을 때 더 오래 기다린 스레드가 먼저 락을 획득하는 경향이 있다
+        testLock(new ReentrantLock(true), "공정 락");
     }
 }
 ```
 
-运行上面的代码通常可以观察到：非公平锁模式下，同一个线程更容易连续多次获取到锁（因为它释放锁后立即又去竞争，有机会在队列中的线程被唤醒之前抢到锁）；公平锁在存在等待者时倾向于按队列顺序分配锁。不过，公平性不等于操作系统调度公平，如果其他线程尚未运行到等待点，同一个线程仍可能连续获得锁。
+위 코드를 실행하면 보통 다음을 관찰할 수 있습니다. 비공정 락 모드에서는 같은 스레드가 연속으로 여러 번 락을 획득하기 더 쉽습니다(락을 해제한 직후 바로 다시 경쟁하므로, 큐의 스레드가 깨워지기 전에 락을 가로챌 기회가 있기 때문입니다). 공정 락은 대기자가 있을 때 큐 순서대로 락을 배분하는 경향이 있습니다. 다만 공정성이 운영체제 스케줄링의 공정성과 같지는 않으므로, 다른 스레드가 아직 대기 지점까지 실행되지 못했다면 같은 스레드가 연속으로 락을 얻을 수도 있습니다.
 
-## 常见同步工具类
+## 주요 동기화 도구 클래스
 
-### Semaphore（信号量）
+### Semaphore(세마포어)
 
-#### 介绍
+#### 소개
 
-`synchronized` 和 `ReentrantLock` 都是一次只允许一个线程访问某个资源，而 `Semaphore`（信号量）可以用来控制同时访问特定资源的线程数量。
 
-`Semaphore` 的使用简单，我们这里假设有 `N(N>5)` 个线程来获取 `Semaphore` 中的共享资源，下面的代码表示同一时刻 N 个线程中只有 5 个线程能获取到共享资源，其他线程都会阻塞，只有获取到共享资源的线程才能执行。等到有线程释放了共享资源，其他阻塞的线程才能获取到。
+`synchronized`와 `ReentrantLock`은 모두 한 번에 하나의 스레드만 특정 리소스에 접근하도록 허용하지만, `Semaphore`(세마포어)는 특정 리소스에 동시에 접근하는 스레드 수를 제어하는 데 사용할 수 있습니다.
+
+`Semaphore`는 사용법이 간단합니다. 여기서는 `N(N>5)`개의 스레드가 `Semaphore`의 공유 리소스를 획득하려 한다고 가정합니다. 아래 코드는 같은 시점에 N개의 스레드 중 5개의 스레드만 공유 리소스를 획득할 수 있고, 나머지 스레드는 모두 블로킹되며, 공유 리소스를 획득한 스레드만 실행될 수 있음을 나타냅니다. 어떤 스레드가 공유 리소스를 해제해야 비로소 블로킹된 다른 스레드가 획득할 수 있습니다.
 
 ```java
-// 初始共享资源数量
+// 초기 공유 리소스 수
 final Semaphore semaphore = new Semaphore(5);
-// 获取1个许可
+// 허가 1개 획득
 semaphore.acquire();
-// 释放1个许可
+// 허가 1개 해제
 semaphore.release();
 ```
 
-当初始的资源个数为 1 的时候，`Semaphore` 退化为排他锁。
+초기 리소스 수가 1이면 `Semaphore`는 배타 락으로 퇴화합니다.
 
-`Semaphore` 有两种模式：。
+`Semaphore`에는 두 가지 모드가 있습니다.
 
-- **公平模式：** 存在竞争时，阻塞式 `acquire` 方法会在内部排队点按 FIFO 选择线程；这不等同于严格按照方法调用的墙上时间排序。另外，无参的 `tryAcquire()` 不遵守公平设置，仍可能插队成功；
-- **非公平模式：** 抢占式的。
+- **공정 모드:** 경쟁이 있을 때 블로킹 방식의 `acquire` 메서드는 내부 대기 지점에서 FIFO 순서로 스레드를 선택합니다. 이는 메서드 호출의 실제 시각(wall-clock time) 순서와 엄격히 같다는 뜻은 아닙니다. 또한 인자 없는 `tryAcquire()`는 공정 설정을 따르지 않아 여전히 새치기에 성공할 수 있습니다.
+- **비공정 모드:** 선점 방식입니다.
 
-`Semaphore` 对应的两个构造方法如下：
+`Semaphore`에 대응하는 두 생성자는 다음과 같습니다.
 
 ```java
 public Semaphore(int permits) {
@@ -1351,61 +1354,61 @@ public Semaphore(int permits, boolean fair) {
 }
 ```
 
-**这两个构造方法，都必须提供许可的数量，第二个构造方法可以指定是公平模式还是非公平模式，默认非公平模式。**
+**이 두 생성자는 모두 허가 수를 반드시 제공해야 하며, 두 번째 생성자로 공정 모드인지 비공정 모드인지 지정할 수 있습니다. 기본은 비공정 모드입니다.**
 
-`Semaphore` 通常用于那些资源有明确访问数量限制的场景比如限流（仅限于单机模式，实际项目中推荐使用 Redis +Lua 来做限流）。
+`Semaphore`는 보통 리소스에 대한 접근 수가 명확히 제한된 상황, 예를 들어 Rate Limiting(요청 제한)에 사용됩니다(단일 서버 모드에 한정되며, 실제 프로젝트에서는 Redis + Lua로 Rate Limiting을 구현하기를 권장합니다).
 
-#### 原理
+#### 원리
 
-`Semaphore` 是共享锁的一种实现，它默认构造 AQS 的 `state` 值为 `permits`，你可以将 `permits` 的值理解为许可证的数量，只有拿到许可证的线程才能执行。
+`Semaphore`는 공유 락의 한 구현이며, 기본적으로 AQS의 `state` 값을 `permits`로 구성합니다. `permits` 값은 허가증의 수라고 이해할 수 있으며, 허가증을 얻은 스레드만 실행될 수 있습니다.
 
-以无参 `acquire` 方法为例，调用 `semaphore.acquire()`，线程尝试获取许可证，如果 `state > 0` 的话，则表示可以获取成功，如果 `state <= 0` 的话，则表示许可证数量不足，获取失败。
+인자 없는 `acquire` 메서드를 예로 들면, `semaphore.acquire()`를 호출하면 스레드가 허가증 획득을 시도합니다. `state > 0`이면 획득에 성공할 수 있다는 뜻이고, `state <= 0`이면 허가증 수가 부족하여 획득에 실패했다는 뜻입니다.
 
-如果可以获取成功的话(`state > 0` )，会尝试使用 CAS 操作去修改 `state` 的值 `state=state-1`。如果获取失败则会创建一个 Node 节点加入等待队列，挂起当前线程。
+획득에 성공할 수 있으면(`state > 0`) CAS 연산으로 `state` 값을 `state=state-1`로 수정하려 시도합니다. 획득에 실패하면 Node 노드를 생성해 대기 큐에 추가하고 현재 스레드를 일시 중단합니다.
 
 ```java
-// 获取1个许可证
+// 허가증 1개 획득
 public void acquire() throws InterruptedException {
     sync.acquireSharedInterruptibly(1);
 }
 
-// 获取一个或者多个许可证
+// 허가증 하나 또는 여러 개 획득
 public void acquire(int permits) throws InterruptedException {
     if (permits < 0) throw new IllegalArgumentException();
     sync.acquireSharedInterruptibly(permits);
 }
 ```
 
-`acquireSharedInterruptibly` 方法是 `AbstractQueuedSynchronizer` 中的默认实现。
+`acquireSharedInterruptibly` 메서드는 `AbstractQueuedSynchronizer`의 기본 구현입니다.
 
 ```java
-// 共享模式下获取许可证，获取成功则返回，失败则加入等待队列，挂起线程
+// 공유 모드에서 허가증을 획득한다. 성공하면 반환하고, 실패하면 대기 큐에 추가해 스레드를 일시 중단한다
 public final void acquireSharedInterruptibly(int arg)
     throws InterruptedException {
     if (Thread.interrupted())
       throw new InterruptedException();
-        // 尝试获取许可证，arg为获取许可证个数，当获取失败时,则创建一个节点加入等待队列，挂起当前线程。
+        // 허가증 획득을 시도한다. arg는 획득할 허가증 개수이며, 획득에 실패하면 노드를 생성해 대기 큐에 추가하고 현재 스레드를 일시 중단한다.
     if (tryAcquireShared(arg) < 0)
       doAcquireSharedInterruptibly(arg);
 }
 ```
 
-这里再以非公平模式（`NonfairSync`）的为例，看看 `tryAcquireShared` 方法的实现。
+여기서도 비공정 모드(`NonfairSync`)를 예로 들어 `tryAcquireShared` 메서드의 구현을 살펴보겠습니다.
 
 ```java
-// 共享模式下尝试获取资源(在Semaphore中的资源即许可证):
+// 공유 모드에서 리소스(Semaphore에서의 리소스는 곧 허가증) 획득을 시도한다:
 protected int tryAcquireShared(int acquires) {
     return nonfairTryAcquireShared(acquires);
 }
 
-// 非公平的共享模式获取许可证
+// 비공정 공유 모드로 허가증을 획득한다
 final int nonfairTryAcquireShared(int acquires) {
     for (;;) {
-        // 当前可用许可证数量
+        // 현재 사용 가능한 허가증 수
         int available = getState();
         /*
-         * 尝试获取许可证，当前可用许可证数量小于等于0时，返回负值，表示获取失败，
-         * 当前可用许可证大于0时才可能获取成功，CAS失败了会循环重新获取最新的值尝试获取
+         * 허가증 획득을 시도한다. 현재 사용 가능한 허가증 수가 0 이하이면 음수를 반환하여 획득 실패를 나타내고,
+         * 현재 사용 가능한 허가증이 0보다 클 때만 획득에 성공할 수 있다. CAS가 실패하면 루프를 돌며 최신 값을 다시 읽어 획득을 시도한다
          */
         int remaining = available - acquires;
         if (remaining < 0 ||
@@ -1415,30 +1418,30 @@ final int nonfairTryAcquireShared(int acquires) {
 }
 ```
 
-以无参 `release` 方法为例，调用 `semaphore.release();`，线程尝试释放许可证，并使用 CAS 操作去修改 `state` 的值 `state=state+1`。释放许可证成功之后，同时会唤醒等待队列中的一个线程。被唤醒的线程会重新尝试去修改 `state` 的值 `state=state-1`，如果 `state > 0` 则获取令牌成功，否则重新进入等待队列，挂起线程。
+인자 없는 `release` 메서드를 예로 들면, `semaphore.release();`를 호출하면 스레드가 허가증 해제를 시도하며 CAS 연산으로 `state` 값을 `state=state+1`로 수정합니다. 허가증 해제에 성공하면 동시에 대기 큐의 스레드 하나를 깨웁니다. 깨어난 스레드는 `state` 값을 `state=state-1`로 다시 수정하려 시도하며, `state > 0`이면 토큰 획득에 성공하고, 그렇지 않으면 다시 대기 큐에 들어가 스레드를 일시 중단합니다.
 
 ```java
-// 释放一个许可证
+// 허가증 하나 해제
 public void release() {
     sync.releaseShared(1);
 }
 
-// 释放一个或者多个许可证
+// 허가증 하나 또는 여러 개 해제
 public void release(int permits) {
     if (permits < 0) throw new IllegalArgumentException();
     sync.releaseShared(permits);
 }
 ```
 
-`releaseShared` 方法是 `AbstractQueuedSynchronizer` 中的默认实现。
+`releaseShared` 메서드는 `AbstractQueuedSynchronizer`의 기본 구현입니다.
 
 ```java
-// 释放共享锁
-// 如果 tryReleaseShared 返回 true，就唤醒等待队列中的一个或多个线程。
+// 공유 락을 해제한다
+// tryReleaseShared가 true를 반환하면 대기 큐의 스레드 하나 또는 여러 개를 깨운다.
 public final boolean releaseShared(int arg) {
-    //释放共享锁
+    //공유 락 해제
     if (tryReleaseShared(arg)) {
-      //释放当前节点的后置等待节点
+      //현재 노드의 후속 대기 노드를 해제
       doReleaseShared();
       return true;
     }
@@ -1446,26 +1449,26 @@ public final boolean releaseShared(int arg) {
 }
 ```
 
-`tryReleaseShared` 方法是 `Semaphore` 的内部类 `Sync` 重写的一个方法， `AbstractQueuedSynchronizer` 中的默认实现仅仅抛出 `UnsupportedOperationException` 异常。
+`tryReleaseShared` 메서드는 `Semaphore`의 내부 클래스 `Sync`가 재정의한 메서드이며, `AbstractQueuedSynchronizer`의 기본 구현은 `UnsupportedOperationException` 예외를 던질 뿐입니다.
 
 ```java
-// 内部类 Sync 中重写的一个方法
-// 尝试释放资源
+// 내부 클래스 Sync에서 재정의한 메서드
+// 리소스 해제를 시도한다
 protected final boolean tryReleaseShared(int releases) {
     for (;;) {
         int current = getState();
-        // 可用许可证+1
+        // 사용 가능한 허가증 +1
         int next = current + releases;
         if (next < current) // overflow
             throw new Error("Maximum permit count exceeded");
-         // CAS修改state的值
+         // CAS로 state 값을 수정
         if (compareAndSetState(current, next))
             return true;
     }
 }
 ```
 
-可以看到，上面提到的几个方法底层基本都是通过同步器 `sync` 实现的。`Sync` 是 `CountDownLatch` 的内部类 , 继承了 `AbstractQueuedSynchronizer`，重写了其中的某些方法。并且，Sync 对应的还有两个子类 `NonfairSync`（对应非公平模式） 和 `FairSync`（对应公平模式）。
+위에서 언급한 여러 메서드는 내부적으로 대부분 동기화기 `sync`를 통해 구현되는 것을 볼 수 있습니다. `Sync`는 `CountDownLatch`의 내부 클래스이며 `AbstractQueuedSynchronizer`를 상속하여 일부 메서드를 재정의했습니다. 또한 Sync에는 `NonfairSync`(비공정 모드에 대응)와 `FairSync`(공정 모드에 대응)라는 두 하위 클래스가 있습니다.
 
 ```java
 private static final class Sync extends AbstractQueuedSynchronizer {
@@ -1479,26 +1482,26 @@ static final class FairSync extends Sync {
 }
 ```
 
-#### 实战
+#### 실전
 
 ```java
 public class SemaphoreExample {
-  // 请求的数量
+  // 요청 수
   private static final int threadCount = 550;
 
   public static void main(String[] args) throws InterruptedException {
-    // 创建一个具有固定线程数量的线程池对象（如果这里线程池的线程数量给太少的话你会发现执行的很慢）
+    // 고정된 스레드 수를 가진 스레드 풀 객체를 생성한다(여기서 스레드 풀의 스레드 수를 너무 적게 주면 실행이 매우 느려진다)
     ExecutorService threadPool = Executors.newFixedThreadPool(300);
-    // 初始许可证数量
+    // 초기 허가증 수
     final Semaphore semaphore = new Semaphore(20);
 
     for (int i = 0; i < threadCount; i++) {
       final int threadnum = i;
-      threadPool.execute(() -> {// Lambda 表达式的运用
+      threadPool.execute(() -> {// Lambda 표현식 활용
         try {
-          semaphore.acquire();// 获取一个许可，所以可运行线程数量为20/1=20
+          semaphore.acquire();// 허가 1개를 획득하므로 실행 가능한 스레드 수는 20/1=20
           test(threadnum);
-          semaphore.release();// 释放一个许可
+          semaphore.release();// 허가 1개 해제
         } catch (InterruptedException e) {
           // TODO Auto-generated catch block
           e.printStackTrace();
@@ -1511,40 +1514,40 @@ public class SemaphoreExample {
   }
 
   public static void test(int threadnum) throws InterruptedException {
-    Thread.sleep(1000);// 模拟请求的耗时操作
+    Thread.sleep(1000);// 요청의 시간이 걸리는 작업을 시뮬레이션
     System.out.println("threadnum:" + threadnum);
-    Thread.sleep(1000);// 模拟请求的耗时操作
+    Thread.sleep(1000);// 요청의 시간이 걸리는 작업을 시뮬레이션
   }
 }
 ```
 
-执行 `acquire()` 方法阻塞，直到有一个许可证可以获得然后拿走一个许可证；每个 `release` 方法增加一个许可证，这可能会释放一个阻塞的 `acquire()` 方法。然而，其实并没有实际的许可证这个对象，`Semaphore` 只是维持了一个可获得许可证的数量。 `Semaphore` 经常用于限制获取某种资源的线程数量。
+`acquire()` 메서드를 실행하면 허가증을 얻을 수 있을 때까지 블로킹되었다가 허가증 하나를 가져갑니다. 각 `release` 메서드는 허가증을 하나 늘리며, 이로 인해 블로킹된 `acquire()` 메서드 하나가 풀릴 수 있습니다. 그러나 실제로 허가증이라는 객체가 존재하는 것은 아니며, `Semaphore`는 획득 가능한 허가증의 수만 유지합니다. `Semaphore`는 특정 리소스를 획득하는 스레드 수를 제한하는 데 자주 쓰입니다.
 
-当然一次也可以一次拿取和释放多个许可，不过一般没有必要这样做：
+물론 한 번에 여러 허가를 가져가고 해제할 수도 있지만, 보통은 그럴 필요가 없습니다.
 
 ```java
-semaphore.acquire(5);// 获取5个许可，所以可运行线程数量为20/5=4
+semaphore.acquire(5);// 허가 5개를 획득하므로 실행 가능한 스레드 수는 20/5=4
 test(threadnum);
-semaphore.release(5);// 释放5个许可
+semaphore.release(5);// 허가 5개 해제
 ```
 
-除了 `acquire()` 方法之外，另一个比较常用的与之对应的方法是 `tryAcquire()` 方法，该方法如果获取不到许可就立即返回 false。
+`acquire()` 메서드 외에 자주 쓰이는 대응 메서드로 `tryAcquire()`가 있으며, 이 메서드는 허가를 얻지 못하면 즉시 false를 반환합니다.
 
-[issue645 补充内容](https://github.com/Snailclimb/JavaGuide/issues/645)：
+[issue645 보충 내용](https://github.com/Snailclimb/JavaGuide/issues/645):
 
-> `Semaphore` 基于 AQS 实现，用于控制并发访问的线程数量，但它与共享锁的概念有所不同。`Semaphore` 的构造函数使用 `permits` 参数初始化 AQS 的 `state` 变量，该变量表示可用的许可数量。当线程调用 `acquire()` 方法尝试获取许可时，`state` 会原子性地减 1。如果 `state` 减 1 后大于等于 0，则 `acquire()` 成功返回，线程可以继续执行。如果 `state` 减 1 后小于 0，表示当前并发访问的线程数量已达到 `permits` 的限制，该线程会被放入 AQS 的等待队列并阻塞，**而不是自旋等待**。当其他线程完成任务并调用 `release()` 方法时，`state` 会原子性地加 1。`release()` 操作会唤醒 AQS 等待队列中的一个或多个阻塞线程。这些被唤醒的线程将再次尝试 `acquire()` 操作，竞争获取可用的许可。因此，`Semaphore` 通过控制许可数量来限制并发访问的线程数量，而不是通过自旋和共享锁机制。
+> `Semaphore`는 AQS를 기반으로 구현되어 동시에 접근하는 스레드 수를 제어하지만, 공유 락이라는 개념과는 다소 다릅니다. `Semaphore`의 생성자는 `permits` 인자로 AQS의 `state` 변수를 초기화하며, 이 변수는 사용 가능한 허가 수를 나타냅니다. 스레드가 `acquire()` 메서드를 호출해 허가 획득을 시도하면 `state`가 원자적으로 1 감소합니다. `state`가 1 감소한 뒤 0 이상이면 `acquire()`가 성공적으로 반환되고 스레드는 계속 실행할 수 있습니다. `state`가 1 감소한 뒤 0보다 작으면 현재 동시 접근 중인 스레드 수가 `permits` 한도에 도달했다는 뜻이며, 해당 스레드는 AQS의 대기 큐에 들어가 블로킹됩니다. **스핀하며 대기하는 것이 아닙니다.** 다른 스레드가 작업을 마치고 `release()` 메서드를 호출하면 `state`가 원자적으로 1 증가합니다. `release()` 연산은 AQS 대기 큐에서 블로킹된 스레드 하나 또는 여러 개를 깨웁니다. 깨어난 스레드들은 다시 `acquire()` 연산을 시도하여 사용 가능한 허가를 두고 경쟁합니다. 따라서 `Semaphore`는 스핀이나 공유 락 메커니즘이 아니라, 허가 수를 제어하는 방식으로 동시에 접근하는 스레드 수를 제한합니다.
 
-### CountDownLatch（倒计时器）
+### CountDownLatch(카운트다운 래치)
 
-#### 介绍
+#### 소개
 
-`CountDownLatch` 允许 `count` 个线程阻塞在一个地方，直至所有线程的任务都执行完毕。
+`CountDownLatch`는 `count`개의 스레드가 한곳에서 블로킹되어, 모든 스레드의 작업이 끝날 때까지 기다리게 할 수 있습니다.
 
-`CountDownLatch` 是一次性的，计数器的值只能在构造方法中初始化一次，之后没有任何机制再次对其设置值，当 `CountDownLatch` 使用完毕后，它不能再次被使用。
+`CountDownLatch`는 일회용입니다. 카운터 값은 생성자에서 한 번만 초기화할 수 있고 그 이후에는 값을 다시 설정할 방법이 없으므로, `CountDownLatch`를 다 사용하고 나면 다시 사용할 수 없습니다.
 
-#### 原理
+#### 원리
 
-`CountDownLatch` 是共享锁的一种实现，它默认构造 AQS 的 `state` 值为 `count`。这个我们通过 `CountDownLatch` 的构造方法即可看出。
+`CountDownLatch`는 공유 락의 한 구현이며, 기본적으로 AQS의 `state` 값을 `count`로 구성합니다. 이는 `CountDownLatch`의 생성자를 보면 알 수 있습니다.
 
 ```java
 public CountDownLatch(int count) {
@@ -1560,24 +1563,24 @@ private static final class Sync extends AbstractQueuedSynchronizer {
 }
 ```
 
-当线程调用 `countDown()` 时，其实使用了 `tryReleaseShared` 方法以 CAS 的操作来减少 `state`，直至 `state` 为 0。当 `state` 为 0 时，表示所有的线程都调用了 `countDown` 方法，那么在 `CountDownLatch` 上等待的线程就会被唤醒并继续执行。
+스레드가 `countDown()`을 호출하면 실제로는 `tryReleaseShared` 메서드를 사용해 CAS 연산으로 `state`를 `0`이 될 때까지 감소시킵니다. `state`가 0이 되면 모든 스레드가 `countDown` 메서드를 호출했다는 뜻이므로, `CountDownLatch`에서 대기 중이던 스레드가 깨워져 계속 실행됩니다.
 
 ```java
 public void countDown() {
-    // Sync 是 CountDownLatch 的内部类 , 继承了 AbstractQueuedSynchronizer
+    // Sync는 CountDownLatch의 내부 클래스이며 AbstractQueuedSynchronizer를 상속한다
     sync.releaseShared(1);
 }
 ```
 
-`releaseShared` 方法是 `AbstractQueuedSynchronizer` 中的默认实现。
+`releaseShared` 메서드는 `AbstractQueuedSynchronizer`의 기본 구현입니다.
 
 ```java
-// 释放共享锁
-// 如果 tryReleaseShared 返回 true，就唤醒等待队列中的一个或多个线程。
+// 공유 락을 해제한다
+// tryReleaseShared가 true를 반환하면 대기 큐의 스레드 하나 또는 여러 개를 깨운다.
 public final boolean releaseShared(int arg) {
-    //释放共享锁
+    //공유 락 해제
     if (tryReleaseShared(arg)) {
-      //释放当前节点的后置等待节点
+      //현재 노드의 후속 대기 노드를 해제
       doReleaseShared();
       return true;
     }
@@ -1585,57 +1588,57 @@ public final boolean releaseShared(int arg) {
 }
 ```
 
-`tryReleaseShared` 方法是 `CountDownLatch` 的内部类 `Sync` 重写的一个方法， `AbstractQueuedSynchronizer` 中的默认实现仅仅抛出 `UnsupportedOperationException` 异常。
+`tryReleaseShared` 메서드는 `CountDownLatch`의 내부 클래스 `Sync`가 재정의한 메서드이며, `AbstractQueuedSynchronizer`의 기본 구현은 `UnsupportedOperationException` 예외를 던질 뿐입니다.
 
 ```java
-// 对 state 进行递减，直到 state 变成 0；
-// 只有 count 递减到 0 时，countDown 才会返回 true
+// state를 0이 될 때까지 감소시킨다
+// count가 0까지 감소했을 때만 countDown이 true를 반환한다
 protected boolean tryReleaseShared(int releases) {
-    // 自选检查 state 是否为 0
+    // 스핀하며 state가 0인지 확인한다
     for (;;) {
         int c = getState();
-        // 如果 state 已经是 0 了，直接返回 false
+        // state가 이미 0이면 바로 false를 반환한다
         if (c == 0)
             return false;
-        // 对 state 进行递减
+        // state를 감소시킨다
         int nextc = c-1;
-        // CAS 操作更新 state 的值
+        // CAS 연산으로 state 값을 갱신한다
         if (compareAndSetState(c, nextc))
             return nextc == 0;
     }
 }
 ```
 
-以无参 `await` 方法为例，当调用 `await()` 的时候，如果 `state` 不为 0，那就证明任务还没有执行完毕，`await()` 就会一直阻塞，也就是说 `await()` 之后的语句不会被执行（`main` 线程被加入到等待队列也就是 变体 CLH 队列中了）。然后，`CountDownLatch` 会自旋 CAS 判断 `state == 0`，如果 `state == 0` 的话，就会释放所有等待的线程，`await()` 方法之后的语句得到执行。
+인자 없는 `await` 메서드를 예로 들면, `await()`를 호출했을 때 `state`가 0이 아니면 작업이 아직 끝나지 않았다는 뜻이므로 `await()`는 계속 블로킹됩니다. 즉 `await()` 뒤의 문장은 실행되지 않습니다(`main` 스레드가 대기 큐, 곧 변형 CLH 큐에 추가된 상태입니다). 그리고 `CountDownLatch`는 스핀 CAS로 `state == 0`인지 판단하며, `state == 0`이면 대기 중인 모든 스레드를 해제하여 `await()` 메서드 뒤의 문장이 실행됩니다.
 
 ```java
-// 等待（也可以叫做加锁）
+// 대기(락을 건다고도 할 수 있다)
 public void await() throws InterruptedException {
     sync.acquireSharedInterruptibly(1);
 }
-// 带有超时时间的等待
+// 타임아웃이 있는 대기
 public boolean await(long timeout, TimeUnit unit)
     throws InterruptedException {
     return sync.tryAcquireSharedNanos(1, unit.toNanos(timeout));
 }
 ```
 
-`acquireSharedInterruptibly` 方法是 `AbstractQueuedSynchronizer` 中的默认实现。
+`acquireSharedInterruptibly` 메서드는 `AbstractQueuedSynchronizer`의 기본 구현입니다.
 
 ```java
-// 尝试获取锁，获取成功则返回，失败则加入等待队列，挂起线程
+// 락 획득을 시도한다. 성공하면 반환하고, 실패하면 대기 큐에 추가해 스레드를 일시 중단한다
 public final void acquireSharedInterruptibly(int arg)
     throws InterruptedException {
     if (Thread.interrupted())
       throw new InterruptedException();
-        // 尝试获得锁，获取成功则返回
+        // 락 획득을 시도하며, 성공하면 반환한다
     if (tryAcquireShared(arg) < 0)
-      // 获取失败加入等待队列，挂起线程
+      // 획득에 실패하면 대기 큐에 추가하고 스레드를 일시 중단한다
       doAcquireSharedInterruptibly(arg);
 }
 ```
 
-`tryAcquireShared` 方法是 `CountDownLatch` 的内部类 `Sync` 重写的一个方法，其作用就是判断 `state` 的值是否为 0，是的话就返回 1，否则返回 -1。
+`tryAcquireShared` 메서드는 `CountDownLatch`의 내부 클래스 `Sync`가 재정의한 메서드로, `state` 값이 0인지 판단해 0이면 1을, 아니면 -1을 반환하는 역할을 합니다.
 
 ```java
 protected int tryAcquireShared(int acquires) {
@@ -1643,23 +1646,23 @@ protected int tryAcquireShared(int acquires) {
 }
 ```
 
-#### 实战
+#### 실전
 
-**CountDownLatch 的两种典型用法**：
+**CountDownLatch의 두 가지 대표적인 사용법**:
 
-1. 某一线程在开始运行前等待 n 个线程执行完毕 : 将 `CountDownLatch` 的计数器初始化为 n（`new CountDownLatch(n)`），每当一个任务线程执行完毕，就将计数器减 1（`countdownlatch.countDown()`），当计数器的值变为 0 时，在 `CountDownLatch 上 await()` 的线程就会被唤醒。一个典型应用场景就是启动一个服务时，主线程需要等待多个组件加载完毕，之后再继续执行。
-2. 实现多个线程开始执行任务的最大并行性：注意是并行性，不是并发，强调的是多个线程在某一时刻同时开始执行。类似于赛跑，将多个线程放到起点，等待发令枪响，然后同时开跑。做法是初始化一个共享的 `CountDownLatch` 对象，将其计数器初始化为 1（`new CountDownLatch(1)`），多个线程在开始执行任务前首先 `coundownlatch.await()`，当主线程调用 `countDown()` 时，计数器变为 0，多个线程同时被唤醒。
+1. 어떤 스레드가 실행을 시작하기 전에 n개의 스레드가 실행을 마치기를 기다림: `CountDownLatch`의 카운터를 n으로 초기화하고(`new CountDownLatch(n)`), 작업 스레드 하나가 실행을 마칠 때마다 카운터를 1 감소시킵니다(`countdownlatch.countDown()`). 카운터 값이 0이 되면 `CountDownLatch`에서 `await()`하던 스레드가 깨워집니다. 대표적인 응용 사례는 서비스를 시작할 때 메인 스레드가 여러 컴포넌트의 로딩이 끝나기를 기다린 뒤 계속 실행하는 경우입니다.
+2. 여러 스레드가 작업을 시작할 때 최대의 병렬성을 확보: 병렬성이지 동시성이 아니라는 점에 주의하세요. 여러 스레드가 특정 시점에 동시에 실행을 시작한다는 점을 강조합니다. 달리기 경주와 비슷하게, 여러 스레드를 출발선에 세워 두고 출발 신호총이 울리기를 기다렸다가 동시에 달리기 시작합니다. 방법은 공유 `CountDownLatch` 객체를 초기화하고 카운터를 1로 설정하는 것입니다(`new CountDownLatch(1)`). 여러 스레드는 작업을 시작하기 전에 먼저 `coundownlatch.await()`를 호출하고, 메인 스레드가 `countDown()`을 호출하면 카운터가 0이 되어 여러 스레드가 동시에 깨워집니다.
 
-**CountDownLatch 代码示例**：
+**CountDownLatch 코드 예제**:
 
 ```java
 public class CountDownLatchExample {
-  // 请求的数量
+  // 요청 수
   private static final int THREAD_COUNT = 550;
 
   public static void main(String[] args) throws InterruptedException {
-    // 创建一个具有固定线程数量的线程池对象（如果这里线程池的线程数量给太少的话你会发现执行的很慢）
-    // 只是测试使用，实际场景请手动赋值线程池参数
+    // 고정된 스레드 수를 가진 스레드 풀 객체를 생성한다(여기서 스레드 풀의 스레드 수를 너무 적게 주면 실행이 매우 느려진다)
+    // 테스트용일 뿐이므로 실제 상황에서는 스레드 풀 파라미터를 직접 지정하세요
     ExecutorService threadPool = Executors.newFixedThreadPool(300);
     final CountDownLatch countDownLatch = new CountDownLatch(THREAD_COUNT);
     for (int i = 0; i < THREAD_COUNT; i++) {
@@ -1670,7 +1673,7 @@ public class CountDownLatchExample {
         } catch (InterruptedException e) {
           e.printStackTrace();
         } finally {
-          // 表示一个请求已经被完成
+          // 요청 하나가 완료되었음을 나타낸다
           countDownLatch.countDown();
         }
 
@@ -1689,13 +1692,13 @@ public class CountDownLatchExample {
 }
 ```
 
-上面的代码中，我们定义了请求的数量为 550，当这 550 个请求被处理完成之后，才会执行 `System.out.println("finish");`。
+위 코드에서는 요청 수를 550으로 정의했으며, 이 550개의 요청이 모두 처리 완료된 뒤에야 `System.out.println("finish");`가 실행됩니다.
 
-与 `CountDownLatch` 的第一次交互是主线程等待其他线程。主线程必须在启动其他线程后立即调用 `CountDownLatch.await()` 方法。这样主线程的操作就会在这个方法上阻塞，直到其他线程完成各自的任务。
+`CountDownLatch`와의 첫 번째 상호작용은 메인 스레드가 다른 스레드를 기다리는 것입니다. 메인 스레드는 다른 스레드를 시작한 직후 `CountDownLatch.await()` 메서드를 호출해야 합니다. 그러면 메인 스레드의 동작이 이 메서드에서 블로킹되며, 다른 스레드가 각자의 작업을 마칠 때까지 기다립니다.
 
-其他 N 个线程必须引用闭锁对象，因为他们需要通知 `CountDownLatch` 对象，他们已经完成了各自的任务。这种通知机制是通过 `CountDownLatch.countDown()` 方法来完成的；每调用一次这个方法，在构造函数中初始化的 count 值就减 1。所以当 N 个线程都调 用了这个方法，count 的值等于 0，然后主线程就能通过 `await()` 方法，恢复执行自己的任务。
+나머지 N개의 스레드는 래치 객체를 참조해야 합니다. 각자의 작업을 완료했음을 `CountDownLatch` 객체에 알려야 하기 때문입니다. 이 통지 메커니즘은 `CountDownLatch.countDown()` 메서드로 이루어지며, 이 메서드를 한 번 호출할 때마다 생성자에서 초기화한 count 값이 1 감소합니다. 따라서 N개의 스레드가 모두 이 메서드를 호출하면 count 값이 0이 되고, 그러면 메인 스레드가 `await()` 메서드를 통과해 자신의 작업을 재개할 수 있습니다.
 
-再插一嘴：`CountDownLatch` 的 `await()` 方法使用不当很容易产生死锁，比如我们上面代码中的 for 循环改为：
+한 마디 덧붙이면, `CountDownLatch`의 `await()` 메서드는 잘못 사용하면 데드락이 생기기 쉽습니다. 예를 들어 위 코드의 for 루프를 다음과 같이 바꾸면 됩니다.
 
 ```java
 for (int i = 0; i < threadCount-1; i++) {
@@ -1703,32 +1706,33 @@ for (int i = 0; i < threadCount-1; i++) {
 }
 ```
 
-这样就导致 `count` 的值没办法等于 0，然后就会导致一直等待。
+이렇게 하면 `count` 값이 0이 될 방법이 없어져 계속 대기하게 됩니다.
 
-### CyclicBarrier（循环栅栏）
+### CyclicBarrier(순환 배리어)
 
-#### 介绍
+#### 소개
 
-`CyclicBarrier` 和 `CountDownLatch` 非常类似，它也可以实现线程间的技术等待，但是它的功能比 `CountDownLatch` 更加复杂和强大。主要应用场景和 `CountDownLatch` 类似。
+`CyclicBarrier`와 `CountDownLatch`는 매우 비슷하며, 마찬가지로 스레드 간 카운트 기반 대기를 구현할 수 있지만 `CountDownLatch`보다 기능이 더 복잡하고 강력합니다. 주요 활용 상황은 `CountDownLatch`와 비슷합니다.
 
-> `CountDownLatch` 的实现是基于 AQS 的，而 `CyclicBarrier` 是基于 `ReentrantLock`(`ReentrantLock` 也属于 AQS 同步器)和 `Condition` 的。
+> `CountDownLatch`의 구현은 AQS를 기반으로 하지만, `CyclicBarrier`는 `ReentrantLock`(`ReentrantLock`도 AQS 동기화기에 속합니다)과 `Condition`을 기반으로 합니다.
 
-`CyclicBarrier` 的字面意思是可循环使用（Cyclic）的屏障（Barrier）。它要做的事情是：让一组线程到达一个屏障（也可以叫同步点）时被阻塞，直到最后一个线程到达屏障时，屏障才会开门，所有被屏障拦截的线程才会继续干活。
+`CyclicBarrier`의 문자 그대로의 의미는 순환해서 사용할 수 있는(Cyclic) 장벽(Barrier)입니다. 이것이 하는 일은 한 무리의 스레드가 장벽(동기화 지점이라고도 함)에 도착하면 블로킹시키고, 마지막 스레드가 장벽에 도착해야 비로소 장벽이 열려 장벽에 막혀 있던 모든 스레드가 계속 일하게 하는 것입니다.
 
-#### 原理
+#### 원리
 
-`CyclicBarrier` 内部通过一个 `count` 变量作为计数器，`count` 的初始值为 `parties` 属性的初始化值，每当一个线程到了栅栏这里了，那么就将计数器减 1。如果 count 值为 0 了，表示这是这一代最后一个线程到达栅栏，就尝试执行我们构造方法中输入的任务。
+`CyclicBarrier`는 내부적으로 `count` 변수를 카운터로 사용하며, `count`의 초기값은 `parties` 속성의 초기화 값입니다. 스레드가 배리어에 도착할 때마다 카운터를 1 감소시킵니다. count 값이 0이 되면 이번 세대(generation)의 마지막 스레드가 배리어에 도착했다는 뜻이므로, 생성자에 전달한 작업을 실행하려 시도합니다.
+
 
 ```java
-//每次拦截的线程数
+//한 번에 가로막는 스레드 수
 private final int parties;
-//计数器
+//카운터
 private int count;
 ```
 
-下面我们结合源码来简单看看。
+이제 소스 코드와 함께 간단히 살펴보겠습니다.
 
-1、`CyclicBarrier` 默认的构造方法是 `CyclicBarrier(int parties)`，其参数表示屏障拦截的线程数量，每个线程调用 `await()` 方法告诉 `CyclicBarrier` 我已经到达了屏障，然后当前线程被阻塞。
+1、`CyclicBarrier`의 기본 생성자는 `CyclicBarrier(int parties)`이며, 인자는 배리어가 가로막는 스레드 수를 나타냅니다. 각 스레드는 `await()` 메서드를 호출해 `CyclicBarrier`에 자신이 배리어에 도착했음을 알리고, 그러면 현재 스레드는 블로킹됩니다.
 
 ```java
 public CyclicBarrier(int parties) {
@@ -1743,9 +1747,9 @@ public CyclicBarrier(int parties, Runnable barrierAction) {
 }
 ```
 
-其中，`parties` 就代表了有拦截的线程的数量，当拦截的线程数量达到这个值的时候就打开栅栏，让所有线程通过。
+여기서 `parties`는 가로막을 스레드의 수를 나타내며, 가로막힌 스레드 수가 이 값에 도달하면 배리어를 열어 모든 스레드를 통과시킵니다.
 
-2、当调用 `CyclicBarrier` 对象调用 `await()` 方法时，实际上调用的是 `dowait(false, 0L)` 方法。 `await()` 方法就像树立起一个栅栏的行为一样，将线程挡住了，当拦住的线程数量达到 `parties` 的值时，栅栏才会打开，线程才得以通过执行。
+2、`CyclicBarrier` 객체가 `await()` 메서드를 호출하면 실제로는 `dowait(false, 0L)` 메서드가 호출됩니다. `await()` 메서드는 배리어를 세워 스레드를 막는 동작과 같으며, 가로막힌 스레드 수가 `parties` 값에 도달해야 배리어가 열리고 스레드들이 통과해 실행될 수 있습니다.
 
 ```java
 public int await() throws InterruptedException, BrokenBarrierException {
@@ -1757,10 +1761,10 @@ public int await() throws InterruptedException, BrokenBarrierException {
 }
 ```
 
-`dowait(false, 0L)` 方法源码分析如下：
+`dowait(false, 0L)` 메서드의 소스 코드 분석은 다음과 같습니다.
 
 ```java
-    // 当线程数量或者请求数量达到 count 时 await 之后的方法才会被执行。上面的示例中 count 的值就为 5。
+    // 스레드 수 또는 요청 수가 count에 도달해야 await 이후의 메서드가 실행된다. 위 예제에서 count 값은 5이다.
     private int count;
     /**
      * Main barrier code, covering the various policies.
@@ -1769,7 +1773,7 @@ public int await() throws InterruptedException, BrokenBarrierException {
         throws InterruptedException, BrokenBarrierException,
                TimeoutException {
         final ReentrantLock lock = this.lock;
-        // 锁住
+        // 락을 건다
         lock.lock();
         try {
             final Generation g = generation;
@@ -1777,14 +1781,14 @@ public int await() throws InterruptedException, BrokenBarrierException {
             if (g.broken)
                 throw new BrokenBarrierException();
 
-            // 如果线程中断了，抛出异常
+            // 스레드가 인터럽트되었으면 예외를 던진다
             if (Thread.interrupted()) {
                 breakBarrier();
                 throw new InterruptedException();
             }
-            // count 减1
+            // count를 1 감소
             int index = --count;
-            // 当 count 数量减为 0 之后说明最后一个线程已经到达栅栏了，也就是达到了可以执行await 方法之后的条件
+            // count가 0으로 줄어들면 마지막 스레드가 배리어에 도착했다는 뜻이며, await 이후의 메서드를 실행할 수 있는 조건에 도달한 것이다
             if (index == 0) {  // tripped
                 boolean ranAction = false;
                 try {
@@ -1792,9 +1796,9 @@ public int await() throws InterruptedException, BrokenBarrierException {
                     if (command != null)
                         command.run();
                     ranAction = true;
-                    // 将 count 重置为 parties 属性的初始化值
-                    // 唤醒之前等待的线程
-                    // 下一波执行开始
+                    // count를 parties 속성의 초기화 값으로 재설정한다
+                    // 앞서 대기하던 스레드를 깨운다
+                    // 다음 라운드 실행이 시작된다
                     nextGeneration();
                     return 0;
                 } finally {
@@ -1839,19 +1843,19 @@ public int await() throws InterruptedException, BrokenBarrierException {
     }
 ```
 
-#### 实战
+#### 실전
 
-示例 1：
+예제 1:
 
 ```java
 public class CyclicBarrierExample1 {
-  // 请求的数量
+  // 요청 수
   private static final int threadCount = 550;
-  // 需要同步的线程数量
+  // 동기화가 필요한 스레드 수
   private static final CyclicBarrier cyclicBarrier = new CyclicBarrier(5);
 
   public static void main(String[] args) throws InterruptedException {
-    // 创建线程池
+    // 스레드 풀 생성
     ExecutorService threadPool = Executors.newFixedThreadPool(10);
 
     for (int i = 0; i < threadCount; i++) {
@@ -1875,7 +1879,7 @@ public class CyclicBarrierExample1 {
   public static void test(int threadnum) throws InterruptedException, BrokenBarrierException {
     System.out.println("threadnum:" + threadnum + "is ready");
     try {
-      /**等待60秒，保证子线程完全执行结束*/
+      /**60초 동안 대기하여 하위 스레드가 완전히 실행을 마치도록 보장한다*/
       cyclicBarrier.await(60, TimeUnit.SECONDS);
     } catch (Exception e) {
       System.out.println("-----CyclicBarrierException------");
@@ -1886,7 +1890,7 @@ public class CyclicBarrierExample1 {
 }
 ```
 
-运行结果，如下：
+실행 결과는 다음과 같습니다.
 
 ```plain
 threadnum:0is ready
@@ -1912,23 +1916,23 @@ threadnum:6is finish
 ......
 ```
 
-可以看到当线程数量也就是请求数量达到我们定义的 5 个的时候， `await()` 方法之后的方法才被执行。
+스레드 수, 즉 요청 수가 우리가 정의한 5개에 도달했을 때 `await()` 메서드 이후의 메서드가 실행되는 것을 볼 수 있습니다.
 
-另外，`CyclicBarrier` 还提供一个更高级的构造函数 `CyclicBarrier(int parties, Runnable barrierAction)`，用于在线程到达屏障时，优先执行 `barrierAction`，方便处理更复杂的业务场景。
+또한 `CyclicBarrier`는 더 고급 생성자 `CyclicBarrier(int parties, Runnable barrierAction)`도 제공합니다. 스레드가 배리어에 도착했을 때 `barrierAction`을 우선 실행하게 하여 더 복잡한 비즈니스 상황을 처리하기 편하게 해 줍니다.
 
-示例 2：
+예제 2:
 
 ```java
 public class CyclicBarrierExample2 {
-  // 请求的数量
+  // 요청 수
   private static final int threadCount = 550;
-  // 需要同步的线程数量
+  // 동기화가 필요한 스레드 수
   private static final CyclicBarrier cyclicBarrier = new CyclicBarrier(5, () -> {
-    System.out.println("------当线程数达到之后，优先执行------");
+    System.out.println("------스레드 수가 도달하면 우선 실행------");
   });
 
   public static void main(String[] args) throws InterruptedException {
-    // 创建线程池
+    // 스레드 풀 생성
     ExecutorService threadPool = Executors.newFixedThreadPool(10);
 
     for (int i = 0; i < threadCount; i++) {
@@ -1958,7 +1962,7 @@ public class CyclicBarrierExample2 {
 }
 ```
 
-运行结果，如下：
+실행 결과는 다음과 같습니다.
 
 ```plain
 threadnum:0is ready
@@ -1966,7 +1970,7 @@ threadnum:1is ready
 threadnum:2is ready
 threadnum:3is ready
 threadnum:4is ready
-------当线程数达到之后，优先执行------
+------스레드 수가 도달하면 우선 실행------
 threadnum:4is finish
 threadnum:0is finish
 threadnum:2is finish
@@ -1977,7 +1981,7 @@ threadnum:6is ready
 threadnum:7is ready
 threadnum:8is ready
 threadnum:9is ready
-------当线程数达到之后，优先执行------
+------스레드 수가 도달하면 우선 실행------
 threadnum:9is finish
 threadnum:5is finish
 threadnum:6is finish
@@ -1986,12 +1990,10 @@ threadnum:7is finish
 ......
 ```
 
-## 参考
+## 참고 자료
 
-- Java 并发之 AQS 详解：<https://www.cnblogs.com/waterystone/p/4920797.html>
-- 从 ReentrantLock 的实现看 AQS 的原理及应用：<https://tech.meituan.com/2019/12/05/aqs-theory-and-apply.html>
-
-<!-- @include: @article-footer.snippet.md -->
+- Java 동시성의 AQS 상세 해설(중국어 글): <https://www.cnblogs.com/waterystone/p/4920797.html>
+- ReentrantLock의 구현으로 보는 AQS의 원리와 응용(중국어 글): <https://tech.meituan.com/2019/12/05/aqs-theory-and-apply.html>
 
 ```
 

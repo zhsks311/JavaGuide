@@ -35,7 +35,6 @@ export const ai = arraySidebar([
         link: "structured-output-function-calling",
       },
       { text: "AI 应用评测体系", link: "llm-evaluation" },
-      { text: "大模型怎么选？", link: "llm-model-selection" },
     ],
   },
   {

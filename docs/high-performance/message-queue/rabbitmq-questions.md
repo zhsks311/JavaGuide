@@ -1,208 +1,208 @@
 ---
-title: RabbitMQ 常见问题总结
-description: RabbitMQ 常见面试题与知识点总结，涵盖 AMQP 协议、Exchange 交换机类型（Direct/Topic/Fanout）、消息确认机制、死信队列、延迟队列、优先级队列、Quorum Queue、Streams 等内容。
-category: 高性能
+title: RabbitMQ 자주 묻는 질문 정리
+description: RabbitMQ 면접 질문과 지식 포인트 정리입니다. AMQP 프로토콜, Exchange 타입(Direct/Topic/Fanout), 메시지 확인 메커니즘, Dead Letter Queue, 지연 큐, 우선순위 큐, Quorum Queue, Streams 등을 다룹니다.
+category: 고성능
 tag:
-  - 消息队列
+  - 메시지 큐
 head:
   - - meta
     - name: keywords
-      content: RabbitMQ,AMQP协议,Exchange交换机,消息确认,死信队列,延迟队列,优先级队列,RabbitMQ集群,消息队列面试
+      content: RabbitMQ,AMQP 프로토콜,Exchange,메시지 확인,Dead Letter Queue,지연 큐,우선순위 큐,RabbitMQ 클러스터,메시지 큐 면접
 ---
 
-RabbitMQ 现在不能只按“Exchange + Queue”那套老答案准备。RabbitMQ 4.0 已经移除镜像队列；需要复制和高可用时，主要看 Quorum Queue；需要日志型存储、历史回放或大量堆积时，再评估 Streams。
+이제 RabbitMQ를 "Exchange + Queue"라는 옛 답안만으로 준비해서는 안 됩니다. RabbitMQ 4.0에서는 미러 큐가 제거되었습니다. 복제와 고가용성이 필요하다면 주로 Quorum Queue를 보고, 로그형 저장, 이력 리플레이, 대량 적체가 필요하다면 그때 Streams를 검토합니다.
 
-这篇文章按 RabbitMQ 4.x 最新版本为核心介绍，同时保留 3.x 老集群里还会遇到的镜像队列问题。重点看四件事：AMQP 模型怎么工作，Exchange 怎么路由，消息可靠性怎么保证，以及 Classic Queue、Quorum Queue、Streams 该怎么选。
+이 글은 RabbitMQ 4.x 최신 버전을 중심으로 소개하되, 3.x 기존 클러스터에서 여전히 마주칠 수 있는 미러 큐 문제도 함께 남겨 두었습니다. 핵심은 네 가지입니다. AMQP 모델이 어떻게 동작하는지, Exchange가 어떻게 라우팅하는지, 메시지 신뢰성을 어떻게 보장하는지, 그리고 Classic Queue, Quorum Queue, Streams 중 무엇을 선택해야 하는지입니다.
 
-## RabbitMQ 是什么？
+## RabbitMQ란 무엇인가요?
 
-RabbitMQ 是用 Erlang 编写的开源消息中间件，最常用的是 AMQP 0-9-1，同时也支持 AMQP 1.0、MQTT、STOMP 等协议。
+RabbitMQ는 Erlang으로 작성된 오픈소스 메시지 미들웨어로, 가장 많이 쓰는 프로토콜은 AMQP 0-9-1이며 AMQP 1.0, MQTT, STOMP 등의 프로토콜도 지원합니다.
 
-它在系统中扮演 Broker 角色：生产者把消息发到交换器，交换器按照绑定规则把消息路由到队列，消费者再从队列取走消息。RabbitMQ 的优势主要体现在路由能力、确认机制、插件体系和多语言客户端生态上。
+시스템에서 Broker 역할을 합니다. 생산자가 메시지를 Exchange로 보내면, Exchange가 바인딩 규칙에 따라 메시지를 큐로 라우팅하고, 소비자가 큐에서 메시지를 가져갑니다. RabbitMQ의 강점은 주로 라우팅 능력, 확인 메커니즘, 플러그인 체계, 다국어 클라이언트 생태계에서 나타납니다.
 
-## RabbitMQ 特点
+## RabbitMQ의 특징
 
-- **可靠性**：支持消息持久化、消费者手动 Ack、Publisher Confirms、死信交换器等机制。
-- **灵活的路由**：消息先进入交换器，再由交换器根据路由键和绑定关系投递到队列。常见路由用内置交换器就够了，复杂场景也可以组合多个交换器或使用插件。
-- **扩展性**：多个 RabbitMQ 节点可以组成集群，队列副本能力由队列类型决定，不能只看“集群”两个字。
-- **高可用性**：Quorum Queue 基于 Raft 协议复制数据；Streams 也是复制型数据结构，更适合日志和回放场景。
-- **多种协议**：RabbitMQ 除了原生支持 AMQP 协议，还支持 STOMP、MQTT 等多种消息中间件协议。
-- **多语言客户端**：RabbitMQ 几乎支持所有常用语言，比如 Java、Python、Ruby、PHP、C#、JavaScript 等。
-- **管理界面**：Management UI 可以查看队列、连接、Channel、Exchange、节点状态和常见运行指标。
-- **插件机制**：RabbitMQ 通过插件扩展 MQTT、STOMP、Prometheus 监控等能力。
+- **신뢰성**: 메시지 영속화, 소비자 수동 Ack, Publisher Confirms, Dead Letter Exchange 등의 메커니즘을 지원합니다.
+- **유연한 라우팅**: 메시지가 먼저 Exchange로 들어가고, Exchange가 라우팅 키와 바인딩 관계에 따라 큐로 전달합니다. 일반적인 라우팅은 내장 Exchange로 충분하며, 복잡한 시나리오에서는 여러 Exchange를 조합하거나 플러그인을 사용할 수도 있습니다.
+- **확장성**: 여러 RabbitMQ 노드가 클러스터를 구성할 수 있으며, 큐의 복제본 기능은 큐 타입에 따라 결정되므로 "클러스터"라는 두 글자만 봐서는 안 됩니다.
+- **고가용성**: Quorum Queue는 Raft 프로토콜로 데이터를 복제합니다. Streams도 복제형 데이터 구조이며 로그와 리플레이 시나리오에 더 적합합니다.
+- **다양한 프로토콜**: RabbitMQ는 AMQP 프로토콜을 네이티브로 지원할 뿐 아니라 STOMP, MQTT 등 여러 메시지 미들웨어 프로토콜도 지원합니다.
+- **다국어 클라이언트**: RabbitMQ는 Java, Python, Ruby, PHP, C#, JavaScript 등 거의 모든 주요 언어를 지원합니다.
+- **관리 UI**: Management UI에서 큐, 연결, Channel, Exchange, 노드 상태, 주요 런타임 지표를 볼 수 있습니다.
+- **플러그인 메커니즘**: RabbitMQ는 플러그인으로 MQTT, STOMP, Prometheus 모니터링 등의 기능을 확장합니다.
 
-## RabbitMQ 有哪些重要概念？
+## RabbitMQ의 중요한 개념에는 무엇이 있나요?
 
-RabbitMQ 整体上是一个生产者与消费者模型，主要负责接收、存储和转发消息。可以把消息传递的过程想象成：当你将一个包裹送到邮局，邮局会暂存并最终将邮件通过邮递员送到收件人的手上，RabbitMQ 就好比由邮局、邮箱和邮递员组成的一个系统。从计算机术语层面来说，RabbitMQ 模型更像是一种交换机模型。
+RabbitMQ는 전체적으로 생산자-소비자 모델이며, 주로 메시지를 수신, 저장, 전달하는 일을 맡습니다. 메시지 전달 과정을 이렇게 상상해 볼 수 있습니다. 우체국에 소포를 맡기면 우체국이 이를 보관했다가 최종적으로 집배원을 통해 수신자의 손에 전달합니다. RabbitMQ는 우체국, 우편함, 집배원으로 이루어진 시스템과 같습니다. 컴퓨터 용어로 보면 RabbitMQ 모델은 스위치(Exchange) 모델에 더 가깝습니다.
 
-RabbitMQ 的整体模型架构如下：
+RabbitMQ의 전체 모델 아키텍처는 다음과 같습니다.
 
-![RabbitMQ 4.0 核心架构与消息生命周期流转图](https://oss.javaguide.cn/github/javaguide/high-performance/rabbitmq/rabbitmq-core-architecture-and-message-lifecycle-flow.png)
+![RabbitMQ 4.0 핵심 아키텍처와 메시지 라이프사이클 흐름도](../../images/oss/github/javaguide/high-performance/rabbitmq/rabbitmq-core-architecture-and-message-lifecycle-flow.png)
 
-下面看几个主要对象。
+주요 객체를 하나씩 살펴보겠습니다.
 
-### Producer(生产者) 和 Consumer(消费者)
+### Producer(생산자)와 Consumer(소비자)
 
-- **Producer(生产者)** :生产消息的一方（邮件投递者）
-- **Consumer(消费者)** :消费消息的一方（邮件收件人）
+- **Producer(생산자)**: 메시지를 생산하는 쪽(우편물 발송자)
+- **Consumer(소비자)**: 메시지를 소비하는 쪽(우편물 수신자)
 
-消息一般由 2 部分组成：**消息头**（或者说是标签 Label）和 **消息体**。消息体也可以称为 **payload**，消息体是不透明的，而消息头则由一系列的可选属性组成，这些属性包括 routing-key（路由键）、priority（相对于其他消息的优先权）、delivery-mode（指出该消息可能需要持久性存储）等。生产者把消息交由 RabbitMQ 后，RabbitMQ 会根据消息头把消息发送给感兴趣的 Consumer(消费者)。
+메시지는 보통 두 부분으로 구성됩니다. **메시지 헤더**(또는 레이블 Label)와 **메시지 본문**입니다. 메시지 본문은 **payload**라고도 하며 불투명(opaque)합니다. 반면 메시지 헤더는 선택적 속성들로 이루어지며, routing-key(라우팅 키), priority(다른 메시지 대비 우선순위), delivery-mode(이 메시지에 영속 저장이 필요할 수 있음을 나타냄) 등이 포함됩니다. 생산자가 메시지를 RabbitMQ에 넘기면, RabbitMQ는 메시지 헤더에 따라 관심 있는 Consumer(소비자)에게 메시지를 보냅니다.
 
-### Exchange(交换器)
+### Exchange(교환기)
 
-在 RabbitMQ 中，消息并不是直接被投递到 **Queue(消息队列)** 中的，中间还必须经过 **Exchange(交换器)** 这一层，**Exchange(交换器)** 会把我们的消息分配到对应的 **Queue(消息队列)** 中。
+RabbitMQ에서 메시지는 **Queue(메시지 큐)** 로 직접 전달되지 않고, 중간에 반드시 **Exchange(교환기)** 계층을 거칩니다. **Exchange(교환기)** 가 메시지를 해당 **Queue(메시지 큐)** 로 분배합니다.
 
-**Exchange(交换器)** 用来接收生产者发送的消息，再把消息路由到一个或多个队列。如果路由不到，消息可能被返回给生产者，也可能进入备用交换器，或者直接被丢弃，具体取决于发布参数和交换器配置。
+**Exchange(교환기)** 는 생산자가 보낸 메시지를 받아 하나 이상의 큐로 라우팅합니다. 라우팅할 곳이 없으면 메시지가 생산자에게 반환될 수도, 대체 Exchange(Alternate Exchange)로 들어갈 수도, 그냥 버려질 수도 있으며, 이는 발행 파라미터와 Exchange 설정에 따라 달라집니다.
 
-**RabbitMQ 的 Exchange(交换器) 有 4 种类型，不同的类型对应着不同的路由策略**：**direct**，**fanout**, **topic**, 和 **headers**，不同类型的 Exchange 转发消息的策略有所区别。这个会在介绍 **Exchange Types(交换器类型)** 的时候介绍到。
+**RabbitMQ의 Exchange(교환기)에는 4가지 타입이 있고, 타입마다 라우팅 전략이 다릅니다**: **direct**, **fanout**, **topic**, **headers**이며, Exchange 타입별로 메시지를 전달하는 전략이 다릅니다. 이는 **Exchange Types(교환기 타입)** 를 소개할 때 설명합니다.
 
-> 注意：AMQP 0-9-1 里有一个默认交换器（Default Exchange），它是预声明的 direct 交换器，名称为空字符串 `""`。创建业务交换器时，需要显式指定交换器类型。
+> 참고: AMQP 0-9-1에는 기본 교환기(Default Exchange)가 있습니다. 미리 선언된 direct 교환기이며 이름은 빈 문자열 `""`입니다. 업무용 교환기를 만들 때는 교환기 타입을 명시적으로 지정해야 합니다.
 
-生产者将消息发给交换器的时候，一般会指定一个 **RoutingKey(路由键)**，用来指定这个消息的路由规则，而这个 **RoutingKey 需要与交换器类型和绑定键(BindingKey)联合使用才能最终生效**。
+생산자가 메시지를 교환기로 보낼 때는 보통 **RoutingKey(라우팅 키)** 를 지정해 이 메시지의 라우팅 규칙을 정하는데, 이 **RoutingKey는 교환기 타입 및 바인딩 키(BindingKey)와 함께 사용되어야 최종적으로 효력이 생깁니다**.
 
-RabbitMQ 中通过 **Binding(绑定)** 将 **Exchange(交换器)** 与 **Queue(消息队列)** 关联起来。绑定时通常会指定一个 **BindingKey(绑定键)**，RabbitMQ 根据它判断消息应该进入哪个队列。一个绑定可以理解为一条路由规则，Exchange 和 Queue 可以是多对多关系。
+RabbitMQ에서는 **Binding(바인딩)** 으로 **Exchange(교환기)** 와 **Queue(메시지 큐)** 를 연결합니다. 바인딩할 때는 보통 **BindingKey(바인딩 키)** 를 지정하며, RabbitMQ는 이를 보고 메시지가 어느 큐로 들어가야 하는지 판단합니다. 바인딩 하나는 라우팅 규칙 하나로 이해할 수 있고, Exchange와 Queue는 다대다 관계일 수 있습니다.
 
-生产者将消息发送给交换器时，通常会带上 RoutingKey。当 BindingKey 和 RoutingKey 按当前交换器类型匹配时，消息会被路由到对应队列。同一个交换器可以绑定多个队列，也允许多个绑定使用相同的 BindingKey。BindingKey 是否参与匹配取决于交换器类型，比如 fanout 交换器会忽略 BindingKey，把消息投递到所有绑定队列。
+생산자가 메시지를 교환기로 보낼 때는 보통 RoutingKey를 함께 보냅니다. BindingKey와 RoutingKey가 현재 교환기 타입에 따라 일치하면 메시지는 해당 큐로 라우팅됩니다. 같은 교환기에 큐를 여러 개 바인딩할 수 있고, 여러 바인딩이 같은 BindingKey를 쓰는 것도 허용됩니다. BindingKey가 매칭에 참여하는지는 교환기 타입에 따라 다릅니다. 예를 들어 fanout 교환기는 BindingKey를 무시하고 바인딩된 모든 큐에 메시지를 전달합니다.
 
-### Queue(消息队列)
+### Queue(메시지 큐)
 
-**Queue(消息队列)** 用来保存消息直到发送给消费者。它是消息的容器，也是消息的终点。一个消息可投入一个或多个队列。消息一直在队列里面，等待消费者连接到这个队列将其取走。
+**Queue(메시지 큐)** 는 메시지를 소비자에게 보내기 전까지 보관하는 데 쓰입니다. 메시지의 컨테이너이자 메시지의 종착점입니다. 메시지 하나는 큐 하나 또는 여러 개에 넣을 수 있습니다. 메시지는 소비자가 그 큐에 연결해 가져갈 때까지 큐 안에 머무릅니다.
 
-**RabbitMQ** 在经典架构中，消息只能存储在 **队列** 中，这一点和 **Kafka** 这种消息中间件相反。Kafka 将消息存储在 **topic（主题）** 这个逻辑层面，而相对应的队列逻辑只是 topic 实际存储文件中的位移标识。RabbitMQ 的生产者生产消息并最终投递到队列中，消费者可以从队列中获取消息并消费。
+**RabbitMQ** 는 전통적인 아키텍처에서 메시지를 **큐**에만 저장할 수 있는데, 이는 **Kafka** 같은 메시지 미들웨어와 반대입니다. Kafka는 메시지를 **topic(토픽)** 이라는 논리 계층에 저장하고, 대응하는 큐 로직은 topic이 실제로 저장된 파일 안의 오프셋 표시일 뿐입니다. RabbitMQ의 생산자는 메시지를 생산해 최종적으로 큐에 전달하고, 소비자는 큐에서 메시지를 가져와 소비합니다.
 
-> RabbitMQ 3.9 开始提供 Streams。Streams 采用 append-only 日志：消息消费后不会从日志里删除，消费者可以按 offset 回放历史消息。事件溯源、日志分发、大量消息堆积这类场景更适合 Streams；普通异步任务仍然优先看 Classic Queue 或 Quorum Queue。
+> RabbitMQ 3.9부터 Streams를 제공합니다. Streams는 append-only 로그를 사용합니다. 메시지를 소비한 뒤에도 로그에서 삭제되지 않으며, 소비자는 offset으로 과거 메시지를 리플레이할 수 있습니다. 이벤트 소싱, 로그 분배, 대량 메시지 적체 같은 시나리오에는 Streams가 더 적합하고, 일반적인 비동기 작업은 여전히 Classic Queue나 Quorum Queue를 우선 봅니다.
 
-**多个消费者可以订阅同一个队列**，队列中的消息会分发给其中一个消费者处理，而不是每个消费者都收到一份。
+**여러 소비자가 같은 큐를 구독할 수 있으며**, 큐의 메시지는 그중 한 소비자에게 분배되어 처리되고, 모든 소비자가 한 부씩 받는 것은 아닙니다.
 
-> 注意：实际分发效果受 `prefetch_count` 影响。在 AMQP 0-9-1 中，`prefetch_count=0` 表示不限制未确认消息数量，消费者可能一次拿到很多消息。业务处理耗时不稳定时，建议给消费者设置合适的 prefetch 值，避免消息都堆在某个消费者本地。
+> 참고: 실제 분배 효과는 `prefetch_count`의 영향을 받습니다. AMQP 0-9-1에서 `prefetch_count=0`은 확인되지 않은 메시지 수를 제한하지 않는다는 뜻이므로, 소비자가 한 번에 많은 메시지를 가져갈 수 있습니다. 업무 처리 시간이 일정하지 않다면 소비자에게 적절한 prefetch 값을 설정해, 메시지가 모두 특정 소비자의 로컬에 쌓이는 일을 피하는 것이 좋습니다.
 
-**RabbitMQ** 不支持队列层面的广播消费。如果希望每个消费者都收到一份消息，通常做法是给每个消费者准备独立队列，再把这些队列绑定到同一个 fanout 或 topic 交换器。
+**RabbitMQ** 는 큐 수준의 브로드캐스트 소비를 지원하지 않습니다. 모든 소비자가 메시지를 한 부씩 받게 하려면, 보통 소비자마다 독립된 큐를 준비하고 이 큐들을 같은 fanout 또는 topic 교환기에 바인딩합니다.
 
-### Broker（消息中间件的服务节点）
+### Broker(메시지 미들웨어의 서버 노드)
 
-对于 RabbitMQ 来说，一个 RabbitMQ Broker 可以简单地看作一个 RabbitMQ 服务节点，或者 RabbitMQ 服务实例。大多数情况下也可以将一个 RabbitMQ Broker 看作一台 RabbitMQ 服务器。
+RabbitMQ에서 RabbitMQ Broker 하나는 간단히 RabbitMQ 서비스 노드 또는 RabbitMQ 서비스 인스턴스로 볼 수 있습니다. 대부분의 경우 RabbitMQ Broker 하나를 RabbitMQ 서버 한 대로 볼 수도 있습니다.
 
-### Exchange Types(交换器类型)
+### Exchange Types(교환기 타입)
 
-RabbitMQ 常用的 Exchange Type 有 **fanout**、**direct**、**topic**、**headers** 这四种（AMQP 规范里还提到两种 Exchange Type，分别为 system 与自定义，这里不予以描述）。
+RabbitMQ에서 자주 쓰는 Exchange Type은 **fanout**, **direct**, **topic**, **headers** 네 가지입니다(AMQP 규격에는 system과 사용자 정의라는 두 가지 Exchange Type도 언급되어 있지만 여기서는 설명하지 않습니다).
 
-![RabbitMQ Exchange 四种类型对比](https://oss.javaguide.cn/github/javaguide/high-performance/rabbitmq/rabbitmq-exchange-types.png)
+![RabbitMQ Exchange 네 가지 타입 비교](../../images/oss/github/javaguide/high-performance/rabbitmq/rabbitmq-exchange-types.png)
 
-| 类型    | 路由规则                                           | 常见场景                                     |
-| ------- | -------------------------------------------------- | -------------------------------------------- |
-| fanout  | 忽略 RoutingKey，发给所有绑定队列                  | 配置刷新、缓存失效、日志同时分发到多个消费者 |
-| direct  | BindingKey 和 RoutingKey 完全匹配                  | 按级别、业务类型或服务名精确分发             |
-| topic   | RoutingKey 按 `.` 分段，BindingKey 支持 `*` 和 `#` | 按地域、业务模块、事件类型做多级过滤         |
-| headers | 按消息 headers 匹配，支持 `x-match=all` 和 `any`   | 很少使用，能用 topic 表达时一般不选 headers  |
+| 타입    | 라우팅 규칙                                                       | 자주 쓰는 시나리오                                           |
+| ------- | ----------------------------------------------------------------- | ------------------------------------------------------------ |
+| fanout  | RoutingKey를 무시하고 바인딩된 모든 큐로 전달                     | 설정 갱신, 캐시 무효화, 로그를 여러 소비자에게 동시에 분배   |
+| direct  | BindingKey와 RoutingKey가 완전히 일치                             | 레벨, 업무 유형, 서비스 이름별 정확한 분배                   |
+| topic   | RoutingKey를 `.`로 분할하며, BindingKey는 `*`와 `#`를 지원        | 지역, 업무 모듈, 이벤트 유형별 다단계 필터링                 |
+| headers | 메시지 headers로 매칭하며 `x-match=all`과 `any`를 지원            | 거의 쓰이지 않으며, topic으로 표현할 수 있으면 보통 headers는 선택하지 않음 |
 
-topic 的两个通配符容易混：`*` 只匹配一个单词，`#` 可以匹配零个或多个单词。例如 `order.china.*` 可以匹配 `order.china.beijing`，不能匹配 `order.china.beijing.created`；`#.client.#` 可以匹配 `com.rabbitmq.client`。
+topic의 두 와일드카드는 헷갈리기 쉽습니다. `*`는 단어 하나만 매칭하고, `#`는 0개 이상의 단어를 매칭할 수 있습니다. 예를 들어 `order.china.*`는 `order.china.beijing`과 매칭되지만 `order.china.beijing.created`와는 매칭되지 않으며, `#.client.#`는 `com.rabbitmq.client`와 매칭됩니다.
 
-## AMQP 是什么?
+## AMQP란 무엇인가요?
 
-RabbitMQ 最早围绕 AMQP 0-9-1 实现，生产者、交换器、队列、绑定、路由键这些概念都来自 AMQP 模型。RabbitMQ 还支持 AMQP 1.0、MQTT、STOMP 等协议，不同协议接入时的功能细节会有差异。
+RabbitMQ는 처음에 AMQP 0-9-1을 중심으로 구현되었으며, 생산자, 교환기, 큐, 바인딩, 라우팅 키 같은 개념은 모두 AMQP 모델에서 왔습니다. RabbitMQ는 AMQP 1.0, MQTT, STOMP 등의 프로토콜도 지원하며, 프로토콜에 따라 연동 시 기능 세부 사항에 차이가 있습니다.
 
-RabbitMQ 中的交换器、交换器类型、队列、绑定、路由键等都是遵循的 AMQP 协议中**相应**的概念。
+RabbitMQ의 교환기, 교환기 타입, 큐, 바인딩, 라우팅 키 등은 모두 AMQP 프로토콜의 **해당** 개념을 따릅니다.
 
-> RabbitMQ 4.0 起原生支持 AMQP 1.0，默认启用，不再依赖旧版 AMQP 1.0 插件做协议转换。AMQP 0-9-1 仍然被继续支持，现有 Java、Spring AMQP 等生态大多还是围绕它展开。新项目是否选择 AMQP 1.0，要看客户端库成熟度、互操作需求以及 RabbitMQ 对 AMQP 1.0 功能的实际支持情况。
+> RabbitMQ 4.0부터 AMQP 1.0을 네이티브로 지원하며 기본으로 활성화됩니다. 더 이상 구 버전 AMQP 1.0 플러그인을 통한 프로토콜 변환에 의존하지 않습니다. AMQP 0-9-1도 계속 지원되며, 기존 Java, Spring AMQP 등의 생태계 대부분은 여전히 이를 중심으로 합니다. 새 프로젝트에서 AMQP 1.0을 선택할지는 클라이언트 라이브러리의 성숙도, 상호운용 요구, RabbitMQ의 AMQP 1.0 기능 실제 지원 상황을 봐야 합니다.
 
-**AMQP 0-9-1 里需要区分 AMQ model 和协议层**：
+**AMQP 0-9-1에서는 AMQ model과 프로토콜 계층을 구분해야 합니다**:
 
-- **AMQ model**：定义交换器、队列、绑定等核心对象，以及消息如何从生产者路由到消费者。
-- **Functional Layer**：定义按逻辑类分组的协议命令，例如 exchange、queue、basic、tx 等。
-- **Transport Layer**：负责帧处理、Channel 复用、心跳、错误处理和数据表示等。
+- **AMQ model**: 교환기, 큐, 바인딩 등 핵심 객체와, 메시지가 생산자에서 소비자로 어떻게 라우팅되는지를 정의합니다.
+- **Functional Layer**: exchange, queue, basic, tx 등 논리 클래스별로 묶인 프로토콜 명령을 정의합니다.
+- **Transport Layer**: 프레임 처리, Channel 멀티플렉싱, 하트비트, 오류 처리, 데이터 표현 등을 담당합니다.
 
-**AMQP 模型的三大组件**：
+**AMQP 모델의 세 가지 핵심 컴포넌트**:
 
-- **交换器 (Exchange)**：消息代理服务器中用于把消息路由到队列的组件。
-- **队列 (Queue)**：用来存储消息的数据结构，位于硬盘或内存中。
-- **绑定 (Binding)**：一套规则，告知交换器消息应该将消息投递给哪个队列。
+- **교환기(Exchange)**: 메시지 브로커 서버에서 메시지를 큐로 라우팅하는 컴포넌트입니다.
+- **큐(Queue)**: 메시지를 저장하는 데이터 구조로, 디스크나 메모리에 있습니다.
+- **바인딩(Binding)**: 교환기에게 메시지를 어느 큐로 전달해야 하는지 알려 주는 규칙 집합입니다.
 
-## 说说生产者 Producer 和消费者 Consumer
+## 생산자 Producer와 소비자 Consumer에 대해 설명해 주세요
 
-**生产者**：
+**생산자**:
 
-- 消息生产者，就是投递消息的一方。
-- 消息一般包含两个部分：**消息体**（payload）和**消息头**（Label/Headers）。
+- 메시지 생산자, 즉 메시지를 전달하는 쪽입니다.
+- 메시지는 보통 **메시지 본문**(payload)과 **메시지 헤더**(Label/Headers) 두 부분을 포함합니다.
 
-**消费者**：
+**소비자**:
 
-- 消费消息，也就是接收消息的一方。
-- 消费者连接到 RabbitMQ 服务器并订阅队列。业务通常处理消息体；routing key、headers、delivery tag 等属于路由或投递元数据，可以用于日志、幂等和确认处理，但不应该被当成业务消息体本身。
+- 메시지를 소비하는, 즉 메시지를 받는 쪽입니다.
+- 소비자는 RabbitMQ 서버에 연결해 큐를 구독합니다. 업무는 보통 메시지 본문을 처리하며, routing key, headers, delivery tag 등은 라우팅 또는 전달 메타데이터이므로 로그, 멱등성, 확인 처리에 활용할 수는 있지만 업무 메시지 본문 자체로 취급해서는 안 됩니다.
 
-## 说说 Broker 服务节点、Queue 队列、Exchange 交换器？
+## Broker 서비스 노드, Queue 큐, Exchange 교환기에 대해 설명해 주세요
 
-- **Broker**：可以看做 RabbitMQ 的服务节点。一般情况下一个 Broker 可以看做一个 RabbitMQ 服务器。
-- **Queue**：RabbitMQ 的内部对象，用于存储消息。多个消费者可以订阅同一队列，这时队列中的消息会被平摊（轮询）给多个消费者进行处理。
-- **Exchange**：生产者将消息发送到交换器，由交换器将消息路由到一个或者多个队列中。当路由不到时，或返回给生产者或直接丢弃。
+- **Broker**: RabbitMQ의 서비스 노드로 볼 수 있습니다. 일반적으로 Broker 하나는 RabbitMQ 서버 한 대로 볼 수 있습니다.
+- **Queue**: RabbitMQ의 내부 객체로 메시지를 저장합니다. 여러 소비자가 같은 큐를 구독할 수 있으며, 이때 큐의 메시지는 여러 소비자에게 나뉘어(라운드 로빈) 처리됩니다.
+- **Exchange**: 생산자가 메시지를 교환기로 보내면, 교환기가 메시지를 하나 이상의 큐로 라우팅합니다. 라우팅할 곳이 없으면 생산자에게 반환하거나 바로 버립니다.
 
-## 什么是死信队列？如何导致的？
+## Dead Letter Queue란 무엇인가요? 어떻게 발생하나요?
 
-DLX，全称为 `Dead-Letter-Exchange`（死信交换器），当消息在一个队列中变成死信（`dead message`）之后，它能被重新发送到另一个交换器中，这个交换器就是 DLX，绑定 DLX 的队列就称之为死信队列。
+DLX는 `Dead-Letter-Exchange`(Dead Letter Exchange)의 약자로, 메시지가 큐에서 데드 레터(`dead message`)가 되면 다른 교환기로 다시 보낼 수 있는데, 이 교환기가 DLX이고 DLX에 바인딩된 큐를 Dead Letter Queue라고 합니다.
 
-**导致死信的常见原因**：
+**데드 레터가 발생하는 대표적인 원인**:
 
-- 消息被拒（`Basic.Reject` 或 `Basic.Nack`）且 `requeue = false`。
-- 消息 TTL 过期。
-- 队列达到长度限制，消息被丢弃。
-- Quorum Queue 中消息返回次数超过 `delivery-limit`。
+- 메시지가 거부되었고(`Basic.Reject` 또는 `Basic.Nack`) `requeue = false`인 경우.
+- 메시지 TTL이 만료된 경우.
+- 큐가 길이 제한에 도달해 메시지가 버려진 경우.
+- Quorum Queue에서 메시지 반환 횟수가 `delivery-limit`를 초과한 경우.
 
-## 什么是延迟队列？RabbitMQ 怎么实现延迟队列？
+## 지연 큐란 무엇인가요? RabbitMQ는 지연 큐를 어떻게 구현하나요?
 
-延迟队列保存的是延迟消息：消息已经发送到 RabbitMQ，但业务希望它过一段时间后再被消费者拿到。
+지연 큐에는 지연 메시지가 저장됩니다. 메시지는 이미 RabbitMQ로 전송되었지만, 업무에서는 일정 시간이 지난 뒤에 소비자가 가져가기를 원합니다.
 
-RabbitMQ 本身是没有延迟队列的，要实现延迟消息，一般有两种方式：
+RabbitMQ 자체에는 지연 큐가 없으며, 지연 메시지를 구현하는 방법은 보통 두 가지입니다.
 
-1. 使用 TTL + DLX。消息先进入带 TTL 的队列，过期后被投递到死信交换器，再进入真正消费队列。缺点是容易受到队列头部阻塞影响；如果每种延迟时间都建一组队列，维护成本也会变高。
-2. 使用 `rabbitmq-delayed-message-exchange` 插件。它提供 `x-delayed-message` 交换器，可以按消息设置延迟时间。官方 README 的定位是秒、分钟、小时级延迟，最多一两天；如果要做天、周、月级调度，或者要堆积十万、百万级延迟消息，应使用外部存储和调度系统。
+1. TTL + DLX를 사용합니다. 메시지가 먼저 TTL이 설정된 큐에 들어가고, 만료되면 Dead Letter Exchange로 전달되어 실제 소비 큐로 들어갑니다. 단점은 큐 헤드 블로킹의 영향을 받기 쉽다는 점이며, 지연 시간마다 큐 그룹을 만들면 유지보수 비용도 높아집니다.
+2. `rabbitmq-delayed-message-exchange` 플러그인을 사용합니다. `x-delayed-message` 교환기를 제공하며 메시지별로 지연 시간을 설정할 수 있습니다. 공식 README의 포지셔닝은 초, 분, 시간 단위 지연이며 길어야 하루 이틀입니다. 일, 주, 월 단위 스케줄링이 필요하거나 수십만, 수백만 건의 지연 메시지를 쌓아야 한다면 외부 저장소와 스케줄링 시스템을 사용해야 합니다.
 
-也就是说，RabbitMQ 常见延迟消息不是普通队列的原生能力，TTL + DLX 和延迟插件都能做，但都要看延迟规模和可恢复性要求。
+즉 RabbitMQ의 일반적인 지연 메시지는 일반 큐의 네이티브 기능이 아니며, TTL + DLX와 지연 플러그인 모두 구현할 수 있지만 둘 다 지연 규모와 복구 가능성 요구를 따져 봐야 합니다.
 
-## 什么是优先级队列？
+## 우선순위 큐란 무엇인가요?
 
-RabbitMQ 支持的是消息优先级，队列本身没有优先级区分。优先级队列指同一个队列内部按照消息优先级投递，高优先级消息会更早交给消费者。
+RabbitMQ가 지원하는 것은 메시지 우선순위이고, 큐 자체에는 우선순위 구분이 없습니다. 우선순위 큐는 같은 큐 안에서 메시지 우선순위에 따라 전달하는 것을 가리키며, 우선순위가 높은 메시지가 소비자에게 더 먼저 전달됩니다.
 
-Classic Queue 可以通过 `x-max-priority` 参数声明优先级队列，Quorum Queue 也支持优先级。需要注意的是，如果消费速度一直大于生产速度，队列里没有堆积，优先级就很难体现出来。
+Classic Queue는 `x-max-priority` 파라미터로 우선순위 큐를 선언할 수 있고, Quorum Queue도 우선순위를 지원합니다. 주의할 점은, 소비 속도가 계속 생산 속도보다 빨라 큐에 적체가 없다면 우선순위 효과가 드러나기 어렵다는 것입니다.
 
-## RabbitMQ 有哪些工作模式？
+## RabbitMQ에는 어떤 작업 모드가 있나요?
 
-- 简单模式
-- work 工作模式
-- pub/sub 发布订阅模式
-- Routing 路由模式
-- Topic 主题模式
+- 단순 모드
+- work 작업 모드
+- pub/sub 발행-구독 모드
+- Routing 라우팅 모드
+- Topic 토픽 모드
 
-## RabbitMQ 消息怎么传输？
+## RabbitMQ 메시지는 어떻게 전송되나요?
 
-由于 TCP 连接的创建和销毁开销较大（三次握手、慢启动等），并发连接数也受系统资源限制，RabbitMQ 使用信道（Channel）复用 TCP 连接。Channel 是建立在 TCP 连接上的虚拟通信通道。
+TCP 연결을 생성하고 해제하는 비용이 크고(3-way handshake, Slow Start 등) 동시 연결 수도 시스템 자원에 제한을 받기 때문에, RabbitMQ는 채널(Channel)로 TCP 연결을 멀티플렉싱합니다. Channel은 TCP 연결 위에 만들어진 가상 통신 채널입니다.
 
-> 注意：
+> 참고:
 >
-> - 单个 TCP 连接可承载多个 Channel，但官方建议不超过 100-200 个/连接
-> - 每个 Channel 有独立的编号，但共享同一 TCP 连接的流量控制
-> - **Channel 不是线程安全的**，多线程应使用不同 Channel 实例
+> - TCP 연결 하나에 여러 Channel을 태울 수 있지만, 공식은 연결당 100~200개를 넘기지 말 것을 권장합니다
+> - 각 Channel은 독립된 번호를 가지지만 같은 TCP 연결의 흐름 제어를 공유합니다
+> - **Channel은 Thread-safe하지 않으므로** 멀티 스레드에서는 서로 다른 Channel 인스턴스를 사용해야 합니다
 
-## 如何保证消息的可靠性？
+## 메시지 신뢰성은 어떻게 보장하나요?
 
-![RabbitMQ 4.0 消息可靠性与队列架构全景图](https://oss.javaguide.cn/github/javaguide/high-performance/rabbitmq/rabbitmq-message-reliability-and-queue-architecture-overview.png)
+![RabbitMQ 4.0 메시지 신뢰성과 큐 아키텍처 전체 그림](../../images/oss/github/javaguide/high-performance/rabbitmq/rabbitmq-message-reliability-and-queue-architecture-overview.png)
 
-消息可能在三个环节出问题：生产者到 Broker、Broker 存储期间、Broker 到消费者。
+메시지는 세 단계에서 문제가 생길 수 있습니다. 생산자에서 Broker로, Broker 저장 기간 중, Broker에서 소비자로입니다.
 
-**1. 生产者到 Broker**
+**1. 생산자에서 Broker로**
 
-生产者端通常同时处理“是否被 Broker 接收”和“是否成功路由到队列”这两件事：
+생산자 측에서는 보통 "Broker가 수신했는가"와 "큐로 성공적으로 라우팅되었는가" 두 가지를 함께 처리합니다.
 
-- **Publisher Confirms**：确认消息是否被 Broker 接收。对于持久化消息路由到持久化队列，确认会等消息持久化；对于 Quorum Queue，确认会等多数副本接受。
+- **Publisher Confirms**: 메시지를 Broker가 수신했는지 확인합니다. 영속 메시지가 영속 큐로 라우팅되는 경우 확인은 메시지가 영속화될 때까지 기다리며, Quorum Queue의 경우 확인은 과반수 복제본이 수락할 때까지 기다립니다.
 
   ```java
   channel.confirmSelect();
   channel.addConfirmListener((sequenceNumber, multiple) -> {
-      // Broker 已处理该序号对应的消息
+      // Broker가 해당 시퀀스 번호의 메시지를 처리함
   }, (sequenceNumber, multiple) -> {
-      // Broker 无法处理该消息，记录日志并按业务策略重试
+      // Broker가 해당 메시지를 처리하지 못함. 로그를 남기고 업무 전략에 따라 재시도
   });
   ```
 
-- **mandatory + Return Listener**：消息到达 Exchange 但没有匹配队列时，生产者可以收到 return。
+- **mandatory + Return Listener**: 메시지가 Exchange에는 도착했지만 매칭되는 큐가 없을 때, 생산자가 return을 받을 수 있습니다.
 
   ```java
   channel.basicPublish("exchange", "routingKey",
@@ -211,100 +211,100 @@ Classic Queue 可以通过 `x-max-priority` 参数声明优先级队列，Quorum
       messageBody);
 
   channel.addReturnListener((replyCode, replyText, exchange, routingKey, properties, body) -> {
-      // 消息到达 Exchange，但没有路由到任何队列
+      // 메시지가 Exchange에는 도착했지만 어떤 큐로도 라우팅되지 않음
       log.error("Message returned: {}", replyText);
   });
   ```
 
-只开 Confirm 不够。路由失败的消息也可能收到 `basic.ack`，因为 Broker 已经处理了这次发布；是否进入业务队列，要靠 mandatory return 或 Alternate Exchange 兜住。
+Confirm만 켜서는 부족합니다. 라우팅에 실패한 메시지도 `basic.ack`를 받을 수 있습니다. Broker가 이번 발행을 이미 처리했기 때문입니다. 업무 큐로 들어갔는지는 mandatory return이나 Alternate Exchange로 막아야 합니다.
 
-- **事务机制**（不推荐）：同步阻塞，吞吐通常比 Publisher Confirms 差很多。
-  - 注意：事务机制和 Confirm 机制是互斥的，两者不能共存
+- **트랜잭션 메커니즘**(권장하지 않음): 동기 블로킹 방식이라 처리량이 보통 Publisher Confirms보다 훨씬 떨어집니다.
+  - 참고: 트랜잭션 메커니즘과 Confirm 메커니즘은 상호 배타적이어서 함께 쓸 수 없습니다
 
-**2. Broker 存储期间**
+**2. Broker 저장 기간 중**
 
-- `delivery_mode=2`：消息按持久化消息处理。
-- `durable=true`：队列元数据可在 Broker 重启后恢复。
-- 复制型队列：RabbitMQ 4.x 中，镜像队列已移除；需要复制时主要考虑 Quorum Queue 或 Streams。
+- `delivery_mode=2`: 메시지를 영속 메시지로 처리합니다.
+- `durable=true`: 큐 메타데이터가 Broker 재시작 후에도 복구될 수 있습니다.
+- 복제형 큐: RabbitMQ 4.x에서는 미러 큐가 제거되었으며, 복제가 필요하면 주로 Quorum Queue나 Streams를 고려합니다.
 
-只设置持久化并不等于消息一定不丢。生产者还要等 Publisher Confirm，消费者也要使用手动 Ack；否则 Broker 宕机、连接断开、消费失败这些场景仍然可能丢数据或重复消费。
+영속화만 설정했다고 해서 메시지가 절대 유실되지 않는 것은 아닙니다. 생산자는 Publisher Confirm도 기다려야 하고, 소비자도 수동 Ack를 사용해야 합니다. 그렇지 않으면 Broker 다운, 연결 끊김, 소비 실패 같은 상황에서 여전히 데이터가 유실되거나 중복 소비될 수 있습니다.
 
-**3. Broker 到消费者**
+**3. Broker에서 소비자로**
 
-- **手动 Ack**：`basicAck(deliveryTag, multiple)`，确保消费成功后再确认
-- **重试机制**：消费失败时可以 `basicNack` 或 `basicReject`，再根据异常类型决定是否 `requeue`
-- **死信队列**：达到最大重试次数或被拒绝后路由到 DLQ，后续再告警、补偿或人工处理
-- **幂等性保障**：业务层实现，避免重复消费导致的数据不一致。幂等性具体实现方案参考这篇文章：[接口幂等方案总结](https://javaguide.cn/high-availability/idempotency.html)。
+- **수동 Ack**: `basicAck(deliveryTag, multiple)`로, 소비에 성공한 뒤에 확인하도록 보장합니다
+- **재시도 메커니즘**: 소비에 실패하면 `basicNack` 또는 `basicReject`를 쓰고, 예외 유형에 따라 `requeue` 여부를 결정할 수 있습니다
+- **Dead Letter Queue**: 최대 재시도 횟수에 도달했거나 거부되면 DLQ로 라우팅하고, 이후 알림, 보상, 수작업 처리를 합니다
+- **멱등성 보장**: 업무 계층에서 구현하며, 중복 소비로 인한 데이터 불일치를 피합니다. 멱등성의 구체적인 구현 방안은 이 글을 참고하세요: [API 멱등성 방안 정리](../../high-availability/idempotency.md) (중국어 글).
 
-> 注意：Alternate Exchange（备用交换器）也能处理路由失败。配置了备用交换器后，无法路由的消息会被转发过去；如果备用交换器也无法路由，并且消息设置了 mandatory，生产者才会收到 return。
+> 참고: Alternate Exchange(대체 교환기)로도 라우팅 실패를 처리할 수 있습니다. 대체 교환기를 설정하면 라우팅할 수 없는 메시지가 그쪽으로 전달되며, 대체 교환기에서도 라우팅할 수 없고 메시지에 mandatory가 설정되어 있을 때에만 생산자가 return을 받습니다.
 
-## 如何保证 RabbitMQ 消息的顺序性？
+## RabbitMQ 메시지의 순서는 어떻게 보장하나요?
 
-RabbitMQ 的 FIFO 只在单个队列内成立，而且会受到消费者数量、prefetch、重试和重新入队影响。常见处理方式有三种：
+RabbitMQ의 FIFO는 단일 큐 안에서만 성립하며, 소비자 수, prefetch, 재시도, 재입큐(Requeue)의 영향을 받습니다. 일반적인 처리 방식은 세 가지입니다.
 
-**1. 单 Consumer 模式**：一个队列只绑定一个消费者。顺序最好保证，吞吐也最容易成为瓶颈。
+**1. 단일 Consumer 모드**: 큐 하나에 소비자 하나만 바인딩합니다. 순서는 가장 확실하게 보장되지만 처리량이 병목이 되기 가장 쉽습니다.
 
-**2. 分区有序**：按业务 key（如订单 ID）哈希到不同队列，每个队列由独立消费者处理。同一个业务 key 始终进入同一个队列，就能在提高吞吐的同时保留局部顺序。
+**2. 파티션별 순서 보장**: 업무 key(주문 ID 등)를 해시해 서로 다른 큐로 보내고, 각 큐를 독립된 소비자가 처리합니다. 같은 업무 key는 항상 같은 큐로 들어가므로, 처리량을 높이면서 부분 순서를 유지할 수 있습니다.
 
-分区方案有两个坑：队列扩缩容会改变哈希结果，同一个业务 key 的新老消息可能进不同队列；消费失败后重新入队也可能改变后续投递顺序。强顺序业务最好在业务表里加状态机、版本号或唯一约束，不要只依赖 MQ 投递顺序。
+파티션 방식에는 두 가지 함정이 있습니다. 큐를 확장/축소하면 해시 결과가 바뀌어 같은 업무 key의 새 메시지와 옛 메시지가 서로 다른 큐로 들어갈 수 있고, 소비 실패 후 재입큐하면 이후 전달 순서가 바뀔 수도 있습니다. 강한 순서가 필요한 업무는 업무 테이블에 상태 머신, 버전 번호, 유니크 제약을 추가하는 것이 좋으며, MQ의 전달 순서에만 의존해서는 안 됩니다.
 
-**3. 消费者内部排队**：单个消费者先拉消息，再按业务 key 分发到本地内存队列和 Worker 线程。这个方案要自己处理内存堆积、进程宕机丢失、Ack 时机和背压，生产环境慎用。
+**3. 소비자 내부 대기열**: 단일 소비자가 먼저 메시지를 가져온 뒤, 업무 key별로 로컬 메모리 큐와 Worker 스레드에 분배합니다. 이 방식은 메모리 적체, 프로세스 다운 시 유실, Ack 시점, 백프레셔를 직접 처리해야 하므로 운영 환경에서는 신중하게 써야 합니다.
 
-## 如何保证 RabbitMQ 高可用的？
+## RabbitMQ 고가용성은 어떻게 보장하나요?
 
-RabbitMQ 的高可用要分两层看：集群只能让多个节点共同管理元数据和连接；队列里的消息是否复制，要看队列类型。
+RabbitMQ의 고가용성은 두 계층으로 나눠서 봐야 합니다. 클러스터는 여러 노드가 메타데이터와 연결을 함께 관리하게 해 줄 뿐이며, 큐 안의 메시지가 복제되는지는 큐 타입에 달려 있습니다.
 
-RabbitMQ 4.x 里，Classic Queue 是非复制队列；镜像队列已经移除；复制型数据结构主要是 Quorum Queue 和 Streams。还在使用 3.x 的老集群时，才会遇到镜像队列的维护问题。
+RabbitMQ 4.x에서 Classic Queue는 비복제 큐이고, 미러 큐는 제거되었으며, 복제형 데이터 구조는 주로 Quorum Queue와 Streams입니다. 아직 3.x를 쓰는 기존 클러스터에서만 미러 큐 유지보수 문제를 마주치게 됩니다.
 
-网络分区也要单独处理。普通集群和旧镜像队列都可能受到网络抖动影响，常见策略是配置 `cluster_partition_handling = pause_minority`，让少数派节点暂停服务，避免两边各自继续写入。Quorum Queue 使用 Raft，一致性更明确，但它也需要多数副本可用，不能把它理解成“任何网络故障都能继续服务”。
+네트워크 파티션도 별도로 처리해야 합니다. 일반 클러스터와 구 미러 큐 모두 네트워크 흔들림의 영향을 받을 수 있으며, 일반적인 전략은 `cluster_partition_handling = pause_minority`를 설정해 소수 파티션 노드가 서비스를 일시 중지하게 함으로써 양쪽이 각자 계속 쓰기를 받는 상황을 피하는 것입니다. Quorum Queue는 Raft를 사용해 일관성이 더 명확하지만, 이것도 과반수 복제본이 살아 있어야 하므로 "어떤 네트워크 장애에서도 서비스를 계속할 수 있다"고 이해해서는 안 됩니다.
 
-**单机模式**
+**단일 머신 모드**
 
-Demo 级别的，一般就是你本地启动了玩玩儿的，没人生产用单机模式。
+데모 수준으로, 보통 로컬에서 띄워 가지고 노는 용도이며 운영 환경에서 단일 머신 모드를 쓰는 사람은 없습니다.
 
-**普通集群模式**
+**일반 클러스터 모드**
 
-意思就是在多台机器上启动多个 RabbitMQ 实例，每个机器启动一个。你创建的 queue，只会放在一个 RabbitMQ 实例上，但是每个实例都同步 queue 的元数据（元数据可以认为是 queue 的一些配置信息，通过元数据，可以找到 queue 所在实例）。
+여러 머신에 RabbitMQ 인스턴스를 여러 개 띄운다는 뜻으로, 머신마다 하나씩 띄웁니다. 생성한 queue는 RabbitMQ 인스턴스 하나에만 놓이지만, 모든 인스턴스가 queue의 메타데이터(queue의 설정 정보라고 볼 수 있으며, 메타데이터로 queue가 있는 인스턴스를 찾을 수 있습니다)를 동기화합니다.
 
-你消费的时候，实际上如果连接到了另外一个实例，那么那个实例会从 queue 所在实例上拉取数据过来。这方案主要是提高吞吐量的，就是说让集群中多个节点来服务某个 queue 的读写操作。
+소비할 때 다른 인스턴스에 연결했다면, 그 인스턴스가 queue가 있는 인스턴스에서 데이터를 가져옵니다. 이 방안은 주로 처리량을 높이기 위한 것으로, 클러스터의 여러 노드가 어떤 queue의 읽기/쓰기를 함께 처리하게 하는 것입니다.
 
-**镜像集群模式**（Classic Queue Mirroring，已移除）
+**미러 클러스터 모드**(Classic Queue Mirroring, 제거됨)
 
-镜像队列已在 RabbitMQ 4.0 移除。RabbitMQ 3.8 引入 Quorum Queue 作为替代方案，3.13 版本仍能使用镜像队列，但已经废弃。新项目不要再选镜像队列。
+미러 큐는 RabbitMQ 4.0에서 제거되었습니다. RabbitMQ 3.8에서 대체 방안으로 Quorum Queue가 도입되었고, 3.13 버전에서는 아직 미러 큐를 쓸 수 있지만 이미 deprecated 상태입니다. 새 프로젝트에서는 더 이상 미러 큐를 선택하지 마세요.
 
-这种模式是 RabbitMQ 早期版本的高可用方案。跟普通集群模式不一样的是，在镜像集群模式下，你创建的 queue，无论元数据还是 queue 里的消息都会存在于多个实例上，每个 RabbitMQ 节点都有这个 queue 的一个完整镜像，包含 queue 的全部数据。每次写消息到 queue 的时候，都会自动把消息同步到多个实例的 queue 上。
+이 모드는 RabbitMQ 초기 버전의 고가용성 방안이었습니다. 일반 클러스터 모드와 다른 점은, 미러 클러스터 모드에서는 생성한 queue의 메타데이터와 queue 안의 메시지가 모두 여러 인스턴스에 존재한다는 것입니다. 각 RabbitMQ 노드가 이 queue의 완전한 미러를 가지며 queue의 모든 데이터를 포함합니다. queue에 메시지를 쓸 때마다 메시지가 자동으로 여러 인스턴스의 queue에 동기화됩니다.
 
-它的工作方式大致如下：
+대략 다음과 같이 동작합니다.
 
-- Queue 主节点接收消息，同步到 N 个镜像节点
-- 主节点宕机时，最老的镜像节点升级为主节点
-- 通过管理控制台新增策略，指定数据同步到所有节点或指定数量的节点
+- Queue 마스터 노드가 메시지를 받아 N개의 미러 노드에 동기화합니다
+- 마스터 노드가 다운되면 가장 오래된 미러 노드가 마스터로 승격됩니다
+- 관리 콘솔에서 정책을 추가해 데이터를 모든 노드 또는 지정한 수의 노드에 동기화하도록 지정합니다
 
-优点：
+장점:
 
-- 任何机器宕机，其他节点包含该 queue 的完整数据
-- Consumer 可以切换到其他节点继续消费
+- 어떤 머신이 다운되어도 다른 노드가 해당 queue의 완전한 데이터를 갖고 있습니다
+- Consumer가 다른 노드로 전환해 계속 소비할 수 있습니다
 
-缺点：
+단점:
 
-- 性能开销大，消息需要同步到所有机器上
-- 网络带宽压力和消耗重
-- 不是真正的分布式架构，是主从复制
+- 성능 오버헤드가 큽니다. 메시지를 모든 머신에 동기화해야 합니다
+- 네트워크 대역폭 부담과 소모가 큽니다
+- 진정한 분산 아키텍처가 아니라 마스터-슬레이브 복제입니다
 
-**Quorum Queue**（3.8+）
+**Quorum Queue**(3.8+)
 
-Quorum Queue 是基于 Raft 协议的复制队列，适合长期存在、对数据安全要求高的队列：
+Quorum Queue는 Raft 프로토콜 기반의 복제 큐로, 오래 존재하고 데이터 안전성 요구가 높은 큐에 적합합니다.
 
-- **基于 Raft 协议**：通过日志复制和选举实现一致性
-- **仲裁写入**：需要多数节点确认（N/2 + 1）才认为写入成功
-- **复制语义更清楚**：比镜像队列更容易处理主节点故障和网络分区
-- **适用场景**：订单、支付、库存扣减等不能轻易丢消息的业务链路
+- **Raft 프로토콜 기반**: 로그 복제와 리더 선출로 일관성을 구현합니다
+- **정족수 쓰기**: 과반수 노드(N/2 + 1)가 확인해야 쓰기가 성공한 것으로 봅니다
+- **복제 의미론이 더 명확함**: 미러 큐보다 마스터 노드 장애와 네트워크 파티션을 처리하기 쉽습니다
+- **적합한 시나리오**: 주문, 결제, 재고 차감 등 메시지를 쉽게 잃어서는 안 되는 업무 경로
 
-Quorum Queue 不适合所有场景。临时队列、高频创建删除队列、极低延迟、大量长期积压（尤其是百万级以上）、大规模 fanout 这类场景，要优先评估 Classic Queue 或 Streams。官方也建议无论队列数量多少，都要做升级和故障演练。
+Quorum Queue가 모든 시나리오에 맞는 것은 아닙니다. 임시 큐, 큐를 자주 생성/삭제하는 경우, 극히 낮은 지연, 대량의 장기 적체(특히 백만 건 이상), 대규모 fanout 같은 시나리오에서는 Classic Queue나 Streams를 먼저 검토해야 합니다. 공식 문서는 큐 개수와 관계없이 업그레이드와 장애 훈련을 하라고도 권장합니다.
 
-**声明方式（客户端）**：
+**선언 방식(클라이언트)**:
 
-Java：
+Java:
 
 ```java
 Map<String, Object> args = new HashMap<>();
@@ -312,7 +312,7 @@ args.put("x-queue-type", "quorum");
 channel.queueDeclare("my-queue", true, false, false, args);
 ```
 
-Python：
+Python:
 
 ```python
 channel.queue_declare(
@@ -322,88 +322,88 @@ channel.queue_declare(
 )
 ```
 
-> `x-queue-type` 必须在队列声明时提供，不能通过 Policy 后续修改。队列类型一旦确定，就不能把已有 classic queue 直接改成 quorum queue。
+> `x-queue-type`은 큐를 선언할 때 제공해야 하며 Policy로 나중에 바꿀 수 없습니다. 큐 타입이 한 번 정해지면 기존 classic queue를 quorum queue로 바로 바꿀 수 없습니다.
 
-## 如何解决消息队列的延时以及过期失效问题？
+## 메시지 큐의 지연과 만료 실효 문제는 어떻게 해결하나요?
 
-RabbitMQ 可以设置消息过期时间（TTL）。如果消息在队列中停留时间超过 TTL，就会过期；配置了 DLX 时会进入死信交换器，否则会被丢弃。
+RabbitMQ는 메시지 만료 시간(TTL)을 설정할 수 있습니다. 메시지가 큐에 머문 시간이 TTL을 넘으면 만료되며, DLX가 설정되어 있으면 Dead Letter Exchange로 들어가고 그렇지 않으면 버려집니다.
 
-如果数据能从数据库等源头恢复，可以用批量重导做补偿：
+데이터를 데이터베이스 같은 원천에서 복구할 수 있다면 배치 재적재로 보상할 수 있습니다.
 
-1. 高峰期先丢弃无法及时处理的数据，保住系统可用性。
-2. 低峰期编写临时程序，从数据库查询缺失数据。
-3. 把查到的数据重新发送到 MQ 中，让消费者补偿处理。
+1. 피크 시간에는 제때 처리할 수 없는 데이터를 먼저 버려 시스템 가용성을 지킵니다.
+2. 한가한 시간에 임시 프로그램을 작성해 데이터베이스에서 누락된 데이터를 조회합니다.
+3. 조회한 데이터를 MQ에 다시 보내 소비자가 보상 처리하게 합니다.
 
-**示例场景**：
+**예시 시나리오**:
 
-- 假设 1 万个订单积压在 MQ 中未处理
-- 其中 1000 个订单因 TTL 过期被丢弃
-- 处理方案：从数据库查询这 1000 个订单，重新发送到 MQ 补偿
+- 주문 1만 건이 MQ에 처리되지 않은 채 적체되어 있다고 가정합니다
+- 그중 1000건이 TTL 만료로 버려졌습니다
+- 처리 방안: 데이터베이스에서 이 1000건의 주문을 조회해 MQ에 다시 보내 보상합니다
 
-这个方案有前提：数据库里必须有完整历史数据，补偿消费要做好幂等，消息积压也要有监控告警。否则临时补偿程序很容易把重复数据或脏数据再打一遍。
+이 방안에는 전제가 있습니다. 데이터베이스에 완전한 이력 데이터가 있어야 하고, 보상 소비는 멱등성을 갖춰야 하며, 메시지 적체에 대한 모니터링 알림도 있어야 합니다. 그렇지 않으면 임시 보상 프로그램이 중복 데이터나 오염된 데이터를 다시 쏟아내기 쉽습니다.
 
-## 生产环境要关注哪些指标？
+## 운영 환경에서는 어떤 지표를 주시해야 하나요?
 
-**1. 内存水位线**
+**1. 메모리 워터마크**
 
-- 监控 `rabbitmq_memory_limit` 占比
-- 告警阈值：默认高水位为 0.4（40%）
-- 影响：达到高水位后，RabbitMQ 会阻塞发布连接，生产者写入会变慢甚至停住
-- 建议配置：
+- `rabbitmq_memory_limit` 비율을 모니터링합니다
+- 알림 임계값: 기본 High Watermark는 0.4(40%)입니다
+- 영향: High Watermark에 도달하면 RabbitMQ가 발행 연결을 차단하여 생산자의 쓰기가 느려지거나 멈춥니다
+- 권장 설정:
 
   ```ini
   vm_memory_high_watermark.relative = 0.4
   vm_memory_high_watermark_paging_ratio = 0.5
   ```
 
-**2. 文件句柄消耗**
+**2. 파일 핸들 소모**
 
-- 监控 File Descriptors 使用率
-- 连接数突增时，文件句柄耗尽会导致新连接失败，严重时会影响节点稳定性
-- 高连接数环境要提前调大系统限制，例如 `ulimit -n 100000`
+- File Descriptors 사용률을 모니터링합니다
+- 연결 수가 급증했을 때 파일 핸들이 고갈되면 새 연결이 실패하고, 심하면 노드 안정성에 영향을 줍니다
+- 연결 수가 많은 환경에서는 `ulimit -n 100000`처럼 시스템 제한을 미리 키워야 합니다
 
-**3. Channel 创建和销毁速率**
+**3. Channel 생성 및 해제 속도**
 
-- 监控信道的创建与销毁速率
-- 高频创建销毁 Channel 会带来额外 CPU 和 Erlang 进程开销
-- Channel 应复用，但也不要在单个连接上无限堆，通常控制在几十到一两百以内
+- 채널의 생성과 해제 속도를 모니터링합니다
+- Channel을 자주 생성/해제하면 추가적인 CPU와 Erlang 프로세스 오버헤드가 생깁니다
+- Channel은 재사용해야 하지만, 연결 하나에 무한정 쌓아서도 안 되며 보통 수십에서 100~200개 이내로 제어합니다
 
-**4. 消息积压深度**
+**4. 메시지 적체 깊이**
 
-- 监控 Queue 消息数量和 Consumer Lag
-- 告警阈值：根据业务定义（如 > 10,000 条）
-- 工具：RabbitMQ Management UI、Prometheus + Grafana
+- Queue 메시지 수와 Consumer Lag를 모니터링합니다
+- 알림 임계값: 업무에 따라 정의합니다(예: 10,000건 초과)
+- 도구: RabbitMQ Management UI, Prometheus + Grafana
 
-**5. 磁盘空间与 I/O**
+**5. 디스크 공간과 I/O**
 
-- 监控磁盘剩余空间和 IOPS
-- 告警阈值：磁盘剩余 < 20% 触发告警
-- Quorum Queue 对磁盘 I/O 要求较高，建议使用 NVMe SSD
+- 디스크 잔여 공간과 IOPS를 모니터링합니다
+- 알림 임계값: 디스크 잔여 공간이 20% 미만이면 알림을 발생시킵니다
+- Quorum Queue는 디스크 I/O 요구가 높으므로 NVMe SSD 사용을 권장합니다
 
-## RabbitMQ 使用中有哪些常见误区？
+## RabbitMQ를 사용할 때 흔한 오해에는 무엇이 있나요?
 
-**误区 1：所有队列都用 Quorum Queue**
+**오해 1: 모든 큐에 Quorum Queue를 쓴다**
 
-Quorum Queue 会把消息复制到多个副本，并且按 Raft 语义确认写入。它适合高可靠队列，但并不适合临时队列、极低延迟、大量短生命周期队列、超大积压和大规模 fanout。吞吐优先时，可以评估非复制 Classic Queue 或 Streams；可靠性优先时，再看 Quorum Queue。
+Quorum Queue는 메시지를 여러 복제본에 복제하고 Raft 의미론에 따라 쓰기를 확인합니다. 신뢰성이 높은 큐에는 적합하지만 임시 큐, 극히 낮은 지연, 수명이 짧은 큐가 많은 경우, 초대형 적체, 대규모 fanout에는 적합하지 않습니다. 처리량이 우선이라면 비복제 Classic Queue나 Streams를 검토할 수 있고, 신뢰성이 우선일 때 Quorum Queue를 보면 됩니다.
 
-**误区 2：Prefetch Count 越大越好**
+**오해 2: Prefetch Count는 클수록 좋다**
 
-Prefetch 太大时，消费者会提前拿走大量消息。服务端队列看起来不堆积，但消息都卡在消费者本地的 Unacked 状态，别的消费者接不到，客户端内存也可能被拖垮。
+Prefetch가 너무 크면 소비자가 많은 메시지를 미리 가져가 버립니다. 서버 측 큐는 적체되지 않은 것처럼 보이지만 메시지는 모두 소비자 로컬의 Unacked 상태에 묶여 있어 다른 소비자가 받을 수 없고, 클라이언트 메모리도 고갈될 수 있습니다.
 
-可以先给一个保守值，再按处理耗时和吞吐压测调整：
+먼저 보수적인 값을 주고, 처리 시간과 처리량을 부하 테스트하며 조정하면 됩니다.
 
 ```java
 channel.basicQos(20);
 ```
 
-**误区 3：延迟队列插件可以当定时任务系统用**
+**오해 3: 지연 큐 플러그인을 스케줄링 시스템처럼 써도 된다**
 
-`rabbitmq-delayed-message-exchange` 适合短时间延迟，不适合长期调度，也不适合堆积十万、百万级延迟消息。大规模延迟任务应该把调度状态放到数据库、Redis、时间轮或调度系统里，到点后再投递 MQ。
+`rabbitmq-delayed-message-exchange`는 짧은 시간의 지연에 적합하며, 장기 스케줄링이나 수십만, 수백만 건의 지연 메시지 적체에는 적합하지 않습니다. 대규모 지연 작업은 스케줄링 상태를 데이터베이스, Redis, Timing Wheel 또는 스케줄링 시스템에 두고, 시각이 되면 MQ로 전달해야 합니다.
 
-**误区 4：网络分区不会发生在我们环境**
+**오해 4: 네트워크 파티션은 우리 환경에서는 일어나지 않는다**
 
-跨机房部署、跨可用区部署、交换机抖动都可能触发网络分区。普通集群和旧镜像队列要配置分区恢复策略；需要复制队列时优先评估 Quorum Queue，但也要确认多数副本能落在可靠的可用区拓扑里。
+데이터센터 간 배포, 가용 영역 간 배포, 스위치 흔들림 모두 네트워크 파티션을 일으킬 수 있습니다. 일반 클러스터와 구 미러 큐는 파티션 복구 전략을 설정해야 하며, 복제 큐가 필요하면 Quorum Queue를 우선 검토하되 과반수 복제본이 신뢰할 수 있는 가용 영역 토폴로지에 놓일 수 있는지도 확인해야 합니다.
 
-**误区 5：开启事务机制后就不用 Publisher Confirms**
+**오해 5: 트랜잭션 메커니즘을 켜면 Publisher Confirms는 필요 없다**
 
-事务机制是同步阻塞模式，官方文档也明确提到它会明显降低吞吐。生产者侧通常优先使用 Publisher Confirms，再配合 mandatory return 或 Alternate Exchange 处理路由失败。
+트랜잭션 메커니즘은 동기 블로킹 방식이며, 공식 문서에서도 처리량을 눈에 띄게 떨어뜨린다고 명시합니다. 생산자 측에서는 보통 Publisher Confirms를 우선 사용하고, 여기에 mandatory return이나 Alternate Exchange를 더해 라우팅 실패를 처리합니다.

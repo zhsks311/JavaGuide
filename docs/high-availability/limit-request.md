@@ -1,136 +1,139 @@
 ---
-title: 服务限流详解：固定窗口、滑动窗口、令牌桶、漏桶与分布式限流
-description: 服务限流原理与实现详解，系统讲解固定窗口、滑动窗口、令牌桶、漏桶等限流算法，以及 Guava RateLimiter、Bucket4j、Sentinel、Redis Lua、Redisson 的单机限流和分布式限流方案。
-category: 高可用
+title: "서비스 Rate Limiting 상세 해설: 고정 윈도우, 슬라이딩 윈도우, 토큰 버킷, 리키 버킷과 분산 Rate Limiting"
+description: 서비스 Rate Limiting의 원리와 구현을 상세히 설명합니다. 고정 윈도우, 슬라이딩 윈도우, 토큰 버킷, 리키 버킷 등 Rate Limiting 알고리즘과 Guava RateLimiter, Bucket4j, Sentinel, Redis Lua, Redisson을 이용한 단일 서버 Rate Limiting 및 분산 Rate Limiting 방안을 체계적으로 다룹니다.
+category: 고가용성
 icon: "mdi:speedometer-slow"
 tag:
-  - 服务限流
-  - 高并发
+  - 서비스 제한(Rate Limiting)
+  - 고동시성
 head:
   - - meta
     - name: keywords
-      content: 服务限流,限流算法,固定窗口,滑动窗口,令牌桶,漏桶,单机限流,分布式限流,Guava RateLimiter,Bucket4j,Sentinel,Redis Lua,Redisson 限流,限流面试题
+      content: 서비스 Rate Limiting,Rate Limiting 알고리즘,고정 윈도우,슬라이딩 윈도우,토큰 버킷,리키 버킷,단일 서버 Rate Limiting,분산 Rate Limiting,Guava RateLimiter,Bucket4j,Sentinel,Redis Lua,Redisson Rate Limiting,Rate Limiting 면접 질문
 ---
 
-针对软件系统来说，限流就是对请求的速率进行限制，避免瞬时的大量请求击垮软件系统。毕竟，软件系统的处理能力是有限的。如果请求量超过了系统的处理能力，软件系统可能直接就挂掉了。
+>
+> 원문: <https://github.com/Snailclimb/JavaGuide/blob/2396368b87f709950cac95fe9eea75afa9230515/docs/high-availability/limit-request.md>
 
-限流可能会导致用户的请求无法被正确处理或者无法立即被处理，不过，这往往也是权衡了软件系统的稳定性之后得到的最优解。
+소프트웨어 시스템에서 Rate Limiting(요청 제한)이란 요청의 속도를 제한하여, 순간적으로 몰려드는 대량의 요청이 시스템을 무너뜨리지 않도록 하는 것입니다. 소프트웨어 시스템의 처리 능력에는 한계가 있기 때문입니다. 요청량이 시스템의 처리 능력을 넘어서면 시스템이 그대로 다운될 수도 있습니다.
 
-现实生活中，处处都有限流的实际应用，就比如排队买票是为了避免大量用户涌入购票而导致售票员无法处理。
+Rate Limiting을 적용하면 사용자의 요청이 정상적으로 처리되지 않거나 즉시 처리되지 못할 수 있습니다. 하지만 이는 대개 시스템의 안정성을 고려해 내린 최선의 절충안입니다.
 
-## 常见限流算法有哪些？
+현실에서도 Rate Limiting은 곳곳에서 쓰입니다. 예를 들어 줄을 서서 표를 사는 것은, 많은 사용자가 한꺼번에 몰려들어 매표원이 처리하지 못하는 상황을 막기 위한 것입니다.
 
-简单介绍 4 种非常好理解并且容易实现的限流算法！
+## 대표적인 Rate Limiting 알고리즘에는 어떤 것이 있나요?
 
-> 图片来源于 InfoQ 的一篇文章[《分布式服务限流实战，已经为你排好坑了》](https://www.infoq.cn/article/Qg2tX8fyw5Vt-f3HH673)。
+이해하기 쉽고 구현도 간단한 4가지 Rate Limiting 알고리즘을 간단히 소개합니다.
 
-### 固定窗口计数器算法
+> 이미지는 InfoQ의 글 [《분산 서비스 Rate Limiting 실전, 함정은 이미 모두 메워 두었습니다》](https://www.infoq.cn/article/Qg2tX8fyw5Vt-f3HH673) (중국어)에서 가져왔습니다.
 
-固定窗口其实就是时间窗口，其原理是将时间划分为固定大小的窗口，在每个窗口内限制请求的数量或速率，即固定窗口计数器算法规定了系统单位时间处理的请求数量。
+### 고정 윈도우 카운터 알고리즘
 
-假如我们规定系统中某个接口 1 分钟只能被访问 33 次的话，使用固定窗口计数器算法的实现思路如下：
+고정 윈도우는 곧 시간 윈도우입니다. 시간을 고정된 크기의 윈도우로 나누고, 각 윈도우 안에서 요청 수나 속도를 제한하는 방식입니다. 즉 고정 윈도우 카운터 알고리즘은 시스템이 단위 시간 동안 처리할 수 있는 요청 수를 정해 둡니다.
 
-- 将时间划分固定大小窗口，这里是 1 分钟一个窗口。
-- 给定一个变量 `counter` 来记录当前接口处理的请求数量，初始值为 0（代表接口当前 1 分钟内还未处理请求）。
-- 1 分钟之内每处理一个请求之后就将 `counter+1` ，当 `counter=33` 之后（也就是说在这 1 分钟内接口已经被访问 33 次的话），后续的请求就会被全部拒绝。
-- 等到 1 分钟结束后，将 `counter` 重置 0，重新开始计数。
+시스템의 어떤 API를 1분에 33번만 호출할 수 있도록 제한한다고 가정하면, 고정 윈도우 카운터 알고리즘의 구현 방식은 다음과 같습니다.
 
-![固定窗口计数器算法](https://static001.infoq.cn/resource/image/8d/15/8ded7a2b90e1482093f92fff555b3615.png)
+- 시간을 고정된 크기의 윈도우로 나눕니다. 여기서는 1분이 하나의 윈도우입니다.
+- 변수 `counter`를 하나 두어 현재 API가 처리한 요청 수를 기록합니다. 초기값은 0입니다(API가 현재 1분 동안 아직 요청을 처리하지 않았다는 뜻입니다).
+- 1분 안에 요청을 하나 처리할 때마다 `counter+1`을 하고, `counter=33`이 되면(즉 이 1분 동안 API가 이미 33번 호출되었다면) 이후의 요청은 모두 거부합니다.
+- 1분이 지나면 `counter`를 0으로 초기화하고 다시 카운트를 시작합니다.
 
-优点：实现简单，易于理解。
+![고정 윈도우 카운터 알고리즘](https://static001.infoq.cn/resource/image/8d/15/8ded7a2b90e1482093f92fff555b3615.png)
 
-缺点：
+장점: 구현이 간단하고 이해하기 쉽습니다.
 
-- 限流不够平滑。例如，我们限制某个接口每分钟只能访问 30 次，假设前 30 秒就有 30 个请求到达的话，那后续 30 秒将无法处理请求，这是不可取的，用户体验极差！
-- 存在窗口边界突刺问题。例如，我们限制某个接口 1 分钟只能访问 1000 次，如果第 1 分钟最后 1 秒进入了 1000 个请求，第 2 分钟第 1 秒又进入了 1000 个请求，由于新窗口的计数器已重置，短短 2 秒内就可能放行 2000 个请求，等效 QPS 远超预期的 `1000/60≈16.7`。
+단점:
 
-### 滑动窗口计数器算法
+- Rate Limiting이 충분히 매끄럽지 않습니다. 예를 들어 어떤 API를 분당 30번만 호출할 수 있도록 제한했는데, 처음 30초 동안 30개의 요청이 도착했다면 나머지 30초 동안은 요청을 처리할 수 없습니다. 이는 바람직하지 않으며 사용자 경험이 매우 나빠집니다!
+- 윈도우 경계에서 트래픽이 급증하는 문제가 있습니다. 예를 들어 어떤 API를 1분에 1000번만 호출할 수 있도록 제한했는데, 첫 번째 1분의 마지막 1초에 1000개의 요청이 들어오고 두 번째 1분의 첫 1초에 다시 1000개의 요청이 들어오면, 새 윈도우의 카운터가 초기화되었기 때문에 불과 2초 사이에 2000개의 요청이 통과할 수 있습니다. 등가 QPS가 기대치인 `1000/60≈16.7`을 훨씬 넘어서게 됩니다.
 
-**滑动窗口计数器算法** 算得上是固定窗口计数器算法的升级版，限流的粒度更小。
+### 슬라이딩 윈도우 카운터 알고리즘
 
-滑动窗口计数器算法相比于固定窗口计数器算法的优化在于：**它将一个固定窗口划分为多个更小的子窗口（格子）** 。
+**슬라이딩 윈도우 카운터 알고리즘**은 고정 윈도우 카운터 알고리즘의 업그레이드 버전이라 할 수 있으며, Rate Limiting의 단위(granularity)가 더 작습니다.
 
-例如，接口每分钟最多放行 60 次请求，可以按秒分成 60 个格子，每个格子记录这一秒放行了多少次。新请求到来时，先把窗口滑到当前格子，再看这 60 个格子的计数之和。假设之前只放行了 10 次，这一秒再来 2 次，都可以放行。这里限制的是整个窗口的总量。
+슬라이딩 윈도우 카운터 알고리즘이 고정 윈도우 카운터 알고리즘에 비해 개선한 점은 **고정 윈도우 하나를 여러 개의 더 작은 서브 윈도우(칸)로 나눈다**는 것입니다.
 
-很显然， **当滑动窗口的格子划分得越多，滑动窗口的滚动就越平滑，限流的统计就会越精确。**
+예를 들어 API가 분당 최대 60개의 요청을 통과시킨다면, 1초 단위로 60개의 칸으로 나누고 각 칸에 그 1초 동안 통과시킨 횟수를 기록할 수 있습니다. 새 요청이 도착하면 먼저 윈도우를 현재 칸으로 밀고(slide), 60개 칸의 카운트 합계를 확인합니다. 이전에 10번만 통과시켰고 이번 1초에 2번이 더 들어왔다면 모두 통과시킬 수 있습니다. 여기서 제한하는 것은 윈도우 전체의 총량입니다.
 
-![滑动窗口计数器算法](https://static001.infoq.cn/resource/image/ae/15/ae4d3cd14efb8dc7046d691c90264715.png)
+당연히 **슬라이딩 윈도우의 칸을 많이 나눌수록 윈도우가 더 매끄럽게 이동하고, Rate Limiting 통계도 더 정확해집니다.**
 
-优点：
+![슬라이딩 윈도우 카운터 알고리즘](https://static001.infoq.cn/resource/image/ae/15/ae4d3cd14efb8dc7046d691c90264715.png)
 
-- 相比于固定窗口算法，滑动窗口计数器算法能显著缓解窗口边界处的突发问题。
-- 相比于固定窗口算法，滑动窗口计数器算法的粒度更小，可以提供更精确的限流控制。
+장점:
 
-缺点：
+- 고정 윈도우 알고리즘에 비해, 슬라이딩 윈도우 카운터 알고리즘은 윈도우 경계에서 발생하는 트래픽 급증 문제를 크게 완화합니다.
+- 고정 윈도우 알고리즘에 비해, 슬라이딩 윈도우 카운터 알고리즘은 단위가 더 작아 더 정밀한 Rate Limiting 제어가 가능합니다.
 
-- 与固定窗口计数器算法类似，滑动窗口计数器算法依然存在限流不够平滑的问题。
-- 相比较于固定窗口计数器算法，滑动窗口计数器算法实现和理解起来更复杂一些。
+단점:
 
-### 漏桶算法
+- 고정 윈도우 카운터 알고리즘과 마찬가지로, 슬라이딩 윈도우 카운터 알고리즘도 여전히 Rate Limiting이 충분히 매끄럽지 않다는 문제가 있습니다.
+- 고정 윈도우 카운터 알고리즘에 비해 구현과 이해가 조금 더 복잡합니다.
 
-我们可以把发请求的动作比作成注水到桶中，我们处理请求的过程可以比喻为漏桶漏水。我们往桶中以任意速率流入水，以一定速率流出水。当流入的水超过桶的容量时，多余的水会被丢弃，因为桶容量是不变的，保证了整体的速率。
+### 리키 버킷 알고리즘
 
-如果想要实现这个算法的话也很简单，准备一个队列用来保存请求，然后我们定期从队列中拿请求来执行就好了（和消息队列削峰/限流的思想是一样的）。
+요청을 보내는 동작을 버킷에 물을 붓는 것에, 요청을 처리하는 과정을 버킷에서 물이 새어 나가는 것에 비유할 수 있습니다. 버킷에는 임의의 속도로 물이 흘러 들어오고, 일정한 속도로 물이 흘러 나갑니다. 흘러 들어오는 물이 버킷의 용량을 넘으면 넘치는 물은 버려집니다. 버킷의 용량은 고정되어 있으므로 전체 속도가 보장됩니다.
 
-![漏桶算法](https://static001.infoq.cn/resource/image/75/03/75938d1010138ce66e38c6ed0392f103.png)
+이 알고리즘을 구현하는 것도 간단합니다. 요청을 저장할 큐를 하나 준비하고, 주기적으로 큐에서 요청을 꺼내 실행하면 됩니다(메시지 큐의 피크 완화(peak shaving)/Rate Limiting 사상과 같습니다).
 
-优点：
+![리키 버킷 알고리즘](https://static001.infoq.cn/resource/image/75/03/75938d1010138ce66e38c6ed0392f103.png)
 
-- 实现简单，易于理解。
-- 可以控制限流速率，避免网络拥塞和系统过载。
+장점:
 
-缺点：
+- 구현이 간단하고 이해하기 쉽습니다.
+- Rate Limiting 속도를 제어할 수 있어 네트워크 혼잡과 시스템 과부하를 방지할 수 있습니다.
 
-- 无法应对突然激增的流量，因为只能以固定的速率处理请求，对系统资源利用不够友好。
-- 桶流入水（发请求）的速率如果一直大于桶流出水（处理请求）的速率的话，那么桶会一直是满的，一部分新的请求会被丢弃，导致服务质量下降。
+단점:
 
-实际业务场景中，漏桶算法的适用范围相对窄一些。当业务需要允许一定程度的突发流量时，令牌桶通常更合适；但在需要严格控制输出速率的场景（如对接有明确 QPS 限制的第三方 API）中，漏桶仍然是合适的方案。
+- 고정된 속도로만 요청을 처리하므로 갑작스러운 트래픽 급증에 대응할 수 없고, 시스템 자원 활용 측면에서도 효율적이지 않습니다.
+- 버킷으로 물이 들어오는 속도(요청 전송)가 버킷에서 물이 나가는 속도(요청 처리)보다 계속 크면 버킷이 항상 가득 차 있게 되고, 새 요청의 일부가 버려져 서비스 품질이 떨어집니다.
 
-### 令牌桶算法
+실제 업무 시나리오에서 리키 버킷 알고리즘이 적용되는 범위는 비교적 좁습니다. 어느 정도의 순간적인 트래픽 급증을 허용해야 한다면 보통 토큰 버킷이 더 적합합니다. 다만 출력 속도를 엄격하게 제어해야 하는 시나리오(예: 명확한 QPS 제한이 있는 서드파티 API 연동)에서는 리키 버킷도 여전히 적합한 방안입니다.
 
-令牌桶算法也比较简单。和漏桶算法一样，我们的主角还是桶（这限流算法和桶过不去啊）。不过现在桶里装的是令牌了，请求在被处理之前需要从桶中获取一个令牌（获取即消费）。如果桶中没有令牌，请求就需要等待或被拒绝。我们根据限流大小，按照一定的速率往桶里添加令牌。如果桶装满了，就不能继续往里面继续添加令牌了。
+### 토큰 버킷 알고리즘
 
-![令牌桶算法](https://static001.infoq.cn/resource/image/ec/93/eca0e5eaa35dac938c673fecf2ec9a93.png)
+토큰 버킷 알고리즘도 비교적 간단합니다. 리키 버킷 알고리즘과 마찬가지로 주인공은 버킷입니다(이 Rate Limiting 알고리즘들은 버킷과 무슨 원수가 졌나 봅니다). 다만 이번에는 버킷에 토큰이 담겨 있고, 요청은 처리되기 전에 버킷에서 토큰을 하나 얻어야 합니다(획득 즉 소비). 버킷에 토큰이 없으면 요청은 대기하거나 거부됩니다. Rate Limiting 크기에 따라 일정한 속도로 버킷에 토큰을 추가하며, 버킷이 가득 차면 더 이상 토큰을 추가할 수 없습니다.
 
-优点：
+![토큰 버킷 알고리즘](https://static001.infoq.cn/resource/image/ec/93/eca0e5eaa35dac938c673fecf2ec9a93.png)
 
-- 可以限制平均速率，也允许在桶容量范围内处理短时突发流量。
-- 可以动态调整生成令牌的速率。
+장점:
 
-缺点：
+- 평균 속도를 제한할 수 있으면서, 버킷 용량 범위 내에서는 짧은 순간의 트래픽 급증도 처리할 수 있습니다.
+- 토큰 생성 속도를 동적으로 조정할 수 있습니다.
 
-- 如果令牌产生速率和桶的容量设置不合理，可能会出现问题比如大量的请求被丢弃、系统过载。
-- 相比于其他限流算法，实现和理解起来更复杂一些。
+단점:
 
-## 针对什么来进行限流？
+- 토큰 생성 속도와 버킷 용량을 부적절하게 설정하면, 대량의 요청이 버려지거나 시스템이 과부하되는 등의 문제가 생길 수 있습니다.
+- 다른 Rate Limiting 알고리즘에 비해 구현과 이해가 조금 더 복잡합니다.
 
-实际项目中，还需要确定限流对象，也就是针对什么来进行限流。常见的限流对象如下：
+## 무엇을 기준으로 Rate Limiting 해야 하나요?
 
-- IP ：针对 IP 进行限流，适用面较广，简单粗暴。
-- 业务 ID：挑选唯一的业务 ID 以实现更针对性地限流。例如，基于用户 ID 进行限流。
-- 个性化：根据用户的属性或行为，进行不同的限流策略。例如， VIP 用户不限流，而普通用户限流。根据系统的运行指标（如 QPS、并发调用数、系统负载等），动态调整限流策略。例如，当系统负载较高的时候，控制每秒通过的请求减少。
+실제 프로젝트에서는 Rate Limiting 대상, 즉 무엇을 기준으로 제한할지도 정해야 합니다. 흔히 쓰이는 Rate Limiting 대상은 다음과 같습니다.
 
-针对 IP 进行限流是目前比较常用的一个方案。不过，实际应用中需要注意用户真实 IP 地址的正确获取。常用的真实 IP 获取方法有 X-Forwarded-For 和 TCP Options 字段承载真实源 IP 信息。虽然 X-Forwarded-For 字段可能会被伪造，但因为其实现简单方便，很多项目还是直接用的这种方法。
+- IP: IP를 기준으로 제한하는 방식으로, 적용 범위가 넓고 단순하고 직관적입니다.
+- 비즈니스 ID: 고유한 비즈니스 ID를 골라 더 구체적으로 제한합니다. 예를 들어 사용자 ID를 기준으로 제한할 수 있습니다.
+- 개인화: 사용자의 속성이나 행동에 따라 서로 다른 Rate Limiting 정책을 적용합니다. 예를 들어 VIP 사용자는 제한하지 않고 일반 사용자는 제한합니다. 또한 시스템의 운영 지표(QPS, 동시 호출 수, 시스템 부하 등)에 따라 Rate Limiting 정책을 동적으로 조정할 수 있습니다. 예를 들어 시스템 부하가 높을 때는 초당 통과시키는 요청 수를 줄입니다.
 
-除了我上面介绍到的限流对象之外，还有一些其他较为复杂的限流对象策略，比如阿里的 Sentinel 还支持 [基于调用关系的限流](https://github.com/alibaba/Sentinel/wiki/流量控制#基于调用关系的流量控制)（包括基于调用方限流、基于调用链入口限流、关联流量限流等）以及更细维度的 [热点参数限流](https://github.com/alibaba/Sentinel/wiki/热点参数限流)（实时的统计热点参数并针对热点参数的资源调用进行流量控制）。
+IP 기준 Rate Limiting은 현재 가장 많이 쓰이는 방안 중 하나입니다. 다만 실제 적용 시에는 사용자의 실제 IP 주소를 올바르게 얻는 데 주의해야 합니다. 실제 IP를 얻는 데 흔히 쓰이는 방법으로는 X-Forwarded-For와, TCP Options 필드에 실제 출발지 IP 정보를 실어 보내는 방식이 있습니다. X-Forwarded-For 필드는 위조될 수 있지만 구현이 간단하고 편리하기 때문에 많은 프로젝트가 여전히 이 방법을 그대로 사용합니다.
 
-另外，一个项目可以根据具体的业务需求选择多种不同的限流对象搭配使用。
+위에서 소개한 Rate Limiting 대상 외에도 더 복잡한 대상 전략이 있습니다. 예를 들어 알리바바의 Sentinel은 [호출 관계 기반 Rate Limiting](https://github.com/alibaba/Sentinel/wiki/流量控制#基于调用关系的流量控制)(호출자 기준 제한, 호출 체인 진입점 기준 제한, 연관 트래픽 제한 등 포함)과 더 세밀한 차원의 [핫스팟 파라미터 Rate Limiting](https://github.com/alibaba/Sentinel/wiki/热点参数限流)(핫스팟 파라미터를 실시간으로 통계 내고, 핫스팟 파라미터에 대한 리소스 호출의 트래픽을 제어)도 지원합니다.
 
-## 单机限流怎么做？
+또한 하나의 프로젝트에서 구체적인 비즈니스 요구에 따라 여러 가지 Rate Limiting 대상을 조합해 사용할 수도 있습니다.
 
-单机限流针对的是单体架构应用。
+## 단일 서버 Rate Limiting은 어떻게 하나요?
 
-单机限流可以直接使用 Google Guava 自带的限流工具类 `RateLimiter` 。 `RateLimiter` 基于令牌桶算法，可以应对突发流量。
+단일 서버(단일 인스턴스) Rate Limiting은 모놀리식 아키텍처 애플리케이션을 대상으로 합니다.
 
-> Guava 地址：<https://github.com/google/guava>
+단일 서버 Rate Limiting은 Google Guava가 제공하는 Rate Limiting 유틸리티 클래스 `RateLimiter`를 바로 사용하면 됩니다. `RateLimiter`는 토큰 버킷 알고리즘을 기반으로 하며 순간적인 트래픽 급증에 대응할 수 있습니다.
 
-除了最基本的令牌桶算法(平滑突发限流)实现之外，Guava 的`RateLimiter`还提供了 **平滑预热限流** 的算法实现。
+> Guava 주소: <https://github.com/google/guava>
 
-平滑突发限流就是按照指定的速率放令牌到桶里，而平滑预热限流会有一段预热时间，预热时间之内，速率会逐渐提升到配置的速率。
+가장 기본적인 토큰 버킷 알고리즘(평활 버스트 Rate Limiting) 구현 외에도, Guava의 `RateLimiter`는 **평활 워밍업 Rate Limiting** 알고리즘 구현도 제공합니다.
 
-下面通过两个简单的示例来了解。
+평활 버스트 Rate Limiting은 지정한 속도로 버킷에 토큰을 넣는 방식이고, 평활 워밍업 Rate Limiting은 워밍업 시간이 있어서 그 시간 동안 속도가 설정한 속도까지 점진적으로 올라갑니다.
 
-我们直接在项目中引入 Guava 相关依赖即可使用。
+아래의 간단한 예제 두 가지로 살펴보겠습니다.
+
+프로젝트에 Guava 관련 의존성만 추가하면 바로 사용할 수 있습니다.
 
 ```xml
 <dependency>
@@ -140,23 +143,23 @@ head:
 </dependency>
 ```
 
-> 本文示例基于 Guava 31.x，`RateLimiter` 的核心 API 在更高版本中仍保持兼容。
+> 이 글의 예제는 Guava 31.x 기준이며, `RateLimiter`의 핵심 API는 더 높은 버전에서도 계속 호환됩니다.
 
-下面是一个简单的 Guava 平滑突发限流的 Demo。
+다음은 Guava 평활 버스트 Rate Limiting의 간단한 데모입니다.
 
 ```java
 import com.google.common.util.concurrent.RateLimiter;
 
 /**
- * 微信搜 JavaGuide 回复"面试突击"即可免费领取个人原创的 Java 面试手册
+ * 위챗에서 JavaGuide를 검색하고 "면접 돌격"이라고 답장하면 직접 쓴 Java 면접 핸드북을 무료로 받을 수 있습니다
  *
- * @author Guide哥
+ * @author Guide
  * @date 2021/10/08 19:12
  **/
 public class RateLimiterDemo {
 
     public static void main(String[] args) {
-        // 1s 放 5 个令牌到桶里也就是 0.2s 放 1个令牌到桶里
+        // 1초에 토큰 5개를 버킷에 넣음, 즉 0.2초에 토큰 1개를 버킷에 넣음
         RateLimiter rateLimiter = RateLimiter.create(5);
         for (int i = 0; i < 10; i++) {
             double sleepingTime = rateLimiter.acquire(1);
@@ -167,7 +170,7 @@ public class RateLimiterDemo {
 
 ```
 
-输出：
+출력:
 
 ```bash
 get 1 tokens: 0.0s
@@ -182,25 +185,25 @@ get 1 tokens: 0.199357s
 get 1 tokens: 0.195676s
 ```
 
-需要注意的是，`acquire()` 是阻塞式获取令牌，在生产环境中通常更建议使用 `tryAcquire(timeout)` 设置等待上限，避免线程长时间阻塞。第一次输出等待时间为 `0.0s`，是因为 `RateLimiter.create(5)` 创建后桶里初始就有可用令牌。
+참고로 `acquire()`는 토큰을 블로킹 방식으로 획득하므로, 운영 환경에서는 대기 상한을 설정할 수 있는 `tryAcquire(timeout)`을 사용해 스레드가 오래 블로킹되지 않도록 하는 것이 보통 더 좋습니다. 첫 번째 출력의 대기 시간이 `0.0s`인 것은 `RateLimiter.create(5)`로 생성한 직후 버킷에 사용 가능한 토큰이 이미 들어 있기 때문입니다.
 
-下面是一个简单的 Guava 平滑预热限流的 Demo。
+다음은 Guava 평활 워밍업 Rate Limiting의 간단한 데모입니다.
 
 ```java
 import com.google.common.util.concurrent.RateLimiter;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 微信搜 JavaGuide 回复"面试突击"即可免费领取个人原创的 Java 面试手册
+ * 위챗에서 JavaGuide를 검색하고 "면접 돌격"이라고 답장하면 직접 쓴 Java 면접 핸드북을 무료로 받을 수 있습니다
  *
- * @author Guide哥
+ * @author Guide
  * @date 2021/10/08 19:12
  **/
 public class RateLimiterDemo {
 
     public static void main(String[] args) {
-        // 1s 放 5 个令牌到桶里也就是 0.2s 放 1个令牌到桶里
-        // 预热时间为3s,也就说刚开始的 3s 内发牌速率会逐渐提升到 0.2s 放 1 个令牌到桶里
+        // 1초에 토큰 5개를 버킷에 넣음, 즉 0.2초에 토큰 1개를 버킷에 넣음
+        // 워밍업 시간은 3초, 즉 처음 3초 동안 토큰 발급 속도가 점진적으로 올라가 0.2초에 토큰 1개를 넣는 속도에 도달함
         RateLimiter rateLimiter = RateLimiter.create(5, 3, TimeUnit.SECONDS);
         for (int i = 0; i < 20; i++) {
             double sleepingTime = rateLimiter.acquire(1);
@@ -210,7 +213,7 @@ public class RateLimiterDemo {
 }
 ```
 
-输出：
+출력:
 
 ```bash
 get 1 tokens: 0.0s
@@ -225,64 +228,64 @@ get 1 tokens: 0.203996s
 get 1 tokens: 0.198359s
 ```
 
-另外，**Bucket4j** 是一个非常不错的基于令牌/漏桶算法的限流库。
+그 밖에 **Bucket4j**도 토큰/리키 버킷 알고리즘 기반의 아주 괜찮은 Rate Limiting 라이브러리입니다.
 
-> Bucket4j 地址：<https://github.com/vladimir-bukhtoyarov/bucket4j>
+> Bucket4j 주소: <https://github.com/vladimir-bukhtoyarov/bucket4j>
 
-相对于 Guava 的限流工具类来说，Bucket4j 提供的限流功能更加全面。不仅支持单机限流和分布式限流，还可以集成监控，搭配 Prometheus 和 Grafana 使用。
+Guava의 Rate Limiting 유틸리티 클래스와 비교하면 Bucket4j가 제공하는 Rate Limiting 기능이 더 다양합니다. 단일 서버 Rate Limiting과 분산 Rate Limiting을 모두 지원할 뿐 아니라 모니터링과도 통합할 수 있어 Prometheus, Grafana와 함께 사용할 수 있습니다.
 
-不过，毕竟 Guava 也只是一个功能全面的工具类库，其提供的开箱即用的限流功能在很多单机场景下还是比较实用的。
+하지만 Guava도 어디까지나 기능이 풍부한 유틸리티 라이브러리이며, 별도 설정 없이 바로 쓸 수 있는 Rate Limiting 기능은 많은 단일 서버 시나리오에서 여전히 꽤 쓸 만합니다.
 
-Spring Cloud Gateway 的内置限流器 `RedisRateLimiter` 基于 Redis + Lua 实现。Bucket4j 和 Resilience4j 更多是通过独立扩展或 Spring 生态组件与网关集成，并不是 Spring Cloud Gateway 内置限流器的替代演进关系。
+Spring Cloud Gateway의 내장 Rate Limiter인 `RedisRateLimiter`는 Redis + Lua로 구현되어 있습니다. Bucket4j와 Resilience4j는 주로 별도의 확장이나 Spring 생태계 컴포넌트를 통해 게이트웨이와 통합되는 것이며, Spring Cloud Gateway 내장 Rate Limiter를 대체하며 진화한 관계가 아닙니다.
 
-Resilience4j 是一个轻量级的容错组件，其灵感来自于 Hystrix。自[Netflix 宣布不再积极开发 Hystrix](https://github.com/Netflix/Hystrix/commit/a7df971cbaddd8c5e976b3cc5f14013fe6ad00e6) 之后，Spring 官方和 Netflix 都更推荐使用 Resilience4j 来做限流熔断。
+Resilience4j는 Hystrix에서 영감을 받은 경량 장애 허용(fault tolerance) 컴포넌트입니다. [Netflix가 Hystrix의 적극적인 개발을 중단한다고 발표](https://github.com/Netflix/Hystrix/commit/a7df971cbaddd8c5e976b3cc5f14013fe6ad00e6)한 이후, Spring 공식과 Netflix 모두 Rate Limiting과 서킷 브레이커에는 Resilience4j 사용을 더 권장하고 있습니다.
 
-> Resilience4j 地址: <https://github.com/resilience4j/resilience4j>
+> Resilience4j 주소: <https://github.com/resilience4j/resilience4j>
 
-一般情况下，为了保证系统的高可用，项目的限流和熔断都是要一起做的。
+일반적으로 시스템의 고가용성을 보장하려면 프로젝트의 Rate Limiting과 서킷 브레이커를 함께 적용해야 합니다.
 
-Resilience4j 不仅提供限流，还提供了熔断、负载保护、自动重试等保障系统高可用开箱即用的功能。并且，Resilience4j 的生态也更好，很多网关都使用 Resilience4j 来做限流熔断的。
+Resilience4j는 Rate Limiting뿐 아니라 서킷 브레이커, 부하 보호, 자동 재시도 등 시스템 고가용성을 보장하는 기능을 바로 쓸 수 있게 제공합니다. 또한 Resilience4j는 생태계도 더 좋아서, 많은 게이트웨이가 Rate Limiting과 서킷 브레이커에 Resilience4j를 사용합니다.
 
-因此，在绝大部分场景下 Resilience4j 或许会是更好的选择。如果是一些比较简单的限流场景的话，Guava 或者 Bucket4j 也是不错的选择。
+따라서 대부분의 시나리오에서는 Resilience4j가 더 나은 선택일 수 있습니다. 비교적 단순한 Rate Limiting 시나리오라면 Guava나 Bucket4j도 좋은 선택입니다.
 
-## 分布式限流怎么做？
+## 분산 Rate Limiting은 어떻게 하나요?
 
-分布式限流针对的是分布式/微服务应用架构。在这种架构下，一种服务可能会被部署多份，如果需要控制全局配额，就要让多个实例共享限流状态。不过，并非所有微服务场景都必须使用分布式限流：如果配额可以按实例数均分（例如总配额 1000 QPS，10 个实例各限制 100 QPS），单机限流在性能和实现复杂度上反而更有优势。
+분산 Rate Limiting은 분산/마이크로서비스 아키텍처 애플리케이션을 대상으로 합니다. 이런 아키텍처에서는 하나의 서비스가 여러 개 배포될 수 있으며, 전역 할당량을 제어해야 한다면 여러 인스턴스가 Rate Limiting 상태를 공유해야 합니다. 다만 모든 마이크로서비스 시나리오에서 반드시 분산 Rate Limiting을 써야 하는 것은 아닙니다. 할당량을 인스턴스 수만큼 균등하게 나눌 수 있다면(예: 총 할당량이 1000 QPS이고 인스턴스 10개가 각각 100 QPS로 제한), 단일 서버 Rate Limiting이 성능과 구현 복잡도 면에서 오히려 유리합니다.
 
-分布式限流常见的方案：
+분산 Rate Limiting의 대표적인 방안은 다음과 같습니다.
 
-- **借助中间件限流**：可以借助 Sentinel 或者使用 Redis 来自己实现对应的限流逻辑。
-- **网关层限流**：比较常用的一种方案，直接在网关层把限流给安排上了。不过，网关层限流通常也需要借助中间件/框架。就比如 Spring Cloud Gateway 的分布式限流实现 `RedisRateLimiter` 就是基于 Redis+Lua 来实现的，再比如 Spring Cloud Gateway 还可以整合 Sentinel 来做限流。
+- **미들웨어를 이용한 Rate Limiting**: Sentinel을 사용하거나 Redis로 해당 Rate Limiting 로직을 직접 구현할 수 있습니다.
+- **게이트웨이 계층 Rate Limiting**: 비교적 많이 쓰이는 방안으로, 게이트웨이 계층에서 바로 Rate Limiting을 처리합니다. 다만 게이트웨이 계층 Rate Limiting도 보통 미들웨어/프레임워크의 도움이 필요합니다. 예를 들어 Spring Cloud Gateway의 분산 Rate Limiting 구현체인 `RedisRateLimiter`는 Redis+Lua로 구현되어 있고, Spring Cloud Gateway는 Sentinel과 통합하여 Rate Limiting을 할 수도 있습니다.
 
-如果你要基于 Redis 来手动实现限流逻辑的话，建议配合 Lua 脚本来做。
+Redis 기반으로 Rate Limiting 로직을 직접 구현하려면 Lua 스크립트와 함께 사용하는 것을 권장합니다.
 
-**为什么建议 Redis+Lua 的方式？** 主要有两点原因：
+**왜 Redis+Lua 방식을 권장할까요?** 주된 이유는 두 가지입니다.
 
-- **减少了网络开销**：我们可以利用 Lua 脚本来批量执行多条 Redis 命令，这些 Redis 命令会被提交到 Redis 服务器一次性执行完成，大幅减小了网络开销。
-- **原子性**：一段 Lua 脚本可以视作一条命令执行，一段 Lua 脚本执行过程中不会有其他脚本或 Redis 命令同时执行，保证了操作不会被其他指令插入或打扰。
+- **네트워크 오버헤드 감소**: Lua 스크립트를 이용해 여러 Redis 명령을 한꺼번에 실행할 수 있습니다. 이 Redis 명령들이 Redis 서버에 한 번에 제출되어 실행이 끝나므로 네트워크 오버헤드가 크게 줄어듭니다.
+- **원자성**: Lua 스크립트 하나는 명령 하나를 실행하는 것으로 볼 수 있습니다. Lua 스크립트가 실행되는 동안에는 다른 스크립트나 Redis 명령이 동시에 실행되지 않으므로, 작업이 다른 명령에 끼어들거나 방해받지 않음이 보장됩니다.
 
-脚本执行期间，同一 Redis 节点上的其他命令需要等待，所以限流脚本要尽量短。[Redis 脚本执行说明](https://redis.io/docs/latest/develop/programmability/eval-intro/)
+스크립트가 실행되는 동안 같은 Redis 노드의 다른 명령은 대기해야 하므로, Rate Limiting 스크립트는 가능한 한 짧아야 합니다. [Redis 스크립트 실행 설명](https://redis.io/docs/latest/develop/programmability/eval-intro/)
 
-### 多台服务器如何限制同一用户任意 10 秒最多请求 3 次？
+### 여러 서버에서 같은 사용자가 임의의 10초 동안 최대 3번만 요청하도록 제한하려면 어떻게 하나요?
 
-同一个用户在第 9.9 秒连发三次请求，都成功了。第 10.1 秒，他又发来一次。这次该放行吗？按整十秒清零的计数器会放行，可这四次请求前后只差 200 毫秒。要满足**任意连续 10 秒最多放行 3 次**，第四次就得拒绝。等到第 19.9 秒，前三次请求恰好满 10 秒，名额才空出来。
+같은 사용자가 9.9초에 요청을 세 번 연달아 보냈고, 모두 성공했습니다. 10.1초에 그가 또 한 번 요청을 보냈습니다. 이번 요청은 통과시켜야 할까요? 10초 단위로 정확히 초기화되는 카운터라면 통과시키겠지만, 이 네 번의 요청은 처음부터 끝까지 200밀리초밖에 차이가 나지 않습니다. **임의의 연속된 10초 동안 최대 3번 통과**라는 조건을 만족하려면 네 번째는 거부해야 합니다. 19.9초가 되어 앞의 세 요청이 정확히 10초를 채워야 비로소 자리가 납니다.
 
-![固定窗口与滚动窗口对第 4 次请求的判断](./images/limit-request/window-boundary.svg)
+![고정 윈도우와 롤링 윈도우의 4번째 요청 판단](./images/limit-request/window-boundary.svg)
 
-这道题可以用滑动窗口日志来做。前面的分桶计数器按格子统计，这里给每次放行单独记一个时间。所有实例都往同一个用户的 ZSET 里记，例如用户 42 在点赞接口上用 `limit:like:42`。score 存 Redis 当前的毫秒时间戳，member 存**限流尝试 ID**（例如 UUID），由业务服务在每次执行限流判断前生成。同一笔业务超时后重试，如果要重新判断是否放行，也要生成新的限流尝试 ID。如果把时间戳也当作 member，同一毫秒来的三次请求就只会留下一个成员。[Redis ZADD 文档](https://redis.io/docs/latest/commands/zadd/)
+이 문제는 슬라이딩 윈도우 로그(sliding window log)로 풀 수 있습니다. 앞에서 본 버킷 방식의 카운터는 칸 단위로 통계를 내지만, 여기서는 통과시킨 요청마다 시각을 따로 기록합니다. 모든 인스턴스가 같은 사용자의 ZSET에 기록하며, 예를 들어 사용자 42의 좋아요 API라면 `limit:like:42`를 사용합니다. score에는 Redis의 현재 밀리초 타임스탬프를 저장하고, member에는 **Rate Limiting 시도 ID**(예: UUID)를 저장하며, 이 ID는 비즈니스 서비스가 Rate Limiting 판단을 실행하기 전에 매번 생성합니다. 같은 비즈니스 요청이 타임아웃 후 재시도되어 통과 여부를 다시 판단해야 한다면, 이때도 새로운 Rate Limiting 시도 ID를 생성해야 합니다. 타임스탬프를 member로 쓰면, 같은 밀리초에 들어온 요청 세 개가 멤버 하나만 남기게 됩니다. [Redis ZADD 문서](https://redis.io/docs/latest/commands/zadd/)
 
-为什么把判断也放进 Redis？假设窗口里已经有两条记录，服务器 A 和 B 同时来争最后一个名额。如果两边各自先查数量、再决定写入，就可能都读到 2，各放行一次。把清理、计数和写入放进同一段 Lua，A 用掉最后一个名额后，B 再查到的就是 3。
+왜 판단까지 Redis 안에서 해야 할까요? 윈도우 안에 이미 기록이 두 개 있고, 서버 A와 B가 마지막 한 자리를 동시에 다툰다고 가정해 보겠습니다. 양쪽이 각자 먼저 개수를 조회한 뒤 기록 여부를 결정한다면 둘 다 2를 읽고 각각 한 번씩 통과시킬 수 있습니다. 정리, 카운트, 기록을 같은 Lua 스크립트 안에 넣으면, A가 마지막 자리를 사용한 뒤 B가 조회하는 값은 3이 됩니다.
 
-![服务器 A 和 B 争最后一个名额的两种执行顺序](./images/limit-request/last-permit.svg)
+![서버 A와 B가 마지막 자리를 다투는 두 가지 실행 순서](./images/limit-request/last-permit.svg)
 
 ```lua
--- Redis 7+。KEYS[1] 标识当前接口和用户，ARGV[1] 是本次的限流尝试 ID
+-- Redis 7+. KEYS[1]은 현재 API와 사용자를 식별하고, ARGV[1]은 이번 Rate Limiting 시도 ID
 local key = KEYS[1]
 local window_ms = 10000
 local time = redis.call('TIME')
 local now = tonumber(time[1]) * 1000 + math.floor(tonumber(time[2]) / 1000)
 
--- 窗口为 (now - 10000, now]，恰好满 10 秒的记录也要移出
+-- 윈도우는 (now - 10000, now]이며, 정확히 10초가 찬 기록도 제거해야 함
 redis.call('ZREMRANGEBYSCORE', key, '-inf', now - window_ms)
 if redis.call('ZCARD', key) >= 3 then
     return 0
@@ -293,60 +296,58 @@ redis.call('PEXPIRE', key, window_ms)
 return 1
 ```
 
-脚本返回 `1` 就放行，返回 `0` 就拒绝。只有放行才写记录，所以被拒的请求不会延长等待时间。这里的 TTL 用来回收不再访问的用户键；活跃用户的窗口则随每次调用向前移动。可以用下面三组请求检查实现，每行从独立的初始状态开始：
+스크립트가 `1`을 반환하면 통과, `0`을 반환하면 거부입니다. 통과시킬 때만 기록을 남기므로, 거부된 요청이 대기 시간을 연장하지 않습니다. 여기서 TTL은 더 이상 접근하지 않는 사용자 키를 회수하기 위한 것이며, 활성 사용자의 윈도우는 호출할 때마다 앞으로 이동합니다. 아래 세 가지 요청 조합으로 구현을 점검할 수 있으며, 각 행은 서로 독립된 초기 상태에서 시작합니다.
 
-| 场景                   | 请求怎么发                                                  | 应该看到什么                           |
+| 시나리오                   | 요청을 보내는 방법                                                  | 기대 결과                           |
 | ---------------------- | ----------------------------------------------------------- | -------------------------------------- |
-| 跨窗口和恰好到期       | 在 9.900 秒放行三次，再分别于 10.100、19.899、19.900 秒请求 | 10.100 和 19.899 秒被拒，19.900 秒放行 |
-| 同一毫秒               | 同一用户在同一毫秒执行四次判断，每次使用不同的限流尝试 ID   | 恰好三次放行，ZSET 中有三个成员        |
-| 两个实例争最后一个名额 | 窗口里已有两次放行，A 和 B 各发一个请求                     | 一个返回 `1`，另一个返回 `0`           |
+| 윈도우 경계 통과 및 정확히 만료되는 경우       | 9.900초에 세 번 통과시킨 뒤, 10.100초, 19.899초, 19.900초에 각각 요청 | 10.100초와 19.899초는 거부, 19.900초는 통과 |
+| 같은 밀리초               | 같은 사용자가 같은 밀리초에 판단을 네 번 실행하되 매번 서로 다른 Rate Limiting 시도 ID 사용   | 정확히 세 번 통과, ZSET에 멤버 세 개        |
+| 두 인스턴스가 마지막 자리를 다투는 경우 | 윈도우에 이미 두 번 통과한 기록이 있고, A와 B가 각각 요청 하나씩 전송                         | 하나는 `1`, 다른 하나는 `0`을 반환           |
 
-这道题每个用户最多存三条记录。如果换成滚动一天、每个用户允许一百万次，逐条记录的内存成本就值得重新算了。业务能接受分钟粒度的误差时，可以按分钟分桶。这也是[这份 B 站面经](https://www.nowcoder.com/feed/main/detail/df0d82edbf9548fda4868be5e5d3a6c2)里从滚动限流延伸出来的追问。更多 Lua 实现可以参考 [Apache ShenYu 的限流插件](https://github.com/apache/shenyu)。
+이 문제에서는 사용자마다 기록을 최대 세 개만 저장합니다. 만약 하루 단위 롤링에 사용자당 100만 번을 허용하는 식으로 바뀐다면, 기록을 하나하나 저장하는 메모리 비용을 다시 계산해 볼 만합니다. 분 단위 오차를 업무에서 받아들일 수 있다면 분 단위로 버킷을 나눌 수 있습니다. 이는 [이 Bilibili 면접 후기](https://www.nowcoder.com/feed/main/detail/df0d82edbf9548fda4868be5e5d3a6c2) (중국어)에서 롤링 Rate Limiting에서 파생되어 나온 꼬리 질문이기도 합니다. 더 많은 Lua 구현은 [Apache ShenYu의 Rate Limiting 플러그인](https://github.com/apache/shenyu)을 참고하세요.
 
-![ShenYu 限流脚本](https://oss.javaguide.cn/github/javaguide/high-availability/limit-request/shenyu-ratelimit-lua-scripts.png)
+![ShenYu Rate Limiting 스크립트](../images/oss/github/javaguide/high-availability/limit-request/shenyu-ratelimit-lua-scripts.png)
 
-### 如何用 Redisson 配置分布式限流？
+### Redisson으로 분산 Rate Limiting을 설정하려면 어떻게 하나요?
 
-如果需求是让多个 Java 服务实例共享一份调用额度，可以用 Redisson 的 `RRateLimiter`。例如，几个实例共用一个第三方服务账号，每小时一共有 100 次调用机会，就让它们使用同一个限流器名称，并选择 `RateType.OVERALL`。[Redisson 限流器文档](https://redisson.pro/docs/data-and-services/objects/#ratelimiter)
+여러 Java 서비스 인스턴스가 하나의 호출 할당량을 공유해야 한다면 Redisson의 `RRateLimiter`를 사용할 수 있습니다. 예를 들어 여러 인스턴스가 하나의 서드파티 서비스 계정을 함께 사용하고 시간당 총 100번의 호출 기회가 있다면, 이들이 같은 Rate Limiter 이름을 사용하도록 하고 `RateType.OVERALL`을 선택하면 됩니다. [Redisson Rate Limiter 문서](https://redisson.pro/docs/data-and-services/objects/#ratelimiter)
 
-Redisson 是一个开源的 Java 语言 Redis 客户端，提供了很多开箱即用的功能，比如 Java 中常用的数据结构实现、分布式锁、延迟队列等等。并且，Redisson 还支持 Redis 单机、Redis Sentinel、Redis Cluster 等多种部署架构。
+Redisson은 오픈소스 Java용 Redis 클라이언트로, Java에서 흔히 쓰는 자료구조 구현, 분산 락, 지연 큐 등 바로 쓸 수 있는 다양한 기능을 제공합니다. 또한 Redisson은 Redis 단일 서버, Redis Sentinel, Redis Cluster 등 여러 배포 아키텍처를 지원합니다.
 
-`RRateLimiter` 的使用方式非常简单。我们首先需要获取一个`RRateLimiter`对象，直接通过 Redisson 客户端获取即可。然后，设置限流规则就好。
+`RRateLimiter`의 사용법은 매우 간단합니다. 먼저 `RRateLimiter` 객체를 얻어야 하는데, Redisson 클라이언트에서 바로 가져오면 됩니다. 그런 다음 Rate Limiting 규칙을 설정하면 됩니다.
 
 ```java
-// 创建一个 Redisson 客户端实例
+// Redisson 클라이언트 인스턴스 생성
 RedissonClient redissonClient = Redisson.create();
-// 获取一个名为 "javaguide.limiter" 的限流器对象
+// 이름이 "javaguide.limiter"인 Rate Limiter 객체 가져오기
 RRateLimiter rateLimiter = redissonClient.getRateLimiter("javaguide.limiter");
-// 尝试设置限流器的速率为每小时 100 次
-// RateType 有两种，OVERALL 是全局限流，PER_CLIENT 是每个 Redisson 客户端实例单独计数
+// Rate Limiter의 속도를 시간당 100회로 설정 시도
+// RateType은 두 가지: OVERALL은 전역 Rate Limiting, PER_CLIENT는 Redisson 클라이언트 인스턴스별로 따로 카운트
 rateLimiter.trySetRate(RateType.OVERALL, 100, 1, RateIntervalUnit.HOURS);
 ```
 
-接下来我们调用`acquire()`方法或`tryAcquire()`方法即可获取许可。
+이제 `acquire()` 메서드나 `tryAcquire()` 메서드를 호출해 퍼밋(permit)을 얻으면 됩니다.
 
 ```java
-// 获取一个许可，如果超过限流器的速率则会等待
-// acquire()是同步方法，对应的异步方法：acquireAsync()
+// 퍼밋 하나를 획득하며, Rate Limiter의 속도를 초과하면 대기함
+// acquire()는 동기 메서드이며, 대응하는 비동기 메서드는 acquireAsync()
 rateLimiter.acquire(1);
-// 尝试在 5 秒内获取一个许可，如果成功则返回 true，否则返回 false
-// tryAcquire()是同步方法，对应的异步方法：tryAcquireAsync()
+// 5초 안에 퍼밋 하나를 얻으려 시도하며, 성공하면 true, 아니면 false를 반환
+// tryAcquire()는 동기 메서드이며, 대응하는 비동기 메서드는 tryAcquireAsync()
 boolean res = rateLimiter.tryAcquire(1, 5, TimeUnit.SECONDS);
 ```
 
-Redis 故障或主从切换时，`tryAcquire()` 可能抛出异常，业务层需要提前确定降级策略：回退到本地限流、直接拒绝，还是短时间放行，取决于业务对稳定性和可用性的取舍。
+Redis 장애나 마스터-슬레이브 전환(failover) 시 `tryAcquire()`가 예외를 던질 수 있으므로, 비즈니스 계층에서는 미리 degrade(폴백) 전략을 정해 두어야 합니다. 로컬 Rate Limiting으로 되돌릴지, 곧바로 거부할지, 짧은 시간 동안 통과시킬지는 비즈니스가 안정성과 가용성 사이에서 어떻게 절충하느냐에 달려 있습니다.
 
-## 总结
+## 정리
 
-这篇文章主要介绍了常见的限流算法、限流对象的选择以及单机限流和分布式限流分别应该怎么做。
+이 글에서는 대표적인 Rate Limiting 알고리즘, Rate Limiting 대상의 선택, 그리고 단일 서버 Rate Limiting과 분산 Rate Limiting을 각각 어떻게 해야 하는지를 주로 소개했습니다.
 
-## 参考
+## 참고
 
-- 服务治理之轻量级熔断框架 Resilience4j：<https://xie.infoq.cn/article/14786e571c1a4143ad1ef8f19>
-- 超详细的 Guava RateLimiter 限流原理解析：<https://cloud.tencent.com/developer/article/1408819>
-- 实战 Spring Cloud Gateway 之限流篇 👍：<https://www.aneasystone.com/archives/2020/08/spring-cloud-gateway-current-limiting.html>
-- 详解 Redisson 分布式限流的实现原理：<https://juejin.cn/post/7199882882138898489>
-- 一文详解 Java 限流接口实现 - 阿里云开发者：<https://mp.weixin.qq.com/s/A5VYjstIDeVvizNK2HkrTQ>
-- 分布式限流方案的探索与实践 - 腾讯云开发者：<https://mp.weixin.qq.com/s/MJbEQROGlThrHSwCjYB_4Q>
-
-<!-- @include: @article-footer.snippet.md -->
+- 서비스 거버넌스의 경량 서킷 브레이커 프레임워크 Resilience4j: <https://xie.infoq.cn/article/14786e571c1a4143ad1ef8f19> (중국어)
+- 매우 상세한 Guava RateLimiter Rate Limiting 원리 분석: <https://cloud.tencent.com/developer/article/1408819> (중국어)
+- 실전 Spring Cloud Gateway: Rate Limiting 편 👍: <https://www.aneasystone.com/archives/2020/08/spring-cloud-gateway-current-limiting.html>
+- Redisson 분산 Rate Limiting 구현 원리 상세 해설: <https://juejin.cn/post/7199882882138898489> (중국어)
+- 한 편으로 보는 Java Rate Limiting 인터페이스 구현 - 알리바바 클라우드 개발자: <https://mp.weixin.qq.com/s/A5VYjstIDeVvizNK2HkrTQ> (중국어)
+- 분산 Rate Limiting 방안의 탐색과 실전 - 텐센트 클라우드 개발자: <https://mp.weixin.qq.com/s/MJbEQROGlThrHSwCjYB_4Q> (중국어)

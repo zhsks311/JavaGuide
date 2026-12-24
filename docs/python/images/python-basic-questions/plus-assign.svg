@@ -1,13 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="624" height="240" viewBox="0 0 624 240" lang="zh-CN" role="img" aria-labelledby="plas-title plas-desc">
-  <title id="plas-title">同样是 b +=，a 看到了什么？</title>
-  <desc id="plas-desc">执行 b = a 后，列表追加元素改变了同一个对象，字符串拼接则让 b 指向新字符串。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="624" height="240" viewBox="0 0 624 240" lang="ko" role="img" aria-labelledby="plas-title plas-desc">
+  <title id="plas-title">같은 b +=인데, a에는 무엇이 보일까?</title>
+  <desc id="plas-desc">b = a를 실행한 뒤, 리스트에 요소를 추가하면 같은 객체가 바뀌고, 문자열을 이어 붙이면 b가 새 문자열을 가리킨다.</desc>
   <defs>
     <marker id="plas-arr" markerWidth="8" markerHeight="8" refX="7.5" refY="4" orient="auto" markerUnits="userSpaceOnUse">
       <path d="M0 0 8 4 0 8Z" fill="#42637A"/>
     </marker>
   </defs>
   <rect width="624" height="240" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" stroke-linecap="round" stroke-linejoin="round">
     <path d="M312 15V199" fill="none" stroke="#CED6D5" stroke-width="1.5"/>
     <g id="plas-list">
       <text x="154" y="33" text-anchor="middle" font-size="18" fill="#465458" font-weight="500" font-family="Menlo, Consolas, monospace">a = [1, 2]</text>
@@ -25,7 +25,7 @@
       <text x="164" y="157" text-anchor="middle" font-size="24" fill="#232A2B" font-weight="620" font-family="Menlo, Consolas, monospace" data-text-role="key">1</text>
       <text x="209" y="157" text-anchor="middle" font-size="24" fill="#232A2B" font-weight="620" font-family="Menlo, Consolas, monospace" data-text-role="key">2</text>
       <text x="255" y="157" text-anchor="middle" font-size="24" fill="#125D4D" font-weight="620" font-family="Menlo, Consolas, monospace" data-text-role="key">3</text>
-      <text x="209" y="198" text-anchor="middle" font-size="16" fill="#125D4D" font-weight="650">同一个列表</text>
+      <text x="209" y="198" text-anchor="middle" font-size="16" fill="#125D4D" font-weight="650">같은 리스트</text>
     </g>
     <g id="plas-string">
       <text x="468" y="33" text-anchor="middle" font-size="18" fill="#465458" font-weight="500" font-family="Menlo, Consolas, monospace">a = "Java"</text>
@@ -42,7 +42,7 @@
       <rect x="429" y="153" width="166" height="38" rx="7" fill="#E0EDF6" stroke="#CED6D5"/>
       <text x="512" y="179" text-anchor="middle" font-size="21" fill="#254F73" font-weight="600" font-family="Menlo, Consolas, monospace" data-text-role="key">"JavaGuide"</text>
     </g>
-    <text x="17" y="225" text-anchor="start" font-size="15" fill="#465458" font-weight="450">执行前都先做了 b = a。箭头表示变量指向的对象。</text>
+    <text x="17" y="225" text-anchor="start" font-size="15" fill="#465458" font-weight="450">실행 전 b = a 먼저 수행. 화살표=변수가 가리키는 객체</text>
     <text x="607" y="225" text-anchor="end" font-size="14" fill="#465458" font-weight="650">JavaGuide</text>
   </g>
 </svg>

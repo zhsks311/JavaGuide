@@ -1,234 +1,234 @@
 ---
-title: AI 编程 Skills 选型清单：需求澄清、TDD、代码审查与 UI 设计
-description: 按任务场景整理 AI 编程 Skills 选型清单，覆盖需求澄清、TDD、代码审查、UI 设计、React 性能优化、PostgreSQL、Claude API 与 Skill 开发，并说明哪些工具适合按需安装。
-category: AI 编程实战
+title: "AI 코딩 Skills 선택 가이드: 요구 사항 명확화, TDD, 코드 리뷰, UI 디자인"
+description: 작업 시나리오별로 AI 코딩 Skills 선택 가이드를 정리했습니다. 요구 사항 명확화, TDD, 코드 리뷰, UI 디자인, React 성능 최적화, PostgreSQL, Claude API, Skill 개발을 다루며, 어떤 도구를 필요할 때 설치하면 좋은지 설명합니다.
+category: AI 코딩 실전
 head:
   - - meta
     - name: keywords
-      content: AI编程,Skills,Superpowers,mattpocock,grilling,Claude Code,Cursor,代码审查,TDD,UI设计,React,Next.js,PostgreSQL,Claude API,Skill开发
+      content: AI 코딩,Skills,Superpowers,mattpocock,grilling,Claude Code,Cursor,코드 리뷰,TDD,UI 디자인,React,Next.js,PostgreSQL,Claude API,Skill 개발
 ---
 
-你好，我是小 G。最近有朋友问我：“你平时常用的有哪些 Skills？能不能给兄弟们分享一波？”
+안녕하세요, 샤오 G입니다. 최근 한 분이 이렇게 물어보셨습니다. "평소에 자주 쓰시는 Skills가 뭔가요? 다른 분들께도 한번 공유해 주실 수 있나요?"
 
-那当然可以啊！Skill 刚出来那会儿我就开始用了，后来也在公司内部定制过不少 Skill，同事朋友用了都说不错。
+물론 가능합니다! Skill이 막 나왔을 때부터 저는 쓰기 시작했고, 나중에는 회사 내부용으로도 꽤 많은 Skill을 커스터마이징했는데 동료와 지인들이 써 보고 모두 좋다고 했습니다.
 
-按理说，列份清单应该挺简单的。可真开始整理，我发现能入选的 Skill 其实并不多。而且，在整理 Skill 的过程中我再次感叹 AI 时代技术发展的太快了！有点顶不住啊！
+이치대로라면 목록을 만드는 것쯤은 간단해야 합니다. 그런데 막상 정리를 시작해 보니 목록에 올릴 만한 Skill은 사실 많지 않았습니다. 또 Skill을 정리하는 과정에서 AI 시대의 기술 발전이 너무 빠르다는 것을 다시 한번 실감했습니다! 따라가기가 버거울 정도입니다!
 
-Skill 刚出来那会，模型能力还没那么强。项目还没读明白就动手，代码写完不补测试，聊久了又忘掉前面的要求，这些情况都很常见。
+Skill이 막 나왔을 때는 모델 성능이 지금처럼 강하지 않았습니다. 프로젝트를 제대로 읽지 않은 채 작업부터 시작하거나, 코드를 다 쓰고도 테스트를 보충하지 않거나, 대화가 길어지면 앞의 요구 사항을 잊어버리는 일이 흔했습니다.
 
-于是我们把开发步骤一条条塞进 Skill：先澄清需求，再拆计划，测试要先写，改完还得审查。规则越细，心里越踏实。
+그래서 우리는 개발 단계를 하나하나 Skill에 집어넣었습니다. 먼저 요구 사항을 명확히 하고, 계획을 나누고, 테스트를 먼저 쓰고, 수정한 뒤에는 리뷰까지 하게 했습니다. 규칙이 세세할수록 마음이 놓였습니다.
 
-可模型变强得太快了。
+그런데 모델이 너무 빨리 강해졌습니다.
 
-现在把同样的任务交给 Codex 或 Claude Code，大多数时候它们会自己读项目、查调用链、改文件、补测试、跑验证。以前需要在 `SKILL.md` 里反复叮嘱的事情，很多已经成了基础动作。
+지금은 같은 작업을 Codex나 Claude Code에 맡기면 대부분 스스로 프로젝트를 읽고, 호출 체인을 조사하고, 파일을 고치고, 테스트를 보충하고, 검증까지 실행합니다. 예전에는 `SKILL.md`에 반복해서 당부해야 했던 일들이 상당수 기본 동작이 되었습니다.
 
-这时候还把 Skills 一股脑装满，就像给一个已经会干活的人塞了一摞操作手册。小改动也要写计划、走审查、跑完整验证，最后时间全花在流程上，多少有点折腾。
+이런 상황에서 Skills를 닥치는 대로 잔뜩 설치하는 것은, 이미 일할 줄 아는 사람에게 조작 매뉴얼을 한 무더기 안겨 주는 것과 같습니다. 작은 수정에도 계획을 쓰고, 리뷰를 거치고, 전체 검증을 돌리다 보면 시간이 전부 프로세스에 들어가 버려서 다소 번거롭습니다.
 
-所以这份清单会收得比较克制。我现在愿意留下的，通常能补上模型猜不到的项目约定，或者自带专业流程、脚本、模板和参考资料。只会提醒“先读代码、再修改、最后跑测试”的 Skill，我基本不会再推荐了。
+그래서 이 목록은 비교적 절제해서 추렸습니다. 지금 제가 남겨 두고 싶은 것은 대개 모델이 추측할 수 없는 프로젝트 관례를 보완해 주거나, 전문적인 프로세스, 스크립트, 템플릿, 참고 자료를 자체적으로 갖춘 것들입니다. "먼저 코드를 읽고, 그다음 수정하고, 마지막에 테스트를 돌려라"라고 상기시키는 정도의 Skill은 이제 거의 추천하지 않습니다.
 
-之前的[万字详解 Agent Skills](https://javaguide.cn/ai/agent/skills.html)讲过 Skill 和 Prompt、MCP 的区别；如果你想知道我为什么开始删减 Skills，可以接着看最新写的这篇 [强模型时代，AI 编程 Skills 还有必要装吗？](./skill-selection-and-pruning.md)。
+앞서 쓴 [Agent Skills 상세 해설](../../ai/agent/skills.md)(중국어 글)에서 Skill과 Prompt, MCP의 차이를 다뤘습니다. 제가 왜 Skills를 줄이기 시작했는지 궁금하시다면 가장 최근에 쓴 [강력한 모델 시대에 AI 코딩 Skills를 아직도 설치할 필요가 있을까?](./skill-selection-and-pruning.md)(중국어 글)를 이어서 보시기 바랍니다.
 
 ## xg-dev-skills
 
-xg-dev-skills 是我给 AI 编程助手整理的一组中文开发 Skill，可以按任务选用，让助手澄清需求、修改 Java 代码、排查故障、评审 PR 或检查 Web 功能能否上线。
+xg-dev-skills는 제가 AI 코딩 어시스턴트용으로 정리한 중국어 개발 Skill 모음입니다. 작업에 따라 골라 쓸 수 있으며, 어시스턴트가 요구 사항을 명확히 하고, Java 코드를 수정하고, 장애를 조사하고, PR을 리뷰하고, 웹 기능을 출시해도 되는지 점검하게 해 줍니다.
 
-其中，`xg-review-code` 支持两种常见的评审任务。准备合并 PR 时，可以让它检查这次改动会不会破坏已有行为。已经收到评审意见时，也可以把评论交给它，让它逐条对照代码，说明问题在什么条件下会发生。
+그중 `xg-review-code`는 흔한 리뷰 작업 두 가지를 지원합니다. PR을 머지하기 전에는 이번 변경이 기존 동작을 깨뜨리지 않는지 점검하게 할 수 있습니다. 이미 리뷰 의견을 받았다면 코멘트를 넘겨 하나씩 코드와 대조하게 하고, 문제가 어떤 조건에서 발생하는지 설명하게 할 수도 있습니다.
 
-`xg-diagnose-bug` 则从已经出现的故障入手。比如分页导出偶尔少一条记录，可以给它一份会出错的数据，让它查清记录在哪一步丢失，再用同一份数据验证修复。
+`xg-diagnose-bug`는 이미 발생한 장애에서 출발합니다. 예를 들어 페이지네이션 내보내기에서 가끔 레코드가 한 건 빠진다면, 오류가 나는 데이터를 주고 레코드가 어느 단계에서 사라지는지 밝혀내게 한 다음, 같은 데이터로 수정을 검증할 수 있습니다.
 
-在项目根目录运行下面的命令，可以只给 Codex 安装代码评审 Skill。
+프로젝트 루트에서 아래 명령을 실행하면 Codex에만 코드 리뷰 Skill을 설치할 수 있습니다.
 
 ```bash
 npx skills add https://github.com/Snailclimb/xg-dev-skills --agent codex --skill xg-review-code
 ```
 
-项目地址：<https://github.com/Snailclimb/xg-dev-skills>
+프로젝트 주소: <https://github.com/Snailclimb/xg-dev-skills>
 
 ## Superpowers
 
-Superpowers 是一套面向编程 Agent 的开发工作流，能把功能需求拆成经过确认的设计和实现任务，再按测试驱动开发（TDD）的方式逐项实现、审查和验证。
+Superpowers는 코딩 Agent를 위한 개발 워크플로로, 기능 요구 사항을 확인을 거친 설계와 구현 작업으로 쪼갠 다음, 테스트 주도 개발(TDD) 방식으로 하나씩 구현, 리뷰, 검증하게 해 줍니다.
 
-开工前，Agent 会先和你讨论要解决的问题，把设计分段发给你确认。设计定下来后，它才会拆任务，并在每项任务里写清要改哪些文件、怎么验证结果。
+작업을 시작하기 전에 Agent는 먼저 해결하려는 문제를 함께 논의하고, 설계를 구간별로 나누어 보내 확인을 받습니다. 설계가 확정된 뒤에야 작업을 쪼개고, 각 작업에 어떤 파일을 고쳐야 하는지, 결과를 어떻게 검증하는지를 분명히 적습니다.
 
-实现时，Agent 会先写一个能暴露问题的测试，看到测试失败后再补实现。如果采用子 Agent 分工，每项任务完成后还会分两次审查，先核对是否满足需求，再检查代码质量。
+구현할 때 Agent는 먼저 문제를 드러내는 테스트를 하나 쓰고, 테스트가 실패하는 것을 확인한 뒤에 구현을 채웁니다. 하위 Agent로 역할을 나누는 경우에는 작업이 끝날 때마다 두 번에 걸쳐 리뷰하는데, 먼저 요구 사항을 충족하는지 대조하고 그다음 코드 품질을 점검합니다.
 
-在 Claude Code 中可以从官方插件市场安装。
+Claude Code에서는 공식 플러그인 마켓에서 설치할 수 있습니다.
 
 ```text
 /plugin install superpowers@claude-plugins-official
 ```
 
-![在 Claude Code 中选择 Superpowers 的安装范围](https://oss.javaguide.cn/github/javaguide/ai/superpowers/superpowers-download.png)
+![Claude Code에서 Superpowers의 설치 범위를 선택하는 모습](https://oss.javaguide.cn/github/javaguide/ai/superpowers/superpowers-download.png)
 
-项目地址：<https://github.com/obra/superpowers>
+프로젝트 주소: <https://github.com/obra/superpowers>
 
 ## mattpocock/skills
 
-mattpocock/skills 是一组可以按需搭配的工程 Skill，让 Agent 在需求讨论、故障诊断、测试或代码审查中帮你完成具体的一步。
+mattpocock/skills는 필요에 따라 조합해 쓸 수 있는 엔지니어링 Skill 모음으로, 요구 사항 논의, 장애 진단, 테스트, 코드 리뷰 과정에서 Agent가 구체적인 한 단계를 맡아 주게 합니다.
 
-需求里有含糊的术语时，可以用 `grill-with-docs`。它会围绕方案逐项追问，把谈清楚的业务术语写进 `GLOSSARY.md`，把需要解释取舍的决定记进架构决策记录（ADR），供后续开发查阅。
+요구 사항에 모호한 용어가 있을 때는 `grill-with-docs`를 쓸 수 있습니다. 방안을 둘러싸고 항목별로 질문하면서, 정리된 비즈니스 용어는 `GLOSSARY.md`에 쓰고, 선택의 이유를 설명해야 하는 결정은 아키텍처 결정 기록(ADR)에 남겨 이후 개발자가 참고할 수 있게 합니다.
 
-`diagnosing-bugs` 关注的是怎么证明一个 Bug 已经修好。它会先找出能观察到故障的验证方式，再缩小复现范围、检验原因，最后把复现用例留下来做回归测试。
+`diagnosing-bugs`는 버그가 고쳐졌음을 어떻게 증명할지에 초점을 둡니다. 먼저 장애를 관찰할 수 있는 검증 방법을 찾고, 재현 범위를 좁히고, 원인을 검증한 다음, 마지막에 재현용 케이스를 남겨 회귀 테스트로 씁니다.
 
-运行下面的命令可以选择要安装的 Skill。使用工程类 Skill 时，一并选中 `setup-matt-pocock-skills`，再在目标仓库运行一次 `/setup-matt-pocock-skills`，配置任务跟踪工具和文档位置。
+아래 명령을 실행하면 설치할 Skill을 고를 수 있습니다. 엔지니어링 Skill을 쓸 때는 `setup-matt-pocock-skills`를 함께 선택하고, 대상 저장소에서 `/setup-matt-pocock-skills`를 한 번 실행해 작업 추적 도구와 문서 위치를 설정하세요.
 
 ```bash
 npx skills@latest add mattpocock/skills
 ```
 
-我单独写过这几个 Skill 的实际用法：[mattpocock/skills 里，我最推荐的 4 个 AI 编程 Skill](https://javaguide.cn/ai-coding/practices/mattpocock-skills.html)。
+이 Skill들의 실제 사용법은 따로 써 둔 글이 있습니다: [mattpocock/skills 중에서 제가 가장 추천하는 AI 코딩 Skill 4가지](./mattpocock-skills.md)(중국어 글)
 
-项目地址：<https://github.com/mattpocock/skills>
+프로젝트 주소: <https://github.com/mattpocock/skills>
 
-## ECC（原 Everything Claude Code）
+## ECC (구 Everything Claude Code)
 
-ECC 是一套面向多种编程 Agent 的配置工具，把开发规则、专用 Agent、Skills 和自动执行的钩子放在一起，方便团队复用同一套工程约定。
+ECC는 여러 코딩 Agent를 위한 설정 도구로, 개발 규칙, 전용 Agent, Skills, 자동 실행 훅을 한곳에 모아 팀이 같은 엔지니어링 관례를 재사용하기 쉽게 해 줍니다.
 
-它把通用规则和语言规则分开维护。比如团队同时维护 Java 服务和 TypeScript 前端，可以共用一套代码审查约定，再给两个项目分别加上各自的语言规则。
+범용 규칙과 언어별 규칙을 나누어 관리합니다. 예를 들어 팀에서 Java 서비스와 TypeScript 프런트엔드를 함께 유지보수한다면, 코드 리뷰 관례는 하나를 공유하고 두 프로젝트에 각각의 언어 규칙을 추가할 수 있습니다.
 
-ECC 还提供跨会话保存和加载上下文的钩子。在支持这些钩子的客户端启用后，新会话可以接着上次保存的进度继续工作。
+ECC는 세션 간에 컨텍스트를 저장하고 불러오는 훅도 제공합니다. 이 훅을 지원하는 클라이언트에서 활성화하면, 새 세션이 지난번에 저장한 진행 상황을 이어서 작업할 수 있습니다.
 
-项目地址：<https://github.com/affaan-m/ECC>
+프로젝트 주소: <https://github.com/affaan-m/ECC>
 
 ## Doc Co-Authoring
 
-Doc Co-Authoring 是 Anthropic 的协作文档写作 Skill，能把零散的背景材料整理成 PRD、技术方案或决策文档，并检查读者能否只凭文档理解方案。
+Doc Co-Authoring은 Anthropic의 공동 문서 작성 Skill로, 흩어져 있는 배경 자료를 PRD, 기술 방안, 의사결정 문서로 정리하고, 독자가 문서만으로 방안을 이해할 수 있는지 점검해 줍니다.
 
-起草时，Agent 会先问清楚文档给谁看、读者需要据此做什么，再和你逐节补内容。到了审稿阶段，它会让一个没参与前面讨论的 Claude 只看文档回答问题，借此找出只有作者自己才知道的前提。
+초안을 쓸 때 Agent는 먼저 문서를 누가 볼지, 독자가 이를 바탕으로 무엇을 해야 하는지를 분명히 묻고, 이어서 섹션별로 함께 내용을 채웁니다. 검토 단계에서는 앞선 논의에 참여하지 않은 Claude가 문서만 보고 질문에 답하게 하여, 저자만 알고 있는 전제를 찾아냅니다.
 
-比如写退款方案时，可以让这个“新读者”回答“退款请求重复到达时怎么处理”，看正文是否已经把这条规则写清楚。
+예를 들어 환불 방안을 쓸 때 이 "새 독자"에게 "환불 요청이 중복으로 도착하면 어떻게 처리하나요?"에 답하게 해서, 본문에 이 규칙이 이미 분명히 적혀 있는지 확인할 수 있습니다.
 
-在 Claude Code 中安装 Anthropic 的示例 Skill 包，即可使用 Doc Co-Authoring。
+Claude Code에서 Anthropic의 예제 Skill 패키지를 설치하면 Doc Co-Authoring을 쓸 수 있습니다.
 
 ```text
 /plugin marketplace add anthropics/skills
 /plugin install example-skills@anthropic-agent-skills
 ```
 
-项目地址：<https://github.com/anthropics/skills/tree/main/skills/doc-coauthoring>
+프로젝트 주소: <https://github.com/anthropics/skills/tree/main/skills/doc-coauthoring>
 
 ## UI UX Pro Max
 
-UI UX Pro Max 是一个设计系统生成 Skill，能按产品类型推荐配色、字体、布局和交互规范，让 Agent 在同一产品的多个页面上沿用一致的设计。
+UI UX Pro Max는 디자인 시스템 생성 Skill로, 제품 유형에 따라 색 조합, 폰트, 레이아웃, 인터랙션 규범을 추천해 주며, Agent가 같은 제품의 여러 페이지에서 일관된 디자인을 이어 가게 합니다.
 
-它自带可检索的设计资料和行业规则。比如为美容 SPA 做预约页时，Agent 可以一起查到适合这个行业的色板、字体搭配和应避免的视觉效果。
+검색할 수 있는 디자인 자료와 업종별 규칙을 자체적으로 갖추고 있습니다. 예를 들어 뷰티 스파의 예약 페이지를 만든다면, Agent는 이 업종에 어울리는 색상 팔레트, 폰트 조합, 피해야 할 시각 효과를 함께 찾아볼 수 있습니다.
 
-生成的规范可以保存到项目的 `MASTER.md`。如果仪表盘需要比其他页面更紧凑的间距，可以单独记录这个页面的例外，其余设计继续沿用全站规范。
+생성된 규범은 프로젝트의 `MASTER.md`에 저장할 수 있습니다. 대시보드에 다른 페이지보다 촘촘한 간격이 필요하다면 이 페이지의 예외만 따로 기록하고, 나머지 디자인은 사이트 전체 규범을 계속 따르게 할 수 있습니다.
 
 ![UI UX Pro Max](https://oss.javaguide.cn/github/javaguide/ai/harness/ui-ux-pro-max-skill.png)
 
-检索脚本需要 Python 3。以 Codex 为例，在项目中运行下面的命令即可安装。使用 Cursor 时将 `codex` 换成 `cursor`。
+검색 스크립트에는 Python 3이 필요합니다. Codex를 예로 들면, 프로젝트에서 아래 명령을 실행하면 설치됩니다. Cursor를 쓴다면 `codex`를 `cursor`로 바꾸세요.
 
 ```bash
 npx ui-ux-pro-max-cli init --ai codex
 ```
 
-项目地址：<https://github.com/nextlevelbuilder/ui-ux-pro-max-skill>
+프로젝트 주소: <https://github.com/nextlevelbuilder/ui-ux-pro-max-skill>
 
 ## frontend-design
 
-frontend-design 是 Anthropic 的前端视觉设计 Skill，能根据产品内容和目标用户，为新界面或已有页面确定视觉方向，再落实到字体、配色和布局上。
+frontend-design은 Anthropic의 프런트엔드 비주얼 디자인 Skill로, 제품 내용과 타깃 사용자에 맞춰 새 화면이나 기존 페이지의 시각적 방향을 정하고, 이를 폰트, 색 조합, 레이아웃으로 구체화해 줍니다.
 
-它特别关注首屏要给读者看什么。比如做字体预览工具，可以把能输入文字、切换字重的样张直接放在首屏，让访客打开页面就能试用产品。
+첫 화면에서 독자에게 무엇을 보여 줄지에 특히 신경을 씁니다. 예를 들어 폰트 미리보기 도구를 만든다면, 글자를 입력하고 굵기를 바꿀 수 있는 샘플을 첫 화면에 바로 넣어, 방문자가 페이지를 열자마자 제품을 써 볼 수 있게 할 수 있습니다.
 
-项目地址：<https://github.com/anthropics/skills/tree/main/skills/frontend-design>
+프로젝트 주소: <https://github.com/anthropics/skills/tree/main/skills/frontend-design>
 
 ## Taste Skill
 
-Taste Skill 是一个制作和改版企业官网的前端 Skill，能按业务类型选择布局和素材，并在浏览器里检查页面在不同屏幕宽度下的实际效果。
+Taste Skill은 기업 공식 사이트를 만들거나 리뉴얼하는 프런트엔드 Skill로, 업종에 따라 레이아웃과 소재를 고르고, 브라우저에서 페이지가 다양한 화면 너비에서 실제로 어떻게 보이는지 점검해 줍니다.
 
-它会根据访客想了解的内容来安排首屏。比如咖啡店可以用门店实景展示环境，开发者工具则可以用产品界面展示一次请求的追踪过程。
+방문자가 알고 싶어 하는 내용에 맞춰 첫 화면을 구성합니다. 예를 들어 커피숍이라면 매장 실제 사진으로 분위기를 보여 줄 수 있고, 개발자 도구라면 제품 화면으로 요청 하나가 추적되는 과정을 보여 줄 수 있습니다.
 
-页面写完后，配套脚本会用浏览器按桌面、平板和手机宽度渲染页面，检查文字对比度、栏目对齐和慢速网络下的图片加载情况。运行脚本需要 Node.js 22 或更高版本，以及 Chrome、Edge 或 Chromium。
+페이지를 다 쓰고 나면, 함께 제공되는 스크립트가 브라우저로 데스크톱, 태블릿, 모바일 너비에서 페이지를 렌더링하여 글자 대비, 컬럼 정렬, 느린 네트워크에서의 이미지 로딩을 점검합니다. 스크립트를 실행하려면 Node.js 22 이상과 Chrome, Edge 또는 Chromium이 필요합니다.
 
 ```bash
 npx skills add https://github.com/Leonxlnx/taste-skill --skill design-taste-frontend
 ```
 
-项目地址：<https://github.com/Leonxlnx/taste-skill>
+프로젝트 주소: <https://github.com/Leonxlnx/taste-skill>
 
 ## Vercel React Best Practices
 
-Vercel React Best Practices 是 Vercel 工程团队整理的 React 和 Next.js 性能优化 Skill，能在写组件或审查代码时找出请求串行、客户端包过大和组件重复渲染等问题。
+Vercel React Best Practices는 Vercel 엔지니어링 팀이 정리한 React 및 Next.js 성능 최적화 Skill로, 컴포넌트를 작성하거나 코드를 리뷰할 때 요청의 직렬 실행, 과도하게 큰 클라이언트 번들, 컴포넌트 중복 렌더링 같은 문제를 찾아 줍니다.
 
-规则按影响程度排列，还给出了修改前后的代码，方便判断该先改哪里。比如页面依次等待用户资料和通知列表时，如果两次请求互不依赖，Agent 可以把它们改为并行发起，省去第二次请求等待第一次完成的时间。
+규칙은 영향도 순으로 나열되어 있고 수정 전후의 코드도 제시하므로, 어디부터 고쳐야 할지 판단하기 쉽습니다. 예를 들어 페이지가 사용자 프로필과 알림 목록을 차례로 기다리는데 두 요청이 서로 의존하지 않는다면, Agent는 이를 병렬로 시작하도록 바꿔서 두 번째 요청이 첫 번째 요청의 완료를 기다리는 시간을 없앨 수 있습니다.
 
 ```bash
 npx skills add https://github.com/vercel-labs/agent-skills --skill vercel-react-best-practices
 ```
 
-项目地址：<https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices>
+프로젝트 주소: <https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices>
 
 ## sanyuan-skills
 
-sanyuan-skills 是一组可以单独安装的 Agent Skill，既能审查代码和 Skill，也能把文章、笔记和书籍整理成方便查阅或复习的资料。
+sanyuan-skills는 개별적으로 설치할 수 있는 Agent Skill 모음으로, 코드와 Skill을 리뷰할 수 있을 뿐 아니라 글, 노트, 책을 찾아보거나 복습하기 편한 자료로 정리해 줍니다.
 
-开发时可以用 Code Review Expert 审查当前 Git 改动。它会从代码职责、安全、性能和错误处理等角度检查实现，比如找出一次远程调用失败后仍然返回成功的分支。
+개발할 때는 Code Review Expert로 현재 Git 변경 사항을 리뷰할 수 있습니다. 코드의 책임, 보안, 성능, 오류 처리 등의 관점에서 구현을 점검하며, 예를 들어 원격 호출이 한 번 실패했는데도 성공을 반환하는 분기를 찾아 줍니다.
 
-整理技术资料时可以用 Wiki Ingest。它会把文章和笔记编成结构化的 Wiki，并给相关主题加上交叉引用，方便从一篇笔记找到另一篇里对同一概念的解释。
+기술 자료를 정리할 때는 Wiki Ingest를 쓸 수 있습니다. 글과 노트를 구조화된 Wiki로 엮고 관련 주제에 상호 참조를 달아 주어, 한 노트에서 다른 노트에 있는 같은 개념의 설명을 쉽게 찾을 수 있습니다.
 
-下面的命令只安装代码审查 Skill，安装后可以用 `/code-review-expert` 审查当前改动。
+아래 명령은 코드 리뷰 Skill만 설치하며, 설치한 뒤에는 `/code-review-expert`로 현재 변경 사항을 리뷰할 수 있습니다.
 
 ```bash
 npx skills add sanyuan0704/sanyuan-skills --skill code-review-expert
 ```
 
-项目地址：<https://github.com/sanyuan0704/sanyuan-skills>
+프로젝트 주소: <https://github.com/sanyuan0704/sanyuan-skills>
 
 ## Supabase Postgres Best Practices
 
-Supabase Postgres Best Practices 是 Supabase 维护的 PostgreSQL 优化 Skill，能帮你审查 SQL 和表结构，排查慢查询、索引选择和连接池配置问题。
+Supabase Postgres Best Practices는 Supabase가 관리하는 PostgreSQL 최적화 Skill로, SQL과 테이블 구조를 리뷰하고 슬로우 쿼리, 인덱스 선택, 커넥션 풀 설정 문제를 조사하는 것을 도와줍니다.
 
-它按影响程度整理规则，用修改前后的 SQL 解释不同写法的代价，部分规则还附有执行计划或性能数据。比如一张订单表经常按用户和日期筛选，就可以让 Agent 对照查询条件检查组合索引，再用 `EXPLAIN` 看数据库实际选了哪条访问路径。
+영향도에 따라 규칙을 정리하고, 수정 전후의 SQL로 서로 다른 작성 방식의 비용을 설명하며, 일부 규칙에는 실행 계획이나 성능 데이터도 첨부되어 있습니다. 예를 들어 주문 테이블을 사용자와 날짜로 자주 필터링한다면, Agent에게 쿼리 조건에 맞춰 복합 인덱스를 점검하게 하고, `EXPLAIN`으로 데이터베이스가 실제로 어떤 접근 경로를 선택했는지 보게 할 수 있습니다.
 
-这些规则也适用于自行部署的 PostgreSQL。安装时可以单独选这个 Skill。
+이 규칙들은 직접 배포한 PostgreSQL에도 적용됩니다. 설치할 때 이 Skill만 따로 선택할 수 있습니다.
 
 ```bash
 npx skills add supabase/agent-skills --skill supabase-postgres-best-practices
 ```
 
-项目地址：<https://github.com/supabase/agent-skills/tree/main/skills/supabase-postgres-best-practices>
+프로젝트 주소: <https://github.com/supabase/agent-skills/tree/main/skills/supabase-postgres-best-practices>
 
 ## Claude API
 
-Claude API 是 Anthropic 提供的应用开发 Skill，能让 Agent 按项目语言查阅官方 SDK 用法，帮助开发者接入 Claude 的流式输出、工具调用和提示缓存等功能。
+Claude API는 Anthropic이 제공하는 애플리케이션 개발 Skill로, Agent가 프로젝트 언어에 맞춰 공식 SDK 사용법을 찾아보게 하여, 개발자가 Claude의 스트리밍 출력, 도구 호출, 프롬프트 캐싱 등의 기능을 연동하는 것을 도와줍니다.
 
-它会先识别项目使用的语言，再查对应的类型、方法和调用示例。比如给 Java 客服服务加上流式回复时，Agent 会按 Java SDK 的事件类型编写处理逻辑，避免混用其他语言的接口。
+먼저 프로젝트가 사용하는 언어를 파악한 다음, 해당 언어의 타입, 메서드, 호출 예제를 찾아봅니다. 예를 들어 Java 고객 지원 서비스에 스트리밍 응답을 추가할 때, Agent는 Java SDK의 이벤트 타입에 맞춰 처리 로직을 작성하며 다른 언어의 인터페이스를 섞어 쓰는 일을 피합니다.
 
-项目地址：<https://github.com/anthropics/skills/tree/main/skills/claude-api>
+프로젝트 주소: <https://github.com/anthropics/skills/tree/main/skills/claude-api>
 
 ## skill-creator
 
-skill-creator 是 Anthropic 用来创建和评估 Skill 的工具，能把一项重复任务写成 `SKILL.md`，再用测试任务验证它是否改善了结果。
+skill-creator는 Anthropic이 Skill을 만들고 평가하기 위해 제공하는 도구로, 반복되는 작업을 `SKILL.md`로 작성한 뒤 테스트 작업으로 그것이 결과를 개선했는지 검증해 줍니다.
 
-它支持用同一批输入分别运行启用 Skill 和未启用 Skill 的任务，再把两组输出放在一起比较。比如给团队做了一个 PR 审查 Skill，就可以挑几个有已知回归的改动，看它多找出了哪些问题，以及多花了多少时间和 Token。
+같은 입력으로 Skill을 켠 작업과 켜지 않은 작업을 각각 실행하고, 두 그룹의 출력을 나란히 비교할 수 있습니다. 예를 들어 팀에서 PR 리뷰 Skill을 만들었다면 이미 알려진 회귀가 있는 변경 사항 몇 개를 골라, 이 Skill이 어떤 문제를 더 찾아냈는지, 시간과 토큰이 얼마나 더 들었는지 볼 수 있습니다.
 
-它也能单独优化 Skill 的描述，用应该触发和容易误触发的请求测试措辞，帮助 Agent 在合适的时候调用它。
+Skill의 description만 따로 최적화할 수도 있습니다. 트리거되어야 하는 요청과 오작동하기 쉬운 요청으로 문구를 테스트해서, Agent가 적절한 때에 이를 호출하도록 도와줍니다.
 
-项目地址：<https://github.com/anthropics/skills/tree/main/skills/skill-creator>
+프로젝트 주소: <https://github.com/anthropics/skills/tree/main/skills/skill-creator>
 
-## 怎么选
+## 어떻게 고를까요
 
-| 你反复遇到的问题                                              | 优先考虑                         | 不建议安装的情况                           |
+| 반복해서 겪는 문제                                            | 우선 고려할 것                   | 설치를 권하지 않는 경우                    |
 | ------------------------------------------------------------- | -------------------------------- | ------------------------------------------ |
-| Java 项目改接口时容易漏看旧调用方，或 PR 评审意见需要逐条核实 | xg-dev-skills                    | 项目已有覆盖这些场景的开发和审查流程       |
-| 复杂功能容易漏需求、漏测试                                    | Superpowers                      | 主要处理小改动，现有 Agent 已能稳定完成    |
-| 只想补需求澄清、Bug 诊断、TDD 或代码审查                      | mattpocock/skills                | 项目已经有稳定的等价流程                   |
-| 团队要统一 Agents、Hooks、记忆和安全策略                      | ECC                              | 只缺一项代码审查或 TDD 流程                |
-| PRD、技术方案经常写不清楚                                     | Doc Co-Authoring                 | 只是改一小段已有文档                       |
-| 没有设计系统，AI 生成页面经常千篇一律                         | UI UX Pro Max                    | 项目已经有成熟的组件库和设计规范           |
-| 新页面需要围绕产品内容确定视觉方向                            | frontend-design                  | 页面已有明确的视觉稿                       |
-| 做产品官网时，首屏看不出产品特点                              | Taste Skill                      | 主要维护后台表单和业务流程                 |
-| React / Next.js 页面能跑但性能问题多                          | Vercel React Best Practices      | 项目没有使用 React                         |
-| 提交前想补一轮通用代码审查                                    | Code Review Expert               | 项目风险主要来自内部规则，通用检查帮不上忙 |
-| PostgreSQL 查询和表结构经常需要返工                           | Supabase Postgres Best Practices | 项目使用 MySQL 或其他数据库                |
-| 正在开发 Claude API 应用                                      | Claude API                       | 只在 IDE 里使用 Coding Agent               |
-| 想把反复失败的任务沉淀成 Skill                                | skill-creator                    | 没做过无 Skill 基线测试                    |
+| Java 프로젝트에서 API를 고칠 때 기존 호출자를 놓치기 쉽거나, PR 리뷰 의견을 하나씩 검증해야 할 때 | xg-dev-skills                    | 프로젝트에 이런 시나리오를 다루는 개발 및 리뷰 프로세스가 이미 있을 때 |
+| 복잡한 기능에서 요구 사항이나 테스트를 자주 빠뜨릴 때         | Superpowers                      | 주로 작은 수정을 처리하고, 현재 Agent가 이미 안정적으로 해낼 때 |
+| 요구 사항 명확화, 버그 진단, TDD, 코드 리뷰만 보완하고 싶을 때 | mattpocock/skills                | 프로젝트에 안정적인 동등한 프로세스가 이미 있을 때 |
+| 팀에서 Agents, Hooks, 메모리, 보안 정책을 통일해야 할 때      | ECC                              | 코드 리뷰나 TDD 프로세스 하나만 부족할 때  |
+| PRD, 기술 방안이 자주 불분명하게 써질 때                      | Doc Co-Authoring                 | 기존 문서의 작은 부분만 고칠 때            |
+| 디자인 시스템이 없어서 AI가 생성한 페이지가 자주 천편일률일 때 | UI UX Pro Max                    | 프로젝트에 이미 성숙한 컴포넌트 라이브러리와 디자인 규범이 있을 때 |
+| 새 페이지에서 제품 내용에 맞춰 시각적 방향을 정해야 할 때     | frontend-design                  | 페이지에 이미 명확한 시안이 있을 때        |
+| 제품 공식 사이트를 만들 때 첫 화면에서 제품의 특징이 드러나지 않을 때 | Taste Skill                      | 주로 어드민 폼과 비즈니스 흐름을 유지보수할 때 |
+| React / Next.js 페이지가 동작은 하지만 성능 문제가 많을 때    | Vercel React Best Practices      | 프로젝트가 React를 쓰지 않을 때            |
+| 제출 전에 범용 코드 리뷰를 한 번 더 하고 싶을 때              | Code Review Expert               | 프로젝트의 위험이 주로 내부 규칙에서 오고, 범용 점검이 도움이 되지 않을 때 |
+| PostgreSQL 쿼리와 테이블 구조를 자주 다시 고쳐야 할 때        | Supabase Postgres Best Practices | 프로젝트가 MySQL이나 다른 데이터베이스를 쓸 때 |
+| Claude API 애플리케이션을 개발 중일 때                        | Claude API                       | IDE에서 Coding Agent만 사용할 때           |
+| 반복해서 실패하는 작업을 Skill로 정착시키고 싶을 때           | skill-creator                    | Skill이 없는 상태의 기준선 테스트를 해 보지 않았을 때 |
 
-我的做法是先不用 Skill 跑一次同类任务。模型本来就能稳定完成，就不装；同一个问题反复出现，再去看候选项目的 `SKILL.md`、`scripts/` 和 `references/`，确认它确实补上了缺口，也没有危险命令或过宽权限。
+제가 하는 방식은 먼저 Skill 없이 같은 유형의 작업을 한 번 돌려 보는 것입니다. 모델이 원래 안정적으로 해낸다면 설치하지 않습니다. 같은 문제가 반복해서 나타날 때 후보 프로젝트의 `SKILL.md`, `scripts/`, `references/`를 살펴보고, 그것이 정말 빈틈을 메워 주는지, 위험한 명령이나 과도하게 넓은 권한이 없는지 확인합니다.
 
-第一次安装尽量限定在当前仓库。连续跑两三个真实任务后，再比较返工次数、执行时间和结果稳定性。没有明显改善就删掉，确认长期有用再考虑全局启用。
+처음 설치할 때는 가능하면 현재 저장소로 한정하세요. 실제 작업을 두세 번 연달아 돌려 본 뒤 재작업 횟수, 실행 시간, 결과의 안정성을 비교합니다. 뚜렷한 개선이 없다면 삭제하고, 장기적으로 유용하다고 확인된 뒤에 전역 활성화를 고려하세요.
 
-具体从哪个开始，取决于最近哪类问题最常返工：代码审查总漏同一类风险，可以试 Code Review Expert；需求还没定清楚 Agent 就开工，可以试 Doc Co-Authoring，或者更轻量的 [`grilling`](https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md)。
+어느 것부터 시작할지는 최근 어떤 종류의 문제로 재작업이 가장 많았는지에 달려 있습니다. 코드 리뷰에서 항상 같은 종류의 위험을 놓친다면 Code Review Expert를 써 볼 수 있고, 요구 사항이 아직 확정되지 않았는데 Agent가 작업부터 시작한다면 Doc Co-Authoring이나 더 가벼운 [`grilling`](https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md)을 써 볼 수 있습니다.
 
-这份清单没有默认必装项。能说清一个 Skill 解决什么问题、什么时候触发，以及失效后怎么删，它才值得留在列表里。
+이 목록에는 기본으로 반드시 설치해야 하는 항목이 없습니다. Skill이 어떤 문제를 해결하는지, 언제 트리거되는지, 효과가 없을 때 어떻게 삭제하는지를 분명히 말할 수 있어야 목록에 남을 가치가 있습니다.

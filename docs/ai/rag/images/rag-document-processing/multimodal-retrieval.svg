@@ -1,34 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="604" height="368" viewBox="0 0 604 368" role="img" lang="zh-CN" aria-labelledby="multimodal-retrieval-title multimodal-retrieval-desc">
-  <title id="multimodal-retrieval-title">多模态 RAG 如何从摘要找回原始图表？</title>
-  <desc id="multimodal-retrieval-desc">版面解析器将文档拆成文本、表格和图片。检索用文本切块、表格摘要和图片描述，DocStore 保留原段落、完整表格和原图。混合检索后按 doc_id 回查，把命中内容和原始素材一起交给多模态模型。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="604" height="368" viewBox="0 0 604 368" role="img" lang="ko" aria-labelledby="multimodal-retrieval-title multimodal-retrieval-desc">
+  <title id="multimodal-retrieval-title">멀티모달 RAG는 요약에서 원본 도표를 어떻게 찾아오는가?</title>
+  <desc id="multimodal-retrieval-desc">레이아웃 파서가 문서를 텍스트, 표, 이미지로 분리한다. 검색에는 텍스트 청크, 표 요약, 이미지 설명을 사용하고, DocStore에는 원본 단락, 전체 표, 원본 이미지를 보관한다. 하이브리드 검색 후 doc_id로 다시 조회해 적중한 내용과 원본 자료를 함께 멀티모달 모델에 전달한다.</desc>
   <rect width="604" height="368" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="multimodal-retrieval-layout">
-      <text x="20" y="32" text-anchor="start" font-size="17" fill="#232A2B" font-weight="610">文档版面解析</text>
+      <text x="20" y="32" text-anchor="start" font-size="17" fill="#232A2B" font-weight="610">레이아웃 파싱</text>
       <text x="584" y="32" text-anchor="end" font-size="15" fill="#535957">LlamaParse / Docling</text>
       <path d="M20 48H584" stroke="#D8D9D1" stroke-width="1.2" fill="none"/>
-      <text x="63" y="78" text-anchor="middle" font-size="16" fill="#232A2B" font-weight="610">内容</text>
-      <text x="251" y="78" text-anchor="middle" font-size="16" fill="#315570" font-weight="610">向量与全文索引</text>
-      <text x="487" y="78" text-anchor="middle" font-size="16" fill="#216A53" font-weight="610">DocStore 原件</text>
+      <text x="63" y="78" text-anchor="middle" font-size="16" fill="#232A2B" font-weight="610">본문</text>
+      <text x="251" y="78" text-anchor="middle" font-size="16" fill="#315570" font-weight="610">벡터·전문 인덱스</text>
+      <text x="487" y="78" text-anchor="middle" font-size="16" fill="#216A53" font-weight="610">DocStore 원본</text>
       <path d="M22 101h18M22 108h18M22 115h12" stroke="#535957" stroke-width="1.8" fill="none"/>
-      <text x="75" y="113" text-anchor="middle" font-size="15" fill="#232A2B">文本</text>
+      <text x="75" y="113" text-anchor="middle" font-size="12" fill="#232A2B">텍스트</text>
       <rect x="145" y="92" width="212" height="32" rx="7" fill="#E3ECF2"/>
-      <text x="251" y="114" text-anchor="middle" font-size="15" fill="#315570" font-weight="610">文本切块与章节前缀</text>
+      <text x="251" y="114" text-anchor="middle" font-size="15" fill="#315570" font-weight="610">청크+섹션 접두어</text>
       <rect x="392" y="92" width="190" height="32" rx="7" fill="#DDEFE5"/>
-      <text x="487" y="114" text-anchor="middle" font-size="15" fill="#216A53" font-weight="610">原始段落</text>
+      <text x="487" y="114" text-anchor="middle" font-size="15" fill="#216A53" font-weight="610">원본 단락</text>
       <path d="M22 140h19v16H22zM22 146h19M30 140v16" stroke="#535957" stroke-width="1.4" fill="none"/>
-      <text x="75" y="153" text-anchor="middle" font-size="15" fill="#232A2B">表格</text>
+      <text x="75" y="153" text-anchor="middle" font-size="15" fill="#232A2B">표</text>
       <rect x="145" y="132" width="212" height="32" rx="7" fill="#E3ECF2"/>
-      <text x="251" y="154" text-anchor="middle" font-size="15" fill="#315570" font-weight="610">表格摘要与结构化数据</text>
+      <text x="251" y="154" text-anchor="middle" font-size="15" fill="#315570" font-weight="610">표 요약과 구조화 데이터</text>
       <rect x="392" y="132" width="190" height="32" rx="7" fill="#DDEFE5"/>
-      <text x="487" y="154" text-anchor="middle" font-size="15" fill="#216A53" font-weight="610">完整表格</text>
+      <text x="487" y="154" text-anchor="middle" font-size="15" fill="#216A53" font-weight="610">전체 표</text>
       <path d="M22 180h19v16H22zM24 193l6-6 6 6M34 191l3-3 3 3" stroke="#535957" stroke-width="1.4" fill="none"/>
       <circle cx="36" cy="184" r="1.6" fill="#535957"/>
-      <text x="75" y="193" text-anchor="middle" font-size="15" fill="#232A2B">图片</text>
+      <text x="75" y="193" text-anchor="middle" font-size="12" fill="#232A2B">이미지</text>
       <rect x="145" y="172" width="212" height="32" rx="7" fill="#E3ECF2"/>
-      <text x="251" y="194" text-anchor="middle" font-size="15" fill="#315570" font-weight="610">多模态模型生成描述</text>
+      <text x="251" y="194" text-anchor="middle" font-size="15" fill="#315570" font-weight="610">멀티모달 설명 생성</text>
       <rect x="392" y="172" width="190" height="32" rx="7" fill="#DDEFE5"/>
-      <text x="487" y="194" text-anchor="middle" font-size="15" fill="#216A53" font-weight="610">原图</text>
+      <text x="487" y="194" text-anchor="middle" font-size="15" fill="#216A53" font-weight="610">원본</text>
       <path d="M251 209V229" stroke="#315570" stroke-width="1.6" fill="none" stroke-dasharray="4 4"/>
       <path d="M251 229m-4 -6 4 6 4 -6" stroke="#315570" stroke-width="1.9" fill="none"/>
       <path d="M487 209V229" stroke="#216A53" stroke-width="1.6" fill="none" stroke-dasharray="4 4"/>
@@ -36,24 +36,24 @@
     </g>
     <g id="multimodal-retrieval-retrieval">
       <rect x="19" y="235" width="88" height="36" rx="7" fill="#ECEDE9"/>
-      <text x="63" y="259" text-anchor="middle" font-size="16" fill="#535957" font-weight="610">用户查询</text>
+      <text x="63" y="259" text-anchor="middle" font-size="13.2" fill="#535957" font-weight="610">사용자 쿼리</text>
       <path d="M111 253L144 253" stroke="#315570" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M144 253m-6 -4 6 4 -6 4" stroke="#315570" stroke-width="1.9" fill="none"/>
       <rect x="148" y="235" width="206" height="36" rx="7" fill="#E3ECF2"/>
-      <text x="251" y="259" text-anchor="middle" font-size="16" fill="#315570" font-weight="610">多向量混合检索</text>
+      <text x="251" y="259" text-anchor="middle" font-size="16" fill="#315570" font-weight="610">하이브리드 검색</text>
       <path d="M358 253L398 253" stroke="#315570" stroke-width="1.8" fill="none" data-connector="true"/>
       <path d="M398 253m-6 -4 6 4 -6 4" stroke="#315570" stroke-width="1.9" fill="none"/>
       <rect x="403" y="235" width="168" height="36" rx="7" fill="#DDEFE5"/>
-      <text x="487" y="259" text-anchor="middle" font-size="16" fill="#216A53" font-weight="610" data-text-role="key">按 doc_id 回查</text>
+      <text x="487" y="259" text-anchor="middle" font-size="16" fill="#216A53" font-weight="610" data-text-role="key">doc_id로 재조회</text>
       <path d="M251 274v51H293" stroke="#315570" stroke-width="1.8" fill="none"/>
       <path d="M293 325m-6 -4 6 4 -6 4" stroke="#315570" stroke-width="1.9" fill="none"/>
       <path d="M487 274v51H451" stroke="#216A53" stroke-width="1.8" fill="none"/>
       <path d="M451 325m6 -4 -6 4 6 4" stroke="#216A53" stroke-width="1.9" fill="none"/>
-      <text x="241" y="302" text-anchor="end" font-size="15" fill="#315570">命中上下文</text>
-      <text x="495" y="302" text-anchor="start" font-size="15" fill="#216A53">原始素材</text>
+      <text x="241" y="302" text-anchor="end" font-size="13" fill="#315570">적중 컨텍스트</text>
+      <text x="495" y="302" text-anchor="start" font-size="15" fill="#216A53">원본 자료</text>
       <rect x="298" y="295" width="148" height="60" rx="7" fill="#DDEFE5"/>
-      <text x="372" y="321" text-anchor="middle" font-size="16" fill="#216A53" font-weight="610">多模态 LLM</text>
-      <text x="372" y="343" text-anchor="middle" font-size="14" fill="#535957">生成最终答案</text>
+      <text x="372" y="321" text-anchor="middle" font-size="14.8" fill="#216A53" font-weight="610">멀티모달 LLM</text>
+      <text x="372" y="343" text-anchor="middle" font-size="14" fill="#535957">최종 답변 생성</text>
     </g>
   </g>
 </svg>

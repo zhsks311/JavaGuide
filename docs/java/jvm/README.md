@@ -1,86 +1,84 @@
 ---
-title: JVM 专题：内存区域、类加载、垃圾回收、参数调优与线上排查
-description: JVM 面试与性能调优学习路线，涵盖 Java 内存区域、类文件结构、类加载、垃圾回收、JVM 参数、JDK 监控工具和线上问题排查。
+title: "JVM 특집: 메모리 영역, 클래스 로딩, 가비지 컬렉션, 파라미터 튜닝과 운영 환경 장애 분석"
+description: JVM 면접과 성능 튜닝 학습 로드맵으로, Java 메모리 영역, 클래스 파일 구조, 클래스 로딩, 가비지 컬렉션, JVM 파라미터, JDK 모니터링 도구, 운영 환경 문제 분석을 다룹니다.
 category: Java
 tag:
   - Java
   - JVM
-  - Java面试
+  - Java 면접
 sitemap:
   changefreq: weekly
   priority: 0.9
 head:
   - - meta
     - name: keywords
-      content: JVM,JVM面试题,Java内存区域,类加载,类加载器,垃圾回收,GC,JVM参数,JDK监控工具,OOM,性能调优
+      content: JVM,JVM 면접 질문,Java 메모리 영역,클래스 로딩,클래스 로더,가비지 컬렉션,GC,JVM 파라미터,JDK 모니터링 도구,OOM,성능 튜닝
 ---
 
-JVM 是 Java 后端绕不开的核心基础。学习 JVM 的目标不是背概念，而是能解释对象如何创建和回收、类如何加载、GC 如何影响应用、参数如何配置，以及线上 OOM、频繁 GC、CPU 飙高等问题应该如何排查。
+JVM은 Java 백엔드 개발에서 피해 갈 수 없는 핵심 기초입니다. JVM을 학습하는 목표는 개념을 외우는 것이 아니라, 객체가 어떻게 생성되고 회수되는지, 클래스가 어떻게 로딩되는지, GC가 애플리케이션에 어떤 영향을 주는지, 파라미터를 어떻게 설정하는지, 그리고 운영 환경의 OOM, 빈번한 GC, CPU 급증 같은 문제를 어떻게 분석해야 하는지 설명할 수 있게 되는 것입니다.
 
-## 适合谁看
+## 이런 분들께 적합합니다
 
-- 想系统学习 JVM 的 Java 后端开发者。
-- 准备 JVM 内存、类加载、GC、参数调优和线上排查相关面试题的同学。
-- 已经参与过线上服务维护，但对 GC 日志、堆转储、线程栈和 JDK 工具不熟的读者。
-- 想继续深入 Spring、Netty、中间件或性能优化的工程师。
+- JVM을 체계적으로 학습하고 싶은 Java 백엔드 개발자.
+- JVM 메모리, 클래스 로딩, GC, 파라미터 튜닝, 운영 환경 장애 분석 관련 면접 질문을 준비하는 분.
+- 운영 서비스 유지보수에 참여한 적은 있지만 GC 로그, 힙 덤프, 스레드 스택, JDK 도구에는 익숙하지 않은 독자.
+- Spring, Netty, 미들웨어, 성능 최적화를 더 깊이 파고들고 싶은 엔지니어.
 
-## 学习重点
+## 학습 핵심
 
-- JVM 运行时内存区域、对象创建、对象访问和 OOM 场景。
-- 类文件结构、类加载过程、类加载器和双亲委派模型。
-- 垃圾回收基础、对象存活判断、垃圾收集算法和主流垃圾收集器。
-- JVM 参数、GC 日志、堆转储、线程栈和常见 JDK 监控诊断工具。
-- 线上问题排查的基本路径：现象观察、指标采集、工具分析、原因定位和优化验证。
+- JVM 런타임 메모리 영역, 객체 생성, 객체 접근, OOM 시나리오.
+- 클래스 파일 구조, 클래스 로딩 과정, 클래스 로더, 부모 위임 모델.
+- 가비지 컬렉션 기초, 객체 생존 판단, 가비지 컬렉션 알고리즘, 주요 가비지 컬렉터.
+- JVM 파라미터, GC 로그, 힙 덤프, 스레드 스택, 대표적인 JDK 모니터링/진단 도구.
+- 운영 환경 문제 분석의 기본 경로: 현상 관찰, 지표 수집, 도구 분석, 원인 파악, 최적화 검증.
 
-## 建议阅读顺序
+## 권장 읽기 순서
 
-1. 准备面试时先看 [JVM 常见面试题总结](./jvm-interview-questions.md)，找出自己答不完整的模块；系统学习可以从下一步开始。
-2. [大白话带你认识 JVM](./jvm-intro.md)：先建立 JVM 的整体认知。
-3. [Java内存区域详解（重点）](./memory-area.md)：理解运行时数据区和常见 OOM 场景。
-4. [类文件结构详解](./class-file-structure.md)、[类加载过程详解](./class-loading-process.md)、[类加载器详解（重点）](./classloader.md)：掌握类从 `.class` 到可运行对象的过程。
-5. [JVM垃圾回收详解（重点）](./jvm-garbage-collection.md)：系统学习 GC 基础、算法和垃圾收集器。
-6. [最重要的 JVM 参数总结](./jvm-parameters-intro.md)、[JDK 监控和故障处理工具总结](./jdk-monitoring-and-troubleshooting-tools.md)、[Java 后端线上问题排查](./jvm-in-action.md)：进入参数配置和线上实践。
+1. 면접을 준비한다면 먼저 [JVM 자주 나오는 면접 질문 정리](./jvm-interview-questions.md)를 보고 답변이 부족한 모듈을 찾으세요. 체계적으로 학습하려면 다음 단계부터 시작하면 됩니다.
+2. [쉬운 말로 알아보는 JVM](./jvm-intro.md): 먼저 JVM에 대한 전체적인 인식을 잡습니다.
+3. [Java 메모리 영역 상세 해설(핵심)](./memory-area.md): 런타임 데이터 영역과 대표적인 OOM 시나리오를 이해합니다.
+4. [클래스 파일 구조 상세 해설](./class-file-structure.md), [클래스 로딩 과정 상세 해설](./class-loading-process.md), [클래스 로더 상세 해설(핵심)](./classloader.md): 클래스가 `.class`에서 실행 가능한 객체가 되기까지의 과정을 익힙니다.
+5. [JVM 가비지 컬렉션 상세 해설(핵심)](./jvm-garbage-collection.md): GC 기초, 알고리즘, 가비지 컬렉터를 체계적으로 학습합니다.
+6. [가장 중요한 JVM 파라미터 정리](./jvm-parameters-intro.md), [JDK 모니터링 및 장애 처리 도구 정리](./jdk-monitoring-and-troubleshooting-tools.md), [Java 백엔드 운영 환경 문제 분석](./jvm-in-action.md): 파라미터 설정과 운영 실무로 넘어갑니다.
 
-## 核心文章
+## 핵심 글
 
-### JVM 基础与内存
+### JVM 기초와 메모리
 
-- [JVM 常见面试题总结](./jvm-interview-questions.md)：按内存、类加载、GC、参数工具和线上排查整理高频问题。
-- [大白话带你认识 JVM](./jvm-intro.md)：用整体视角理解 JVM 的定位和组成。
-- [Java内存区域详解（重点）](./memory-area.md)：讲解程序计数器、虚拟机栈、本地方法栈、堆、方法区和直接内存。
-- [类文件结构详解](./class-file-structure.md)：理解魔数、版本号、常量池、访问标志、字段表、方法表和属性表。
+- [JVM 자주 나오는 면접 질문 정리](./jvm-interview-questions.md): 메모리, 클래스 로딩, GC, 파라미터와 도구, 운영 환경 장애 분석별로 빈출 질문을 정리했습니다.
+- [쉬운 말로 알아보는 JVM](./jvm-intro.md): 전체적인 관점에서 JVM의 위상과 구성을 이해합니다.
+- [Java 메모리 영역 상세 해설(핵심)](./memory-area.md): 프로그램 카운터, 가상 머신 스택, 네이티브 메서드 스택, 힙, 메서드 영역, 다이렉트 메모리를 설명합니다.
+- [클래스 파일 구조 상세 해설](./class-file-structure.md): 매직 넘버, 버전 번호, 상수 풀, 접근 플래그, 필드 테이블, 메서드 테이블, 속성 테이블을 이해합니다.
 
-### 类加载
+### 클래스 로딩
 
-- [类加载过程详解](./class-loading-process.md)：梳理加载、验证、准备、解析、初始化、使用和卸载。
-- [类加载器详解（重点）](./classloader.md)：理解启动类加载器、扩展类加载器（JDK 8）/平台类加载器（JDK 9+）、应用类加载器和双亲委派模型。
+- [클래스 로딩 과정 상세 해설](./class-loading-process.md): 로딩, 검증, 준비, 해석, 초기화, 사용, 언로딩을 정리합니다.
+- [클래스 로더 상세 해설(핵심)](./classloader.md): 부트스트랩 클래스 로더, 확장 클래스 로더(JDK 8)/플랫폼 클래스 로더(JDK 9+), 애플리케이션 클래스 로더, 부모 위임 모델을 이해합니다.
 
-### 垃圾回收与调优
+### 가비지 컬렉션과 튜닝
 
-- [JVM垃圾回收详解（重点）](./jvm-garbage-collection.md)：理解对象存活判断、引用类型、垃圾收集算法、分代收集和主流垃圾收集器。
-- [最重要的JVM参数总结](./jvm-parameters-intro.md)：整理堆大小、GC 日志、OOM 转储、垃圾收集器和诊断相关参数。
-- [JDK监控和故障处理工具总结](./jdk-monitoring-and-troubleshooting-tools.md)：介绍 jps、jstat、jmap、jstack、jcmd、JConsole、VisualVM、JMC 等工具。
-- [Java 后端线上问题排查](./jvm-in-action.md)：从告警确认、止血留证开始，串起 CPU、内存、GC、线程池、连接池、慢 SQL、Redis 和消息积压的排查过程。
+- [JVM 가비지 컬렉션 상세 해설(핵심)](./jvm-garbage-collection.md): 객체 생존 판단, 참조 유형, 가비지 컬렉션 알고리즘, 세대별 수집, 주요 가비지 컬렉터를 이해합니다.
+- [가장 중요한 JVM 파라미터 정리](./jvm-parameters-intro.md): 힙 크기, GC 로그, OOM 덤프, 가비지 컬렉터, 진단 관련 파라미터를 정리했습니다.
+- [JDK 모니터링 및 장애 처리 도구 정리](./jdk-monitoring-and-troubleshooting-tools.md): jps, jstat, jmap, jstack, jcmd, JConsole, VisualVM, JMC 등의 도구를 소개합니다.
+- [Java 백엔드 운영 환경 문제 분석](./jvm-in-action.md): 알림 확인, 긴급 조치와 증거 보존부터 시작해 CPU, 메모리, GC, 스레드 풀, 커넥션 풀, 슬로 쿼리, Redis, 메시지 적체에 대한 분석 과정을 하나로 엮었습니다.
 
-## 高频问题
+## 빈출 질문
 
-- JVM 运行时内存区域如何划分？哪些区域线程私有？
-- 堆和方法区分别存放什么？直接内存会不会 OOM？
-- 对象是如何创建的？对象访问定位有哪几种方式？
-- 类加载过程有哪些阶段？初始化阶段什么时候触发？
-- 什么是双亲委派模型？为什么需要它？
-- 如何判断对象是否可以被回收？强软弱虚引用有什么区别？
-- Minor GC、Major GC、Full GC 有什么区别？
-- G1、ZGC、Shenandoah 分别适合什么场景？
-- 常用 JVM 参数有哪些？线上如何保留 GC 日志和 OOM dump？
-- CPU 飙高、频繁 Full GC、内存泄漏应该如何排查？
+- JVM 런타임 메모리 영역은 어떻게 나뉩니까? 어떤 영역이 스레드 전용입니까?
+- 힙과 메서드 영역에는 각각 무엇이 저장됩니까? 다이렉트 메모리에서도 OOM이 발생합니까?
+- 객체는 어떻게 생성됩니까? 객체 접근 위치 지정 방식에는 어떤 것들이 있습니까?
+- 클래스 로딩 과정에는 어떤 단계가 있습니까? 초기화 단계는 언제 트리거됩니까?
+- 부모 위임 모델이란 무엇입니까? 왜 필요합니까?
+- 객체를 회수할 수 있는지 어떻게 판단합니까? 강한/소프트/약한/팬텀 참조는 어떻게 다릅니까?
+- Minor GC, Major GC, Full GC는 어떻게 다릅니까?
+- G1, ZGC, Shenandoah는 각각 어떤 시나리오에 적합합니까?
+- 자주 쓰는 JVM 파라미터에는 어떤 것이 있습니까? 운영 환경에서 GC 로그와 OOM dump는 어떻게 남깁니까?
+- CPU 급증, 빈번한 Full GC, 메모리 누수는 어떻게 분석해야 합니까?
 
-## 相关专题
+## 관련 특집
 
-- [Java 知识体系](../)
-- [Java 基础专题](../basis/)
-- [Java 并发编程专题](../concurrent/)
-- [Java IO 专题](../io/)
-- [操作系统](../../cs-basics/operating-system/)
-
-<!-- @include: @article-footer.snippet.md -->
+- [Java 지식 체계](../README.md)
+- [Java 기초 특집](../basis/README.md)
+- [Java 동시성 프로그래밍 특집](../concurrent/README.md)
+- [Java IO 특집](../io/README.md)
+- [운영체제](../../cs-basics/operating-system/README.md)

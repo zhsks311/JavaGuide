@@ -1,13 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="600" height="298" viewBox="0 0 600 298" role="img" lang="zh-CN" aria-labelledby="tcp-connection-queues-title tcp-connection-queues-desc">
-  <title id="tcp-connection-queues-title">从收到 SYN 到应用调用 accept()，同一条连接在哪个队列？</title>
-  <desc id="tcp-connection-queues-desc">以 Linux 上的常规握手为例。服务端收到 SYN 后回复 SYN+ACK，半连接队列保存 SYN_RCVD 请求。最后的 ACK 到达且全连接队列有空位时，已建立的连接进入全连接队列。应用调用 accept() 取走连接，拿到已连接的套接字。图中只跟踪这条连接。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="298" viewBox="0 0 600 298" role="img" lang="ko" aria-labelledby="tcp-connection-queues-title tcp-connection-queues-desc">
+  <title id="tcp-connection-queues-title">SYN을 받은 시점부터 애플리케이션이 accept()를 호출할 때까지, 같은 연결은 어느 큐에 있을까?</title>
+  <desc id="tcp-connection-queues-desc">Linux의 일반적인 핸드셰이크를 예로 든다. 서버는 SYN을 받으면 SYN+ACK로 응답하고, 반연결 큐에는 SYN_RCVD 상태의 요청이 보관된다. 마지막 ACK가 도착했을 때 전연결 큐에 빈 자리가 있으면 수립된 연결이 전연결 큐로 들어간다. 애플리케이션이 accept()를 호출해 연결을 꺼내고, 연결된 소켓을 얻는다. 그림은 이 연결 하나만 추적한다.</desc>
   <rect width="600" height="298" rx="12" fill="#FAF9F6"/>
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
     <g id="tcp-connection-queues-columns" font-weight="620">
-      <text x="22" y="40" font-size="17">跟踪同一条连接</text>
+      <text x="22" y="40" font-size="17">같은 연결 추적</text>
       <g text-anchor="middle">
-        <text x="299" y="29" fill="#96550F" font-size="17">半连接队列</text>
-        <text x="497" y="29" fill="#216A53" font-size="17">全连接队列</text>
+        <text x="299" y="29" fill="#96550F" font-size="17">반연결 큐</text>
+        <text x="497" y="29" fill="#216A53" font-size="17">전연결 큐</text>
         <g fill="#535957" font-size="14" font-weight="500" font-family="Menlo, Consolas, monospace">
           <text x="299" y="50">SYN Queue</text>
           <text x="497" y="50">Accept Queue</text>
@@ -28,14 +28,14 @@
         <text x="33" y="255">3</text>
       </g>
       <g font-weight="600">
-        <text x="58" y="98">内核收到 SYN</text>
-        <text x="58" y="172">收到最终 ACK</text>
-        <text x="58" y="246">应用调用 accept()</text>
+        <text x="58" y="98">커널 SYN 수신</text>
+        <text x="58" y="172">최종 ACK 수신</text>
+        <text x="58" y="246">앱이 accept() 호출</text>
       </g>
       <g fill="#535957" font-size="15">
-        <text x="58" y="121">回复 SYN+ACK</text>
-        <text x="58" y="195">全连接队列未满</text>
-        <text x="58" y="269">连接出队</text>
+        <text x="58" y="121">SYN+ACK 응답</text>
+        <text x="58" y="195">완료큐 여유 있음</text>
+        <text x="58" y="269" font-size="12.7">큐에서 제거</text>
       </g>
     </g>
     <g id="tcp-connection-queues-transfer" text-anchor="middle">
@@ -59,9 +59,9 @@
         <rect width="32" height="26" rx="4"/>
         <path d="M0 8h32M5 4h1m4 0h1M7 13l4 4-4 4m8 0h8" fill="none"/>
       </g>
-      <text x="287" y="259">用户态应用</text>
+      <text x="287" y="259">사용자 앱</text>
       <rect x="416" y="237" width="162" height="36" rx="7" fill="#E3ECF2"/>
-      <text x="497" y="261" text-anchor="middle">已连接的 <tspan font-family="Menlo, Consolas, monospace" font-size="17">socket</tspan></text>
+      <text x="497" y="261" text-anchor="middle">연결된 <tspan font-family="Menlo, Consolas, monospace" font-size="17">socket</tspan></text>
     </g>
   </g>
 </svg>

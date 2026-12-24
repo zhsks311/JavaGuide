@@ -1,37 +1,37 @@
 ---
-title: 类加载器详解（重点）
-description: Java类加载器详解：深入剖析ClassLoader类加载机制、双亲委派模型原理、启动类加载器/平台类加载器/应用类加载器、自定义类加载器实现、打破双亲委派场景。
+title: 클래스 로더 상세 해설(핵심)
+description: "Java 클래스 로더 상세 해설: ClassLoader의 클래스 로딩 메커니즘, 부모 위임 모델의 원리, 부트스트랩/플랫폼/애플리케이션 클래스 로더, 커스텀 클래스 로더 구현, 부모 위임을 깨뜨리는 시나리오를 깊이 있게 분석합니다."
 category: Java
 tag:
   - JVM
 head:
   - - meta
     - name: keywords
-      content: 类加载器,ClassLoader,双亲委派模型,类加载过程,自定义类加载器,打破双亲委派
+      content: 클래스 로더,ClassLoader,부모 위임 모델,클래스 로딩 과정,커스텀 클래스 로더,부모 위임 깨기
 ---
 
-## 回顾一下类加载过程
+## 클래스 로딩 과정 복습
 
-开始介绍类加载器和双亲委派模型之前，简单回顾一下类加载过程。
+클래스 로더와 부모 위임 모델을 소개하기 전에 클래스 로딩 과정을 간단히 복습해 봅시다.
 
-- 类加载过程：**加载->连接->初始化**。
-- 连接过程又可分为三步：**验证->准备->解析**。
+- 클래스 로딩 과정: **로딩->연결->초기화**.
+- 연결 과정은 다시 세 단계로 나뉩니다. **검증->준비->해석**.
 
-![类加载过程](https://oss.javaguide.cn/github/javaguide/java/jvm/class-loading-procedure.png)
+![클래스 로딩 과정](../../images/oss/github/javaguide/java/jvm/class-loading-procedure.png)
 
-加载是类加载过程的第一步，主要完成下面 3 件事情：
+로딩은 클래스 로딩 과정의 첫 단계이며, 주로 다음 3가지 일을 수행합니다.
 
-1. 通过全类名获取定义此类的二进制字节流
-2. 将字节流所代表的静态存储结构转换为方法区的运行时数据结构
-3. 在内存中生成一个代表该类的 `Class` 对象，作为方法区这些数据的访问入口
+1. 정규화된 클래스 이름(전체 클래스명)으로 이 클래스를 정의하는 바이너리 바이트 스트림을 얻습니다.
+2. 바이트 스트림이 나타내는 정적 저장 구조를 메서드 영역의 런타임 데이터 구조로 변환합니다.
+3. 메모리에 이 클래스를 나타내는 `Class` 객체를 생성하여, 메서드 영역의 이 데이터들에 대한 접근 진입점으로 삼습니다.
 
-## 类加载器
+## 클래스 로더
 
-### 类加载器介绍
+### 클래스 로더 소개
 
-类加载器从 JDK 1.0 就出现了，最初只是为了满足 Java Applet（已经被淘汰） 的需要。后来，慢慢成为 Java 程序中的一个重要组成部分，赋予了 Java 类可以被动态加载到 JVM 中并执行的能力。
+클래스 로더는 JDK 1.0부터 존재했으며, 처음에는 Java Applet(이미 퇴출됨)의 필요를 충족하기 위한 것이었습니다. 이후 점차 Java 프로그램의 중요한 구성 요소가 되어, Java 클래스를 JVM에 동적으로 로딩하고 실행할 수 있는 능력을 부여했습니다.
 
-根据官方 API 文档的介绍：
+공식 API 문서의 설명은 다음과 같습니다.
 
 > A class loader is an object that is responsible for loading classes. The class ClassLoader is an abstract class. Given the binary name of a class, a class loader should attempt to locate or generate data that constitutes a definition for the class. A typical strategy is to transform the name into a file name and then read a "class file" of that name from a file system.
 >
@@ -39,17 +39,17 @@ head:
 >
 > Class objects for array classes are not created by class loaders, but are created automatically as required by the Java runtime. The class loader for an array class, as returned by Class.getClassLoader() is the same as the class loader for its element type; if the element type is a primitive type, then the array class has no class loader.
 
-翻译过来大概的意思是：
+번역하면 대략 다음과 같은 뜻입니다.
 
-> 类加载器是一个负责加载类的对象。`ClassLoader` 是一个抽象类。给定类的二进制名称，类加载器应尝试定位或生成构成类定义的数据。典型的策略是将名称转换为文件名，然后从文件系统中读取该名称的“类文件”。
+> 클래스 로더는 클래스를 로딩하는 일을 맡은 객체입니다. `ClassLoader`는 추상 클래스입니다. 클래스의 바이너리 이름이 주어지면 클래스 로더는 그 클래스의 정의를 구성하는 데이터를 찾거나 생성하려고 시도해야 합니다. 전형적인 전략은 이름을 파일 이름으로 변환한 다음, 파일 시스템에서 그 이름의 "클래스 파일"을 읽는 것입니다.
 >
-> 每个非数组类或接口都有一个引用指向定义它的 `ClassLoader`。数组类不是通过 `ClassLoader` 创建的，而是 JVM 在需要时自动创建；引用类型数组的类加载器与其组件类型一致，基本类型数组则没有类加载器，`getClassLoader()` 返回 `null`。
+> 배열이 아닌 모든 클래스나 인터페이스는 그것을 정의한 `ClassLoader`를 가리키는 참조를 가지고 있습니다. 배열 클래스는 `ClassLoader`로 생성되는 것이 아니라 JVM이 필요할 때 자동으로 생성합니다. 참조 타입 배열의 클래스 로더는 그 컴포넌트 타입과 같고, 기본 타입 배열에는 클래스 로더가 없으며 `getClassLoader()`는 `null`을 반환합니다.
 
-从上面的介绍可以看出:
+위 설명에서 다음을 알 수 있습니다.
 
-- 类加载器是一个负责加载类的对象，用于实现类加载过程中的加载这一步。
-- 每个非数组类或接口都记录定义它的 `ClassLoader`。
-- 数组类不是通过 `ClassLoader` 创建的（数组类没有对应的二进制字节流），而是由 JVM 直接生成；引用类型数组沿用组件类型的定义类加载器，基本类型数组没有类加载器。
+- 클래스 로더는 클래스를 로딩하는 일을 맡은 객체이며, 클래스 로딩 과정 중 로딩 단계를 구현합니다.
+- 배열이 아닌 모든 클래스나 인터페이스는 자신을 정의한 `ClassLoader`를 기록합니다.
+- 배열 클래스는 `ClassLoader`로 생성되지 않으며(배열 클래스에는 대응하는 바이너리 바이트 스트림이 없습니다), JVM이 직접 생성합니다. 참조 타입 배열은 컴포넌트 타입의 정의 클래스 로더를 그대로 따르고, 기본 타입 배열에는 클래스 로더가 없습니다.
 
 ```java
 class Class<T> {
@@ -63,24 +63,24 @@ class Class<T> {
 }
 ```
 
-简单来说，**类加载器的主要作用就是动态加载 Java 类的字节码（`.class` 文件）到 JVM 中（在内存中生成一个代表该类的 `Class` 对象）。** 字节码可以是 Java 源程序（`.java` 文件）经过 `javac` 编译得来，也可以是通过工具动态生成或者通过网络下载得来。
+간단히 말해 **클래스 로더의 주된 역할은 Java 클래스의 바이트코드(`.class` 파일)를 JVM에 동적으로 로딩하는 것(메모리에 그 클래스를 나타내는 `Class` 객체를 생성하는 것)입니다.** 바이트코드는 Java 소스 프로그램(`.java` 파일)을 `javac`로 컴파일해서 얻은 것일 수도 있고, 도구로 동적으로 생성하거나 네트워크로 다운로드한 것일 수도 있습니다.
 
-其实除了加载类之外，类加载器还可以加载 Java 应用所需的资源如文本、图像、配置文件、视频等等文件资源。本文只讨论其核心功能：加载类。
+사실 클래스 로더는 클래스를 로딩하는 것 외에도 텍스트, 이미지, 설정 파일, 동영상 등 Java 애플리케이션에 필요한 리소스도 로딩할 수 있습니다. 이 글에서는 핵심 기능인 클래스 로딩만 다룹니다.
 
-### 类加载器加载规则
+### 클래스 로더 로딩 규칙
 
-JVM 启动的时候，并不会一次性加载所有的类，而是根据需要去动态加载。也就是说，大部分类在具体用到的时候才会去加载，这样对内存更加友好。
+JVM은 시작할 때 모든 클래스를 한 번에 로딩하지 않고 필요에 따라 동적으로 로딩합니다. 즉, 대부분의 클래스는 실제로 사용될 때 로딩되므로 메모리에 더 유리합니다.
 
-类加载时，`ClassLoader#loadClass` 会先通过 `findLoadedClass` 判断 JVM 是否已将当前类加载器记录为该二进制名称对应类的发起加载器，命中后直接返回，否则才继续委派或查找。一个类加载器不能重复定义同一二进制名称的类。
+클래스를 로딩할 때 `ClassLoader#loadClass`는 먼저 `findLoadedClass`로 JVM이 현재 클래스 로더를 해당 바이너리 이름에 대응하는 클래스의 개시 로더(initiating loader)로 이미 기록했는지 확인하고, 적중하면 바로 반환하며, 그렇지 않을 때만 위임 또는 탐색을 이어 갑니다. 클래스 로더 하나는 같은 바이너리 이름의 클래스를 중복 정의할 수 없습니다.
 
 ```java
-// 以下字段和方法来自 JDK 8 的 ClassLoader 实现，仅用于说明该版本的记录方式
+// 아래 필드와 메서드는 JDK 8의 ClassLoader 구현에서 가져온 것으로, 해당 버전의 기록 방식을 설명하기 위한 용도일 뿐입니다
 public abstract class ClassLoader {
   ...
   private final ClassLoader parent;
-  // 由这个类加载器加载的类。
+  // 이 클래스 로더가 로딩한 클래스들.
   private final Vector<Class<?>> classes = new Vector<>();
-  // 由VM调用，用此类加载器记录每个已加载类。
+  // VM이 호출하며, 이 클래스 로더로 로딩된 각 클래스를 기록합니다.
   void addClass(Class<?> c) {
         classes.addElement(c);
    }
@@ -88,31 +88,31 @@ public abstract class ClassLoader {
 }
 ```
 
-### 类加载器总结
+### 클래스 로더 정리
 
-JDK 8 中常见的三个重要类加载器如下：
+JDK 8에서 흔히 볼 수 있는 중요한 클래스 로더 세 가지는 다음과 같습니다.
 
-1. **`BootstrapClassLoader`（启动类加载器）**：顶层的虚拟机内置加载器，在 Java API 中通常表示为 `null`，并且没有父加载器。在 JDK 8 HotSpot 中，它主要加载运行时核心类库（如 `rt.jar`）以及 `-Xbootclasspath` 指定路径中的类。
-2. **`ExtensionClassLoader`（扩展类加载器）**：主要负责加载 `%JRE_HOME%/lib/ext` 目录下的 jar 包和类以及被 `java.ext.dirs` 系统变量所指定的路径下的所有类。
-3. **`AppClassLoader`（应用程序类加载器）**：面向我们用户的加载器，负责加载当前应用 classpath 下的所有 jar 包和类。
+1. **`BootstrapClassLoader`(부트스트랩 클래스 로더)**: 최상위의 가상 머신 내장 로더로, Java API에서는 보통 `null`로 표현되며 부모 로더가 없습니다. JDK 8 HotSpot에서는 주로 런타임 핵심 클래스 라이브러리(예: `rt.jar`)와 `-Xbootclasspath`로 지정한 경로의 클래스를 로딩합니다.
+2. **`ExtensionClassLoader`(확장 클래스 로더)**: 주로 `%JRE_HOME%/lib/ext` 디렉터리 아래의 jar 파일과 클래스, 그리고 `java.ext.dirs` 시스템 변수가 지정한 경로 아래의 모든 클래스를 로딩합니다.
+3. **`AppClassLoader`(애플리케이션 클래스 로더)**: 사용자 쪽에 가까운 로더로, 현재 애플리케이션 classpath 아래의 모든 jar 파일과 클래스를 로딩합니다.
 
-> 🌈 拓展一下：
+> 🌈 더 알아보기:
 >
-> - **`rt.jar`**：rt 代表“RunTime”，`rt.jar` 是 Java 基础类库，包含 Java doc 里面看到的所有的类的类文件。也就是说，我们常用内置库 `java.xxx.*` 都在里面，比如 `java.util.*`、`java.io.*`、`java.nio.*`、`java.lang.*`、`java.sql.*`、`java.math.*`。
-> - Java 9 引入模块系统后不再使用 `rt.jar` 和扩展目录机制，扩展类加载器由平台类加载器（Platform Class Loader）取代。启动、平台和应用类加载器分别定义不同的运行时模块；不能简单概括为除 `java.base` 外的所有模块都由平台类加载器加载。
+> - **`rt.jar`**: rt는 "RunTime"을 뜻하며, `rt.jar`는 Java 기본 클래스 라이브러리로 Java doc에서 볼 수 있는 모든 클래스의 클래스 파일을 포함합니다. 즉 우리가 자주 쓰는 내장 라이브러리 `java.xxx.*`가 모두 여기에 있으며, `java.util.*`, `java.io.*`, `java.nio.*`, `java.lang.*`, `java.sql.*`, `java.math.*` 등이 그 예입니다.
+> - Java 9에서 모듈 시스템이 도입된 뒤로는 `rt.jar`와 확장 디렉터리 메커니즘을 더 이상 사용하지 않으며, 확장 클래스 로더는 플랫폼 클래스 로더(Platform Class Loader)로 대체되었습니다. 부트스트랩, 플랫폼, 애플리케이션 클래스 로더는 각각 서로 다른 런타임 모듈을 정의하므로, `java.base`를 제외한 모든 모듈을 플랫폼 클래스 로더가 로딩한다고 단순하게 요약해서는 안 됩니다.
 
-除了这三种类加载器之外，用户还可以加入自定义的类加载器来进行拓展，以满足自己的特殊需求。就比如说，我们可以对 Java 类的字节码（`.class` 文件）进行加密，加载时再利用自定义的类加载器对其解密。
+이 세 가지 클래스 로더 외에도 사용자는 커스텀 클래스 로더를 추가해 확장함으로써 자신의 특별한 요구를 충족할 수 있습니다. 예를 들어 Java 클래스의 바이트코드(`.class` 파일)를 암호화해 두고, 로딩할 때 커스텀 클래스 로더로 복호화할 수 있습니다.
 
-![类加载器层次关系图](https://oss.javaguide.cn/github/javaguide/java/jvm/class-loader-parents-delegation-model.png)
+![클래스 로더 계층 관계도](../../images/oss/github/javaguide/java/jvm/class-loader-parents-delegation-model.png)
 
-启动类加载器是虚拟机内置的，通常在 Java API 中表示为 `null`。平台类加载器、应用类加载器以及通常的自定义类加载器都是 `ClassLoader` 的实例。这样用户可以自定义类加载器，以便让应用程序决定如何获取所需的类。
+부트스트랩 클래스 로더는 가상 머신에 내장되어 있으며 Java API에서는 보통 `null`로 표현됩니다. 플랫폼 클래스 로더, 애플리케이션 클래스 로더, 그리고 일반적인 커스텀 클래스 로더는 모두 `ClassLoader`의 인스턴스입니다. 이렇게 해서 사용자는 클래스 로더를 직접 정의해, 애플리케이션이 필요한 클래스를 어떻게 가져올지 결정할 수 있습니다.
 
-每个 `ClassLoader` 可以通过 `getParent()` 获取其父 `ClassLoader`，如果获取到的 `ClassLoader` 为 `null` 的话，那么该类加载器的父类加载器是 `BootstrapClassLoader`。
+각 `ClassLoader`는 `getParent()`로 부모 `ClassLoader`를 얻을 수 있으며, 얻은 `ClassLoader`가 `null`이면 그 클래스 로더의 부모 클래스 로더는 `BootstrapClassLoader`입니다.
 
 ```java
 public abstract class ClassLoader {
   ...
-  // 父加载器
+  // 부모 로더
   private final ClassLoader parent;
   @CallerSensitive
   public final ClassLoader getParent() {
@@ -122,9 +122,9 @@ public abstract class ClassLoader {
 }
 ```
 
-**为什么由启动类加载器定义的类调用 `getClassLoader()` 会得到 `null` 呢？** 因为启动类加载器是 JVM 内置类加载器，Java API 约定通常用 `null` 表示它；具体实现语言并不是 Java 规范的一部分。
+**부트스트랩 클래스 로더가 정의한 클래스에서 `getClassLoader()`를 호출하면 왜 `null`이 나올까요?** 부트스트랩 클래스 로더는 JVM에 내장된 클래스 로더이고, Java API가 이를 보통 `null`로 표현하기로 약속했기 때문입니다. 구체적인 구현 언어는 Java 사양의 일부가 아닙니다.
 
-下面我们来看一个获取 `ClassLoader` 的小案例：
+이제 `ClassLoader`를 얻는 작은 예제를 보겠습니다.
 
 ```java
 public class PrintClassLoaderTree {
@@ -149,7 +149,7 @@ public class PrintClassLoaderTree {
 }
 ```
 
-输出结果(JDK 8 )：
+출력 결과(JDK 8):
 
 ```plain
 |--sun.misc.Launcher$AppClassLoader@18b4aac2
@@ -157,64 +157,64 @@ public class PrintClassLoaderTree {
         |--null
 ```
 
-从输出结果可以看出：
+출력 결과에서 다음을 알 수 있습니다.
 
-- 我们编写的 Java 类 `PrintClassLoaderTree` 的 `ClassLoader` 是 `AppClassLoader`；
-- `AppClassLoader` 的父 `ClassLoader` 是 `ExtClassLoader`；
-- `ExtClassLoader` 的父 `ClassLoader` 是 `Bootstrap ClassLoader`，因此输出结果为 null。
+- 우리가 작성한 Java 클래스 `PrintClassLoaderTree`의 `ClassLoader`는 `AppClassLoader`입니다.
+- `AppClassLoader`의 부모 `ClassLoader`는 `ExtClassLoader`입니다.
+- `ExtClassLoader`의 부모 `ClassLoader`는 `Bootstrap ClassLoader`이므로 출력 결과가 null입니다.
 
-### 自定义类加载器
+### 커스텀 클래스 로더
 
-我们前面也说了，除了 `BootstrapClassLoader` 其他类加载器均由 Java 实现且全部继承自 `java.lang.ClassLoader`。如果我们要自定义自己的类加载器，很明显需要继承 `ClassLoader` 抽象类。
+앞에서 말했듯이 `BootstrapClassLoader`를 제외한 다른 클래스 로더는 모두 Java로 구현되어 있고 전부 `java.lang.ClassLoader`를 상속합니다. 자신만의 클래스 로더를 정의하려면 당연히 `ClassLoader` 추상 클래스를 상속해야 합니다.
 
-`ClassLoader` 类有两个关键的方法：
+`ClassLoader` 클래스에는 두 가지 핵심 메서드가 있습니다.
 
-- `protected Class loadClass(String name, boolean resolve)`：加载指定二进制名称的类，实现了双亲委派机制。`name` 为类的二进制名称，`resolve` 如果为 true，在加载时调用 `resolveClass(Class<?> c)` 方法解析该类。
-- `protected Class findClass(String name)`：根据类的二进制名称查找类，默认实现直接抛出 `ClassNotFoundException`。
+- `protected Class loadClass(String name, boolean resolve)`: 지정한 바이너리 이름의 클래스를 로딩하며, 부모 위임 메커니즘을 구현합니다. `name`은 클래스의 바이너리 이름이고, `resolve`가 true이면 로딩할 때 `resolveClass(Class<?> c)` 메서드를 호출해 그 클래스를 해석합니다.
+- `protected Class findClass(String name)`: 클래스의 바이너리 이름으로 클래스를 찾으며, 기본 구현은 곧바로 `ClassNotFoundException`을 던집니다.
 
-官方 API 文档中写到：
+공식 API 문서에는 이렇게 적혀 있습니다.
 
 > Subclasses of `ClassLoader` are encouraged to override `findClass(String name)`, rather than this method.
 >
-> 建议 `ClassLoader` 的子类重写 `findClass(String name)` 方法而不是 `loadClass(String name, boolean resolve)` 方法。
+> `ClassLoader`의 하위 클래스는 `loadClass(String name, boolean resolve)` 메서드가 아니라 `findClass(String name)` 메서드를 재정의할 것을 권장합니다.
 
-如果我们不想打破双亲委派模型，就重写 `ClassLoader` 类中的 `findClass()` 方法即可，无法被父类加载器加载的类最终会通过这个方法被加载。但是，如果想打破双亲委派模型则需要重写 `loadClass()` 方法。
+부모 위임 모델을 깨고 싶지 않다면 `ClassLoader` 클래스의 `findClass()` 메서드만 재정의하면 되며, 부모 클래스 로더가 로딩하지 못한 클래스는 결국 이 메서드를 통해 로딩됩니다. 하지만 부모 위임 모델을 깨려면 `loadClass()` 메서드를 재정의해야 합니다.
 
-## 双亲委派模型
+## 부모 위임 모델
 
-### 双亲委派模型介绍
+### 부모 위임 모델 소개
 
-类加载器有很多种，当我们想要加载一个类的时候，具体是哪个类加载器加载呢？这就需要提到双亲委派模型了。
+클래스 로더는 여러 종류가 있는데, 클래스 하나를 로딩하려 할 때 구체적으로 어떤 클래스 로더가 로딩할까요? 이때 필요한 것이 부모 위임 모델입니다.
 
-根据官网介绍：
+공식 문서에 따르면 다음과 같습니다.
 
 > The ClassLoader class uses a delegation model to search for classes and resources. Each instance of ClassLoader has an associated parent class loader. When requested to find a class or resource, a ClassLoader instance will delegate the search for the class or resource to its parent class loader before attempting to find the class or resource itself. The virtual machine's built-in class loader, called the "bootstrap class loader", does not itself have a parent but may serve as the parent of a ClassLoader instance.
 
-翻译过来大概的意思是：
+번역하면 대략 다음과 같은 뜻입니다.
 
-> `ClassLoader` 类使用委托模型来搜索类和资源。每个 `ClassLoader` 实例都有一个相关的父类加载器。需要查找类或资源时，`ClassLoader` 实例会在试图亲自查找类或资源之前，将搜索类或资源的任务委托给其父类加载器。
-> 虚拟机中被称为 "bootstrap class loader"的内置类加载器本身没有父类加载器，但是可以作为 `ClassLoader` 实例的父类加载器。
+> `ClassLoader` 클래스는 위임 모델을 사용해 클래스와 리소스를 검색합니다. 각 `ClassLoader` 인스턴스에는 연관된 부모 클래스 로더가 있습니다. 클래스나 리소스를 찾아야 할 때, `ClassLoader` 인스턴스는 직접 클래스나 리소스를 찾으려고 시도하기 전에 그 검색 작업을 부모 클래스 로더에 위임합니다.
+> 가상 머신에서 "bootstrap class loader"라고 불리는 내장 클래스 로더는 자체적으로 부모 클래스 로더가 없지만, `ClassLoader` 인스턴스의 부모 클래스 로더 역할을 할 수 있습니다.
 
-从上面的介绍可以看出：
+위 설명에서 다음을 알 수 있습니다.
 
-- `ClassLoader` 类使用委托模型来搜索类和资源。
-- 双亲委派模型要求除了顶层的启动类加载器外，其余的类加载器都应有自己的父类加载器。
-- `ClassLoader` 实例会在试图亲自查找类或资源之前，将搜索类或资源的任务委托给其父类加载器。
+- `ClassLoader` 클래스는 위임 모델을 사용해 클래스와 리소스를 검색합니다.
+- 부모 위임 모델은 최상위의 부트스트랩 클래스 로더를 제외한 나머지 클래스 로더에 모두 자신의 부모 클래스 로더가 있어야 한다고 요구합니다.
+- `ClassLoader` 인스턴스는 직접 클래스나 리소스를 찾으려고 시도하기 전에 검색 작업을 부모 클래스 로더에 위임합니다.
 
-下图展示的各种类加载器之间的层次关系被称为类加载器的“**双亲委派模型(Parents Delegation Model)**”。
+아래 그림에 나타난 여러 클래스 로더 사이의 계층 관계를 클래스 로더의 "**부모 위임 모델(Parents Delegation Model)**"이라고 부릅니다.
 
-![类加载器层次关系图](https://oss.javaguide.cn/github/javaguide/java/jvm/class-loader-parents-delegation-model.png)
+![클래스 로더 계층 관계도](../../images/oss/github/javaguide/java/jvm/class-loader-parents-delegation-model.png)
 
-注意 ⚠️：双亲委派模型并不是一种强制性的约束，只是 JDK 官方推荐的一种方式。如果我们因为某些特殊需求想要打破双亲委派模型，也是可以的，后文会介绍具体的方法。
+주의 ⚠️: 부모 위임 모델은 강제적인 제약이 아니라 JDK 공식이 권장하는 방식일 뿐입니다. 특별한 요구 때문에 부모 위임 모델을 깨고 싶다면 그렇게 해도 되며, 구체적인 방법은 뒤에서 소개합니다.
 
-其实这个双亲翻译的容易让别人误解，我们一般理解的双亲都是父母，这里的双亲更多地表达的是“父母这一辈”的人而已，并不是说真的有一个 `MotherClassLoader` 和一个 `FatherClassLoader`。个人觉得翻译成单亲委派模型更好一些，不过，国内既然翻译成了双亲委派模型并流传了，按照这个来也没问题，不要被误解了就好。
+사실 중국어에서 이 "双亲(부모)"이라는 번역은 오해를 불러일으키기 쉽습니다. 보통 双亲이라고 하면 부모님을 떠올리지만, 여기서의 双亲은 "부모 세대"의 존재를 나타낼 뿐이며, 실제로 `MotherClassLoader`와 `FatherClassLoader`가 따로 있다는 뜻이 아닙니다. 개인적으로는 단일 부모 위임 모델(单亲委派模型)이라고 번역하는 편이 더 낫다고 생각하지만, 이미 부모 위임 모델이라는 번역이 널리 퍼졌으니 그대로 따라도 문제는 없습니다. 오해만 하지 않으면 됩니다.
 
-另外，类加载器之间的父子关系一般不是以继承的关系来实现的，而是通常使用组合关系来复用父加载器的代码。
+또한 클래스 로더 사이의 부모-자식 관계는 보통 상속 관계로 구현되지 않고, 일반적으로 합성 관계를 사용해 부모 로더의 코드를 재사용합니다.
 
 ```java
 public abstract class ClassLoader {
   ...
-  // 组合
+  // 합성
   private final ClassLoader parent;
   protected ClassLoader(ClassLoader parent) {
        this(checkCreateClassLoader(), parent);
@@ -223,48 +223,48 @@ public abstract class ClassLoader {
 }
 ```
 
-在面向对象编程中，有一条非常经典的设计原则：**组合优于继承，多用组合少用继承。**
+객체 지향 프로그래밍에는 매우 고전적인 설계 원칙이 있습니다. **상속보다 합성을 우선하라, 합성을 많이 쓰고 상속은 적게 쓰라.**
 
-### 双亲委派模型的执行流程
+### 부모 위임 모델의 실행 흐름
 
-双亲委派模型的主要逻辑集中在 `java.lang.ClassLoader` 的 `loadClass()` 中。下面展示的是 JDK 8 的相关实现片段：
+부모 위임 모델의 주요 로직은 `java.lang.ClassLoader`의 `loadClass()`에 집중되어 있습니다. 아래는 JDK 8의 관련 구현 일부입니다.
 
 ```java
 protected Class<?> loadClass(String name, boolean resolve)
     throws ClassNotFoundException
 {
     synchronized (getClassLoadingLock(name)) {
-        //首先，检查该类是否已经加载过
+        //먼저 이 클래스가 이미 로딩되었는지 확인합니다
         Class c = findLoadedClass(name);
         if (c == null) {
-            //如果 c 为 null，则说明该类没有被加载过
+            //c가 null이면 이 클래스가 아직 로딩되지 않았다는 뜻입니다
             long t0 = System.nanoTime();
             try {
                 if (parent != null) {
-                    //当父类的加载器不为空，则通过父类的loadClass来加载该类
+                    //부모의 로더가 null이 아니면 부모의 loadClass로 이 클래스를 로딩합니다
                     c = parent.loadClass(name, false);
                 } else {
-                    //当父类的加载器为空，则调用启动类加载器来加载该类
+                    //부모의 로더가 null이면 부트스트랩 클래스 로더를 호출해 이 클래스를 로딩합니다
                     c = findBootstrapClassOrNull(name);
                 }
             } catch (ClassNotFoundException e) {
-                //非空父类的类加载器无法找到相应的类，则抛出异常
+                //null이 아닌 부모의 클래스 로더가 해당 클래스를 찾지 못하면 예외를 던집니다
             }
 
             if (c == null) {
-                //当父类加载器无法加载时，则调用findClass方法来加载该类
-                //用户可通过覆写该方法，来自定义类加载器
+                //부모 클래스 로더가 로딩하지 못하면 findClass 메서드를 호출해 이 클래스를 로딩합니다
+                //사용자는 이 메서드를 오버라이드해서 커스텀 클래스 로더를 만들 수 있습니다
                 long t1 = System.nanoTime();
                 c = findClass(name);
 
-                //用于统计类加载器相关的信息
+                //클래스 로더 관련 정보를 집계하는 데 사용합니다
                 sun.misc.PerfCounter.getParentDelegationTime().addTime(t1 - t0);
                 sun.misc.PerfCounter.getFindClassTime().addElapsedTimeFrom(t1);
                 sun.misc.PerfCounter.getFindClasses().increment();
             }
         }
         if (resolve) {
-            //对类进行link操作
+            //클래스에 대해 link 작업을 수행합니다
             resolveClass(c);
         }
         return c;
@@ -272,52 +272,52 @@ protected Class<?> loadClass(String name, boolean resolve)
 }
 ```
 
-每当一个类加载器接收到加载请求时，它会先将请求转发给父类加载器。在父类加载器没有找到所请求的类的情况下，该类加载器才会尝试去加载。
+클래스 로더는 로딩 요청을 받을 때마다 먼저 그 요청을 부모 클래스 로더에 넘깁니다. 부모 클래스 로더가 요청받은 클래스를 찾지 못한 경우에만 해당 클래스 로더가 직접 로딩을 시도합니다.
 
-结合上面的源码，简单总结一下双亲委派模型的执行流程：
+위 소스 코드를 바탕으로 부모 위임 모델의 실행 흐름을 간단히 정리하면 다음과 같습니다.
 
-- 在类加载的时候，系统会首先判断当前类是否被加载过。已经被加载的类会直接返回，否则才会尝试加载（每个父类加载器都会走一遍这个流程）。
-- 类加载器在进行类加载的时候，它首先不会自己去尝试加载这个类，而是把这个请求委派给父类加载器去完成（调用父加载器 `loadClass()` 方法来加载类）。这样的话，所有的请求最终都会传送到顶层的启动类加载器 `BootstrapClassLoader` 中。
-- 只有当父加载器反馈自己无法完成这个加载请求（它的搜索范围中没有找到所需的类）时，子加载器才会尝试自己去加载（调用自己的 `findClass()` 方法来加载类）。
-- 如果子类加载器也无法加载这个类，那么它会抛出一个 `ClassNotFoundException` 异常。
+- 클래스를 로딩할 때 시스템은 먼저 현재 클래스가 이미 로딩되었는지 확인합니다. 이미 로딩된 클래스는 바로 반환하고, 그렇지 않을 때만 로딩을 시도합니다(각 부모 클래스 로더가 이 흐름을 한 번씩 거칩니다).
+- 클래스 로더는 클래스를 로딩할 때 먼저 자신이 이 클래스를 로딩하려 하지 않고, 이 요청을 부모 클래스 로더에 위임해 처리하게 합니다(부모 로더의 `loadClass()` 메서드를 호출해 클래스를 로딩). 그러면 모든 요청이 결국 최상위 부트스트랩 클래스 로더 `BootstrapClassLoader`까지 전달됩니다.
+- 부모 로더가 이 로딩 요청을 처리할 수 없다고 응답(자신의 검색 범위에서 필요한 클래스를 찾지 못함)했을 때에만 자식 로더가 직접 로딩을 시도합니다(자신의 `findClass()` 메서드를 호출해 클래스를 로딩).
+- 자식 클래스 로더도 이 클래스를 로딩할 수 없으면 `ClassNotFoundException` 예외를 던집니다.
 
-🌈 拓展一下：
+🌈 더 알아보기:
 
-**JVM 判定两个 Java 类是否相同的具体规则**：JVM 不仅要看类的全名是否相同，还要看加载此类的类加载器是否一样。只有两者都相同的情况，才认为两个类是相同的。即使两个类来源于同一个 `Class` 文件，被同一个虚拟机加载，只要加载它们的类加载器不同，那这两个类就必定不相同。
+**JVM이 두 Java 클래스가 같은지 판단하는 구체적인 규칙**: JVM은 클래스의 전체 이름이 같은지뿐만 아니라, 그 클래스를 로딩한 클래스 로더가 같은지도 확인합니다. 두 가지가 모두 같을 때만 두 클래스를 같은 클래스로 간주합니다. 두 클래스가 같은 `Class` 파일에서 왔고 같은 가상 머신에 로딩되었더라도, 로딩한 클래스 로더가 다르면 두 클래스는 반드시 다른 클래스입니다.
 
-### 双亲委派模型的好处
+### 부모 위임 모델의 장점
 
-双亲委派模型是 Java 类加载机制的重要组成部分。父加载器优先有助于让同一委派链中的代码复用父加载器已经定义的类型，并降低应用代码冒充平台 API 的风险；它并不能阻止相互独立的类加载器分别定义同名类。
+부모 위임 모델은 Java 클래스 로딩 메커니즘의 중요한 구성 요소입니다. 부모 로더를 우선하면 같은 위임 체인 안의 코드가 부모 로더가 이미 정의한 타입을 재사용하도록 돕고, 애플리케이션 코드가 플랫폼 API를 사칭할 위험을 낮춥니다. 다만 서로 독립적인 클래스 로더들이 같은 이름의 클래스를 각자 정의하는 것까지 막지는 못합니다.
 
-JVM 区分运行时类型的依据包括类或接口的二进制名称以及定义它的类加载器。双亲委派会让平台类优先由相应的内置类加载器定义，但并非所有核心或平台 API 都由启动类加载器加载：JDK 9 以后还有平台类加载器负责定义平台类。
+JVM이 런타임 타입을 구분하는 기준에는 클래스나 인터페이스의 바이너리 이름과 그것을 정의한 클래스 로더가 포함됩니다. 부모 위임은 플랫폼 클래스가 해당 내장 클래스 로더에 의해 우선 정의되도록 하지만, 모든 핵심 또는 플랫폼 API를 부트스트랩 클래스 로더가 로딩하는 것은 아닙니다. JDK 9 이후에는 플랫폼 클래스를 정의하는 플랫폼 클래스 로더도 있습니다.
 
-例如，JVM 会优先将 `java.lang.Object` 这类核心类的加载请求交给 `BootstrapClassLoader` 处理；但实际上，`ClassLoader#preDefineClass` 还会在定义阶段校验类名，任何以 `java.` 开头的类名都会被拒绝，因此不能通过自定义加载器去伪造核心类。
+예를 들어 JVM은 `java.lang.Object` 같은 핵심 클래스의 로딩 요청을 우선 `BootstrapClassLoader`에 넘겨 처리합니다. 하지만 실제로는 `ClassLoader#preDefineClass`가 정의 단계에서 클래스 이름도 검증하여 `java.`로 시작하는 모든 클래스 이름을 거부하므로, 커스텀 로더로 핵심 클래스를 위조할 수는 없습니다.
 
-有很多小伙伴就要说了：“那我绕过双亲委派模型不就可以了么？”。
+많은 분들이 이렇게 말할 것입니다. "그럼 부모 위임 모델을 우회하면 되잖아요?"
 
-然而，即使攻击者绕过了双亲委派模型，Java 仍然具备更底层的安全机制来保护核心类库。`ClassLoader` 的 `preDefineClass` 方法会在定义类之前进行类名校验。任何以 `"java."` 开头的类名都会触发 `SecurityException`，阻止恶意代码定义或加载伪造的核心类。
+그러나 공격자가 부모 위임 모델을 우회하더라도 Java에는 핵심 클래스 라이브러리를 보호하는 더 저수준의 보안 메커니즘이 있습니다. `ClassLoader`의 `preDefineClass` 메서드는 클래스를 정의하기 전에 클래스 이름을 검증합니다. `"java."`로 시작하는 모든 클래스 이름은 `SecurityException`을 발생시켜, 악성 코드가 위조된 핵심 클래스를 정의하거나 로딩하는 것을 막습니다.
 
-JDK 8 中 `ClassLoader#preDefineClass` 方法源码如下：
+JDK 8의 `ClassLoader#preDefineClass` 메서드 소스는 다음과 같습니다.
 
 ```java
 private ProtectionDomain preDefineClass(String name,
                                             ProtectionDomain pd)
     {
-        // 检查类名是否合法
+        // 클래스 이름이 유효한지 검사합니다
         if (!checkName(name)) {
             throw new NoClassDefFoundError("IllegalName: " + name);
         }
 
-        // 防止在 "java.*" 包中定义类。
-        // 此检查对于安全性至关重要，因为它可以防止恶意代码替换核心 Java 类。
-        // JDK 9 利用平台类加载器增强了 preDefineClass 方法的安全性
+        // "java.*" 패키지에 클래스를 정의하는 것을 막습니다.
+        // 이 검사는 악성 코드가 핵심 Java 클래스를 대체하는 것을 막아 주므로 보안상 매우 중요합니다.
+        // JDK 9는 플랫폼 클래스 로더를 활용해 preDefineClass 메서드의 보안을 강화했습니다
         if ((name != null) && name.startsWith("java.")) {
             throw new SecurityException
-                ("禁止的包名: " +
+                ("금지된 패키지 이름: " +
                  name.substring(0, name.lastIndexOf('.')));
         }
 
-         // 如果未指定 ProtectionDomain，则使用默认域（defaultDomain）。
+         // ProtectionDomain이 지정되지 않았으면 기본 도메인(defaultDomain)을 사용합니다.
         if (pd == null) {
             pd = defaultDomain;
         }
@@ -330,43 +330,43 @@ private ProtectionDomain preDefineClass(String name,
     }
 ```
 
-JDK 9 引入了平台类加载器，可以通过 `ClassLoader.getPlatformClassLoader()` 获取。`defineClass` 对 `java.*` 包名的限制仍然存在，但具体实现代码与 JDK 8 不同。
+JDK 9에서는 플랫폼 클래스 로더가 도입되었으며, `ClassLoader.getPlatformClassLoader()`로 얻을 수 있습니다. `defineClass`의 `java.*` 패키지 이름 제한은 여전히 존재하지만, 구체적인 구현 코드는 JDK 8과 다릅니다.
 
-### 打破双亲委派模型方法
+### 부모 위임 모델을 깨는 방법
 
-~~为了避免双亲委托机制，我们可以自己定义一个类加载器，然后重写 `loadClass()` 即可。~~
+~~부모 위임 메커니즘을 피하려면 클래스 로더를 직접 정의하고 `loadClass()`를 재정의하면 됩니다.~~
 
-**🐛 修正（参见：[issue871](https://github.com/Snailclimb/JavaGuide/issues/871)）**：自定义加载器的话，需要继承 `ClassLoader`。如果我们不想打破双亲委派模型，就重写 `ClassLoader` 类中的 `findClass()` 方法即可，无法被父类加载器加载的类最终会通过这个方法被加载。但是，如果想打破双亲委派模型则需要重写 `loadClass()` 方法。
+**🐛 정정(참고: [issue871](https://github.com/Snailclimb/JavaGuide/issues/871))**: 커스텀 로더를 만들려면 `ClassLoader`를 상속해야 합니다. 부모 위임 모델을 깨고 싶지 않다면 `ClassLoader` 클래스의 `findClass()` 메서드만 재정의하면 되며, 부모 클래스 로더가 로딩하지 못한 클래스는 결국 이 메서드를 통해 로딩됩니다. 하지만 부모 위임 모델을 깨려면 `loadClass()` 메서드를 재정의해야 합니다.
 
-为什么是重写 `loadClass()` 方法打破双亲委派模型呢？双亲委派模型的执行流程已经解释了：
+왜 `loadClass()` 메서드를 재정의해야 부모 위임 모델을 깰 수 있을까요? 부모 위임 모델의 실행 흐름에서 이미 설명했습니다.
 
-> 类加载器在进行类加载的时候，它首先不会自己去尝试加载这个类，而是把这个请求委派给父类加载器去完成（调用父加载器 `loadClass()` 方法来加载类）。
+> 클래스 로더는 클래스를 로딩할 때 먼저 자신이 이 클래스를 로딩하려 하지 않고, 이 요청을 부모 클래스 로더에 위임해 처리하게 합니다(부모 로더의 `loadClass()` 메서드를 호출해 클래스를 로딩).
 
-重写 `loadClass()` 方法之后，我们就可以改变传统双亲委派模型的执行流程。例如，子类加载器可以在委派给父类加载器之前，先自己尝试加载这个类，或者在父类加载器返回之后，再尝试从其他地方加载这个类。具体的规则由我们自己实现，根据项目需求定制化。
+`loadClass()` 메서드를 재정의하면 전통적인 부모 위임 모델의 실행 흐름을 바꿀 수 있습니다. 예를 들어 자식 클래스 로더가 부모 클래스 로더에 위임하기 전에 먼저 직접 이 클래스를 로딩해 보거나, 부모 클래스 로더가 반환한 뒤에 다른 곳에서 이 클래스를 로딩해 볼 수 있습니다. 구체적인 규칙은 직접 구현하며, 프로젝트 요구에 맞게 커스터마이징할 수 있습니다.
 
-我们比较熟悉的 Tomcat 服务器为了能够优先加载 Web 应用目录下的类，然后再加载其他目录下的类，就自定义了类加载器 `WebAppClassLoader` 来打破双亲委托机制。这也是 Tomcat 下 Web 应用之间的类实现隔离的具体原理。
+익숙한 Tomcat 서버는 Web 애플리케이션 디렉터리 아래의 클래스를 먼저 로딩하고 그다음 다른 디렉터리의 클래스를 로딩할 수 있도록 커스텀 클래스 로더 `WebAppClassLoader`를 만들어 부모 위임 메커니즘을 깼습니다. 이것이 Tomcat에서 Web 애플리케이션 간 클래스 격리가 구현되는 구체적인 원리이기도 합니다.
 
-Tomcat 的类加载器的层次结构如下：
+Tomcat의 클래스 로더 계층 구조는 다음과 같습니다.
 
-![Tomcat 的类加载器的层次结构](https://oss.javaguide.cn/github/javaguide/java/jvm/tomcat-class-loader-parents-delegation-model.png)
+![Tomcat의 클래스 로더 계층 구조](../../images/oss/github/javaguide/java/jvm/tomcat-class-loader-parents-delegation-model.png)
 
-现代 Tomcat 默认使用 `Bootstrap -> System -> Common -> WebappX` 层次。各加载器的搜索位置如下：
+최신 Tomcat은 기본적으로 `Bootstrap -> System -> Common -> WebappX` 계층을 사용합니다. 각 로더의 검색 위치는 다음과 같습니다.
 
-- `Common` 的搜索位置由 `$CATALINA_BASE/conf/catalina.properties` 中的 `common.loader` 配置，默认主要包括 `$CATALINA_BASE/lib` 和 `$CATALINA_HOME/lib`。
-- 每个 `WebappX` 加载器负责相应 Web 应用的 `/WEB-INF/classes` 和 `/WEB-INF/lib/*.jar`。
-- `Server` 和 `Shared` 加载器默认并未定义；只有配置 `server.loader` 或 `shared.loader` 后才会出现在更复杂的层次中。
+- `Common`의 검색 위치는 `$CATALINA_BASE/conf/catalina.properties`의 `common.loader`로 설정하며, 기본적으로 주로 `$CATALINA_BASE/lib`와 `$CATALINA_HOME/lib`를 포함합니다.
+- 각 `WebappX` 로더는 해당 Web 애플리케이션의 `/WEB-INF/classes`와 `/WEB-INF/lib/*.jar`를 담당합니다.
+- `Server`와 `Shared` 로더는 기본적으로 정의되어 있지 않으며, `server.loader` 또는 `shared.loader`를 설정해야만 더 복잡한 계층에 나타납니다.
 
-从图中的委派关系中可以看出：
+그림의 위임 관계에서 다음을 알 수 있습니다.
 
-- `Common` 加载器可见的类可以由 Tomcat 内部组件和所有 Web 应用共享。
-- 如果显式配置，`Server` 只对 Tomcat 内部可见，`Shared` 则对所有 Web 应用可见。默认配置没有这两个加载器，Web 应用加载器直接以 `Common` 为父加载器。
-- 每个 Web 应用都会创建一个单独的 `WebAppClassLoader`，并在启动 Web 应用的线程里设置线程线程上下文类加载器为 `WebAppClassLoader`。各个 `WebAppClassLoader` 实例之间相互隔离，进而实现 Web 应用之间的类隔。
+- `Common` 로더가 볼 수 있는 클래스는 Tomcat 내부 컴포넌트와 모든 Web 애플리케이션이 공유할 수 있습니다.
+- 명시적으로 설정하면 `Server`는 Tomcat 내부에만 보이고, `Shared`는 모든 Web 애플리케이션에 보입니다. 기본 설정에는 이 두 로더가 없으며, Web 애플리케이션 로더는 `Common`을 직접 부모 로더로 삼습니다.
+- 각 Web 애플리케이션마다 별도의 `WebAppClassLoader`가 생성되며, Web 애플리케이션을 시작하는 스레드에서 스레드 컨텍스트 클래스 로더를 `WebAppClassLoader`로 설정합니다. 각 `WebAppClassLoader` 인스턴스는 서로 격리되어 있어 Web 애플리케이션 간 클래스 격리를 실현합니다.
 
-单纯依靠自定义类加载器没办法满足某些场景的要求，例如，有些情况下，高层的类加载器需要加载低层的加载器才能加载的类。
+커스텀 클래스 로더만으로는 일부 시나리오의 요구를 충족할 수 없습니다. 예를 들어 어떤 경우에는 상위 계층의 클래스 로더가 하위 계층의 로더만 로딩할 수 있는 클래스를 로딩해야 합니다.
 
-比如，SPI 中，SPI 的接口（如 `java.sql.Driver`）是由 Java 核心库提供的，由 `BootstrapClassLoader` 加载。而 SPI 的实现（如 `com.mysql.cj.jdbc.Driver`）是由第三方供应商提供的，它们是由应用程序类加载器或者自定义类加载器来加载的。默认情况下，一个类及其依赖类由同一个类加载器加载。所以，加载 SPI 的接口的类加载器（`BootstrapClassLoader`）也会用来加载 SPI 的实现。按照双亲委派模型，`BootstrapClassLoader` 是无法找到 SPI 的实现类的，因为它无法委托给子类加载器去尝试加载。
+예를 들어 SPI에서 SPI의 인터페이스(예: `java.sql.Driver`)는 Java 핵심 라이브러리가 제공하며 `BootstrapClassLoader`가 로딩합니다. 반면 SPI의 구현(예: `com.mysql.cj.jdbc.Driver`)은 서드파티 공급업체가 제공하며 애플리케이션 클래스 로더나 커스텀 클래스 로더가 로딩합니다. 기본적으로 클래스와 그 의존 클래스는 같은 클래스 로더가 로딩합니다. 그래서 SPI의 인터페이스를 로딩한 클래스 로더(`BootstrapClassLoader`)가 SPI의 구현도 로딩하는 데 쓰입니다. 부모 위임 모델에 따르면 `BootstrapClassLoader`는 SPI의 구현 클래스를 찾을 수 없습니다. 자식 클래스 로더에 위임해 로딩을 시도할 수 없기 때문입니다.
 
-这里需要注意：JDK 9+ 之后引入模块化，JDBC API 被拆分到 `java.sql` 模块中，不再是 `BootstrapClassLoader` 直接加载，而是由 `PlatformClassLoader` 加载。
+여기서 주의할 점이 있습니다. JDK 9+에서 모듈화가 도입되면서 JDBC API는 `java.sql` 모듈로 분리되었고, 더 이상 `BootstrapClassLoader`가 직접 로딩하지 않고 `PlatformClassLoader`가 로딩합니다.
 
 ```java
 public class ClassLoaderTest {
@@ -375,38 +375,36 @@ public class ClassLoaderTest {
         ClassLoader loader = clazz.getClassLoader();
         System.out.println("Loader for java.sql.Driver: " + loader);
 
-        // .jdks/corretto-1.8.0_442/bin/java 环境下为 Loader for java.sql.Driver: null
+        // .jdks/corretto-1.8.0_442/bin/java 환경에서는 Loader for java.sql.Driver: null
 
-        // .jdks/jbr-17.0.12/bin/java 环境下为 Loader for java.sql.Driver: jdk.internal.loader.ClassLoaders$PlatformClassLoader@30f39991
+        // .jdks/jbr-17.0.12/bin/java 환경에서는 Loader for java.sql.Driver: jdk.internal.loader.ClassLoaders$PlatformClassLoader@30f39991
     }
 }
 ```
 
-再比如，假设我们的项目中有 Spring 的 jar 包，由于其是 Web 应用之间共享的，因此会由 `SharedClassLoader` 加载（Web 服务器是 Tomcat）。我们项目中有一些用到了 Spring 的业务类，比如实现了 Spring 提供的接口、用到了 Spring 提供的注解。所以，加载 Spring 的类加载器（也就是 `SharedClassLoader`）也会用来加载这些业务类。但是业务类在 Web 应用目录下，不在 `SharedClassLoader` 的加载路径下，所以 `SharedClassLoader` 无法找到业务类，也就无法加载它们。
+또 다른 예로, 프로젝트에 Spring의 jar 파일이 있다고 해 봅시다. 이 jar는 Web 애플리케이션 간에 공유되므로 `SharedClassLoader`가 로딩합니다(Web 서버가 Tomcat인 경우). 프로젝트에는 Spring을 사용하는 비즈니스 클래스가 있는데, 예를 들어 Spring이 제공하는 인터페이스를 구현하거나 Spring이 제공하는 애노테이션을 사용합니다. 그래서 Spring을 로딩한 클래스 로더(즉 `SharedClassLoader`)가 이 비즈니스 클래스도 로딩하는 데 쓰입니다. 하지만 비즈니스 클래스는 Web 애플리케이션 디렉터리에 있고 `SharedClassLoader`의 로딩 경로에는 없으므로, `SharedClassLoader`는 비즈니스 클래스를 찾을 수 없고 따라서 로딩할 수도 없습니다.
 
-如何解决这个问题呢？ 这个时候就需要用到 **线程上下文类加载器（`ThreadContextClassLoader`）** 了。
+이 문제를 어떻게 해결할까요? 이때 필요한 것이 **스레드 컨텍스트 클래스 로더(`ThreadContextClassLoader`)** 입니다.
 
-拿 Spring 这个例子来说，当 Spring 需要加载业务类的时候，它不是用自己的类加载器，而是用当前线程的上下文类加载器。还记得我上面说的吗？每个 Web 应用都会创建一个单独的 `WebAppClassLoader`，并在启动 Web 应用的线程里设置线程线程上下文类加载器为 `WebAppClassLoader`。这样就可以让高层的类加载器（`SharedClassLoader`）借助子类加载器（`WebAppClassLoader`）来加载业务类，破坏了 Java 的类加载委托机制，让应用逆向使用类加载器。
+Spring 예제로 말하면, Spring이 비즈니스 클래스를 로딩해야 할 때는 자신의 클래스 로더를 쓰지 않고 현재 스레드의 컨텍스트 클래스 로더를 씁니다. 위에서 말한 것을 기억하시나요? 각 Web 애플리케이션마다 별도의 `WebAppClassLoader`가 생성되고, Web 애플리케이션을 시작하는 스레드에서 스레드 컨텍스트 클래스 로더를 `WebAppClassLoader`로 설정한다고 했습니다. 이렇게 하면 상위 계층의 클래스 로더(`SharedClassLoader`)가 자식 클래스 로더(`WebAppClassLoader`)의 도움을 받아 비즈니스 클래스를 로딩할 수 있습니다. 이는 Java의 클래스 로딩 위임 메커니즘을 깨고, 애플리케이션이 클래스 로더를 역방향으로 사용하게 만드는 것입니다.
 
-线程上下文类加载器的原理是将一个类加载器保存在线程私有数据里，跟线程绑定，然后在需要的时候取出来使用。这个类加载器通常是由应用程序或者容器（如 Tomcat）设置的。
+스레드 컨텍스트 클래스 로더의 원리는 클래스 로더를 스레드 전용 데이터에 저장해 스레드에 바인딩해 두었다가 필요할 때 꺼내 쓰는 것입니다. 이 클래스 로더는 보통 애플리케이션이나 컨테이너(예: Tomcat)가 설정합니다.
 
-`Java.lang.Thread` 中的 `getContextClassLoader()` 和 `setContextClassLoader(ClassLoader cl)` 分别用来获取和设置线程的上下文类加载器。如果没有通过 `setContextClassLoader(ClassLoader cl)` 进行设置的话，线程将继承其父线程的上下文类加载器。
+`Java.lang.Thread`의 `getContextClassLoader()`와 `setContextClassLoader(ClassLoader cl)`는 각각 스레드의 컨텍스트 클래스 로더를 가져오고 설정하는 데 쓰입니다. `setContextClassLoader(ClassLoader cl)`로 설정하지 않으면 스레드는 부모 스레드의 컨텍스트 클래스 로더를 상속합니다.
 
-Spring 获取线程线程上下文类加载器的代码如下：
+Spring이 스레드 컨텍스트 클래스 로더를 가져오는 코드는 다음과 같습니다.
 
 ```java
 cl = Thread.currentThread().getContextClassLoader();
 ```
 
-感兴趣的小伙伴可以自行深入研究一下 Tomcat 打破双亲委派模型的原理，推荐资料：[《深入拆解 Tomcat & Jetty》](http://gk.link/a/10Egr)。
+관심 있는 분은 Tomcat이 부모 위임 모델을 깨는 원리를 직접 더 깊이 연구해 보세요. 추천 자료: 《Tomcat & Jetty 심층 분해》(중국어 도서).
 
-## 推荐阅读
+## 추천 읽을거리
 
-- 《深入拆解 Java 虚拟机》
-- 深入分析 Java ClassLoader 原理：<https://blog.csdn.net/xyang81/article/details/7292380>
-- Java 类加载器(ClassLoader)：<http://gityuan.com/2016/01/24/java-classloader/>
+- 《Java 가상 머신 심층 분해》(중국어 도서)
+- Java ClassLoader 원리 심층 분석(중국어 글): <https://blog.csdn.net/xyang81/article/details/7292380>
+- Java 클래스 로더(ClassLoader)(중국어 글): <http://gityuan.com/2016/01/24/java-classloader/>
 - Class Loaders in Java：<https://www.baeldung.com/java-classloaders>
-- Class ClassLoader - Oracle 官方文档：<https://docs.oracle.com/javase/8/docs/api/java/lang/ClassLoader.html>
-- 老大难的 Java ClassLoader 再不理解就老了：<https://zhuanlan.zhihu.com/p/51374915>
-
-<!-- @include: @article-footer.snippet.md -->
+- Class ClassLoader - Oracle 공식 문서: <https://docs.oracle.com/javase/8/docs/api/java/lang/ClassLoader.html>
+- 오래된 난제 Java ClassLoader, 지금 이해하지 못하면 늙어 버립니다(중국어 글): <https://zhuanlan.zhihu.com/p/51374915>

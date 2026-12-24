@@ -1,19 +1,17 @@
 ---
-title: AI 应用开发面试题专题
-description: AI 应用开发面试题与复习路线，围绕大模型基础、AI Agent、RAG、AI 系统设计梳理常见追问，适合 AI 工程师和后端转 AI 岗位。
+title: AI 애플리케이션 개발 면접 질문 특집
+description: AI 애플리케이션 개발 면접 질문과 복습 로드맵입니다. 대규모 언어 모델 기초, AI Agent, RAG, AI 시스템 설계를 중심으로 자주 나오는 꼬리 질문을 정리했으며, AI 엔지니어와 AI 직군으로 전환하는 백엔드 개발자에게 적합합니다.
 category: AI
 tag:
   - AI
-  - AI 面试
-  - 后端面试
+  - AI 면접
+  - 백엔드 면접
 sidebar: false
 ---
 
-<!-- @include: @small-advertisement.snippet.md -->
+같은 "검색해도 답이 나오지 않는" 상황이라도, 문서가 아예 색인에 들어가지 않았을 수도 있고, 정답 문단이 6등에 있는데 프로그램이 상위 5개만 가져갔을 수도 있습니다. 면접에서 "리랭킹(rerank)을 추가했습니다"라고만 말하면, 면접관이 문제가 순위에 있다는 것을 어떻게 확인했는지 되물을 수도 있습니다.
 
-同样是“检索不到答案”，有可能是文档压根儿没入库，也有可能是正确的段落排在第 6 名，程序只取了前 5 名。面试时如果只说“我们加了重排”，面试官可能还会问你是怎么确定问题出在排序上的。
-
-我建议大家复习的时候，先试着自己回答，再对照文中的例子，看看哪一步还没弄明白。
+복습할 때는 먼저 스스로 답해 보고, 그다음 본문의 예시와 대조해서 어느 단계가 아직 이해되지 않았는지 확인해 보시기를 권합니다.
 
 <!-- markdownlint-configure-file {"MD033":{"allowed_elements":["span"]}} -->
 <!-- 保留旧版小节的锚点，兼容已分享的链接。 -->
@@ -21,32 +19,30 @@ sidebar: false
 <span id="适合谁看"></span>
 <span id="学习重点"></span>
 
-## 建议阅读顺序
+## 추천 읽는 순서
 
-如果还没想好从哪儿开始，可以先看 [AI 应用开发面试指南](./ai-interview-guide.md)。下面四篇按知识点整理了常见面试题，每组都有例题解答、相关问题和详细文章。
+어디서부터 시작할지 아직 정하지 못했다면 먼저 [AI 애플리케이션 개발 면접 가이드](./ai-interview-guide.md)를 보세요. 아래 네 편은 지식 주제별로 자주 나오는 면접 질문을 정리했으며, 각 묶음에 예제 풀이, 관련 질문, 상세 글이 있습니다.
 
 <span id="核心文章"></span>
 <span id="高频问题"></span>
 
-| 专题                                                               | 可以先试着回答这道题                                                                                                               |
+| 주제 | 먼저 답해 볼 만한 질문 |
 | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| [大模型基础面试题总结](./llm-interview-questions.md)               | [Temperature 设成 0 就能保证输出一致吗？](./llm-interview-questions.md#temperature-设成-0-就能保证输出一致吗)                      |
-| [RAG 面试题总结](./rag-interview-questions.md)                     | [召回率低，加一个 Reranker 有用吗？](./rag-interview-questions.md#召回率低-加一个-reranker-有用吗)                                 |
-| [AI Agent 面试题总结](./agent-interview-questions.md)              | [把所有聊天记录都存下来，Agent 就有记忆了吗？](./agent-interview-questions.md#把所有聊天记录都存下来-agent-就有记忆了吗)           |
-| [AI 系统设计面试题总结](./ai-system-design-interview-questions.md) | [模型说工单已创建，数据库里却没有，怎么排查？](./ai-system-design-interview-questions.md#模型说工单已创建-数据库里却没有-怎么排查) |
+| [대규모 언어 모델 기초 면접 질문 정리](./llm-interview-questions.md) | [Temperature를 0으로 설정하면 출력이 항상 같을까?](./llm-interview-questions.md#temperature를-0으로-설정하면-출력이-항상-같다고-보장할-수-있나요) |
+| [RAG 면접 질문 정리](./rag-interview-questions.md) | [검색 재현율(Recall)이 낮을 때 Reranker를 추가하면 도움이 될까?](./rag-interview-questions.md#재현율recall이-낮을-때-reranker를-추가하면-도움이-됩니까) |
+| [AI Agent 면접 질문 정리](./agent-interview-questions.md) | [채팅 기록을 전부 저장해 두면 Agent에게 기억이 생긴 것일까?](./agent-interview-questions.md#채팅-기록을-전부-저장해-두면-agent에게-기억이-생긴-것입니까) |
+| [AI 시스템 설계 면접 질문 정리](./ai-system-design-interview-questions.md) | [모델은 티켓이 생성됐다고 말하는데 DB에는 없다면 어떻게 원인을 찾을까?](./ai-system-design-interview-questions.md#모델은-티켓이-생성되었다고-하는데-데이터베이스에는-없다면-어떻게-원인을-찾습니까) |
 
-## 项目面试怎么准备？
+## 프로젝트 면접은 어떻게 준비할까?
 
-比如简历里写了“负责知识库检索优化”，你能找出一条优化前答错、优化后答对的问题吗？当时查到了哪些文档？哪一条是正确的？改完之后，它排到了第几名？其他问题的答案有没有变差？
+예를 들어 이력서에 "지식 베이스 검색 최적화를 담당했다"라고 썼다면, 최적화 전에는 틀렸고 최적화 후에는 맞힌 질문 하나를 찾아 보여 줄 수 있습니까? 당시 어떤 문서가 검색되었습니까? 그중 정답은 어느 것이었습니까? 수정 후에는 몇 번째 순위로 올라왔습니까? 다른 질문의 답변은 오히려 나빠지지 않았습니까?
 
-如果项目还没上线，拿自己的测试集和运行记录来讲也可以。[Agent 项目面试怎么讲？](./agent-project-interview-guide.md) 以售后工单为例，介绍如何准备项目介绍、技术选型和故障复盘。
+프로젝트가 아직 출시되지 않았다면 자신의 테스트 세트와 실행 기록을 가지고 설명해도 됩니다. [Agent 프로젝트 면접에서는 어떻게 설명할까?](./agent-project-interview-guide.md)는 고객 지원 티켓을 예로 들어 프로젝트 소개, 기술 선택, 장애 회고를 준비하는 방법을 소개합니다.
 
-## 相关专题
+## 관련 특집
 
-- [AI 应用开发知识体系](../)
-- [大模型基础专题](../llm-basis/)
-- [AI Agent 专题](../agent/)
-- [RAG 专题](../rag/)
-- [AI 系统设计专题](../system-design/)
-
-<!-- @include: @article-footer.snippet.md -->
+- [AI 애플리케이션 개발 지식 체계](../README.md)
+- [대규모 언어 모델 기초 특집](../llm-basis/README.md)
+- [AI Agent 특집](../agent/README.md)
+- [RAG 특집](../rag/README.md)
+- [AI 시스템 설계 특집](../system-design/README.md)

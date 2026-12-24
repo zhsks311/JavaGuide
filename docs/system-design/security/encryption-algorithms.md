@@ -1,156 +1,156 @@
 ---
-title: 常见加密算法总结
-description: 常见加密算法详解，涵盖AES、RSA等对称与非对称加密算法及MD5、SHA等哈希算法的原理与应用场景。
-category: 系统设计
+title: 자주 쓰는 암호화 알고리즘 정리
+description: AES, RSA 등 대칭·비대칭 암호화 알고리즘과 MD5, SHA 등 해시 알고리즘의 원리와 활용 상황을 자세히 설명합니다.
+category: 시스템 설계
 tag:
-  - 安全
-  - 哈希算法
+  - 보안
+  - 해시 알고리즘
 head:
   - - meta
     - name: keywords
-      content: 加密算法,AES,RSA,哈希算法,摘要算法,HTTPS,对称加密,非对称加密,BCrypt
+      content: 암호화 알고리즘,AES,RSA,해시 알고리즘,다이제스트 알고리즘,HTTPS,대칭 암호화,비대칭 암호화,BCrypt
 ---
 
-加密算法是一种用数学方法对数据进行变换的技术，目的是保护数据的安全，防止被未经授权的人读取或修改。加密算法可以分为三大类：对称加密算法、非对称加密算法和哈希算法（也叫摘要算法）。
+암호화 알고리즘은 수학적 방법으로 데이터를 변환하는 기술로, 데이터를 보호하고 권한 없는 사람이 읽거나 수정하는 것을 막는 것이 목적입니다. 암호화 알고리즘은 대칭 암호화 알고리즘, 비대칭 암호화 알고리즘, 해시 알고리즘(다이제스트 알고리즘이라고도 함)의 세 가지로 크게 나눌 수 있습니다.
 
-日常开发中常见的需要用到加密算法的场景：
+일상적인 개발에서 암호화 알고리즘이 필요한 대표적인 상황은 다음과 같습니다.
 
-1. 保存在数据库中的密码需要加盐之后使用哈希算法（比如 BCrypt）进行加密。
-2. 保存在数据库中的银行卡号、身份号这类敏感数据需要使用对称加密算法（比如 AES）保存。
-3. 网络传输的敏感数据比如银行卡号、身份号需要用 HTTPS + 非对称加密算法（如 RSA）来保证传输数据的安全性。
+1. 데이터베이스에 저장하는 비밀번호는 솔트(salt)를 더한 뒤 해시 알고리즘(예: BCrypt)으로 암호화해야 합니다.
+2. 데이터베이스에 저장하는 카드 번호, 주민등록번호 같은 민감한 데이터는 대칭 암호화 알고리즘(예: AES)으로 저장해야 합니다.
+3. 카드 번호, 주민등록번호 같은 민감한 데이터를 네트워크로 전송할 때는 HTTPS + 비대칭 암호화 알고리즘(예: RSA)으로 전송 데이터의 안전성을 보장해야 합니다.
 4. ……
 
-ps: 严格上来说，哈希算法其实不属于加密算法，只是可以用到某些加密场景中（例如密码加密），两者可以看作是并列关系。加密算法通常指的是可以将明文转换为密文，并且能够通过某种方式（如密钥）再将密文还原为明文的算法。而哈希算法是一种单向过程，它将输入信息转换成一个固定长度的、看似随机的哈希值，但这个过程是不可逆的，也就是说，不能从哈希值还原出原始信息。
+참고: 엄밀히 말하면 해시 알고리즘은 암호화 알고리즘에 속하지 않으며, 비밀번호 암호화처럼 일부 암호화 상황에 활용될 수 있을 뿐입니다. 둘은 병렬 관계로 볼 수 있습니다. 암호화 알고리즘은 보통 평문을 암호문으로 변환하고, 어떤 방법(예: 키)으로 암호문을 다시 평문으로 복원할 수 있는 알고리즘을 가리킵니다. 반면 해시 알고리즘은 단방향 과정으로, 입력 정보를 고정 길이의 무작위처럼 보이는 해시 값으로 바꾸지만 이 과정은 되돌릴 수 없습니다. 즉 해시 값에서 원래 정보를 복원할 수 없습니다.
 
-## 哈希算法
+## 해시 알고리즘
 
-哈希算法也叫散列函数或摘要算法，它的作用是对任意长度的数据生成一个固定长度的唯一标识，也叫哈希值、散列值或消息摘要（后文统称为哈希值）。
+해시 알고리즘은 해시 함수 또는 다이제스트 알고리즘이라고도 하며, 임의 길이의 데이터에서 고정 길이의 고유 식별자를 만들어 냅니다. 이를 해시 값, 또는 메시지 다이제스트라고 합니다(이하 해시 값이라 통칭합니다).
 
-![哈希算法效果演示](https://oss.javaguide.cn/github/javaguide/system-design/security/encryption-algorithms/hash-function-effect-demonstration.png)
+![해시 알고리즘 효과 시연](../../images/oss/github/javaguide/system-design/security/encryption-algorithms/hash-function-effect-demonstration.png)
 
-哈希算法的是不可逆的，你无法通过哈希之后的值再得到原值。
+해시 알고리즘은 비가역적이어서, 해시된 값에서 원래 값을 다시 얻을 수 없습니다.
 
-哈希值的作用是可以用来验证数据的完整性和一致性。
+해시 값은 데이터의 무결성과 일관성을 검증하는 데 사용할 수 있습니다.
 
-举两个实际的例子：
+실제 예를 두 가지 들어 보겠습니다.
 
-- 保存密码到数据库时使用哈希算法进行加密，可以通过比较用户输入密码的哈希值和数据库保存的哈希值是否一致，来判断密码是否正确。
-- 我们下载一个文件时，可以通过比较文件的哈希值和官方提供的哈希值是否一致，来判断文件是否被篡改或损坏；
+- 비밀번호를 데이터베이스에 저장할 때 해시 알고리즘으로 암호화하면, 사용자가 입력한 비밀번호의 해시 값과 데이터베이스에 저장된 해시 값이 일치하는지 비교하여 비밀번호가 맞는지 판단할 수 있습니다.
+- 파일을 내려받을 때 파일의 해시 값과 공식 사이트에서 제공하는 해시 값이 일치하는지 비교하여 파일이 변조되거나 손상되지 않았는지 판단할 수 있습니다.
 
-这种算法的特点是不可逆：
+이 알고리즘의 특징은 비가역성입니다.
 
-- 不能从哈希值还原出原始数据。
-- 原始数据的任何改变都会导致哈希值的巨大变化。
+- 해시 값에서 원래 데이터를 복원할 수 없습니다.
+- 원래 데이터가 조금이라도 바뀌면 해시 값이 크게 달라집니다.
 
-哈希算法可以简单分为两类：
+해시 알고리즘은 크게 두 가지로 나눌 수 있습니다.
 
-1. **加密哈希算法**：安全性较高的哈希算法，它可以提供一定的数据完整性保护和数据防篡改能力，能够抵御一定的攻击手段，安全性相对较高，但性能较差，适用于对安全性要求较高的场景。例如 SHA2、SHA3、SM3、RIPEMD-160、BLAKE2 等等。
-2. **非加密哈希算法**：安全性相对较低的哈希算法，易受到暴力破解、冲突攻击等攻击手段的影响，但性能较高，适用于对安全性没有要求的业务场景。例如 CRC32、MurMurHash3 等等。
+1. **암호학적 해시 알고리즘**: 보안성이 높은 해시 알고리즘으로, 일정 수준의 데이터 무결성 보호와 변조 방지 능력을 제공하고 어느 정도의 공격 수단에 저항할 수 있어 보안성이 상대적으로 높지만 성능은 떨어집니다. 보안 요구가 높은 상황에 적합합니다. 예: SHA2, SHA3, SM3, RIPEMD-160, BLAKE2 등.
+2. **비암호학적 해시 알고리즘**: 보안성이 상대적으로 낮은 해시 알고리즘으로, 무차별 대입(brute force)이나 충돌 공격 같은 수단에 취약하지만 성능이 높아 보안 요구가 없는 업무 상황에 적합합니다. 예: CRC32, MurMurHash3 등.
 
-除了这两种之外，还有一些特殊的哈希算法，例如安全性更高的**慢哈希算法**。
+이 두 가지 외에도 보안성이 더 높은 **느린 해시 알고리즘** 같은 특수한 해시 알고리즘이 있습니다.
 
-常见的哈希算法有：
+자주 쓰는 해시 알고리즘은 다음과 같습니다.
 
-- MD（Message Digest，消息摘要算法）：MD2、MD4、MD5 等，已经不被推荐使用。
-- SHA（Secure Hash Algorithm，安全哈希算法）：SHA-1 系列安全性低，SHA2，SHA3 系列安全性较高。
-- 国密算法：例如 SM2、SM3、SM4，其中 SM2 为非对称加密算法，SM4 为对称加密算法，SM3 为哈希算法（安全性及效率和 SHA-256 相当，但更适合国内的应用环境）。
-- Bcrypt（密码哈希算法）：基于 Blowfish 加密算法的密码哈希算法，专门为密码加密而设计，安全性高，属于慢哈希算法。
-- MAC（Message Authentication Code，消息认证码算法）：HMAC 是一种基于哈希的 MAC，可以与任何安全的哈希算法结合使用，例如 SHA-256。
-- CRC：（Cyclic Redundancy Check，循环冗余校验）：CRC32 是一种 CRC 算法，它的特点是生成 32 位的校验值，通常用于数据完整性校验、文件校验等场景。
-- SipHash：它不是传统的无密钥加密哈希函数（如 SHA-256），而是带密钥的 PRF（Pseudo-Random Function）。必须配合一个随机密钥使用，才能真正具备抗碰撞攻击的能力。它的设计目的是在速度和安全性之间达到一个平衡，用于防御[哈希泛洪 DoS 攻击](https://aumasson.jp/siphash/siphashdos_29c3_slides.pdf)。Rust 默认使用 SipHash 作为哈希算法（目前是 SipHash-1-3 ），从 Redis 4.0 版本开始，字典（dict）的哈希算法从原来的 MurmurHash2 切换为 SipHash（目前是 SipHash-1-2）。
-- MurMurHash：经典快速的非加密哈希算法，目前最新的版本是 MurMurHash3，可以生成 32 位或者 128 位哈希值；
+- MD(Message Digest, 메시지 다이제스트 알고리즘): MD2, MD4, MD5 등. 더 이상 사용을 권장하지 않습니다.
+- SHA(Secure Hash Algorithm, 보안 해시 알고리즘): SHA-1 계열은 보안성이 낮고, SHA2, SHA3 계열은 보안성이 높습니다.
+- 중국 국가 암호 알고리즘(국밀 알고리즘, 중국 규제·인증 요건에 따른 국가 표준): 예를 들어 SM2, SM3, SM4가 있으며, SM2는 비대칭 암호화 알고리즘, SM4는 대칭 암호화 알고리즘, SM3는 해시 알고리즘입니다(보안성과 효율은 SHA-256과 비슷하지만 중국 내 애플리케이션 환경에 더 적합합니다).
+- Bcrypt(비밀번호 해시 알고리즘): Blowfish 암호화 알고리즘을 기반으로 한 비밀번호 해시 알고리즘으로, 비밀번호 암호화를 위해 특별히 설계되었고 보안성이 높으며 느린 해시 알고리즘에 속합니다.
+- MAC(Message Authentication Code, 메시지 인증 코드 알고리즘): HMAC은 해시 기반의 MAC으로, SHA-256 같은 어떤 안전한 해시 알고리즘과도 결합해 사용할 수 있습니다.
+- CRC(Cyclic Redundancy Check, 순환 중복 검사): CRC32는 CRC 알고리즘의 하나로, 32비트 검사 값을 생성하는 것이 특징이며 데이터 무결성 검사, 파일 검사 등에 주로 사용됩니다.
+- SipHash: SHA-256 같은 전통적인 키 없는 암호학적 해시 함수가 아니라 키가 있는 PRF(Pseudo-Random Function)입니다. 무작위 키와 함께 사용해야 비로소 충돌 공격에 대한 저항 능력을 갖출 수 있습니다. 속도와 보안성 사이의 균형을 맞추도록 설계되었으며, [해시 플러딩 DoS 공격](https://aumasson.jp/siphash/siphashdos_29c3_slides.pdf)을 방어하는 데 쓰입니다. Rust는 기본 해시 알고리즘으로 SipHash를 사용하고(현재는 SipHash-1-3), Redis는 4.0 버전부터 딕셔너리(dict)의 해시 알고리즘을 기존 MurmurHash2에서 SipHash(현재는 SipHash-1-2)로 바꿨습니다.
+- MurMurHash: 고전적인 빠른 비암호학적 해시 알고리즘으로, 현재 최신 버전은 MurMurHash3이며 32비트 또는 128비트 해시 값을 생성할 수 있습니다.
 - ……
 
-哈希算法一般是不需要密钥的，但也存在部分特殊哈希算法需要密钥。例如，MAC 和 SipHash 就是一种基于密钥的哈希算法，它在哈希算法的基础上增加了一个密钥，使得只有知道密钥的人才能验证数据的完整性和来源。
+해시 알고리즘은 일반적으로 키가 필요 없지만, 키가 필요한 특수한 해시 알고리즘도 일부 있습니다. 예를 들어 MAC과 SipHash는 키 기반 해시 알고리즘으로, 해시 알고리즘에 키를 하나 더해 키를 아는 사람만 데이터의 무결성과 출처를 검증할 수 있게 합니다.
 
 ### MD
 
-MD 算法有多个版本，包括 MD2、MD4、MD5 等，其中 MD5 是最常用的版本，它可以生成一个 128 位（16 字节）的哈希值。从安全性上说：MD5 > MD4 > MD2。除了这些版本，还有一些基于 MD4 或 MD5 改进的算法，如 RIPEMD、HAVAL 等。
+MD 알고리즘에는 MD2, MD4, MD5 등 여러 버전이 있으며, 그중 MD5가 가장 많이 쓰이는 버전으로 128비트(16바이트) 해시 값을 생성합니다. 보안성 면에서는 MD5 > MD4 > MD2입니다. 이 버전들 외에도 MD4나 MD5를 개선한 RIPEMD, HAVAL 같은 알고리즘이 있습니다.
 
-即使是最安全 MD 算法 MD5 也存在被破解的风险，攻击者可以通过暴力破解或彩虹表攻击等方式，找到与原始数据相同的哈希值，从而破解数据。
+가장 안전한 MD 알고리즘인 MD5조차 깨질 위험이 있어서, 공격자는 무차별 대입이나 레인보우 테이블 공격 등으로 원본 데이터와 같은 해시 값을 만들어 내는 입력을 찾아 데이터를 깰 수 있습니다.
 
-为了增加破解难度，通常可以选择加盐。盐（Salt）在密码学中，是指通过在密码任意固定位置插入特定的字符串，让哈希后的结果和使用原始密码的哈希结果不相符，这种过程称之为“加盐”。
+깨기 어렵게 하려면 보통 솔트를 더하는 방법을 선택할 수 있습니다. 암호학에서 솔트(Salt)란 비밀번호의 임의의 고정 위치에 특정 문자열을 끼워 넣어, 해시한 결과가 원래 비밀번호로 해시한 결과와 일치하지 않게 만드는 것을 말하며, 이 과정을 "솔팅"이라고 합니다.
 
-加盐之后就安全了吗？并不一定，这只是增加了破解难度，不代表无法破解。而且，MD5 算法本身就存在弱碰撞（Collision）问题，即多个不同的输入产生相同的 MD5 值。
+솔트를 더하면 안전할까요? 꼭 그렇지는 않습니다. 깨기 어렵게 만들 뿐이며 깰 수 없다는 뜻은 아닙니다. 게다가 MD5 알고리즘 자체에 약한 충돌(Collision) 문제가 있어서, 서로 다른 여러 입력이 같은 MD5 값을 만들어 낼 수 있습니다.
 
-因此，MD 算法已经不被推荐使用，建议使用更安全的哈希算法比如 SHA-2、Bcrypt。
+따라서 MD 알고리즘은 더 이상 사용을 권장하지 않으며, SHA-2, Bcrypt 같은 더 안전한 해시 알고리즘을 사용하기를 권합니다.
 
-Java 提供了对 MD 算法系列的支持，包括 MD2、MD5。
+Java는 MD2, MD5를 포함한 MD 알고리즘 계열을 지원합니다.
 
-MD5 代码示例（未加盐）：
+MD5 코드 예제(솔트 미적용):
 
 ```java
-String originalString = "Java学习 + 面试指南：javaguide.cn";
-// 创建MD5摘要对象
+String originalString = "Java 학습 + 면접 가이드: javaguide.cn";
+// MD5 다이제스트 객체 생성
 MessageDigest messageDigest = MessageDigest.getInstance("MD5");
 messageDigest.update(originalString.getBytes(StandardCharsets.UTF_8));
-// 计算哈希值
+// 해시 값 계산
 byte[] result = messageDigest.digest();
-// 将哈希值转换为十六进制字符串
+// 해시 값을 16진수 문자열로 변환
 String hexString = new HexBinaryAdapter().marshal(result);
 System.out.println("Original String: " + originalString);
 System.out.println("MD5 Hash: " + hexString.toLowerCase());
 ```
 
-输出：
+출력:
 
 ```bash
-Original String: Java学习 + 面试指南：javaguide.cn
-MD5 Hash: fb246796f5b1b60d4d0268c817c608fa
+Original String: Java 학습 + 면접 가이드: javaguide.cn
+MD5 Hash: 6a2dab49c3405eaafc109ae01509eab4
 ```
 
 ### SHA
 
-SHA（Secure Hash Algorithm）系列算法是一组密码哈希算法，用于将任意长度的数据映射为固定长度的哈希值。SHA 系列算法由美国国家安全局（NSA）于 1993 年设计，目前共有 SHA-1、SHA-2、SHA-3 三种版本。
+SHA(Secure Hash Algorithm) 계열 알고리즘은 임의 길이의 데이터를 고정 길이의 해시 값으로 매핑하는 암호학적 해시 알고리즘 모음입니다. SHA 계열 알고리즘은 1993년 미국 국가안보국(NSA)이 설계했으며, 현재 SHA-1, SHA-2, SHA-3 세 가지 버전이 있습니다.
 
-SHA-1 算法将任意长度的数据映射为 160 位的哈希值。然而，SHA-1 算法存在一些严重的缺陷，比如安全性低，容易受到碰撞攻击和长度扩展攻击。因此，SHA-1 算法已经不再被推荐使用。 SHA-2 家族（如 SHA-256、SHA-384、SHA-512 等）和 SHA-3 系列是 SHA-1 算法的替代方案，它们都提供了更高的安全性和更长的哈希值长度。
+SHA-1 알고리즘은 임의 길이의 데이터를 160비트 해시 값으로 매핑합니다. 하지만 SHA-1에는 보안성이 낮고 충돌 공격과 길이 확장 공격에 취약하다는 심각한 결함이 있어서 더 이상 사용을 권장하지 않습니다. SHA-2 계열(SHA-256, SHA-384, SHA-512 등)과 SHA-3 계열은 SHA-1의 대안으로, 모두 더 높은 보안성과 더 긴 해시 값 길이를 제공합니다.
 
-SHA-2 家族是在 SHA-1 算法的基础上改进而来的，它们采用了更复杂的运算过程和更多的轮次，使得攻击者更难以通过预计算或巧合找到碰撞。
+SHA-2 계열은 SHA-1 알고리즘을 바탕으로 개선된 것으로, 더 복잡한 연산 과정과 더 많은 라운드를 사용하므로 공격자가 사전 계산이나 우연으로 충돌을 찾아내기가 더 어렵습니다.
 
-为了寻找一种更安全和更先进的密码哈希算法，美国国家标准与技术研究院（National Institute of Standards and Technology，简称 NIST）在 2007 年公开征集 SHA-3 的候选算法。NIST 一共收到了 64 个算法方案，经过多轮的评估和筛选，最终在 2012 年宣布 Keccak 算法胜出，成为 SHA-3 的标准算法（SHA-3 与 SHA-2 算法没有直接的关系）。 Keccak 算法具有与 MD 和 SHA-1/2 完全不同的设计思路，即海绵结构（Sponge Construction），使得传统攻击方法无法直接应用于 SHA-3 的攻击中（能够抵抗目前已知的所有攻击方式包括碰撞攻击、长度扩展攻击、差分攻击等）。
+NIST(National Institute of Standards and Technology, 미국 국립표준기술연구소)는 더 안전하고 진보된 비밀번호 해시 알고리즘을 찾기 위해 2007년에 SHA-3 후보 알고리즘을 공개 모집했습니다. NIST는 총 64개의 알고리즘 제안을 받았고, 여러 차례의 평가와 선별을 거쳐 2012년에 Keccak 알고리즘이 선정되어 SHA-3의 표준 알고리즘이 되었다고 발표했습니다(SHA-3과 SHA-2 알고리즘은 직접적인 관련이 없습니다). Keccak 알고리즘은 MD, SHA-1/2와는 완전히 다른 설계 방식인 스펀지 구조(Sponge Construction)를 가지고 있어, 전통적인 공격 방법을 SHA-3 공격에 그대로 적용할 수 없습니다(충돌 공격, 길이 확장 공격, 차분 공격 등 현재까지 알려진 모든 공격 방식에 저항할 수 있습니다).
 
-由于 SHA-2 算法还没有出现重大的安全漏洞，而且在软件中的效率更高，所以大多数人还是倾向于使用 SHA-2 算法。
+SHA-2 알고리즘에는 아직 중대한 보안 취약점이 나타나지 않았고 소프트웨어에서의 효율도 더 높기 때문에, 대부분의 사람들은 여전히 SHA-2 알고리즘을 사용하는 편입니다.
 
-相比 MD5 算法，SHA-2 算法之所以更强，主要有两个原因：
+MD5 알고리즘과 비교해 SHA-2 알고리즘이 더 강력한 이유는 크게 두 가지입니다.
 
-- 哈希值长度更长：例如 SHA-256 算法的哈希值长度为 256 位，而 MD5 算法的哈希值长度为 128 位，这就提高了攻击者暴力破解或者彩虹表攻击的难度。
-- 更强的碰撞抗性：SHA 算法采用了更复杂的运算过程和更多的轮次，使得攻击者更难以通过预计算或巧合找到碰撞。目前还没有找到任何两个不同的数据，它们的 SHA-256 哈希值相同。
+- 해시 값 길이가 더 깁니다: 예를 들어 SHA-256 알고리즘의 해시 값 길이는 256비트이고 MD5 알고리즘의 해시 값 길이는 128비트이므로, 공격자가 무차별 대입이나 레인보우 테이블 공격을 하기가 더 어려워집니다.
+- 더 강한 충돌 저항성: SHA 알고리즘은 더 복잡한 연산 과정과 더 많은 라운드를 사용하므로 공격자가 사전 계산이나 우연으로 충돌을 찾아내기가 더 어렵습니다. 지금까지 SHA-256 해시 값이 같은 서로 다른 두 데이터는 발견되지 않았습니다.
 
-当然，SHA-2 也不是绝对安全的，也有被暴力破解或者彩虹表攻击的风险，所以，在实际的应用中，加盐还是必不可少的。
+물론 SHA-2도 절대적으로 안전한 것은 아니며 무차별 대입이나 레인보우 테이블 공격을 받을 위험이 있으므로, 실제 애플리케이션에서는 솔트를 더하는 것이 여전히 필수입니다.
 
-Java 提供了对 SHA 算法系列的支持，包括 SHA-1、SHA-256、SHA-384 和 SHA-512。
+Java는 SHA-1, SHA-256, SHA-384, SHA-512를 포함한 SHA 알고리즘 계열을 지원합니다.
 
-SHA-256 代码示例（未加盐）：
+SHA-256 코드 예제(솔트 미적용):
 
 ```java
-String originalString = "Java学习 + 面试指南：javaguide.cn";
-// 创建SHA-256摘要对象
+String originalString = "Java 학습 + 면접 가이드: javaguide.cn";
+// SHA-256 다이제스트 객체 생성
 MessageDigest messageDigest = MessageDigest.getInstance("SHA-256");
 messageDigest.update(originalString.getBytes());
-// 计算哈希值
+// 해시 값 계산
 byte[] result = messageDigest.digest();
-// 将哈希值转换为十六进制字符串
+// 해시 값을 16진수 문자열로 변환
 String hexString = new HexBinaryAdapter().marshal(result);
 System.out.println("Original String: " + originalString);
 System.out.println("SHA-256 Hash: " + hexString.toLowerCase());
 ```
 
-输出：
+출력:
 
 ```bash
-Original String: Java学习 + 面试指南：javaguide.cn
-SHA-256 Hash: 184eb7e1d7fb002444098c9bde3403c6f6722c93ecfac242c0e35cd9ed3b41cd
+Original String: Java 학습 + 면접 가이드: javaguide.cn
+SHA-256 Hash: 1a51182fc23cb6538f174fc1f981bee4800141773fc6feda4573b0ab0fb247e1
 ```
 
 ### Bcrypt
 
-Bcrypt 算法是一种基于 Blowfish 加密算法的密码哈希算法，专门为密码加密而设计，安全性高。
+Bcrypt 알고리즘은 Blowfish 암호화 알고리즘을 기반으로 한 비밀번호 해시 알고리즘으로, 비밀번호 암호화를 위해 특별히 설계되었으며 보안성이 높습니다.
 
-由于 Bcrypt 采用了 salt（盐） 和 cost（成本） 两种机制，它可以有效地防止彩虹表攻击和暴力破解攻击，从而保证密码的安全性。salt 是一个随机生成的字符串，用于和密码混合，增加密码的复杂度和唯一性。cost 是一个数值参数，用于控制 Bcrypt 算法的迭代次数，增加密码哈希的计算时间和资源消耗。
+Bcrypt는 salt(솔트)와 cost(비용) 두 가지 메커니즘을 사용하므로 레인보우 테이블 공격과 무차별 대입 공격을 효과적으로 막아 비밀번호의 안전을 보장할 수 있습니다. salt는 무작위로 생성한 문자열로, 비밀번호와 섞어 비밀번호의 복잡도와 고유성을 높입니다. cost는 Bcrypt 알고리즘의 반복 횟수를 제어하는 수치 파라미터로, 비밀번호 해시의 계산 시간과 리소스 소모를 늘립니다.
 
-Bcrypt 算法可以根据实际情况进行调整加密的复杂度，可以设置不同的 cost 值和 salt 值，从而满足不同的安全需求，灵活性很高。
+Bcrypt 알고리즘은 실제 상황에 맞게 암호화 복잡도를 조정할 수 있고 cost 값과 salt 값을 다르게 설정할 수 있어서, 다양한 보안 요구를 충족하는 매우 유연한 알고리즘입니다.
 
-Java 应用程序的安全框架 Spring Security 支持多种密码编码器，其中 `BCryptPasswordEncoder` 是官方推荐的一种，它使用 BCrypt 算法对用户的密码进行加密存储。
+Java 애플리케이션의 보안 프레임워크인 Spring Security는 여러 가지 비밀번호 인코더를 지원하며, 그중 `BCryptPasswordEncoder`는 공식에서 권장하는 인코더로 BCrypt 알고리즘을 사용해 사용자 비밀번호를 암호화하여 저장합니다.
 
 ```java
 @Bean
@@ -159,49 +159,49 @@ public PasswordEncoder passwordEncoder(){
 }
 ```
 
-## 对称加密
+## 대칭 암호화
 
-对称加密算法是指加密和解密使用同一个密钥的算法，也叫共享密钥加密算法。
+대칭 암호화 알고리즘은 암호화와 복호화에 같은 키를 사용하는 알고리즘으로, 공유 키 암호화 알고리즘이라고도 합니다.
 
-![对称加密](https://oss.javaguide.cn/github/javaguide/system-design/security/encryption-algorithms/symmetric-encryption.png)
+![대칭 암호화](../../images/oss/github/javaguide/system-design/security/encryption-algorithms/symmetric-encryption.png)
 
-常见的对称加密算法有 DES、3DES、AES 等。
+자주 쓰는 대칭 암호화 알고리즘으로는 DES, 3DES, AES 등이 있습니다.
 
-### DES 和 3DES
+### DES와 3DES
 
-DES（Data Encryption Standard）使用 64 位的密钥(有效秘钥长度为 56 位,8 位奇偶校验位)和 64 位的明文进行加密。
+DES(Data Encryption Standard)는 64비트 키(유효 키 길이는 56비트이고 8비트는 패리티 비트)와 64비트 평문으로 암호화합니다.
 
-虽然 DES 一次只能加密 64 位，但我们只需要把明文划分成 64 位一组的块，就可以实现任意长度明文的加密。如果明文长度不是 64 位的倍数，必须进行填充，常用的模式有 PKCS5Padding, PKCS7Padding, NOPADDING。
+DES는 한 번에 64비트만 암호화할 수 있지만, 평문을 64비트 단위의 블록으로 나누면 임의 길이의 평문을 암호화할 수 있습니다. 평문 길이가 64비트의 배수가 아니면 패딩을 해야 하며, 자주 쓰는 모드는 PKCS5Padding, PKCS7Padding, NOPADDING입니다.
 
-DES 加密算法的基本思想是将 64 位的明文分成两半，然后对每一半进行多轮的变换，最后再合并成 64 位的密文。这些变换包括置换、异或、选择、移位等操作，每一轮都使用了一个子密钥，而这些子密钥都是由同一个 56 位的主密钥生成的。DES 加密算法总共进行了 16 轮变换，最后再进行一次逆置换，得到最终的密文。
+DES 암호화 알고리즘의 기본 아이디어는 64비트 평문을 반으로 나눈 다음 각 절반에 여러 라운드의 변환을 적용하고, 마지막에 다시 64비트 암호문으로 합치는 것입니다. 이 변환에는 치환, XOR, 선택, 시프트 등의 연산이 포함되며, 각 라운드에서는 서브키 하나를 사용하는데 이 서브키들은 모두 같은 56비트 마스터 키에서 생성됩니다. DES 암호화 알고리즘은 총 16라운드의 변환을 수행하고 마지막으로 역치환을 한 번 거쳐 최종 암호문을 얻습니다.
 
-![DES（Data Encryption Standard）](https://oss.javaguide.cn/github/javaguide/system-design/security/des-steps.jpg)
+![DES(Data Encryption Standard)](https://oss.javaguide.cn/github/javaguide/system-design/security/des-steps.jpg)
 
-这是一个经典的对称加密算法，但也有明显的缺陷，即 56 位的密钥安全性不足，已被证实可以在短时间内破解。
+DES는 고전적인 대칭 암호화 알고리즘이지만 명백한 결함이 있습니다. 56비트 키는 보안성이 부족하여 짧은 시간 안에 깨질 수 있음이 입증되었습니다.
 
-为了提高 DES 算法的安全性，人们提出了一些变种或者替代方案，例如 3DES（Triple DES）。
+DES의 보안성을 높이기 위해 3DES(Triple DES) 같은 변형이나 대안이 제안되었습니다.
 
-3DES（Triple DES）是 DES 向 AES 过渡的加密算法，它使用 2 个或者 3 个 56 位的密钥对数据进行三次加密。3DES 相当于是对每个数据块应用三次 DES 的对称加密算法。
+3DES(Triple DES)는 DES에서 AES로 넘어가는 과도기의 암호화 알고리즘으로, 2개 또는 3개의 56비트 키로 데이터를 세 번 암호화합니다. 3DES는 각 데이터 블록에 DES 대칭 암호화 알고리즘을 세 번 적용하는 것과 같습니다.
 
-为了兼容普通的 DES，3DES 并没有直接使用 加密->加密->加密 的方式，而是采用了加密->解密->加密 的方式。当三种密钥均相同时，前两步相互抵消，相当于仅实现了一次加密，因此可实现对普通 DES 加密算法的兼容。3DES 比 DES 更为安全，但其处理速度不高。
+일반 DES와의 호환을 위해 3DES는 암호화->암호화->암호화 방식을 그대로 쓰지 않고 암호화->복호화->암호화 방식을 사용합니다. 세 키가 모두 같으면 앞의 두 단계가 서로 상쇄되어 한 번만 암호화한 것과 같아지므로, 일반 DES 암호화 알고리즘과 호환될 수 있습니다. 3DES는 DES보다 안전하지만 처리 속도가 느립니다.
 
 ### AES
 
-AES（Advanced Encryption Standard）算法是一种更先进的对称密钥加密算法，它使用 128 位、192 位或 256 位的密钥对数据进行加密或解密，密钥越长，安全性越高。
+AES(Advanced Encryption Standard) 알고리즘은 더 진보한 대칭 키 암호화 알고리즘으로, 128비트, 192비트 또는 256비트 키로 데이터를 암호화하거나 복호화하며 키가 길수록 보안성이 높습니다.
 
-AES 也是一种分组(或者叫块)密码，分组长度只能是 128 位，也就是说，每个分组为 16 个字节。AES 加密算法有多种工作模式（mode of operation），如：ECB、CBC、OFB、CFB、CTR、XTS、OCB、GCM（目前使用最广泛的模式）。不同的模式参数和加密流程不同，但是核心仍然是 AES 算法。
+AES도 블록 암호이며 블록 길이는 128비트, 즉 블록당 16바이트로만 정해져 있습니다. AES 암호화 알고리즘에는 ECB, CBC, OFB, CFB, CTR, XTS, OCB, GCM(현재 가장 널리 쓰이는 모드) 등 여러 동작 모드(mode of operation)가 있습니다. 모드마다 파라미터와 암호화 흐름이 다르지만 핵심은 여전히 AES 알고리즘입니다.
 
-和 DES 类似，一些 AES 工作模式需要对不是 128 位倍数的明文进行填充。不过，GCM 是基于分组密码构造的认证加密（AEAD）模式，可以处理任意长度的明文，因此在 Java 中通常使用 `AES/GCM/NoPadding`。GCM 在提供机密性的同时还会校验密文完整性，但要求同一密钥下的 IV（Nonce）不得重复。
+DES와 마찬가지로 일부 AES 동작 모드에서는 128비트의 배수가 아닌 평문에 패딩을 해야 합니다. 다만 GCM은 블록 암호를 기반으로 구성된 인증 암호화(AEAD) 모드로 임의 길이의 평문을 처리할 수 있으므로, Java에서는 보통 `AES/GCM/NoPadding`을 사용합니다. GCM은 기밀성을 제공하면서 암호문의 무결성도 검증하지만, 같은 키에서 IV(Nonce)가 중복되어서는 안 됩니다.
 
-AES 的速度比 3DES 快，而且更安全。
+AES는 3DES보다 빠르고 더 안전합니다.
 
-![AES（Advanced Encryption Standard）](https://oss.javaguide.cn/github/javaguide/system-design/security/aes-steps.jpg)
+![AES(Advanced Encryption Standard)](https://oss.javaguide.cn/github/javaguide/system-design/security/aes-steps.jpg)
 
-DES 算法和 AES 算法简单对比（图片来自于：[RSA vs. AES Encryption: Key Differences Explained](https://cheapsslweb.com/blog/rsa-vs-aes-encryption)）：
+DES 알고리즘과 AES 알고리즘의 간단한 비교입니다(이미지 출처: [RSA vs. AES Encryption: Key Differences Explained](https://cheapsslweb.com/blog/rsa-vs-aes-encryption)).
 
-![DES 和 AES 对比](https://oss.javaguide.cn/github/javaguide/system-design/security/des-vs-aes.png)
+![DES와 AES 비교](../../images/oss/github/javaguide/system-design/security/des-vs-aes.png)
 
-基于 Java 实现 AES-GCM 的代码示例。示例把每次加密随机生成的 IV 与密文一起编码；生产环境中的 AES 密钥应由 KMS、HSM 或 KeyStore 生成和保管，不要硬编码在源码中：
+Java로 AES-GCM을 구현한 코드 예제입니다. 이 예제는 암호화할 때마다 무작위로 생성한 IV를 암호문과 함께 인코딩합니다. 운영 환경의 AES 키는 KMS, HSM 또는 KeyStore에서 생성하고 보관해야 하며, 소스 코드에 하드코딩해서는 안 됩니다.
 
 ```java
 private static final String AES_TRANSFORMATION = "AES/GCM/NoPadding";
@@ -210,7 +210,7 @@ private static final int GCM_TAG_LENGTH = 128;
 private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
 /**
- * 加密
+ * 암호화
  */
 public static String encrypt(String data, SecretKey secretKey) throws GeneralSecurityException {
     byte[] iv = new byte[GCM_IV_LENGTH];
@@ -220,7 +220,7 @@ public static String encrypt(String data, SecretKey secretKey) throws GeneralSec
     cipher.init(Cipher.ENCRYPT_MODE, secretKey, new GCMParameterSpec(GCM_TAG_LENGTH, iv));
     byte[] encryptedBytes = cipher.doFinal(data.getBytes(StandardCharsets.UTF_8));
 
-    // IV 不需要保密，但解密时必须使用同一个 IV，因此将其与密文一起保存。
+    // IV는 비밀로 유지할 필요는 없지만 복호화할 때 반드시 같은 IV를 사용해야 하므로 암호문과 함께 저장합니다.
     ByteBuffer byteBuffer = ByteBuffer.allocate(iv.length + encryptedBytes.length);
     byteBuffer.put(iv);
     byteBuffer.put(encryptedBytes);
@@ -228,7 +228,7 @@ public static String encrypt(String data, SecretKey secretKey) throws GeneralSec
 }
 
 /**
- * 解密
+ * 복호화
  */
 public static String decrypt(String encryptedData, SecretKey secretKey) throws GeneralSecurityException {
     byte[] input = Base64.getDecoder().decode(encryptedData);
@@ -250,12 +250,12 @@ public static String decrypt(String encryptedData, SecretKey secretKey) throws G
 }
 
 public static void main(String[] args) throws Exception {
-    // 仅用于演示。生产环境应从 KMS、HSM 或 KeyStore 获取密钥。
+    // 시연용일 뿐입니다. 운영 환경에서는 KMS, HSM 또는 KeyStore에서 키를 가져와야 합니다.
     KeyGenerator keyGenerator = KeyGenerator.getInstance("AES");
     keyGenerator.init(256);
     SecretKey secretKey = keyGenerator.generateKey();
 
-    String originalString = "Java学习 + 面试指南：javaguide.cn";
+    String originalString = "Java 학습 + 면접 가이드: javaguide.cn";
     String encryptedData = encrypt(originalString, secretKey);
     String decryptedData = decrypt(encryptedData, secretKey);
     System.out.println("Original String: " + originalString);
@@ -264,37 +264,37 @@ public static void main(String[] args) throws Exception {
 }
 ```
 
-输出：
+출력:
 
 ```bash
-Original String: Java学习 + 面试指南：javaguide.cn
-AES Encrypted Data : <每次运行不同的 Base64 字符串>
-AES Decrypted Data : Java学习 + 面试指南：javaguide.cn
+Original String: Java 학습 + 면접 가이드: javaguide.cn
+AES Encrypted Data : <실행할 때마다 달라지는 Base64 문자열>
+AES Decrypted Data : Java 학습 + 면접 가이드: javaguide.cn
 ```
 
-## 非对称加密
+## 비대칭 암호화
 
-非对称加密算法是指加密和解密使用不同的密钥的算法，也叫公开密钥加密算法。这两个密钥互不相同，一个称为公钥，另一个称为私钥。公钥可以公开给任何人使用，私钥则要保密。
+비대칭 암호화 알고리즘은 암호화와 복호화에 서로 다른 키를 사용하는 알고리즘으로, 공개 키 암호화 알고리즘이라고도 합니다. 두 키는 서로 다르며 하나는 공개 키, 다른 하나는 개인 키라고 부릅니다. 공개 키는 누구에게나 공개해 사용하게 할 수 있고, 개인 키는 비밀로 유지해야 합니다.
 
-如果用公钥加密数据，只能用对应的私钥解密。数字签名则是另一类操作：发送方使用私钥生成签名，接收方使用公钥验证签名。不要把数字签名简单理解为“用私钥加密、公钥解密”，实际项目应分别使用加密 API 和签名 API。
+공개 키로 데이터를 암호화하면 대응하는 개인 키로만 복호화할 수 있습니다. 디지털 서명은 또 다른 종류의 연산입니다. 송신자가 개인 키로 서명을 생성하고, 수신자가 공개 키로 서명을 검증합니다. 디지털 서명을 단순히 "개인 키로 암호화하고 공개 키로 복호화하는 것"으로 이해하지 마세요. 실제 프로젝트에서는 암호화 API와 서명 API를 각각 사용해야 합니다.
 
-![非对称加密](https://oss.javaguide.cn/github/javaguide/system-design/security/encryption-algorithms/asymmetric-encryption.png)
+![비대칭 암호화](../../images/oss/github/javaguide/system-design/security/encryption-algorithms/asymmetric-encryption.png)
 
-常见的公钥密码算法包括 RSA 和基于椭圆曲线的算法。它们的具体能力不同：RSA 可以用于加密和签名；DSA 只能用于签名；ECC 则是一类算法的统称，包含用于签名或密钥协商的不同方案。
+자주 쓰는 공개 키 암호 알고리즘에는 RSA와 타원 곡선 기반 알고리즘이 있습니다. 이들의 구체적인 기능은 서로 다릅니다. RSA는 암호화와 서명에 사용할 수 있고, DSA는 서명에만 사용할 수 있으며, ECC는 서명이나 키 합의에 쓰이는 여러 방식을 아우르는 알고리즘 부류의 총칭입니다.
 
 ### RSA
 
-RSA（Rivest–Shamir–Adleman algorithm）算法是一种基于大数分解的困难性的非对称加密算法，它需要选择两个大素数作为私钥的一部分，然后计算出它们的乘积作为公钥的一部分（寻求两个大素数比较简单，而将它们的乘积进行因式分解却极其困难）。RSA 算法原理的详细介绍，可以参考这篇文章：[你真的了解 RSA 加密算法吗？ - 小傅哥](https://www.cnblogs.com/xiaofuge/p/16954187.html)。
+RSA(Rivest–Shamir–Adleman algorithm) 알고리즘은 큰 수 소인수분해의 어려움에 기반한 비대칭 암호화 알고리즘입니다. 두 개의 큰 소수를 개인 키의 일부로 선택한 뒤 그 곱을 공개 키의 일부로 계산합니다(큰 소수 두 개를 찾기는 비교적 쉽지만, 그 곱을 소인수분해하는 것은 극도로 어렵습니다). RSA 알고리즘 원리에 대한 자세한 설명은 이 글을 참고하세요: [RSA 암호화 알고리즘, 정말 이해하고 계신가요? - 샤오푸거](https://www.cnblogs.com/xiaofuge/p/16954187.html) (중국어)(중국어 글).
 
-RSA 算法的安全性依赖于大数分解的难度，目前已经有 512 位和 768 位的 RSA 公钥被成功分解，因此建议使用 2048 位或以上的密钥长度。
+RSA 알고리즘의 보안성은 큰 수 소인수분해의 난이도에 달려 있으며, 현재 512비트와 768비트 RSA 공개 키가 이미 성공적으로 소인수분해된 바 있으므로 2048비트 이상의 키 길이를 사용하기를 권장합니다.
 
-RSA 算法的优点是简单易用，可以用于数据加密和数字签名；缺点是运算速度慢，不适合大量数据的加密。
+RSA 알고리즘의 장점은 단순하고 사용하기 쉬우며 데이터 암호화와 디지털 서명에 모두 쓸 수 있다는 점이고, 단점은 연산 속도가 느려서 대량의 데이터 암호화에는 적합하지 않다는 점입니다.
 
-RSA 算法是目前应用最广泛的非对称加密算法，像 SSL/TLS、SSH 等协议中就用到了 RSA 算法。
+RSA 알고리즘은 현재 가장 널리 쓰이는 비대칭 암호화 알고리즘으로, SSL/TLS, SSH 같은 프로토콜에서 RSA 알고리즘을 사용합니다.
 
-![HTTPS 证书签名算法中带RSA 加密的SHA-256 ](https://oss.javaguide.cn/github/javaguide/system-design/security/encryption-algorithms/https-rsa-sha-256.png)
+![HTTPS 인증서 서명 알고리즘의 RSA 암호화를 사용한 SHA-256](../../images/oss/github/javaguide/system-design/security/encryption-algorithms/https-rsa-sha-256.png)
 
-RSA 运算速度慢、可直接处理的数据长度有限，实际项目通常使用混合加密：随机生成对称密钥，通过 AES-GCM 加密业务数据，再通过 RSA-OAEP 加密对称密钥。下面的示例只演示如何用 RSA-OAEP 加密较短的数据：
+RSA는 연산 속도가 느리고 직접 처리할 수 있는 데이터 길이가 제한적이어서, 실제 프로젝트에서는 보통 하이브리드 암호화를 사용합니다. 무작위로 대칭 키를 생성하고, AES-GCM으로 업무 데이터를 암호화한 다음, RSA-OAEP로 그 대칭 키를 암호화하는 방식입니다. 아래 예제는 RSA-OAEP로 비교적 짧은 데이터를 암호화하는 방법만 보여 줍니다.
 
 ```java
 private static final String RSA_ALGORITHM = "RSA";
@@ -307,17 +307,17 @@ private static final OAEPParameterSpec OAEP_SHA_256 = new OAEPParameterSpec(
 );
 
 /**
- * 生成RSA密钥对
+ * RSA 키 쌍 생성
  */
 public static KeyPair generateKeyPair() throws NoSuchAlgorithmException {
     KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance(RSA_ALGORITHM);
-    // 密钥大小为2048位
+    // 키 크기는 2048비트
     keyPairGenerator.initialize(2048);
     return keyPairGenerator.generateKeyPair();
 }
 
 /**
- * 使用公钥加密数据
+ * 공개 키로 데이터 암호화
  */
 public static String encrypt(String data, PublicKey publicKey) throws Exception {
     Cipher cipher = Cipher.getInstance(RSA_TRANSFORMATION);
@@ -327,7 +327,7 @@ public static String encrypt(String data, PublicKey publicKey) throws Exception 
 }
 
 /**
- * 使用私钥解密数据
+ * 개인 키로 데이터 복호화
  */
 public static String decrypt(String encryptedData, PrivateKey privateKey) throws Exception {
     byte[] decodedData = Base64.getDecoder().decode(encryptedData);
@@ -341,7 +341,7 @@ public static void main(String[] args) throws Exception {
     KeyPair keyPair = generateKeyPair();
     PublicKey publicKey = keyPair.getPublic();
     PrivateKey privateKey = keyPair.getPrivate();
-    String originalString = "Java学习 + 面试指南：javaguide.cn";
+    String originalString = "Java 학습 + 면접 가이드: javaguide.cn";
     String encryptedData = encrypt(originalString, publicKey);
     String decryptedData = decrypt(encryptedData, privateKey);
     System.out.println("Original String: " + originalString);
@@ -350,37 +350,35 @@ public static void main(String[] args) throws Exception {
 }
 ```
 
-输出：
+출력:
 
 ```bash
-Original String: Java学习 + 面试指南：javaguide.cn
-RSA Encrypted Data : <每次运行不同的 Base64 字符串>
-RSA Decrypted Data : Java学习 + 面试指南：javaguide.cn
+Original String: Java 학습 + 면접 가이드: javaguide.cn
+RSA Encrypted Data : <실행할 때마다 달라지는 Base64 문자열>
+RSA Decrypted Data : Java 학습 + 면접 가이드: javaguide.cn
 ```
 
 ### DSA
 
-DSA（Digital Signature Algorithm）是一种数字签名算法，安全性基于离散对数问题。它只能用于生成和验证数字签名，不能用于数据加密。签名也不是“私钥加密摘要、公钥解密摘要”：发送方使用私钥和签名算法生成签名，接收方使用公钥和验证算法判断签名是否有效。
+DSA(Digital Signature Algorithm)는 이산 로그 문제에 기반한 디지털 서명 알고리즘입니다. 디지털 서명을 생성하고 검증하는 데만 쓸 수 있고 데이터 암호화에는 쓸 수 없습니다. 서명 역시 "개인 키로 다이제스트를 암호화하고 공개 키로 다이제스트를 복호화하는 것"이 아닙니다. 송신자가 개인 키와 서명 알고리즘으로 서명을 생성하고, 수신자가 공개 키와 검증 알고리즘으로 서명이 유효한지 판단합니다.
 
-DSA 主要用于兼容遗留系统。NIST FIPS 186-5 已不再批准使用 DSA 生成新的数字签名，仅允许验证标准实施前生成的遗留签名。新系统通常应根据协议和兼容性要求选择 RSA-PSS、ECDSA 或 EdDSA，并使用成熟密码库提供的 `Signature` API。
+DSA는 주로 레거시 시스템과의 호환을 위해 쓰입니다. NIST FIPS 186-5는 더 이상 DSA로 새로운 디지털 서명을 생성하는 것을 승인하지 않으며, 표준 시행 이전에 생성된 레거시 서명의 검증만 허용합니다. 신규 시스템에서는 보통 프로토콜과 호환성 요구에 따라 RSA-PSS, ECDSA 또는 EdDSA를 선택하고, 성숙한 암호 라이브러리가 제공하는 `Signature` API를 사용해야 합니다.
 
-## 总结
+## 정리
 
-这篇文章介绍了三种加密算法：哈希算法、对称加密算法和非对称加密算法。
+이 글에서는 해시 알고리즘, 대칭 암호화 알고리즘, 비대칭 암호화 알고리즘의 세 가지 암호화 알고리즘을 소개했습니다.
 
-- 哈希算法是一种用数学方法对数据生成一个固定长度的唯一标识的技术，可以用来验证数据的完整性和一致性，常见的哈希算法有 MD、SHA、MAC 等。
-- 对称加密算法是一种加密和解密使用同一个密钥的算法，可以用来保护数据的安全性和保密性，常见的对称加密算法有 DES、3DES、AES 等。
-- 公钥密码使用成对的公钥和私钥，可以支持加密、数字签名或密钥协商，但具体能力取决于算法。例如 RSA 可以用于加密和签名，DSA 只能用于签名。
+- 해시 알고리즘은 수학적 방법으로 데이터에서 고정 길이의 고유 식별자를 만들어 내는 기술로, 데이터의 무결성과 일관성을 검증하는 데 쓸 수 있습니다. 자주 쓰는 해시 알고리즘에는 MD, SHA, MAC 등이 있습니다.
+- 대칭 암호화 알고리즘은 암호화와 복호화에 같은 키를 사용하는 알고리즘으로, 데이터의 안전성과 기밀성을 보호하는 데 쓸 수 있습니다. 자주 쓰는 대칭 암호화 알고리즘에는 DES, 3DES, AES 등이 있습니다.
+- 공개 키 암호는 쌍을 이루는 공개 키와 개인 키를 사용하며 암호화, 디지털 서명, 키 합의를 지원할 수 있지만 구체적인 기능은 알고리즘에 따라 다릅니다. 예를 들어 RSA는 암호화와 서명에 쓸 수 있고, DSA는 서명에만 쓸 수 있습니다.
 
-## 参考
+## 참고
 
 - NIST SP 800-38D - Recommendation for Block Cipher Modes of Operation: GCM and GMAC：<https://csrc.nist.gov/pubs/sp/800/38/d/final>
 - NIST FIPS 186-5 - Digital Signature Standard：<https://csrc.nist.gov/pubs/fips/186-5/final>
 - Java `Cipher` API：<https://docs.oracle.com/en/java/javase/11/docs/api/java.base/javax/crypto/Cipher.html>
-- 深入理解完美哈希 - 腾讯技术工程：<https://mp.weixin.qq.com/s/M8Wcj8sZ7UF1CMr887Puog>
-- 写给开发人员的实用密码学（二）—— 哈希函数：<https://thiscute.world/posts/practical-cryptography-basics-2-hash/>
-- 奇妙的安全旅行之 DSA 算法：<https://zhuanlan.zhihu.com/p/347025157>
-- AES-GCM 加密简介：<https://juejin.cn/post/6844904122676690951>
+- 완전 해시(Perfect Hash) 깊이 이해하기 - 텐센트 기술 엔지니어링(중국어 글)：<https://mp.weixin.qq.com/s/M8Wcj8sZ7UF1CMr887Puog>
+- 개발자를 위한 실용 암호학(2) —— 해시 함수(중국어 글)：<https://thiscute.world/posts/practical-cryptography-basics-2-hash/>
+- 신기한 보안 여행: DSA 알고리즘(중국어 글)：<https://zhuanlan.zhihu.com/p/347025157>
+- AES-GCM 암호화 소개(중국어 글)：<https://juejin.cn/post/6844904122676690951>
 - Java AES 256 GCM Encryption and Decryption Example | JCE Unlimited Strength：<https://www.javainterviewpoint.com/java-aes-256-gcm-encryption-and-decryption/>
-
-<!-- @include: @article-footer.snippet.md -->
