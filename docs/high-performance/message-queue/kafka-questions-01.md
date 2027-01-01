@@ -95,7 +95,7 @@ Kafka는 생산자가 발행한 메시지를 **Topic(토픽)** 으로 보내고,
 
 또 하나 중요하다고 생각하는 점은 Kafka가 파티션(Partition)에 다중 복제본(Replica) 메커니즘을 도입했다는 것입니다. 파티션(Partition)의 여러 복제본 중에는 leader라고 불리는 복제본이 하나 있고, 나머지 복제본은 follower라고 부릅니다. 우리가 보낸 메시지는 leader 복제본으로 전송되고, follower 복제본은 leader 복제본에서 메시지를 가져와(pull) 동기화합니다.
 
-> 생산자와 소비자는 leader 복제본하고만 상호작용합니다. 다른 복제본은 leader 복제본의 사본일 뿐이고, 메시지 저장의 안전성을 보장하기 위해 존재한다고 이해하면 됩니다. leader 복제본에 장애가 발생하면 follower 중에서 leader를 새로 선출하지만, follower 중 leader와의 동기화 수준이 요구 조건에 미치지 못하는 복제본은 leader 선거에 참여할 수 없습니다.
+> 생산자는 leader 복제본에만 메시지를 보내고, 소비자도 기본적으로 leader 복제본에서 메시지를 읽습니다. 다른 복제본은 leader 복제본의 사본이며, 주로 메시지 저장의 안전성을 보장하기 위해 존재한다고 이해하면 됩니다. Kafka 2.4부터는 브로커의 [`replica.selector.class`](https://kafka.apache.org/40/configuration/broker-configs/#replica.selector.class), `broker.rack`과 소비자의 `client.rack`을 설정해 소비자가 [가까운 follower 복제본에서 읽게](https://cwiki.apache.org/confluence/display/KAFKA/KIP-392%3A+Allow+consumers+to+fetch+from+closest+replica) 할 수도 있습니다. leader 복제본에 장애가 발생하면 follower 중에서 leader를 새로 선출하지만, follower 중 leader와의 동기화 수준이 요구 조건에 미치지 못하는 복제본은 leader 선거에 참여할 수 없습니다.
 
 **Kafka의 다중 파티션(Partition)과 다중 복제본(Replica) 메커니즘에는 어떤 이점이 있을까요?**
 
@@ -208,7 +208,7 @@ Kafka는 파티션 내의 각 메시지에 오프셋(offset)을 할당합니다.
 
 #### Kafka가 메시지를 잃어버리는 경우
 
-Kafka가 파티션(Partition)에 다중 복제본(Replica) 메커니즘을 도입했다는 것은 알고 있습니다. 파티션(Partition)의 여러 복제본 중에는 leader라고 불리는 복제본이 하나 있고, 나머지 복제본은 follower라고 부릅니다. 우리가 보낸 메시지는 leader 복제본으로 전송되고, follower 복제본은 leader 복제본에서 메시지를 가져와 동기화합니다. 생산자와 소비자는 leader 복제본하고만 상호작용합니다. 다른 복제본은 leader 복제본의 사본일 뿐이고, 메시지 저장의 안전성을 보장하기 위해 존재한다고 이해하면 됩니다.
+Kafka가 파티션(Partition)에 다중 복제본(Replica) 메커니즘을 도입했다는 것은 알고 있습니다. 파티션(Partition)의 여러 복제본 중에는 leader라고 불리는 복제본이 하나 있고, 나머지 복제본은 follower라고 부릅니다. 우리가 보낸 메시지는 leader 복제본으로 전송되고, follower 복제본은 leader 복제본에서 메시지를 가져와 동기화합니다. 생산자는 leader 복제본에만 메시지를 보내고, 소비자도 기본적으로 leader 복제본에서 메시지를 읽습니다(Kafka 2.4부터는 설정하면 follower 복제본에서도 읽을 수 있습니다). 다른 복제본은 leader 복제본의 사본이며, 주로 메시지 저장의 안전성을 보장하기 위해 존재한다고 이해하면 됩니다.
 
 **이런 경우를 생각해 봅시다. leader 복제본이 있는 broker가 갑자기 죽으면 follower 복제본 중에서 leader를 다시 뽑아야 하는데, leader의 데이터 중 일부가 아직 follower 복제본에 동기화되지 않았다면 메시지 유실이 발생합니다.**
 
