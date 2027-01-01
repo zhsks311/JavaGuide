@@ -25,9 +25,9 @@ JDK 8에는 중요한 새 기능이 많이 도입되었으며, 이 글에서는 
 - 인터페이스 기본 메서드
 - 함수형 인터페이스
 
-아래 그림은 JDK 8부터 JDK 24까지 각 버전의 업데이트에 포함된 새로운 기능 수와 출시 시점을 보여줍니다.
+아래 그림은 JDK 8부터 JDK 25까지 각 버전의 출시 시점과 새로운 기능 수를 비교한 것입니다.
 
-![](https://oss.javaguide.cn/github/javaguide/java/new-features/jdk8~jdk24.png)
+![JDK 8부터 JDK 25까지의 출시 시점과 새로운 기능 수](https://oss.javaguide.cn/github/javaguide/java/new-features/jdk8~jdk24.png)
 
 Oracle은 2014년에 Java 8(JDK 1.8)을 출시했고, 이후 Java 생태계에서 오랫동안 폭넓게 사용되어 왔습니다. 하지만 많은 개발자가 일부 새 기능을 아직 충분히 알지 못합니다. 저처럼 Java 8 이전 버전에 익숙해진 개발자는 특히 그렇습니다.
 

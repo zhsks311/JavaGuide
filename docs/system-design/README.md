@@ -19,7 +19,7 @@ head:
 
 시스템 설계는 선착순 이벤트(Flash Sale), 단축 URL, Feed 스트림 같은 시나리오 문제를 외우는 것만이 아닙니다. 실제 백엔드 개발에서는 API 설계, 코드 품질, 디자인 패턴, 프레임워크 원리, 인증·인가, 데이터 보안, 스케줄링 작업, 실시간 메시지 푸시 같은 기초 역량도 이해해야 합니다.
 
-기초를 체계적으로 보완하고 싶다면 아래 읽기 순서대로 진행하세요.
+시간이 많지 않다면 먼저 [시스템 설계 자주 나오는 면접 질문 정리](./system-design-questions.md)를 읽고 빈출 질문 목록을 빠르게 잡으세요. 기초를 체계적으로 보완하고 싶다면 아래 읽기 순서대로 진행하세요.
 
 ## 이런 분께 적합합니다
 
@@ -39,26 +39,32 @@ head:
 
 ## 추천 읽기 순서
 
-1. [시스템 설계 기초 주제](./basis/README.md): RESTful API, 소프트웨어 공학, 코드 네이밍, 코드 리팩터링, 단위 테스트를 보완합니다.
-2. [Spring & Spring Boot 주제](./framework/spring/README.md): IoC, AOP, 트랜잭션, 자동 구성, 자주 쓰는 애너테이션, 프레임워크의 디자인 패턴을 익힙니다.
-3. [인증·인가와 데이터 보안 주제](./security/README.md): 인증·인가, JWT, SSO, 권한 시스템, 암호화, 마스킹, 데이터 검증을 체계적으로 이해합니다.
-4. 이후 프로젝트 필요에 따라 [Java 스케줄링 작업 상세 설명](./schedule-task.md)과 [Web 실시간 메시지 푸시 상세 설명](./web-real-time-message-push.md)을 읽습니다.
+1. [시스템 설계 자주 나오는 면접 질문 정리](./system-design-questions.md): 먼저 시스템 설계 시나리오 문제와 빈출 질문 목록을 잡습니다.
+2. [시스템 설계 기초 주제](./basis/README.md): RESTful API, 소프트웨어 공학, 코드 네이밍, 코드 리팩터링, 단위 테스트를 보완합니다.
+3. [디자인 패턴 자주 나오는 면접 질문 정리](./design-pattern.md): 디자인 패턴마다 어떤 변경 지점을 해결하는 데 알맞은지 이해합니다.
+4. [Spring & Spring Boot 주제](./framework/spring/README.md): IoC, AOP, 트랜잭션, 자동 구성, 자주 쓰는 애너테이션, 프레임워크의 디자인 패턴을 익힙니다.
+5. [인증·인가와 데이터 보안 주제](./security/README.md): 인증·인가, JWT, SSO, 권한 시스템, 암호화, 마스킹, 데이터 검증을 체계적으로 이해합니다.
+6. 이후 프로젝트 필요에 따라 [Java 스케줄링 작업 상세 설명](./schedule-task.md)과 [Web 실시간 메시지 푸시 상세 설명](./web-real-time-message-push.md)을 읽습니다.
 
 ## 핵심 글
 
 ### 시스템 설계와 엔지니어링 기초
 
+- [시스템 설계 자주 나오는 면접 질문 정리](./system-design-questions.md): 단축 URL 시스템, 플래시 세일 시스템, 대용량 데이터 처리 같은 시스템 설계 시나리오 문제를 다룹니다.
 - [시스템 설계 기초 주제](./basis/README.md): RESTful API, 소프트웨어 공학부터 코드 네이밍, 코드 리팩터링, 단위 테스트까지 다룹니다.
 - [RESTful API 간단 튜토리얼](./basis/RESTfulAPI.md): 리소스 모델링, HTTP 메서드, 상태 코드, API 설계 규약을 이해합니다.
 - [코드 리팩터링 가이드](./basis/refactoring.md): 코드 스멜, 리팩터링 원칙, 자주 쓰는 리팩터링 기법을 이해합니다.
 - [단위 테스트란 무엇이며 어떻게 해야 할까?](./basis/unit-test.md): 단위 테스트, Mock, Stub, 테스트 피라미드, JUnit 기초를 이해합니다.
+- [디자인 패턴 자주 나오는 면접 질문 정리](./design-pattern.md): 싱글톤, 팩토리, 프록시, 책임 연쇄, 전략, 옵저버 등 자주 쓰는 디자인 패턴을 정리합니다.
 - [상태 머신과 워크플로 오케스트레이션](./state-machine-and-workflow.md): 조건부 전이, 병렬 합류, 작업 재시도, 멱등성, 워크플로 버전 관리를 이해합니다.
 
 ### 주요 프레임워크
 
 - [Spring & Spring Boot 주제](./framework/spring/README.md): Spring, Spring MVC, Spring Boot의 자주 나오는 질문을 하나로 엮었습니다.
 - [Spring 면접 단골 질문 정리](./framework/spring/spring-knowledge-and-questions-summary.md): IoC, AOP, Bean 생명주기, 의존성 주입 등 핵심 질문을 다룹니다.
+- [Spring Boot 면접 단골 질문 정리](./framework/spring/springboot-knowledge-and-questions-summary.md): 자동 구성, Starter, 설정 로딩, Actuator 등의 질문을 다룹니다.
 - [MyBatis 면접 단골 질문 정리](./framework/mybatis/mybatis-interview.md): `#{}`, `${}`, 동적 SQL, 캐시, 페이징 플러그인, Mapper 매핑을 이해합니다.
+- [Netty 면접 단골 질문 정리](./framework/netty.md): 고성능 네트워크 프로그래밍, Reactor 모델, 이벤트 루프, ChannelPipeline을 알아봅니다.
 
 ### 인증·인가와 데이터 보안
 

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="248" viewBox="0 0 560 248" role="img" lang="ko" aria-labelledby="ann-recall-title ann-recall-desc">
+  <title id="ann-recall-title">같은 질문에서 근사 검색은 정확한 검색의 상위 5개 조각 중 몇 개를 찾아냈을까요?</title>
+  <desc id="ann-recall-desc">같은 벡터 집합에서 정확한 검색의 상위 5개는 A, B, C, D, E입니다. 근사 검색은 일부 후보만 비교해 A, B, C, D, F를 반환합니다. 이번 Recall@5는 4를 5로 나눈 80%입니다. 답변에 필요한 조항은 조각 E에만 들어 있는데, 이번에는 E를 놓쳤습니다.</desc>
+  <rect width="560" height="248" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="18" fill="#232A2B" stroke-linejoin="round" stroke-linecap="round">
+    <g id="ann-recall-input">
+      <text x="20" y="33" font-weight="620">같은 질문, 같은 벡터 집합</text>
+      <text x="540" y="33" font-size="16" text-anchor="end" fill="#535957">유사도 상위 5개 조각</text>
+      <path d="M20 49H540" stroke="#D8D9D1" stroke-width="1.2"/>
+    </g>
+    <g id="ann-recall-common" fill="#216A53" text-anchor="middle" font-weight="620" font-size="22">
+      <path d="M157 109V140 M211 109V140 M265 109V140 M319 109V140" stroke="#6B9E8C" stroke-width="2" stroke-dasharray="3 5"/>
+      <g fill="#DDEFE5">
+        <rect x="134" y="67" width="46" height="44" rx="7"/>
+        <rect x="188" y="67" width="46" height="44" rx="7"/>
+        <rect x="242" y="67" width="46" height="44" rx="7"/>
+        <rect x="296" y="67" width="46" height="44" rx="7"/>
+        <rect x="134" y="138" width="46" height="44" rx="7"/>
+        <rect x="188" y="138" width="46" height="44" rx="7"/>
+        <rect x="242" y="138" width="46" height="44" rx="7"/>
+        <rect x="296" y="138" width="46" height="44" rx="7"/>
+      </g>
+      <text x="157" y="97">A</text>
+      <text x="211" y="97">B</text>
+      <text x="265" y="97">C</text>
+      <text x="319" y="97">D</text>
+      <text x="157" y="168">A</text>
+      <text x="211" y="168">B</text>
+      <text x="265" y="168">C</text>
+      <text x="319" y="168">D</text>
+    </g>
+    <g id="ann-recall-exact">
+      <text x="20" y="85" font-weight="620">정확한 검색</text>
+      <text x="20" y="108" font-size="16" fill="#535957">벡터 전수 비교</text>
+      <rect x="350" y="67" width="46" height="44" rx="7" fill="#FAE9C6" stroke="#B9791F" stroke-width="1.5"/>
+      <text x="373" y="97" text-anchor="middle" font-size="22" font-weight="650" fill="#8C500C" data-text-role="key">E</text>
+      <path d="M402 89H426" stroke="#B9791F" stroke-width="1.7"/>
+      <circle cx="402" cy="89" r="2.7" fill="#B9791F"/>
+      <text x="438" y="95" font-weight="600" fill="#8C500C" font-size="17.4">핵심 조항 포함</text>
+    </g>
+    <g id="ann-recall-approximate">
+      <text x="20" y="156" font-weight="620">근사 검색</text>
+      <text x="20" y="179" font-size="14.3" fill="#535957">일부 후보만 조회</text>
+      <rect x="350" y="138" width="46" height="44" rx="7" fill="#F8E3DB" stroke="#B34F36" stroke-width="1.5"/>
+      <text x="373" y="168" text-anchor="middle" font-size="22" font-weight="650" fill="#9C3925" data-text-role="key">F</text>
+      <path d="M402 160H426" stroke="#B34F36" stroke-width="1.7"/>
+      <circle cx="402" cy="160" r="2.7" fill="#B34F36"/>
+      <text x="438" y="166" font-weight="600" fill="#9C3925" font-size="17.4">해당 조항 없음</text>
+    </g>
+    <g id="ann-recall-score" font-weight="620">
+      <path d="M20 199H540" stroke="#D8D9D1" stroke-width="1.2"/>
+      <text x="20" y="231" fill="#216A53">4개 일치, E 누락</text>
+      <text x="540" y="231" font-size="21" text-anchor="end" data-text-role="key" fill="#315570">이번 Recall@5 = 4 / 5 = 80%</text>
+    </g>
+  </g>
+</svg>

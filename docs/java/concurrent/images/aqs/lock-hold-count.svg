@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="588" height="266" viewBox="0 0 588 266" role="img" lang="ko" aria-labelledby="lock-hold-count-title lock-hold-count-desc">
+  <title id="lock-hold-count-title">스레드 A는 왜 락을 두 번 해제해야 할까?</title>
+  <desc id="lock-hold-count-desc">스레드 A가 처음 락을 획득한 뒤 재진입하면 보유 횟수가 2가 됩니다. 스레드 B는 경쟁에 실패해 큐에 들어갑니다. A가 락을 두 번 해제해 state가 0으로 내려가야 B가 락을 획득할 기회를 얻습니다.</desc>
+  <rect width="588" height="266" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+    <g id="lock-hold-count-header">
+      <text x="20" y="32" text-anchor="start" font-size="18" font-weight="640" fill="#232A2B">ReentrantLock · 같은 락</text>
+      <text x="480" y="31" text-anchor="start" font-size="15" font-weight="500" fill="#535957">시간</text>
+      <path d="M523 25H567m-6 -5 6 5-6 5" fill="none" stroke="#535957" stroke-width="1.8"/>
+      <path d="M20 48H568" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
+    </g>
+    <g id="lock-hold-count-scale">
+      <path d="M112 61V199" fill="none" stroke="#C8CEC7" stroke-width="1.1" stroke-dasharray="4 5"/>
+      <path d="M196 61V199" fill="none" stroke="#C8CEC7" stroke-width="1.1" stroke-dasharray="4 5"/>
+      <path d="M280 61V199" fill="none" stroke="#C8CEC7" stroke-width="1.1" stroke-dasharray="4 5"/>
+      <path d="M364 61V199" fill="none" stroke="#C8CEC7" stroke-width="1.1" stroke-dasharray="4 5"/>
+      <path d="M448 61V199" fill="none" stroke="#C8CEC7" stroke-width="1.1" stroke-dasharray="4 5"/>
+      <path d="M532 61V199" fill="none" stroke="#C8CEC7" stroke-width="1.1" stroke-dasharray="4 5"/>
+      <text x="19" y="89" text-anchor="start" font-size="12.8" font-weight="620" fill="#232A2B">스레드 A</text>
+      <path d="M80 83H567" fill="none" stroke="#C5CDC8" stroke-width="1.2"/>
+      <text x="19" y="142" text-anchor="start" font-size="12.8" font-weight="620" fill="#232A2B">스레드 B</text>
+      <path d="M80 136H567" fill="none" stroke="#C5CDC8" stroke-width="1.2"/>
+      <text x="19" y="193" text-anchor="start" font-size="16" font-weight="620" fill="#232A2B" font-family="Menlo, Consolas, monospace">state</text>
+      <path d="M80 187H567" fill="none" stroke="#C5CDC8" stroke-width="1.2"/>
+    </g>
+    <g id="lock-hold-count-owner">
+      <rect x="75" y="64" width="74" height="38" rx="7" fill="#E3ECF2"/>
+      <text x="112" y="89" text-anchor="middle" font-size="14.7" font-weight="620" fill="#315570">락 획득</text>
+      <rect x="159" y="64" width="74" height="38" rx="7" fill="#E3ECF2"/>
+      <text x="196" y="89" text-anchor="middle" font-size="17" font-weight="620" fill="#315570">재진입</text>
+      <rect x="327" y="64" width="74" height="38" rx="7" fill="#E3ECF2"/>
+      <text x="364" y="89" text-anchor="middle" font-size="17" font-weight="620" fill="#315570">해제</text>
+      <rect x="411" y="64" width="74" height="38" rx="7" fill="#E3ECF2"/>
+      <text x="448" y="89" text-anchor="middle" font-size="17" font-weight="620" fill="#315570">해제</text>
+    </g>
+    <g id="lock-hold-count-waiter">
+      <rect x="243" y="117" width="202" height="38" rx="7" fill="#F9E8C9"/>
+      <text x="344" y="142" text-anchor="middle" font-size="16" font-weight="620" fill="#915000">경쟁 실패, 큐에서 대기</text>
+      <path d="M452 136H487m-6 -5 6 5-6 5" fill="none" stroke="#196348" stroke-width="1.8"/>
+      <rect x="495" y="117" width="74" height="38" rx="7" fill="#DEF0E6"/>
+      <text x="532" y="142" text-anchor="middle" font-size="17" font-weight="620" fill="#196348">락 획득</text>
+    </g>
+    <g id="lock-hold-count-holds">
+      <circle cx="112" cy="187" r="17" fill="#315570"/>
+      <text x="112" y="194" text-anchor="middle" font-size="20" font-weight="670" fill="#FFFEFA" font-family="Menlo, Consolas, monospace" data-text-role="key">1</text>
+      <circle cx="196" cy="187" r="17" fill="#315570"/>
+      <text x="196" y="194" text-anchor="middle" font-size="20" font-weight="670" fill="#FFFEFA" font-family="Menlo, Consolas, monospace" data-text-role="key">2</text>
+      <circle cx="280" cy="187" r="17" fill="#315570"/>
+      <text x="280" y="194" text-anchor="middle" font-size="20" font-weight="670" fill="#FFFEFA" font-family="Menlo, Consolas, monospace" data-text-role="key">2</text>
+      <circle cx="364" cy="187" r="17" fill="#315570"/>
+      <text x="364" y="194" text-anchor="middle" font-size="20" font-weight="670" fill="#FFFEFA" font-family="Menlo, Consolas, monospace" data-text-role="key">1</text>
+      <circle cx="448" cy="187" r="17" fill="#196348"/>
+      <text x="448" y="194" text-anchor="middle" font-size="20" font-weight="670" fill="#FFFEFA" font-family="Menlo, Consolas, monospace" data-text-role="key">0</text>
+      <circle cx="532" cy="187" r="17" fill="#196348"/>
+      <text x="532" y="194" text-anchor="middle" font-size="20" font-weight="670" fill="#FFFEFA" font-family="Menlo, Consolas, monospace" data-text-role="key">1</text>
+    </g>
+    <g id="lock-hold-count-result">
+      <path d="M20 214H568" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
+      <text x="20" y="246" text-anchor="start" font-size="15.4" font-weight="570" fill="#535957">A는 첫 번째 해제 후에도 락을 보유하며, 두 번째 해제에서 보유 횟수가 0이 됨</text>
+    </g>
+  </g>
+</svg>

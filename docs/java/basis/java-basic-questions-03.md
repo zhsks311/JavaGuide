@@ -435,9 +435,9 @@ CGLIB은 서드파티 코드 생성 라이브러리입니다. 원리가 JDK와 �
 
 AOP(Aspect-Oriented Programming: 관점 지향 프로그래밍)는 비즈니스와는 무관하지만 여러 비즈니스 모듈이 공통으로 호출하는 로직이나 책임(예: 트랜잭션 처리, 로그 관리, 권한 제어 등)을 캡슐화하여 시스템의 중복 코드를 줄이고 모듈 간 결합도를 낮추며 향후 확장성과 유지보수성에 도움이 됩니다.
 
-Spring AOP는 동적 프록시를 기반으로 합니다. 프록시할 대상 객체가 어떤 인터페이스를 구현했다면 Spring AOP는 **JDK Proxy**로 프록시 객체를 생성하고, 인터페이스를 구현하지 않은 객체는 JDK Proxy로 프록시할 수 없으므로 이때는 Spring AOP가 **Cglib**으로 프록시 대상 객체의 자식 클래스를 생성해 프록시로 사용합니다. 아래 그림과 같습니다.
+Spring AOP는 동적 프록시를 기반으로 구현됩니다. JDK 동적 프록시는 대상 인터페이스를 구현하고, CGLIB는 대상 클래스의 자식 클래스를 생성해 메서드 호출을 프록시합니다. 대상 클래스에 사용할 수 있는 비즈니스 인터페이스가 없으면 보통 클래스 기반 프록시를 사용해야 합니다. 인터페이스가 있더라도 설정을 통해 클래스 기반 프록시를 선택할 수 있습니다.
 
-![SpringAOPProcess](https://oss.javaguide.cn/github/javaguide/system-design/framework/spring/230ae587a322d6e4d09510161987d346.jpeg)
+![JDK 프록시는 비즈니스 인터페이스를 구현하고, CGLIB 프록시는 대상 클래스를 상속합니다. 호출은 프록시와 인터셉터 체인을 거쳐 대상 객체의 메서드에 도달합니다](../../images/oss/github/javaguide/system-design/framework/spring/proxy-types-and-invocation.svg)
 
 ## 어노테이션
 

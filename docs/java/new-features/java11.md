@@ -10,11 +10,14 @@ head:
       content: Java 11,JDK11,LTS,HTTP 클라이언트,문자열 API,제거된 기능
 ---
 
-Java 11은 2018년 9월 25일에 정식 출시되었으며, 매우 중요한 버전입니다. Java 11은 Java 8 이후 첫 번째 장기 지원(Long-Term-Support) 버전입니다. Oracle의 현재 지원 로드맵에 따르면 Java 11의 Extended Support는 2032년 1월까지 이어집니다.
+Java 11은 2018년 9월 25일에 정식 출시되었으며, Java 8 이후 첫 번째 장기 지원(LTS) 버전입니다.
 
-아래 그림은 Oracle이 공식적으로 제공한 Oracle JDK 지원 타임라인입니다.
+아래 표는 [Oracle Java SE 지원 로드맵](https://www.oracle.com/java/technologies/java-se-support-roadmap.html)에 명시된 상용 지원 종료 시점입니다. 배포판별 무료 업데이트 기간은 따로 확인해야 합니다.
 
-![Oracle이 공식적으로 제공한 Oracle JDK 지원 타임라인](../../images/oss/github/javaguide/java/new-features/4c1611fad59449edbbd6e233690e9fa7.png)
+| JDK | Premier Support | Extended Support |
+| --- | --------------- | ---------------- |
+| 11  | 2023년 9월    | 2032년 1월     |
+| 17  | 2026년 9월    | 2029년 9월     |
 
 아래 그림은 JDK 8부터 JDK 25까지 각 버전의 업데이트에서 추가된 새로운 기능의 수와 출시 시점입니다.
 

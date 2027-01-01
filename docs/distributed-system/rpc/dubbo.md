@@ -119,11 +119,11 @@ Dubbo 공식 표현에 따르면 `Invoker`는 다음과 같이 나뉩니다.
 
 ### Dubbo의 동작 원리를 알고 계신가요?
 
-아래 그림은 Dubbo의 전체 설계로, 아래에서 위로 열 개의 계층으로 나뉘며 각 계층은 단방향으로 의존합니다.
+아래에서는 Dubbo RPC 요청 한 건을 예로 들어 설명합니다. 소비 측이 먼저 서비스 인스턴스를 선택한 뒤 제공 측으로 요청을 보냅니다. 화살표는 요청이 처리되는 순서를 나타내며, 그림에서는 서비스 등록, 구독, 응답 반환 과정을 생략했습니다.
 
-> 왼쪽의 연한 파란색 배경은 서비스 소비 측이 사용하는 인터페이스, 오른쪽의 연한 초록색 배경은 서비스 제공 측이 사용하는 인터페이스, 중앙 축 위에 있는 것은 양측이 모두 사용하는 인터페이스입니다.
+전체 계층 구조는 [Dubbo 프레임워크 설계](https://dubbo.apache.org/zh-cn/docsv2.7/dev/design/)와 [원본 계층 상세도](https://oss.javaguide.cn/source-code/dubbo/dubbo-framework.jpg) (원본, 중국어)를 참고하세요.
 
-![dubbo-framework](https://oss.javaguide.cn/source-code/dubbo/dubbo-framework.jpg)
+![Dubbo 소비 측이 프록시, 라우팅, 로드 밸런싱을 거쳐 서비스 인스턴스를 선택한 뒤 제공 측으로 RPC 요청을 보냅니다](./images/dubbo/dubbo-call.svg)
 
 - **config 설정 계층**: Dubbo 관련 설정입니다. 코드 설정을 지원하며 Spring 기반 설정도 지원하고, `ServiceConfig`, `ReferenceConfig`를 중심으로 합니다.
 - **proxy 서비스 프록시 계층**: 원격 메서드를 로컬 메서드처럼 간단히 호출할 수 있게 하는 핵심입니다. 실제 호출 과정은 프록시 클래스에 의존하며, `ServiceProxy`를 중심으로 합니다.

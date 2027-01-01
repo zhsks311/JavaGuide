@@ -34,20 +34,28 @@ JDK 25에는 총 18개의 새로운 기능이 있으며, 이 글에서는 그중
 
 ### JEP 506: 스코프 값
 
-스코프 값(Scoped Values)을 사용하면 스레드 내부와 스레드 사이에서 불변 데이터를 공유할 수 있으며, 특히 가상 스레드를 많이 사용할 때 스레드 로컬 변수 `ThreadLocal`보다 우수합니다.
+JDK 25에서 스코프 값(`ScopedValue`)이 정식 API가 되었습니다. 스코프 값을 사용하면 호출 체인에 있는 메서드들이 컨텍스트를 공유할 수 있습니다. 직접 정리해야 하는 `ThreadLocal` 방식과 달리, `ScopedValue`의 바인딩은 스코프를 벗어날 때 자동으로 복원됩니다.
 
 ```java
-final static ScopedValue<...> V = ScopedValue.newInstance();
+private static final ScopedValue<Integer> V = ScopedValue.newInstance();
 
-// In some method
-ScopedValue.where(V, <value>)
-           .run(() -> { ... V.get() ... call methods ... });
-
-// In a method called directly or indirectly from the lambda expression
-... V.get() ...
+static void example() {
+    ScopedValue.where(V, 10).run(() -> {
+        System.out.println(V.get()); // 10
+        ScopedValue.where(V, 20).run(() -> {
+            System.out.println(V.get()); // 20
+        });
+        System.out.println(V.get()); // 10
+    });
+    System.out.println(V.isBound()); // false
+}
 ```
 
-스코프 값은 호출하는 쪽에서 호출되는 쪽으로 불변 데이터를 단방향으로 전달합니다. 구조적 동시성으로 생성한 자식 스레드는 부모 스레드의 바인딩을 상속할 수 있으며, 이 상속에는 바인딩을 복사할 필요가 없으므로 많은 스레드가 컨텍스트를 공유할 때의 시간 및 공간 오버헤드가 줄어듭니다.
+바깥쪽에서 `V`를 10에 바인딩합니다. 안쪽에서는 같은 `V`를 20에 일시적으로 바인딩하며, 안쪽을 빠져나온 뒤 바깥쪽에서 `V.get()`을 호출하면 여전히 10이 보입니다. 가장 바깥쪽이 끝나면 `V`는 처음의 바인딩되지 않은 상태로 돌아갑니다.
+
+![안쪽에서 V를 10에서 20으로 일시적으로 다시 바인딩하고, 안쪽을 빠져나오면 10으로 복원되며, 바깥쪽을 빠져나오면 V가 다시 바인딩되지 않은 상태가 됨](./images/java25/scoped-value-rebinding.svg)
+
+안쪽에서 `StructuredTaskScope.open()`을 호출하면 태스크 스코프가 그 시점의 바인딩을 캡처합니다. 같은 바인딩 아래에서 `fork()`를 호출하면 하위 작업도 20을 읽을 수 있습니다. 여기서 사용한 구조적 동시성 API는 JDK 25에서 아직 프리뷰 단계입니다.
 
 ### JEP 512: 컴팩트 소스 파일과 인스턴스 main 메서드
 

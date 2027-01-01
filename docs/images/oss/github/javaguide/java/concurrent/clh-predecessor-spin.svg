@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="546" height="233" viewBox="0 0 546 233" role="img" lang="ko" aria-labelledby="clh-predecessor-spin-title clh-predecessor-spin-desc">
+  <title id="clh-predecessor-spin-title">CLH 큐에서 대기 스레드는 누구를 관찰하나요?</title>
+  <desc id="clh-predecessor-spin-desc">CLH 락에서 C는 큐에 들어간 뒤 꼬리 노드가 되고, C는 스핀하며 B의 상태를 읽습니다. A가 락을 해제할 때 이 변화를 직접 관찰하는 쪽은 B입니다.</desc>
+  <rect width="546" height="233" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+    <g id="clh-predecessor-spin-header">
+      <text x="20" y="32" text-anchor="start" font-size="18" font-weight="640" fill="#232A2B">CLH 락 · C 방금 진입</text>
+      <path d="M20 48H526" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
+    </g>
+    <g id="clh-predecessor-spin-tail">
+      <text x="275" y="79" text-anchor="middle" font-size="15" font-weight="500" fill="#535957">이전 꼬리</text>
+      <path id="clh-predecessor-spin-line-1" data-connector="true" d="M312 73H414" fill="none" stroke="#535957" stroke-width="1.7"/>
+      <path d="M414 73m-6 -5 6 5-6 5" fill="none" stroke="#535957" stroke-width="1.7"/>
+      <text x="470" y="80" text-anchor="middle" font-size="17" font-weight="630" fill="#315570">tail</text>
+      <path id="clh-predecessor-spin-line-2" data-connector="true" d="M470 87V102" fill="none" stroke="#315570" stroke-width="1.7"/>
+      <path d="M470 102m-5 -6 5 6 5 -6" fill="none" stroke="#315570" stroke-width="1.7"/>
+    </g>
+    <g id="clh-predecessor-spin-spin">
+      <rect data-node="false" x="20" y="106" width="114" height="64" rx="7" fill="#DEF0E6"/>
+      <text x="77" y="132" text-anchor="middle" font-size="17" font-weight="620" fill="#196348">A 락 보유</text>
+      <text x="77" y="156" text-anchor="middle" font-size="14" font-weight="500" fill="#196348">locked = true</text>
+      <rect data-node="false" x="216" y="106" width="114" height="64" rx="7" fill="#F9E8C9"/>
+      <text x="273" y="132" text-anchor="middle" font-size="17" font-weight="620" fill="#915000" data-text-role="key">B 대기</text>
+      <text x="273" y="156" text-anchor="middle" font-size="14" font-weight="500" fill="#915000">locked = true</text>
+      <path id="clh-predecessor-spin-line-3" data-connector="true" d="M213 139H138" fill="none" stroke="#315570" stroke-width="1.7"/>
+      <path d="M138 139m6 -5 -6 5 6 5" fill="none" stroke="#315570" stroke-width="1.7"/>
+      <text x="175" y="126" text-anchor="middle" font-size="15" font-weight="500" fill="#315570">스핀 읽기</text>
+      <rect data-node="false" x="412" y="106" width="114" height="64" rx="7" fill="#F9E8C9"/>
+      <text x="469" y="132" text-anchor="middle" font-size="17" font-weight="620" fill="#915000">C 대기</text>
+      <text x="469" y="156" text-anchor="middle" font-size="14" font-weight="500" fill="#915000">locked = true</text>
+      <path id="clh-predecessor-spin-line-4" data-connector="true" d="M409 139H334" fill="none" stroke="#315570" stroke-width="1.7"/>
+      <path d="M334 139m6 -5 -6 5 6 5" fill="none" stroke="#315570" stroke-width="1.7"/>
+      <text x="371" y="126" text-anchor="middle" font-size="15" font-weight="500" fill="#315570">스핀 읽기</text>
+    </g>
+    <text x="273" y="210" text-anchor="middle" font-size="15" font-weight="540" fill="#232A2B">A가 locked를 false로 바꾸면 B가 먼저 변화를 읽고, C는 계속 B를 기다립니다.</text>
+  </g>
+  </svg>

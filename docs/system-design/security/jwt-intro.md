@@ -138,7 +138,7 @@ HMACSHA256(
 
 JWT 기반 신원 검증을 사용하는 애플리케이션에서는 서버가 Payload, Header, 키로 JWT를 만들어 클라이언트에 보냅니다. 클라이언트는 애플리케이션 형태와 위협 모델에 맞게 토큰을 안전하게 보관해야 하며, 이후 요청에 이 토큰을 함께 보냅니다.
 
-![JWT 신원 검증 개념도](../../images/oss/_enc/c0784a697a64.png)
+![로그인 후 JWT를 발급하고, 이후 요청에 토큰을 담아 보내면 서버가 서명을 검증하고 클레임을 확인하는 과정](../../images/oss/github/javaguide/system-design/security/signed-jwt-check.svg)
 
 단순화한 단계는 다음과 같습니다.
 

@@ -302,6 +302,8 @@ JDK 21에서 JDK 23을 사용한다면 다음을 고려할 수 있습니다.
 
 JDK 24 이상을 사용한다면 `synchronized`로 인한 주요 Pinning 문제는 JEP 491로 이미 해결되었습니다. `synchronized`와 `java.util.concurrent.locks` 중 무엇을 쓸지는 코드 의미, 유지보수성, 락 기능 자체를 기준으로 다시 판단하면 됩니다.
 
+![synchronized 안에서 네트워크 읽기를 기다릴 때, JDK 21~23의 가상 스레드 A는 캐리어를 고정할 수 있지만 JDK 24부터 A는 보통 언마운트될 수 있고, 캐리어는 해당 락을 경합하지 않는 B를 실행할 수 있습니다](./images/virtual-thread/virtual-thread-unmount.svg)
+
 ## 가상 스레드를 사용할 때 주의할 점은 무엇인가요?
 
 ### 가상 스레드를 CPU 속도 향상 도구로 생각하지 마세요

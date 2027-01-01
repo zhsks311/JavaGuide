@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" lang="ko" role="img" aria-labelledby="sentinel-slow-call-window-title sentinel-slow-call-window-desc">
+  <title id="sentinel-slow-call-window-title">세 시점의 P99가 모두 800 ms인데 왜 7번째 요청이 끝나서야 Circuit Breaker가 발동할까?</title>
+  <desc id="sentinel-slow-call-window-desc">같은 윈도 안에서 소요 시간이 500 ms를 넘으면 느린 호출로 보며, 최소 6번의 요청이 완료되고 느린 호출 비율이 50%를 넘어야 Circuit Breaker가 발동합니다. 세 시점의 P99는 모두 800 ms이지만 처음 4번은 샘플이 부족하고, 6번째에서는 정확히 50%이며, 7번째 요청이 완료되어 느린 호출이 4번이 되어서야 Circuit Breaker가 발동합니다.</desc>
+  <rect width="640" height="300" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" text-anchor="middle" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+    <g id="sentinel-slow-call-window-conditions">
+      <text x="18" y="29" font-size="17" fill="#232A2B" font-weight="600" text-anchor="start">Sentinel · 느린 호출 비율</text>
+      <text x="622" y="29" font-size="15" fill="#526362" text-anchor="end">같은 통계 윈도, 세 시점의 P99 모두 800 ms</text>
+      <path d="M18 44L622 44" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+    </g>
+    <g id="sentinel-slow-call-window-sample-rule">
+      <text x="18" y="72" font-size="16" fill="#232A2B" text-anchor="start">500 ms 초과 시 느린 호출</text>
+      <path d="M237 57L237 75" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+      <text x="320" y="72" font-size="16" fill="#232A2B" font-weight="600">최소 6번 완료</text>
+      <path d="M403 57L403 75" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+      <text x="622" y="72" font-size="16" fill="#232A2B" font-weight="600" text-anchor="end">느린 호출 비율 50% 초과</text>
+      <path d="M18 88L622 88" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+    </g>
+    <g id="sentinel-slow-call-window-head">
+      <text x="50" y="114" font-size="15" fill="#526362" font-weight="600">완료</text>
+      <text x="246" y="114" font-size="15" fill="#526362" font-weight="600">완료 순서별 소요 시간(ms)</text>
+      <text x="453" y="114" font-size="15" fill="#526362" font-weight="600">느린 호출 비율</text>
+      <text x="568.5" y="114" font-size="15" fill="#526362" font-weight="600">판단 결과</text>
+    </g>
+    <g id="sentinel-slow-call-window-completed-4">
+      <text x="50" y="152" font-size="17" fill="#232A2B" font-weight="600">4번</text>
+      <rect x="96" y="129" width="39" height="34" rx="6" fill="#F7E1D9" stroke="none"/>
+      <text x="115.5" y="151.76" font-size="16" fill="#A34232" font-weight="600" font-family="Menlo, Consolas, monospace">800</text>
+      <rect x="139" y="129" width="39" height="34" rx="6" fill="#E4EDF3" stroke="none"/>
+      <text x="158.5" y="151.76" font-size="16" fill="#315570" font-weight="600" font-family="Menlo, Consolas, monospace">120</text>
+      <rect x="182" y="129" width="39" height="34" rx="6" fill="#F7E1D9" stroke="none"/>
+      <text x="201.5" y="151.76" font-size="16" fill="#A34232" font-weight="600" font-family="Menlo, Consolas, monospace">800</text>
+      <rect x="225" y="129" width="39" height="34" rx="6" fill="#F7E1D9" stroke="none"/>
+      <text x="244.5" y="151.76" font-size="16" fill="#A34232" font-weight="600" font-family="Menlo, Consolas, monospace">800</text>
+      <rect x="268" y="129" width="39" height="34" rx="5" fill="#FFFEFA" stroke="#CDD8D5"/>
+      <rect x="311" y="129" width="39" height="34" rx="5" fill="#FFFEFA" stroke="#CDD8D5"/>
+      <rect x="354" y="129" width="39" height="34" rx="5" fill="#FFFEFA" stroke="#CDD8D5"/>
+      <text x="453" y="152" font-size="16" fill="#232A2B" font-weight="600">3/4  = 75%</text>
+      <rect x="515" y="128" width="107" height="36" rx="6" fill="#EBEDE9" stroke="none"/>
+      <text x="568.5" y="151.76" font-size="16" fill="#526362" font-weight="600">샘플 부족</text>
+    </g>
+    <g id="sentinel-slow-call-window-completed-6">
+      <text x="50" y="200" font-size="17" fill="#232A2B" font-weight="600">6번</text>
+      <rect x="96" y="177" width="39" height="34" rx="6" fill="#F7E1D9" stroke="none"/>
+      <text x="115.5" y="199.76" font-size="16" fill="#A34232" font-weight="600" font-family="Menlo, Consolas, monospace">800</text>
+      <rect x="139" y="177" width="39" height="34" rx="6" fill="#E4EDF3" stroke="none"/>
+      <text x="158.5" y="199.76" font-size="16" fill="#315570" font-weight="600" font-family="Menlo, Consolas, monospace">120</text>
+      <rect x="182" y="177" width="39" height="34" rx="6" fill="#F7E1D9" stroke="none"/>
+      <text x="201.5" y="199.76" font-size="16" fill="#A34232" font-weight="600" font-family="Menlo, Consolas, monospace">800</text>
+      <rect x="225" y="177" width="39" height="34" rx="6" fill="#F7E1D9" stroke="none"/>
+      <text x="244.5" y="199.76" font-size="16" fill="#A34232" font-weight="600" font-family="Menlo, Consolas, monospace">800</text>
+      <rect x="268" y="177" width="39" height="34" rx="6" fill="#E4EDF3" stroke="none"/>
+      <text x="287.5" y="199.76" font-size="16" fill="#315570" font-weight="600" font-family="Menlo, Consolas, monospace">120</text>
+      <rect x="311" y="177" width="39" height="34" rx="6" fill="#E4EDF3" stroke="none"/>
+      <text x="330.5" y="199.76" font-size="16" fill="#315570" font-weight="600" font-family="Menlo, Consolas, monospace">120</text>
+      <rect x="354" y="177" width="39" height="34" rx="5" fill="#FFFEFA" stroke="#CDD8D5"/>
+      <text x="453" y="200" font-size="16" fill="#232A2B" font-weight="600">3/6  = 50%</text>
+      <rect x="515" y="176" width="107" height="36" rx="6" fill="#F9EDD4" stroke="none"/>
+      <text x="568.5" y="199.76" font-size="15.3" fill="#8A5010" font-weight="600">임계값 미초과</text>
+    </g>
+    <g id="sentinel-slow-call-window-completed-7">
+      <text x="50" y="248" font-size="17" fill="#232A2B" font-weight="600">7번</text>
+      <rect x="96" y="225" width="39" height="34" rx="6" fill="#F7E1D9" stroke="none"/>
+      <text x="115.5" y="247.76" font-size="16" fill="#A34232" font-weight="600" font-family="Menlo, Consolas, monospace">800</text>
+      <rect x="139" y="225" width="39" height="34" rx="6" fill="#E4EDF3" stroke="none"/>
+      <text x="158.5" y="247.76" font-size="16" fill="#315570" font-weight="600" font-family="Menlo, Consolas, monospace">120</text>
+      <rect x="182" y="225" width="39" height="34" rx="6" fill="#F7E1D9" stroke="none"/>
+      <text x="201.5" y="247.76" font-size="16" fill="#A34232" font-weight="600" font-family="Menlo, Consolas, monospace">800</text>
+      <rect x="225" y="225" width="39" height="34" rx="6" fill="#F7E1D9" stroke="none"/>
+      <text x="244.5" y="247.76" font-size="16" fill="#A34232" font-weight="600" font-family="Menlo, Consolas, monospace">800</text>
+      <rect x="268" y="225" width="39" height="34" rx="6" fill="#E4EDF3" stroke="none"/>
+      <text x="287.5" y="247.76" font-size="16" fill="#315570" font-weight="600" font-family="Menlo, Consolas, monospace">120</text>
+      <rect x="311" y="225" width="39" height="34" rx="6" fill="#E4EDF3" stroke="none"/>
+      <text x="330.5" y="247.76" font-size="16" fill="#315570" font-weight="600" font-family="Menlo, Consolas, monospace">120</text>
+      <rect x="354" y="225" width="39" height="34" rx="6" fill="#F7E1D9" stroke="none"/>
+      <text x="373.5" y="247.76" font-size="16" fill="#A34232" font-weight="600" font-family="Menlo, Consolas, monospace">800</text>
+      <text x="453" y="248" font-size="16" fill="#A34232" font-weight="600" data-text-role="key">4/7  ≈ 57%</text>
+      <rect x="515" y="224" width="107" height="36" rx="6" fill="#F7E1D9" stroke="none"/>
+      <text x="568.5" y="247.76" font-size="16" fill="#A34232" font-weight="600" data-text-role="key">차단기 발동</text>
+    </g>
+    <g id="sentinel-slow-call-window-legend">
+      <rect x="98" y="274" width="17" height="14" rx="3" fill="#F7E1D9" stroke="none"/>
+      <text x="123" y="287" font-size="15" fill="#A34232" text-anchor="start">느린 호출</text>
+      <rect x="231" y="274" width="17" height="14" rx="3" fill="#E4EDF3" stroke="none"/>
+      <text x="256" y="287" font-size="15" fill="#315570" text-anchor="start">정상 호출</text>
+      <rect x="382" y="274" width="17" height="14" rx="3" fill="#FFFEFA" stroke="#CDD8D5"/>
+      <text x="407" y="287" font-size="15" fill="#526362" text-anchor="start">아직 통계 미반영</text>
+    </g>
+  </g>
+</svg>

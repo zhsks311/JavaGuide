@@ -17,7 +17,7 @@ head:
 
 아래가 본문입니다.
 
-Claude Code를 처음 쓰던 때가 기억납니다. 저는 온갖 규칙을 `CLAUDE.md`에 쑤셔 넣기 쉬웠습니다.
+Claude Code를 처음 쓰던 때가 기억납니다. 그때 저는 온갖 규칙을 무심코 `CLAUDE.md`에 몰아넣곤 했습니다.
 
 코드 스타일, 디렉터리 컨벤션, 테스트 명령 같은 것은 넣어도 문제없습니다. 그런데 나중에는 코드 리뷰 checklist, PR 요약 절차, UI 검수 단계까지 그 안에 쌓이기 시작했습니다.
 
@@ -31,7 +31,7 @@ Claude Code를 처음 쓰던 때가 기억납니다. 저는 온갖 규칙을 `CL
 
 이 글은 주로 Claude Code Skills의 기술 구현과 동작 방식을 다룹니다. 구현 세부 사항은 커뮤니티의 소스 코드 분석 자료를 참고하지만, 현재 사용법은 공식 문서와 changelog를 기준으로 합니다.
 
-Agent Skills와 Prompt, MCP, Function Calling의 차이를 먼저 체계적으로 이해하고 싶다면 제가 이전에 쓴 [Agent Skills란? Prompt, MCP와 정확히 무엇이 다를까?](../../ai/agent/skills.md)를 보세요. 어떤 기성 Skill을 설치할 만한지가 더 궁금하다면 [AI 코딩 필수 Skills 추천: TDD, 코드 리뷰, 웹 자동화, MCP 실전](../practices/programmer-essential-skills.md)을 바로 보시면 됩니다.
+Agent Skills와 Prompt, MCP, Function Calling의 차이를 먼저 체계적으로 이해하고 싶다면 제가 이전에 쓴 [Agent Skills란? Prompt, MCP와 정확히 무엇이 다를까?](../../ai/agent/skills.md)를 보세요. 어떤 기성 Skill을 설치할 만한지가 더 궁금하다면 [AI 코딩 Skills 선택 체크리스트: 요구 사항 명확화, TDD, 코드 리뷰, UI 디자인](../practices/programmer-essential-skills.md)을 바로 보시면 됩니다.
 
 ## Skills는 어떤 문제를 해결하는가
 
@@ -83,7 +83,7 @@ Plugin은 배포를 담당합니다. 하나의 Plugin에 Skills, Agents, Hooks, 
 
 프로젝트에 `CLAUDE.md`, `AGENTS.md`, 국소 규칙, SPEC, Skills가 동시에 있다면 이런 발상으로 나눌 수도 있습니다. 상주 규칙은 규칙 파일에, 재사용 가능한 절차는 Skill에, 이번 작업의 검수 기준은 SPEC에 둡니다.
 
-![CLAUDE.md와 다른 규칙 파일의 역할 분담](../../images/oss/github/javaguide/ai/coding/claudecode/claude-md-best-practices-rule-files-relationship.png)
+![AGENTS.md는 공용 지침을 담고, CLAUDE.md는 전용 설명을 보완하며, .claude/rules/는 경로별로 로드할 수 있고, SPEC.md는 이번 요구사항을 기록합니다](../../images/oss/github/javaguide/ai/coding/claudecode/rule-file-roles-f82e7f2c9d.webp)
 
 Skill로 만들기 적합한 내용에는 보통 몇 가지 특징이 있습니다. 자주 재사용되고, 명확한 트리거 상황이 있고, 단계가 비교적 고정되어 있고, 내용이 비교적 길어서 상주 컨텍스트에는 맞지 않으며, 가능하면 supporting files나 스크립트(예: `scripts/`, `references/`, `templates/`)를 곁들일 수 있다는 점입니다.
 
@@ -304,7 +304,7 @@ Run this helper:
 
 이것이 점진적 공개(progressive disclosure)입니다. 모델이 먼저 "이런 능력이 있다"는 것을 알게 하고, 호출된 뒤에 본문을 읽게 하며, 본문에는 절차의 뼈대만 두고 정말 긴 자료는 계속 supporting files에 둡니다.
 
-![점진적 공개(3계층 모델)](../../images/oss/github/javaguide/ai/skills/skills-progressive-disclosure-three-layer-model.png)
+![PDF 텍스트를 추출할 때 먼저 Skill 목록을 읽고, 선택되면 추출 명령을 읽으며, 양식 작성 가이드는 아직 로드하지 않는다](../../images/oss/github/javaguide/ai/skills/pdf-skill-loading-dc525e4a73.webp)
 
 그래서 `SKILL.md`를 매우 긴 README처럼 쓰는 것은 적합하지 않습니다. 본문에는 언제 쓰는지, 어떤 순서로 하는지, 어떤 경우에는 하지 말아야 하는지, 실패하면 어떻게 대비하는지를 우선 쓰고, 긴 체크리스트, 템플릿, 스크립트 설명은 `references/`, `templates/`, `scripts/`에 둡니다.
 

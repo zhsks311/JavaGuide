@@ -19,6 +19,8 @@ An open-source guide for backend developers on AI application development, AI pr
 - [Java Learning Roadmap (Latest, 4w+ Words)](https://zhsks311.github.io/JavaGuide/interview-preparation/java-roadmap)
 - [Programmer Resume Writing Guide](https://zhsks311.github.io/JavaGuide/interview-preparation/resume-guide)
 - [Project Experience Guide](https://zhsks311.github.io/JavaGuide/interview-preparation/project-experience-guide)
+- [Java Interview Practice Questions](https://zhsks311.github.io/JavaGuide/interview-preparation/self-test-of-common-interview-questions)
+- [Selected Interview Experiences](https://zhsks311.github.io/JavaGuide/interview-preparation/interview-experience)
 - [How to Deal with Interview Nervousness?](https://zhsks311.github.io/JavaGuide/interview-preparation/how-to-handle-interview-nerves)
 - [What to Do Without Internship Experience in Campus Recruitment? How to Write About Internship Experience?](https://zhsks311.github.io/JavaGuide/interview-preparation/internship-experience)
 
@@ -61,7 +63,7 @@ An open-source guide for backend developers on AI application development, AI pr
 - [LinkedHashMap Core Source Code Analysis](https://zhsks311.github.io/JavaGuide/java/collection/linkedhashmap-source-code)
 - [CopyOnWriteArrayList Core Source Code Analysis](https://zhsks311.github.io/JavaGuide/java/collection/copyonwritearraylist-source-code)
 - [ArrayBlockingQueue Core Source Code Analysis](https://zhsks311.github.io/JavaGuide/java/collection/arrayblockingqueue-source-code)
-- [PriorityQueue Core Source Code Analysis](https://javaguide.cn/java/collection/priorityqueue-source-code.html) (original, Chinese)
+- [PriorityQueue Core Source Code Analysis](https://zhsks311.github.io/JavaGuide/java/collection/priorityqueue-source-code)
 - [DelayQueue Core Source Code Analysis](https://zhsks311.github.io/JavaGuide/java/collection/delayqueue-source-code)
 
 ### IO
@@ -250,7 +252,7 @@ Additionally, [GeeksforGeeks](https://www.geeksforgeeks.org/fundamentals-of-algo
 - [Detailed Explanation of Redis Persistence Mechanism](https://zhsks311.github.io/JavaGuide/database/redis/redis-persistence)
 - [Detailed Explanation of Redis Memory Fragmentation](https://zhsks311.github.io/JavaGuide/database/redis/redis-memory-fragmentation)
 - [Summary of Common Causes of Redis Blocking](https://zhsks311.github.io/JavaGuide/database/redis/redis-common-blocking-problems-summary)
-- [Detailed Explanation of Redis Cluster](https://javaguide.cn/database/redis/redis-cluster.html) (original, Chinese)
+- [Detailed Explanation of Redis Cluster](https://zhsks311.github.io/JavaGuide/database/redis/redis-cluster)
 
 ### MongoDB
 
@@ -259,7 +261,7 @@ Additionally, [GeeksforGeeks](https://www.geeksforgeeks.org/fundamentals-of-algo
 
 ## Search Engines
 
-[Elasticsearch Common Interview Questions Summary (Paid)](https://javaguide.cn/database/elasticsearch/elasticsearch-questions-01.html) (original, Chinese)
+[Elasticsearch Common Interview Questions Summary](https://zhsks311.github.io/JavaGuide/database/elasticsearch/elasticsearch-questions-01)
 
 ![JavaGuide Official Public Account](https://oss.javaguide.cn/github/javaguide/gongzhonghaoxuanchuan.png)
 
@@ -293,8 +295,8 @@ Additionally, [GeeksforGeeks](https://www.geeksforgeeks.org/fundamentals-of-algo
 
 ## System Design
 
-- [⭐Common System Design Interview Questions Summary](https://javaguide.cn/system-design/system-design-questions.html) (original, Chinese)
-- [⭐Common Design Pattern Interview Questions Summary](https://interview.javaguide.cn/system-design/design-pattern.html) (original, Chinese)
+- [⭐Common System Design Interview Questions Summary](https://zhsks311.github.io/JavaGuide/system-design/system-design-questions)
+- [⭐Common Design Pattern Interview Questions Summary](https://zhsks311.github.io/JavaGuide/system-design/design-pattern)
 
 ### System Design Basics
 
@@ -311,7 +313,7 @@ Additionally, [GeeksforGeeks](https://www.geeksforgeeks.org/fundamentals-of-algo
 **Knowledge Points/Interview Questions Summary**:
 
 - [Summary of Common Spring Knowledge Points and Interview Questions](https://zhsks311.github.io/JavaGuide/system-design/framework/spring/spring-knowledge-and-questions-summary)
-- [Summary of Common SpringBoot Knowledge Points and Interview Questions](https://javaguide.cn/system-design/framework/spring/springboot-knowledge-and-questions-summary.html) (original, Chinese)
+- [Summary of Common SpringBoot Knowledge Points and Interview Questions](https://zhsks311.github.io/JavaGuide/system-design/framework/spring/springboot-knowledge-and-questions-summary)
 - [Summary of Common Spring/Spring Boot Annotations](https://zhsks311.github.io/JavaGuide/system-design/framework/spring/spring-common-annotations)
 - [SpringBoot Beginner's Guide](https://github.com/Snailclimb/springboot-guide)
 

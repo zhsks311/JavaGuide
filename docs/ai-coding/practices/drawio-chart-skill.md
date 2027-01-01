@@ -1,6 +1,6 @@
 ---
 title: "JavaGuide 전용 draw.io 다이어그램 Skill 오픈소스 공개: Agent로 편집 가능한 draw.io 기술 다이어그램 자동 생성"
-description: drawio-chart Skill의 설계 아이디어, 설치 방법, 사용 흐름을 소개하고, 기술 문서의 그림은 왜 draw.io 원본 파일로 남겨 두는 편이 좋은지, 그리고 Agent로 유지보수하기 쉬운 순서도·아키텍처도·모듈 관계도를 어떻게 생성하는지 설명합니다.
+description: xg-drawio Skill의 설계 아이디어, 설치 방법, 사용 흐름을 소개하고, 기술 문서의 그림은 왜 draw.io 원본 파일로 남겨 두는 편이 좋은지, 그리고 Agent로 유지보수하기 쉬운 순서도·아키텍처도·모듈 관계도를 어떻게 생성하는지 설명합니다.
 category: AI 코딩 실전
 tag:
   - AI 코딩
@@ -11,7 +11,7 @@ tag:
 head:
   - - meta
     - name: keywords
-      content: draw.io,drawio-chart,Agent Skills,AI 코딩,기술 문서 다이어그램,Codex,diagrams.net
+      content: draw.io,xg-drawio,Agent Skills,AI 코딩,기술 문서 다이어그램,Codex,diagrams.net
 ---
 
 안녕하세요, 샤오 G입니다. AI 시대가 가져온 충격을 실감하게 되는 계기는 의외로 사소한 일에서 시작될 때가 많습니다.
@@ -30,11 +30,11 @@ head:
 
 지금은 Skill 덕분에 draw.io 그림 생성이 훨씬 더 자동화되었습니다.
 
-이 글에서는 제가 평소 쓰는 커스텀 draw.io 다이어그램 Skill인 [`drawio-chart`](https://github.com/Snailclimb/AIGuide/tree/main/skills/drawio-chart)를 소개합니다. 그리고 왜 이미지 생성 모델로 완전히 넘어가지 않고 `.drawio`라는 편집 가능한 원본 파일을 계속 남기는지도 함께 이야기하겠습니다.
+이 글에서는 제가 평소 쓰는 draw.io 다이어그램 Skill인 [`xg-drawio`](https://github.com/Snailclimb/xg-tech-diagrams/tree/main/skills/xg-drawio)를 소개합니다. 그리고 왜 이미지 생성 모델로 완전히 넘어가지 않고 `.drawio`라는 편집 가능한 원본 파일을 계속 남기는지도 함께 이야기하겠습니다.
 
 ## 왜 draw.io를 선택했나요?
 
-그림은 생성했을 때 예쁜지만 볼 일이 아니라, 나중에 수정할 수 있는지도 중요합니다.
+그림은 생성했을 때 예쁜지만 볼 것이 아니라, 나중에 수정할 수 있는지도 따져 봐야 합니다.
 
 기술 문서를 발행한 뒤에는 제목, 노드, 화살표, 용어가 자주 조정됩니다. 손에 PNG 한 장만 남아 있다면 다시 생성하거나 이미지를 억지로 고쳐야 하는데, 결국 스타일이 맞지 않는 경우가 많습니다.
 
@@ -50,7 +50,7 @@ head:
 
 ![draw.io 내보내기 형식 선택](../../images/oss/github/javaguide/ai/coding/drawio-export-format-options.png)
 
-Skill이 막 등장했을 무렵, 저는 이 흐름을 하나의 Skill로 정리했습니다. 그것이 [`drawio-chart`](https://github.com/Snailclimb/AIGuide/tree/main/skills/drawio-chart)입니다.
+저는 처음에 이 흐름을 `drawio-chart`로 정리했고, 나중에 이름을 `xg-drawio`로 바꾸었습니다.
 
 지금 원본 사이트 [javaguide.cn](https://javaguide.cn/) (중국어)에서 볼 수 있는 AI 코딩, Spec Coding, Claude Code 관련 글의 그림 상당수가 기본적으로 이 방식으로 만든 것입니다.
 
@@ -90,19 +90,19 @@ draw.io는 "생성하자마자 대작"이 나오는 도구는 아니지만, 노�
 
 1. 먼저 글을 쓰거나, 최소한 글의 주제 흐름, 프로세스, 개념 관계를 정리합니다.
 2. Agent에게 이 글에서 그림으로 그릴 만한 부분이 어디인지 판단하게 합니다.
-3. `$drawio-chart`로 `.drawio` 원본 파일을 생성합니다.
+3. `$xg-drawio`로 `.drawio` 원본 파일을 생성합니다.
 4. 발행이 필요하면 PNG / SVG / PDF로 내보냅니다.
 5. 어떤 그림에 더 강한 시각적 표현이 필요하면 GPT-IMG2를 함께 써서 추가로 가공합니다.
 
 저는 구조와 표현을 분리하는 것을 더 중요하게 생각합니다.
 
-`drawio-chart`는 구조화된 다이어그램을 담당합니다. 흐름이 어떻게 진행되는지, 모듈이 어떻게 연결되는지, 상태가 어떻게 전이되는지, 어떤 노드가 한 그룹에 속하는지를 다룹니다. GPT-IMG2는 비트맵 수준의 표현, 예를 들어 그림을 문서 삽화답게 만들거나 시각적 완성도를 높이는 작업에 더 적합합니다.
+`xg-drawio`는 구조화된 다이어그램을 담당합니다. 흐름이 어떻게 진행되는지, 모듈이 어떻게 연결되는지, 상태가 어떻게 전이되는지, 어떤 노드가 한 그룹에 속하는지를 다룹니다. GPT-IMG2는 비트맵 수준의 표현, 예를 들어 그림을 문서 삽화답게 만들거나 시각적 완성도를 높이는 작업에 더 적합합니다.
 
 구조는 여전히 `.drawio`에 남아 있으므로 나중에 고치고 싶을 때 고칠 수 있습니다.
 
 아래 그림은 실제로 `.drawio`를 생성한 과정입니다. Agent가 요구 사항을 읽은 뒤 원본 파일을 바로 작성하고, 마지막에 파일 경로와 구조 설명을 반환합니다.
 
-![Codex가 drawio-chart로 draw.io 원본 파일을 생성하는 모습](../../images/oss/github/javaguide/ai/coding/codex-generate-drawio-source.png)
+![Codex가 편집 가능한 draw.io 원본 파일을 생성하는 모습](../../images/oss/github/javaguide/ai/coding/codex-generate-drawio-source.png)
 
 파일을 열어 보면 여전히 표준 draw.io 파일입니다. 노드, 연결선, 텍스트를 계속 수동으로 조정할 수 있고, 한 장의 이미지에 갇히지 않습니다.
 
@@ -114,33 +114,33 @@ draw.io는 "생성하자마자 대작"이 나오는 도구는 아니지만, 노�
 
 이 `CLAUDE.md` 유지보수 의사결정 순서도는 전형적인 흐름 판단형 그림입니다.
 
-![CLAUDE.md 유지보수 의사결정 흐름](../../images/oss/github/javaguide/ai/coding/claudecode/claude-md-best-practices-maintenance-flow.png)
+![임시 요구 사항은 현재 작업에 남기고, 개인 선호는 Auto Memory에 맡기며, 팀의 장기 약속은 CLAUDE.md에 작성해 주기적으로 점검합니다](../../images/oss/github/javaguide/ai/coding/rule-maintenance.svg)
 
 Multi-Agent 협업 같은 내용은 글로만 쓰면 독자가 역할 이름의 나열로 읽기 쉽습니다. 파이프라인으로 그리면 각 Agent가 무엇을 맡는지, 정보가 어떻게 흐르는지가 훨씬 직관적으로 보입니다.
 
-![Multi-Agent 3개 에이전트 협업 파이프라인](../../images/oss/github/javaguide/ai/coding/spec-coding-multi-agent-pipeline.png)
+![3개 에이전트가 같은 브랜치에 차례로 커밋할 수도 있고, 코드 커밋에서 테스트 브랜치를 만들고 다시 테스트 커밋에서 리뷰 브랜치를 만들 수도 있습니다](../../images/oss/github/javaguide/ai/coding/agent-handoff.svg)
 
 Spec Coding 관련 글도 비슷합니다. 이것은 고립된 개념이 아니라 하나의 워크플로를 설명하는 주제입니다. 그림에서 요구 사항, Spec, 구현, 검증을 하나로 이어 주면 독자는 전체를 먼저 파악한 다음 본문으로 돌아가 세부 내용을 볼 수 있습니다.
 
-![Spec Coding 명세 기반 프로그래밍 파이프라인](../../images/oss/github/javaguide/ai/coding/spec-coding-pipeline-flow.png)
+![Spec Coding 4단계 예시: 이메일 유일성 확정, 인터페이스 설계, 작업 분할, 구현을 거쳐 최초 가입 시 201, 중복 가입 시 409 반환을 검수합니다](../../images/oss/github/javaguide/ai/coding/spec-pipeline.svg)
 
-Spec 관리 전략 같은 그림은 글로 설명하면 꽤 복잡해집니다. 계층별 필터링, 정밀한 검색(Recall), 컨텍스트 제어 같은 용어를 한 장의 그림에 담으면 오히려 이해하기 쉽습니다.
+Spec 관리 전략 같은 그림은 글로 설명하면 꽤 복잡해집니다. 계층별 필터링, 정밀 검색, 컨텍스트 제어 같은 용어를 한 장의 그림에 담으면 오히려 이해하기 쉽습니다.
 
-![Spec 관리 전략: 계층별 필터링 + 정밀 Recall](../../images/oss/github/javaguide/ai/coding/spec-coding-spec-management-strategy.png)
+![Spec 파일을 고르기 어려울 때는 먼저 요약 인덱스를 만들고, 인덱스 검색에서 필요한 Spec이 자주 누락되면 그때 실제 질문으로 RAG를 평가합니다](../../images/oss/github/javaguide/ai/coding/spec-management.svg)
 
 이런 그림을 모두 AI가 한 번에 끝내 줘야 하는 것은 아닙니다. 시간이 절약되는 부분은 주로 앞쪽 절반입니다. Agent가 먼저 구조를 짜 주고, 이후에 사람이 글의 맥락에 맞게 고치면 됩니다.
 
 기술 문서의 그림이 글과 어긋나면 곤란해집니다. 그림 속 노드, 제목, 화살표가 본문과 맞지 않으면 아무리 예뻐도 소용이 없습니다.
 
-## `drawio-chart` Skill은 무엇을 하나요?
+## `xg-drawio` Skill은 무엇을 하나요?
 
 저는 예전에 [《Agent Skills란 무엇인가? Prompt, MCP와는 정확히 무엇이 다른가?》(중국어 글)](../../ai/agent/skills.md)에서 Skill은 필요할 때 불러오는 작업 설명서에 가깝다고 설명한 적이 있습니다.
 
 Skill은 새로운 도구를 만들어 내지도 않고, Function Calling이나 MCP와 같은 것도 아닙니다. Skill이 해결하는 것은 어떤 종류의 작업을 어떻게 하는지, 언제 하는지, 어떤 단계를 빠뜨리면 안 되는지, 어떤 참고 자료가 필요한지입니다.
 
-`drawio-chart`는 "기술 문서에 draw.io 그림을 그리는 일"을 Skill로 정착시킨 것입니다.
+`xg-drawio`는 "기술 문서에 draw.io 그림을 그리는 일"을 Skill로 정착시킨 것입니다.
 
-주 파일은 [`SKILL.md`](https://github.com/Snailclimb/AIGuide/blob/main/skills/drawio-chart/SKILL.md)이며, 여기에는 다음과 같은 종류의 정보만 담았습니다.
+주 파일은 [`SKILL.md`](https://github.com/Snailclimb/xg-tech-diagrams/blob/main/skills/xg-drawio/SKILL.md)이며, 여기에는 다음과 같은 종류의 정보만 담았습니다.
 
 - 언제 사용해야 하는지: 예를 들어 draw.io, diagrams.net, 순서도, 아키텍처도, 시퀀스 다이어그램, ER 다이어그램, 상태 머신 다이어그램, 마인드맵.
 - 언제 사용하면 안 되는지: 예를 들어 사용자가 Mermaid 코드만 원하거나, 비트맵 일러스트·포스터·화이트보드풍 그림을 원하는 경우.
@@ -154,6 +154,7 @@ Skill은 새로운 도구를 만들어 내지도 않고, Function Calling이나 
 
 | 파일                  | 담고 있는 내용                                 |
 | --------------------- | ---------------------------------------------- |
+| `spec-and-routing.md` | 다이어그램 생성 스크립트의 입력 형식, 노드와 연결선 라우팅 규칙 |
 | `style-spec.md`       | 색 조합, 폰트, 노드 의미, 연결선 스타일        |
 | `xml-and-layout.md`   | draw.io XML 구조, 노드 템플릿, 연결선 템플릿, 레이아웃 제안 |
 | `export-and-files.md` | PNG / SVG / PDF 내보내기 명령, 파일 이름 규칙, 전달 규칙 |
@@ -173,7 +174,7 @@ Skill은 새로운 도구를 만들어 내지도 않고, Function Calling이나 
 
 Agent가 그림을 생성할 때 흔히 생기는 문제는 이렇습니다. 노드 텍스트가 너무 길고 연결선 레이블이 화살표 위에 겹칩니다. 한 그림 안에서 색을 아무렇게나 써서 무작위로 칠한 것처럼 보입니다. 순서도의 모든 선에 긴 설명이 붙습니다. XML에 HTML 태그가 섞여 들어가 나중에 렌더링이나 편집할 때 문제가 생기기 쉽습니다.
 
-그래서 `drawio-chart`에는 꽤 구체적인 제약을 적어 두었습니다.
+그래서 `xg-drawio`에는 꽤 구체적인 제약을 적어 두었습니다.
 
 예를 들어 스타일 면에서는 Agent가 그 자리에서 아무 색이나 고르지 않아도 됩니다. 규칙은 의미에 따라 색을 배정합니다. 진입점, 비즈니스 서비스, 인프라, 클라이언트, 외부 의존성, 데이터베이스, 캐시, 메시지 큐, 예외 상태마다 각각 대응하는 색상 값이 있습니다. 그러면 같은 시리즈의 그림을 나란히 놓았을 때 독자가 그림마다 색의 의미를 다시 이해할 필요가 없습니다.
 
@@ -185,54 +186,43 @@ Agent가 그림을 생성할 때 흔히 생기는 문제는 이렇습니다. 노
 
 ## 어떻게 설치하고 사용하나요?
 
-저는 이 Skill을 [AIGuide: AI 애플리케이션 개발, AI 코딩 실전, 면접 가이드](https://github.com/Snailclimb/AIGuide) 저장소에 올려 두었습니다.
-
-- 저장소 진입점: **<https://github.com/Snailclimb/AIGuide/tree/main/skills>**
-- Skill 디렉터리: **<https://github.com/Snailclimb/AIGuide/tree/main/skills/drawio-chart>**
-
-`npx skills` 생태계를 쓰신다면 다음과 같이 설치할 수 있습니다.
+이 Skill은 이제 `xg-drawio`라는 이름이며, 다른 두 개의 드로잉 Skill과 함께 [xg-tech-diagrams](https://github.com/Snailclimb/xg-tech-diagrams) 저장소에서 관리합니다. Skills CLI로 설치할 때는 `--skill`로 지정합니다.
 
 ```bash
-npx skills add Snailclimb/AIGuide/skills/drawio-chart
+npx skills add Snailclimb/xg-tech-diagrams --skill xg-drawio
 ```
 
-Codex에만 설치하고 싶다면 agent를 직접 지정해도 됩니다.
+Codex에만 설치할 때는 `--agent codex`를 추가합니다.
 
 ```bash
-npx -y skills add Snailclimb/AIGuide/skills/drawio-chart --agent codex --yes
+npx -y skills add Snailclimb/xg-tech-diagrams --skill xg-drawio --agent codex --yes
 ```
 
-주로 Codex에서 쓰신다면 GitHub에서 설치할 수도 있습니다.
+Codex에 내장된 설치 스크립트로 GitHub에서 설치할 수도 있습니다.
 
 ```bash
 python3 ~/.codex/skills/.system/skill-installer/scripts/install-skill-from-github.py \
-  --repo Snailclimb/AIGuide \
-  --path skills/drawio-chart
+  --repo Snailclimb/xg-tech-diagrams \
+  --path skills/xg-drawio
 ```
-
-여기서 한 가지 주의할 점이 있습니다. `skills@1.5.15` 같은 버전에서는 `npx skills add Snailclimb/AIGuide --path skills/drawio-chart`를 실행해도 여전히 저장소 안의 모든 Skill을 먼저 스캔할 수 있습니다. 더 안정적인 방법은 `skills/drawio-chart`를 source에 그대로 쓰는 것, 즉 위의 `Snailclimb/AIGuide/skills/drawio-chart` 형태입니다.
-
-설치하면 저장소 출처를 인식하고 `drawio-chart`를 찾은 뒤, 어느 agent와 어떤 범위에 설치할지 선택하게 하는 화면이 나옵니다.
-
-![Skills CLI로 drawio-chart 설치](../../images/oss/github/javaguide/ai/coding/skills-cli-install-drawio-chart.png)
 
 Codex는 새로 설치한 Skill을 바로 다시 스캔하지 않는 경우가 있어서, 저는 보통 재시작한 뒤에 사용합니다.
 
-처음에는 Agent가 추측하게 두지 마세요. `$drawio-chart`를 직접 지정하면 올바른 워크플로에 들어가기 쉽습니다. 예를 들어 로그인 순서도를 그린다면 저는 이렇게 씁니다.
+처음에는 Agent가 추측하게 두지 마세요. `$xg-drawio`를 직접 지정하면 올바른 워크플로에 들어가기 쉽습니다. 예를 들어 로그인 순서도를 그린다면 저는 이렇게 씁니다.
 
 ```text
-$drawio-chart를 사용해서 사용자 로그인 순서도를 그려 줘. 포함할 내용:
+$xg-drawio를 사용해서 사용자 로그인 순서도를 그려 줘. 포함할 내용:
 계정/비밀번호 입력 -> 계정/비밀번호 검증 -> 성공하면 홈으로 이동 -> 실패하면 오류 안내 후 재시도 허용.
-PNG로 내보내기를 요청.
+PNG로 내보내 줘.
 ```
 
 글 전체에 그림을 넣을 때는 보통 "반드시 몇 장을 그려라"라고 먼저 정하지 않습니다. 글 경로를 넘겨주고 글에서 정말 그릴 가치가 있는 구조를 먼저 고르게 한 다음, 형식 요구 사항을 덧붙이는 편이 더 자연스럽습니다.
 
 ```text
-$drawio-chart를 사용해서 이 글을 읽고, 글에 어울리는 기술 그림 몇 장을 생성해 줘.
+$xg-drawio를 사용해서 이 글을 읽고, 글에 어울리는 기술 그림 몇 장을 생성해 줘.
 모든 그림은 하나의 draw.io 파일에 넣고, 각 하위 그림은 하나의 diagram page로 만들어 줘.
 메인 파일 이름은 글 파일 이름과 같게 하고, 페이지 이름은 영문 소문자와 하이픈을 사용해 줘.
-그림 스타일은 drawio-chart의 통일 규칙을 따라 줘.
+그림 스타일은 xg-drawio의 통일 규칙을 따라 줘.
 ```
 
 여기서 "아키텍처도 하나 그려 줘" 같은 한마디만 던져서는 안 됩니다. 마이크로서비스 아키텍처도라면 최소한 어떤 서비스가 있는지, 어떤 스토리지가 있는지, 어떤 외부 의존성이 있는지, 요청이 어디로 들어오는지, 어떤 호출이 동기이고 어떤 경로가 비동기 메시지를 타는지는 설명해야 합니다.
@@ -241,7 +231,7 @@ $drawio-chart를 사용해서 이 글을 읽고, 글에 어울리는 기술 그�
 
 ## 어떤 그림이 draw.io에 적합한가요?
 
-저는 지금 주로 세 종류의 그림을 `drawio-chart`에 맡기고 있습니다.
+저는 지금 주로 세 종류의 그림을 `xg-drawio`에 맡기고 있습니다.
 
 첫 번째는 글 속의 순서도입니다. 예를 들어 Spec Coding, CLAUDE.md 유지보수 전략, Agent 협업 파이프라인처럼 단계와 분기가 분명한 그림은 draw.io로 나중에 미세 조정하기 좋습니다.
 

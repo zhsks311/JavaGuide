@@ -62,7 +62,7 @@ ZAB 프로토콜의 동작은 두 가지 기본 모드가 번갈아 나타나는
 
 시스템이 막 시작되었거나, Leader 서버가 크래시하거나, 과반수 Follower와 연락이 끊기면 클러스터 전체가 외부 서비스를 일시 중단하고 `LOOKING` 상태에 들어가 크래시 복구 모드가 시작됩니다. 크래시 복구는 크게 두 단계로 이루어집니다. **Leader 선출**과 **데이터 복구**입니다.
 
-![zab-crash-recovery-flow](../../images/oss/github/javaguide/distributed-system/protocol/zab-crash-recovery-flow.png)
+![새 Leader가 새 에포크를 확정하고 이력을 동기화하며, 정족수 확인을 받은 뒤에야 브로드캐스트를 재개합니다](../../images/oss/github/javaguide/distributed-system/protocol/zab-recovery-quorum.svg)
 
 #### 1단계: Leader 선출
 

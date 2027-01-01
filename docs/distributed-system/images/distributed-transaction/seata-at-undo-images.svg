@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="590" height="294" viewBox="0 0 590 294" lang="ko" role="img" aria-labelledby="seata-at-undo-images-title seata-at-undo-images-desc">
+  <title id="seata-at-undo-images-title">Seata AT에서 로컬 커밋 후 이미지를 바탕으로 어떻게 보상하는가?</title>
+  <desc id="seata-at-undo-images-desc">1단계에서는 비즈니스 업데이트와 롤백 로그를 같은 로컬 트랜잭션에서 커밋합니다. 글로벌 커밋 시에는 로그를 비동기로 정리하고, 글로벌 롤백 시에는 현재 값을 검증하여 후 이미지와 일치할 때만 전 이미지로 보상합니다.</desc>
+  <rect width="590" height="294" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+    <g id="seata-at-undo-images-heading">
+      <text x="18" y="29" text-anchor="start" font-size="18" font-weight="650" fill="#232A2B">Seata AT · 재고 차감</text>
+      <text x="572" y="28" text-anchor="end" font-size="15" font-weight="500" fill="#535957">2단계 · 글로벌 결과에 따라 처리</text>
+      <path d="M18 43 L572 43" stroke="#D8D9D1" fill="none" stroke-width="1.2"/>
+    </g>
+    <g id="seata-at-undo-images-local-transaction">
+      <rect x="17" y="58" width="231" height="218" rx="7" fill="#FFFEFA" stroke="#D8D9D1" stroke-width="1.2"/>
+      <text x="132" y="86" text-anchor="middle" font-size="16" font-weight="600" fill="#315570">1단계 · 같은 로컬 트랜잭션</text>
+      <rect x="32" y="102" width="201" height="37" rx="7" fill="#E3ECF2" stroke="none" stroke-width="1.2"/>
+      <text x="132.5" y="126.8" text-anchor="middle" font-size="18" font-weight="600" fill="#315570" data-text-role="key">재고 10 → 8</text>
+      <rect x="32" y="149" width="201" height="73" rx="7" fill="#EEEDE7" stroke="none" stroke-width="1.2"/>
+      <text x="132" y="175" text-anchor="middle" font-size="17" font-weight="600" fill="#232A2B" font-family="Menlo, Consolas, monospace">undo_log</text>
+      <text x="82" y="205" text-anchor="middle" font-size="15" font-weight="500" fill="#232A2B">전 이미지 10</text>
+      <text x="183" y="205" text-anchor="middle" font-size="15" font-weight="500" fill="#232A2B">후 이미지 8</text>
+      <path d="M133 188 L133 209" stroke="#C0C4BB" fill="none" stroke-width="1.2"/>
+      <text x="132" y="255" text-anchor="middle" font-size="17" font-weight="650" fill="#315570" data-text-role="key">함께 커밋</text>
+    </g>
+    <g id="seata-at-undo-images-branch">
+      <path d="M249 165 L295 165" stroke="#315570" fill="none" stroke-width="1.6"/>
+      <path d="M295 96 L295 220" stroke="#315570" fill="none" stroke-width="1.6"/>
+      <path data-connector="true" d="M295 96 L336 96" stroke="#315570" fill="none" stroke-width="1.7"/>
+      <path d="M330 92 L336 96 L330 100" fill="none" stroke="#315570" stroke-width="1.8"/>
+      <path data-connector="true" d="M295 220 L336 220" stroke="#315570" fill="none" stroke-width="1.7"/>
+      <path d="M330 216 L336 220 L330 224" fill="none" stroke="#315570" stroke-width="1.8"/>
+    </g>
+    <g id="seata-at-undo-images-commit">
+      <rect x="340" y="58" width="233" height="76" rx="7" fill="#DBEEE6" stroke="none" stroke-width="1.2"/>
+      <text x="456" y="87" text-anchor="middle" font-size="17" font-weight="650" fill="#11664F">글로벌 커밋</text>
+      <text x="456" y="114" text-anchor="middle" font-size="16" font-weight="500" fill="#11664F">undo_log 비동기 정리</text>
+    </g>
+    <g id="seata-at-undo-images-rollback">
+      <rect x="340" y="150" width="233" height="126" rx="7" fill="#FCEBC9" stroke="none" stroke-width="1.2"/>
+      <text x="456" y="177" text-anchor="middle" font-size="17" font-weight="650" fill="#8B4B07">글로벌 롤백</text>
+      <text x="456" y="204" text-anchor="middle" font-size="16" font-weight="500" fill="#232A2B">현재 값 8 = 후 이미지</text>
+      <path data-connector="true" d="M443 242 L468 242" stroke="#8B4B07" fill="none" stroke-width="1.7"/>
+      <path d="M462 238 L468 242 L462 246" fill="none" stroke="#8B4B07" stroke-width="1.8"/>
+      <text x="430" y="249" text-anchor="end" font-size="20" font-weight="650" fill="#8B4B07">8</text>
+      <text x="478" y="249" text-anchor="start" font-size="20" font-weight="650" fill="#8B4B07" data-text-role="key">10</text>
+      <text x="391" y="247" text-anchor="middle" font-size="15" font-weight="550" fill="#8B4B07">보상</text>
+      <text x="530" y="247" text-anchor="middle" font-size="11.6" font-weight="500" fill="#8B4B07">전 이미지</text>
+    </g>
+  </g>
+</svg>

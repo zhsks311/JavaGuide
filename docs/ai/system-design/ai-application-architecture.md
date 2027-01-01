@@ -119,7 +119,7 @@ Prompt를 바꾸면 답변 내용뿐 아니라 검색, 도구 호출, 비용, �
 
 Prompt 작성법 자체는 [대규모 모델 프롬프트 엔지니어링(Prompt Engineering)이란? 프롬프트 기법에는 무엇이 있나?](../agent/prompt-engineering.md)를 보면 됩니다. "어떤 정보를 컨텍스트에 넣을지, 얼마나 넣을지, 언제 압축할지"에 관심이 있다면 [컨텍스트 엔지니어링(Context Engineering)이란? Prompt Engineering과 무엇이 다른가?](../agent/context-engineering.md)가 더 적합합니다.
 
-![Context Engineering과 Prompt Engineering의 차이](../../images/oss/github/javaguide/ai/context-engineering/context-engineering-vs-context-engineering-dimension-comparison.png)
+![사용자가 반품 가능 여부를 추가로 물을 때, 지시문은 답변 방식을 설명하고, 컨텍스트는 수령 날짜와 적용 정책을 제공하며, 전체 물류 추적 기록은 백엔드에 남겨 둡니다](../../images/oss/github/javaguide/ai/context-engineering/return-prompt-context-25b8a420af.webp)
 
 ### RAG, Memory, Tool: 세 종류의 컨텍스트를 뒤섞지 말 것
 

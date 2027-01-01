@@ -10,8 +10,6 @@ head:
       content: Java 8,가이드,Lambda,메서드 참조,기본 메서드,Stream API,함수형 인터페이스,Date/Time API
 ---
 
-#《Java8 가이드》 번역
-
 JDK 8은 2014년 3월 18일에 릴리스된 LTS(장기 지원 버전) 버전으로, Java 역사상 가장 중요한 버전 중 하나입니다. 현재까지 장기 지원 버전은 JDK 8, JDK 11, JDK 17, JDK 21, JDK 25의 다섯 가지입니다.
 
 JDK 8에는 중요한 새로운 기능이 많이 도입되었으며, 이 글에서는 그중 비교적 중요한 몇 가지를 골라 자세히 소개합니다.
@@ -25,20 +23,20 @@ JDK 8에는 중요한 새로운 기능이 많이 도입되었으며, 이 글에�
 - Date/Time API
 - 애너테이션 개선
 
-아래 그림은 JDK 8부터 JDK 24까지 각 버전의 업데이트에 포함된 새로운 기능의 수와 릴리스 시점을 보여 줍니다.
+아래 그림은 JDK 8부터 JDK 25까지 각 버전의 릴리스 시점과 새로운 기능의 수를 비교한 것입니다.
 
-![](https://oss.javaguide.cn/github/javaguide/java/new-features/jdk8~jdk24.png)
+![JDK 8부터 JDK 25까지의 릴리스 시점과 새로운 기능 수](https://oss.javaguide.cn/github/javaguide/java/new-features/jdk8~jdk24.png)
 
 Java 8이 점점 더 보편화되면서 면접에서도 Java 8 관련 지식이 자주 나온다는 이야기가 많습니다. 여러분의 요청과 필요에 따라 이 부분의 지식을 정리해 보려 했습니다. 처음에는 직접 정리하려 했지만, GitHub에서 관련 저장소를 발견했습니다. 주소는 다음과 같습니다.
 [https://github.com/winterbe/java8-tutorial](https://github.com/winterbe/java8-tutorial). 이 저장소는 영어로 되어 있어 제가 번역하면서 일부 내용을 추가하고 수정했으며, 아래가 본문입니다.
 
 ---
 
-Java 8에 대한 제 소개 글을 읽어 주셔서 환영합니다. 이 튜토리얼은 모든 새로운 언어 기능을 단계별로 안내합니다. 짧은 코드 예제를 바탕으로 기본 인터페이스 메서드, lambda 표현식, 메서드 참조, 반복 가능한 애너테이션을 사용하는 방법을 배우게 됩니다. 글의 끝에 이르면 스트림, 함수형 인터페이스(Functional Interfaces), Map 클래스의 확장, 새로운 Date API 같은 최신 API 변경 사항에 익숙해질 것입니다. 지루한 장문의 설명은 없고, 주석이 달린 코드 조각만 가득합니다.
+Java 8 소개 글에 오신 것을 환영합니다. 이 튜토리얼은 모든 새로운 언어 기능을 단계별로 안내합니다. 짧은 코드 예제를 바탕으로 기본 인터페이스 메서드, lambda 표현식, 메서드 참조, 반복 가능한 애너테이션을 사용하는 방법을 배우게 됩니다. 글의 끝에 이르면 스트림, 함수형 인터페이스(Functional Interfaces), Map 클래스의 확장, 새로운 Date API 같은 최신 API 변경 사항에 익숙해질 것입니다. 지루한 장문의 설명은 없고, 주석이 달린 코드 조각만 가득합니다.
 
 ## 인터페이스의 기본 메서드(Default Methods for Interfaces)
 
-Java 8에서는 `default` 키워드를 사용해 인터페이스에 추상적이지 않은 메서드 구현을 추가할 수 있습니다. 이 기능은 [가상 확장 메서드](http://stackoverflow.com/a/24102730)(Virtual Extension Methods)라고도 불립니다.
+Java 8에서는 `default` 키워드를 사용해 인터페이스에 추상적이지 않은 메서드 구현을 추가할 수 있습니다. 이 기능은 [가상 확장 메서드](https://stackoverflow.com/a/24102730)(Virtual Extension Methods)라고도 불립니다.
 
 첫 번째 예제입니다.
 
@@ -54,7 +52,7 @@ interface Formula{
 }
 ```
 
-Formula 인터페이스에는 공식을 계산하는 추상 메서드 외에 기본 메서드 `sqrt`도 정의되어 있습니다. 이 인터페이스를 구현하는 클래스는 추상 메서드 `calculate`만 구현하면 됩니다. 기본 메서드 `sqrt`는 바로 사용할 수 있습니다. 물론 인터페이스로 직접 객체를 만들면서 인터페이스의 메서드를 구현하는 방식도 가능한데, 코드로 이 방식을 보여 드리겠습니다.
+Formula 인터페이스에는 공식을 계산하는 추상 메서드 외에 기본 메서드 `sqrt`도 정의되어 있습니다. 이 인터페이스를 구현하는 클래스는 추상 메서드 `calculate`만 구현하면 됩니다. 기본 메서드 `sqrt`는 바로 사용할 수 있습니다. 물론 별도의 구현 클래스를 만들지 않고 익명 내부 클래스로 인터페이스의 추상 메서드를 구현하면서 객체를 만드는 방식도 가능한데, 코드로 이 방식을 보여 드리겠습니다.
 
 ```java
 public class Main {
@@ -859,7 +857,7 @@ LocalDateTime을 포맷하는 것은 시간과 날짜를 포맷하는 것과 같
 ```java
 DateTimeFormatter formatter =
     DateTimeFormatter
-        .ofPattern("MMM dd, yyyy - HH:mm");
+        .ofPattern("MMM dd, yyyy - HH:mm", Locale.ENGLISH);
 LocalDateTime parsed = LocalDateTime.parse("Nov 03, 2014 - 07:13", formatter);
 String string = formatter.format(parsed);
 System.out.println(string);     // Nov 03, 2014 - 07:13

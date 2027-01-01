@@ -103,12 +103,12 @@ AOP를 관점 지향 프로그래밍이라고 부르는 이유는, 핵심 사상
 
 ### AOP의 대표적인 어드바이스 유형에는 무엇이 있을까?
 
-![](https://oss.javaguide.cn/github/javaguide/system-design/framework/spring/aspectj-advice-types.jpg)
+![Spring 6의 동일한 애스펙트를 예로 들면, Around가 proceed를 호출한 뒤 Before와 대상 메서드가 실행됩니다. 정상 반환 시 AfterReturning이, 예외로 종료될 때는 AfterThrowing이 실행되고, 두 경로 모두 After가 실행됩니다](../../../images/oss/github/javaguide/system-design/framework/spring/advice-return-and-throw.svg)
 
 - **Before**(전 어드바이스): 대상 객체의 메서드 호출 전에 실행됩니다.
-- **After**(후 어드바이스): 대상 객체의 메서드 호출 후에 실행됩니다.
-- **AfterReturning**(반환 어드바이스): 대상 객체의 메서드 호출이 완료되어 결과 값을 반환한 뒤에 실행됩니다.
-- **AfterThrowing**(예외 어드바이스): 대상 객체의 메서드 실행 중 예외가 던져지거나 발생한 뒤에 실행됩니다. AfterReturning과 AfterThrowing은 상호 배타적입니다. 메서드 호출이 예외 없이 성공하면 반환 값이 있고, 메서드가 예외를 던지면 반환 값이 없습니다.
+- **After**(후 어드바이스): 대상 메서드가 정상적으로 반환되거나 예외를 던진 뒤에 모두 실행되며, 의미상 `finally`와 비슷합니다.
+- **AfterReturning**(반환 어드바이스): 대상 메서드가 정상적으로 반환될 때 실행됩니다. `void` 메서드가 정상적으로 끝난 경우에도 이 어드바이스가 실행될 수 있습니다.
+- **AfterThrowing**(예외 어드바이스): 대상 메서드가 조건에 맞는 예외를 던질 때 실행됩니다.
 - **Around**(Around 어드바이스): 대상 객체의 메서드 호출을 프로그램 코드로 직접 제어합니다. Around 어드바이스는 모든 어드바이스 유형 중 조작 가능한 범위가 가장 넓습니다. 대상 객체와 실행할 메서드를 직접 얻을 수 있기 때문에, 대상 메서드 호출의 앞뒤에서 원하는 대로 처리할 수 있고 심지어 대상 메서드를 호출하지 않을 수도 있습니다.
 
 ### AOP는 어떤 문제를 해결할까?
@@ -215,13 +215,13 @@ public CommonResponse<Object> method1() {
 
 AOP의 일반적인 구현 방식에는 동적 프록시, 바이트코드 조작 등이 있습니다.
 
-Spring AOP는 동적 프록시를 기반으로 합니다. 프록시할 객체가 어떤 인터페이스를 구현하고 있다면 Spring AOP는 **JDK Proxy**로 프록시 객체를 생성하고, 인터페이스를 구현하지 않은 객체는 JDK Proxy로 프록시할 수 없으므로 이때는 CGLIB으로 프록시 대상 객체의 서브클래스를 생성하여 프록시로 사용합니다. 아래 그림과 같습니다.
+Spring AOP는 동적 프록시를 기반으로 구현됩니다. JDK 동적 프록시는 대상 인터페이스를 구현하고, CGLIB은 대상 클래스의 서브클래스를 생성하여 메서드 호출을 프록시합니다. 대상 클래스에 사용할 수 있는 비즈니스 인터페이스가 없으면 보통 클래스 프록시를 사용해야 합니다. 인터페이스가 있는 경우에도 설정을 통해 클래스 프록시를 선택할 수 있습니다.
 
-![SpringAOPProcess](https://oss.javaguide.cn/github/javaguide/system-design/framework/spring/230ae587a322d6e4d09510161987d346.jpeg)
+![JDK 프록시는 비즈니스 인터페이스를 구현하고, CGLIB 프록시는 대상 클래스를 상속합니다. 호출은 프록시와 인터셉터 체인을 거쳐 대상 객체의 메서드에 도달합니다](../../../images/oss/github/javaguide/system-design/framework/spring/proxy-types-and-invocation.svg)
 
 **Spring Boot와 Spring의 동적 프록시 전략은 같을까?** 사실은 다르며, 많은 사람이 잘못 이해하고 있습니다.
 
-Spring Boot 2.0 이전에는 `spring.aop.proxy-target-class`의 기본값이 `false`였고, 사용자 인터페이스가 있으면 보통 **JDK 동적 프록시**를 사용했습니다. 대상 클래스에 사용할 수 있는 인터페이스가 없으면 Spring AOP는 여전히 **CGLIB 동적 프록시**로 대체(fallback)하며, 대상 클래스가 인터페이스를 구현하지 않았다는 이유만으로 예외를 던지지는 않습니다. Spring Boot 1.5.x의 AOP 자동 구성 코드는 다음과 같습니다.
+Spring Boot 2.0 이전에는 `spring.aop.proxy-target-class`의 기본값이 `false`였고, 사용자가 정의한 인터페이스가 있으면 보통 **JDK 동적 프록시**를 사용했습니다. 대상 클래스에 사용할 수 있는 인터페이스가 없으면 Spring AOP는 여전히 **CGLIB 동적 프록시**로 대체(fallback)하며, 대상 클래스가 인터페이스를 구현하지 않았다는 이유만으로 예외를 던지지는 않습니다. Spring Boot 1.5.x의 AOP 자동 구성 코드는 다음과 같습니다.
 
 ```java
 @Configuration

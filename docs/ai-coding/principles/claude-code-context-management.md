@@ -43,7 +43,7 @@ Claude Code가 `/compact`를 실행하면 이전 세션 기록을 구조화된 �
 
 `Agent = Model + Harness`라는 공식에서 모델은 추론 능력을 제공하고, Harness는 정보 획득, 도구 호출, 작업 진행을 맡습니다. 컨텍스트 관리는 Harness에 속합니다. 현재 윈도우에 어떤 상태를 남기고, 어떤 임시 결과를 정리하며, 어떤 내용을 윈도우 밖에 기록할지를 결정하기 때문입니다.
 
-![Agent = Model + Harness](../../images/oss/github/javaguide/ai/harness/harness-agent-equals-model-harness-arch.png)
+![모델은 추론과 생성을 맡고, Harness는 컨텍스트 구성, 도구 실행, 결과 반환을 맡습니다](../../images/oss/github/javaguide/ai/harness/agent-harness.svg)
 
 면접에서 이런 질문이 나오면 보통 Agent를 상태를 가진 시스템으로 볼 수 있는지를 평가합니다. 전통적인 백엔드 시스템과 비슷한 점이 몇 가지 있습니다(아래 비유는 이해를 돕기 위한 것이며, 메커니즘이 동일하다는 뜻은 아닙니다).
 
@@ -60,7 +60,7 @@ Prompt Engineering과 Context Engineering의 차이도 여기에 있습니다. �
 
 System Prompt를 아무리 자세히 써도 컨텍스트 관리 문제를 해결할 수는 없습니다. 오히려 역효과가 나서 고정 비용이 늘고, 윈도우가 더 일찍 고압 구간/위험 구간에 들어서게 됩니다.
 
-![Context Engineering과 Prompt Engineering의 차이](../../images/oss/github/javaguide/ai/context-engineering/context-engineering-vs-context-engineering-dimension-comparison.png)
+![사용자가 반품 가능 여부를 다시 물으면, 지침은 답변 방식을 설명하고, 컨텍스트는 수령 날짜와 적용 정책을 제공하며, 전체 물류 추적 기록은 백그라운드에 남겨 둡니다](../../images/oss/github/javaguide/ai/context-engineering/return-prompt-context-25b8a420af.webp)
 
 ## 윈도우 예산과 정보 로딩
 
@@ -221,9 +221,9 @@ Cursor 같은 AI IDE는 Codebase Indexing을 수행하여 인덱스로 저지연
 
 ## 컨텍스트는 왜 성능이 떨어지는가
 
-장기 작업에서는 윈도우가 커지면 더 많은 제약, 로그, 과거 판단이 함께 들어오고, 그 결과 현재 결정에 필요한 자료를 안정적으로 꺼내 쓰기가 더 어려워집니다. 일부 커뮤니티 실천에서는 40% 전후를 정리 또는 압축을 알리는 기준선으로 봅니다. 모델, 작업 유형, 컨텍스트 구조에 따라 성능이 흔들리기 시작하는 지점도 달라집니다.
+장기 작업에서는 오래된 로그와 낡은 판단이 점점 쌓입니다. 모델이 왜 제약 하나를 놓쳤는지 확인하려면, 먼저 제약의 위치를 고정한 채 로그를 조금씩 늘려 보고, 그다음 전체 길이를 고정한 채 제약을 처음에서 중간으로 옮겨 보면 됩니다.
 
-![커뮤니티 경험에서 말하는 컨텍스트 활용률 관리선](../../images/oss/github/javaguide/ai/harness/context-utilization-40-percent-threshold-phenomenon.svg)
+![같은 구버전 token 검증 요구 사항으로 입력 길이와 근거 위치가 답변에 미치는 영향을 각각 테스트한 결과](../../images/oss/github/javaguide/ai/context-engineering/context-length-position.svg)
 
 3번째 턴에 "데이터베이스 schema를 바꾸지 마라"라고 적어 두었더라도, 30번째 턴에는 이 제한이 검색 결과와 테스트 로그 사이에 끼어 있을 수 있습니다. 처음과 끝은 잘 눈에 띄고 중간 내용은 놓치기 쉬운 이런 현상을 보통 **Lost in the Middle**이라고 부릅니다.
 
@@ -416,7 +416,7 @@ Reset의 위험도 분명합니다. 인수인계 자료가 주된 연결 다리�
 
 수천 줄의 로그를 분석하거나, 여러 파일에 걸쳐 위치를 파악하거나, 독립적으로 검토할 때 메인 세션이 전체 과정을 볼 필요는 보통 없습니다. Sub-agent가 독립된 윈도우에서 이런 곁가지 작업을 끝내고 요약과 필요한 증거만 돌려주면, 전체 로그와 중간 시행착오는 서브 에이전트의 기록에 남습니다.
 
-![Claude Code Sub-Agent: 메인 대화를 깨끗하게 유지](../../images/oss/github/javaguide/ai/coding/claudecode-sub-agent.png)
+![서브 에이전트가 코드, 로그, 테스트 결과를 독립적으로 조회한 뒤, OrderDao.ts 쿼리에 테넌트 필터가 빠져 있다는 결론만 메인 세션으로 가져옵니다](../../images/oss/github/javaguide/ai/coding/subagent-context.svg)
 
 메인 세션에 근본 원인과 증거만 필요한 로그 작업은 분리하기에 적합합니다. 작업이 몇 단계 만에 끝날 만큼 작거나, 하위 작업이 서로를 자주 기다리거나, 경계 자체가 불분명하다면 오히려 스케줄링과 요약이 추가 비용을 만듭니다.
 
@@ -511,7 +511,7 @@ Carlini의 역할 분담에서는 핵심 컴파일러, 중복 제거, 성능 최
 
 `/compact`, Sub-agent, `/context`의 명령 세부 사항은 이전 글인 [Claude Code 사용 가이드](../practices/claudecode-tips.md "Claude Code 사용 가이드")와 [Claude Code 핵심 명령 상세 해설](../practices/claudecode-commands.md "Claude Code 핵심 명령 상세 해설")을 참고하세요.
 
-저는 보통 AutoCompact가 한계선에 닿을 때까지 기다리지 않습니다. `/context`가 70% 정도에 이르렀거나, 반복 검색이나 제약 망각의 조짐이 보이면 직접 `/compact`를 실행하고 무엇을 보존할지 알려 줍니다. 그러면 요약기가 더 분명한 핵심을 손에 쥐게 됩니다. 시스템이 수동적으로 트리거될 때쯤에는 윈도우에 오래된 로그, 오래된 판단, 임시 탐색 결과가 이미 잔뜩 섞여 있는 경우가 많습니다.
+저는 보통 AutoCompact가 한계선에 닿을 때까지 기다리지 않습니다. `/context`가 70% 정도에 이르렀거나, 반복 검색이나 제약 망각의 조짐이 보이면 직접 `/compact`를 실행하고 무엇을 보존할지 알려 줍니다. 그러면 요약기가 더 분명한 핵심을 손에 쥐게 됩니다. 시스템이 자동으로 압축을 트리거할 때까지 기다리면 윈도우에 오래된 로그, 오래된 판단, 임시 탐색 결과가 이미 잔뜩 섞여 있는 경우가 많습니다.
 
 탐색 단계가 끝날 때는 모듈 경계, 핵심 파일, 배제한 방안, 실패한 테스트를 압축 지침에 적어 둘 수 있습니다.
 

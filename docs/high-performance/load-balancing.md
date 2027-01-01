@@ -83,7 +83,29 @@ TCP 트래픽만 전달한다면 4계층이 더 직접적이고, URL, Header, Co
 
 실무에서는 보통 **Nginx**로 7계층 로드 밸런싱을, LVS(Linux Virtual Server, 리눅스 가상 서버, 리눅스 커널의 4계층 로드 밸런싱)로 4계층 로드 밸런싱을 구현합니다.
 
-다만 LVS는 대부분의 회사에서 실제로는 쓸 일이 없고 Alibaba, Baidu, Tencent(중국 대형 IT 기업), eBay 같은 대기업에서나 사용하며, 가장 많이 쓰이는 것은 역시 Nginx입니다.
+예를 들어 쇼핑몰에 주문 서비스 인스턴스가 두 개 있고, 사양이 더 좋은 서버가 요청을 더 많이 분담하도록 하고 싶다고 해 보겠습니다. 이럴 때는 Nginx의 `http` 블록에 업스트림 서버 그룹을 설정하면 됩니다.
+
+```nginx
+upstream order_service {
+    server 10.0.0.1:8080 weight=2;
+    server 10.0.0.2:8080 weight=1;
+}
+
+server {
+    listen 80;
+    location /orders/ {
+        proxy_pass http://order_service;
+    }
+}
+```
+
+`GET /orders/1001` 요청이 들어오면 Nginx는 먼저 경로에 따라 `location /orders/`에 매칭하고, 그다음 `order_service` 중에서 인스턴스 하나를 골라 요청을 전달합니다. 여기서 `proxy_pass`에는 치환할 경로를 지정하지 않았으므로, 백엔드가 받는 경로는 여전히 `/orders/1001`입니다.
+
+Nginx는 기본적으로 가중치 라운드 로빈을 사용합니다. 두 서버가 모두 정상이면 첫 번째 서버가 장기적으로 받는 요청 수는 두 번째 서버의 약 두 배가 됩니다. **요청 수의 비율이 실제 부하의 비율과 같은 것은 아닙니다**. 주문 한 건을 조회하는 것과 1년 치 주문을 내보내는 것은 똑같이 요청 한 번으로 계산되지만, 처리 시간은 크게 다를 수 있습니다.
+
+더 많은 설정은 [Nginx upstream 문서](https://nginx.org/en/docs/http/ngx_http_upstream_module.html)를 참고하세요.
+
+
 
 ### 클라이언트 측 로드 밸런싱
 

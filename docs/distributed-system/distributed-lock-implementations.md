@@ -85,9 +85,9 @@ Java 개발자에게는 이미 준비된 해결책이 있습니다. **[Redisson]
 
 Redisson은 오픈소스 Java 언어 Redis 클라이언트로, 여러 종류의 분산 락 구현뿐 아니라 바로 쓸 수 있는 많은 기능을 제공합니다. 또한 Redisson은 Redis 단일 노드, Redis Sentinel, Redis Cluster 등 다양한 배포 아키텍처를 지원합니다.
 
-Redisson의 분산 락에는 자동 갱신 메커니즘이 내장되어 있어 사용법이 매우 간단하고 원리도 비교적 단순합니다. 락을 감시하고 갱신하는 전용 **Watch Dog(워치독)** 을 제공하며, 공유 자원을 조작하는 스레드가 아직 실행을 마치지 않았다면 Watch Dog이 락의 만료 시간을 계속 연장해 락이 타임아웃으로 해제되지 않도록 보장합니다.
+Redisson 3.17.6의 `lock()`을 예로 들면, 임대 기간(lease time)을 명시적으로 지정하지 않았을 때 **Watch Dog(워치독)** 이 주기적으로 락의 소유자를 확인합니다. 갱신에 성공하면 남은 임대 기간이 처음부터 다시 카운트됩니다. 락이 완전히 해제되었거나 더 이상 락을 보유하지 않으면 갱신을 중단합니다.
 
-![Redisson 워치독 자동 갱신](../images/oss/github/javaguide/distributed-system/distributed-lock/distributed-lock-redisson-renew-expiration.png)
+![Redisson 3.17.6 기본 설정에서는 임대 기간을 지정하지 않으면 약 10초마다 보유자를 확인하고 TTL을 30초로 재설정합니다. 락이 완전히 해제되거나 소유권을 잃으면 갱신을 중단합니다](../images/oss/github/javaguide/distributed-system/watchdog-lease-clock.svg)
 
 워치독이라는 이름은 `getLockWatchdogTimeout()` 메서드에서 유래했습니다. 이 메서드가 반환하는 값은 워치독이 락을 갱신할 때의 만료 시간이며 기본값은 30초입니다([redisson-3.17.6](https://github.com/redisson/redisson/releases/tag/redisson-3.17.6) 기준). Redisson은 현재 4.x 버전에 들어섰으므로, 구체적인 설정 의미는 프로젝트에서 실제로 사용하는 버전의 `Config#getLockWatchdogTimeout`과 `RedissonBaseLock#renewExpiration` 소스를 기준으로 확인하시길 권장합니다.
 
@@ -392,11 +392,13 @@ private static class LockData
 
 Fencing Token(격리 토큰)은 그 자체로는 단조 증가하는 버전 번호일 뿐이며, 자원 측에서 검증을 함께 해 줘야만 효과가 있습니다. 클라이언트가 데이터베이스, 오브젝트 스토리지, 외부 자원에 접근할 때는 반드시 token을 함께 보내야 하고, 자원 측은 지금까지 본 가장 큰 token을 저장해 두었다가 더 작은 token의 쓰기를 모두 거부해야 합니다. 그렇지 않으면 token만 따로 생성하는 것은 의미가 없습니다.
 
+![B가 토큰 42를 가지고 쓰기를 마친 뒤, 실행을 재개한 A가 이전 토큰 41로 보낸 쓰기를 자원 측이 거부하는 모습](./images/distributed-lock-implementations/fencing-token-writes.svg)
+
 일반적인 적용 방식은 다음과 같습니다.
 
 | 저장소/시스템 | Token 출처                                       | 검증 방식                                                                                                         |
 | ------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| MySQL         | 비즈니스 테이블에 `fencing_token` 필드 추가      | `UPDATE ... SET fencing_token = ? WHERE id = ? AND ? > fencing_token`로 새 token이 저장된 token보다 큰지 보장     |
+| MySQL         | 비즈니스 테이블에 `fencing_token` 필드 추가      | `UPDATE ... SET fencing_token = ? WHERE id = ? AND ? > fencing_token`로 새 token이 저장된 token보다 큰 경우에만 갱신되도록 보장     |
 | 오브젝트 스토리지 | 쓰기 시 token 또는 버전 조건을 함께 전달     | 조건부 쓰기(Conditional Write) 또는 오브젝트 버전 제약 사용                                                       |
 | ZooKeeper     | `zxid` 또는 znode stat version 사용을 고려할 수 있음 | 자원 측에서 이전 버전의 쓰기를 거부                                                                           |
 | etcd          | `revision` / `mod_revision`                      | 조건부 트랜잭션(Txn)으로 버전 검증                                                                                |

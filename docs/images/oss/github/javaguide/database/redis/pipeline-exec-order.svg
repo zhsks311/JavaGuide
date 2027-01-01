@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="253" viewBox="0 0 540 253" lang="ko" role="img" aria-labelledby="pipeline-exec-order-title pipeline-exec-order-desc">
+  <title id="pipeline-exec-order-title">Pipeline과 트랜잭션의 명령 사이에 다른 클라이언트 명령이 끼어들 수 있는가?</title>
+  <desc id="pipeline-exec-order-desc">두 클라이언트가 각각 명령 두 개를 보냅니다. Pipeline으로 배치 전송하면 두 배치의 명령이 교차 실행될 수 있고, EXEC로 트랜잭션 큐를 실행하면 같은 트랜잭션 안의 명령은 연속으로 실행됩니다.</desc>
+  <rect width="540" height="253" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+    <g id="pipeline-exec-order-heading">
+      <text x="20" y="32" font-size="18" font-weight="650" fill="#232A2B" text-anchor="start">Redis · 클라이언트 A, B가 명령 두 개씩 전송</text>
+      <text x="520" y="31" font-size="15" font-weight="500" fill="#535957" text-anchor="end">나뉘어 도착하는 예</text>
+      <path d="M20 48H520" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
+    </g>
+    <g id="pipeline-exec-order-orders">
+      <path d="M154 73L515 73" fill="none" stroke="#535957" stroke-width="1.8" data-connector="true"/>
+      <path d="M508.4 77.6L515 73 508.4 68.4" fill="none" stroke="#535957" stroke-width="1.8"/>
+      <text x="20" y="78" font-size="15" font-weight="500" fill="#535957" text-anchor="start">시간</text>
+      <text x="20" y="112" font-size="17" font-weight="620" fill="#232A2B" text-anchor="start">Pipeline</text>
+      <text x="20" y="136" font-size="15" font-weight="610" fill="#915000" text-anchor="start">교차 가능</text>
+      <rect x="154" y="96" width="79" height="45" rx="7" fill="#E3ECF2"/>
+      <text x="193.5" y="124.5" font-size="19" font-weight="640" fill="#315570" text-anchor="middle" font-family="Menlo, Consolas, monospace" data-text-role="key">A1</text>
+      <rect x="247" y="96" width="79" height="45" rx="7" fill="#EDE7F5"/>
+      <text x="286.5" y="124.5" font-size="19" font-weight="640" fill="#68568A" text-anchor="middle" font-family="Menlo, Consolas, monospace" data-text-role="key">B1</text>
+      <rect x="340" y="96" width="79" height="45" rx="7" fill="#E3ECF2"/>
+      <text x="379.5" y="124.5" font-size="19" font-weight="640" fill="#315570" text-anchor="middle" font-family="Menlo, Consolas, monospace" data-text-role="key">A2</text>
+      <rect x="433" y="96" width="79" height="45" rx="7" fill="#EDE7F5"/>
+      <text x="472.5" y="124.5" font-size="19" font-weight="640" fill="#68568A" text-anchor="middle" font-family="Menlo, Consolas, monospace" data-text-role="key">B2</text>
+      <text x="20" y="180" font-size="17" font-weight="620" fill="#232A2B" text-anchor="start">EXEC</text>
+      <text x="20" y="204" font-size="15" font-weight="610" fill="#196348" text-anchor="start">실행 중 교차 없음</text>
+      <rect x="154" y="164" width="79" height="45" rx="7" fill="#E3ECF2"/>
+      <text x="193.5" y="192.5" font-size="19" font-weight="640" fill="#315570" text-anchor="middle" font-family="Menlo, Consolas, monospace" data-text-role="key">A1</text>
+      <rect x="247" y="164" width="79" height="45" rx="7" fill="#E3ECF2"/>
+      <text x="286.5" y="192.5" font-size="19" font-weight="640" fill="#315570" text-anchor="middle" font-family="Menlo, Consolas, monospace" data-text-role="key">A2</text>
+      <rect x="340" y="164" width="79" height="45" rx="7" fill="#EDE7F5"/>
+      <text x="379.5" y="192.5" font-size="19" font-weight="640" fill="#68568A" text-anchor="middle" font-family="Menlo, Consolas, monospace" data-text-role="key">B1</text>
+      <rect x="433" y="164" width="79" height="45" rx="7" fill="#EDE7F5"/>
+      <text x="472.5" y="192.5" font-size="19" font-weight="640" fill="#68568A" text-anchor="middle" font-family="Menlo, Consolas, monospace" data-text-role="key">B2</text>
+      <path d="M154 215v6h172v-6" fill="none" stroke="#196348" stroke-width="1.7"/>
+      <text x="240" y="242" font-size="15" font-weight="590" fill="#196348" text-anchor="middle">트랜잭션 A</text>
+      <path d="M340 215v6h172v-6" fill="none" stroke="#196348" stroke-width="1.7"/>
+      <text x="426" y="242" font-size="15" font-weight="590" fill="#196348" text-anchor="middle">트랜잭션 B</text>
+    </g>
+  </g>
+</svg>

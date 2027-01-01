@@ -12,11 +12,14 @@ head:
 
 Java 17(JDK 17)은 2021년 9월 14일에 정식 출시되었으며, Oracle이 지정한 장기 지원(LTS) 버전입니다.
 
-Oracle이 2026년 4월에 업데이트한 Java SE 지원 로드맵에 따르면 Oracle JDK 17의 Premier Support는 2026년 9월까지, Extended Support는 2029년 9월까지 이어집니다. JDK 배포판마다 무료 업데이트와 상용 지원 주기가 다르므로, 운영 환경에서는 실제로 사용하는 배포판을 기준으로 확인해야 합니다.
+아래 표는 [Oracle Java SE 지원 로드맵](https://www.oracle.com/java/technologies/java-se-support-roadmap.html)에 나와 있는 상용 지원 종료 시점입니다. 배포판마다 무료 업데이트 기간은 다르므로 따로 확인해야 합니다.
 
-![](../../images/oss/github/javaguide/java/new-features/4c1611fad59449edbbd6e233690e9fa7.png)
+| JDK | Premier Support | Extended Support |
+| --- | --------------- | ---------------- |
+| 11  | 2023년 9월      | 2032년 1월       |
+| 17  | 2026년 9월      | 2029년 9월       |
 
-JDK 11에서 JDK 17로 업그레이드할 때는 실드 클래스, switch 패턴 매칭, 새로운 의사 난수 API, 그리고 JDK 내부 API 강한 캡슐화로 인한 호환성 변화에 특히 주의하길 권장합니다. Spring 6.x와 Spring Boot 3.x의 최소 Java 버전도 Java 17입니다.
+JDK 11에서 JDK 17로 업그레이드할 때는 실드 클래스, switch 패턴 매칭, 새로운 의사 난수 API, 그리고 JDK 내부 API의 강한 캡슐화로 인한 호환성 변화에 특히 주의하길 권장합니다. Spring 6.x와 Spring Boot 3.x의 최소 Java 버전도 Java 17입니다.
 
 JDK 17에는 총 14개의 새로운 기능이 있으며, 이 글에서는 그중 비교적 중요한 기능을 골라 자세히 소개합니다.
 
@@ -31,9 +34,9 @@ JDK 17에는 총 14개의 새로운 기능이 있으며, 이 글에서는 그중
 - [JEP 412: Foreign Function & Memory API (Incubator) (외부 함수 및 메모리 API, 첫 번째 인큐베이션)](https://openjdk.java.net/jeps/412)
 - [JEP 414: Vector API (Second Incubator) (벡터 API, 두 번째 인큐베이션)](https://openjdk.java.net/jeps/414)
 
-아래 그림은 JDK 8부터 JDK 16까지 각 버전의 업데이트에서 추가된 새로운 기능의 수와 출시 시점입니다.
+아래 그림은 JDK 8부터 JDK 25까지 각 버전의 출시 시점과 새로운 기능의 수를 비교한 것입니다.
 
-![](https://oss.javaguide.cn/github/javaguide/java/new-features/jdk8~jdk24.png)
+![JDK 8부터 JDK 25까지의 출시 시점과 새로운 기능 수](https://oss.javaguide.cn/github/javaguide/java/new-features/jdk8~jdk24.png)
 
 관련 자료: [OpenJDK Java 17 문서](https://openjdk.java.net/projects/jdk/17/)
 

@@ -567,7 +567,7 @@ public interface InitializingBean {
 }
 ```
 
-`init-method` 메서드를 지정해 초기화 메서드를 지정합니다.
+`init-method` 속성으로 초기화 메서드를 지정합니다.
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -584,11 +584,11 @@ public interface InitializingBean {
 
 1. 전체적으로는 네 단계로 간단히 나눌 수 있습니다. 인스턴스화 —> 속성 값 할당 —> 초기화 —> 소멸.
 2. 초기화 단계에는 관련된 과정이 비교적 많습니다. `Aware` 인터페이스의 의존성 주입, 초기화 전후의 `BeanPostProcessor` 처리, 그리고 `InitializingBean`과 `init-method`의 초기화 작업이 포함됩니다.
-3. 소멸 단계에서는 관련 소멸 콜백 인터페이스를 등록하고, 마지막에 `DisposableBean`과 `destory-method`로 소멸시킵니다.
+3. 컨테이너가 소멸을 관리하는 싱글톤 Bean의 경우, 컨테이너는 초기화 후에 소멸 콜백을 등록하고, 종료될 때 설정된 `DisposableBean.destroy()`와 사용자 정의 `destroy-method`를 차례로 호출합니다.
 
-마지막으로 명확한 도해를 하나 더 공유합니다(출처: [Spring Bean의 생명주기를 기억하는 방법(중국어 글)](https://chaycao.github.io/2020/02/15/如何记忆Spring-Bean的生命周期.html)).
+아래 그림은 일반적인 싱글톤 Bean을 예로 든 것입니다(참고: [Spring Bean의 생명주기를 기억하는 방법(중국어 글)](https://chaycao.github.io/2020/02/15/如何记忆Spring-Bean的生命周期.html)).
 
-![](../../../images/oss/github/javaguide/system-design/framework/spring/spring-bean-lifestyle.png)
+![일반 싱글톤 Bean은 인스턴스화되고 속성이 채워진 뒤 Aware 콜백이 실행되며, 초기화 메서드는 BeanPostProcessor의 전처리와 후처리 사이에 위치합니다. 싱글톤이 사용되다가 컨테이너가 종료될 때 소멸 콜백이 실행됩니다](../../../images/oss/github/javaguide/system-design/framework/spring/bean-init-callback-order.svg)
 
 ## Spring AOP
 
@@ -596,9 +596,9 @@ public interface InitializingBean {
 
 AOP(Aspect-Oriented Programming: 관점 지향 프로그래밍)는 비즈니스와 무관하지만 여러 비즈니스 모듈이 공통으로 호출하는 로직이나 책임(예: 트랜잭션 처리, 로그 관리, 권한 제어 등)을 캡슐화하여 시스템의 중복 코드를 줄이고 모듈 간 결합도를 낮추며, 향후 확장성과 유지보수성에 도움이 되게 합니다.
 
-Spring AOP는 동적 프록시를 기반으로 합니다. 프록시 대상 객체가 어떤 인터페이스를 구현하고 있다면 Spring AOP는 **JDK Proxy**를 사용해 프록시 객체를 생성합니다. 인터페이스를 구현하지 않은 객체에는 JDK Proxy로 프록시할 수 없으므로, 이때 Spring AOP는 **Cglib**을 사용해 프록시 대상 객체의 서브클래스를 생성하여 프록시로 삼습니다. 아래 그림과 같습니다.
+Spring AOP는 동적 프록시를 기반으로 구현됩니다. JDK 동적 프록시는 대상 인터페이스를 구현하는 방식이고, CGLIB은 대상 클래스의 서브클래스를 생성하여 메서드 호출을 프록시합니다. 대상 클래스에 사용할 수 있는 비즈니스 인터페이스가 없을 때는 보통 클래스 기반 프록시를 사용해야 합니다. 인터페이스가 있더라도 설정을 통해 클래스 기반 프록시를 선택할 수 있습니다.
 
-![SpringAOPProcess](https://oss.javaguide.cn/github/javaguide/system-design/framework/spring/230ae587a322d6e4d09510161987d346.jpeg)
+![JDK 프록시는 비즈니스 인터페이스를 구현하고, CGLIB 프록시는 대상 클래스를 상속합니다. 호출은 프록시와 인터셉터 체인을 거쳐 대상 객체의 메서드에 도달합니다](../../../images/oss/github/javaguide/system-design/framework/spring/proxy-types-and-invocation.svg)
 
 물론 **AspectJ**를 사용할 수도 있습니다! Spring AOP는 이미 AspectJ를 통합했으며, AspectJ는 Java 생태계에서 가장 완전한 AOP 프레임워크라고 할 수 있습니다.
 
@@ -633,12 +633,12 @@ AOP(관점 지향 프로그래밍)에서 사용되는 몇 가지 전문 용어:
 
 ### ⭐️AOP에서 흔히 쓰이는 어드바이스 유형에는 어떤 것이 있나요?
 
-![](https://oss.javaguide.cn/github/javaguide/system-design/framework/spring/aspectj-advice-types.jpg)
+![Spring 6의 동일한 Aspect를 예로 들면, Around가 proceed를 호출한 후 Before와 대상 메서드가 실행됩니다. 정상 반환 시 AfterReturning이, 예외로 종료되면 AfterThrowing이 실행되며, 두 경로 모두 After가 실행됩니다](../../../images/oss/github/javaguide/system-design/framework/spring/advice-return-and-throw.svg)
 
 - **Before**(전처리 어드바이스): 타깃 객체의 메서드 호출 전에 실행됩니다.
-- **After** (후처리 어드바이스): 타깃 객체의 메서드 호출 후에 실행됩니다.
-- **AfterReturning**(반환 어드바이스): 타깃 객체의 메서드 호출이 완료되어 결과 값이 반환된 후에 실행됩니다.
-- **AfterThrowing**(예외 어드바이스): 타깃 객체의 메서드가 실행 중 예외를 던지거나 예외가 발생한 후에 실행됩니다. AfterReturning과 AfterThrowing은 상호 배타적입니다. 메서드 호출이 예외 없이 성공하면 반환 값이 있고, 메서드가 예외를 던지면 반환 값이 없습니다.
+- **After**(후처리 어드바이스): 타깃 메서드가 정상적으로 반환되거나 예외를 던진 후 모두 실행되며, 의미는 `finally`와 비슷합니다.
+- **AfterReturning**(반환 어드바이스): 타깃 메서드가 정상적으로 반환될 때 실행됩니다. `void` 메서드가 정상적으로 끝난 경우에도 이 어드바이스가 실행될 수 있습니다.
+- **AfterThrowing**(예외 어드바이스): 타깃 메서드가 조건에 일치하는 예외를 던질 때 실행됩니다.
 - **Around** (감싸기 어드바이스): 프로그래밍 방식으로 타깃 객체의 메서드 호출을 제어합니다. Around 어드바이스는 모든 어드바이스 유형 중 조작할 수 있는 범위가 가장 넓습니다. 타깃 객체와 실행할 메서드를 직접 얻을 수 있으므로, 타깃 객체의 메서드 호출 전후에 원하는 대로 처리할 수 있고 심지어 타깃 객체의 메서드를 호출하지 않을 수도 있습니다.
 
 ### 여러 Aspect의 실행 순서는 어떻게 제어하나요?
@@ -726,19 +726,19 @@ MVC는 디자인 패턴이고, Spring MVC는 매우 우수한 MVC 프레임워�
 
 **Spring MVC 원리는 아래 그림과 같습니다.**
 
-> SpringMVC 동작 원리 도해는 제가 직접 그리지 않고, 편하게 인터넷에서 매우 명확하고 직관적인 것을 찾아 사용했습니다. 원래 출처는 알 수 없습니다.
+컨트롤러가 논리 뷰 이름을 반환하는 경우와 `@ResponseBody`를 사용해 응답 본문을 직접 쓰는 경우에는 이후 처리 경로가 다릅니다.
 
-![](https://oss.javaguide.cn/github/javaguide/system-design/framework/spring/de6d2b213f112297298f3e223bf08f28.png)
+![DispatcherServlet이 HandlerMapping으로 핸들러를 찾고, HandlerAdapter를 통해 컨트롤러를 호출합니다. 뷰 이름은 뷰 리졸버에 전달되고, 응답 본문은 메시지 컨버터가 씁니다](./images/spring-knowledge-and-questions-summary/mvc-handler-results.svg)
 
-**흐름 설명(중요):**
+**먼저 뷰 렌더링 경로를 살펴보겠습니다.**
 
 1. 클라이언트(브라우저)가 요청을 보내면 `DispatcherServlet`이 요청을 가로챕니다.
 2. `DispatcherServlet`은 요청 정보에 따라 `HandlerMapping`을 호출합니다. `HandlerMapping`은 URL에 따라 처리할 수 있는 `Handler`(우리가 평소 말하는 `Controller` 컨트롤러)를 찾아 매칭하고, 요청과 관련된 인터셉터와 `Handler`를 함께 캡슐화합니다.
 3. `DispatcherServlet`은 `HandlerAdapter` 어댑터를 호출하여 `Handler`를 실행합니다.
 4. `Handler`가 사용자 요청 처리를 마치면 `ModelAndView` 객체를 `DispatcherServlet`에 반환합니다. `ModelAndView`는 이름 그대로 데이터 모델과 그에 해당하는 뷰 정보를 담고 있습니다. `Model`은 반환할 데이터 객체이고, `View`는 논리적인 `View`입니다.
-5. `ViewResolver`가 논리 `View`에 따라 실제 `View`를 찾습니다.
-6. `DispaterServlet`이 반환된 `Model`을 `View`에 전달합니다(뷰 렌더링).
-7. `View`를 요청자(브라우저)에게 반환합니다.
+5. `ViewResolver`가 논리 뷰 이름에 따라 해당하는 `View`를 찾습니다.
+6. `DispatcherServlet`이 `View.render()`를 호출하며 모델, 요청, 응답 객체를 전달합니다.
+7. `View`가 모델을 기반으로 페이지를 렌더링하고, 생성된 HTML을 응답에 씁니다.
 
 위 흐름은 전통적인 개발 방식(JSP, Thymeleaf 등)의 동작 원리입니다. 그러나 요즘 주류 개발 방식은 프런트엔드와 백엔드를 분리하는 것이고, 이 경우 Spring MVC의 `View` 개념에 변화가 생깁니다. `View`는 보통 프런트엔드 프레임워크(Vue, React 등)가 처리하고 백엔드는 더 이상 페이지 렌더링을 담당하지 않고 데이터 제공만 담당하므로 다음과 같습니다.
 
@@ -869,11 +869,11 @@ private final Map<String, ObjectFactory<?>> singletonFactories = new HashMap<>(1
 
 이어서 Spring이 Bean을 생성하는 흐름을 설명하겠습니다.
 
-1. 먼저 **1단계 캐시 `singletonObjects`**에서 가져오고, 있으면 반환합니다.
-2. 없거나 객체가 생성 중이면 **2단계 캐시 `earlySingletonObjects`**에서 가져옵니다.
-3. 그래도 가져오지 못하면 **3단계 캐시 `singletonFactories`**에서 가져옵니다. `ObjectFacotry`의 `getObject()`를 실행하면 해당 객체를 얻을 수 있으며, 얻은 뒤에는 3단계 캐시에서 제거하고 그 객체를 2단계 캐시에 넣습니다.
+1. 먼저 **1단계 캐시** `singletonObjects`에서 가져오고, 있으면 반환합니다.
+2. 없거나 객체가 생성 중이면 **2단계 캐시** `earlySingletonObjects`에서 가져옵니다.
+3. 그래도 가져오지 못하면 **3단계 캐시** `singletonFactories`에서 가져옵니다. `ObjectFactory`의 `getObject()`를 실행하면 해당 객체를 얻을 수 있으며, 얻은 뒤에는 3단계 캐시에서 제거하고 그 객체를 2단계 캐시에 넣습니다.
 
-3단계 캐시에 저장되는 것은 `ObjectFacoty`입니다.
+3단계 캐시에 저장되는 것은 `ObjectFactory`입니다.
 
 ```java
 public interface ObjectFactory<T> {
@@ -908,18 +908,16 @@ class B {
 }
 ```
 
-위의 순환 의존성 코드를 예로 들면, 순환 의존성을 해결하는 전체 흐름은 다음과 같습니다.
+A와 B가 모두 싱글톤이고 필드를 통해 서로를 주입하며, 컨테이너가 순환 의존성을 허용한다고 가정합니다.
 
-- Spring이 A를 생성한 뒤 A가 B에 의존하는 것을 발견하고 B를 생성하러 가며, B는 A에 의존하므로 다시 A를 생성하러 갑니다.
-- B가 A를 생성하려는 시점에 A에서 순환 의존성이 발생합니다. 이때 A는 아직 초기화가 끝나지 않았으므로 **1·2단계 캐시**에는 당연히 A가 없습니다.
-- 그러면 3단계 캐시에서 `getObject()` 메서드를 호출해 A의 **사전 노출 객체**를 가져옵니다. 즉 앞서 추가해 둔 `getEarlyBeanReference()` 메서드를 호출해 A의 **사전 노출 객체**를 생성합니다.
-- 그런 다음 이 `ObjectFactory`를 3단계 캐시에서 제거하고 사전 노출 객체를 2단계 캐시에 넣으며, B는 이 사전 노출 객체를 의존성으로 주입받아 순환 의존성을 지원합니다.
+- Spring이 A를 인스턴스화하고, A의 early 참조를 제공할 수 있는 `ObjectFactory`를 3단계 캐시에 넣습니다. A에 B를 주입하는 시점에 Spring은 B를 생성하기 시작합니다.
+- B는 A가 필요합니다. 이때 A는 아직 초기화가 끝나지 않았으므로 1단계 캐시에는 A가 없고, 2단계 캐시에도 아직 A의 early 참조가 없습니다.
+- Spring이 3단계 캐시에 있는 팩토리의 `getObject()`를 호출하고, `getEarlyBeanReference()`를 통해 A의 early 참조를 얻습니다. 이 참조를 2단계 캐시에 넣고 3단계 캐시의 팩토리를 제거한 뒤, 그 참조를 B에 주입합니다.
+- B의 초기화가 끝나면 Spring은 B를 A에 주입합니다. A도 초기화를 마치면 Spring은 최종 A를 1단계 캐시에 넣고, 2단계 캐시에 있던 A의 early 참조를 정리합니다.
 
-**2단계 캐시만으로 충분할까요?** AOP가 없는 경우에는 정말로 1단계와 2단계 캐시만으로 순환 의존성 문제를 해결할 수 있습니다. 하지만 AOP가 관여하면 3단계 캐시가 매우 중요해집니다. Bean 생성 과정에서 초기 참조에 대한 요청이 여러 번 들어오더라도 항상 같은 프록시 객체만 반환하도록 보장하여, 같은 Bean에 프록시 객체가 여러 개 생기는 문제를 피하기 때문입니다.
+![순환 의존성을 허용할 때 B가 3단계 캐시의 팩토리를 통해 A의 early 참조를 얻고, A는 초기화가 끝난 뒤 1단계 캐시에 들어갑니다](./images/spring-knowledge-and-questions-summary/spring-early-reference.svg)
 
-**마지막으로 Spring이 3단계 캐시로 어떻게 해결하는지 정리하면**:
-
-3단계 캐시에서는 Spring이 순환 의존성을 어떻게 지원하는지만 기억하면 됩니다. 즉 순환 의존성이 발생하면 **3단계 캐시 `singletonFactories`**에서 저장된 `ObjectFactory`를 꺼내 `getObject()` 메서드를 호출해 이 순환 의존 객체의 사전 노출 객체를 얻고(아직 초기화가 끝나지는 않았지만 힙에서 이 객체의 저장 주소는 얻을 수 있습니다), 이 사전 노출 객체를 2단계 캐시에 넣습니다. 이렇게 하면 순환 의존 시 중복 초기화가 일어나지 않습니다!
+**캐시를 두 단계만 두어도 충분할까요?** 모든 싱글톤에 대해 early 참조를 미리 만들어 둔다면 캐시 두 단계(1단계, 2단계)만으로도 이런 순환 의존성을 처리할 수 있습니다. 하지만 Spring은 3단계 캐시에 팩토리를 저장해 두었다가, 다른 Bean이 실제로 early 참조를 필요로 할 때 비로소 팩토리를 호출하고 필요에 따라 프록시를 생성합니다. 이후 같은 early 참조를 다시 요청하면 2단계 캐시에 있는 객체를 그대로 재사용할 수 있습니다.
 
 다만 이 메커니즘에도 단점이 있습니다. 메모리 오버헤드가 늘어나고(3단계 캐시, 즉 Map 세 개를 유지해야 함), 성능이 떨어집니다(여러 번의 확인과 변환이 필요함). 또한 일부 싱글톤 Bean의 Setter/필드 주입 순환 의존성에만 적용되며, 싱글톤이 아닌 Bean이나 생성자 순환 의존성 등의 상황은 3단계 캐시로도 여전히 해결할 수 없습니다.
 
@@ -998,7 +996,9 @@ Spring 트랜잭션에 대한 자세한 소개는 제가 쓴 [Spring 트랜잭�
 
 **3. `TransactionDefinition.PROPAGATION_NESTED`**
 
-현재 트랜잭션이 있으면 그 트랜잭션의 중첩 트랜잭션으로 새 트랜잭션을 생성하여 실행하고, 현재 트랜잭션이 없으면 이 값은 `TransactionDefinition.PROPAGATION_REQUIRED`와 동일합니다.
+이미 트랜잭션이 있을 때, JDBC 세이브포인트(savepoint)를 지원하는 트랜잭션 매니저는 같은 물리 트랜잭션 안에 세이브포인트를 생성하여 내부 메서드만 부분적으로 롤백할 수 있게 합니다. 내부 메서드가 정상적으로 반환된 뒤에도 외부 트랜잭션이 롤백되면 두 메서드가 기록한 내용이 모두 취소됩니다. 트랜잭션이 없을 때는 `PROPAGATION_REQUIRED`와 동작이 같습니다.
+
+![A가 프록시를 통해 B를 호출한 뒤 롤백되면 REQUIRED와 NESTED의 쓰기는 함께 롤백되고, 독립적으로 커밋된 REQUIRES_NEW의 B 쓰기는 그대로 남습니다](./images/spring-transaction/spring-inner-commit.svg)
 
 **4. `TransactionDefinition.PROPAGATION_MANDATORY`**
 

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="588" height="265" viewBox="0 0 588 265" role="img" lang="ko" aria-labelledby="virtual-thread-unmount-title virtual-thread-unmount-desc">
+  <title id="virtual-thread-unmount-title">synchronized 안의 블로킹 네트워크 읽기가 캐리어 스레드를 점유할까요?</title>
+  <desc id="virtual-thread-unmount-desc">가상 스레드 A가 synchronized 안에서 락을 쥔 채 언마운트를 지원하는 네트워크 읽기를 기다립니다. JDK 21~23에서는 A가 캐리어를 고정합니다. JDK 24부터는 모니터를 보유하는 것만으로는 보통 언마운트가 막히지 않으며, 캐리어는 이 락을 경합하지 않는 B를 실행할 수 있습니다.</desc>
+  <rect width="588" height="265" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+    <g id="virtual-thread-unmount-context">
+      <text x="18" y="31" font-size="17" text-anchor="start" font-weight="620" fill="#232A2B">가상 스레드 A가 synchronized 안에서 읽기 대기</text>
+      <text x="570" y="31" font-size="15" text-anchor="end" font-weight="470" fill="#535957">B는 이 락을 경합 안 함</text>
+      <path d="M18 47H570" stroke="#D8D9D1" stroke-width="1.2" fill="none"/>
+    </g>
+    <g id="virtual-thread-unmount-window">
+      <text x="18" y="79" font-size="15" text-anchor="start" font-weight="540" fill="#535957">네트워크 읽기</text>
+      <path d="M126 74H564m-6 -4 6 4-6 4" stroke="#535957" stroke-width="1.4" fill="none"/>
+      <circle cx="203" cy="74" r="4.2" fill="#315570"/>
+      <path d="M203 79V220" stroke="#D8D9D1" stroke-width="1.3" fill="none" stroke-dasharray="4 4"/>
+      <text x="203" y="99" font-size="15" text-anchor="middle" font-weight="560" fill="#315570">블로킹 시작</text>
+      <circle cx="450" cy="74" r="4.2" fill="#315570"/>
+      <path d="M450 79V220" stroke="#D8D9D1" stroke-width="1.3" fill="none" stroke-dasharray="4 4"/>
+      <text x="450" y="99" font-size="15" text-anchor="middle" font-weight="560" fill="#315570">데이터 준비됨</text>
+    </g>
+    <g id="virtual-thread-unmount-before">
+      <text x="18" y="133" font-size="16" text-anchor="start" font-weight="620" fill="#232A2B">JDK 21–23</text>
+      <text x="18" y="154" font-size="15" text-anchor="start" font-weight="470" fill="#535957">캐리어 스레드</text>
+      <rect id="virtual-thread-unmount-start-137" data-node="true" x="121" y="113" width="80" height="48" rx="7" fill="#E3ECF2"/>
+      <text x="161" y="143" font-size="16" text-anchor="middle" font-weight="590" fill="#315570">A 실행</text>
+      <rect id="virtual-thread-unmount-wait-137" data-node="true" x="204" y="113" width="245" height="48" rx="7" fill="#F8E8C8"/>
+      <text x="326" y="133" font-size="15" text-anchor="middle" font-weight="530" fill="#88500C">A가 캐리어에 고정</text>
+      <text x="326" y="155" font-size="17" text-anchor="middle" font-weight="640" fill="#88500C" data-text-role="key">이 캐리어는 B 실행 불가</text>
+      <rect id="virtual-thread-unmount-after-137" data-node="true" x="452" y="113" width="117" height="48" rx="7" fill="#E3ECF2"/>
+      <text x="510" y="143" font-size="16" text-anchor="middle" font-weight="550" fill="#315570">A 계속 실행</text>
+    </g>
+    <g id="virtual-thread-unmount-after">
+      <text x="18" y="194" font-size="16" text-anchor="start" font-weight="620" fill="#232A2B">JDK 24부터</text>
+      <text x="18" y="215" font-size="15" text-anchor="start" font-weight="470" fill="#535957">캐리어 스레드</text>
+      <rect id="virtual-thread-unmount-start-198" data-node="true" x="121" y="174" width="80" height="48" rx="7" fill="#E3ECF2"/>
+      <text x="161" y="204" font-size="16" text-anchor="middle" font-weight="590" fill="#315570">A 실행</text>
+      <rect id="virtual-thread-unmount-wait-198" data-node="true" x="204" y="174" width="245" height="48" rx="7" fill="#DEF0E6"/>
+      <text x="326" y="194" font-size="15" text-anchor="middle" font-weight="530" fill="#196348">A 언마운트, 락 유지</text>
+      <text x="326" y="216" font-size="17" text-anchor="middle" font-weight="640" fill="#196348" data-text-role="key">이 캐리어는 B 실행 가능</text>
+      <rect id="virtual-thread-unmount-after-198" data-node="true" x="452" y="174" width="117" height="48" rx="7" fill="#E3ECF2"/>
+      <text x="510" y="204" font-size="16" text-anchor="middle" font-weight="550" fill="#315570">A 재마운트</text>
+    </g>
+    <g id="virtual-thread-unmount-limit">
+      <text x="18" y="249" font-size="13.9" text-anchor="start" font-weight="480" fill="#535957">네트워크 I/O가 언마운트를 지원하고 native 호출 등 다른 고정 원인이 없다고 가정합니다.</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="594" height="299" viewBox="0 0 594 299" lang="ko" role="img" aria-labelledby="selector-key-lifecycle-title selector-key-lifecycle-desc">
+  <title id="selector-key-lifecycle-title">선택된 키 집합에서 키를 제거하면 채널 등록이 해제될까요?</title>
+  <desc id="selector-key-lifecycle-desc">같은 SelectionKey를 따라가 봅니다. 먼저 선택된 키 집합에서 제거하고 cancel을 호출하면 키는 즉시 무효화되지만 등록 집합에는 여전히 남아 있습니다. 다음 선택 작업에서 취소 요청이 처리되면 세 집합 어디에도 이 키가 남지 않습니다.</desc>
+  <rect width="594" height="299" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" text-anchor="middle" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+    <g id="selector-key-lifecycle-conditions">
+      <text x="18" y="29" font-size="17" fill="#232A2B" font-weight="600" text-anchor="start">Java NIO · 같은 SelectionKey</text>
+      <text x="576" y="29" font-size="15" fill="#526362" text-anchor="end">행 순서대로 실행</text>
+      <path d="M18 44L576 44" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+    </g>
+    <g id="selector-key-lifecycle-column-heads">
+      <text x="18" y="72" font-size="15" fill="#526362" font-weight="600" text-anchor="start">작업 후</text>
+      <text x="235" y="72" font-size="15" fill="#526362" font-weight="600" font-family="Menlo, Consolas, monospace">keys()</text>
+      <text x="350" y="72" font-size="15" fill="#526362" font-weight="600" font-family="Menlo, Consolas, monospace">selectedKeys()</text>
+      <text x="466" y="72" font-size="15" fill="#526362" font-weight="600">취소 대기 집합</text>
+      <text x="548" y="72" font-size="15" fill="#526362" font-weight="600">키 상태</text>
+    </g>
+    <g id="selector-key-lifecycle-step-1">
+      <text x="18" y="106" font-size="16" fill="#232A2B" font-weight="600" text-anchor="start">채널 등록</text>
+      <rect x="198" y="84" width="74" height="33" rx="6" fill="#D9EFE5" stroke="none"/>
+      <text x="235" y="106.26" font-size="16" fill="#176653" font-weight="600">있음</text>
+      <text x="350" y="106" font-size="15" fill="#526362">없음</text>
+      <text x="466" y="106" font-size="15" fill="#526362">없음</text>
+      <rect x="517" y="84" width="62" height="33" rx="6" fill="#D9EFE5" stroke="none"/>
+      <text x="548" y="106.26" font-size="16" fill="#176653" font-weight="600">유효</text>
+      <path d="M18 120.5L576 120.5" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+    </g>
+    <g id="selector-key-lifecycle-step-2">
+      <text x="18" y="146" font-size="16" fill="#232A2B" font-weight="600" text-anchor="start">select()가 키 선택</text>
+      <rect x="198" y="124" width="74" height="33" rx="6" fill="#D9EFE5" stroke="none"/>
+      <text x="235" y="146.26" font-size="16" fill="#176653" font-weight="600">있음</text>
+      <rect x="294" y="124" width="112" height="33" rx="6" fill="#D9EFE5" stroke="none"/>
+      <text x="350" y="146.26" font-size="16" fill="#176653" font-weight="600">있음</text>
+      <text x="466" y="146" font-size="15" fill="#526362">없음</text>
+      <rect x="517" y="124" width="62" height="33" rx="6" fill="#D9EFE5" stroke="none"/>
+      <text x="548" y="146.26" font-size="16" fill="#176653" font-weight="600">유효</text>
+      <path d="M18 160.5L576 160.5" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+    </g>
+    <g id="selector-key-lifecycle-step-3">
+      <text x="18" y="186" font-size="16" fill="#232A2B" font-weight="600" text-anchor="start">이터레이터 remove()</text>
+      <rect x="198" y="164" width="74" height="33" rx="6" fill="#D9EFE5" stroke="none"/>
+      <text x="235" y="186.26" font-size="16" fill="#176653" font-weight="600" data-text-role="key">있음</text>
+      <text x="350" y="186" font-size="15" fill="#526362">없음</text>
+      <text x="466" y="186" font-size="15" fill="#526362">없음</text>
+      <rect x="517" y="164" width="62" height="33" rx="6" fill="#D9EFE5" stroke="none"/>
+      <text x="548" y="186.26" font-size="16" fill="#176653" font-weight="600" data-text-role="key">유효</text>
+      <path d="M18 200.5L576 200.5" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+    </g>
+    <g id="selector-key-lifecycle-step-4">
+      <text x="18" y="226" font-size="16" fill="#232A2B" font-weight="600" text-anchor="start" font-family="Menlo, Consolas, monospace">key.cancel()</text>
+      <rect x="198" y="204" width="74" height="33" rx="6" fill="#D9EFE5" stroke="none"/>
+      <text x="235" y="226.26" font-size="16" fill="#176653" font-weight="600" data-text-role="key">있음</text>
+      <text x="350" y="226" font-size="15" fill="#526362">없음</text>
+      <rect x="422" y="204" width="88" height="33" rx="6" fill="#F9EDD4" stroke="none"/>
+      <text x="466" y="226.26" font-size="16" fill="#8A5010" font-weight="600">있음</text>
+      <rect x="517" y="204" width="62" height="33" rx="6" fill="#F7E1D9" stroke="none"/>
+      <text x="548" y="226.26" font-size="16" fill="#A34232" font-weight="600" data-text-role="key">무효</text>
+      <path d="M18 240.5L576 240.5" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+    </g>
+    <g id="selector-key-lifecycle-step-5">
+      <text x="18" y="266" font-size="16" fill="#232A2B" font-weight="600" text-anchor="start">다음 selectNow()</text>
+      <text x="235" y="266" font-size="15" fill="#526362">없음</text>
+      <text x="350" y="266" font-size="15" fill="#526362">없음</text>
+      <text x="466" y="266" font-size="15" fill="#526362">없음</text>
+      <rect x="517" y="244" width="62" height="33" rx="6" fill="#F7E1D9" stroke="none"/>
+      <text x="548" y="266.26" font-size="16" fill="#A34232" font-weight="600">무효</text>
+    </g>
+  </g>
+</svg>

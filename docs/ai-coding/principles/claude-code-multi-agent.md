@@ -102,13 +102,13 @@ Subagent는 Claude Code에서 가장 자주 쓰이면서도 가장 과하게 쓰
 
 많은 경우 Agent가 파일을 몇 개 더 읽는 것은 문제가 아닙니다. 골치 아픈 것은 검색 과정, 임시 판단, 결국 뒤집힌 추측까지 메인 세션으로 가져온다는 점입니다. Subagent의 장점이 바로 여기에 있습니다. 직접 조사하게 하고, 메인 세션은 정리된 결과만 받습니다.
 
-저는 이 부분이 꽤 마음에 듭니다. 메인 세션이 함께 소모될 필요가 없습니다.
+저는 이 부분이 꽤 마음에 듭니다. 메인 세션까지 덩달아 컨텍스트를 낭비할 필요가 없습니다.
 
 ![Claude Code Explore Subagent: 곁가지 검색이 백그라운드에서 실행된다](../../images/oss/github/javaguide/ai/coding/claude-code-explore-subagent-demo.png)
 
 위 그림에서 메인 세션은 로그인, 인증, 권한 검증과 관련된 검색만 Explore subagent에게 넘겼습니다. 검색 과정은 백그라운드에서 돌아가고 메인 라인은 계속 깨끗하게 유지되며, 서브 에이전트가 끝나면 정리된 파일 목록, 호출 체인, 이후 주목할 점을 받습니다.
 
-![Claude Code Sub-Agent: 메인 대화를 깨끗하게 유지한다](../../images/oss/github/javaguide/ai/coding/claudecode-sub-agent.png)
+![서브 에이전트가 코드, 로그, 테스트 결과를 독립적으로 살펴보고, OrderDao.ts 쿼리에 테넌트 필터링이 빠져 있다는 결론만 메인 세션에 가져온다](../../images/oss/github/javaguide/ai/coding/subagent-context.svg)
 
 커스텀 Subagent는 언제 필요할까요?
 
@@ -125,7 +125,7 @@ Subagent는 Claude Code에서 가장 자주 쓰이면서도 가장 과하게 쓰
 
 이 두 디렉터리가 기본적으로 존재하는 것은 아닙니다. 보이지 않는 것이 정상이며, 로컬 머신이나 현재 프로젝트에 아직 커스텀 Subagent를 만든 적이 없다는 뜻입니다.
 
-새 버전 문서의 생성 방식은 더 직접적입니다. Claude에게 대신 써 달라고 하거나, 직접 디렉터리를 만들고 Markdown 파일을 쓰면 됩니다. `/agents`는 v2.1.198부터 더 이상 대화형 생성 마법사를 열지 않고, Claude에게 만들어 달라고 하거나 `.claude/agents/`를 직접 편집하라고 안내만 합니다. 이번 세션에서 `agents` 디렉터리를 처음 새로 만들었다면 Claude Code를 재시작해야 발견할 수 있을 수 있습니다.
+새 버전 문서의 생성 방식은 더 직접적입니다. Claude에게 대신 써 달라고 하거나, 직접 디렉터리를 만들고 Markdown 파일을 쓰면 됩니다. `/agents`는 v2.1.198부터 더 이상 대화형 생성 마법사를 열지 않고, Claude에게 만들어 달라고 하거나 `.claude/agents/`를 직접 편집하라고 안내만 합니다. 이번 세션에서 `agents` 디렉터리를 처음 새로 만들었다면 Claude Code를 재시작해야 인식될 수도 있습니다.
 
 사용자 수준 Subagent는 모든 프로젝트에 적용되고, 프로젝트 수준 Subagent는 팀과 공유하기에 적합합니다.
 
@@ -390,7 +390,7 @@ teammate를 셋 여는 것은 여러 윈도우를 동시에 유지하는 것이�
 
 Agent Teams는 좀 더 신중하게 씁니다. "조사하고 돌아와서 보고"만으로는 부족한 작업에 적합합니다.
 
-예를 들어 신규 기능 하나가 백엔드 API, 프론트엔드 인터랙션, 테스트 전략, 반대 방향 리뷰에 동시에 걸쳐 있는 경우입니다. 여러 teammate가 각자 자기 것만 보는 것이 아니라 서로 물어봐야 합니다. 이 API 필드가 바뀌었는데 프론트엔드도 따라가야 하나? 테스트를 보충해야 하나? 지금 누가 여유가 있어서 다음 덩어리를 가져갈 수 있나?
+예를 들어 신규 기능 하나가 백엔드 API, 프론트엔드 인터랙션, 테스트 전략, 반론 관점의 리뷰(adversarial review)에 동시에 걸쳐 있는 경우입니다. 여러 teammate가 각자 자기 것만 보는 것이 아니라 서로 물어봐야 합니다. 이 API 필드가 바뀌었는데 프론트엔드도 따라가야 하나? 테스트를 보충해야 하나? 지금 누가 여유가 있어서 다음 덩어리를 가져갈 수 있나?
 
 이럴 때 shared task list와 메시지 메커니즘이 가치를 가집니다. 그렇지 않고 worker를 몇 개 더 열어 각자 한 구간씩 요약해 오는 정도라면 Subagent로 충분합니다.
 
@@ -398,7 +398,7 @@ Agent Teams는 좀 더 신중하게 씁니다. "조사하고 돌아와서 보고
 
 여러 Agent가 모두 코드를 고쳐야 한다면 먼저 작업 공간을 분리하는 것이 좋습니다. 비교적 안정적인 방법은 Agent마다 Git Worktree 하나를 쓰고, 브랜치 하나에는 명확한 작업 하나만 담은 다음, 마지막에 사람이나 lead가 머지와 검수를 하는 것입니다.
 
-![Claude Code Git Worktree](../../images/oss/github/javaguide/ai/coding/claude-code-git-worktree.png)
+![같은 저장소의 인증 작업과 결제 작업이 각각 독립된 디렉터리와 브랜치를 사용하고, 따로 리뷰한 뒤 메인 브랜치에 병합되는 모습](../../images/oss/github/javaguide/ai/coding/git-worktrees.svg)
 
 **먼저 작업을 명확히 나누고, 그다음에 Agent를 늘린다**
 
@@ -406,7 +406,7 @@ Agent Teams는 좀 더 신중하게 씁니다. "조사하고 돌아와서 보고
 
 더 구체적으로는 먼저 직렬 파이프라인으로 돌려 볼 수 있습니다. Plan은 읽기 전용 방안, Code는 단일 작업 수행, Test는 검증 보충, Review는 diff만 보는 식입니다. 이 흐름이 안정된 뒤에 그중 독립적으로 실행할 수 있는 단계를 다른 Agent에게 나누어 줍니다.
 
-![Multi-Agent 3 에이전트 협업 파이프라인](../../images/oss/github/javaguide/ai/coding/spec-coding-multi-agent-pipeline.png)
+![세 Agent가 같은 브랜치에 차례로 커밋할 수도 있고, 코드 커밋에서 테스트 브랜치를 만들고 다시 테스트 커밋에서 리뷰 브랜치를 만들 수도 있습니다](../../images/oss/github/javaguide/ai/coding/agent-handoff.svg)
 
 ## 정리
 

@@ -1,6 +1,6 @@
 ---
 title: Java 우수 오픈소스 AI 프로젝트
-description: 모델 연동, Agent 및 워크플로 오케스트레이션, JVM 모델 추론의 세 방향에서 Java AI 오픈소스 프로젝트를 비교하고, Spring AI Alibaba의 유지보수 상태를 설명하며, 지능형 면접 플랫폼과 PaiAgent를 통해 실제 사용법을 소개합니다.
+description: 모델 연동, Agent 및 워크플로 오케스트레이션, JVM 모델 추론의 세 방향에서 Java AI 오픈소스 프로젝트를 비교하고, Spring AI Alibaba의 유지보수 상태를 설명하며, AI 모의 면접 2.0과 PaiAgent를 통해 실제 사용법을 소개합니다.
 category: 오픈소스 프로젝트
 icon: "mdi:robot-outline"
 ---
@@ -11,7 +11,7 @@ icon: "mdi:robot-outline"
 | ------------------------------------------------------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------------ |
 | Java 서비스에 모델을 연동해 구조화된 데이터를 반환하거나 지식 베이스 질의응답 수행 | Spring AI, LangChain4j                          | 실제 입력 하나로 끝까지 실행해 반환된 필드를 확인하거나 답변이 인용한 원문을 대조합니다. |
 | 다단계 작업 오케스트레이션, 도구 호출, 단계 간 상태 저장           | Spring AI Alibaba, LangGraph4j, AgentScope Java | 작업을 중간 단계에서 일시 중지한 뒤, 재개했을 때 이어서 실행되는지 확인합니다.       |
-| 자체 Java 프로세스에서 모델 추론을 로드하거나 기존 데이터로 분류기 학습 | DJL, Smile                                      | 결과를 아는 샘플 묶음으로 정확도, 지연 시간, 메모리 사용량을 측정합니다.             |
+| 자체 Java 프로세스에서 모델을 로드해 추론하거나 기존 데이터로 분류기 학습 | DJL, Smile                                      | 결과를 아는 샘플 묶음으로 정확도, 지연 시간, 메모리 사용량을 측정합니다.             |
 
 ## 모델 연동과 지식 베이스 질의응답
 
@@ -67,11 +67,13 @@ Spring AI와 LangChain4j 중에서 고를 때는 같은 기능을 직접 구현�
 
 ## 실전
 
-### 지능형 면접 플랫폼
+<span id="智能面试平台"></span> <!-- markdownlint-disable-line MD033 -->
+
+### AI 모의 면접 2.0
 
 [interview-guide](https://github.com/Snailclimb/interview-guide)는 Spring Boot와 Spring AI로 이력서 평가, 모의 면접, 지식 베이스 질의응답을 구현했습니다. 소스 코드를 읽을 때는 처음 업로드된 이력서 하나를 따라가 보면 됩니다. 백엔드는 먼저 본문을 추출하고, 원본 파일을 RustFS에 저장한 다음, 본문과 오브젝트 키를 PostgreSQL에 기록합니다. Redis Stream으로 평가 작업을 전달하면 컨슈머가 이력서 ID로 본문을 꺼내 모델을 호출하고 마지막으로 보고서를 저장합니다. 같은 프로젝트에서 지식 베이스 질의응답을 보면 pgvector가 문서 조각을 검색하는 용도도 확인할 수 있습니다.
 
-![지능형 면접 플랫폼의 프런트엔드, 백엔드, 모델 서비스, 스토리지 아키텍처](../images/oss/xingqiu/pratical-project/interview-guide/interview-guide-architecture-diagram.png)
+![AI 모의 면접 2.0의 프런트엔드, 백엔드, 모델 서비스, 스토리지 아키텍처](../images/oss/xingqiu/pratical-project/interview-guide/interview-guide-architecture-diagram.png)
 
 ### AI 워크플로 오케스트레이션 시스템
 

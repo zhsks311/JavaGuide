@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="546" height="248" viewBox="0 0 546 248" lang="ko" role="img" aria-labelledby="explain-rows-filtered-title explain-rows-filtered-desc">
+  <title id="explain-rows-filtered-title">EXPLAIN에서 첫 번째 테이블의 몇 개 행이 다음 조인 단계에 참여할까요?</title>
+  <desc id="explain-rows-filtered-desc">첫 번째 테이블의 rows는 1000, filtered는 10.00으로, 행의 10%가 현재 테이블의 조건을 통과할 것으로 예상됩니다. 약 100개 행이 다음 조인 단계에 참여하며, 최종 반환 행 수는 이후 매칭에 따라서도 달라집니다.</desc>
+  <rect width="546" height="248" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" text-anchor="middle" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+    <g id="explain-rows-filtered-conditions">
+      <text x="18" y="29" font-size="17" fill="#232A2B" font-weight="600" text-anchor="start">MySQL · EXPLAIN</text>
+      <text x="528" y="29" font-size="15" fill="#526362" text-anchor="end">조인의 첫 번째 테이블 기준</text>
+      <path d="M18 44L528 44" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+    </g>
+    <g id="explain-rows-filtered-estimate">
+      <text x="99" y="74" font-size="15" fill="#526362" font-weight="600">검사 예상</text>
+      <text x="273" y="74" font-size="15" fill="#526362" font-weight="600">예상 잔존 비율</text>
+      <text x="447" y="74" font-size="15" fill="#526362" font-weight="600">다음 조인 단계 참여</text>
+      <rect x="26" y="86" width="146" height="44" rx="7" fill="#E4EDF3" stroke="none"/>
+      <text x="99" y="114.035" font-size="17" fill="#315570" font-weight="600" font-family="Menlo, Consolas, monospace" data-text-role="key">rows = 1000</text>
+      <rect x="189" y="86" width="168" height="44" rx="7" fill="#F9EDD4" stroke="none"/>
+      <text x="273" y="113.68" font-size="16" fill="#8A5010" font-weight="600" font-family="Menlo, Consolas, monospace" data-text-role="key">filtered = 10.00</text>
+      <rect x="375" y="86" width="144" height="44" rx="7" fill="#D9EFE5" stroke="none"/>
+      <text x="447" y="114.745" font-size="19" fill="#176653" font-weight="600" data-text-role="key">약 100개 행</text>
+      <path d="M26 138L519 138" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+    </g>
+    <g id="explain-rows-filtered-retained">
+      <rect x="27" y="147" width="42" height="20" rx="4" fill="#176653"/>
+      <path d="M41 157L46 162L55 152" stroke="#FFFFFF" stroke-width="2.6" fill="none"/>
+      <rect x="77" y="147" width="42" height="20" rx="4" fill="#EBEDE9" stroke="#B5C2C0"/>
+      <rect x="127" y="147" width="42" height="20" rx="4" fill="#EBEDE9" stroke="#B5C2C0"/>
+      <rect x="177" y="147" width="42" height="20" rx="4" fill="#EBEDE9" stroke="#B5C2C0"/>
+      <rect x="227" y="147" width="42" height="20" rx="4" fill="#EBEDE9" stroke="#B5C2C0"/>
+      <rect x="277" y="147" width="42" height="20" rx="4" fill="#EBEDE9" stroke="#B5C2C0"/>
+      <rect x="327" y="147" width="42" height="20" rx="4" fill="#EBEDE9" stroke="#B5C2C0"/>
+      <rect x="377" y="147" width="42" height="20" rx="4" fill="#EBEDE9" stroke="#B5C2C0"/>
+      <rect x="427" y="147" width="42" height="20" rx="4" fill="#EBEDE9" stroke="#B5C2C0"/>
+      <rect x="477" y="147" width="42" height="20" rx="4" fill="#EBEDE9" stroke="#B5C2C0"/>
+      <text x="27" y="193" font-size="15" fill="#526362" text-anchor="start">한 칸은 100개 행, 1칸 유지 예상</text>
+      <text x="519" y="193" font-size="18" fill="#176653" font-weight="600" text-anchor="end" font-family="Menlo, Consolas, monospace">1000 × 10% = 100</text>
+    </g>
+    <g id="explain-rows-filtered-note">
+      <path d="M18 209L528 209" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+      <text x="273" y="232" font-size="14.2" fill="#526362">이 100개 행은 다음 테이블과 다시 매칭되므로 최종 반환 행 수는 다를 수 있음</text>
+    </g>
+  </g>
+</svg>

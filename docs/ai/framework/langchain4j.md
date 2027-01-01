@@ -159,9 +159,9 @@ OTHER
 
 LangChain4j는 모델이 선언한 기능과 메서드의 반환 타입을 바탕으로 [요청을 어떻게 구성할지 결정](https://github.com/langchain4j/langchain4j/blob/1.25.0/langchain4j/src/main/java/dev/langchain4j/service/DefaultAiServices.java#L430-L448)합니다. 모델이 이 기능을 지원하고 활성화되어 있으며, 프레임워크가 반환 타입에 맞는 Schema를 생성할 수 있다면 형식 요구 사항을 요청 파라미터에 따로 넣을 수 있습니다. 그렇지 않으면 위의 열거형처럼 프롬프트를 통해 모델에게 답변 방식을 알려 줄 수 있습니다.
 
-![JSON 문법, 필드 타입, 생성 시 제약이 각각 어떤 역할을 하는지](../../images/oss/github/javaguide/ai/llm/structured-output-function-calling-three-layer-constraint.webp)
+![영수증 작업 요청에 대한 세 가지 JSON 응답 중 INVOICE만 Schema를 만족하면서 올바르게 분류됨](./images/langchain4j/invoice-schema-check.svg)
 
-유효한 JSON을 반환하는 것과 반드시 `value`가 포함된 객체를 반환하는 것 사이에는 아직 간극이 있습니다. 자세한 내용은 [《구조화된 출력과 Function Calling》](../llm-basis/structured-output-function-calling.md#생성-단계의-세-계층-제약-비교)을 참고하세요.
+필수 필드 `value`가 빠지면 결과는 Schema에 맞지 않습니다. 유효한 열거형 값 `OTHER`를 반환하더라도 이 영수증 작업 요청은 잘못 분류된 것입니다. 자세한 내용은 [《구조화된 출력과 Function Calling》](../llm-basis/structured-output-function-calling.md#생성-단계의-세-계층-제약-비교)을 참고하세요.
 
 ### 모델이 "영수증"이라고 답하면 INVOICE로 변환되나요?
 

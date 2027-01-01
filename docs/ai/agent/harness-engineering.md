@@ -29,9 +29,9 @@ Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
 
 예를 들어 모델이 테스트 실행을 요청하면, Harness는 지정된 작업 디렉터리에서 명령을 실행하고 종료 코드, 실패한 케이스, 오류 메시지를 모델에 전달합니다. "실행 실패"라는 한 문장만 돌려주면, 모델은 테스트 단언(assertion)이 통과하지 못한 것인지, 아예 테스트 명령을 찾지 못한 것인지조차 구분하지 못합니다.
 
-세션을 넘나드는 상태도 애플리케이션이 저장합니다. 모델은 입력에 담긴 테스트 결과를 분석할 수는 있어도, 터미널에서 방금 무슨 일이 일어났는지는 저절로 알지 못합니다. 지난 라운드의 진행 상황은 저장하지 않고 다시 로딩하지 않으면 새 세션에 자동으로 나타나지 않습니다. LangChain의 Vivek Trivedy는 [《The Anatomy of an Agent Harness》](https://www.langchain.com/blog/the-anatomy-of-an-agent-harness)에서 바로 이런 모델 밖의 일들로 Harness를 분해했습니다.
+세션을 넘나드는 상태도 애플리케이션이 저장합니다. 모델은 입력에 담긴 테스트 결과를 분석할 수는 있어도, 터미널에서 방금 무슨 일이 일어났는지는 저절로 알지 못합니다. 지난 라운드의 진행 상황도 저장해 두지 않았거나 다시 로드하지 않으면 새 세션에 자동으로 나타나지 않습니다. LangChain의 Vivek Trivedy는 [《The Anatomy of an Agent Harness》](https://www.langchain.com/blog/the-anatomy-of-an-agent-harness)에서 바로 이런 모델 밖의 일들로 Harness를 분해했습니다.
 
-![Agent = Model + Harness](../../images/oss/github/javaguide/ai/harness/harness-agent-equals-model-harness-arch.png)
+![모델은 추론과 생성을 담당하고, Harness는 컨텍스트 구성, 도구 실행, 결과 반환을 담당합니다](../../images/oss/github/javaguide/ai/harness/agent-harness.svg)
 
 ### Harness와 Prompt / Context Engineering의 관계
 
@@ -109,16 +109,11 @@ Can.ac의 [편집 인터페이스 실험](https://blog.can.ac/2026/02/12/the-har
 
 Dex Horthy는 Smart Zone과 Dumb Zone이라는 개념으로 이런 작업 상태를 설명합니다. 전자는 작업을 효과적으로 진행하기 쉽고, 후자는 컨텍스트가 쌓이면서 성능이 나빠지기 시작하는 구간입니다. 그는 [2025년 글](https://www.humanlayer.dev/blog/advanced-context-engineering)에서 활용률을 40%~60%로 제어하는 방법을 소개했고, [2026년 인터뷰](https://newsletter.pragmaticengineer.com/p/context-engineering-with-dex-horthy)에서는 모델과 작업에 따라 사용량을 조정하는 이야기도 했습니다.
 
-그림의 약 40%는 초기의 경험적 설명을 단순화한 것이며, 모든 모델에 적용되는 경계가 아닙니다. 그림과 표는 이런 변화를 설명하기 위한 것이고, 구체적인 임곗값은 여전히 자신의 작업으로 평가해야 합니다.
+자신의 작업에 맞는 압축 시점은 어떻게 정할까요? 로그인 개편을 예로 들면, 먼저 "기존 token 검증 유지"라는 요구를 맨 앞에 두고 무관한 기록을 조금씩 덧붙여 갑니다. 그다음 전체 길이를 고정한 채 이 요구의 위치만 옮깁니다. 매번 수정안이 기존 검증을 유지하고 있는지 확인합니다.
 
-![컨텍스트 활용률과 작업 품질에 대한 경험적 도식](../../images/oss/github/javaguide/ai/harness/context-utilization-40-percent-threshold-phenomenon.svg)
+![같은 기존 token 검증 요구를 사용해 입력 길이와 근거 위치가 답변에 미치는 영향을 각각 테스트한 도식](../../images/oss/github/javaguide/ai/context-engineering/context-length-position.svg)
 
-| 구간 | 그림상 비율 | 나타내려는 현상 |
-| ---------- | --------- | ---------------------------------------------------- |
-| Smart Zone | 0 - ~40% | 컨텍스트가 적고 관련성이 높을 때 모델이 작업에 집중하기 쉬움 |
-| Dumb Zone | ~40% 초과 | 무관한 정보가 계속 쌓이면 요구를 놓치거나, 작업을 반복하거나, 호출에 실수할 수 있음 |
-
-실패한 케이스를 예로 들면, 여러 라운드의 전체 테스트 로그가 큰 분량을 차지하고 있어도 현재 필요한 것은 그중 오류 하나뿐일 수 있습니다. 로그 원문은 파일에 두고, 요청에는 오류 위치와 읽기 진입점만 남길 수 있습니다. 모델이 앞뒤 문맥이 필요하면 도구를 호출해 읽게 하면 됩니다. 다음 수정에 필요한 관련 코드는 오래된 로그와 함께 비율대로 삭제해서는 안 됩니다.
+앞의 실패한 케이스로 돌아가 보겠습니다. 여러 라운드의 전체 테스트 로그가 큰 분량을 차지하고 있어도 현재 필요한 것은 그중 오류 하나뿐일 수 있습니다. 로그 원문은 파일에 두고, 요청에는 오류 위치와 읽기 진입점만 남길 수 있습니다. 모델이 앞뒤 문맥이 필요하면 도구를 호출해 읽게 하면 됩니다. 다음 수정에 필요한 관련 코드는 오래된 로그와 함께 비율대로 삭제해서는 안 됩니다.
 
 세션을 바꿀 때는 로그 경로만 남기는 것으로는 부족합니다. 로그는 테스트 당시에 무슨 일이 있었는지 알려 줄 뿐, 테스트 이후 어떤 파일을 또 바꿨는지는 기록하지 않을 수 있습니다. 인수인계 기록에는 이미 완료한 수정과 통과하지 못한 검사도 남겨야 하며, 그렇지 않으면 새 세션이 처음부터 다시 할 수 있습니다. Anthropic이 Sonnet 4.5에 적용한 context resets는 뒤에서 자세히 다루며, 구체적인 구현은 [컨텍스트 엔지니어링](./context-engineering.md)도 참고할 수 있습니다.
 
@@ -321,16 +316,16 @@ Planner는 1~4문장의 제품 설명을 받아 제품 사양으로 확장하며
 
 [Stripe가 2026년 2월에 공개한 Minions 시리즈의 두 번째 글](https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2)에 따르면, 매주 병합되는 순수 Minions 생성 PR이 1300개를 넘으며 여전히 사람이 리뷰합니다. 전형적인 작업은 Slack 요청에서 시작해, 격리된 Devbox에서 코드를 수정하고 검사를 실행한 뒤 PR을 전달합니다.
 
-![Stripe 하이브리드 상태 머신 오케스트레이션 아키텍처](../../images/oss/github/javaguide/ai/harness/stripe-hybrid-state-machine-orchestration-architecture.svg)
+![Stripe Minions는 최대 두 라운드까지 CI를 실행하고, 검사를 통과하면 사람이 리뷰하며, 두 번째 라운드에서 실패하면 사람이 처리합니다](./images/harness-engineering/minions-ci-review.svg)
 
-이들의 Blueprint는 구현, CI 수정 같은 불확실한 단계는 Agent에게 맡기고, lint 실행, 변경 푸시 같은 단계는 결정론적인 코드로 작성합니다. 그래서 검사 실행이 모델의 즉흥적인 결정에 좌우되지 않으며, 실패 피드백은 추론이 필요한 노드로 돌아갑니다.
+이들의 Blueprint는 구현, CI 수정 같은 불확실한 단계는 Agent에게 맡기고, lint 실행, 변경 푸시 같은 단계는 결정론적인 코드로 작성합니다. 그래서 검사 실행이 모델의 즉흥적인 결정에 좌우되지 않으며, 실패 피드백이 있을 때만 추론이 필요한 노드로 돌아갑니다.
 
 | 구성 요소 | 역할 | 핵심 설계 |
 | ------------ | -------- | ------------------------------------------------------------------------------------------------------- |
 | Devbox | 개발 환경 | AWS EC2에 소스와 서비스를 미리 설치하고 예열 풀(warm pool)에서 할당, 시작에 약 10초, "가축이지 애완동물이 아니다" |
 | 오케스트레이션 상태 머신 | 흐름 제어 | lint, push 같은 결정론적 노드와 기능 구현, CI 수정 같은 Agent 노드를 혼합. 확정해야 할 곳은 확정하고 유연해야 할 곳은 유연하게 |
 | Toolshed MCP | 도구 서비스 | 중앙집중형 MCP 서비스, 500개에 가까운 도구, 각 Minion은 선별된 하위 집합을 받음 |
-| 피드백 루프 | 품질 보장 | Pre-push hook이 lint를 초 단위로 수정, 푸시 후 최대 2라운드 CI에서 관련 테스트 실행, 300만 개 이상은 기존 테스트 라이브러리의 규모 |
+| 피드백 루프 | 품질 보장 | Pre-push hook이 lint를 초 단위로 수정, 푸시 후 최대 2라운드 CI에서 관련 테스트 실행, 300만 개 이상이라는 수치는 실행 횟수가 아니라 기존에 보유한 전체 테스트의 규모 |
 
 CI가 실패하면 Minion은 피드백을 읽고 다시 수정할 수 있지만 끝없이 순환하지는 않습니다. 관련 CI는 최대 두 라운드만 실행하며, 그래도 해결되지 않은 문제는 결과와 함께 엔지니어에게 넘어갑니다. 로컬 pre-push 검사는 lint 문제를 최대한 일찍 발견해 고치도록 해서 전체 CI의 대기를 줄입니다.
 

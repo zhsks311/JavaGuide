@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="606" height="313" viewBox="0 0 606 313" lang="ko" role="img" aria-labelledby="redis-slot-redirects-title redis-slot-redirects-desc">
+  <title id="redis-slot-redirects-title">Redis 슬롯 이동 시 ASK와 MOVED는 각각 무엇을 바꾸는가</title>
+  <desc id="redis-slot-redirects-desc">이동 중에 B는 이미 옮겨진 key에 ASK를 반환하고, 클라이언트는 D의 같은 커넥션에서 ASKING과 원래 명령을 차례로 보내며 기존 매핑은 유지합니다. 이동이 끝난 뒤 MOVED를 받으면 클라이언트는 D를 사용하도록 바꾸고 슬롯 매핑을 갱신합니다.</desc>
+  <defs><marker id="redis-slot-redirects-arrow-315570" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="#315570"/></marker></defs>
+  <defs><marker id="redis-slot-redirects-arrow-526362" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="#526362"/></marker></defs>
+  <rect width="606" height="313" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" text-anchor="middle" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+    <g id="redis-slot-redirects-old-route">
+      <text x="18" y="30" fill="#232A2B" font-size="17" font-weight="600" text-anchor="start">8000번 슬롯 B→D 이동</text>
+      <text x="588" y="30" fill="#526362" font-size="15" text-anchor="end">클라이언트는 기존 매핑대로 B 접근</text>
+      <path d="M18 45H588" fill="none" stroke="#CDD8D5" stroke-width="1"/>
+    </g>
+    <g id="redis-slot-redirects-ask">
+      <text x="18" y="98" fill="#232A2B" font-size="16" font-weight="600" text-anchor="start">이동 중</text>
+      <text x="18" y="124" fill="#526362" font-size="14" text-anchor="start">key 이미 이동됨</text>
+      <rect id="redis-slot-redirects-b-0" data-node="true" x="137" y="55" width="66" height="33" rx="7" fill="#E7EFF4" stroke="none"/>
+      <text x="170" y="77" fill="#315570" font-size="17" font-weight="600" font-family="Menlo, Consolas, monospace">B</text>
+      <rect id="redis-slot-redirects-client-0" data-node="true" x="339" y="55" width="84" height="33" rx="7" fill="#E7EFF4" stroke="none"/>
+      <text x="381" y="77" fill="#315570" font-size="15" font-weight="600">클라이언트</text>
+      <path d="M203 72H339" fill="none" stroke="#526362" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#redis-slot-redirects-arrow-526362)"/>
+      <text x="271" y="64" fill="#8A5A18" font-size="16" font-weight="600" font-family="Menlo, Consolas, monospace">ASK</text>
+      <rect id="redis-slot-redirects-d-0" data-node="true" x="137" y="118" width="66" height="33" rx="7" fill="#E7EFF4" stroke="none"/>
+      <text x="170" y="140" fill="#315570" font-size="17" font-weight="600" font-family="Menlo, Consolas, monospace">D</text>
+      <path d="M381 88V135H203" fill="none" stroke="#315570" stroke-width="1.8" marker-end="url(#redis-slot-redirects-arrow-315570)"/>
+      <text x="292" y="123" fill="#315570" font-size="13.9" font-weight="600">ASKING 후 원래 명령 전송</text>
+      <text x="292" y="160" fill="#526362" font-size="13.3">D에서 같은 커넥션으로 전송</text>
+      <rect x="453" y="63" width="135" height="83" rx="9" fill="#F9EDD4" stroke="none"/>
+      <text x="521" y="95" fill="#8A5A18" font-size="15">매핑 유지</text>
+      <text x="521" y="124" fill="#8A5A18" font-size="18" font-weight="600" data-text-role="key">8000 → B</text>
+      <path d="M18 177H588" fill="none" stroke="#CDD8D5" stroke-width="1"/>
+    </g>
+    <g id="redis-slot-redirects-moved">
+      <text x="18" y="226" fill="#232A2B" font-size="16" font-weight="600" text-anchor="start">이동 완료</text>
+      <text x="18" y="252" fill="#526362" font-size="14" text-anchor="start">슬롯은 D 담당</text>
+      <rect id="redis-slot-redirects-b-1" data-node="true" x="137" y="183" width="66" height="33" rx="7" fill="#E7EFF4" stroke="none"/>
+      <text x="170" y="205" fill="#315570" font-size="17" font-weight="600" font-family="Menlo, Consolas, monospace">B</text>
+      <rect id="redis-slot-redirects-client-1" data-node="true" x="339" y="183" width="84" height="33" rx="7" fill="#E7EFF4" stroke="none"/>
+      <text x="381" y="205" fill="#315570" font-size="15" font-weight="600">클라이언트</text>
+      <path d="M203 200H339" fill="none" stroke="#526362" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#redis-slot-redirects-arrow-526362)"/>
+      <text x="271" y="192" fill="#176653" font-size="16" font-weight="600" font-family="Menlo, Consolas, monospace">MOVED</text>
+      <rect id="redis-slot-redirects-d-1" data-node="true" x="137" y="246" width="66" height="33" rx="7" fill="#E7EFF4" stroke="none"/>
+      <text x="170" y="268" fill="#315570" font-size="17" font-weight="600" font-family="Menlo, Consolas, monospace">D</text>
+      <path d="M381 216V263H203" fill="none" stroke="#315570" stroke-width="1.8" marker-end="url(#redis-slot-redirects-arrow-315570)"/>
+      <text x="292" y="251" fill="#315570" font-size="14.5" font-weight="600">원래 명령 재전송</text>
+      <text x="292" y="288" fill="#526362" font-size="14">이후 D에 직접 접근</text>
+      <rect x="453" y="191" width="135" height="83" rx="9" fill="#D9EFE5" stroke="none"/>
+      <text x="521" y="223" fill="#176653" font-size="15">매핑 갱신</text>
+      <text x="521" y="252" fill="#176653" font-size="18" font-weight="600" data-text-role="key">8000 → D</text>
+    </g>
+  </g>
+</svg>

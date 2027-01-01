@@ -13,7 +13,8 @@ icon: "mdi:projector-screen-outline"
 
 ## AI
 
-- [interview-guide](https://github.com/Snailclimb/interview-guide): Spring Boot 4.0, Java 21, Spring AI, PostgreSQL, pgvector, RustFS, Redis를 기반으로 이력서 분석, AI 모의 면접, 지식 베이스 RAG 검색 등의 기능을 구현했습니다.
+- **[AI 모의 면접 2.0](https://github.com/Snailclimb/interview-guide)** Java 25, Spring Boot 4.1, Spring AI 2.0으로 이력서 평가, 음성 면접, 지식 베이스 Q&A를 구현했습니다. 먼저 가상의 이력서를 업로드해 AI가 프로젝트 경험을 바탕으로 어떻게 꼬리 질문을 하는지 확인해 보고, 소스 코드에서 출제 및 채점 로직을 함께 읽어 보세요.
+- **[AI 풀스택 개발](https://github.com/Snailclimb/xg-dsh-picks)** AI의 도움을 받아 개발하고 서비스로 배포한 플러그인 추천 사이트입니다. 백엔드부터 프론트엔드까지 전체 개발 과정을 연습하고 싶다면 GitHub 로그인을 연동하고, 자동화 테스트를 작성한 뒤, 사이트를 텐센트 클라우드에 배포해 보세요.
 - [PaiAgent](https://github.com/itwanger/PaiAgent): AI 워크플로 시각적 오케스트레이션 플랫폼으로, 드래그 앤 드롭으로 모델과 처리 노드를 조합할 수 있어 워크플로 정의, 작업 스케줄링, 다중 모델 연동을 학습하기에 적합합니다.
 
 ## 신속 개발 플랫폼

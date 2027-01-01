@@ -16,8 +16,6 @@ head:
 
 ## 같은 Agent인데 왜 성능 차이가 이렇게 클까?
 
-![이커머스 AS를 예로 들어 설명한, 같은 Agent인데 성능 차이가 큰 이유](../../images/oss/github/javaguide/ai/context-engineering/why-the-same-agent-performs-so-differently.png)
-
 이커머스 시스템에 AS Agent를 붙였다고 가정해 보겠습니다.
 
 사용자가 묻습니다. "지난주에 산 이어폰 오른쪽에서 소리가 안 나는데, 어떻게 처리하나요?"
@@ -33,11 +31,11 @@ head:
 
 모델은 이를 바탕으로 이렇게 답할 수 있습니다. "3월 25일에 구매하신 이어폰을 확인했습니다. 이 주문은 교환 신청이 가능하며, 동일 상품은 현재 재고가 있습니다. 교환을 신청해 드릴까요?" 사용자가 확인하면 애플리케이션이 업무 프로세스에 따라 도구를 실행합니다. 물류 근거가 없을 때는 발송 시점을 임의로 약속해서도 안 됩니다.
 
+![AS 어시스턴트가 이어폰 주문, 교환 자격, 재고를 확인하고 사용자 확인을 받은 뒤 교환을 신청하는 과정](../../images/oss/github/javaguide/ai/context-engineering/exchange-confirmation-9139aa0f66.webp)
+
 여기서 바뀐 것은 모델이 받는 정보입니다. 주문 소유 여부와 교환 자격은 업무 서비스가 검증하고, 모델은 그 결과를 종합해 사용자에게 답합니다. 품질 보증 기간과 교환·반품 기한은 서로 다른 업무 조건이므로, "아직 보증 기간 내"라는 결과만 보고 곧바로 교환·반품이 가능하다고 판단해서는 안 됩니다.
 
 ## Context Engineering은 정확히 무엇을 하는가?
-
-![Context Engineering과 Prompt Engineering의 차이](../../images/oss/github/javaguide/ai/context-engineering/context-engineering-vs-context-engineering-dimension-comparison.png)
 
 ### Prompt Engineering과의 차이
 
@@ -52,13 +50,13 @@ Tobi Lutke는 Context Engineering을 다음과 같이 요약했습니다.
 - **Prompt Engineering**: "AS 질문에 답하라"를 더 명확한 지시로 바꾸는 일입니다. 예를 들어 조회 결과를 근거로 답하고, 수령 시각이 없으면 되묻도록 요구합니다.
 - **Context Engineering**: 수령 시각을 어디서 읽을지, 어떤 버전의 정책을 조회할지, 어떤 도구를 제공할지, 주문 상태가 바뀐 뒤 과거 정보를 어떻게 갱신할지를 결정합니다. Prompt 작성도 그 일부입니다.
 
+![사용자가 반품 가능 여부를 되물을 때, 지시문은 답변 방식을 알려 주고, 컨텍스트는 수령 날짜와 적용 정책을 제공하며, 전체 물류 추적 기록은 백그라운드에 남겨 둡니다](../../images/oss/github/javaguide/ai/context-engineering/return-prompt-context-25b8a420af.webp)
+
 Anthropic 공식 블로그는 아래 그림으로 두 층위를 비교했습니다.
 
 ![Prompt engineering vs. context engineering](https://oss.javaguide.cn/github/javaguide/ai/context-engineering/context-engineering-vs-prompt-engineering.png)
 
 지시문을 잘 써 두었더라도 요청에 관련 자료가 실제로 담겼는지 확인해야 합니다. 예를 들어 지시문이 "현재 정책에 따라 답하라"고 하는데 실제로 검색된 것이 구버전 정책이라면, 표현을 계속 다듬어도 올바른 자료를 채울 수는 없습니다.
-
-![Prompt와 Context 엔지니어링 차원 비교](../../images/oss/github/javaguide/ai/context-engineering/prompt-vs-context-engineering-dimension-comparison.svg)
 
 저는 다른 비유를 더 좋아합니다. **Context Engineering은 LLM의 메모리 관리입니다.**
 
@@ -96,15 +94,15 @@ JSON Schema는 필드와 구조를 기술하는 데 쓰이고, Function Calling�
 
 ## 컨텍스트는 왜 효력을 잃는가?
 
-![컨텍스트가 효력을 잃는 이유](../../images/oss/github/javaguide/ai/context-engineering/why-does-the-following-content-fail.png)
+![주문 내보내기 시 오래된 대화가 테넌트 간 접근 금지 요구 사항을 묻어 버리기 쉽고, 컨텍스트를 간소화하면 테넌트를 확인하기 더 쉬워집니다](../../images/oss/github/javaguide/ai/coding/shared/context-focus-4f10af1ebb.webp)
 
 모델이 긴 컨텍스트를 지원한다는 것은 그만큼 긴 입력을 받을 수 있다는 뜻일 뿐, 그 길이에서도 모든 작업을 정확하게 수행할 수 있다는 결론이 나오지는 않습니다.
 
-![컨텍스트 활용률의 40% 임계값 현상](../../images/oss/github/javaguide/ai/harness/context-utilization-40-percent-threshold-phenomenon.svg)
-
-그림의 40%는 특정 작업에서의 경험적 참고치이지, 모든 모델에 공통된 실패 지점이 아닙니다. 실제 테스트에서는 최소한 입력 길이와 근거의 위치를 구분해야 합니다. 관련 없는 자료를 늘리는 것과, 같은 근거를 앞에서 중간으로 옮기는 것은 서로 다른 조건을 바꾸는 일입니다.
+모델이 요구 사항 하나를 놓치는 이유를 파악하려면 입력 길이와 근거의 위치를 나누어 테스트하면 됩니다.
 
 예를 들어 Agent에게 로그인 개편을 평가하도록 요청했는데, 자료에 이런 문장이 있다고 해 봅시다. "기존 사용자는 여전히 구버전 token 검증에 의존하므로 새 인증 모듈로 바로 전환할 수 없다." 이 문장이 방대한 회의록과 과거 요구 사항 사이에 끼어 있으면, 모델이 곧바로 전환하는 방안을 내놓을 수 있습니다. 요청에 이 제약이 들어 있었는데도 최종 답변에는 반영되지 않은 것입니다.
+
+![같은 구버전 token 검증 요구 사항으로 입력 길이와 근거 위치가 답변에 미치는 영향을 각각 테스트합니다](../../images/oss/github/javaguide/ai/context-engineering/context-length-position.svg)
 
 **Context Rot** 연구는 입력 길이의 변화가 모델 성능에 미치는 영향을 다뤘습니다. Chroma의 테스트에 따르면 일부 단순한 작업에서도 입력이 늘어나면 모델 성능이 불안정해졌습니다. 이 결과는 윈도우 스펙만 볼 것이 아니라, 긴 컨텍스트에서의 실제 작업을 평가해야 한다는 점을 시사합니다.
 

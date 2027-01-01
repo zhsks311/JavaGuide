@@ -167,7 +167,7 @@ HTTP 상태 코드에 대한 더 자세한 정리는 제가 쓴 이 글을 참�
 | Pragma              | 구현에 따라 달라지며, 이 필드들은 요청/응답 체인의 어느 시점에서든 다양한 효과를 낼 수 있습니다.                                                                              | Pragma: no-cache                                                                 |
 | Proxy-Authorization | 프록시에 인증하는 데 사용하는 인증 정보.                                                                                                                                      | Proxy-Authorization: Basic QWxhZGRpbjpvcGVuIHNlc2FtZQ==                          |
 | Range               | 엔티티의 일부만 요청. 바이트 오프셋은 0부터 시작합니다. 바이트 서빙을 참고하세요.                                                                                             | Range: bytes=500-999                                                             |
-| Referer             | 브라우저가 방문한 이전 페이지를 나타내며, 바로 그 페이지의 링크가 브라우저를 현재 요청된 페이지로 데려왔습니다.                                                               | `Referer: https://en.wikipedia.org/wiki/Main_Page`                                |
+| Referer             | 브라우저가 방문한 이전 페이지를 나타내며, 바로 그 페이지의 링크가 브라우저를 현재 요청된 페이지로 데려왔습니다.                                                               | `Referer: https://en.wikipedia.org/wiki/Main_Page`                               |
 | TE                  | 브라우저가 받아들일 것으로 예상하는 전송 인코딩 방식: 응답 헤더 Transfer-Encoding 필드의 값을 사용할 수 있음;                                                                 | TE: trailers, deflate                                                            |
 | Upgrade             | 서버에 다른 프로토콜로 업그레이드할 것을 요청.                                                                                                                                | Upgrade: HTTP/2.0, SHTTP/1.3, IRC/6.9, RTA/x11                                   |
 | User-Agent          | 브라우저의 신원을 나타내는 문자열                                                                                                                                             | User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:12.0) Gecko/20100101 Firefox/21.0 |
@@ -220,9 +220,9 @@ HTTP로도 서비스를 호출할 수 있고 RPC로도 서비스를 호출할 �
 
 ### HTTP/1.0과 HTTP/1.1은 어떻게 다른가요?
 
-![HTTP/1.0과 HTTP/1.1 비교](../../images/oss/github/javaguide/cs-basics/network/http1.0-vs-http1.1.png)
+![같은 사이트의 두 리소스를 순차적으로 요청할 때, HTTP/1.0은 기본적으로 새 연결을 만들고 HTTP/1.1은 기본적으로 기존 연결을 재사용할 수 있습니다](../../images/oss/github/javaguide/cs-basics/network/http-connection-reuse.svg)
 
-- **연결 방식**: HTTP/1.0은 짧은 연결이고 HTTP/1.1은 긴 연결(persistent connection)을 지원합니다. HTTP 프로토콜의 긴 연결과 짧은 연결은 본질적으로 TCP 프로토콜의 긴 연결과 짧은 연결입니다.
+- **연결 방식**: 같은 사이트에 연속해서 요청을 보낼 때, HTTP/1.0은 기본적으로 응답이 끝나면 연결을 닫으며, 협상을 통해 연결을 유지할 수도 있습니다. HTTP/1.1은 기본적으로 지속 연결(persistent connection)을 사용하며, 양쪽은 여전히 `Connection: close`로 이번 응답 후 연결을 닫겠다고 표시할 수 있습니다.
 - **상태 응답 코드**: HTTP/1.1에는 많은 상태 코드가 새로 추가되었으며, 오류 응답 상태 코드만 24개가 새로 늘었습니다. 예를 들어 `100 (Continue)`는 클라이언트가 큰 요청 본문을 보내기 전에 서버가 계속 받을 의향이 있는지 확인할 수 있게 하고, `206 (Partial Content)`는 범위 요청의 식별 코드이며, `409 (Conflict)`는 요청이 현재 리소스의 규정과 충돌함을 뜻하고, `410 (Gone)`은 대상 리소스가 더 이상 사용 불가능함을 뜻하는데, 이 상태는 영구적일 가능성이 높고 서버도 사용 가능한 전달(포워딩) 주소를 모릅니다.
 - **캐시 메커니즘**: HTTP/1.0에서는 주로 Header의 If-Modified-Since, Expires를 캐시 판단 기준으로 사용했고, HTTP/1.1은 Entity tag, If-Unmodified-Since, If-Match, If-None-Match 등 캐시 정책을 제어하는 데 선택할 수 있는 더 많은 캐시 헤더와 캐시 제어 정책을 도입했습니다.
 - **대역폭**: HTTP/1.0에는 대역폭을 낭비하는 현상이 있었습니다. 예를 들어 클라이언트가 어떤 객체의 일부만 필요한데 서버가 객체 전체를 보내 버리고, 이어받기(resume) 기능도 지원하지 않았습니다. HTTP/1.1은 요청 헤더에 range 헤더 필드를 도입하여 리소스의 일부만 요청할 수 있게 했고 이때 반환 코드는 206(Partial Content)이어서, 개발자가 자유롭게 선택해 대역폭과 연결을 충분히 활용하기 쉬워졌습니다.
@@ -248,12 +248,12 @@ HTTP/2.0 멀티플렉싱 효과도(출처: [HTTP/2 For Web Developers](https://b
 
 ### HTTP/2.0과 HTTP/3.0은 어떻게 다른가요?
 
-![HTTP/2.0과 HTTP/3.0 비교](../../images/oss/github/javaguide/cs-basics/network/http2.0-vs-http3.0.png)
+![같은 연결에서 A의 데이터가 유실되면 TCP는 뒤늦게 도착한 B의 데이터 전달을 보류하지만, QUIC은 스트림별로 B를 독립적으로 전달할 수 있습니다](../../images/oss/github/javaguide/cs-basics/network/http-loss-streams.svg)
 
 - **전송 프로토콜**: HTTP/2는 TCP 기반이고, HTTP/3는 HTTP 시맨틱을 QUIC에 매핑합니다. QUIC은 UDP 위에 구축되어 전송 계층에서 신뢰성 있는 전달, 혼잡 제어, 흐름 제어, TLS 1.3 보안 보호를 구현합니다.
 - **연결 설정**: HTTP/2의 HTTPS 연결은 먼저 TCP 연결을 맺은 다음 TLS 핸드셰이크를 완료해야 합니다. HTTP/3는 전송 파라미터 협상과 TLS 1.3 핸드셰이크를 QUIC 연결 설정 과정에 결합합니다. 새로운 QUIC 연결은 보통 1-RTT를 사용하며, 0-RTT는 클라이언트가 이전 연결 상태를 가지고 있는 재개 시나리오에서만 적용되고 early data에는 재전송 공격(replay) 위험이 있습니다. 지연을 비교할 때도 "첫 요청을 언제 보낼 수 있는가" 또는 "첫 바이트를 언제 받는가"처럼 동일한 지표로 통일해야 합니다.
 - **헤더 압축**: HTTP/2.0은 HPACK 알고리즘으로 헤더를 압축하고, HTTP/3.0은 더 효율적인 QPACK 헤더 압축 알고리즘을 사용합니다.
-- **Head-of-Line Blocking**: HTTP/2의 여러 스트림은 같은 TCP 연결을 멀티플렉싱하므로, TCP 패킷 유실이 이 연결 위의 모든 스트림을 막습니다. QUIC은 스트림 사이에 독립적인 신뢰성 있고 순서가 보장되는 전달을 제공합니다. 어떤 스트림의 데이터가 유실되면 그 스트림은 유실된 데이터가 복구되기를 기다리지만, 보통 다른 스트림이 계속 진행하는 것을 막지 않습니다.
+- **Head-of-Line Blocking**: HTTP/2의 여러 스트림은 하나의 TCP 연결을 공유(멀티플렉싱)하므로, TCP 패킷 유실이 이 연결 위의 모든 스트림을 막습니다. QUIC은 스트림마다 독립적으로 신뢰성 있고 순서가 보장되는 전달을 제공합니다. 어떤 스트림의 데이터가 유실되면 그 스트림은 유실된 데이터가 복구되기를 기다리지만, 보통 다른 스트림이 계속 진행하는 것을 막지 않습니다.
 - **연결 마이그레이션**: QUIC은 IP/포트 4-튜플과 무관한 Connection ID로 연결을 식별합니다. Connection ID가 고정 64비트인 것은 아닙니다. QUIC v1은 길이 0부터 20바이트까지의 Connection ID를 사용할 수 있고, 엔드포인트는 여러 개의 Connection ID를 발급하고 폐기할 수도 있습니다. 네트워크 주소가 바뀐 뒤에는 엔드포인트가 새 경로를 검증하고 동일한 논리적 연결을 유지할 수 있습니다.
 - **오류 복구**: HTTP/3.0은 더 나은 오류 복구 메커니즘을 갖추고 있어 패킷 유실, 지연 등의 네트워크 문제가 발생했을 때 더 빠르게 복구하고 재전송할 수 있습니다. 반면 HTTP/2.0은 TCP의 오류 복구 메커니즘에 의존해야 합니다.
 - **보안성**: HTTP/2는 보통 TLS로 HTTP 헤더와 데이터 페이로드를 보호하지만, IP와 TCP 헤더 및 TLS 레코드 계층의 외부 헤더 필드는 여전히 보입니다. QUIC은 TLS에서 파생된 키로 패킷 페이로드를 보호하고 패킷 번호와 일부 첫 바이트 필드에 헤더 보호를 적용합니다. 그러나 IP/UDP 헤더와 일부 QUIC 헤더 필드는 여전히 보이고 Version Negotiation 같은 패킷은 같은 암호학적 보호를 받지 못하므로, QUIC이 패킷의 모든 헤더를 전부 암호화한다고 말해서는 안 됩니다.
@@ -304,7 +304,7 @@ HTTP 프로토콜 자체는 **무상태(stateless)** 입니다. 즉 서버는 �
 
 **방안 1: Session(세션)과 Cookie(쿠키)의 조합 (주류 방식):**
 
-![Session과 Cookie로 사용자 로그인 상태를 저장하는 흐름](../../images/oss/github/javaguide/system-design/security/session-cookie-authentication-process.png)
+![브라우저가 Session ID를 저장하고, 서버는 이를 바탕으로 세션을 조회해 사용자 신원을 확인하는 과정](../../images/oss/github/javaguide/system-design/security/cookie-session-lookup.svg)
 
 가장 고전적이면서 가장 많이 쓰이는 방법이라고 할 수 있습니다. 기본 흐름은 다음과 같습니다.
 
@@ -316,7 +316,7 @@ HTTP 프로토콜 자체는 **무상태(stateless)** 입니다. 즉 서버는 �
 
 Session을 사용할 때는 다음 사항에 주의해야 합니다.
 
-- **클라이언트의 Cookie 지원**: Session에 의존하는 핵심 기능은 사용자 브라우저에서 Cookie가 켜져 있도록 보장해야 합니다.
+- **클라이언트의 Cookie 지원**: Session에 의존하는 핵심 기능을 사용하려면 사용자 브라우저에서 Cookie가 활성화되어 있는지 확인해야 합니다.
 - **Session 만료 관리**: Session 만료 시간을 적절히 설정하여 보안성과 사용자 경험의 균형을 맞춥니다.
 - **Session ID 보안**: `SessionID`를 담은 Cookie에 `HttpOnly` 플래그를 설정하면 클라이언트 스크립트(JavaScript 등)가 탈취하는 것을 막을 수 있고, Secure 플래그를 설정하면 `SessionID`가 HTTPS 연결에서만 전송되도록 보장하여 보안성을 높일 수 있습니다.
 
@@ -340,7 +340,7 @@ Session 데이터 자체는 서버 측에 저장됩니다. 일반적인 저장 �
 
 점점 인기를 얻고 있는 무상태 인증 방식으로, 특히 프런트엔드와 백엔드가 분리된 아키텍처와 마이크로서비스에 적합합니다.
 
-![JWT 인증 개념도](../../images/oss/_enc/c0784a697a64.png)
+![로그인 후 JWT를 발급하고, 이후 요청에 토큰을 실어 보내면 서버가 서명을 검증하고 클레임을 확인하는 과정](../../images/oss/github/javaguide/system-design/security/signed-jwt-check.svg)
 
 JWT를 예로 들면(일반 Token 방식도 가능), 단순화한 단계는 다음과 같습니다.
 

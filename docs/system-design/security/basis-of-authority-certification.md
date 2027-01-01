@@ -135,11 +135,11 @@ Spring Boot에서 `Cookie`를 사용하는 방법에 대한 더 자세한 내용
 많은 경우 `SessionID`로 특정 사용자를 식별하며, `SessionID`는 보통 Redis에 저장합니다. 예를 들면 다음과 같습니다.
 
 1. 사용자가 시스템에 로그인하는 데 성공하면 `SessionID`가 담긴 `Cookie`를 클라이언트에 반환합니다.
-2. 사용자가 백엔드에 요청을 보낼 때 `SessionID`를 함께 보내므로, 백엔드는 당신의 신원 상태를 알 수 있습니다.
+2. 사용자가 백엔드에 요청을 보낼 때 `SessionID`를 함께 보내므로, 백엔드는 해당 사용자의 신원과 상태를 알 수 있습니다.
 
 이 인증 방식의 더 자세한 과정은 다음과 같습니다.
 
-![](../../images/oss/github/javaguide/system-design/security/session-cookie-authentication-process.png)
+![브라우저가 Session ID를 저장하고, 서버는 이를 기준으로 세션을 조회해 사용자 신원을 확인합니다](../../images/oss/github/javaguide/system-design/security/cookie-session-lookup.svg)
 
 1. 사용자가 로그인을 위해 서버에 사용자 이름, 비밀번호, 인증 코드를 보냅니다.
 2. 서버는 검증을 통과하면 이 사용자 전용 Session 객체(서버의 메모리 공간으로, 장바구니나 로그인 정보 같은 사용자의 상태 데이터를 저장한다고 이해하면 됩니다)를 만들어 저장하고, 이 Session에 고유한 `SessionID`를 할당합니다.
@@ -149,7 +149,7 @@ Spring Boot에서 `Cookie`를 사용하는 방법에 대한 더 자세한 내용
 
 Session을 사용할 때는 다음 사항에 유의해야 합니다.
 
-- **클라이언트 Cookie 지원**: Session에 의존하는 핵심 기능은 사용자 브라우저에서 Cookie가 활성화되어 있는지 확인해야 합니다.
+- **클라이언트 Cookie 지원**: 핵심 기능이 Session에 의존한다면 사용자 브라우저에서 Cookie가 활성화되어 있는지 확인해야 합니다.
 - **Session 만료 관리**: Session 만료 시간을 합리적으로 설정해 보안성과 사용자 경험의 균형을 맞춥니다.
 - **Session ID 보안**: `SessionID`가 담긴 Cookie에 `HttpOnly` 플래그를 설정하면 클라이언트 스크립트(예: JavaScript)의 탈취를 막을 수 있고, Secure 플래그를 설정하면 `SessionID`가 HTTPS 연결에서만 전송되도록 보장해 보안성을 높일 수 있습니다.
 

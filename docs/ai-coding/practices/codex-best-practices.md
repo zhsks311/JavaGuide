@@ -348,7 +348,7 @@ codex mcp add context7 -- npx -y @upstash/context7-mcp
 
 프로젝트의 실행 명령과 오류 코드 규약은 `AGENTS.md`에 적습니다. Java 서비스 레이어 리뷰, TDD로 기능 작성, 기술 문서의 출처와 이미지 확인처럼 특정 작업에서만 필요한 절차는 [Agent Skill](../../ai/agent/skills.md)로 만들 수 있습니다. Codex는 먼저 이름과 설명을 보고 쓸지 말지 결정하며, 선택한 뒤에야 `SKILL.md`를 읽고, 필요하면 참고 파일까지 찾아봅니다.
 
-![Agent 실행 경로](../../images/oss/github/javaguide/ai/skills/skills-agent-execution-link.png)
+![Agent가 Skill 이름과 설명으로 작업을 매칭하고, 매칭되지 않으면 건너뛰며, 매칭되면 SKILL.md를 읽고 필요할 때 자료를 찾아봅니다](../../images/oss/github/javaguide/ai/coding/skills/skill-loading-e9af18573f.webp)
 
 예를 들어 서비스 레이어 변경을 리뷰할 때마다 트랜잭션, null 처리, 회귀 테스트를 확인해야 한다면, 아래 `SKILL.md`를 프로젝트의 `.agents/skills/java-service-review/` 디렉터리에 둘 수 있습니다.
 

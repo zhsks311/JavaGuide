@@ -82,7 +82,7 @@ RequestDispatcher 객체의 forward(HttpServletRequest request,HttpServletRespon
      request.getRequestDispatcher("login_success.jsp").forward(request, response);
 ```
 
-**리다이렉트(Redirect)** 는 서버가 3xx 상태 코드와 `Location` 응답 헤더를 반환하면, 클라이언트가 새 주소로 다시 요청을 보냅니다. Servlet에서는 보통 `HttpServletResponse#sendRedirect()`를 사용하며, 상태 코드와 `Location`을 직접 설정할 수도 있습니다. 301, 302, 303은 과거 구현에서 POST 이후의 요청을 GET으로 바꿀 수 있습니다. 원래 요청 메서드를 명확히 유지해야 한다면 상황에 따라 307 또는 308을 사용해야 합니다.
+**리다이렉트(Redirect)** 는 서버가 3xx 상태 코드와 `Location` 응답 헤더를 반환하면, 클라이언트가 새 주소로 다시 요청을 보내는 방식입니다. Servlet에서는 보통 `HttpServletResponse#sendRedirect()`를 사용하며, 상태 코드와 `Location`을 직접 설정할 수도 있습니다. 301, 302, 303은 과거 구현에서 POST 이후의 요청을 GET으로 바꿀 수 있습니다. 원래 요청 메서드를 명확히 유지해야 한다면 상황에 따라 307 또는 308을 사용해야 합니다.
 
 1. **주소창 표시 측면**
 

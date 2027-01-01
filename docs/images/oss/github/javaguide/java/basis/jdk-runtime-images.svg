@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="552" height="262" viewBox="0 0 552 262" role="img" lang="ko" aria-labelledby="jdk-runtime-images-title jdk-runtime-images-desc">
+  <title id="jdk-runtime-images-title">JDK 8의 jre 디렉터리는 JDK 9에서 어디로 갔을까요?</title>
+  <desc id="jdk-runtime-images-desc">JDK 8의 전형적인 구조에는 jre 디렉터리가 포함됩니다. JDK 9부터는 모듈식 구조를 채택하여 jlink로 JVM과 필요한 모듈을 묶어 맞춤형 런타임을 만들 수 있습니다.</desc>
+  <rect width="552" height="262" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+    <g id="jdk-runtime-images-legacy">
+      <text x="130" y="35" text-anchor="middle" font-size="18" font-weight="630" fill="#232A2B">JDK 8 · 전형적 구조</text>
+      <rect data-node="false" x="18" y="54" width="225" height="188" rx="9" fill="#E3ECF2"/>
+      <text x="34" y="83" text-anchor="start" font-size="18" font-weight="630" fill="#315570">JDK</text>
+      <text x="34" y="111" text-anchor="start" font-size="15" font-weight="500" fill="#315570">개발 도구  javac, javadoc</text>
+      <rect data-node="false" x="32" y="131" width="197" height="94" rx="8" fill="#FFFEFA"/>
+      <text x="47" y="160" text-anchor="start" font-size="17" font-weight="620" fill="#196348">jre/  런타임(JRE)</text>
+      <rect id="jdk-runtime-images-box-1" data-node="true" x="46" y="176" width="66" height="34" rx="7" fill="#DEF0E6"/>
+      <text x="79.0" y="198.6" text-anchor="middle" font-size="16" font-weight="620" fill="#196348">JVM</text>
+      <rect id="jdk-runtime-images-box-2" data-node="true" x="120" y="176" width="94" height="34" rx="7" fill="#DEF0E6"/>
+      <text x="167.0" y="198.6" text-anchor="middle" font-size="16" font-weight="620" fill="#196348">라이브러리</text>
+    </g>
+    <g id="jdk-runtime-images-modular">
+      <path d="M259 18V241" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
+      <text x="404" y="35" text-anchor="middle" font-size="18" font-weight="630" fill="#232A2B">JDK 9+ · 모듈식 구조</text>
+      <rect data-node="false" x="275" y="54" width="259" height="74" rx="7" fill="#E3ECF2"/>
+      <text x="405" y="83" text-anchor="middle" font-size="17" font-weight="620" fill="#315570">JDK 내장 런타임</text>
+      <text x="405" y="111" text-anchor="middle" font-size="15" font-weight="500" fill="#315570">개발 도구·런타임 공용 모듈</text>
+      <path id="jdk-runtime-images-line-3" data-connector="true" d="M314 131V174" fill="none" stroke="#196348" stroke-width="1.7"/>
+      <path d="M314 174m-5 -6 5 6 5 -6" fill="none" stroke="#196348" stroke-width="1.7"/>
+      <text x="333" y="159" text-anchor="start" font-size="15" font-weight="500" fill="#196348">jlink로 필요 모듈 선택</text>
+      <rect data-node="false" x="275" y="178" width="259" height="64" rx="7" fill="#DEF0E6"/>
+      <text x="405" y="203" text-anchor="middle" font-size="17" font-weight="620" fill="#196348" data-text-role="key">맞춤형 런타임</text>
+      <text x="405" y="226" text-anchor="middle" font-size="15" font-weight="500" fill="#196348">JVM + 선택 모듈과 의존성</text>
+    </g>
+  </g>
+  </svg>

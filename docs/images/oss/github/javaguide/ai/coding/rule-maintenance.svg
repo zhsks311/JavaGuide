@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="496" viewBox="0 0 600 496" role="img" lang="ko" aria-labelledby="rule-maintenance-title rule-maintenance-desc">
+  <title id="rule-maintenance-title">이 새 규칙을 CLAUDE.md에 써야 할까?</title>
+  <desc id="rule-maintenance-desc">임시 요구 사항은 현재 작업에만 두고, 개인 선호는 Auto Memory에 맡길 수 있습니다. 팀의 장기 약속은 CLAUDE.md에 작성하고, 자동으로 검증할 수 있는 것은 테스트나 Hook으로 점검합니다. 만료된 규칙은 바로 삭제하고, 규칙이 무시될 때는 먼저 로드 여부를 확인합니다.</desc>
+  <defs>
+    <marker id="rule-maintenance-175942" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="4.6" markerHeight="4.6" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#175942"/></marker>
+    <marker id="rule-maintenance-244966" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="4.6" markerHeight="4.6" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#244966"/></marker>
+    <marker id="rule-maintenance-536360" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="4.6" markerHeight="4.6" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#536360"/></marker>
+  </defs>
+  <rect width="600" height="496" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif">
+    <text x="20" y="39.75" font-size="25" fill="#232A2B" text-anchor="start" font-weight="650" data-text-role="key">이 새 규칙, CLAUDE.md에 쓸까?</text>
+    <path id="rule-maintenance-temporary" data-node="true" fill="#FFFEFA" stroke="#34556C" stroke-width="2.0" d="M20 114L156 60L292 114L156 168Z"/>
+    <text x="156" y="121.35" font-size="21" fill="#244966" text-anchor="middle" font-weight="650" data-text-role="key">이번 한 번만 쓰나?</text>
+    <rect id="rule-maintenance-task" data-node="true" fill="#FFFEFA" stroke="#CBD2CF" stroke-width="1.4" x="364" y="74" width="216" height="80" rx="9"/>
+    <text x="472" y="107.7" font-size="22" fill="#232A2B" text-anchor="middle" font-weight="650" data-text-role="key">현재 작업에 유지</text>
+    <text x="472" y="135.65" font-size="19" fill="#232A2B" text-anchor="middle">예: 이번엔 로그만 확인</text>
+    <path id="rule-maintenance-shared" data-node="true" fill="#FFFEFA" stroke="#34556C" stroke-width="2.0" d="M20 266L156 212L292 266L156 320Z"/>
+    <text x="156" y="273.35" font-size="21" fill="#244966" text-anchor="middle" font-weight="650" data-text-role="key">팀 전체에 필요한가?</text>
+    <rect id="rule-maintenance-personal" data-node="true" fill="#E2EFEB" stroke="#91B9AB" stroke-width="1.4" x="364" y="226" width="216" height="80" rx="9"/>
+    <text x="472" y="259.7" font-size="22" fill="#175942" text-anchor="middle" font-weight="650" data-text-role="key">Auto Memory</text>
+    <text x="472" y="287.65" font-size="18.2" fill="#232A2B" text-anchor="middle">개인 선호, 디버깅 노하우</text>
+    <rect id="rule-maintenance-team" data-node="true" fill="#E7EFF5" stroke="#A5BDCF" stroke-width="1.4" x="20" y="364" width="560" height="78" rx="9"/>
+    <text x="300" y="396.7" font-size="22" fill="#244966" text-anchor="middle" font-weight="650" data-text-role="key">CLAUDE.md에 작성</text>
+    <text x="300" y="424.65" font-size="19" fill="#232A2B" text-anchor="middle">API는 Result&lt;T&gt;를 반환하기로 약속하고 테스트로 검사</text>
+    <path d="M292 114L364 114" fill="none" stroke="#536360" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#rule-maintenance-536360)" data-from="rule-maintenance-temporary" data-to="rule-maintenance-task"/>
+    <text x="328" y="103.65" font-size="19" fill="#536360" text-anchor="middle" font-weight="650" data-text-role="key">예</text>
+    <path d="M156 168L156 212" fill="none" stroke="#244966" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#rule-maintenance-244966)" data-from="rule-maintenance-temporary" data-to="rule-maintenance-shared"/>
+    <text x="200" y="196.65" font-size="19" fill="#244966" text-anchor="middle" font-weight="650" data-text-role="key">아니요</text>
+    <path d="M292 266L364 266" fill="none" stroke="#175942" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#rule-maintenance-175942)" data-from="rule-maintenance-shared" data-to="rule-maintenance-personal"/>
+    <text x="328" y="255.65" font-size="19" fill="#175942" text-anchor="middle" font-weight="650" data-text-role="key">아니요</text>
+    <path d="M156 320L156 364" fill="none" stroke="#244966" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#rule-maintenance-244966)" data-from="rule-maintenance-shared" data-to="rule-maintenance-team"/>
+    <text x="177" y="348.65" font-size="19" fill="#244966" text-anchor="middle" font-weight="650" data-text-role="key">예</text>
+    <text x="20" y="476" font-size="20" fill="#244966" text-anchor="start" font-weight="650" data-text-role="key">정기 점검</text>
+    <text x="116" y="475.65" font-size="19" fill="#536360" text-anchor="start">만료되면 삭제, 자주 무시되면 규칙 로드 여부부터 확인</text>
+  </g>
+</svg>

@@ -12,7 +12,7 @@ head:
 
 ## DelayQueue 소개
 
-`DelayQueue` 는 JUC 패키지(`java.util.concurrent)` 가 제공하는 지연 큐로, 주문 후 15 분 안에 결제하지 않으면 바로 취소하는 것과 같은 지연 작업을 구현하는 데 사용됩니다. `BlockingQueue` 의 한 종류이며, 내부적으로는 `PriorityQueue` 를 기반으로 구현된 무한 크기(unbounded) 큐이고 스레드 안전합니다.
+`DelayQueue` 는 JUC 패키지(`java.util.concurrent)` 가 제공하는 지연 큐로, 주문 후 15 분 안에 결제하지 않으면 바로 취소하는 것과 같은 지연 작업을 구현하는 데 사용됩니다. `BlockingQueue` 의 한 종류이며, 내부적으로는 `PriorityQueue` 를 기반으로 구현된 무한 크기(unbounded) 큐이고 스레드 안전합니다. `PriorityQueue` 는 제가 쓴 [PriorityQueue 소스 코드 분석](./priorityqueue-source-code.md)을 참고하세요.
 
 ![BlockingQueue 의 구현 클래스](https://oss.javaguide.cn/github/javaguide/java/collection/blocking-queue-hierarchy.png)
 

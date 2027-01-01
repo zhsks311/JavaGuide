@@ -45,7 +45,7 @@ OpenAI는 이런 메커니즘을 Function Calling, Anthropic은 Tool Use라고 �
 
 README가 반환된 뒤 모델이 설정 파일이 하나 더 필요하다고 판단하면 다시 읽기 요청을 보냅니다. 애플리케이션이 이를 계속 실행하고 결과를 돌려주는 과정이 이어지는 것이 Agent Loop입니다. MCP는 그중 Client와 Server 사이의 메시지 전달을 맡을 뿐, 어떤 자료가 더 필요한지 판단하지는 않습니다.
 
-![FC/MCP/Agent 3계층 관계도](../../images/oss/github/javaguide/ai/skills/mcp-fc-agent-layer.png)
+![모델이 파일 읽기를 요청하면 Host는 로컬 함수를 호출하거나 MCP Client를 통해 Server에 요청하고, 그 결과를 다시 모델에 전달합니다](./images/mcp/local-or-mcp.svg)
 
 시나리오별로 중요하게 봐야 할 점은 다음과 같습니다.
 
@@ -61,28 +61,26 @@ Agent는 로컬 도구를 직접 호출할 수 있고, MCP는 고정된 워크�
 
 MCP의 통신 경로는 Host, Client, Server로 이루어집니다.
 
-![MCP 4계층 아키텍처](../../images/oss/github/javaguide/ai/skills/mcp-four-layer-architecture.png)
-
 Host는 사용자가 쓰는 AI 애플리케이션입니다. Claude Desktop, Cursor, VS Code의 AI 플러그인, 직접 만든 Agent 플랫폼 등이 해당합니다.
 
 하나의 Host가 Git, 파일, 데이터베이스 Server에 동시에 연결할 수 있으며, 보통 Server마다 Client를 하나씩 유지합니다. Client는 해당 revision에 맞춰 메시지를 보냅니다. 구버전 `2025-11-25`에는 초기화 핸드셰이크가 있고, 신버전 `2026-07-28`은 무상태 요청으로 바뀌었습니다. 여기서 무상태란 MCP 전송이 그렇다는 뜻이며, 애플리케이션이 사용자 작업이나 업무 데이터를 저장할 수 없다는 뜻이 아닙니다.
 
 개발자가 주로 작성하는 것은 Server입니다. 파일 읽기, SQL 조회, GitHub Issue 조회, 사내 티켓 조회 같은 기능을 Server가 Host에 노출할 수 있습니다.
 
-그림에서 Server 뒤에 있는 데이터베이스, 파일, 서드파티 API는 기능의 실제 출처일 뿐 새로 추가된 MCP 역할이 아닙니다. 예를 들어 같은 주문 조회 도구가 내부적으로 데이터베이스를 조회할 수도 있고 기존 업무 서비스에 요청할 수도 있지만, Host는 동일한 도구 정의대로 호출합니다.
+Server는 데이터베이스, 파일, 서드파티 API에 접근할 수 있습니다. 예를 들어 같은 주문 조회 도구가 내부적으로 데이터베이스를 조회할 수도 있고 기존 업무 서비스에 요청할 수도 있지만, Host는 동일한 도구 정의대로 호출합니다.
 
 ## MCP 호출은 대략 어떻게 진행되는가?
 
 Host는 Client를 통해 Server에 어떤 도구가 있는지 조회합니다. 모델이 도구를 고르면, Host는 검사를 통과한 뒤에야 호출을 보냅니다. 다시 "이 저장소의 최신 커밋을 분석해 줘"를 예로 들어 보겠습니다.
 
-![MCP 호출 시퀀스 다이어그램](../../images/oss/github/javaguide/ai/skills/mcp-call-seq.png)
+![Host가 git_log를 발견한 뒤 호출 전에 권한을 다시 확인하며, 권한이 철회된 경우 tools/call을 보내지 않음](./images/mcp/mcp-tool-authorization.svg)
 
 1. **도구 발견**. Host가 MCP Client를 통해 [`tools/list`](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#listing-tools)를 보내 도구 이름, 용도, 파라미터 정의를 받아 옵니다. 그중에 최근 커밋을 조회하는 도구 `git_log`가 있다고 가정하겠습니다.
 2. **도구 선택**. Host는 사용을 허용한 도구를 모델에 소개합니다. 모델은 사용자의 질문에 따라 `git_log`를 선택하고, 가장 최근 커밋 하나만 조회하는 식으로 파라미터를 지정합니다.
 3. **도구 실행**. Host가 이번 호출을 검사한 뒤 Client를 통해 `tools/call`을 보냅니다. Server는 저장소 접근 권한과 파라미터를 검증하고, Git을 조회해 결과를 반환합니다.
 4. **결과 활용**. Host가 결과를 모델에 넘깁니다. 받은 것이 커밋 메시지뿐이라면, 어떤 코드가 구체적으로 바뀌었는지 설명하기 위해 모델이 이번 커밋의 diff를 더 확인해야 할 수도 있습니다.
 
-**사용자가 2단계 이후에 권한을 철회하면 어떻게 될까요?** 권한을 Host가 관리한다고 가정하면, 철회가 현재 세션에 적용되게 하려면 Host가 3단계에서 `tools/call`을 보내기 전에 현재 사용자, Server, 도구 이름을 기준으로 권한을 다시 확인해야 합니다. `tools/list`가 `git_log`를 보여 주거나 Server가 읽기 전용이라고 밝혔다는 사실은 이 확인을 대신할 수 없습니다.
+**사용자가 2단계 이후에 권한을 철회하면 어떻게 될까요?** 권한을 Host가 관리한다고 가정하면, 철회가 현재 세션에 적용되게 하려면 Host가 3단계에서 `tools/call`을 보내기 전에 현재 사용자, Server, 도구 이름을 기준으로 권한을 다시 확인해야 합니다. `tools/list`에 `git_log`가 나온다는 사실이나 Server가 이 도구를 읽기 전용이라고 밝혔다는 사실은 이 확인을 대신할 수 없습니다.
 
 같은 세션에서 같은 파라미터로 `git_log`를 두 번 요청하고, 그 사이에 권한을 철회해 볼 수 있습니다. Host에서는 두 번째 요청이 거부되고, Server는 첫 번째 호출만 받은 것을 확인할 수 있어야 합니다. 참고로 권한 철회는 다음 호출을 막을 뿐이며, 이미 전송된 요청은 여전히 결과를 반환할 수 있습니다.
 

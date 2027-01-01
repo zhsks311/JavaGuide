@@ -37,7 +37,7 @@ head:
 
 ## CLAUDE.md와 다른 규칙 파일은 무엇이 다를까?
 
-![CLAUDE.md와 다른 규칙 파일의 역할 분담](../../images/oss/github/javaguide/ai/coding/claudecode/claude-md-best-practices-rule-files-relationship.png)
+![AGENTS.md에는 공통 지침을, CLAUDE.md에는 전용 보충 설명을 담고, .claude/rules/는 경로별로 로드할 수 있으며, SPEC.md에는 이번 요구 사항을 기록합니다](../../images/oss/github/javaguide/ai/coding/claudecode/rule-file-roles-f82e7f2c9d.webp)
 
 ### CLAUDE.md vs AGENTS.md
 
@@ -89,7 +89,7 @@ head:
 
 `SPEC.md`는 일부 팀이 **Spec Coding**에서 쓰는 파일명이며, `Specify → Design → Implement → Test`도 이 글에서 채택한 조직 방식 중 하나일 뿐입니다. 도구에 따라 requirements, design, tasks, plan 등의 파일과 단계를 쓸 수 있고, 통일된 필수 4단계 표준은 없습니다.
 
-![Spec Coding 명세 기반 프로그래밍 파이프라인](../../images/oss/github/javaguide/ai/coding/spec-coding-pipeline-flow.png)
+![Spec Coding 4단계 예시: 이메일 유일성 확정, 인터페이스 설계, 작업 분할, 구현을 거쳐 첫 가입 시 201, 중복 가입 시 409 반환을 검수합니다](../../images/oss/github/javaguide/ai/coding/spec-pipeline.svg)
 
 위 그림의 `requirements.md`는 이 워크플로의 `Specify` 단계에서 생성되는 요구사항 파일입니다. 다른 팀은 같은 성격의 작업 명세를 `SPEC.md` 하나에 모아 쓰기도 하는데, 둘은 범용적으로 고정된 별칭 관계가 아닙니다.
 
@@ -129,7 +129,7 @@ head:
 
 `CLAUDE.md`는 시스템 지침, 대화 기록, 읽은 파일과 함께 컨텍스트를 차지합니다. Anthropic은 공식 문서에서 **컨텍스트 윈도우가 채워질수록 Claude의 전반적인 성능이 떨어진다**고 밝혔습니다.
 
-![컨텍스트가 왜 실패하는가](../../images/oss/github/javaguide/ai/context-engineering/why-does-the-following-content-fail.png)
+![주문 내보내기 시 오래된 대화가 테넌트 간 접근 금지 요구사항을 묻어 버리기 쉽고, 컨텍스트를 줄이면 테넌트를 더 쉽게 확인할 수 있다](../../images/oss/github/javaguide/ai/coding/shared/context-focus-4f10af1ebb.webp)
 
 파일이 길수록 이후의 대화와 코드를 위한 공간이 줄어들고, 정말 중요한 규칙도 다른 내용에 묻히기 쉽습니다.
 
@@ -210,7 +210,7 @@ GitHub에서 원문을 직접 읽어 보시길 권하며, 여기서는 통째로
 
 #### 프로젝트 수준 예시: 저장소의 규칙을 치트 시트로 쓰기
 
-제 오픈소스 프로젝트 interview-guide(중국어 면접 대비 플랫폼)는 프로젝트 수준 `CLAUDE.md`를 사용합니다. 루트 파일에는 기술 스택, 자주 쓰는 명령어, 계층 경계, 예외 처리, 트랜잭션 규칙, 금지 목록만 남기고 상세 규범은 `.claude/rules/`에 맡깁니다.
+아래는 제가 [AI 모의 면접 2.0](https://github.com/Snailclimb/interview-guide)을 개발할 때 사용했던 프로젝트 수준 `CLAUDE.md` 버전입니다. 당시에는 기술 스택, 자주 쓰는 명령어, 계층 경계를 루트 디렉터리에 적고, 상세 규범은 `.claude/rules/`에 넣었습니다. 지금은 저장소의 공유 규칙을 `AGENTS.md`에서 관리하고, `CLAUDE.md`는 이를 참조하는 역할을 합니다.
 
 이 간소화된 버전을 읽을 때는 먼저 세 곳을 보세요. `Must Follow`는 각 계층의 코드를 어떻게 써야 하는지 규정하고, `Never Do`는 프로젝트에서 명시적으로 금지하는 작성 방식을 나열하며, `More Rules`는 더 자세한 규범을 가리킵니다.
 
@@ -339,7 +339,7 @@ Hook으로 하기에 적합한 일은 다음과 같습니다.
 
 Claude Code는 여러 위치에 `CLAUDE.md`를 둘 수 있으며, 각 위치의 영향 범위는 다음과 같습니다.
 
-![CLAUDE.md 계층과 우선순위](../../images/oss/github/javaguide/ai/coding/claudecode/claude-md-best-practices-file-hierarchy.png)
+![루트 디렉터리에서 시작할 때 기본 규칙을 로드하고, api/orders.ts를 읽은 뒤 api/CLAUDE.md를 추가로 로드하며, 기존 규칙은 그대로 유지됩니다](../../images/oss/github/javaguide/ai/coding/claude-rule-loading.svg)
 
 | 위치            | 경로                                                                                                                                                  | 용도                                                                                  |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -359,7 +359,7 @@ Claude Code는 여러 위치에 `CLAUDE.md`를 둘 수 있으며, 각 위치의 
 
 중소 규모 프로젝트는 보통 `CLAUDE.md` 하나면 충분합니다. 모듈이 늘어나는데도 모든 규칙을 계속 루트 파일에 몰아넣으면, 세션마다 현재 작업과 무관한 내용이 잔뜩 로드됩니다.
 
-![CLAUDE.md 구성 방식의 진화](../../images/oss/github/javaguide/ai/coding/claudecode/claude-md-best-practices-scaling-evolution.png)
+![CLAUDE.md의 @ 참조는 파일 전체를 가져오고, 일반 경로는 필요할 때 열람하며, paths가 지정된 규칙은 일치하는 파일을 읽을 때 로드됩니다](../../images/oss/github/javaguide/ai/coding/claudecode/claude-rule-includes-eb76d887ed.webp)
 
 ### 프로젝트가 크지 않을 때: 파일 하나만 유지
 
@@ -415,7 +415,7 @@ paths:
 
 프로젝트 구조, 명령어, 워크플로가 바뀌면 `CLAUDE.md`를 한 번 훑어보고 영향받는 규칙을 함께 고치세요.
 
-![CLAUDE.md 유지 보수 의사결정 흐름](../../images/oss/github/javaguide/ai/coding/claudecode/claude-md-best-practices-maintenance-flow.png)
+![임시 요구 사항은 현재 작업에만 두고, 개인 선호는 Auto Memory에 맡기며, 팀의 장기 약속은 CLAUDE.md에 적고 주기적으로 점검합니다](../../images/oss/github/javaguide/ai/coding/rule-maintenance.svg)
 
 ### 추가: 무엇을 써 넣을 만할까?
 

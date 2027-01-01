@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="502" height="255" viewBox="0 0 502 255" lang="ko" role="img" aria-labelledby="innodb-lock-intervals-title innodb-lock-intervals-desc">
+  <title id="innodb-lock-intervals-title">레코드 락, 갭 락, 넥스트 키 락은 각각 어디를 잠그나요?</title>
+  <desc id="innodb-lock-intervals-desc">인접한 인덱스 레코드 10, 20, 30을 예로 들면, 레코드 락은 레코드 20만 잠그고, 갭 락은 10과 20 사이의 갭만 잠급니다. 넥스트 키 락은 이 갭과 오른쪽 끝 레코드 20을 함께 잠급니다.</desc>
+  <rect width="502" height="255" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" text-anchor="middle" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+    <g id="innodb-lock-intervals-scale">
+      <text x="20" y="31" fill="#526362" font-size="15" text-anchor="start">인덱스 레코드</text>
+      <text x="147" y="32" fill="#315570" font-size="17" font-weight="600" font-family="Menlo, Consolas, monospace">10</text>
+      <path d="M147 46V194" fill="none" stroke="#CDD8D5" stroke-width="1" stroke-dasharray="3 5"/>
+      <text x="245" y="32" fill="#315570" font-size="17" font-weight="600" font-family="Menlo, Consolas, monospace">20</text>
+      <path d="M245 46V194" fill="none" stroke="#CDD8D5" stroke-width="1" stroke-dasharray="3 5"/>
+      <text x="343" y="32" fill="#315570" font-size="17" font-weight="600" font-family="Menlo, Consolas, monospace">30</text>
+      <path d="M343 46V194" fill="none" stroke="#CDD8D5" stroke-width="1" stroke-dasharray="3 5"/>
+      <text x="442" y="31" fill="#526362" font-size="15">락 범위</text>
+    </g>
+    <g id="innodb-lock-intervals-record">
+      <text x="20" y="80" fill="#315570" font-size="17" font-weight="600" text-anchor="start">레코드 락</text>
+      <path d="M115 74H374" fill="none" stroke="#BDC9C7" stroke-width="1.7"/>
+      <circle cx="147" cy="74" r="3.3" fill="#9DAFAB" stroke="none" stroke-width="1"/>
+      <circle cx="245" cy="74" r="8" fill="#315570" stroke="none" stroke-width="1"/>
+      <circle cx="343" cy="74" r="3.3" fill="#9DAFAB" stroke="none" stroke-width="1"/>
+      <text x="442" y="80" fill="#315570" font-size="17" font-weight="600" font-family="Menlo, Consolas, monospace">{20}</text>
+    </g>
+    <g id="innodb-lock-intervals-gap">
+      <text x="20" y="131" fill="#8A5A18" font-size="17" font-weight="600" text-anchor="start">갭 락</text>
+      <path d="M115 125H374" fill="none" stroke="#BDC9C7" stroke-width="1.7"/>
+      <path d="M147 125H245" fill="none" stroke="#8A5A18" stroke-width="5"/>
+      <circle cx="147" cy="125" r="7" fill="#FFFEFA" stroke="#8A5A18" stroke-width="2.6"/>
+      <circle cx="245" cy="125" r="7" fill="#FFFEFA" stroke="#8A5A18" stroke-width="2.6"/>
+      <circle cx="343" cy="125" r="3.3" fill="#9DAFAB" stroke="none" stroke-width="1"/>
+      <text x="442" y="131" fill="#8A5A18" font-size="17" font-weight="600" font-family="Menlo, Consolas, monospace">(10, 20)</text>
+    </g>
+    <g id="innodb-lock-intervals-next-key">
+      <text x="20" y="182" fill="#176653" font-size="15" font-weight="600" text-anchor="start">넥스트 키 락</text>
+      <path d="M115 176H374" fill="none" stroke="#BDC9C7" stroke-width="1.7"/>
+      <path d="M147 176H245" fill="none" stroke="#176653" stroke-width="5"/>
+      <circle cx="147" cy="176" r="7" fill="#FFFEFA" stroke="#176653" stroke-width="2.6"/>
+      <circle cx="245" cy="176" r="8" fill="#176653" stroke="none" stroke-width="1"/>
+      <circle cx="343" cy="176" r="3.3" fill="#9DAFAB" stroke="none" stroke-width="1"/>
+      <text x="442" y="182" fill="#176653" font-size="17" font-weight="600" data-text-role="key" font-family="Menlo, Consolas, monospace">(10, 20]</text>
+    </g>
+    <g id="innodb-lock-intervals-legend">
+      <path d="M18 206H484" fill="none" stroke="#CDD8D5" stroke-width="1"/>
+      <circle cx="103" cy="230" r="6" fill="#FFFEFA" stroke="#315570" stroke-width="2"/>
+      <text x="118" y="235" fill="#526362" font-size="14" text-anchor="start">끝점 미포함</text>
+      <circle cx="218" cy="230" r="7" fill="#315570" stroke="none" stroke-width="1"/>
+      <text x="233" y="235" fill="#526362" font-size="14" text-anchor="start">레코드 포함</text>
+      <path d="M324 230H347" fill="none" stroke="#176653" stroke-width="4"/>
+      <text x="358" y="235" fill="#526362" font-size="14" text-anchor="start">갭을 잠금</text>
+    </g>
+  </g>
+</svg>

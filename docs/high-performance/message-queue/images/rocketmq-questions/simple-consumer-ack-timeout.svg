@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="624" height="304" viewBox="0 0 624 304" lang="ko" role="img" aria-labelledby="simple-consumer-ack-timeout-title simple-consumer-ack-timeout-desc">
+  <title id="simple-consumer-ack-timeout-title">SimpleConsumer의 비가시 시간이 만료되면 A의 처리가 자동으로 중단될까요?</title>
+  <desc id="simple-consumer-ack-timeout-desc">A와 B는 같은 소비자 그룹에 속하며 메시지의 비가시 시간은 30초입니다. A가 15초에 확인에 성공하면 이번 타임아웃 재시도는 발생하지 않습니다. 비가시 시간을 연장하지 않았고 만료될 때까지 확인되지 않았으며 아직 재시도가 가능하다면 B가 메시지를 가져갈 수 있고, 이때 A의 처리 로직은 여전히 실행 중일 수 있습니다.</desc>
+  <defs><marker id="simple-consumer-ack-timeout-tip-526362" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="#526362"/></marker></defs>
+  <rect width="624" height="304" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" text-anchor="middle" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+    <g id="simple-consumer-ack-timeout-conditions">
+      <text x="18" y="29" font-size="17" fill="#232A2B" font-weight="600" text-anchor="start">RocketMQ · SimpleConsumer</text>
+      <text x="606" y="29" font-size="15" fill="#526362" text-anchor="end">A·B 같은 그룹, 연장 없음, 재시도 가능</text>
+      <path d="M18 44L606 44" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+    </g>
+    <g id="simple-consumer-ack-timeout-shared-clock">
+      <text x="18" y="75" font-size="15" fill="#526362" font-weight="600" text-anchor="start">시간</text>
+      <text x="132" y="73" font-size="14.6" fill="#232A2B" font-weight="600">0초 · A가 메시지 가져옴</text>
+      <path d="M132 87L132 280" stroke="#B5C2C0" stroke-width="1.25" fill="none" stroke-dasharray="3 4"/>
+      <text x="289" y="73" font-size="15" fill="#232A2B" font-weight="600">15초</text>
+      <path d="M289 87L289 103" stroke="#B5C2C0" stroke-width="1.25" fill="none" stroke-dasharray="3 4"/>
+      <text x="446" y="73" font-size="15" fill="#232A2B" font-weight="600">30초 · 비가시 시간 만료</text>
+      <path d="M446 87L446 103" stroke="#B5C2C0" stroke-width="1.25" fill="none" stroke-dasharray="3 4"/>
+      <path d="M132 84L604 84" stroke="#526362" stroke-width="1.25" fill="none" marker-end="url(#simple-consumer-ack-timeout-tip-526362)"/>
+      <circle cx="132" cy="84" r="3.4" fill="#526362" stroke="none" stroke-width="1"/>
+      <circle cx="289" cy="84" r="3.4" fill="#526362" stroke="none" stroke-width="1"/>
+      <circle cx="446" cy="84" r="3.4" fill="#526362" stroke="none" stroke-width="1"/>
+      <path d="M106 102L106 184" stroke="#CDD8D5" stroke-width="1.2" fill="none"/>
+      <path d="M106 213L106 293" stroke="#CDD8D5" stroke-width="1.2" fill="none"/>
+      <path d="M18 199L606 199" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+    </g>
+    <g id="simple-consumer-ack-timeout-ack-at-15">
+      <text x="18" y="138" font-size="17" fill="#176653" font-weight="600" text-anchor="start">제때</text>
+      <text x="18" y="161" font-size="17" fill="#176653" font-weight="600" text-anchor="start">확인</text>
+      <text x="88" y="126" font-size="18" fill="#232A2B" font-weight="600" font-family="Menlo, Consolas, monospace">A</text>
+      <text x="88" y="171" font-size="18" fill="#232A2B" font-weight="600" font-family="Menlo, Consolas, monospace">B</text>
+      <text x="88" y="235" font-size="18" fill="#232A2B" font-weight="600" font-family="Menlo, Consolas, monospace">A</text>
+      <text x="88" y="280" font-size="18" fill="#232A2B" font-weight="600" font-family="Menlo, Consolas, monospace">B</text>
+      <rect x="132" y="102" width="157" height="36" rx="6" fill="#E4EDF3" stroke="none"/>
+      <text x="210.5" y="125.76" font-size="16" fill="#315570" font-weight="600">메시지 처리</text>
+      <rect x="289" y="102" width="317" height="36" rx="6" fill="#D9EFE5" stroke="none"/>
+      <text x="447.5" y="126.12" font-size="17" fill="#176653" font-weight="600" data-text-role="key">ACK 성공, 소비 종료</text>
+      <rect x="132" y="147" width="157" height="36" rx="6" fill="#EBEDE9" stroke="none"/>
+      <text x="210.5" y="170.76" font-size="16" fill="#526362" font-weight="600">메시지 비가시</text>
+      <text x="447.5" y="171" font-size="16" fill="#526362">확인 완료, 타임아웃 재시도 없음</text>
+      <path d="M289 99L289 141" stroke="#176653" stroke-width="2.5" fill="none"/>
+    </g>
+    <g id="simple-consumer-ack-timeout-timeout-at-30">
+      <text x="18" y="246" font-size="17" fill="#A34232" font-weight="600" text-anchor="start">만료</text>
+      <text x="18" y="269" font-size="17" fill="#A34232" font-weight="600" text-anchor="start">미확인</text>
+      <rect x="132" y="211" width="314" height="36" rx="6" fill="#E4EDF3" stroke="none"/>
+      <text x="289" y="234.76" font-size="16" fill="#315570" font-weight="600">처리 중, 아직 미확인</text>
+      <rect x="446" y="211" width="160" height="36" rx="6" fill="#F9EDD4" stroke="none"/>
+      <text x="526" y="234.76" font-size="16" fill="#8A5010" font-weight="600">처리 중일 수 있음</text>
+      <rect x="132" y="256" width="314" height="36" rx="6" fill="#EBEDE9" stroke="none"/>
+      <text x="289" y="279.76" font-size="16" fill="#526362" font-weight="600">메시지 비가시</text>
+      <rect x="446" y="256" width="160" height="36" rx="6" fill="#F7E1D9" stroke="none"/>
+      <text x="526" y="280.12" font-size="17" fill="#A34232" font-weight="600" data-text-role="key">B가 가져갈 수 있음</text>
+      <path d="M446 208L446 294" stroke="#A34232" stroke-width="2.4" fill="none"/>
+    </g>
+  </g>
+</svg>

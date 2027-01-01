@@ -73,7 +73,7 @@ Auto Memory는 두 번째 종류입니다. Claude가 프로젝트에서 마주�
 
 공식 문서에서는 이런 위치가 여러 단락에 흩어져 있는데, 저는 아예 다섯 계층으로 외우는 것을 권합니다.
 
-![CLAUDE.md 계층과 우선순위](../../images/oss/github/javaguide/ai/coding/claudecode/claude-md-best-practices-file-hierarchy.png)
+![루트 디렉터리에서 시작할 때 기본 규칙을 로드하고, api/orders.ts를 읽은 뒤 api/CLAUDE.md를 추가하며, 기존 규칙은 그대로 유지됩니다](../../images/oss/github/javaguide/ai/coding/claude-rule-loading.svg)
 
 | 위치        | 경로                                                                                                                                                  | 적합한 내용                                                          |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
@@ -111,11 +111,11 @@ Auto Memory는 두 번째 종류입니다. Claude가 프로젝트에서 마주�
 
 1. `@path/to/file`로 외부 파일을 가져올 수 있지만 token을 아껴 주지는 않습니다.
 
-참조된 파일은 시작할 때 컨텍스트로 펼쳐지고, 재귀는 최대 4단계까지이며, 외부 파일을 처음 참조할 때는 승인이 필요할 수도 있습니다. 긴 규칙을 `@`로 파일을 쪼개서 "윈도우를 절약"하겠다는 기대는 하지 마세요.
+참조된 파일은 시작할 때 컨텍스트로 펼쳐지고, 재귀는 최대 4단계까지이며, 외부 파일을 처음 참조할 때는 승인이 필요할 수도 있습니다. 긴 규칙을 `@`로 여러 파일에 쪼개 넣으면 "윈도우를 절약"할 수 있으리라고 기대하지 마세요.
 
 규칙을 필요할 때만 로드하는 데 정말 적합한 것은 `.claude/rules/`입니다.
 
-![CLAUDE.md와 다른 규칙 파일의 역할 분담](../../images/oss/github/javaguide/ai/coding/claudecode/claude-md-best-practices-rule-files-relationship.png)
+![AGENTS.md에는 공용 지침을, CLAUDE.md에는 전용 보충 설명을 두고, .claude/rules/는 경로별로 로드할 수 있으며, SPEC.md에는 이번 요구 사항을 기록합니다](../../images/oss/github/javaguide/ai/coding/claudecode/rule-file-roles-f82e7f2c9d.webp)
 
 ### `.claude/rules/`: 파일에 따라 트리거되는 규칙을 넣는다
 
@@ -193,7 +193,7 @@ CLAUDE_CODE_DISABLE_AUTO_MEMORY=1
 
 이 설계는 제가 앞서 썼던 Skill의 점진적 공개(progressive disclosure)와 매우 비슷합니다. 모델에게 먼저 "무엇이 있는지"를 알려 주고, 처음부터 "전체 내용"을 컨텍스트에 가득 채우지 않는 것입니다.
 
-![Skill 점진적 공개](../../images/oss/github/javaguide/ai/skills/agent-skills-progressive-disclosure.webp)
+![PDF 텍스트를 추출할 때 먼저 Skill 목록을 읽고, 일치하는 Skill을 찾으면 추출 명령을 읽으며, 양식 작성 가이드는 아직 로드하지 않는다](../../images/oss/github/javaguide/ai/skills/pdf-skill-loading-dc525e4a73.webp)
 
 공식 문서는 topic file이 반드시 특정 schema를 써야 한다고 요구하지 않으며, "메모리 유형은 반드시 user / feedback / project / reference여야 한다"고 공개적으로 약속한 적도 없습니다.
 

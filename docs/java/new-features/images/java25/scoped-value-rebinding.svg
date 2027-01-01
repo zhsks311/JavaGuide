@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="556" height="318" viewBox="0 0 556 318" lang="ko" role="img" aria-labelledby="scoped-value-rebinding-title scoped-value-rebinding-desc">
+  <title id="scoped-value-rebinding-title">안쪽 run을 빠져나온 뒤 V.get()은 무엇을 읽을까?</title>
+  <desc id="scoped-value-rebinding-desc">JDK 25에서 처음에는 바인딩되지 않은 V를 바깥쪽 run에서 10에 바인딩하고, 안쪽에서 일시적으로 20에 다시 바인딩합니다. 안쪽에서 만든 구조적 태스크 스코프가 이 바인딩을 캡처하므로, 같은 스코프에서 fork한 하위 작업은 20을 상속합니다. 안쪽을 빠져나오면 10으로 복원되고, 바깥쪽을 빠져나오면 더 이상 바인딩되지 않습니다.</desc>
+  <rect width="556" height="318" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" text-anchor="middle" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+    <g id="scoped-value-rebinding-context">
+      <text x="18" y="29" font-size="17" fill="#232A2B" font-weight="600" text-anchor="start" font-family="Menlo, Consolas, monospace">ScopedValue&lt;Integer&gt; V</text>
+      <text x="538" y="29" font-size="15" fill="#526362" text-anchor="end">JDK 25 · V 초기 미바인딩</text>
+      <path d="M18 44L538 44" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+    </g>
+    <g id="scoped-value-rebinding-outer">
+      <text x="18" y="69" font-size="16" fill="#315570" text-anchor="start" font-family="Menlo, Consolas, monospace">ScopedValue.where(V, 10).run(() -&gt; {</text>
+      <path d="M23 80L23 249" stroke="#99B6C9" stroke-width="2" fill="none"/>
+      <text x="45" y="99" font-size="16" fill="#232A2B" text-anchor="start" font-family="Menlo, Consolas, monospace">V.get();</text>
+      <path d="M141 94L378 94" stroke="#B5C2C0" stroke-width="1.2" fill="none" stroke-dasharray="2 5"/>
+      <rect x="390" y="78" width="66" height="31" rx="6" fill="#E4EDF3" stroke="none"/>
+      <text x="423" y="99.98" font-size="18" fill="#315570" font-weight="600" font-family="Menlo, Consolas, monospace">10</text>
+      <text x="470" y="99" font-size="12.2" fill="#315570" text-anchor="start">바깥쪽 바인딩</text>
+    </g>
+    <g id="scoped-value-rebinding-nested">
+      <rect x="35" y="116" width="507" height="107" rx="8" fill="#F8F1E3" stroke="none"/>
+      <text x="45" y="137" font-size="16" fill="#8A5010" text-anchor="start" font-family="Menlo, Consolas, monospace">ScopedValue.where(V, 20).run(() -&gt; {</text>
+      <path d="M51 147L51 194" stroke="#CDAD77" stroke-width="2" fill="none"/>
+      <text x="70" y="167" font-size="16" fill="#232A2B" text-anchor="start" font-family="Menlo, Consolas, monospace">V.get();</text>
+      <path d="M165 162L378 162" stroke="#B5C2C0" stroke-width="1.2" fill="none" stroke-dasharray="2 5"/>
+      <rect x="390" y="146" width="66" height="31" rx="6" fill="#F3DCAE" stroke="none"/>
+      <text x="423" y="167.98" font-size="18" fill="#8A5010" font-weight="600" font-family="Menlo, Consolas, monospace" data-text-role="key">20</text>
+      <text x="470" y="167" font-size="12.2" fill="#8A5010" text-anchor="start">안쪽 바인딩</text>
+    </g>
+    <g id="scoped-value-rebinding-inherit">
+      <text x="70" y="196" font-size="15" fill="#8A5010" text-anchor="start">// 여기서 StructuredTaskScope(프리뷰)를 열면 하위 작업이 20 상속</text>
+      <text x="45" y="217" font-size="16" fill="#8A5010" text-anchor="start" font-family="Menlo, Consolas, monospace">});</text>
+    </g>
+    <g id="scoped-value-rebinding-restored">
+      <text x="45" y="248" font-size="16" fill="#232A2B" text-anchor="start" font-family="Menlo, Consolas, monospace">V.get();</text>
+      <path d="M141 243L378 243" stroke="#B5C2C0" stroke-width="1.2" fill="none" stroke-dasharray="2 5"/>
+      <rect x="390" y="227" width="66" height="31" rx="6" fill="#E4EDF3" stroke="none"/>
+      <text x="423" y="248.98" font-size="18" fill="#315570" font-weight="600" font-family="Menlo, Consolas, monospace" data-text-role="key">10</text>
+      <text x="470" y="248" font-size="12.2" fill="#315570" text-anchor="start">바깥쪽 복원</text>
+      <text x="18" y="269" font-size="16" fill="#315570" text-anchor="start" font-family="Menlo, Consolas, monospace">});</text>
+    </g>
+    <g id="scoped-value-rebinding-unbound">
+      <text x="18" y="297" font-size="16" fill="#232A2B" text-anchor="start" font-family="Menlo, Consolas, monospace">V.isBound();</text>
+      <path d="M154 292L378 292" stroke="#B5C2C0" stroke-width="1.2" fill="none" stroke-dasharray="2 5"/>
+      <rect x="390" y="276" width="66" height="31" rx="6" fill="#EBEDE9" stroke="none"/>
+      <text x="423" y="297.98" font-size="18" fill="#526362" font-weight="600" font-family="Menlo, Consolas, monospace">false</text>
+      <text x="470" y="297" font-size="12.2" fill="#526362" text-anchor="start">바깥쪽 종료</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="572" height="310" viewBox="0 0 572 310" role="img" lang="ko" aria-labelledby="read-write-lock-downgrade-title read-write-lock-downgrade-desc">
+  <title id="read-write-lock-downgrade-title">ReentrantReadWriteLock은 왜 다운그레이드만 되고 직접 업그레이드는 안 될까?</title>
+  <desc id="read-write-lock-downgrade-desc">두 읽기 스레드가 모두 읽기 락을 보유한 채 쓰기 락을 요청하며 블로킹되어, 쓰기 락의 독점 조건이 끝내 충족되지 않습니다. 다른 예에서는 스레드 C가 쓰기 락을 보유한 상태에서 읽기 락을 획득하고, 쓰기 락을 해제한 뒤에도 읽기 락을 계속 보유합니다.</desc>
+  <rect width="572" height="310" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+    <g id="read-write-lock-downgrade-context">
+      <text x="18" y="30" text-anchor="start" font-size="17" font-weight="625" fill="#232A2B">ReentrantReadWriteLock</text>
+      <text x="554" y="30" text-anchor="end" font-size="15" font-weight="480" fill="#535957">독립된 두 예시, 시간은 오른쪽으로</text>
+      <path d="M18 46H554" stroke="#D8D9D1" stroke-width="1.2" fill="none"/>
+    </g>
+    <g id="read-write-lock-downgrade-readers">
+      <text x="18" y="73" text-anchor="start" font-size="16" font-weight="620" fill="#A6351D">직접 업그레이드 시도</text>
+      <text x="554" y="73" text-anchor="end" font-size="15" font-weight="500" fill="#535957">둘 다 읽기 락 미해제</text>
+      <text x="18" y="105" text-anchor="start" font-size="15" font-weight="560" fill="#232A2B">스레드 A</text>
+      <rect id="read-write-lock-downgrade-reader-A" data-node="true" x="92" y="85" width="74" height="30" rx="6" fill="#E3ECF2"/>
+      <text x="129" y="105.25" text-anchor="middle" font-size="15" font-weight="530" fill="#315570">읽기 락</text>
+      <rect id="read-write-lock-downgrade-wait-A" data-node="true" x="168" y="85" width="386" height="30" rx="6" fill="#F8E3DB"/>
+      <text x="361" y="105.6" text-anchor="middle" font-size="16" font-weight="600" fill="#A6351D" data-text-role="key">읽기 락 유지, 쓰기 락 대기</text>
+      <text x="18" y="142" text-anchor="start" font-size="15" font-weight="560" fill="#232A2B">스레드 B</text>
+      <rect id="read-write-lock-downgrade-reader-B" data-node="true" x="92" y="122" width="129" height="30" rx="6" fill="#E3ECF2"/>
+      <text x="156.5" y="142.25" text-anchor="middle" font-size="15" font-weight="530" fill="#315570">읽기 락</text>
+      <rect id="read-write-lock-downgrade-wait-B" data-node="true" x="223" y="122" width="331" height="30" rx="6" fill="#F8E3DB"/>
+      <text x="388.5" y="142.6" text-anchor="middle" font-size="16" font-weight="600" fill="#A6351D" data-text-role="key">읽기 락 유지, 쓰기 락 대기</text>
+      <path d="M18 166H554" stroke="#D8D9D1" stroke-width="1.2" fill="none"/>
+    </g>
+    <g id="read-write-lock-downgrade-writer">
+      <text x="18" y="192" text-anchor="start" font-size="16" font-weight="620" fill="#176648">쓰기 락 다운그레이드</text>
+      <text x="554" y="192" text-anchor="end" font-size="15" font-weight="500" fill="#535957">같은 스레드 C</text>
+      <text x="252" y="218" text-anchor="middle" font-size="15" font-weight="565" fill="#176648">읽기 락 먼저 획득</text>
+      <text x="392" y="218" text-anchor="middle" font-size="15" font-weight="565" fill="#315570">이후 쓰기 락 해제</text>
+      <path d="M252 225V265M392 225V298" stroke="#9CB0AC" stroke-width="1.25" fill="none" stroke-dasharray="4 5"/>
+      <text x="18" y="251" text-anchor="start" font-size="13.2" font-weight="560" fill="#232A2B">C의 쓰기 락</text>
+      <text x="18" y="288" text-anchor="start" font-size="15" font-weight="560" fill="#232A2B">C의 읽기 락</text>
+      <rect id="read-write-lock-downgrade-write-lock" data-node="true" x="92" y="230" width="300" height="31" rx="6" fill="#E3ECF2"/>
+      <text x="242" y="251.1" text-anchor="middle" font-size="16" font-weight="530" fill="#315570">쓰기 락 보유</text>
+      <rect id="read-write-lock-downgrade-both" data-node="true" x="252" y="267" width="140" height="31" rx="6" fill="#F6E8CF"/>
+      <text x="322" y="287.75" text-anchor="middle" font-size="15" font-weight="530" fill="#8A4C0D">두 락 동시 보유</text>
+      <rect id="read-write-lock-downgrade-read-only" data-node="true" x="394" y="267" width="160" height="31" rx="6" fill="#DDEFE5"/>
+      <text x="474" y="288.45" text-anchor="middle" font-size="17" font-weight="600" fill="#176648" data-text-role="key">읽기 락만</text>
+    </g>
+  </g>
+</svg>

@@ -114,6 +114,8 @@ RocketMQ 면접은 보통 업무 메시지 시나리오에 더 가깝고, 트랜
 
 트랜잭션 메시지는 로컬 트랜잭션과 메시지 전송 사이의 조율을 해결할 뿐, 소비자를 대신해 멱등성과 보상을 완성해 주지는 않습니다. Broker가 회신 조회로 얻는 것은 여전히 생산자의 로컬 트랜잭션 상태이므로, 소비자의 중복 실행, 다운스트림 실패, 업무 대사는 별도로 처리해야 합니다.
 
+![Broker가 트랜잭션 결과를 받지 못하면 생산자에게 회신 조회를 하고, 로컬 트랜잭션이 커밋으로 확인된 뒤에야 메시지를 전달할 수 있습니다](./images/rocketmq-questions/transaction-message-check.svg)
+
 ## RabbitMQ 빈출 질문
 
 RabbitMQ는 AMQP 라우팅 모델, 확인 메커니즘, Dead Letter와 지연 큐, 그리고 큐 타입별 신뢰성을 중점적으로 평가합니다. Exchange, Routing Key, Binding, Queue의 관계를 먼저 분명히 설명할 수 있어야 합니다.

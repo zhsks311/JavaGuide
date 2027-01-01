@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="596" height="291" viewBox="0 0 596 291" role="img" lang="ko" aria-labelledby="mvc-handler-results-title mvc-handler-results-desc">
+  <title id="mvc-handler-results-title">Spring MVC는 모든 요청에서 뷰를 해석하나요?</title>
+  <desc id="mvc-handler-results-desc">DispatcherServlet이 HandlerMapping으로 핸들러를 찾고, HandlerAdapter를 통해 컨트롤러를 호출합니다. 뷰 리졸버는 뷰 이름으로 View를 찾고, View가 페이지를 렌더링합니다. ResponseBody를 사용하면 메시지 컨버터가 응답 본문을 씁니다.</desc>
+  <rect width="596" height="291" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+    <g id="mvc-handler-results-dispatch">
+      <rect id="mvc-handler-results-box-1" data-node="true" x="20" y="20" width="187" height="48" rx="7" fill="#315570"/>
+      <text x="113.5" y="49.95" text-anchor="middle" font-size="17" font-weight="620" fill="#FFFEFA" data-text-role="key">DispatcherServlet</text>
+      <path id="mvc-handler-results-line-2" data-connector="true" d="M211 44H321" fill="none" stroke="#315570" stroke-width="1.7"/>
+      <path d="M321 44m-6 -5 6 5-6 5" fill="none" stroke="#315570" stroke-width="1.7"/>
+      <text x="266" y="33" text-anchor="middle" font-size="15" font-weight="500" fill="#315570">찾기</text>
+      <rect id="mvc-handler-results-box-3" data-node="true" x="326" y="20" width="250" height="48" rx="7" fill="#E3ECF2"/>
+      <text x="451.0" y="49.95" text-anchor="middle" font-size="17" font-weight="620" fill="#315570">HandlerMapping</text>
+      <path id="mvc-handler-results-line-4" data-connector="true" d="M323 60H211" fill="none" stroke="#535957" stroke-width="1.7" stroke-dasharray="4 5"/>
+      <path d="M211 60m6 -5 -6 5 6 5" fill="none" stroke="#535957" stroke-width="1.7"/>
+      <path id="mvc-handler-results-line-5" data-connector="true" d="M113 71V104" fill="none" stroke="#315570" stroke-width="1.7"/>
+      <path d="M113 104m-5 -6 5 6 5 -6" fill="none" stroke="#315570" stroke-width="1.7"/>
+      <text x="130" y="93" text-anchor="start" font-size="15" font-weight="500" fill="#315570">위임</text>
+      <rect id="mvc-handler-results-box-6" data-node="true" x="20" y="108" width="187" height="38" rx="7" fill="#E3ECF2"/>
+      <text x="113.5" y="132.95" text-anchor="middle" font-size="17" font-weight="620" fill="#315570">HandlerAdapter</text>
+      <path id="mvc-handler-results-line-7" data-connector="true" d="M210 127H321" fill="none" stroke="#315570" stroke-width="1.7"/>
+      <path d="M321 127m-6 -5 6 5-6 5" fill="none" stroke="#315570" stroke-width="1.7"/>
+      <text x="266" y="116" text-anchor="middle" font-size="15" font-weight="500" fill="#315570">호출</text>
+      <rect id="mvc-handler-results-box-8" data-node="true" x="326" y="108" width="250" height="38" rx="7" fill="#E3ECF2"/>
+      <text x="451.0" y="132.95" text-anchor="middle" font-size="17" font-weight="620" fill="#315570">Controller 메서드</text>
+    </g>
+    <g id="mvc-handler-results-response">
+      <path d="M451 149V162H149" fill="none" stroke="#535957" stroke-width="1.6"/>
+      <path id="mvc-handler-results-line-9" data-connector="true" d="M149 164V178" fill="none" stroke="#535957" stroke-width="1.7"/>
+      <path d="M149 178m-5 -6 5 6 5 -6" fill="none" stroke="#535957" stroke-width="1.7"/>
+      <path id="mvc-handler-results-line-10" data-connector="true" d="M451 164V178" fill="none" stroke="#535957" stroke-width="1.7"/>
+      <path d="M451 178m-5 -6 5 6 5 -6" fill="none" stroke="#535957" stroke-width="1.7"/>
+      <rect data-node="false" x="20" y="182" width="269" height="94" rx="7" fill="#DEF0E6"/>
+      <text x="154" y="207" text-anchor="middle" font-size="17" font-weight="620" fill="#196348" data-text-role="key">논리 뷰 이름 + Model</text>
+      <text x="154" y="236" text-anchor="middle" font-size="16" font-weight="600" fill="#196348">ViewResolver가 뷰 이름 해석</text>
+      <text x="154" y="259" text-anchor="middle" font-size="15" font-weight="500" fill="#196348">View가 모델로 HTML 렌더링</text>
+      <rect data-node="false" x="307" y="182" width="269" height="94" rx="7" fill="#ECE7F4"/>
+      <text x="441" y="207" text-anchor="middle" font-size="17" font-weight="620" fill="#624D85" data-text-role="key">@ResponseBody</text>
+      <text x="441" y="236" text-anchor="middle" font-size="16" font-weight="600" fill="#624D85">HttpMessageConverter</text>
+      <text x="441" y="259" text-anchor="middle" font-size="15" font-weight="500" fill="#624D85">응답 본문 쓰기(JSON 등)</text>
+    </g>
+  </g>
+  </svg>

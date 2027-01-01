@@ -113,7 +113,7 @@ Spec Coding과 Vibe Coding의 차이를 한마디로 정리하면 이렇습니�
 
 이해하기는 사실 아주 간단합니다. 핵심은 **무엇을 할지 먼저 분명히 쓰고, 어떻게 할지 분명히 쓰고, 작업을 쪼갠 다음, 마지막에 AI에게 실행을 맡기는 것**입니다.
 
-![Spec Coding 명세 기반 프로그래밍 파이프라인](../../images/oss/github/javaguide/ai/coding/spec-coding-pipeline-flow.png)
+![Spec Coding 4단계 예시: 이메일 유일성 확정, 인터페이스 설계, 작업 분할, 구현까지 진행하고 첫 가입 시 201 반환, 중복 가입 시 409 반환을 검수](../../images/oss/github/javaguide/ai/coding/spec-pipeline.svg)
 
 ### Specify: 먼저 무엇을 할지 분명히 하기
 
@@ -376,7 +376,7 @@ AI가 판단하기 애매한 작업을 만났을 때, 스스로 결정해야 할
 
 규모에 맞춰 전략을 고릅니다.
 
-![Spec 관리 전략: 계층형 필터링 + 정밀 회수](../../images/oss/github/javaguide/ai/coding/spec-coding-spec-management-strategy.png)
+![Spec 파일을 고르기 어려울 때는 먼저 요약 인덱스를 만들고, 인덱스에서 누락이 잦을 때 실제 문제로 RAG를 평가합니다](../../images/oss/github/javaguide/ai/coding/spec-management.svg)
 
 ### 규칙이 많지 않을 때: 파일 분리 저장
 
@@ -478,7 +478,7 @@ AI 하나로 부족하면 여러 개를 쓰면 안 되느냐고 묻는 사람이
 
 됩니다. 하지만 함정은 생각보다 많습니다.
 
-![Multi-Agent 3 에이전트 협업 파이프라인](../../images/oss/github/javaguide/ai/coding/spec-coding-multi-agent-pipeline.png)
+![3 에이전트는 같은 브랜치에서 차례로 커밋할 수도 있고, 코드 커밋에서 테스트 브랜치를 만들고 다시 테스트 커밋에서 리뷰 브랜치를 만들 수도 있습니다](../../images/oss/github/javaguide/ai/coding/agent-handoff.svg)
 
 3 에이전트 협업의 발상은 코드, 테스트, 리뷰가 각자 한 구간을 맡아 파이프라인으로 진행하는 것입니다. 코드 에이전트가 Task를 받아 기능을 쓰고, 다 쓰면 테스트 에이전트에게 넘겨 테스트 케이스를 만들고 돌리게 하며, 통과하면 리뷰 에이전트에게 넘겨 코드 품질을 보게 하고, 마지막에 사람이 최종 검토해 병합합니다.
 

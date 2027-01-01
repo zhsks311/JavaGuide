@@ -64,11 +64,13 @@ Agent가 도구를 호출한 뒤에는 보통 그 출력을 모델에 되돌려 
 
 첫 라운드에서는 연결 타임아웃이 보고되었는데 세 번째 라운드에서는 연결이 정상이고 업무 단언(assertion) 실패만 남았다고 가정해 봅시다. 이 경우 요청은 현재의 단언을 중심으로 자료를 구성해야 하며, 첫 라운드의 전체 로그는 외부 파일에 남겨 두면 됩니다.
 
-![Context Engineering과 Prompt Engineering의 차이](../../images/oss/github/javaguide/ai/context-engineering/context-engineering-vs-context-engineering-dimension-comparison.png)
-
 이번에는 현재 diff, 실패한 단언, 그리고 "연결 타임아웃은 배제됨"이라는 결론만 담으면 됩니다. 결론 옆에는 traceId와 로그 경로를 남겨 두고, 재확인이 필요할 때 원문을 읽습니다. 오래된 도구 결과가 너무 길다면 같은 방식으로 컨텍스트 밖으로 옮길 수 있습니다.
 
 `AGENTS.md`, `CLAUDE.md` 같은 프로젝트 규칙은 여전히 해당 호스트가 로딩합니다. 로그를 잘라낼 때 규칙까지 함께 잘라내서는 안 됩니다. 디스크로 옮긴 자료에는 읽을 수 있는 진입점을 남겨야 하며, 파일 하나만 저장해 놓고 다음 라운드가 알아서 찾으리라고 가정해서는 안 됩니다.
+
+고객 서비스 어시스턴트에도 같은 방식을 적용할 수 있습니다. 반품 기한을 확인할 때는 수령 날짜와 적용되는 정책을 담고, 전체 물류 추적 기록은 백오피스에 남겨 두었다가 필요할 때 확인하면 됩니다.
+
+![사용자가 반품 가능 여부를 다시 물을 때, 지시문은 답변 방법을 설명하고 컨텍스트는 수령 날짜와 적용 정책을 제공하며 전체 물류 추적 기록은 백오피스에 남겨 둔다](../../images/oss/github/javaguide/ai/context-engineering/return-prompt-context-25b8a420af.webp)
 
 ### Harness Engineering: 모델 바깥의 실행 환경
 
@@ -82,13 +84,11 @@ CI triage(실패 분류 및 조사)는 로그를 읽고 테스트를 실행해�
 
 저장소의 테스트 명령과 실패한 테스트 케이스를 찾는 단계는 여러 라운드에 걸쳐 재사용할 수 있으므로 Skill로 저장해 둡니다. 매번 실패한 로그는 해당 실행에만 관련이 있으므로 작업 기록에 남겨 두면 됩니다.
 
-![Agent 실행 경로](../../images/oss/github/javaguide/ai/skills/skills-agent-execution-link.png)
+![Agent가 Skill 이름과 설명으로 작업을 매칭하고, 매칭되지 않으면 건너뛰며, 매칭되면 SKILL.md를 읽고 필요에 따라 자료를 조회합니다](../../images/oss/github/javaguide/ai/coding/skills/skill-loading-e9af18573f.webp)
 
 명령과 조사 단계를 `SKILL.md`에 적고, `description`으로 언제 적용되는지 설명해 두면 됩니다. 이후 작업이 이 Skill에 해당하면 본문의 디렉터리 제한, 형식 요구, PR 템플릿을 읽습니다. 데이터베이스 마이그레이션이 관련될 때 누구의 확인이 필요한지도 관련 단계 옆에 적어 둘 수 있습니다.
 
 다만 `SKILL.md`의 "수정 금지"는 Agent에 대한 요구일 뿐입니다. 정말로 쓰기를 금지하려면 도구나 실행 환경에서 경로를 제한해야 합니다. 모델이 규칙 한 줄을 읽었다고 해서 운영체제가 해당 디렉터리를 읽기 전용으로 바꿔 놓은 것은 아닙니다.
-
-![Skill 점진적 공개](../../images/oss/github/javaguide/ai/skills/agent-skills-progressive-disclosure.webp)
 
 같은 종류의 CI 장애가 여러 번 나타나면 쓸모 있는 조사 단계를 Skill에 보충해 둘 수 있습니다. 다음에 비슷한 오류가 나오면 Agent가 무엇부터 확인해야 하는지 알게 됩니다.
 

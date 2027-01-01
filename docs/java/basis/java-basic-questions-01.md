@@ -69,11 +69,11 @@ JRE는 컴파일된 Java 프로그램을 실행하는 데 필요한 환경으로
 
 Java 프로그램을 작성하고 컴파일하거나 JDK에 포함된 개발 도구를 사용하려면 JDK를 설치해야 합니다. 실행 시점에 Java 소스 코드를 컴파일하는 일부 애플리케이션(예: JSP를 Servlet으로 변환)도 JDK가 필요할 수 있습니다. Java 핵심 리플렉션 API는 런타임 클래스 라이브러리에 속하므로, 리플렉션 자체를 사용하는 데 완전한 JDK가 필요한 것은 아닙니다.
 
-아래 그림은 JDK, JRE, JVM의 관계를 명확하게 보여줍니다.
+아래 그림은 JDK 8의 디렉터리 구조와 모듈화 이후의 런타임 환경을 비교해 보여줍니다.
 
-![jdk-include-jre](../../images/oss/github/javaguide/java/basis/jdk-include-jre.png)
+![JDK 8의 전형적인 구조에는 jre 디렉터리가 포함됩니다. JDK 9부터는 모듈식 구조를 채택하여 jlink로 JVM과 필요한 모듈을 묶어 맞춤형 런타임을 만들 수 있습니다](../../images/oss/github/javaguide/java/basis/jdk-runtime-images.svg)
 
-그런데 JDK 9부터는 JDK와 JRE의 관계를 구분할 필요가 없어졌고, 그 대신 모듈 시스템(JDK가 94개 모듈로 재구성됨) + [jlink](http://openjdk.java.net/jeps/282) 도구(Java 9와 함께 발표된 새 커맨드라인 도구로, 주어진 애플리케이션에 필요한 모듈만 포함하는 커스텀 Java 런타임 이미지를 생성합니다)가 이를 대신합니다. 또한 JDK 11부터 Oracle은 별도의 JRE 다운로드를 더 이상 제공하지 않습니다.
+JDK 9에서 모듈 시스템이 도입되어, [jlink](https://openjdk.org/jeps/282)로 애플리케이션에 필요한 모듈만 묶은 커스텀 런타임 이미지를 만들 수 있습니다. JDK 11부터 Oracle은 별도의 JRE 다운로드를 더 이상 제공하지 않습니다.
 
 [Java 9 새 기능 개요](../new-features/java9.md)라는 글에서 모듈 시스템을 소개할 때 저는 이렇게 말했습니다.
 

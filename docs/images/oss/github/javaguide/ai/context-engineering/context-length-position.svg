@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="580" height="320" viewBox="0 0 580 320" role="img" lang="ko" aria-labelledby="context-length-position-title context-length-position-desc">
+  <title id="context-length-position-title">입력 길이와 근거 위치의 영향을 어떻게 구분할까요?</title>
+  <desc id="context-length-position-desc">같은 제약은 구버전 token 검증을 유지하라는 것입니다. 첫 번째 그룹은 제약을 맨 앞에 고정하고 끝에만 관련 없는 기록을 덧붙입니다. 두 번째 그룹은 입력 길이를 그대로 두고 같은 제약을 중간으로 옮깁니다. 매번 방안이 제약을 지켰는지 확인합니다.</desc>
+  <rect width="580" height="320" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" fill="#232A2B" font-size="16" text-anchor="middle" stroke-linejoin="round" stroke-linecap="round">
+    <g id="context-length-position-legend">
+      <rect x="18" y="15" width="27" height="23" rx="5" fill="#315570"/>
+      <text x="54" y="33" font-size="17" font-weight="630" fill="#315570" text-anchor="start">제약: 구버전 token 검증 유지</text>
+      <rect x="428" y="15" width="27" height="23" rx="5" fill="#E1E3DF"/>
+      <text x="465" y="33" font-size="16" font-weight="540" fill="#535957" text-anchor="start">관련 없는 기록</text>
+      <path d="M18 52H562 M18 157H562" fill="none" stroke="#D8D9D1" stroke-width="1.4"/>
+    </g>
+    <g id="context-length-position-length">
+      <text x="18" y="96" font-size="20" font-weight="650" fill="#232A2B" data-text-role="key" text-anchor="start">길이 변경</text>
+      <text x="18" y="122" font-size="15" font-weight="500" fill="#535957" text-anchor="start">제약을 맨 앞에 고정</text>
+      <rect x="165" y="66" width="52" height="33" rx="5" fill="#315570"/>
+      <text x="191" y="89" font-size="16" font-weight="620" fill="#FFFFFF">제약</text>
+      <rect x="222" y="66" width="52" height="33" rx="5" fill="#E1E3DF"/>
+      <path d="M233 79h30 M233 86h19" fill="none" stroke="#A1AAA6" stroke-width="2"/>
+      <rect x="279" y="66" width="52" height="33" rx="5" fill="#E1E3DF"/>
+      <path d="M290 79h30 M290 86h19" fill="none" stroke="#A1AAA6" stroke-width="2"/>
+      <rect x="336" y="66" width="52" height="33" rx="5" fill="#E1E3DF"/>
+      <path d="M347 79h30 M347 86h19" fill="none" stroke="#A1AAA6" stroke-width="2"/>
+      <rect x="165" y="108" width="52" height="33" rx="5" fill="#315570"/>
+      <text x="191" y="131" font-size="16" font-weight="620" fill="#FFFFFF">제약</text>
+      <rect x="222" y="108" width="52" height="33" rx="5" fill="#E1E3DF"/>
+      <path d="M233 121h30 M233 128h19" fill="none" stroke="#A1AAA6" stroke-width="2"/>
+      <rect x="279" y="108" width="52" height="33" rx="5" fill="#E1E3DF"/>
+      <path d="M290 121h30 M290 128h19" fill="none" stroke="#A1AAA6" stroke-width="2"/>
+      <rect x="336" y="108" width="52" height="33" rx="5" fill="#E1E3DF"/>
+      <path d="M347 121h30 M347 128h19" fill="none" stroke="#A1AAA6" stroke-width="2"/>
+      <rect x="393" y="108" width="52" height="33" rx="5" fill="#E1E3DF"/>
+      <path d="M404 121h30 M404 128h19" fill="none" stroke="#A1AAA6" stroke-width="2"/>
+      <rect x="450" y="108" width="52" height="33" rx="5" fill="#E1E3DF"/>
+      <path d="M461 121h30 M461 128h19" fill="none" stroke="#A1AAA6" stroke-width="2"/>
+      <rect x="507" y="108" width="52" height="33" rx="5" fill="#E1E3DF"/>
+      <path d="M518 121h30 M518 128h19" fill="none" stroke="#A1AAA6" stroke-width="2"/>
+    </g>
+    <g id="context-length-position-position">
+      <text x="18" y="202" font-size="20" font-weight="650" fill="#232A2B" data-text-role="key" text-anchor="start">위치 변경</text>
+      <text x="18" y="228" font-size="15" font-weight="500" fill="#535957" text-anchor="start">입력 전체 길이 동일</text>
+      <rect x="165" y="172" width="52" height="33" rx="5" fill="#315570"/>
+      <text x="191" y="195" font-size="16" font-weight="620" fill="#FFFFFF">제약</text>
+      <rect x="222" y="172" width="52" height="33" rx="5" fill="#E1E3DF"/>
+      <path d="M233 185h30 M233 192h19" fill="none" stroke="#A1AAA6" stroke-width="2"/>
+      <rect x="279" y="172" width="52" height="33" rx="5" fill="#E1E3DF"/>
+      <path d="M290 185h30 M290 192h19" fill="none" stroke="#A1AAA6" stroke-width="2"/>
+      <rect x="336" y="172" width="52" height="33" rx="5" fill="#E1E3DF"/>
+      <path d="M347 185h30 M347 192h19" fill="none" stroke="#A1AAA6" stroke-width="2"/>
+      <rect x="393" y="172" width="52" height="33" rx="5" fill="#E1E3DF"/>
+      <path d="M404 185h30 M404 192h19" fill="none" stroke="#A1AAA6" stroke-width="2"/>
+      <rect x="450" y="172" width="52" height="33" rx="5" fill="#E1E3DF"/>
+      <path d="M461 185h30 M461 192h19" fill="none" stroke="#A1AAA6" stroke-width="2"/>
+      <rect x="507" y="172" width="52" height="33" rx="5" fill="#E1E3DF"/>
+      <path d="M518 185h30 M518 192h19" fill="none" stroke="#A1AAA6" stroke-width="2"/>
+      <rect x="165" y="214" width="52" height="33" rx="5" fill="#E1E3DF"/>
+      <path d="M176 227h30 M176 234h19" fill="none" stroke="#A1AAA6" stroke-width="2"/>
+      <rect x="222" y="214" width="52" height="33" rx="5" fill="#E1E3DF"/>
+      <path d="M233 227h30 M233 234h19" fill="none" stroke="#A1AAA6" stroke-width="2"/>
+      <rect x="279" y="214" width="52" height="33" rx="5" fill="#E1E3DF"/>
+      <path d="M290 227h30 M290 234h19" fill="none" stroke="#A1AAA6" stroke-width="2"/>
+      <rect x="336" y="214" width="52" height="33" rx="5" fill="#315570"/>
+      <text x="362" y="237" font-size="16" font-weight="620" fill="#FFFFFF">제약</text>
+      <rect x="393" y="214" width="52" height="33" rx="5" fill="#E1E3DF"/>
+      <path d="M404 227h30 M404 234h19" fill="none" stroke="#A1AAA6" stroke-width="2"/>
+      <rect x="450" y="214" width="52" height="33" rx="5" fill="#E1E3DF"/>
+      <path d="M461 227h30 M461 234h19" fill="none" stroke="#A1AAA6" stroke-width="2"/>
+      <rect x="507" y="214" width="52" height="33" rx="5" fill="#E1E3DF"/>
+      <path d="M518 227h30 M518 234h19" fill="none" stroke="#A1AAA6" stroke-width="2"/>
+    </g>
+    <g id="context-length-position-check">
+      <rect x="18" y="266" width="544" height="39" rx="7" fill="#DDEFE5"/>
+      <text x="290" y="292" font-size="17" font-weight="620" fill="#17664E">매번 확인: 방안이 구버전 token 검증을 유지했는가?</text>
+    </g>
+  </g>
+</svg>

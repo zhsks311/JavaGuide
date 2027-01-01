@@ -60,6 +60,10 @@ key가 연속된 정수라면, 예를 들어 학생 번호가 마침 `0`부터 `
 
 Java에서 사용자 정의 객체를 `HashMap`의 key로 쓸 때는 `hashCode()`와 `equals()`가 잘 맞아야 합니다. 두 객체가 `equals()`로 같다고 판단되면 `hashCode()`도 반드시 같아야 합니다. 하지만 두 객체의 `hashCode()`가 같다고 해서 반드시 같은 객체인 것은 아닙니다. 이 점이 바로 해시 충돌이 존재하는 근본 원인 중 하나입니다.
 
+서로 다른 두 key `a`와 `b`가 `equals()` 기준으로 같다고 가정해 보겠습니다. 비어 있는 테이블에 먼저 `map.put(a, v)`로 값을 저장하고, 그다음 `map.get(b)`로 조회합니다.
+
+![서로 같은 두 key가 서로 다른 버킷으로 해시되면 a를 저장한 뒤 b로 조회해도 값을 찾지 못하고, hashCode를 수정하면 같은 레코드를 찾아낼 수 있음](../../java/basis/images/java-basic-questions-02/hashmap-equal-key-buckets.svg)
+
 ## 면접 평가 핵심
 
 - 해시 함수는 key를 배열 인덱스로 매핑합니다.

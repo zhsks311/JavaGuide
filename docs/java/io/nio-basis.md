@@ -66,17 +66,19 @@ public abstract class Buffer {
 이 네 멤버 변수의 구체적인 의미는 다음과 같습니다.
 
 1. 용량(`capacity`): `Buffer`가 저장할 수 있는 최대 데이터량으로, `Buffer` 생성 시 설정되며 변경할 수 없습니다.
-2. 한계(`limit`): `Buffer`에서 데이터를 읽고 쓸 수 있는 경계입니다. 쓰기 모드에서 `limit`는 최대로 쓸 수 있는 데이터량을 나타내며 보통 `capacity`와 같습니다(`limit(int newLimit)` 메서드로 설정할 수 있습니다). 읽기 모드에서 `limit`는 Buffer에 실제로 쓰인 데이터 크기와 같습니다.
-3. 위치(`position`): 다음에 읽거나 쓸 수 있는 데이터의 위치(인덱스)입니다. 쓰기 모드에서 읽기 모드로 전환(flip)할 때 `position`이 0으로 초기화되어 처음부터 읽고 쓸 수 있습니다.
+2. 한계(`limit`)는 읽거나 쓸 수 없는 첫 번째 위치를 나타냅니다. `flip()`을 호출하면 호출 전의 `position` 값과 같아집니다.
+3. 위치(`position`)는 다음 상대 읽기/쓰기가 시작될 지점을 나타냅니다. 요소를 하나 읽거나 쓸 때마다 위치가 한 칸씩 뒤로 이동합니다.
 4. 표시(`mark`): `Buffer`는 위치를 이 표시 지점으로 바로 되돌릴 수 있게 해 주며, 선택적인 속성입니다.
 
 `mark`가 정의되어 있을 때 위 변수들은 다음 관계를 만족합니다. **0 <= mark <= position <= limit <= capacity**. `mark`가 정의되지 않은 상태에서 `reset()`을 호출하면 `InvalidMarkException`이 발생합니다.
 
-또한 Buffer에는 읽기 모드와 쓰기 모드가 있으며, 각각 Buffer에서 데이터를 읽거나 Buffer에 데이터를 쓰는 데 사용합니다. Buffer는 생성된 뒤 기본적으로 쓰기 모드이며, `flip()`을 호출하면 읽기 모드로 전환할 수 있습니다. 다시 쓰기 모드로 전환하려면 `clear()` 또는 `compact()` 메서드를 호출하면 됩니다.
+상대 읽기/쓰기 연산에서 다음 `get()` 또는 `put()`은 `position`에서 시작하며 `limit`를 넘을 수 없습니다. 작업 가능한 구간은 `[position, limit)`이고, 남은 요소 수는 `limit - position`입니다. 보통 버퍼에 데이터를 채우는 단계를 쓰기 모드, 데이터를 꺼내는 단계를 읽기 모드라고 부릅니다.
 
-![position, limit, capacity 사이의 관계](https://oss.javaguide.cn/github/javaguide/java/nio/JavaNIOBuffer.png)
+![Buffer가 쓰기 모드에서 읽기 모드로 전환될 때 position과 limit의 위치 변화](https://oss.javaguide.cn/github/javaguide/java/nio/JavaNIOBuffer.png)
 
-![position, limit, capacity 사이의 관계](../../images/oss/github/javaguide/java/nio/NIOBufferClassAttributes.png)
+아래 그림을 볼 때는 화살표의 위치에 주목하세요. 쓰기 모드에서는 `position`부터 `limit` 사이가 쓸 수 있는 공간입니다. 읽기 모드에서는 이 구간이 아직 읽지 않은 데이터이며, `limit` 이후의 공간은 더 이상 읽을 수 없습니다.
+
+![쓰기 모드와 읽기 모드에서 position, limit, capacity의 상대적 위치](../../images/oss/github/javaguide/java/nio/NIOBufferClassAttributes.png)
 
 `Buffer` 객체는 `new`로 생성자를 호출해 만들 수 없고, 정적 메서드로만 `Buffer`를 인스턴스화할 수 있습니다.
 
@@ -97,10 +99,12 @@ Buffer의 가장 핵심적인 두 메서드:
 위 두 메서드 외에 다른 중요한 메서드는 다음과 같습니다.
 
 - `flip`: 버퍼를 쓰기 모드에서 읽기 모드로 전환합니다. `limit` 값을 현재 `position` 값으로 설정하고, `position` 값을 0으로 설정합니다.
-- `clear`: 버퍼를 비웁니다. 버퍼를 읽기 모드에서 쓰기 모드로 전환하고, `position` 값을 0으로, `limit` 값을 `capacity` 값으로 설정합니다.
-- ……
+- `clear`: `position`을 0으로, `limit`를 `capacity`로 설정해 처음부터 쓸 준비를 합니다. 기존 데이터는 그대로 남아 있으며, 이후 쓰기 작업이 그 데이터를 덮어씁니다.
+- `compact`: 아직 다 읽지 않은 데이터가 있다면, 읽지 않은 부분을 버퍼의 맨 앞으로 옮기고 `position`을 읽지 않은 요소의 개수로 설정한 뒤 이어서 쓸 수 있습니다.
 
-Buffer 안의 데이터가 변하는 과정:
+용량이 8인 `CharBuffer`를 예로 들어 보겠습니다. `abc`를 쓰고 나면 `position`은 3입니다. `flip()`을 호출하면 이 3이 읽기의 상한선이 됩니다. 3개의 문자를 모두 읽고 나면 `position`과 `limit`가 같아지고, `hasRemaining()`은 `false`를 반환합니다.
+
+아래 코드는 버퍼를 생성한 직후, 쓰기 후, `flip()` 호출 후, 모두 읽은 후, `clear()` 호출 후의 상태를 출력합니다.
 
 ```java
 import java.nio.*;
@@ -117,17 +121,19 @@ public class CharBufferDemo {
         System.out.println("문자 3개를 쓴 후의 상태：");
         printState(buffer);
 
-        // flip() 메서드를 호출해 buffer의 데이터를 읽을 준비를 합니다. position을 0으로, limit를 3으로 설정
+        // 방금 쓴 문자 3개를 읽을 준비를 합니다
         buffer.flip();
         System.out.println("flip() 메서드 호출 후의 상태：");
         printState(buffer);
 
-        // 문자 읽기
+        System.out.print("읽은 데이터：");
         while (buffer.hasRemaining()) {
             System.out.print(buffer.get());
         }
+        System.out.println();
+        printState(buffer);
 
-        // clear() 메서드를 호출해 버퍼를 비웁니다. position 값을 0으로, limit 값을 capacity 값으로 설정
+        // 읽기/쓰기 범위를 초기화하고 처음부터 쓸 준비를 합니다
         buffer.clear();
         System.out.println("clear() 메서드 호출 후의 상태：");
         printState(buffer);
@@ -153,20 +159,19 @@ capacity: 8, limit: 8, position: 0
 문자 3개를 쓴 후의 상태：
 capacity: 8, limit: 8, position: 3
 
-buffer의 데이터를 읽을 준비를 합니다!
-
 flip() 메서드 호출 후의 상태：
 capacity: 8, limit: 3, position: 0
 
 읽은 데이터：abc
+capacity: 8, limit: 3, position: 3
 
 clear() 메서드 호출 후의 상태：
 capacity: 8, limit: 8, position: 0
 ```
 
-이해를 돕기 위해 `capacity`, `limit`, `position`이 각 단계마다 어떻게 변하는지 그림으로 그려 보았습니다.
+아래 그림에서는 `abc`를 모두 읽는 단계가 생략되어 있습니다. 출력과 대조해 보면, `clear()`를 호출한 뒤 `position`은 0으로 돌아가고 `limit`는 8로 복원되지만 기존의 문자 세 개는 여전히 버퍼에 남아 있습니다.
 
-![capacity, limit, position의 단계별 변화](../../images/oss/github/javaguide/java/nio/NIOBufferClassAttributesDataChanges.png)
+![abc를 쓰고 flip과 clear를 호출한 후 버퍼 커서의 변화](../../images/oss/github/javaguide/java/nio/NIOBufferClassAttributesDataChanges.png)
 
 ### Channel(채널)
 
@@ -208,7 +213,7 @@ channel.read(buffer);
 
 ### Selector(셀렉터)
 
-Selector(셀렉터)는 NIO의 핵심 컴포넌트로, 스레드 하나가 여러 Channel을 처리할 수 있게 해 줍니다. Selector는 이벤트 기반의 I/O 멀티플렉싱 모델이며, 주요 동작 원리는 다음과 같습니다. Selector에 채널의 이벤트를 등록하면 Selector는 등록된 Channel들을 계속 폴링합니다. 어떤 Channel에 새로운 TCP 연결이 들어오거나 읽기/쓰기 이벤트가 발생하는 등의 이벤트가 생기면 그 Channel은 준비(ready) 상태가 되어 Selector에 의해 폴링 결과로 잡힙니다. Selector는 관련 Channel을 준비 집합에 추가합니다. SelectionKey를 통해 준비된 Channel의 집합을 얻을 수 있고, 이 준비된 Channel들에 대해 적절한 I/O 작업을 수행합니다.
+`Selector`(셀렉터)를 사용하면 스레드 하나가 여러 채널을 동시에 감시할 수 있습니다. 채널과 관심 있는 이벤트를 셀렉터에 등록한 뒤 `select()`를 호출해 이벤트가 준비될 때까지 기다립니다. 예를 들어 수락할 새 연결이 있으면 셀렉터는 해당 `SelectionKey`를 선택된 키 집합에 추가합니다. 집합을 순회할 때 `key.channel()`로 채널을 얻은 다음 준비된 이벤트를 처리하면 됩니다.
 
 ![Selector 동작 개념도](../../images/oss/github/javaguide/java/nio/selector-channel-selectionkey.png)
 
@@ -225,11 +230,11 @@ Selector가 감시할 수 있는 이벤트 유형은 네 가지입니다.
 
 Selector 인스턴스 하나에는 `SelectionKey` 집합이 세 개 있습니다.
 
-1. 전체 `SelectionKey` 집합: 이 Selector에 등록된 `Channel`을 나타내며, `keys()` 메서드로 반환받을 수 있습니다.
-2. 선택된 `SelectionKey` 집합: `select()` 메서드로 얻을 수 있는, `IO` 처리가 필요한 모든 Channel을 나타내며, `selectedKeys()`로 반환받을 수 있습니다.
-3. 취소된 `SelectionKey` 집합: 등록이 취소된 모든 `Channel`을 나타내며, 다음에 `select()` 메서드를 실행할 때 이 `Channel`들에 대응하는 `SelectionKey`가 완전히 삭제됩니다. 프로그램에서 이 집합에 직접 접근할 필요는 보통 없으며, 접근용 메서드도 공개되어 있지 않습니다.
+1. **등록된 키 집합**(`keys()`)은 이 셀렉터에 아직 등록되어 있는 모든 채널에 대응하는 키를 포함합니다.
+2. **선택된 키 집합**(`selectedKeys()`)은 선택 작업에서 선택된 키를 보관합니다. 키 하나를 처리한 뒤에는 보통 이터레이터의 `remove()`로 이 집합에서 제거합니다.
+3. **취소 대기 집합**은 이미 무효화되었지만 아직 등록 해제가 끝나지 않은 키를 보관합니다. 선택 작업이 이 키들을 처리하며, 애플리케이션에서는 이 집합에 직접 접근할 수 없습니다.
 
-선택된 `SelectionKey` 집합을 순회하며 처리하는 방법을 간단히 보여 드리겠습니다.
+아래 코드는 선택된 키 집합을 순회하며 준비된 이벤트를 처리하는 방법을 보여 줍니다.
 
 ```java
 Set<SelectionKey> selectedKeys = selector.selectedKeys();
@@ -244,12 +249,18 @@ while (keyIterator.hasNext()) {
         } else if (key.isReadable()) {
             // Channel에 준비된 데이터가 있어 읽을 수 있습니다
         } else if (key.isWritable()) {
-            // Channel이 준비되어 데이터를 쓸 수 있습니다
+            // Channel이 준비되어 데이터 쓰기를 시도할 수 있습니다
         }
     }
     keyIterator.remove();
 }
 ```
+
+같은 `SelectionKey` 하나를 따라가 보겠습니다. 위의 `keyIterator.remove()`를 먼저 실행하고 그다음 `key.cancel()`을 호출하면, 이 키는 어떤 집합에 남아 있을까요?
+
+![이터레이터로 선택된 키를 제거해도 등록은 여전히 유효하고, cancel은 키를 즉시 무효화하며 다음 선택 작업에서 등록이 정리됨](./images/nio-basis/selector-key-lifecycle.svg)
+
+`remove()`는 키를 선택된 키 집합에서만 제거할 뿐, 채널은 여전히 셀렉터에 등록되어 있습니다. `cancel()`은 키를 즉시 무효화하며, 다음 선택 작업(예: `selectNow()`)에서 등록 관계가 정리됩니다.
 
 Selector는 `select()`와 관련된 여러 메서드도 제공합니다.
 
@@ -296,45 +307,56 @@ public class NioSelectorExample {
 
         while (keyIterator.hasNext()) {
           SelectionKey key = keyIterator.next();
+          keyIterator.remove();
 
           if (key.isAcceptable()) {
-            // 연결 이벤트 처리
             ServerSocketChannel server = (ServerSocketChannel) key.channel();
             SocketChannel client = server.accept();
-            client.configureBlocking(false);
-
-            // 클라이언트 채널을 Selector에 등록하고 OP_READ 이벤트를 감시합니다
-            client.register(selector, SelectionKey.OP_READ);
-          } else if (key.isReadable()) {
-            // 읽기 이벤트 처리
-            SocketChannel client = (SocketChannel) key.channel();
-            ByteBuffer buffer = ByteBuffer.allocate(1024);
-            int bytesRead = client.read(buffer);
-
-            if (bytesRead > 0) {
-              buffer.flip();
-              System.out.println("수신한 데이터：" +new String(buffer.array(), 0, bytesRead));
-              // 전송할 데이터를 저장하고 OP_WRITE 이벤트를 감시합니다
-              key.attach(ByteBuffer.wrap("Hello, Client!".getBytes()));
-              key.interestOps(SelectionKey.OP_WRITE);
-            } else if (bytesRead < 0) {
-              // 클라이언트가 연결을 끊음
-              client.close();
+            // 논블로킹 모드에서는 수락할 연결이 없으면 null을 반환합니다
+            if (client != null) {
+              client.configureBlocking(false);
+              client.register(selector, SelectionKey.OP_READ);
             }
-          } else if (key.isWritable()) {
-            // 쓰기 이벤트 처리
-            SocketChannel client = (SocketChannel) key.channel();
-            ByteBuffer buffer = (ByteBuffer) key.attachment();
-            client.write(buffer);
-
-            // 논블로킹 write는 데이터 일부만 쓸 수도 있으므로, 모두 쓴 뒤에 OP_READ로 되돌립니다
-            if (!buffer.hasRemaining()) {
-              key.attach(null);
-              key.interestOps(SelectionKey.OP_READ);
-            }
+            continue;
           }
 
-          keyIterator.remove();
+          SocketChannel client = (SocketChannel) key.channel();
+          try {
+            if (key.isReadable()) {
+              // 읽기 이벤트 처리
+              ByteBuffer buffer = ByteBuffer.allocate(1024);
+              int bytesRead = client.read(buffer);
+
+              if (bytesRead > 0) {
+                buffer.flip();
+                System.out.println("수신한 데이터: " + new String(buffer.array(), 0, bytesRead));
+                // 전송할 데이터를 저장하고 OP_WRITE 이벤트를 감시합니다
+                key.attach(ByteBuffer.wrap("Hello, Client!".getBytes()));
+                key.interestOps(SelectionKey.OP_WRITE);
+              } else if (bytesRead < 0) {
+                // 클라이언트가 연결을 끊음
+                client.close();
+              }
+            } else if (key.isWritable()) {
+              // 쓰기 이벤트 처리
+              ByteBuffer buffer = (ByteBuffer) key.attachment();
+              client.write(buffer);
+
+              // 논블로킹 write는 데이터 일부만 쓸 수도 있으므로, 모두 쓴 뒤에 OP_READ로 되돌립니다
+              if (!buffer.hasRemaining()) {
+                key.attach(null);
+                key.interestOps(SelectionKey.OP_READ);
+              }
+            }
+          } catch (IOException e) {
+            // 연결을 닫는 것도 실패할 수 있으므로, 두 예외를 모두 보존하고 다른 클라이언트 처리를 계속합니다
+            try {
+              client.close();
+            } catch (IOException closeError) {
+              e.addSuppressed(closeError);
+            }
+            e.printStackTrace();
+          }
         }
       }
     } catch (IOException e) {
@@ -346,27 +368,33 @@ public class NioSelectorExample {
 
 예제에서는 8080 포트를 감시하는 간단한 서버를 만들고, Selector로 연결, 읽기, 쓰기 이벤트를 처리합니다. 클라이언트의 데이터를 받으면 서버는 그 데이터를 읽어 콘솔에 출력한 다음, 클라이언트에 "Hello, Client!"로 응답합니다.
 
+Selector가 연결 준비를 알려 주더라도, `accept()`를 호출하는 시점에 대기 중인 연결이 이미 없다면 논블로킹 `accept()`는 `null`을 반환합니다. 따라서 null 여부를 먼저 확인한 뒤 읽기 이벤트를 등록해야 합니다. 개별 클라이언트의 읽기/쓰기 중 던져지는 `IOException`도 루프 안에서 처리해야 합니다. 그렇지 않으면 다른 클라이언트까지 함께 서비스를 받지 못하게 됩니다.
+
+연결을 닫을 때도 `IOException`이 발생했다면 `addSuppressed()`로 원래의 읽기/쓰기 예외에 덧붙일 수 있습니다. 이렇게 하면 로그에서 두 예외를 모두 확인할 수 있고, 이벤트 루프도 다른 연결을 계속 처리할 수 있습니다.
+
 ## NIO 제로 카피
 
 제로 카피는 IO 작업 성능을 높이는 데 흔히 쓰이는 수단으로, ActiveMQ, Kafka, RocketMQ, QMQ(중국 Qunar의 메시지 큐), Netty 등 대표적인 오픈소스 프로젝트에서 모두 제로 카피를 사용합니다.
 
-제로 카피란 컴퓨터가 IO 작업을 수행할 때 CPU가 데이터를 한 저장 영역에서 다른 저장 영역으로 복사할 필요가 없어, 컨텍스트 스위칭과 CPU 복사 시간을 줄일 수 있다는 뜻입니다. 즉, 제로 카피는 주로 운영체제가 I/O 작업을 처리할 때 데이터를 빈번하게 복사하는 문제를 해결합니다. 제로 카피의 대표적인 구현 기술로는 `mmap+write`, `sendfile`, `sendfile + DMA gather copy`가 있습니다.
+제로 카피의 목표는 데이터를 전송할 때 CPU가 페이로드를 복사하는 일을 줄이는 것입니다. Linux에서 파일 내용을 네트워크로 보내는 경우를 예로 들면, 전통적인 `read + write`는 데이터를 커널에서 사용자 버퍼로 복사한 뒤 다시 커널로 복사합니다. `sendfile`은 데이터를 커널 안에 그대로 두어 이 왕복 과정을 없앱니다.
 
-아래 표는 여러 제로 카피 기술을 비교한 것입니다.
+아래는 한 번의 전송 경로를 단순화하여 집계한 것입니다. 파일 데이터가 아직 페이지 캐시에 올라와 있지 않다고 가정하고, 페이지 폴트 등의 추가 오버헤드는 무시합니다. 마지막 열은 시스템 콜로 인한 사용자 모드와 커널 모드 사이의 전환만 집계합니다.
 
-|                            | CPU 복사 | DMA 복사 | 시스템 콜   | 컨텍스트 스위칭 |
-| -------------------------- | -------- | -------- | ---------- | ---------- |
-| 전통적인 방식                   | 2        | 2        | read+write | 4          |
-| mmap+write                 | 1        | 2        | mmap+write | 4          |
-| sendfile                   | 1        | 2        | sendfile   | 2          |
-| sendfile + DMA gather copy | 0        | 2        | sendfile   | 2          |
+| 전송 방식           | CPU 복사 | DMA 복사 | 시스템 콜     | 커널 모드 진입 또는 복귀 |
+| ------------------ | -------- | -------- | ------------ | ---------------- |
+| 전통적인 읽기/쓰기           | 2        | 2        | read + write | 4회             |
+| mmap + write       | 1        | 2        | mmap + write | 4회             |
+| sendfile (SG-DMA 미사용) | 1        | 2        | sendfile     | 2회             |
+| sendfile + SG-DMA  | 0        | 2        | sendfile     | 2회             |
 
-전통적인 I/O 방식이든 제로 카피를 도입한 이후든, 2번의 DMA(Direct Memory Access) 복사는 반드시 필요함을 알 수 있습니다. 두 번의 DMA는 모두 하드웨어가 처리하기 때문입니다. 제로 카피는 주로 CPU 복사와 컨텍스트 스위칭을 줄여 줍니다.
+네트워크 카드가 분산/수집 DMA(SG-DMA)를 지원하면, 커널은 페이지 캐시에 있는 데이터의 위치와 길이만 네트워크 카드에 넘겨 주면 됩니다. 이렇게 하면 페이지 캐시에서 Socket 버퍼로 복사하는 CPU 복사 한 번을 생략할 수 있습니다. 파일이 이미 페이지 캐시에 있다면 그림에서 디스크로부터 데이터를 읽는 단계도 생략할 수 있습니다.
+
+![sendfile과 SG-DMA를 함께 사용하면 네트워크 카드가 디스크립터 정보를 바탕으로 페이지 캐시의 파일 데이터를 직접 읽습니다](../../images/oss/github/javaguide/cs-basics/operating-system/zero-copy-sendfile-sg-dma.png)
 
 Java의 제로 카피 지원:
 
 - `MappedByteBuffer`는 Java NIO가 제공하는 메모리 맵 파일 구현으로, 파일의 일부를 메모리에 매핑할 수 있습니다. 하위 메커니즘은 운영체제에 따라 다르며, 예를 들어 Linux에서는 보통 `mmap`을 기반으로 합니다.
-- `FileChannel`의 `transferTo()/transferFrom()`은 채널 사이에서 바이트를 직접 전송할 수 있으며, 많은 운영체제가 이 전송을 최적화할 수 있습니다. 예를 들어 Linux에서는 `sendfile`을 사용할 수 있습니다. 구체적인 구현은 JDK와 운영체제에 따라 다릅니다. `FileChannel`의 사용법은 이 글을 참고하세요: [Java NIO 파일 채널 FileChannel 사용법(중국어 글)](https://www.cnblogs.com/robothy/p/14235598.html).
+- `FileChannel`의 `transferTo()/transferFrom()`은 채널 사이에서 바이트를 직접 전송할 수 있으며, 많은 운영체제가 이 전송을 최적화할 수 있습니다. 예를 들어 Linux에서는 내부적으로 `sendfile`이 사용될 수 있습니다. 구체적인 구현은 JDK와 운영체제에 따라 다릅니다. `FileChannel`의 사용법은 이 글을 참고하세요: [Java NIO 파일 채널 FileChannel 사용법(중국어 글)](https://www.cnblogs.com/robothy/p/14235598.html).
 
 코드 예시:
 

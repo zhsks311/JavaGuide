@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="614" height="279" viewBox="0 0 614 279" lang="ko" role="img" aria-labelledby="knapsack-capacity-direction-title knapsack-capacity-direction-desc">
+  <title id="knapsack-capacity-direction-title">같은 물건을 몇 번 쓸 수 있는지는 왜 용량의 순회 방향에 달려 있을까요?</title>
+  <desc id="knapsack-capacity-direction-desc">물건은 한 종류뿐이고 무게 2, 가치 3이며 초깃값은 모두 0입니다. dp[4]를 계산할 때 0-1 배낭은 역순으로 순회해 dp[2]의 이전 값 0을 읽어 3을 얻습니다. 완전 배낭은 정순으로 순회해 이번 라운드에서 방금 갱신된 3을 읽어 6을 얻습니다.</desc>
+  <rect width="614" height="279" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" text-anchor="middle" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+    <g id="knapsack-capacity-direction-conditions">
+      <text x="18" y="29" font-size="17" fill="#232A2B" font-weight="600" text-anchor="start">배낭 용량 4 · 초깃값 모두 0</text>
+      <text x="596" y="29" font-size="15" fill="#526362" text-anchor="end">물건 1종, 무게 2, 가치 3</text>
+      <path d="M18 44L596 44" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+    </g>
+    <g id="knapsack-capacity-direction-capacities">
+      <text x="76" y="76" font-size="15" fill="#526362" font-weight="600">용량 순회 순서</text>
+      <text x="272" y="72" font-size="15" fill="#526362" font-weight="600">dp[4] 갱신 전 배열</text>
+      <text x="194" y="99" font-size="15" fill="#526362" font-weight="600" font-family="Menlo, Consolas, monospace" data-text-role="aux">0</text>
+      <text x="233" y="99" font-size="15" fill="#526362" font-weight="600" font-family="Menlo, Consolas, monospace" data-text-role="aux">1</text>
+      <text x="272" y="99" font-size="15" fill="#176653" font-weight="600" font-family="Menlo, Consolas, monospace" data-text-role="aux">2</text>
+      <text x="311" y="99" font-size="15" fill="#526362" font-weight="600" font-family="Menlo, Consolas, monospace" data-text-role="aux">3</text>
+      <text x="350" y="99" font-size="15" fill="#526362" font-weight="600" font-family="Menlo, Consolas, monospace" data-text-role="aux">4</text>
+      <text x="444" y="76" font-size="15" fill="#526362" font-weight="600">읽는 dp[2]</text>
+      <text x="555" y="76" font-size="15" fill="#526362" font-weight="600">dp[4] 계산</text>
+    </g>
+    <g id="knapsack-capacity-direction-variant-once">
+      <text x="76" y="123" font-size="16" fill="#232A2B" font-weight="600">0-1 배낭</text>
+      <text x="76" y="148" font-size="16" fill="#315570" font-weight="600">4 → 3 → 2</text>
+      <rect x="177" y="111" width="34" height="36" rx="4" fill="#FFFEFA" stroke="#CDD8D5"/>
+      <text x="194" y="135" font-size="18" fill="#232A2B" font-weight="600" font-family="Menlo, Consolas, monospace">0</text>
+      <rect x="216" y="111" width="34" height="36" rx="4" fill="#FFFEFA" stroke="#CDD8D5"/>
+      <text x="233" y="135" font-size="18" fill="#232A2B" font-weight="600" font-family="Menlo, Consolas, monospace">0</text>
+      <rect x="255" y="111" width="34" height="36" rx="4" fill="#E4EDF3" stroke="#315570"/>
+      <text x="272" y="135" font-size="18" fill="#315570" font-weight="600" font-family="Menlo, Consolas, monospace" data-text-role="key">0</text>
+      <rect x="294" y="111" width="34" height="36" rx="4" fill="#FFFEFA" stroke="#CDD8D5"/>
+      <text x="311" y="135" font-size="18" fill="#232A2B" font-weight="600" font-family="Menlo, Consolas, monospace">0</text>
+      <rect x="333" y="111" width="34" height="36" rx="4" fill="#FFFEFA" stroke="#CDD8D5"/>
+      <text x="350" y="135" font-size="18" fill="#232A2B" font-weight="600" font-family="Menlo, Consolas, monospace">0</text>
+      <path d="M382 109L382 149" stroke="#CDD8D5" stroke-width="1.25" fill="none"/>
+      <rect x="400" y="111" width="88" height="36" rx="7" fill="#E4EDF3" stroke="none"/>
+      <text x="444" y="135.035" font-size="17" fill="#315570" font-weight="600" data-text-role="key">이전 값 0</text>
+      <text x="555" y="126" font-size="17" fill="#315570" font-weight="600" data-text-role="key">0 + 3 = 3</text>
+      <text x="555" y="148" font-size="15" fill="#526362">1번 선택</text>
+    </g>
+    <g id="knapsack-capacity-direction-variant-repeat">
+      <text x="76" y="200" font-size="16" fill="#232A2B" font-weight="600">완전 배낭</text>
+      <text x="76" y="225" font-size="16" fill="#176653" font-weight="600">2 → 3 → 4</text>
+      <rect x="177" y="188" width="34" height="36" rx="4" fill="#FFFEFA" stroke="#CDD8D5"/>
+      <text x="194" y="212" font-size="18" fill="#232A2B" font-weight="600" font-family="Menlo, Consolas, monospace">0</text>
+      <rect x="216" y="188" width="34" height="36" rx="4" fill="#FFFEFA" stroke="#CDD8D5"/>
+      <text x="233" y="212" font-size="18" fill="#232A2B" font-weight="600" font-family="Menlo, Consolas, monospace">0</text>
+      <rect x="255" y="188" width="34" height="36" rx="4" fill="#D9EFE5" stroke="#176653"/>
+      <text x="272" y="212" font-size="18" fill="#176653" font-weight="600" font-family="Menlo, Consolas, monospace" data-text-role="key">3</text>
+      <rect x="294" y="188" width="34" height="36" rx="4" fill="#FFFEFA" stroke="#CDD8D5"/>
+      <text x="311" y="212" font-size="18" fill="#232A2B" font-weight="600" font-family="Menlo, Consolas, monospace">3</text>
+      <rect x="333" y="188" width="34" height="36" rx="4" fill="#FFFEFA" stroke="#CDD8D5"/>
+      <text x="350" y="212" font-size="18" fill="#232A2B" font-weight="600" font-family="Menlo, Consolas, monospace">0</text>
+      <path d="M382 186L382 226" stroke="#CDD8D5" stroke-width="1.25" fill="none"/>
+      <rect x="400" y="188" width="88" height="36" rx="7" fill="#D9EFE5" stroke="none"/>
+      <text x="444" y="212.035" font-size="17" fill="#176653" font-weight="600" data-text-role="key">새 값 3</text>
+      <text x="555" y="203" font-size="17" fill="#176653" font-weight="600" data-text-role="key">3 + 3 = 6</text>
+      <text x="555" y="225" font-size="15" fill="#526362">2번 선택</text>
+    </g>
+    <g id="knapsack-capacity-direction-note">
+      <path d="M18 239L596 239" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+      <text x="307" y="262" font-size="15" fill="#526362">역순은 용량 4, 정순은 용량 2부터 계산. 차이는 이번 라운드에 이 물건을 썼는지 여부</text>
+    </g>
+  </g>
+</svg>

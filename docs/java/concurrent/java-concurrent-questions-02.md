@@ -18,15 +18,19 @@ JMM(Java 메모리 모델) 관련 질문은 비교적 많고 중요하기 때문
 
 ### 변수의 가시성은 어떻게 보장하나요?
 
-Java에서 `volatile` 키워드는 변수의 가시성을 보장합니다. 어떤 `volatile` 변수에 대한 쓰기는 이후 같은 변수에 대한 읽기보다 happens-before 관계이므로, 읽는 스레드는 해당 쓰기 결과와, 쓰기 이전에 happens-before 전이성으로 전달되는 결과를 볼 수 있습니다. 이것은 JMM이 규정한 의미론이며, 매 접근마다 CPU 캐시를 우회해 물리적 메인 메모리를 직접 읽고 쓰도록 요구한다는 뜻은 아닙니다.
+두 스레드가 일반 변수 `int data = 0`과 `volatile boolean ready = false`를 공유하고, 스레드 A만 이 두 변수에 쓴다고 가정해 보겠습니다. A는 먼저 `data`를 42로 바꾸고, 그다음 `ready`를 `true`로 설정합니다. 스레드 B가 `ready`가 `true`인 것을 읽은 뒤 `data`를 읽으면 어떤 값을 읽게 될까요?
 
-![JMM(Java 메모리 모델)](../../images/oss/github/javaguide/java/concurrent/jmm.png)
+정답은 **42**입니다. [Java 메모리 모델의 happens-before 규칙](https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.5)에 따르면, `volatile` 변수에 대한 쓰기는 이후 같은 변수에 대한 읽기에 대해 happens-before 관계를 가집니다. 여기에 각 스레드의 프로그램 순서와 전이성을 결합하면, A의 `data` 쓰기도 B의 `data` 읽기에 대해 happens-before 관계를 가집니다.
 
-![JMM(Java 메모리 모델)이 메인 메모리에서 읽기를 강제함](../../images/oss/github/javaguide/java/concurrent/jmm2.png)
+Java 메모리 모델에서 각 스레드는 자신만의 작업 메모리(그림의 "로컬 메모리")를 가지며, 여기에 공유 변수의 복사본을 저장할 수 있습니다.
 
-`volatile` 키워드는 Java 언어에만 있는 것은 아니지만, 언어마다 의미가 다릅니다. Java의 `volatile`은 JMM이 정의한 가시성과 순서성 보장이며, "CPU 캐시를 비활성화한다"는 식으로 설명해서는 안 됩니다.
+![Java 메모리 모델에서 두 스레드 각각의 작업 메모리와 메인 메모리](../../images/oss/github/javaguide/java/concurrent/jmm.png)
 
-`volatile` 키워드는 데이터의 가시성은 보장하지만 데이터의 원자성은 보장하지 못합니다. `synchronized` 키워드는 둘 다 보장합니다.
+아래 그림은 메인 메모리와 직접 연결된 화살표로 `volatile`의 가시성을 나타냅니다. 여기서 화살표는 스레드가 볼 수 있는 쓰기 결과를 뜻하며, 매 접근마다 CPU 캐시를 우회해야 한다는 의미는 아닙니다.
+
+![메인 메모리로 나타낸 volatile 변수의 두 스레드 간 가시성](../../images/oss/github/javaguide/java/concurrent/jmm2.png)
+
+`volatile`은 `i++` 같은 복합 연산을 원자적으로 만들어 주지 못합니다. 여러 스레드가 같은 카운터를 원자적으로 증가시켜야 한다면 `AtomicInteger.incrementAndGet()`을 사용하거나, 같은 락으로 연산 전체를 보호하면 됩니다.
 
 ### 명령어 재정렬은 어떻게 금지하나요?
 
@@ -495,6 +499,8 @@ ABA 문제는 CAS 알고리즘에서 가장 흔한 문제입니다.
 
 ABA 문제의 해결 방법은 변수 앞에 **버전 번호나 타임스탬프**를 덧붙이는 것입니다. JDK 1.5 이후의 `AtomicStampedReference` 클래스가 ABA 문제를 해결하기 위한 것으로, 그 안의 `compareAndSet()` 메서드는 먼저 현재 참조가 기대 참조와 같은지, 현재 스탬프가 기대 스탬프와 같은지를 검사하고, 모두 같다면 해당 참조와 스탬프의 값을 주어진 갱신 값으로 원자적으로 설정합니다.
 
+![참조가 A에서 B로 바뀌었다가 다시 A로 돌아와도 일반 CAS는 여전히 일치하지만, 버전 번호를 사용하는 CAS는 버전이 1에서 3으로 증가했기 때문에 실패합니다](./images/cas/cas-stamp-check.svg)
+
 ```java
 public boolean compareAndSet(V   expectedReference,
                              V   newReference,
@@ -962,6 +968,10 @@ public ReentrantReadWriteLock(boolean fair) {
 ### 읽기 락은 왜 쓰기 락으로 업그레이드할 수 없나요?
 
 쓰기 락은 읽기 락으로 다운그레이드할 수 있지만, `ReentrantReadWriteLock`은 읽기 락을 쓰기 락으로 직접 업그레이드하는 것을 지원하지 않습니다. 핵심 원인은 여러 스레드가 동시에 읽기 락을 보유할 수 있다는 점입니다. 이 스레드들이 모두 읽기 락을 해제하지 않은 채 쓰기 락을 기다리면 서로를 기다리게 되어 쓰기 락의 독점 조건을 만족할 수 없습니다. 업그레이드가 필요하면 먼저 읽기 락을 해제한 다음 쓰기 락을 획득하고, 쓰기 락을 얻은 뒤 공유 상태를 다시 확인해야 합니다.
+
+![두 읽기 스레드가 각자 락을 쥔 채 쓰기 락을 기다리면 서로 블로킹되고, 쓰기 스레드는 읽기 락을 먼저 획득한 뒤 쓰기 락을 해제할 수 있다](./images/java-concurrent-questions-02/read-write-lock-downgrade.svg)
+
+스레드 C가 두 락을 동시에 보유하는 구간에 주목하세요. 쓰기 락을 먼저 해제한 다음 읽기 락을 획득하면, 그 사이에 다른 스레드가 데이터를 수정할 수 있습니다.
 
 ## StampedLock
 

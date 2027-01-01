@@ -201,7 +201,9 @@ public static void main(String args[])
 }
 ```
 
-디컴파일된 내용을 보면 박싱할 때 자동으로 호출되는 것은 `Integer`의 `valueOf(int)` 메서드이고, 언박싱할 때 자동으로 호출되는 것은 `Integer`의 `intValue` 메서드임을 알 수 있습니다.
+디컴파일 결과를 소스 코드와 대조해 보면, `Integer i = 10`은 컴파일 후 `Integer.valueOf(10)`을 호출하고, `int n = i`는 `i.intValue()`를 호출합니다.
+
+![오토박싱은 Integer.valueOf를, 오토언박싱은 intValue를 호출합니다](./images/java-basic-questions-01/integer-boxing.svg)
 
 따라서 **박싱 과정은 래퍼 클래스의 valueOf 메서드를 호출하여 구현되고, 언박싱 과정은 래퍼 클래스의 xxxValue 메서드를 호출하여 구현됩니다.**
 

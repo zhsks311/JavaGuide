@@ -91,7 +91,7 @@ Claude Code의 인증 방식은 [공식 인증 문서](https://code.claude.com/d
 
 CC GUI는 **Skill(슬래시 명령)**을 지원하므로 특정 리뷰 절차를 재사용 가능한 설명으로 정리할 수 있습니다. 예를 들어 저는 Java와 Spring Boot의 프로젝트 리뷰 규칙을 담은 `java-coding-standards` Skill을 설정해 두었습니다.
 
-여기서는 AI 스마트 면접 플랫폼 프로젝트를 예로 들어, 사용할 때 대화창에 이렇게 바로 입력합니다.
+[AI 모의 면접 2.0](https://github.com/Snailclimb/interview-guide)을 예로 들어, 대화창에 아래와 같은 프롬프트를 입력했습니다.
 
 ```
 /java-coding-standards @infrastructure 아래의 코드를 점검해 줘

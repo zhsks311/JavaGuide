@@ -422,9 +422,9 @@ public V get(Object key) {
 
 ### 1. 저장 구조
 
-![Java8 ConcurrentHashMap 저장 구조（그림 출처: javadoop）](../../images/oss/github/javaguide/java/collection/java8_concurrenthashmap.png)
+![확장이 진행 중이 아닐 때, 빈 버킷에는 CAS로 첫 노드를 설치하고, 비어 있지 않은 버킷은 버킷 헤드를 잠근 뒤 다시 확인하고 나서 연결 리스트를 갱신하거나 TreeBin이 레드-블랙 트리를 조작합니다](../../images/oss/github/javaguide/java/collection/concurrent-map-write-bins.svg)
 
-Java8 의 ConcurrentHashMap 은 Java7 에 비해 변화가 비교적 큽니다. 더 이상 기존의 **Segment 배열 + HashEntry 배열 + 연결 리스트** 가 아니라 **Node 배열 + 연결 리스트 / 레드-블랙 트리** 입니다. 충돌 연결 리스트가 일정 길이에 도달하면 연결 리스트가 레드-블랙 트리로 변환됩니다.
+JDK 8의 `ConcurrentHashMap`은 `Node` 배열로 각 버킷을 구성하며, 비어 있지 않은 버킷은 연결 리스트 또는 레드-블랙 트리로 노드를 저장할 수 있습니다. 새 키를 삽입할 때 버킷 안에 연결 리스트 노드가 이미 8개 이상 있으면 트리화를 시도합니다. 이때 배열 길이가 64보다 작으면 확장을 우선 시도합니다.
 
 ### 2. 초기화 initTable
 

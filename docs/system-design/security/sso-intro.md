@@ -75,9 +75,9 @@ SSO는 영문 Single Sign On의 약자로, 싱글 사인온(단일 로그인)을
 
 ### 사용자 로그인/로그인 검증
 
-**로그인 시퀀스 다이어그램**
+**로그인 시퀀스 다이어그램 (원래 전재한 방식, 상위 도메인 Cookie 사용)**
 
-![SSO 시스템 설계-로그인 시퀀스 다이어그램](../../images/oss/github/javaguide/system-design/security/sso/sso-login-sequence.png-kbrb.png)
+![기존 방식에서는 인증 센터가 상위 도메인 Cookie를 설정하고, 브라우저가 일치하는 하위 도메인에 접속할 때 같은 식별자를 함께 보냅니다](./images/sso-intro/parent-cookie-login.svg)
 
 위 그림은 상위 도메인 Cookie를 통해 여러 하위 도메인 사이에서 AuthToken을 공유하는 방식을 보여 줍니다. 새로 만드는 시스템에서는 인증 Cookie의 `Domain`을 `.test.com`으로 설정하는 것을 권장하지 않습니다. 이렇게 하면 같은 자격 증명이 일치하는 모든 하위 도메인으로 전송되므로, 취약하거나 폐기되었거나 탈취당한 하위 도메인이 하나라도 있으면 공격 표면이 넓어질 수 있습니다.
 
@@ -85,19 +85,19 @@ SSO는 영문 Single Sign On의 약자로, 싱글 사인온(단일 로그인)을
 
 **로그인 정보 조회/로그인 상태 검증**
 
-![SSO 시스템 설계-로그인 정보 조회/로그인 상태 검증](../../images/oss/github/javaguide/system-design/security/sso/sso-logincheck-sequence.png-kbrb.png)
+![업무 사이트가 AuthToken으로 인증 센터의 세션을 조회하여, 유효하면 사용자를 식별하고 만료되었으면 다시 로그인하도록 안내합니다](./images/sso-intro/parent-cookie-check.svg)
 
 ### 사용자 로그아웃
 
 SSO 로그아웃은 Cookie 하나를 삭제하는 것으로 끝나지 않습니다.
 
-1. SSO 서버가 중앙 로그인 세션과 관련된 리프레시 인가를 폐기합니다.
+1. SSO 서버가 중앙 로그인 세션과 이에 연결된 리프레시 토큰 권한을 모두 폐기합니다.
 2. SSO 사이트가 자신의 세션 Cookie를 삭제합니다.
 3. 프로토콜과 업무 위험도에 따라 프런트 채널 또는 백 채널로 각 업무 사이트에 로컬 세션 정리를 알리고, 알림 실패나 사이트 오프라인 같은 상황도 처리합니다.
 
-**로그아웃 시퀀스 다이어그램**
+**로그아웃 시퀀스 다이어그램(기존에 옮겨 실은 글의 방식, 상위 도메인 Cookie 사용)**
 
-![SSO 시스템 설계-사용자 로그아웃](../../images/oss/github/javaguide/system-design/security/sso/sso-logout-sequence.png-kbrb.png)
+![기존 방식은 중앙 세션을 먼저 폐기한 뒤, 브라우저가 범위가 일치하는 상위 도메인 Cookie를 삭제하도록 합니다](./images/sso-intro/parent-cookie-logout.svg)
 
 ### 크로스 도메인 로그인, 로그아웃
 
@@ -106,22 +106,22 @@ SSO 로그아웃은 Cookie 하나를 삭제하는 것으로 끝나지 않습니�
 크로스 도메인 문제를 해결하는 핵심 아이디어는 다음과 같습니다.
 
 - 로그인이 끝나면 SSO 서비스는 사전에 등록하고 엄격하게 일치 검사를 하는 콜백 주소로만 일회용이며 짧은 시간만 유효한 인가 코드를 돌려줍니다. 업무 사이트 백엔드는 이 인가 코드로 인증 결과를 교환받아 자체 세션을 만들며, 같은 장기 Bearer Token을 여러 도메인에 복사하지 않습니다.
-- 인가 요청에서는 `state`를 검증해야 합니다. OpenID Connect를 사용할 때는 Issuer, Audience, 서명도 검증해야 하고, `nonce`를 사용했다면 그 값도 대조해야 합니다. 퍼블릭 클라이언트가 Authorization Code Flow를 사용할 때는 PKCE도 함께 사용해야 합니다.
+- 업무 사이트는 인가 요청을 보낼 때 `state`를 생성해 저장하고, 콜백 시 반환된 `state`를 대조해야 합니다. OpenID Connect를 사용할 때는 ID Token의 서명, 발급자(Issuer), 대상(Audience), 유효 기간도 검증해야 합니다. 요청에 `nonce`가 포함되어 있다면 그 값도 대조해야 합니다. 퍼블릭 클라이언트는 PKCE를 사용해야 합니다. 그림의 업무 사이트 백엔드도 이 메커니즘을 사용하여, 인가 요청에 챌린지 값을 실어 보내고 토큰을 교환할 때 대응하는 검증 값을 제출합니다.
 - 크로스 사이트 로그아웃은 프로토콜에 정의된 프런트 채널 또는 백 채널 알림을 사용하며, 알림이 실패하더라도 업무 사이트가 세션 만료, 토큰 폐기, 재검증을 통해 상태를 수렴시킬 수 있게 합니다.
 
-**크로스 도메인 로그인(메인 도메인에 이미 로그인한 경우)**
+**크로스 도메인 로그인(인증 센터에 이미 세션이 있는 경우)**
 
-![SSO 시스템 설계-크로스 도메인 로그인(메인 도메인에 이미 로그인한 경우)](../../images/oss/github/javaguide/system-design/security/sso/sso-crossdomain-login-loggedin-sequence.png-kbrb.png)
+![인증 센터가 기존 세션을 재사용하고, 업무 사이트 백엔드가 인가 코드로 토큰을 교환해 자체 세션을 만드는 과정](./images/sso-intro/oidc-existing-session.svg)
 
-**크로스 도메인 로그인(메인 도메인에 로그인하지 않은 경우)**
+**크로스 도메인 로그인(인증 센터에 아직 세션이 없는 경우)**
 
-![SSO 시스템 설계-크로스 도메인 로그인(메인 도메인에 로그인하지 않은 경우)](../../images/oss/github/javaguide/system-design/security/sso/sso-crossdomain-login-unlogin-sequence.png-kbrb.png)
+![인증 센터에 처음 로그인한 뒤, 브라우저가 인가 코드를 가지고 업무 사이트로 돌아오고 백엔드가 토큰을 교환하는 과정](./images/sso-intro/oidc-first-login.svg)
 
 **크로스 도메인 로그아웃**
 
-![SSO 시스템 설계-크로스 도메인 로그아웃](../../images/oss/github/javaguide/system-design/security/sso/sso-crossdomain-logout-sequence.png-kbrb.png)
+![인증 센터가 세션을 종료하고 업무 사이트에 백 채널 로그아웃 알림을 보내면, 업무 사이트가 이를 검증한 뒤 로컬 세션을 폐기하는 과정](./images/sso-intro/oidc-backchannel-logout.svg)
 
-위 시퀀스 다이어그램은 전재한 원래 방안에서 가져온 것으로, 주로 로그인 리디렉션과 알림 관계를 이해하는 데 도움을 주기 위한 것입니다. 다이어그램에 나오는 AuthToken 직접 전달, 상위 도메인 Cookie 공유 같은 세부 사항은 새 시스템의 구현 근거로 삼아서는 안 됩니다. 새 시스템은 선택한 OpenID Connect/OAuth 프로토콜의 최신 보안 사양을 따라야 합니다.
+크로스 도메인 로그인 그림은 [OpenID Connect 인가 코드 플로우](https://openid.net/specs/openid-connect-core-1_0.html#CodeFlowAuth)를 따르고, 로그아웃 그림은 [백 채널 알림](https://openid.net/specs/openid-connect-backchannel-1_0.html)을 예로 들었습니다. 인증 센터가 세션을 폐기한 뒤에도 각 업무 사이트는 자신의 로컬 세션을 각각 정리해야 합니다.
 
 ## 설명
 

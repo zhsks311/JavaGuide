@@ -129,7 +129,7 @@ CompletableFuture<RpcResponse<Object>> resultFuture = new CompletableFuture<>();
 미래의 어느 시점에 최종 결과를 얻었다고 가정해 봅시다. 이때 `complete()` 메서드에 결과를 전달할 수 있으며, 이는 `resultFuture`가 완료되었음을 의미합니다.
 
 ```java
-// complete() 메서드는 한 번만 호출할 수 있으며, 이후 호출은 무시됩니다.
+// resultFuture가 이미 완료된 경우 complete()는 false를 반환하며, 기존 결과가 그대로 유지됩니다.
 resultFuture.complete(rpcResponse);
 ```
 
@@ -144,7 +144,7 @@ public boolean isDone() {
 비동기 계산의 결과를 가져오는 것도 매우 간단합니다. `get()` 메서드를 직접 호출하면 됩니다. `get()` 메서드를 호출한 스레드는 `CompletableFuture`의 연산이 완료될 때까지 블로킹됩니다.
 
 ```java
-rpcResponse = completableFuture.get();
+rpcResponse = resultFuture.get();
 ```
 
 계산 결과를 이미 알고 있다면 정적 메서드 `completedFuture()`로 `CompletableFuture`를 생성할 수 있습니다.
@@ -238,15 +238,15 @@ public <U> CompletableFuture<U> thenApplyAsync(
 }
 ```
 
-`thenApply()` 메서드 사용 예제는 다음과 같습니다.
+`thenApply()`는 새로운 단계(stage)를 반환합니다. 반환값을 저장하지 않더라도 원래 단계가 정상적으로 완료되면 콜백은 그대로 실행됩니다. 변환된 결과를 얻으려면 새 단계를 읽어야 합니다.
 
 ```java
 CompletableFuture<String> future = CompletableFuture.completedFuture("hello!")
         .thenApply(s -> s + "world!");
 assertEquals("hello!world!", future.get());
-// 이번 호출은 무시됩니다.
-future.thenApply(s -> s + "nice!");
+CompletableFuture<String> next = future.thenApply(s -> s + "nice!");
 assertEquals("hello!world!", future.get());
+assertEquals("hello!world!nice!", next.get());
 ```
 
 **체이닝 호출**도 할 수 있습니다.
@@ -372,7 +372,7 @@ assertEquals("hello!", future.get());
 
 ### 예외 처리
 
-`handle()` 메서드로 작업 실행 중 예외가 던져지는 상황을 처리할 수 있습니다.
+작업이 정상적으로 완료되든 예외로 완료되든 `handle()`의 콜백은 항상 실행됩니다. 정상 결과도 `null`일 수 있으므로, 예외 발생 여부는 두 번째 파라미터가 `null`인지로 판단해야 합니다.
 
 ```java
 public <U> CompletableFuture<U> handle(
@@ -394,18 +394,15 @@ public <U> CompletableFuture<U> handleAsync(
 예제 코드는 다음과 같습니다.
 
 ```java
-CompletableFuture<String> future
-        = CompletableFuture.supplyAsync(() -> {
-    if (true) {
-        throw new RuntimeException("Computation error!");
-    }
-    return "hello!";
-}).handle((res, ex) -> {
-    // res는 반환된 결과를 나타냅니다
-    // ex의 타입은 Throwable이며, 던져진 예외를 나타냅니다
-    return res != null ? res : "world!";
+BiFunction<String, Throwable, String> recover = (res, ex) -> ex == null ? res : "world!";
+
+CompletableFuture<String> failed = CompletableFuture.supplyAsync(() -> {
+    throw new RuntimeException("Computation error!");
 });
-assertEquals("world!", future.get());
+assertEquals("world!", failed.handle(recover).get());
+
+CompletableFuture<String> empty = CompletableFuture.completedFuture(null);
+assertNull(empty.handle(recover).get());
 ```
 
 `exceptionally()` 메서드로도 예외 상황을 처리할 수 있습니다.
@@ -553,38 +550,32 @@ try {
 
 ### 여러 CompletableFuture가 완료되기를 기다리기
 
-`CompletableFuture`의 정적 메서드 `allOf()`로 여러 `CompletableFuture`가 모두 완료되기를 기다릴 수 있습니다. `allOf()`는 이미 존재하는 단계들의 완료 상태만 조합할 뿐 해당 작업을 시작시키지는 않습니다. 작업이 병렬로 실행되는지는 생성 방식과 Executor에 달려 있습니다.
+`CompletableFuture.allOf()`는 이미 존재하는 여러 작업을 하나의 새로운 `CompletableFuture<Void>`로 조합합니다. 호출해도 해당 작업을 시작시키지 않으며, 현재 스레드를 블로킹하지도 않습니다. 작업이 병렬로 실행되는지는 제출 방식과 Executor에 달려 있습니다.
 
-실제 프로젝트에서는 서로 관련 없는 여러 작업을 병렬로 실행해야 하는 경우가 많습니다. 이런 작업들은 서로 의존 관계가 없어 독립적으로 실행할 수 있습니다.
+`runAsync()`로 T1과 T2를 각각 제출하고, `allOf(t1, t2).thenRunAsync(...)`로 T3를 예약한다고 가정해 봅시다. T1이 먼저 실패하면 T3는 그래도 실행될까요?
 
-예를 들어 파일 6개를 읽어 처리해야 하고, 이 6개 작업은 실행 순서 의존성이 없지만 사용자에게 반환할 때는 이 파일들의 처리 결과를 집계해서 정리해야 한다고 해 봅시다. 이런 경우 여러 `CompletableFuture`를 병렬로 실행하는 방식으로 처리할 수 있습니다.
+![T1이 먼저 끝나도 allOf는 T2를 계속 기다리며, 둘 다 성공해야만 thenRunAsync를 통해 T3가 스케줄링된다](./images/java-concurrent-questions-03/completablefuture-allof-join.svg)
 
-예제 코드는 다음과 같습니다.
+T1이 실패하면 조합 단계는 T2가 끝날 때까지 기다린 뒤 예외로 완료되며, T3는 실행되지 않습니다. T1과 T2가 모두 정상적으로 완료되어야만 T3가 스케줄링됩니다.
+
+같은 방식으로 서로 의존하지 않는 파일 6개를 처리할 수도 있습니다. 아래 예제에서는 실제 처리 로직 대신 파일 번호를 출력합니다. 모든 작업이 성공해야만 마지막 줄이 출력됩니다.
 
 ```java
-CompletableFuture<Void> task1 =
-  CompletableFuture.supplyAsync(()->{
-    //사용자 정의 비즈니스 로직
-  });
-......
-CompletableFuture<Void> task6 =
-  CompletableFuture.supplyAsync(()->{
-    //사용자 정의 비즈니스 로직
-  });
-......
- CompletableFuture<Void> headerFuture=CompletableFuture.allOf(task1,.....,task6);
+CompletableFuture<?>[] tasks = new CompletableFuture<?>[6];
+for (int i = 0; i < tasks.length; i++) {
+    int fileNo = i + 1;
+    tasks[i] = CompletableFuture.runAsync(() ->
+        System.out.println("Processing file " + fileNo)
+    );
+}
 
-  try {
-    headerFuture.join();
-  } catch (Exception ex) {
-    ......
-  }
-System.out.println("all done. ");
+CompletableFuture.allOf(tasks).join();
+System.out.println("all done.");
 ```
 
 `allOf()` 메서드와 자주 비교되는 것이 `anyOf()` 메서드입니다.
 
-**`allOf()` 메서드는 모든 `CompletableFuture`의 실행이 끝난 뒤에 반환합니다.**
+**`allOf()`가 반환하는 단계는 모든 입력이 완료되어야 완료됩니다.** 그중 하나라도 예외로 완료되면 조합 단계도 예외로 완료됩니다.
 
 ```java
 Random rand = new Random();
@@ -610,7 +601,7 @@ CompletableFuture<String> future2 = CompletableFuture.supplyAsync(() -> {
 });
 ```
 
-`join()`을 호출하면 `future1`과 `future2`가 모두 실행을 마친 뒤에 프로그램이 이어서 실행되도록 할 수 있습니다.
+조합 단계가 아직 완료되지 않았다면 `join()`을 호출한 스레드는 `future1`과 `future2`가 모두 완료될 때까지 블로킹됩니다.
 
 ```java
 CompletableFuture<Void> completableFuture = CompletableFuture.allOf(future1, future2);
@@ -627,7 +618,7 @@ future2 done...
 all futures done...
 ```
 
-**`anyOf()` 메서드는 모든 `CompletableFuture`의 실행이 끝나기를 기다리지 않고, 하나라도 실행이 완료되면 바로 반환합니다!**
+**`anyOf()`가 반환하는 단계는 입력 중 하나만 완료되면 완료됩니다.** 그 입력은 정상적으로 완료될 수도, 예외로 완료될 수도 있습니다.
 
 ```java
 CompletableFuture<Object> f = CompletableFuture.anyOf(future1, future2);

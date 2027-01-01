@@ -28,11 +28,11 @@ JDK 1.7에서 `ConcurrentHashMap`은 전체 버킷 배열을 여러 세그먼트
 
 ![Java 7 ConcurrentHashMap 저장 구조](../../images/oss/github/javaguide/java/collection/java7_concurrenthashmap.png)
 
-JDK 1.8에서는 `ConcurrentHashMap`이 `Segment` 세그먼트 락을 없애고 `Node + CAS + synchronized`로 동시성 안전을 보장합니다. 자료 구조는 `HashMap` 1.8과 비슷하게 배열 + 연결 리스트/레드-블랙 트리입니다. Java 8은 연결 리스트의 길이가 일정 임계값(8)을 넘으면 연결 리스트(탐색 시간 복잡도 O(N))를 레드-블랙 트리(탐색 시간 복잡도 O(log(N)))로 변환합니다.
+JDK 8의 `ConcurrentHashMap`은 `Segment` 세그먼트 락을 없애고 `Node + CAS + synchronized`로 동시성 안전을 보장합니다. 새 키를 삽입할 때 버킷 안에 연결 리스트 노드가 이미 8개 이상 있으면 트리화를 시도합니다. 이때 배열 길이가 64보다 작으면 먼저 확장을 시도합니다.
 
 Java 8에서는 갱신 연산의 락 단위가 더 세밀해졌습니다. 락이 필요할 때 `synchronized`는 해당 버킷의 첫 번째 노드를 잠그므로, 서로 다른 버킷에 대한 갱신은 보통 동시에 진행할 수 있습니다. 읽기 연산은 일반적으로 락이 필요 없으며 갱신 연산과 동시에 진행될 수 있습니다.
 
-![Java 8 ConcurrentHashMap 저장 구조](../../images/oss/github/javaguide/java/collection/java8_concurrenthashmap.png)
+![확장 중이 아닐 때, 빈 버킷은 CAS로 첫 번째 노드를 설치하고, 비어 있지 않은 버킷은 버킷 헤드를 잠근 뒤 다시 확인하고 나서 연결 리스트를 갱신하거나 TreeBin이 레드-블랙 트리를 조작합니다](../../images/oss/github/javaguide/java/collection/concurrent-map-write-bins.svg)
 
 `ConcurrentHashMap`에 대한 자세한 소개는 제가 쓴 [`ConcurrentHashMap` 소스 코드 분석](../collection/concurrent-hash-map-source-code.md)을 참고하세요.
 
@@ -49,6 +49,8 @@ JDK 1.5는 `java.util.concurrent`(JUC) 패키지를 도입했고, 여기에는 �
 `CopyOnWriteArrayList`가 스레드 안전한 핵심은 **쓰기 시 복사(Copy-On-Write)** 전략을 사용한다는 데 있으며, 이는 이름에서도 알 수 있습니다.
 
 `CopyOnWriteArrayList`의 내용을 수정(`add`, `set`, `remove` 등의 연산)해야 할 때는 원래 배열을 직접 수정하지 않고, 먼저 내부 배열의 복사본을 만들어 복사본 배열을 수정한 다음, 수정이 끝난 배열을 다시 대입합니다. 이렇게 하면 쓰기 연산이 읽기 연산에 영향을 주지 않습니다.
+
+![C를 추가한 뒤 리스트는 새 배열을 가리키고, 기존 이터레이터는 여전히 A와 B만 담긴 배열을 읽습니다](../../images/oss/github/javaguide/java/collection/cow-iterator-snapshots.svg)
 
 `CopyOnWriteArrayList`에 대한 자세한 소개는 제가 쓴 [`CopyOnWriteArrayList` 소스 코드 분석](../collection/copyonwritearraylist-source-code.md)을 참고하세요.
 

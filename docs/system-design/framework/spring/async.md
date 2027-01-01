@@ -681,7 +681,7 @@ class CustomAsyncExceptionHandler implements AsyncUncaughtExceptionHandler {
 
 ### 트랜잭션 관리를 고려하지 않은 경우
 
-`@Async` 애너테이션이 붙은 메서드에 트랜잭션 지원이 필요하다면 반드시 해당 비동기 메서드에 독립적으로 사용해야 합니다.
+일반적인 Spring 트랜잭션 관리에서 트랜잭션 컨텍스트는 현재 스레드에 바인딩됩니다. `@Async` 메서드가 실행기(Executor) 스레드로 전환되면 호출 스레드의 트랜잭션에 자동으로 참여하지 않습니다. 트랜잭션이 필요하다면 비동기 메서드에 `@Transactional`을 선언하면 됩니다.
 
 ```java
 @Service
@@ -696,6 +696,12 @@ public class AsyncTransactionalService {
     }
 }
 ```
+
+스레드 A가 외부 트랜잭션 안에서 Spring 프록시를 통해 위 메서드를 호출하고, 실행기가 작업을 스레드 B에 넘겼다고 가정해 보겠습니다. 다음은 가능한 실행 순서 중 하나입니다.
+
+![비동기 스레드 B가 독립 트랜잭션을 커밋한 뒤 호출 스레드 A가 외부 트랜잭션을 롤백해도 B의 쓰기는 그대로 유지됩니다](./images/async/spring-async-transaction-boundary.svg)
+
+스레드 B의 트랜잭션은 이미 독립적으로 커밋되었으므로, 이후 스레드 A가 롤백하더라도 B가 쓴 내용은 되돌릴 수 없습니다.
 
 ### 비동기 메서드 실행 순서를 지정하지 않은 경우
 

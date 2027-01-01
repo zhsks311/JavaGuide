@@ -46,9 +46,9 @@ head:
 
 OSI 7계층 모델은 비록 실패했지만 훌륭한 이론적 토대를 많이 제공했습니다. 네트워크 계층 구조를 더 잘 이해하려면 OSI 7계층 모델은 여전히 꼭 배울 필요가 있습니다.
 
-마지막으로 OSI 7계층 모델에 대한 아주 좋은 요약 그림을 하나 더 공유합니다!
+OSI 7계층과 TCP/IP 4계층을 함께 놓고 보면, 먼저 각 계층이 담당하는 기능을 기준으로 대략적인 대응 관계를 찾아볼 수 있습니다.
 
-![OSI 7계층 모델과 TCP/IP 4계층 모델의 계층 대응 관계](../../images/oss/github/javaguide/cs-basics/network/osi-model-detail.png)
+![기능 기준 근사 대응: OSI 상위 3개 계층은 TCP/IP 응용 계층에, 하위 2개 계층은 네트워크 인터페이스 계층에 속합니다](./images/osi-and-tcp-ip-model/osi-tcpip-layer-map.svg)
 
 ## TCP/IP 4계층 모델
 

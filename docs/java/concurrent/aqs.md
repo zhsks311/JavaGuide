@@ -85,7 +85,7 @@ AQS의 핵심 사상은 다음과 같습니다. 요청한 공유 리소스가 �
 
 **CLH 락**은 스핀 락을 개선한 것으로, 단일 연결 리스트 기반의 스핀 락입니다. 멀티 스레드 환경에서 락 획득을 요청한 스레드들을 단방향 큐로 구성하며, 각 대기 스레드는 스핀하면서 앞 스레드 노드의 상태에 접근합니다. 앞 노드가 락을 해제해야 현재 노드가 락을 얻을 수 있습니다. **CLH 락**의 큐 구조는 아래 그림과 같습니다.
 
-![CLH 락의 큐 구조](../../images/oss/github/javaguide/open-source-project/clh-lock-queue-structure.png)
+![CLH 락에서 C는 큐에 들어가 꼬리 노드가 되고, C는 스핀하며 B의 상태를 읽습니다. A가 락을 해제할 때 이 변화를 직접 관찰하는 것은 B입니다](../../images/oss/github/javaguide/java/concurrent/clh-predecessor-spin.svg)
 
 AQS에서 사용하는 **대기 큐**는 CLH 락 큐의 변형입니다(이하 CLH 변형 큐라고 부릅니다).
 
@@ -98,13 +98,13 @@ AQS는 공유 리소스를 요청하는 각 스레드를 CLH 변형 큐의 노�
 
 AQS의 CLH 변형 큐 구조는 아래 그림과 같습니다.
 
-![CLH 변형 큐 구조](https://oss.javaguide.cn/github/javaguide/java/concurrent/clh-queue-structure-bianti.png)
+![JDK 8의 AQS 동기화 큐는 prev로 전임 노드를, next로 후속 노드를 가리킵니다. 예시에서 B와 C는 모두 정지(park)된 상태이며, 전임 노드의 SIGNAL은 해제 시 후속 노드를 깨워야 함을 나타냅니다](./images/aqs/aqs-node-links.svg)
 
 AQS의 핵심 데이터 구조인 CLH 락에 대한 자세한 해설은 [Java AQS 핵심 데이터 구조-CLH 락 - Qunar 기술 살롱(중국어 글)](https://mp.weixin.qq.com/s/jEx-4XhNGOFdCo4Nou5tqg) 글을 강력히 추천합니다.
 
 AQS(`AbstractQueuedSynchronizer`)의 핵심 원리도는 다음과 같습니다.
 
-![CLH 변형 큐](https://oss.javaguide.cn/github/javaguide/java/concurrent/clh-queue-state.png)
+![JDK 8의 ReentrantLock을 예로 들면, A가 락을 해제한 뒤 B를 깨웁니다. B는 다시 락 획득을 시도하고, 성공한 뒤에야 헤드 노드를 갱신하며, C는 계속 대기합니다](../../images/oss/github/javaguide/java/concurrent/aqs-retry-after-wakeup.svg)
 
 AQS는 **int 멤버 변수 `state`로 동기화 상태를 나타내고**, 내장된 **FIFO 스레드 대기 큐**로 리소스를 획득하려는 스레드의 줄 세우기를 처리합니다.
 
@@ -132,11 +132,11 @@ protected final boolean compareAndSetState(int expect, int update) {
 }
 ```
 
-재진입 가능한 상호 배제 락인 `ReentrantLock`을 예로 들면, 내부에 `state` 변수를 유지하며 락의 점유 상태를 나타냅니다. `state`의 초기값은 0이고 락이 잠기지 않은 상태를 뜻합니다. 스레드 A가 `lock()` 메서드를 호출하면 `tryAcquire()` 메서드로 해당 락을 독점하려 시도하고 `state` 값을 1 증가시킵니다. 성공하면 스레드 A가 락을 획득한 것입니다. 실패하면 스레드 A는 대기 큐(CLH 변형 큐)에 추가되어 다른 스레드가 락을 해제할 때까지 기다립니다. 스레드 A가 락 획득에 성공했다고 가정하면, 락을 해제하기 전까지 A 스레드는 이 락을 반복해서 획득할 수 있습니다(`state`가 누적됩니다). 이것이 재진입성의 의미이며, 한 스레드가 같은 락을 여러 번 획득해도 블로킹되지 않습니다. 하지만 이는 스레드가 획득한 횟수와 같은 횟수만큼 락을 해제해야 `state` 값이 0으로 돌아가고 락이 잠기지 않은 상태로 복원된다는 뜻이기도 합니다. 그래야만 대기 중인 다른 스레드가 이 락을 획득할 기회를 얻습니다.
+[ReentrantLock](./reentrantlock.md)을 예로 들면, `state`는 같은 스레드가 이 락을 보유한 횟수를 나타내며 초기값은 0입니다. 스레드 A가 처음 락을 획득하는 데 성공하면 `state`는 1이 됩니다. A가 `lock()`을 다시 호출하면 재진입이며, `state`는 2로 늘어납니다. 이때 스레드 B가 `lock()`을 호출하면 획득에 실패하고 동기화 큐에 들어가 대기합니다.
 
-스레드 A가 락을 획득하려 시도하는 과정은 아래 그림과 같습니다(그림 출처: [ReentrantLock 구현으로 보는 AQS의 원리와 응용 - 메이퇀(중국의 생활 서비스 플랫폼 기업) 기술팀](./reentrantlock.md)).
+![스레드 A가 재진입하면 state는 2가 되고, 연속으로 두 번 해제해야 0으로 내려가며, 그 뒤 스레드 B가 락을 획득합니다](./images/aqs/lock-hold-count.svg)
 
-![AQS 독점 모드 락 획득](../../images/oss/github/javaguide/java/concurrent/aqs-exclusive-mode-acquire-lock.png)
+A가 처음 `unlock()`을 호출한 뒤에도 `state`는 여전히 1이므로 B는 아직 락을 얻지 못합니다. 두 번째 호출 후 `state`가 0으로 내려가면 A가 락을 완전히 해제한 것입니다. 그림에서 B는 깨워진 뒤 다시 락 획득을 시도하고, 성공하면 `state`가 1로 돌아오며 이때 보유자는 B입니다.
 
 카운트다운 래치 `CountDownLatch`를 다시 예로 들면, `state`를 N으로 초기화하여 `countDown()`이 N번 호출되기를 기다린다는 뜻으로 사용할 수 있습니다. N은 이벤트 수 또는 카운트 횟수를 나타내며 스레드 수와 같을 필요는 없습니다. 같은 스레드가 `countDown()`을 여러 번 호출할 수도 있고 여러 스레드가 각각 호출할 수도 있습니다. `state`가 0이 되면 AQS는 `await()` 호출로 블로킹된 채 대기 큐에 있던 스레드들을 깨우고, 이 스레드들은 이어서 실행을 계속할 수 있습니다.
 
@@ -1057,8 +1057,8 @@ AQS의 내부 클래스 `ConditionObject`가 `Condition` 인터페이스를 구�
 
 1. 현재 스레드를 `Node` 노드(`waitStatus`를 `CONDITION`으로 설정)로 캡슐화하여 조건 큐의 끝에 추가합니다.
 2. 현재 스레드가 보유한 락을 완전히 해제하고(즉 `state` 값을 0으로 만들고) 해제하기 전의 `state` 값을 저장합니다.
-3. 현재 스레드를 블로킹하여 `signal()`로 깨워지거나 인터럽트되기를 기다립니다.
-4. 깨워진 뒤에는 `acquireQueued()`를 통해 다시 동기화 큐에 들어가 락을 경쟁하며, 앞서 저장해 둔 `state` 값(재진입 횟수)을 복원합니다.
+3. 현재 스레드를 블로킹하여 통지 또는 인터럽트를 기다립니다.
+4. 정상적으로 `signal()` 통지를 받으면 노드는 이미 통지한 스레드에 의해 동기화 큐로 옮겨진 상태입니다. 대기 스레드는 `acquireQueued()`를 통해 락을 다시 획득하고, 앞서 저장해 둔 `state` 값(재진입 횟수)을 복원한 뒤에야 `await()`가 정상적으로 반환됩니다.
 
 **`signal()` 메서드의 동작 흐름:**
 
@@ -1068,6 +1068,10 @@ AQS의 내부 클래스 `ConditionObject`가 `Condition` 인터페이스를 구�
 4. 동기화 큐에서 전임 노드의 상태가 비정상(`CANCELLED`)이거나 전임 노드 상태를 `SIGNAL`로 설정하는 CAS가 실패하면, 해당 스레드를 바로 깨웁니다.
 
 `signalAll()` 메서드는 `signal()`과 비슷하지만, 조건 큐의 **모든** 노드를 동기화 큐로 옮긴다는 점이 다릅니다.
+
+JDK 8의 `ReentrantLock`을 예로 들어 보겠습니다. 스레드 A가 락을 두 번 획득한 상태입니다. 스레드 B가 `signal()`을 호출한 뒤에도 여전히 락을 보유하고 있으므로, A는 B가 락을 해제할 때까지 기다린 다음 락을 다시 획득합니다.
+
+![signal()이 A의 노드를 조건 큐에서 동기화 큐로 옮기고, B는 여전히 락을 보유하며, A는 락을 다시 획득하고 원래 보유 횟수를 복원한 뒤에야 await()가 정상적으로 반환됩니다](./images/aqs/condition-signal-transfer.svg)
 
 아래 코드 예제는 `Condition`의 대표적인 사용법인 간단한 유한 블로킹 큐 구현을 보여 줍니다.
 
@@ -1321,7 +1325,6 @@ public class FairVsUnfairLockDemo {
 
 #### 소개
 
-
 `synchronized`와 `ReentrantLock`은 모두 한 번에 하나의 스레드만 특정 리소스에 접근하도록 허용하지만, `Semaphore`(세마포어)는 특정 리소스에 동시에 접근하는 스레드 수를 제어하는 데 사용할 수 있습니다.
 
 `Semaphore`는 사용법이 간단합니다. 여기서는 `N(N>5)`개의 스레드가 `Semaphore`의 공유 리소스를 획득하려 한다고 가정합니다. 아래 코드는 같은 시점에 N개의 스레드 중 5개의 스레드만 공유 리소스를 획득할 수 있고, 나머지 스레드는 모두 블로킹되며, 공유 리소스를 획득한 스레드만 실행될 수 있음을 나타냅니다. 어떤 스레드가 공유 리소스를 해제해야 비로소 블로킹된 다른 스레드가 획득할 수 있습니다.
@@ -1335,7 +1338,7 @@ semaphore.acquire();
 semaphore.release();
 ```
 
-초기 리소스 수가 1이면 `Semaphore`는 배타 락으로 퇴화합니다.
+초기 허가 수가 1이고 획득과 해제가 짝을 이루어 호출되면, `Semaphore`는 같은 시점에 하나의 스레드만 공유 리소스에 접근하도록 제한할 수 있습니다. 허가에는 스레드 소유권이 없으므로 다른 스레드가 해제할 수도 있습니다.
 
 `Semaphore`에는 두 가지 모드가 있습니다.
 
@@ -1362,9 +1365,12 @@ public Semaphore(int permits, boolean fair) {
 
 `Semaphore`는 공유 락의 한 구현이며, 기본적으로 AQS의 `state` 값을 `permits`로 구성합니다. `permits` 값은 허가증의 수라고 이해할 수 있으며, 허가증을 얻은 스레드만 실행될 수 있습니다.
 
-인자 없는 `acquire` 메서드를 예로 들면, `semaphore.acquire()`를 호출하면 스레드가 허가증 획득을 시도합니다. `state > 0`이면 획득에 성공할 수 있다는 뜻이고, `state <= 0`이면 허가증 수가 부족하여 획득에 실패했다는 뜻입니다.
+비공정 모드에서 `semaphore.acquire()`를 예로 들면, 스레드는 먼저 현재 사용 가능한 허가증 수 `available`을 읽고, 허가증 1개를 획득한 뒤의 남은 수량 `remaining = available - 1`을 계산합니다.
 
-획득에 성공할 수 있으면(`state > 0`) CAS 연산으로 `state` 값을 `state=state-1`로 수정하려 시도합니다. 획득에 실패하면 Node 노드를 생성해 대기 큐에 추가하고 현재 스레드를 일시 중단합니다.
+- `remaining >= 0`이면 스레드는 CAS로 `state`를 `available`에서 `remaining`으로 갱신하려 시도합니다. CAS에 성공하면 허가증을 얻은 것이고, 실패하면 사용 가능한 허가증 수를 다시 읽어 재시도합니다.
+- `remaining < 0`이면 허가증이 부족한 것이므로, 이번 시도에서는 음수 값을 `state`에 쓰지 않습니다. 스레드는 다른 스레드가 허가증을 해제할 때까지 기다려야 합니다.
+
+예를 들어 허가증이 1개만 남았을 때, `state`를 1에서 0으로 갱신하는 데 성공한 스레드가 마지막 허가증을 얻습니다. 이때 다른 스레드가 허가증 1개를 다시 요청하면 계산된 `remaining`은 -1이므로 이번 획득은 실패합니다.
 
 ```java
 // 허가증 1개 획득
@@ -1382,12 +1388,12 @@ public void acquire(int permits) throws InterruptedException {
 `acquireSharedInterruptibly` 메서드는 `AbstractQueuedSynchronizer`의 기본 구현입니다.
 
 ```java
-// 공유 모드에서 허가증을 획득한다. 성공하면 반환하고, 실패하면 대기 큐에 추가해 스레드를 일시 중단한다
+// 공유 모드에서 허가증을 획득한다. 성공하면 반환하고, 실패하면 대기 큐에 들어간다
 public final void acquireSharedInterruptibly(int arg)
     throws InterruptedException {
     if (Thread.interrupted())
       throw new InterruptedException();
-        // 허가증 획득을 시도한다. arg는 획득할 허가증 개수이며, 획득에 실패하면 노드를 생성해 대기 큐에 추가하고 현재 스레드를 일시 중단한다.
+    // arg는 요청한 허가증 수이며, 음수가 반환되면 이번 획득이 실패했음을 뜻한다
     if (tryAcquireShared(arg) < 0)
       doAcquireSharedInterruptibly(arg);
 }
@@ -1406,10 +1412,7 @@ final int nonfairTryAcquireShared(int acquires) {
     for (;;) {
         // 현재 사용 가능한 허가증 수
         int available = getState();
-        /*
-         * 허가증 획득을 시도한다. 현재 사용 가능한 허가증 수가 0 이하이면 음수를 반환하여 획득 실패를 나타내고,
-         * 현재 사용 가능한 허가증이 0보다 클 때만 획득에 성공할 수 있다. CAS가 실패하면 루프를 돌며 최신 값을 다시 읽어 획득을 시도한다
-         */
+        // 남은 수량이 음수이면 바로 반환한다. 그렇지 않으면 CAS를 시도하고, 실패하면 사용 가능한 허가증 수를 다시 읽는다.
         int remaining = available - acquires;
         if (remaining < 0 ||
             compareAndSetState(available, remaining))
@@ -1418,7 +1421,7 @@ final int nonfairTryAcquireShared(int acquires) {
 }
 ```
 
-인자 없는 `release` 메서드를 예로 들면, `semaphore.release();`를 호출하면 스레드가 허가증 해제를 시도하며 CAS 연산으로 `state` 값을 `state=state+1`로 수정합니다. 허가증 해제에 성공하면 동시에 대기 큐의 스레드 하나를 깨웁니다. 깨어난 스레드는 `state` 값을 `state=state-1`로 다시 수정하려 시도하며, `state > 0`이면 토큰 획득에 성공하고, 그렇지 않으면 다시 대기 큐에 들어가 스레드를 일시 중단합니다.
+`semaphore.release()`를 호출하면 스레드가 CAS로 `state`를 1 증가시키고, 이어서 AQS가 대기 스레드를 깨우려 시도합니다. 깨어난 스레드도 허가증을 얻으려면 다시 경쟁해야 합니다. 허가증을 이미 다른 스레드가 가져갔다면 계속 대기해야 합니다.
 
 ```java
 // 허가증 하나 해제
@@ -1437,11 +1440,11 @@ public void release(int permits) {
 
 ```java
 // 공유 락을 해제한다
-// tryReleaseShared가 true를 반환하면 대기 큐의 스레드 하나 또는 여러 개를 깨운다.
+// tryReleaseShared가 true를 반환하면 대기 스레드를 깨우려 시도한다.
 public final boolean releaseShared(int arg) {
     //공유 락 해제
     if (tryReleaseShared(arg)) {
-      //현재 노드의 후속 대기 노드를 해제
+      // 후속 노드에서 대기 중인 스레드를 깨우려 시도
       doReleaseShared();
       return true;
     }
@@ -1457,7 +1460,7 @@ public final boolean releaseShared(int arg) {
 protected final boolean tryReleaseShared(int releases) {
     for (;;) {
         int current = getState();
-        // 사용 가능한 허가증 +1
+        // 이번에 해제하는 허가증 수만큼 증가시킨다
         int next = current + releases;
         if (next < current) // overflow
             throw new Error("Maximum permit count exceeded");
@@ -1468,10 +1471,10 @@ protected final boolean tryReleaseShared(int releases) {
 }
 ```
 
-위에서 언급한 여러 메서드는 내부적으로 대부분 동기화기 `sync`를 통해 구현되는 것을 볼 수 있습니다. `Sync`는 `CountDownLatch`의 내부 클래스이며 `AbstractQueuedSynchronizer`를 상속하여 일부 메서드를 재정의했습니다. 또한 Sync에는 `NonfairSync`(비공정 모드에 대응)와 `FairSync`(공정 모드에 대응)라는 두 하위 클래스가 있습니다.
+위의 여러 메서드는 모두 동기화기 `sync`를 통해 구현됩니다. `Sync`는 `Semaphore`의 추상 정적 중첩 클래스이며 `AbstractQueuedSynchronizer`를 상속합니다. 두 하위 클래스 `NonfairSync`와 `FairSync`가 각각 비공정 모드와 공정 모드를 구현합니다.
 
 ```java
-private static final class Sync extends AbstractQueuedSynchronizer {
+abstract static class Sync extends AbstractQueuedSynchronizer {
   // ...
 }
 static final class NonfairSync extends Sync {
@@ -1497,16 +1500,17 @@ public class SemaphoreExample {
 
     for (int i = 0; i < threadCount; i++) {
       final int threadnum = i;
-      threadPool.execute(() -> {// Lambda 표현식 활용
+      threadPool.execute(() -> {
         try {
-          semaphore.acquire();// 허가 1개를 획득하므로 실행 가능한 스레드 수는 20/1=20
-          test(threadnum);
-          semaphore.release();// 허가 1개 해제
+          semaphore.acquire();
+          try {
+            test(threadnum);
+          } finally {
+            semaphore.release();
+          }
         } catch (InterruptedException e) {
-          // TODO Auto-generated catch block
-          e.printStackTrace();
+          Thread.currentThread().interrupt();
         }
-
       });
     }
     threadPool.shutdown();
@@ -1523,12 +1527,17 @@ public class SemaphoreExample {
 
 `acquire()` 메서드를 실행하면 허가증을 얻을 수 있을 때까지 블로킹되었다가 허가증 하나를 가져갑니다. 각 `release` 메서드는 허가증을 하나 늘리며, 이로 인해 블로킹된 `acquire()` 메서드 하나가 풀릴 수 있습니다. 그러나 실제로 허가증이라는 객체가 존재하는 것은 아니며, `Semaphore`는 획득 가능한 허가증의 수만 유지합니다. `Semaphore`는 특정 리소스를 획득하는 스레드 수를 제한하는 데 자주 쓰입니다.
 
-물론 한 번에 여러 허가를 가져가고 해제할 수도 있지만, 보통은 그럴 필요가 없습니다.
+허가를 성공적으로 획득한 뒤에만 안쪽 `try`로 들어갑니다. 이렇게 하면 `test(threadnum)`이 인터럽트되거나 예외가 발생하더라도 `finally`에서 허가를 반환합니다. 스레드가 `acquire()`를 기다리다가 인터럽트되더라도 허가를 초과해서 해제하는 일은 없습니다.
+
+한 번에 여러 허가를 획득할 수도 있습니다. 예를 들어 각 작업에 허가 5개가 필요하다면, 허가 20개로는 최대 4개의 작업을 동시에 실행할 수 있습니다. 위 예제에서 허가를 획득하고 사용하고 해제하는 코드는 다음과 같이 작성할 수 있습니다.
 
 ```java
-semaphore.acquire(5);// 허가 5개를 획득하므로 실행 가능한 스레드 수는 20/5=4
-test(threadnum);
-semaphore.release(5);// 허가 5개 해제
+semaphore.acquire(5);
+try {
+  test(threadnum);
+} finally {
+  semaphore.release(5);
+}
 ```
 
 `acquire()` 메서드 외에 자주 쓰이는 대응 메서드로 `tryAcquire()`가 있으며, 이 메서드는 허가를 얻지 못하면 즉시 false를 반환합니다.
@@ -1536,6 +1545,8 @@ semaphore.release(5);// 허가 5개 해제
 [issue645 보충 내용](https://github.com/Snailclimb/JavaGuide/issues/645):
 
 > `Semaphore`는 AQS를 기반으로 구현되어 동시에 접근하는 스레드 수를 제어하지만, 공유 락이라는 개념과는 다소 다릅니다. `Semaphore`의 생성자는 `permits` 인자로 AQS의 `state` 변수를 초기화하며, 이 변수는 사용 가능한 허가 수를 나타냅니다. 스레드가 `acquire()` 메서드를 호출해 허가 획득을 시도하면 `state`가 원자적으로 1 감소합니다. `state`가 1 감소한 뒤 0 이상이면 `acquire()`가 성공적으로 반환되고 스레드는 계속 실행할 수 있습니다. `state`가 1 감소한 뒤 0보다 작으면 현재 동시 접근 중인 스레드 수가 `permits` 한도에 도달했다는 뜻이며, 해당 스레드는 AQS의 대기 큐에 들어가 블로킹됩니다. **스핀하며 대기하는 것이 아닙니다.** 다른 스레드가 작업을 마치고 `release()` 메서드를 호출하면 `state`가 원자적으로 1 증가합니다. `release()` 연산은 AQS 대기 큐에서 블로킹된 스레드 하나 또는 여러 개를 깨웁니다. 깨어난 스레드들은 다시 `acquire()` 연산을 시도하여 사용 가능한 허가를 두고 경쟁합니다. 따라서 `Semaphore`는 스핀이나 공유 락 메커니즘이 아니라, 허가 수를 제어하는 방식으로 동시에 접근하는 스레드 수를 제한합니다.
+
+참고로 인용문의 "1 감소한 뒤 0보다 작다"는 계산된 남은 수량이 0보다 작다는 뜻입니다. 이 경우 획득에 실패하며, 이번 시도에서는 `state`를 수정하지 않습니다.
 
 ### CountDownLatch(카운트다운 래치)
 
@@ -1721,7 +1732,6 @@ for (int i = 0; i < threadCount-1; i++) {
 #### 원리
 
 `CyclicBarrier`는 내부적으로 `count` 변수를 카운터로 사용하며, `count`의 초기값은 `parties` 속성의 초기화 값입니다. 스레드가 배리어에 도착할 때마다 카운터를 1 감소시킵니다. count 값이 0이 되면 이번 세대(generation)의 마지막 스레드가 배리어에 도착했다는 뜻이므로, 생성자에 전달한 작업을 실행하려 시도합니다.
-
 
 ```java
 //한 번에 가로막는 스레드 수

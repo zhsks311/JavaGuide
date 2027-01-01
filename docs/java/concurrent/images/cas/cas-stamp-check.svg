@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="566" height="236" viewBox="0 0 566 236" role="img" lang="ko" aria-labelledby="cas-stamp-check-title cas-stamp-check-desc">
+  <title id="cas-stamp-check-title">다른 스레드가 A를 B로 바꿨다가 다시 A로 되돌리면 CAS가 이를 알아챌 수 있을까?</title>
+  <desc id="cas-stamp-check-desc">스레드 1이 A를 읽은 뒤, 스레드 2가 참조를 A에서 B로 바꿨다가 다시 원래의 A로 되돌립니다. 참조만 비교하면 여전히 일치하지만, 매 갱신마다 버전 번호를 증가시키면 기대한 버전 1과 현재 버전 3이 달라 CAS가 실패합니다.</desc>
+  <rect width="566" height="236" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+    <g id="cas-stamp-check-context">
+      <text x="18" y="31" font-size="17" text-anchor="start" font-weight="620" fill="#232A2B">CAS가 기존 A를 C로 교체 시도</text>
+      <text x="548" y="31" font-size="15" text-anchor="end" font-weight="470" fill="#535957">수정마다 버전 번호 증가</text>
+      <path d="M18 47H548" stroke="#D8D9D1" stroke-width="1.2" fill="none"/>
+    </g>
+    <g id="cas-stamp-check-sequence">
+      <text x="140" y="75" font-size="13.5" text-anchor="middle" font-weight="520" fill="#535957">스레드 1 읽기</text>
+      <text x="238" y="75" font-size="13.5" text-anchor="middle" font-weight="520" fill="#535957">스레드 2 변경</text>
+      <text x="338" y="75" font-size="13.5" text-anchor="middle" font-weight="520" fill="#535957">스레드 2 복원</text>
+      <text x="477" y="75" font-size="15" text-anchor="middle" font-weight="520" fill="#535957">스레드 1 CAS 실행</text>
+      <path d="M140 85V214" stroke="#D8D9D1" stroke-width="1" fill="none" stroke-dasharray="4 4"/>
+      <path d="M238 85V214" stroke="#D8D9D1" stroke-width="1" fill="none" stroke-dasharray="4 4"/>
+      <path d="M338 85V214" stroke="#D8D9D1" stroke-width="1" fill="none" stroke-dasharray="4 4"/>
+    </g>
+    <g id="cas-stamp-check-reference">
+      <text x="17" y="118" font-size="16" text-anchor="start" font-weight="550" fill="#232A2B">참조만 비교</text>
+      <circle cx="140" cy="112" r="20" fill="#E3ECF2"/>
+      <text x="140" y="119" font-size="20" text-anchor="middle" font-weight="640" fill="#315570" font-family="Menlo, Consolas, monospace">A</text>
+      <circle cx="238" cy="112" r="20" fill="#F8E8C8"/>
+      <text x="238" y="119" font-size="20" text-anchor="middle" font-weight="640" fill="#88500C" font-family="Menlo, Consolas, monospace">B</text>
+      <circle cx="338" cy="112" r="20" fill="#E3ECF2"/>
+      <text x="338" y="119" font-size="20" text-anchor="middle" font-weight="640" fill="#315570" font-family="Menlo, Consolas, monospace">A</text>
+      <path d="M167 112H210m-6 -4 6 4-6 4" stroke="#315570" stroke-width="1.9" fill="none" data-connector="true"/>
+      <path d="M265 112H310m-6 -4 6 4-6 4" stroke="#315570" stroke-width="1.9" fill="none" data-connector="true"/>
+      <path d="M368 112H397m-6 -4 6 4-6 4" stroke="#315570" stroke-width="1.9" fill="none" data-connector="true"/>
+      <rect id="cas-stamp-check-outcome-112" data-node="true" x="405" y="85" width="143" height="54" rx="7" fill="#DEF0E6"/>
+      <text x="476" y="107" font-size="15" text-anchor="middle" font-weight="530" fill="#196348">여전히 원래 A</text>
+      <text x="476" y="130" font-size="18" text-anchor="middle" font-weight="650" fill="#196348" data-text-role="key">갱신 성공</text>
+    </g>
+    <g id="cas-stamp-check-stamped">
+      <text x="17" y="174" font-size="16" text-anchor="start" font-weight="550" fill="#232A2B">버전 번호도</text>
+      <text x="17" y="197" font-size="16" text-anchor="start" font-weight="550" fill="#232A2B">함께 비교</text>
+      <rect id="cas-stamp-check-pair-0" data-node="true" x="108" y="159" width="64" height="40" rx="7" fill="#E3ECF2"/>
+      <text x="140" y="185" font-size="17" text-anchor="middle" font-weight="600" fill="#315570" font-family="Menlo, Consolas, monospace" data-text-role="key">A / 1</text>
+      <rect id="cas-stamp-check-pair-1" data-node="true" x="206" y="159" width="64" height="40" rx="7" fill="#F8E8C8"/>
+      <text x="238" y="185" font-size="17" text-anchor="middle" font-weight="600" fill="#88500C" font-family="Menlo, Consolas, monospace">B / 2</text>
+      <rect id="cas-stamp-check-pair-2" data-node="true" x="306" y="159" width="64" height="40" rx="7" fill="#F8E2DB"/>
+      <text x="338" y="185" font-size="17" text-anchor="middle" font-weight="600" fill="#993B2C" font-family="Menlo, Consolas, monospace" data-text-role="key">A / 3</text>
+      <path d="M176 179H201m-6 -4 6 4-6 4" stroke="#315570" stroke-width="1.9" fill="none" data-connector="true"/>
+      <path d="M274 179H301m-6 -4 6 4-6 4" stroke="#315570" stroke-width="1.9" fill="none" data-connector="true"/>
+      <path d="M375 179H397m-6 -4 6 4-6 4" stroke="#315570" stroke-width="1.9" fill="none" data-connector="true"/>
+      <rect id="cas-stamp-check-outcome-179" data-node="true" x="405" y="152" width="143" height="54" rx="7" fill="#F8E2DB"/>
+      <text x="476" y="174" font-size="15" text-anchor="middle" font-weight="530" fill="#993B2C">기대 1, 실제 3</text>
+      <text x="476" y="197" font-size="18" text-anchor="middle" font-weight="650" fill="#993B2C" data-text-role="key">갱신 실패</text>
+    </g>
+    <g id="cas-stamp-check-notation">
+      <text x="237" y="222" font-size="15" text-anchor="middle" font-weight="450" fill="#535957">참조 / 버전</text>
+    </g>
+  </g>
+</svg>

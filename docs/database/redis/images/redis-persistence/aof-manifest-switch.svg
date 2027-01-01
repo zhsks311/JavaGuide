@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="588" height="258" viewBox="0 0 588 258" role="img" lang="ko" aria-labelledby="aof-manifest-switch-title aof-manifest-switch-desc">
+  <title id="aof-manifest-switch-title">Redis 7에서 AOF 재작성 중 새로 들어온 쓰기는 어떻게 보존할까요?</title>
+  <desc id="aof-manifest-switch-desc">자식 프로세스는 fork 시점의 메모리 스냅샷을 바탕으로 새 BASE를 생성하고, 부모 프로세스는 그동안 이후의 쓰기 명령어를 새 INCR에 추가합니다. 새 BASE가 준비되면 부모 프로세스가 매니페스트를 원자적으로 교체한 뒤 더 이상 사용하지 않는 이전 파일을 정리합니다.</desc>
+  <rect width="588" height="258" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+    <g id="aof-manifest-switch-header">
+      <text x="20" y="32" text-anchor="start" font-size="18" font-weight="640" fill="#232A2B">Redis 7+ · AOF 재작성</text>
+      <path d="M20 48H568" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
+    </g>
+    <g id="aof-manifest-switch-base">
+      <text x="20" y="92" text-anchor="start" font-size="16" font-weight="630" fill="#315570">자식</text>
+      <rect x="88" y="66" width="139" height="40" rx="7" fill="#E3ECF2"/>
+      <text x="157" y="92" text-anchor="middle" font-size="17" font-weight="620" fill="#315570">메모리 스냅샷</text>
+      <path d="M234 86H256m-6 -5 6 5-6 5" fill="none" stroke="#315570" stroke-width="1.8"/>
+      <rect x="264" y="66" width="119" height="40" rx="7" fill="#E3ECF2"/>
+      <text x="323" y="92" text-anchor="middle" font-size="18" font-weight="620" fill="#315570" data-text-role="key">새 BASE</text>
+    </g>
+    <g id="aof-manifest-switch-incr">
+      <text x="20" y="168" text-anchor="start" font-size="16" font-weight="630" fill="#196348">부모</text>
+      <rect x="88" y="142" width="139" height="40" rx="7" fill="#DEF0E6"/>
+      <text x="157" y="168" text-anchor="middle" font-size="17" font-weight="620" fill="#196348">후속 쓰기</text>
+      <path d="M234 162H256m-6 -5 6 5-6 5" fill="none" stroke="#196348" stroke-width="1.8"/>
+      <rect x="264" y="142" width="119" height="40" rx="7" fill="#DEF0E6"/>
+      <text x="323" y="168" text-anchor="middle" font-size="18" font-weight="620" fill="#196348" data-text-role="key">새 INCR</text>
+    </g>
+    <g id="aof-manifest-switch-manifest">
+      <path d="M390 86H406V162H390" fill="none" stroke="#535957" stroke-width="1.6"/>
+      <path d="M406 124H428m-6 -5 6 5-6 5" fill="none" stroke="#535957" stroke-width="1.8"/>
+      <rect x="436" y="65" width="133" height="118" rx="8" fill="#FFFEFA" stroke="#D8D9D1"/>
+      <text x="502" y="96" text-anchor="middle" font-size="17" font-weight="640" fill="#232A2B">새 매니페스트</text>
+      <text x="502" y="119" text-anchor="middle" font-size="15" font-weight="530" fill="#535957" font-family="Menlo, Consolas, monospace">manifest</text>
+      <path d="M450 132H555" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
+      <text x="502" y="162" text-anchor="middle" font-size="16" font-weight="620" fill="#232A2B" font-family="Menlo, Consolas, monospace" data-text-role="key">BASE + INCR</text>
+    </g>
+    <g id="aof-manifest-switch-result">
+      <path d="M20 206H568" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
+      <text x="20" y="238" text-anchor="start" font-size="16" font-weight="570" fill="#535957">새 BASE 완성 후 부모가 매니페스트를 원자적으로 교체하고 이전 파일 정리</text>
+    </g>
+  </g>
+</svg>

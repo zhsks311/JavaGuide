@@ -137,11 +137,11 @@ Java 스레드는 실행 생명주기의 특정 시점에 다음 6가지 상태 
 
 스레드는 생명주기 동안 특정 상태에 고정되어 있지 않고 코드 실행에 따라 여러 상태 사이를 전환합니다.
 
-Java 스레드 상태 전이도(출처: [오류 지적 | 《Java 동시성 프로그래밍의 예술》의 스레드 상태에 관한 세 가지 오류](https://mp.weixin.qq.com/s/0UTyrJpRKaKhkhHcQtXAiA) (중국어 글)):
+Java 스레드 상태 전이도(참고: [오류 지적 | 《Java 동시성 프로그래밍의 예술》의 스레드 상태에 관한 세 가지 오류](https://mp.weixin.qq.com/s/0UTyrJpRKaKhkhHcQtXAiA) (중국어 글)).
 
-![Java 스레드 상태 전이도](../../images/oss/github/javaguide/java/concurrent/640.png)
+![스레드가 시작되면 RUNNABLE에 진입합니다. wait에서 깨어나거나 타임아웃이 되면 모니터를 다시 획득해야 하며, 락 경쟁에 실패하면 BLOCKED에 진입하고 락을 얻은 뒤에야 계속 실행할 수 있습니다](../../images/oss/github/javaguide/java/concurrent/thread-monitor-states.svg)
 
-위 그림에서 알 수 있듯이 스레드가 생성되면 **NEW(신규)** 상태이고, `start()` 메서드를 호출하면 실행을 시작하며 이때 스레드는 **READY(실행 가능)** 상태가 됩니다. 실행 가능 상태의 스레드가 CPU 타임 슬라이스(timeslice)를 얻으면 **RUNNING(실행 중)** 상태가 됩니다.
+스레드가 생성되면 **NEW(신규)** 상태입니다. `start()`를 호출하면 **RUNNABLE(실행 가능)** 상태로 진입합니다. CPU 스케줄링을 기다리는 중이거나 실제로 실행 중인 경우 모두 이 상태에 속합니다.
 
 > 운영체제 수준에서는 스레드에 READY와 RUNNING 상태가 있지만, JVM 수준에서는 RUNNABLE 상태만 보입니다(그림 출처: [HowToDoInJava](https://howtodoinJava.com/ "HowToDoInJava"): [Java Thread Life Cycle and Thread States](https://howtodoinJava.com/Java/multi-threading/Java-thread-life-cycle-and-thread-states/ "Java Thread Life Cycle and Thread States")). 그래서 Java 시스템에서는 보통 이 두 상태를 통틀어 **RUNNABLE(실행 중)** 상태라고 부릅니다.
 >
@@ -149,9 +149,9 @@ Java 스레드 상태 전이도(출처: [오류 지적 | 《Java 동시성 프�
 
 ![RUNNABLE-VS-RUNNING](https://oss.javaguide.cn/github/javaguide/java/RUNNABLE-VS-RUNNING.png)
 
-- 스레드가 `wait()` 메서드를 실행하면 **WAITING(대기)** 상태가 됩니다. 대기 상태에 들어간 스레드는 다른 스레드의 통지가 있어야 실행 상태로 돌아올 수 있습니다.
-- **TIMED_WAITING(시간 제한 대기)** 상태는 대기 상태에 타임아웃 제한이 추가된 것과 같습니다. 예를 들어 `sleep(long millis)` 메서드나 `wait(long millis)` 메서드로 스레드를 TIMED_WAITING 상태로 만들 수 있습니다. 타임아웃 시간이 끝나면 스레드는 RUNNABLE 상태로 돌아갑니다.
-- 스레드가 `synchronized` 메서드/블록에 진입하거나, `wait` 호출 후(`notify`를 받아) `synchronized` 메서드/블록에 다시 진입하려는데 락을 다른 스레드가 점유하고 있으면, 이때 스레드는 **BLOCKED(블로킹)** 상태가 됩니다.
+- 타임아웃 매개변수가 없는 `Object.wait()`를 호출하면 스레드는 해당 모니터를 해제하고 **WAITING(대기)** 상태로 진입합니다.
+- `Thread.sleep(millis)`와 양수 타임아웃을 지정한 `Object.wait(millis)`는 모두 스레드를 **TIMED_WAITING(시간 제한 대기)** 상태로 만들 수 있습니다.
+- 스레드는 `synchronized` 코드에 진입하거나 `wait`에서 반환되기 전에 해당 모니터를 획득해야 합니다. 이때 락을 여전히 다른 스레드가 점유하고 있으면 스레드는 **BLOCKED(블로킹)** 상태로 진입합니다. 따라서 통지를 받거나 대기 타임아웃이 된 뒤에도 스레드가 락을 더 기다려야 할 수 있습니다.
 - 스레드가 `run()` 메서드 실행을 마치면 **TERMINATED(종료)** 상태가 됩니다.
 
 ### 스레드 컨텍스트 스위칭이란 무엇인가요?
@@ -261,7 +261,7 @@ Java가 사용하는 스레드 스케줄링은 선점형입니다. 즉 JVM 자�
 
 스레드 데드락은 다음과 같은 상황을 말합니다. 여러 스레드가 동시에 블로킹되어 있고, 그중 하나 또는 전부가 어떤 자원이 해제되기를 기다립니다. 스레드가 무기한 블로킹되므로 프로그램은 정상적으로 종료될 수 없습니다.
 
-아래 그림처럼 스레드 A는 자원 2를 가지고 있고 스레드 B는 자원 1을 가지고 있는데, 둘이 동시에 상대방의 자원을 요청하려 하므로 이 두 스레드는 서로를 기다리며 데드락 상태에 빠집니다.
+아래 그림처럼 스레드 A는 자원 1을 가지고 있고 스레드 B는 자원 2를 가지고 있는데, 둘이 동시에 상대방의 자원을 요청하려 하므로 이 두 스레드는 서로를 기다리며 데드락 상태에 빠집니다.
 
 ![데드락 시나리오 도식: 스레드 A는 resource1을 가진 채 resource2를 기다리고, 스레드 B는 resource2를 가진 채 resource1을 기다리며, 대기 체인이 순환 고리를 이룸](../../images/oss/github/javaguide/cs-basics/operating-system/dead-lock-deadlock-scenario.png)
 

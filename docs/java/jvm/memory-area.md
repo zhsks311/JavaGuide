@@ -129,25 +129,15 @@ Java 가상 머신 사양이 런타임 데이터 영역에 대해 정한 규정�
 
 ### 힙
 
-![전형적인 세대별 힙에서 객체는 보통 Eden에 할당되고, 두 Survivor 영역 사이에서 복사되며, 조건을 만족하면 Old Generation으로 승격됩니다](./images/memory-area/heap-generations.svg)
+![전형적인 세대별 힙에서 객체는 보통 Eden에 할당되고, 두 Survivor 영역 사이에서 복사되며, 조건을 만족하면 Old Generation으로 승격됩니다](../../images/oss/github/javaguide/java/jvm/heap-generations.svg)
 
-Java 힙은 Java 가상 머신이 관리하는 메모리 중 가장 큰 영역으로, 모든 스레드가 공유하는 메모리 영역이며 가상 머신이 시작될 때 생성됩니다. **이 메모리 영역의 유일한 목적은 객체 인스턴스를 저장하는 것이며, 거의 모든 객체 인스턴스와 배열이 여기에 메모리를 할당합니다.**
+Java 힙은 Java 가상 머신이 관리하는 메모리 중 가장 큰 영역으로, 모든 스레드가 공유하는 메모리 영역이며 가상 머신이 시작될 때 생성됩니다. **이 메모리 영역의 유일한 목적은 객체 인스턴스를 저장하는 것이며, 거의 모든 객체 인스턴스와 배열이 여기에서 메모리를 할당받습니다.**
 
 Java 세계에서 "거의" 모든 객체는 힙에 할당됩니다. 다만 JIT 컴파일러는 Escape Analysis를 기반으로 Scalar Replacement를 수행하여 일부 객체의 실제 할당을 제거할 수 있습니다. HotSpot의 이런 최적화를 "객체가 Java 가상 머신 스택에 직접 할당된다"고 단순하게 표현해서는 안 됩니다.
 
-Java 힙은 가비지 컬렉터가 관리하는 주요 영역이므로 **GC 힙(Garbage Collected Heap)**이라고도 합니다. 가비지 컬렉션 관점에서 보면, 현재 컬렉터는 대부분 세대별 가비지 컬렉션 알고리즘을 사용하므로 Java 힙은 Young Generation과 Old Generation으로 나눌 수 있고, 더 세분하면 Eden, Survivor, Old 등의 공간이 있습니다. 더 세분하는 목적은 메모리를 더 잘 회수하거나 더 빠르게 할당하기 위해서입니다.
+Java 힙은 가비지 컬렉터가 관리하는 주요 영역이며 **GC 힙**(Garbage Collected Heap)이라고도 합니다. 위 그림은 전형적인 세대별 레이아웃을 보여 줍니다. Eden과 두 Survivor 영역(S0, S1)이 Young Generation을 구성하고, 오래 살아남은 객체는 Old Generation으로 승격될 수 있습니다. 컬렉터마다 구체적인 레이아웃은 다를 수 있습니다.
 
-JDK 7 및 그 이전 버전의 HotSpot에서 GC는 보통 아래 세 부분으로 소개하는데, 이 중 Permanent Generation은 메서드 영역의 구현이며 Java 힙에 속하지 않습니다.
-
-1. Young Generation 메모리
-2. Old Generation
-3. Permanent Generation
-
-아래 그림에서 Eden 영역과 두 Survivor 영역 S0, S1은 모두 Young Generation에 속하고, 중간 층은 Old Generation, 맨 아래 층은 Permanent Generation에 속합니다.
-
-![힙 메모리 구조](../../images/oss/github/javaguide/java/jvm/hotspot-heap-structure.png)
-
-**JDK 8 버전 이후 PermGen(Permanent Generation)은 Metaspace로 대체되었으며, Metaspace는 네이티브 메모리를 사용합니다.** (메서드 영역 부분에서 자세히 소개하겠습니다.)
+여기서 메서드 영역과 Java 힙을 구분해야 합니다. JDK 7 및 그 이전 버전의 HotSpot은 Permanent Generation(PermGen)으로 메서드 영역을 구현했습니다. **JDK 8부터 HotSpot은 Permanent Generation을 제거했고, 클래스 메타데이터는 주로 네이티브 메모리를 사용하는 Metaspace에 저장됩니다.** 둘 다 Java 힙의 세대에는 속하지 않습니다.
 
 대부분의 경우 객체는 먼저 Eden 영역에 할당되고, 한 번의 Young Generation 가비지 컬렉션 후에도 객체가 살아 있으면 S0 또는 S1으로 들어가며 객체의 나이가 1 증가합니다(Eden 영역 -> Survivor 영역으로 이동한 후 객체의 초기 나이는 1이 됩니다). 객체가 승격 나이 임계값에 도달하면 Old Generation으로 들어가는데, 이 임계값은 컬렉터, 적응형 정책, `-XX:MaxTenuringThreshold` 파라미터의 영향을 함께 받으며 모든 컬렉터의 기본값이 15인 것은 아닙니다. 4비트 나이 필드를 사용하는 고전적인 세대별 컬렉터에서 이 파라미터의 상한은 15입니다.
 
@@ -159,7 +149,7 @@ MaxTenuringThreshold of 20 is invalid; must be between 0 and 15
 
 나이를 기록하는 영역은 객체 헤더에 있고, 이 영역의 크기는 보통 4비트이기 때문입니다. 이 4비트로 표현할 수 있는 가장 큰 이진수는 1111, 즉 십진수 15입니다. 따라서 객체의 나이는 0에서 15로 제한됩니다.
 
-여기서 객체 레이아웃과 연결해 간단히 자세히 설명하겠습니다.
+여기서 객체 레이아웃과 연결해 좀 더 자세히 살펴보겠습니다.
 
 HotSpot 가상 머신에서 객체의 메모리 저장 레이아웃은 객체 헤더(Header), 인스턴스 데이터(Instance Data), 정렬 패딩(Padding)의 3개 영역으로 나뉩니다. 객체 헤더는 다시 마크 필드(Mark Word)와 타입 포인터(Klass Word) 두 부분으로 구성됩니다. 객체 메모리 레이아웃에 대한 자세한 설명은 뒤에서 다루므로 여기서는 반복하지 않겠습니다.
 
@@ -189,7 +179,7 @@ HotSpot 가상 머신에서 객체의 메모리 저장 레이아웃은 객체 �
 > }
 > ```
 
-힙에서 가장 흔하게 발생하는 것은 `OutOfMemoryError` 오류이며, 이 오류가 발생한 뒤의 표현 형태도 몇 가지가 있습니다. 예를 들면 다음과 같습니다.
+힙에서 가장 흔하게 발생하는 것은 `OutOfMemoryError` 오류이며, 이 오류가 나타나는 형태도 몇 가지가 있습니다. 예를 들면 다음과 같습니다.
 
 1. **`java.lang.OutOfMemoryError: GC Overhead Limit Exceeded`**: JVM이 가비지 컬렉션을 수행하는 데 너무 많은 시간을 쓰는데도 힙 공간을 아주 조금밖에 회수하지 못할 때 발생합니다.
 2. **`java.lang.OutOfMemoryError: Java heap space`**: 새 객체를 생성할 때 힙 메모리의 공간이 새로 생성한 객체를 저장하기에 부족하면 이 오류가 발생합니다. (설정한 최대 힙 메모리와 관련 있으며 물리 메모리 크기의 제약도 받습니다. 최대 힙 메모리는 `-Xmx` 파라미터로 설정할 수 있고, 별도로 설정하지 않으면 기본값이 사용됩니다. 자세한 내용은 [Default Java 8 max heap size](https://stackoverflow.com/questions/28272923/default-xmxsize-in-java-8-max-heap-size)를 참고하세요.)

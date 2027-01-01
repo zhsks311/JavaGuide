@@ -12,11 +12,11 @@ head:
 
 AI 모의 면접에 참여하고 있다고 가정해 보겠습니다. 면접관이 "`HashMap`은 스레드 안전한가요?"라고 묻습니다. 당신이 "아니요……"라고 답하고 잠깐 말을 멈추자마자 AI는 바로 다음 질문으로 넘어가 버립니다. 사실 당신은 왜 그런지 설명을 덧붙일 생각이었습니다.
 
-이런 상황에서는 음성 인식이 "아니요"라는 두 글자를 완벽하게 인식했더라도 면접 경험이 좋을 수 없습니다.
+이런 상황에서는 음성 인식이 "아니요"라는 세 글자를 완벽하게 인식했더라도 면접 경험이 좋을 수 없습니다.
 
 **사용자가 말을 끝냈는지 어떻게 판단할까요? 사용자가 끼어들려 할 때 AI가 제때 멈추게 하려면 어떻게 해야 할까요?**
 
-아래에서는 interview-guide 프로젝트를 바탕으로 음성 인식, 음성 합성, 스트리밍 재생, 인터럽트 처리에 대해 이야기해 보겠습니다.
+아래에서는 [AI 모의 면접 2.0](https://github.com/Snailclimb/interview-guide)(interview-guide) 프로젝트를 바탕으로 음성 인식, 음성 합성, 스트리밍 재생, 인터럽트 처리에 대해 이야기해 보겠습니다.
 
 ## 용어 설명
 
@@ -377,7 +377,7 @@ AI가 재생한 소리가 마이크에 수집되면 VAD나 ASR이 이를 사용�
 
 React 페이지와 Spring Boot 백엔드는 하나의 WebSocket을 함께 사용합니다. 제출 전에는 `VoiceInterviewWebSocketHandler`가 오디오를 `QwenAsrService`로 넘기고, 인식 결과를 자막으로 페이지에 돌려보냅니다. 제출 후에는 백엔드가 답변과 대화 이력을 채팅 모델에 넘기고, 이어서 음성 합성 서비스를 호출합니다. 아래 그림은 스트리밍 응답과 청크 재생을 켠 상태에서의 한 턴 대화를 나타낸 것입니다.
 
-![같은 WebSocket 위에서 제출 전에는 오디오와 미리보기 자막이 오가고, 제출 후에야 모델의 꼬리 질문과 합성 오디오가 오가는 시퀀스 다이어그램](./images/ai-voice/voice-turn-sequence.svg)
+![같은 WebSocket 위에서 제출 전에는 오디오와 미리보기 자막이 오가고, 제출 후에야 모델의 꼬리 질문과 합성 오디오가 오가는 시퀀스 다이어그램](../../images/oss/github/javaguide/ai/system-design/voice-turn-sequence.svg)
 
 이 경계를 직접 확인하려면 브라우저의 Network 패널에서 WebSocket 메시지를 열어 보세요. 답변을 하다가 몇 초 멈추고 `subtitle`이 갱신되는지 확인합니다. 이어서 제출 버튼을 누르고, 전송된 `control` 메시지에서 `action`이 `submit`인지, `data.text`가 제출 시점의 텍스트와 일치하는지 대조해 보세요.
 
@@ -434,15 +434,15 @@ workletNode.connect(gainNode);
 gainNode.connect(audioContext.destination);
 ```
 
-`pcm-processor.js`는 오디오 렌더링 스레드에서 실행되며, 브라우저가 입력한 Float32 오디오를 16 kHz, Int16 PCM으로 리샘플링하고 200 ms 단위로 묶어 `postMessage`로 메인 스레드에 돌려줍니다. 이미 deprecated된 `ScriptProcessorNode`와 비교하면 `AudioWorkletNode`는 오디오 처리 부담을 UI 메인 스레드에 얹지 않으므로 지연과 끊김 위험이 더 낮습니다.
+`pcm-processor.js`는 오디오 렌더링 스레드에서 실행되며, 브라우저에서 입력된 Float32 오디오를 16 kHz, Int16 PCM으로 리샘플링하고 200 ms 단위로 묶어 `postMessage`로 메인 스레드에 돌려줍니다. 이미 deprecated된 `ScriptProcessorNode`와 비교하면 `AudioWorkletNode`는 오디오 처리 부담을 UI 메인 스레드에 얹지 않으므로 지연과 끊김 위험이 더 낮습니다.
 
-여기에는 한 가지 설계상의 선택이 있습니다. **왜 VAD가 `onSpeechEnd`를 트리거한 뒤에야 오디오를 보내지 않는가?**
+여기에는 한 가지 설계상의 선택이 있습니다. **왜 VAD가 `onSpeechEnd`를 트리거할 때까지 기다렸다가 오디오를 보내지 않는가?**
 
 멈춤이 검출된 뒤에야 업로드를 시작하면, 인식 서비스는 사용자가 말을 끝낼 때까지 기다려야 첫 번째 오디오 청크를 처리할 수 있습니다. 계속 전송하면 지원자가 아직 말하는 중에도 화면에 앞부분 문장을 보여 줄 수 있습니다. 프런트엔드의 `onSpeechEnd`는 로컬 콜백일 뿐이며, 사용자를 대신해 답변을 제출하지 않습니다.
 
 **제출을 누를 때 마지막 반 문장이 아직 인식되지 않았다면 어떻게 될까요?** 페이지는 그 시점에 이미 표시된 비어 있지 않은 답변의 앞뒤 공백을 제거해 `data.text`에 담습니다. 백엔드는 이 텍스트를 받으면 임시 저장해 둔 전사 내용을 이것으로 교체합니다. 이미 표시된 임시 자막도 이번 제출과 함께 전송됩니다. 아직 표시되지 않은 글자는 페이지가 미리 담을 수 없습니다.
 
-![제출을 클릭하면 화면에서 확정된 앞 문장과 아직 인식 중인 뒷 문장이 함께 data.text로 들어갑니다](./images/ai-voice/voice-subtitle-submit.svg)
+![제출을 클릭하면 화면에서 확정된 문장 앞부분과 아직 인식 중인 뒷부분이 함께 data.text로 들어갑니다](../../images/oss/github/javaguide/ai/system-design/voice-subtitle-submit.svg)
 
 ### 프런트엔드: 오디오 재생
 
@@ -646,9 +646,9 @@ chunkEmitter.awaitCompletion();
 
 **두 번째 문장이 먼저 합성을 끝내면 먼저 재생할 수 있나요?** 아니요. `OrderedTtsChunkEmitter`는 제출 순서대로 합성 결과를 가져옵니다. 두 번째 문장이 먼저 완료되더라도 첫 번째 문장이 먼저 전송되거나, 첫 번째 문장이 실패 또는 타임아웃된 뒤에야 다음으로 넘어갑니다.
 
-![두 문장의 음성은 병렬로 합성할 수 있으며, 두 번째 문장이 먼저 끝나도 대기해야 하고 브라우저는 원래 문장 순서대로 재생합니다](./images/ai-voice/voice-tts-playback.svg)
+![두 문장의 음성은 병렬로 합성할 수 있으며, 두 번째 문장이 먼저 끝나도 대기해야 하고 브라우저는 원래 문장 순서대로 재생합니다](../../images/oss/github/javaguide/ai/system-design/voice-tts-playback.svg)
 
-백엔드는 `max-concurrent-tts-per-session`으로 세션당 합성 동시 수를 제어하고, `tts-timeout-seconds`로 대기 시간을 제한합니다. 조각이 하나도 전송되지 않았고 연결이 아직 살아 있다면, 백엔드는 전체 응답을 한 번에 합성하는 방식도 시도합니다.
+백엔드는 `max-concurrent-tts-per-session`으로 세션당 동시 합성 수를 제어하고, `tts-timeout-seconds`로 대기 시간을 제한합니다. 조각이 하나도 전송되지 않았고 연결이 아직 살아 있다면, 백엔드는 전체 응답을 한 번에 합성하는 방식도 시도합니다.
 
 ## 음성 Agent가 인터럽트를 지원하게 하려면?
 

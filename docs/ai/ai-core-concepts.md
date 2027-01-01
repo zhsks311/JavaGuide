@@ -19,7 +19,7 @@ head:
 
 대화에서 수령 시간을 언급한 적도 없고 프로그램이 주문이나 물류를 조회한 적도 없다면, 모델이 아무리 확신에 차서 말해도 그 날짜는 믿을 수 없습니다. 상담 챗봇이 제대로 답하게 하려면 이 주문의 물류 정보를 제공해 주어야 합니다.
 
-이 예에서 [대규모 언어 모델](#llm)은 질문을 이해하고 답변을 구성할 수 있고, [도구 호출](./llm-basis/structured-output-function-calling.md#function-calling은-실제로-무엇을-호출할까)은 애플리케이션이 물류를 조회하도록 도울 수 있습니다. 사용자가 "수령 후 얼마 안에 반품할 수 있나요?"라고 되물으면 [RAG](#rag란-무엇인가)로 쇼핑몰의 반품 정책을 찾아볼 수도 있습니다. 무엇을 먼저 조회할지, 정보가 부족할 때 되물을지는 프로그램이 정해 둘 수도 있고 [Agent](#agent란-무엇인가)의 판단에 맡길 수도 있습니다.
+이 예에서 [대규모 언어 모델](./ai-core-concepts.md#llm)은 질문을 이해하고 답변을 구성할 수 있고, [도구 호출](./llm-basis/structured-output-function-calling.md#function-calling은-실제로-무엇을-호출할까)은 애플리케이션이 물류를 조회하도록 도울 수 있습니다. 사용자가 "수령 후 얼마 안에 반품할 수 있나요?"라고 되물으면 [RAG](./ai-core-concepts.md#rag란-무엇인가)로 쇼핑몰의 반품 정책을 찾아볼 수도 있습니다. 무엇을 먼저 조회할지, 정보가 부족할 때 되물을지는 프로그램이 정해 둘 수도 있고 [Agent](./ai-core-concepts.md#agent란-무엇인가)의 판단에 맡길 수도 있습니다.
 
 이런 개념을 처음 접하는 분은 순서대로 읽으시면 되고, 낯선 용어가 나오면 목차에서 바로 해당 부분으로 이동하셔도 됩니다. 각 부분마다 관련 상세 문서를 함께 달아 두었습니다.
 
@@ -158,7 +158,7 @@ Java 백엔드가 티켓 유형을 열거형으로 표현하고 허용되는 값
 
 반환된 결과가 Schema에 부합하더라도, 사용자가 말한 것은 분명 결제 문제인데 모델이 `LOGISTICS`를 선택했다면 검증기는 이를 발견하지 못합니다. [전체 티켓 분류 예시](./llm-basis/structured-output-function-calling.md#json-schema는-무엇을-정의할까)를 참고해서 각 규칙으로 무엇을 검사할 수 있는지 살펴보세요.
 
-![생성 단계의 3계층 제약: JSON Mode는 문법을, JSON Schema는 계약을 담당하고, Structured Outputs는 계약을 모델 생성 단계로 앞당긴다](../images/oss/github/javaguide/ai/llm/structured-output-function-calling-three-layer-constraint.webp)
+![결제 티켓의 분류 필드가 JSON과 열거형 검증을 통과하더라도 물류 유형으로 잘못 분류될 수 있다](./llm-basis/images/structured-output-function-calling/schema-capabilities.svg)
 
 ### Function Calling / Tool Calling
 
@@ -253,13 +253,11 @@ Agent Loop는 모델의 의사 결정과 도구 실행을 피드백 루프로 �
 
 헤드폰 주문을 조회하는 경우를 다시 생각해 봅시다. 주문 시스템이 "결제 완료, 발송 대기"를 반환하면 상담원은 아직 발송되지 않았다고 바로 안내할 수 있습니다. 반환된 것이 운송장 번호라면 이어서 물류를 조회할 수 있습니다. 사용자가 묻는 것은 같은 질문이지만, **첫 번째 조회 결과가 다음에 해야 할 일을 바꿉니다**.
 
+![ReAct가 주문 조회 결과에 따라 다음 단계를 결정합니다. 발송 대기 상태면 바로 답변하고, 운송장 번호가 있으면 이어서 물류를 조회합니다](../images/oss/github/javaguide/ai/agent/order-next-action-17d722c261.webp)
+
 이 방식은 Shunyu Yao 등이 2022년 논문 [《ReAct: Synergizing Reasoning and Acting in Language Models》](https://react-lm.github.io/)에서 제안했습니다.
 
-![ReAct-LLM](https://oss.javaguide.cn/github/javaguide/ai/agent/ReAct-LLM.png)
-
 ReAct를 적용할 때 런타임은 실행 이력과 현재 상태를 저장하고, 모델에 사용 가능한 도구나 Skills를 제공하며, 도구 응답을 Observation으로서 해당 호출과 연결해야 합니다. 시스템 알림, 사용자의 추가 정보 같은 환경 변화도 이후 라운드에서 갱신되어야 합니다.
-
-![ReAct 패턴 흐름](../images/oss/github/javaguide/ai/agent/agent-react-flow.png)
 
 여러 라운드의 도구 호출은 응답 지연과 Token 소모를 늘리며, 결과 품질도 도구 설명, 파라미터 검증, 반환 데이터, 중단 조건의 영향을 받습니다. Trace는 어떤 동작을 실행했는지 기록할 수 있지만, 모델이 출력한 추론 텍스트를 내부 의사 결정 메커니즘과 곧바로 동일시해서는 안 됩니다.
 
@@ -301,9 +299,9 @@ Agent는 다음 단계의 선택을 모델에 맡기고, Workflow는 노드 순�
 
 모델을 호출할 때 프로그램은 이번 턴에 어떤 메시지, 도구, 조회 결과를 함께 보낼지, 그리고 무엇을 생략하거나 압축할지 결정해야 합니다. 이것이 바로 **Context Engineering(컨텍스트 엔지니어링)**입니다.
 
-예를 들어 사용자가 "그럼 환불도 되나요?"라고 되물으면, 이때는 수령 날짜와 적용 가능한 반품 정책을 가져와야 하고, 물류 이동 경로 전체는 보통 생략해도 됩니다. 모델에게 "수령 날짜를 기준으로 반품 기한을 계산하라"고 어떻게 알려줄지는 Prompt Engineering이 다루는 문제입니다.
+예를 들어 사용자가 "그럼 아직 반품할 수 있나요?"라고 이어서 물으면, 이때는 수령 날짜와 적용 가능한 반품 정책을 가져와야 하고, 물류 이동 경로 전체는 보통 생략해도 됩니다. 모델에게 "수령 날짜를 기준으로 반품 기한을 계산하라"고 어떻게 알려줄지는 Prompt Engineering이 다루는 문제입니다.
 
-![Context Engineering과 Prompt Engineering의 차이](../images/oss/github/javaguide/ai/context-engineering/context-engineering-vs-context-engineering-dimension-comparison.png)
+![사용자가 반품 가능 여부를 되물을 때, 지시문은 어떻게 답할지를 설명하고, 컨텍스트는 수령 날짜와 적용 정책을 제공하며, 전체 물류 이동 경로는 백그라운드에 남겨 둡니다](../images/oss/github/javaguide/ai/context-engineering/return-prompt-context-25b8a420af.webp)
 
 더 깊은 설계 방법은 [《프롬프트 엔지니어링(Prompt Engineering)》](./agent/prompt-engineering.md)과 [《컨텍스트 엔지니어링(Context Engineering)》](./agent/context-engineering.md)을 참고하세요.
 
@@ -311,7 +309,7 @@ Agent는 다음 단계의 선택을 모델에 맡기고, Workflow는 노드 순�
 
 모델이 다음 턴에서 어떤 과거 정보를 다시 쓸 수 있는지는 애플리케이션이 무엇을 저장했고 무엇을 가져왔는지에 달려 있습니다. 애플리케이션이 이런 정보를 저장하고 재사용하는 메커니즘을 보통 **Memory(기억)**라고 부릅니다.
 
-![Agent 기억 분류 전체 지도](../images/oss/github/javaguide/ai/agent/agent-memory-memory-taxonomy.svg)
+![프로젝트가 Java 21을 사용한다는 예시로, 사용 범위·저장 형태·내용 유형의 세 관점에서 본 같은 기억](../images/oss/github/javaguide/ai/agent/project-memory-axes-51b3010fe9.webp)
 
 메모리 시스템은 보통 단기 기억과 장기 기억의 두 계층으로 나뉩니다. 단기 기억은 Session 수준이며 현재 작업을 위해 쓰입니다. 장기 기억은 Session을 넘나들며, 재사용해야 하는 사용자 선호, 과거 결정, 작업 경험을 저장합니다. 두 종류의 데이터는 수명 주기, 권한, 갱신 방식이 다르므로 저장할 때 논리적으로 분리해야 합니다.
 
@@ -343,7 +341,7 @@ Agent는 다음 단계의 선택을 모델에 맡기고, Workflow는 노드 순�
 
 Function Calling, MCP, Agent, Skills는 같은 시스템에 함께 등장하는 경우가 많지만 각각 다른 문제를 다룹니다. Function Calling은 모델이 도구를 호출하려는 의도를 표현하게 하고, MCP는 호스트가 외부 기능을 어떻게 발견하고 백엔드 서비스에 연결할지를 규정하며, Agent는 여러 라운드에 걸친 실행에서 다음 단계를 결정하고, Skills는 특정 유형의 작업을 완수하는 데 필요한 절차와 경험을 보관합니다.
 
-![FC/MCP/Agent 3계층 관계도](../images/oss/github/javaguide/ai/skills/mcp-fc-agent-layer.png)
+![모델이 파일 읽기 요청을 제시하면 Host는 로컬 함수를 호출하거나 MCP Client를 통해 Server에 요청하고, 그 결과를 다시 모델에 전달합니다](./agent/images/mcp/local-or-mcp.svg)
 
 ### Skills
 
@@ -369,7 +367,7 @@ Skill의 로딩과 실행은 다섯 단계로 이루어집니다.
 
 Vivek Trivedi도 《The Anatomy of an Agent Harness》에서 먼저 모델의 책임을 구분한 뒤 주변 시스템을 점검하는 접근을 택했습니다. Agent를 분석할 때는 모델 출력 외에도 컨텍스트가 완전한지, 도구를 사용할 수 있는지, 실행 환경이 통제되고 있는지, 실패 후 복구할 수 있는지를 확인해야 합니다.
 
-![Agent = Model + Harness](../images/oss/github/javaguide/ai/harness/harness-agent-equals-model-harness-arch.png)
+![모델은 추론과 생성을 담당하고, Harness는 컨텍스트 구성, 도구 실행, 결과 반환을 담당합니다](../images/oss/github/javaguide/ai/harness/agent-harness.svg)
 
 Prompt Engineering, Context Engineering, Harness Engineering은 작용 범위가 다릅니다. Prompt는 지시의 표현에 주목하고, Context는 현재 호출에 어떤 정보를 제공할지 결정하며, Harness는 모델 바깥의 실행, 검증, 관측, 복구 메커니즘을 관리합니다.
 
@@ -476,9 +474,9 @@ Embedding은 텍스트를 비교 가능한 벡터로 바꾸는 역할을 하고,
 
 문서 벡터가 수천 건뿐일 때는 먼저 메모리에서 하나씩 유사도를 계산해도 됩니다. 데이터 양이 늘어난 뒤 질의 지연 시간이 요구 수준에 못 미친다면, 그때 벡터 인덱스 도입을 고려하면 됩니다.
 
-벡터 데이터베이스는 벡터를 저장하는 것 외에도 유사도 인덱스, 메타데이터 필터링, 갱신과 삭제, 동시 쿼리, 영속화 같은 엔지니어링 문제를 처리해야 합니다.
+벡터 데이터베이스는 벡터를 저장하는 것 외에도 인덱스, 메타데이터 필터링, 갱신과 삭제, 동시 쿼리, 영속화 같은 문제를 처리해야 합니다. 근사 인덱스로 검색 범위를 좁히면 답변에 필요한 근거를 놓칠 수 있습니다. 예를 들어 아래 그림에서는 상위 5개 결과 중 4개는 제대로 찾았지만, 하필 핵심 조항이 들어 있는 조각 E를 놓쳤습니다.
 
-![RAG 시나리오에는 왜 벡터 데이터베이스가 필요한가?](../images/oss/github/javaguide/ai/rag/rag-why-need-vector-store.png)
+![근사 검색과 정확 검색의 상위 5개 결과 중 4개가 같으며, Recall@5는 80%입니다](./rag/images/rag-vector-store/ann-recall-example.svg)
 
 ### 문서 처리
 
@@ -555,7 +553,7 @@ Microsoft Azure AI Search, Google Vertex AI Vector Search, Weaviate 등의 공�
 
 **쿼리 재작성(Query Rewrite)** 은 검색 전에 사용자의 질문을 검색에 더 적합한 표현으로 바꾸는 단계입니다. 멀티턴 대화에서는 프로그램이 앞선 대화를 바탕으로 "이것", "그 건"이 가리키는 대상을 보완할 수 있습니다.
 
-예를 들어 사용자가 방금 이어폰 주문에 대해 이야기한 뒤 "그럼 환불도 되나요"라고 물었다면 "이어폰 수령 후 반품 기한"으로 검색할 수 있습니다. 직전 대화에서 두 가지 상품이 함께 언급되었고 반품 조건이 서로 다르다면, 먼저 사용자가 어느 상품을 가리키는지 되물어야 합니다.
+예를 들어 사용자가 방금 이어폰 주문에 대해 이야기한 뒤 "그럼 아직 반품할 수 있나요"라고 물었다면 "이어폰 수령 후 반품 기한"으로 검색할 수 있습니다. 직전 대화에서 두 가지 상품이 함께 언급되었고 반품 조건이 서로 다르다면, 먼저 사용자가 어느 상품을 가리키는지 되물어야 합니다.
 
 자주 쓰는 전략은 다음과 같습니다.
 

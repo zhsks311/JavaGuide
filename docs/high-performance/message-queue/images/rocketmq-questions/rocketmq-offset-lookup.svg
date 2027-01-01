@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="586" height="297" viewBox="0 0 586 297" lang="ko" role="img" aria-labelledby="rocketmq-offset-lookup-title rocketmq-offset-lookup-desc">
+  <title id="rocketmq-offset-lookup-title">주문 큐 Q0에서 순번 1인 메시지를 읽으려면 어느 두 곳을 조회해야 할까요?</title>
+  <desc id="rocketmq-offset-lookup-desc">ConsumeQueue에서 바이트 오프셋 20에 있는 인덱스 항목을 찾고, offset 400 B와 size 160 B로 CommitLog에서 주문 C를 읽어 옵니다.</desc>
+  <rect width="586" height="297" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+    <g id="rocketmq-offset-lookup-heading">
+      <text x="20" y="32" font-size="18" font-weight="650" fill="#232A2B" text-anchor="start">RocketMQ · 큐 순번으로 읽기</text>
+      <text x="566" y="31" font-size="15" font-weight="500" fill="#535957" text-anchor="end">주문 Q0 · 순번은 0부터</text>
+      <path d="M20 48H566" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
+    </g>
+    <g id="rocketmq-offset-lookup-index-position">
+      <text x="20" y="78" font-size="16" font-weight="635" fill="#315570" text-anchor="start">ConsumeQueue</text>
+      <rect x="166" y="59" width="146" height="36" rx="7" fill="#EEEDE7"/>
+      <text x="239.0" y="82.0" font-size="16" font-weight="600" fill="#535957" text-anchor="middle">순번 0 · 0 B</text>
+      <rect x="315" y="59" width="157" height="36" rx="7" fill="#E3ECF2"/>
+      <text x="393.5" y="82.0" font-size="16" font-weight="630" fill="#315570" text-anchor="middle" data-text-role="key">순번 1 · 20 B</text>
+      <text x="509" y="81" font-size="18" font-weight="580" fill="#535957" text-anchor="middle">…</text>
+      <text x="20" y="113" font-size="16" font-weight="600" fill="#315570" text-anchor="start" font-family="Menlo, Consolas, monospace">1 × 20 B = 20 B</text>
+      <path d="M315 99L178 129M472 99L562 129" fill="none" stroke="#BDBEB7" stroke-width="1.4" stroke-dasharray="4 4"/>
+    </g>
+    <g id="rocketmq-offset-lookup-fields">
+      <text x="20" y="157" font-size="16" font-weight="590" fill="#535957" text-anchor="start">인덱스 항목</text>
+      <text x="20" y="180" font-size="15" font-weight="500" fill="#535957" text-anchor="start">총 20바이트</text>
+      <rect x="166" y="130" width="145" height="55" rx="7" fill="#DEF0E6"/>
+      <text x="238.5" y="153.5" font-size="17" font-weight="635" fill="#196348" text-anchor="middle">offset · 8 B</text>
+      <text x="238.5" y="176.5" font-size="15" font-weight="490" fill="#196348" text-anchor="middle">400 B</text>
+      <rect x="313" y="130" width="112" height="55" rx="7" fill="#DEF0E6"/>
+      <text x="369.0" y="153.5" font-size="17" font-weight="635" fill="#196348" text-anchor="middle">size · 4 B</text>
+      <text x="369.0" y="176.5" font-size="15" font-weight="490" fill="#196348" text-anchor="middle">160 B</text>
+      <rect x="427" y="130" width="140" height="55" rx="7" fill="#EEEDE7"/>
+      <text x="497.0" y="153.5" font-size="17" font-weight="635" fill="#535957" text-anchor="middle">tagsCode</text>
+      <text x="497.0" y="176.5" font-size="15" font-weight="490" fill="#535957" text-anchor="middle">8 B</text>
+      <path d="M238 188V208H405" fill="none" stroke="#196348" stroke-width="1.8"/>
+      <path d="M369 188V208" fill="none" stroke="#196348" stroke-width="1.8"/>
+      <path d="M405 208L405 226" fill="none" stroke="#196348" stroke-width="1.8" data-connector="true"/>
+      <path d="M400.4 219.4L405 226 409.6 219.4" fill="none" stroke="#196348" stroke-width="1.8"/>
+      <text x="424" y="219" font-size="16" font-weight="600" fill="#196348" text-anchor="start" font-family="Menlo, Consolas, monospace" data-text-role="key">[400, 560)</text>
+    </g>
+    <g id="rocketmq-offset-lookup-shared-log">
+      <text x="17" y="248" font-size="16" font-weight="650" fill="#232A2B" text-anchor="start">CommitLog</text>
+      <text x="17" y="273" font-size="15" font-weight="500" fill="#535957" text-anchor="start">물리 오프셋</text>
+      <rect x="122" y="229" width="110" height="55" rx="3" fill="#EEEDE7"/>
+      <text x="177" y="250" font-size="16" font-weight="640" fill="#535957" text-anchor="middle">주문 A</text>
+      <text x="177" y="273" font-size="16" font-weight="570" fill="#535957" text-anchor="middle" font-family="Menlo, Consolas, monospace">0 B</text>
+      <rect x="236" y="229" width="110" height="55" rx="3" fill="#EEEDE7"/>
+      <text x="291" y="250" font-size="16" font-weight="640" fill="#535957" text-anchor="middle">결제 B</text>
+      <text x="291" y="273" font-size="16" font-weight="570" fill="#535957" text-anchor="middle" font-family="Menlo, Consolas, monospace">200 B</text>
+      <rect x="350" y="229" width="110" height="55" rx="3" fill="#DEF0E6"/>
+      <text x="405" y="250" font-size="16" font-weight="640" fill="#196348" text-anchor="middle" data-text-role="key">주문 C</text>
+      <text x="405" y="273" font-size="16" font-weight="570" fill="#196348" text-anchor="middle" font-family="Menlo, Consolas, monospace" data-text-role="key">400 B</text>
+      <rect x="464" y="229" width="110" height="55" rx="3" fill="#EEEDE7"/>
+      <text x="519" y="250" font-size="16" font-weight="640" fill="#535957" text-anchor="middle">결제 D</text>
+      <text x="519" y="273" font-size="16" font-weight="570" fill="#535957" text-anchor="middle" font-family="Menlo, Consolas, monospace">560 B</text>
+    </g>
+  </g>
+</svg>

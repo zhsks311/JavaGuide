@@ -66,5 +66,6 @@ head:
 ## 관련 주제
 
 - [시스템 설계 지식 체계](../README.md)
+- [디자인 패턴 자주 나오는 면접 질문 정리](../design-pattern.md)
 - [Spring & Spring Boot 주제](../framework/spring/README.md)
 - [고품질 기술 글](../../high-quality-technical-articles/README.md)

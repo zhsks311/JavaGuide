@@ -34,12 +34,14 @@ JDK1.5 에서는 `Java.util.concurrent`（JUC） 패키지가 도입되어 스�
 
 여기서 다시 `CopyOnWriteArrayList` 를 예로 설명합니다. `CopyOnWriteArrayList` 의 내용을 수정（`add`，`set`、`remove` 등의 연산）해야 할 때는 원래 배열을 직접 수정하지 않고, 먼저 내부 배열의 복사본을 만들어 복사본 배열을 수정한 뒤, 수정이 끝나면 수정된 배열을 다시 대입합니다. 이렇게 하면 쓰기 연산이 읽기 연산에 영향을 주지 않도록 보장할 수 있습니다.
 
+![C를 쓴 뒤 리스트는 새 배열을 가리키지만, 기존 이터레이터는 여전히 A와 B만 들어 있는 배열을 읽습니다](../../images/oss/github/javaguide/java/collection/cow-iterator-snapshots.svg)
+
 이처럼 쓰기 시 복사 메커니즘은 읽기가 많고 쓰기가 적은 동시성 시나리오에 매우 적합하며 시스템의 동시성 성능을 크게 높일 수 있습니다.
 
 다만 쓰기 시 복사 메커니즘이 만능은 아니며 여전히 몇 가지 단점이 있습니다. 아래에 몇 가지를 나열합니다：
 
-1. 메모리 사용：쓰기 연산마다 원본 데이터를 복사해야 하므로 추가 메모리 공간을 차지하며, 데이터량이 많은 경우 메모리 자원이 부족해질 수 있습니다.
-2. 쓰기 연산 오버헤드：쓰기 연산마다 원본 데이터를 복사한 뒤 수정하고 교체해야 하므로 쓰기 연산의 오버헤드가 상대적으로 크며, 쓰기가 빈번한 시나리오에서는 성능이 영향을 받을 수 있습니다.
+1. 메모리 사용：내부 배열을 복사하는 동안 새 배열과 기존 배열이 동시에 메모리를 차지합니다. 리스트가 클수록 필요한 추가 공간도 늘어납니다.
+2. 쓰기 연산 오버헤드：n개의 요소가 들어 있는 배열을 복사하는 데는 O(n)의 시간이 걸립니다. 쓰기가 빈번하면 이 오버헤드가 성능에 영향을 줍니다.
 3. 스냅샷 일관성：이터레이터는 생성 시점의 내부 배열 스냅샷을 유지하므로 이후의 수정은 이 이터레이터에 반영되지 않습니다.
 4. ……
 
@@ -136,7 +138,7 @@ public boolean add(E e) {
 
 - `add` 메서드 내부에서는 `ReentrantLock` 으로 락을 걸어 동기화를 보장하고 여러 스레드가 동시에 쓰기 연산을 수행하는 것을 막습니다. 락 필드는 `final` 로 수식되어 있어 참조가 초기화된 뒤에는 다른 객체를 가리킬 수 없으며, 락을 해제하는 로직이 `finally` 에 있으므로 락이 반드시 해제됨을 보장할 수 있습니다.
 - `CopyOnWriteArrayList` 는 내부 배열을 복사하는 방식으로 쓰기 연산을 구현합니다. 즉 먼저 새로 추가할 요소를 담을 새 배열을 만들고, 새 배열에서 쓰기 연산을 수행한 뒤, 마지막으로 새 배열을 내부 배열의 참조에 대입하여 이전 배열을 교체합니다. 이는 앞에서 말한 `CopyOnWriteArrayList` 스레드 안전의 핵심이 **쓰기 시 복사（Copy-On-Write）** 전략을 채택했다는 점에 있다는 것을 증명합니다.
-- 쓰기 연산마다 `Arrays.copyOf` 로 내부 배열을 복사해야 하므로 시간 복잡도는 O(n) 이고 추가 메모리 공간도 차지합니다. 따라서 `CopyOnWriteArrayList` 는 읽기가 많고 쓰기가 적은 시나리오에 적합하며, 쓰기 연산이 빈번하지 않고 메모리 자원이 충분한 경우 시스템 성능을 높일 수 있습니다.
+- `add(E e)` 를 호출할 때마다 `Arrays.copyOf` 로 내부 배열을 복사해야 하므로 시간 복잡도는 O(n) 이고 추가 메모리 공간도 차지합니다. 따라서 `CopyOnWriteArrayList` 는 읽기가 많고 쓰기가 적은 시나리오에 적합하며, 쓰기 연산이 빈번하지 않고 메모리 자원이 충분한 경우 시스템 성능을 높일 수 있습니다.
 - `CopyOnWriteArrayList` 에는 `ArrayList` 의 `grow()` 메서드 같은 확장 연산이 없습니다.
 
 > `Arrays.copyOf` 메서드의 시간 복잡도는 O(n) 이며, 여기서 n 은 복사해야 하는 배열의 길이입니다. 이 메서드의 구현 원리는 먼저 새 배열을 만들고, 원본 배열의 데이터를 새 배열에 복사한 뒤, 새 배열을 반환하는 것이기 때문입니다. 이 메서드는 배열 전체를 복사하므로 시간 복잡도가 배열 길이에 비례하여 O(n) 입니다. 참고로 내부적으로 시스템 수준의 복사 명령을 호출하기 때문에 실제 응용에서 이 메서드의 성능은 비교적 우수하지만, 복사하는 데이터량을 제어하여 메모리 사용량이 지나치게 높아지는 일이 없도록 주의해야 합니다.
@@ -231,6 +233,41 @@ public E remove(int index) {
     }
 }
 ```
+
+### 요소 수정
+
+`set(index, element)`를 호출해 지정한 위치의 요소를 교체하면 항상 배열을 복사할까요?
+
+```java
+/**
+ * 리스트의 지정한 위치를 지정한 요소로 교체한다
+ *
+ * @throws IndexOutOfBoundsException {@inheritDoc}
+ */
+public E set(int index, E element) {
+    final ReentrantLock lock = this.lock;
+    lock.lock();
+    try {
+        Object[] elements = getArray();
+        E oldValue = get(elements, index);
+
+        if (oldValue != element) {
+            int len = elements.length;
+            Object[] newElements = Arrays.copyOf(elements, len);
+            newElements[index] = element;
+            setArray(newElements);
+        } else {
+            // 원래 배열을 재사용하더라도 volatile 쓰기 의미(semantics)는 유지해야 한다
+            setArray(elements);
+        }
+        return oldValue;
+    } finally {
+        lock.unlock();
+    }
+}
+```
+
+`oldValue != element`는 두 참조를 비교합니다. 참조가 다르면 `equals`가 `true`를 반환하더라도 `set`은 배열을 복사하고, 복사본에서 요소를 교체합니다. 참조가 같으면 `set`은 원래 배열을 그대로 재사용하지만, 그래도 `setArray(elements)`를 호출해 `volatile` 필드 `array`에 한 번 쓰기를 수행합니다.
 
 ### 요소 존재 여부 판단
 

@@ -306,7 +306,11 @@ List<? super Employee>
 
 두 와일드카드는 받을 수 있는 타입 인자의 범위가 다릅니다. `List<? extends Xxx>`는 `Xxx`로 읽을 수 있지만 `null` 외에는 안전하게 쓸 수 없고, `List<? super Xxx>`는 `Xxx`와 그 하위 타입을 쓸 수 있지만 읽은 결과는 안전하게 `Object`로만 취급할 수 있습니다.
 
-**PECS 원칙(Producer Extends, Consumer Super)**: 데이터 구조에서 요소를 **꺼낼** 때는 `extends`(생산자, Producer)를 사용하고, 데이터 구조에 요소를 **쓸** 때는 `super`(소비자, Consumer)를 사용합니다. 예를 들어 `List<? extends Number>`에서는 `Number`를 읽을 수만 있고 쓸 수 없으며, `List<? super Integer>`에는 `Integer`와 그 하위 클래스를 쓸 수 있고 읽을 때는 `Object`를 얻습니다. `Collections.copy(List<? super T> dest, List<? extends T> src)`가 대표적인 사용 예로, `src`에서 읽고 `dest`에 씁니다.
+**PECS 원칙(Producer Extends, Consumer Super)** 은 요소를 제공하는 소스 리스트를 생산자로 보아 `extends`를 사용하고, 요소를 받는 대상 리스트를 소비자로 보아 `super`를 사용한다는 원칙입니다. `Collections.copy(List<? super T> dest, List<? extends T> src)`를 예로 들어, `T`가 `Number`라고 가정해 보겠습니다.
+
+![Number를 T로 하여 Integer 리스트에서 7을 읽고 Object 리스트에 쓰는 과정](../../images/oss/github/javaguide/java/basis/pecs-producer-consumer.webp)
+
+소스 리스트는 `List<Integer>`일 수 있고, 읽어 낸 7은 `Number`로 취급할 수 있습니다. 대상 리스트는 `List<Object>`일 수 있으며 이 값을 받을 수 있습니다. `Collections.copy`는 기존 요소를 덮어쓰므로 대상 리스트가 `set`을 지원해야 하고, `size()`가 소스 리스트의 `size()`보다 작으면 안 됩니다. 예를 들어 `new ArrayList<Object>(10)`의 초기 크기는 0이므로, 이 요소를 그대로 복사하면 `IndexOutOfBoundsException`이 발생합니다.
 
 **`T extends xxx`와 `? extends xxx`는 또 어떻게 다른가요?**
 

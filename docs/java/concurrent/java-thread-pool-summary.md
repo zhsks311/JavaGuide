@@ -132,9 +132,9 @@ public class ScheduledThreadPoolExecutor
 - `threadFactory`: executor가 새 스레드를 만들 때 사용됩니다.
 - `handler`: 거부 정책입니다(뒤에서 따로 자세히 소개합니다).
 
-아래 그림은 스레드 풀의 각 파라미터가 서로 어떤 관계인지 이해하는 데 도움이 됩니다(그림 출처: 『Java 성능 튜닝 실전』(중국어 도서)).
+아래에서는 스레드 풀 예시 하나로 각 파라미터가 어떻게 함께 동작하는지 설명합니다(참고: 『Java 성능 튜닝 실전』(중국어 도서)).
 
-![스레드 풀 각 파라미터의 관계](../../images/oss/github/javaguide/java/concurrent/relationship-between-thread-pool-parameters.png)
+![스레드 풀이 정상적으로 동작할 때 작업 스레드 수가 코어 값 2에 도달하면 우선 큐에 들어갑니다. 큐가 가득 차면 작업 스레드를 4개까지 늘릴 수 있고, 큐가 가득 차고 상한에 도달하면 거부 정책이 실행됩니다](../../images/oss/github/javaguide/java/concurrent/pool-size-and-queue.svg)
 
 ### 스레드 풀 생명주기 상태
 

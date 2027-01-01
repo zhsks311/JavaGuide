@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="573" height="306" viewBox="0 0 573 306" role="img" lang="ko" aria-labelledby="rpc-response-by-request-id-title rpc-response-by-request-id-desc">
+  <title id="rpc-response-by-request-id-title">같은 커넥션에서 먼저 반환된 응답은 누구에게 전달될까요?</title>
+  <desc id="rpc-response-by-request-id-desc">클라이언트는 요청 번호와 Future를 짝지어 저장합니다. B가 먼저 반환되면 B의 Future만 꺼내 완료합니다. A가 타임아웃되면 A의 기록을 제거하므로, 뒤늦게 도착한 응답은 더 이상 기다리는 항목과 매칭되지 않습니다.</desc>
+  <rect width="573" height="306" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+    <g id="rpc-response-by-request-id-context">
+      <text x="18" y="30" text-anchor="start" font-size="17" font-weight="625" fill="#232A2B">RPC · 같은 커넥션에서 A, B 순차 전송</text>
+      <text x="555" y="30" text-anchor="end" font-size="15" font-weight="480" fill="#535957">A 주문, B 재고 조회</text>
+      <path d="M18 46H555" stroke="#D8D9D1" stroke-width="1.2" fill="none"/>
+    </g>
+    <g id="rpc-response-by-request-id-columns">
+      <text x="18" y="74" text-anchor="start" font-size="15" font-weight="570" fill="#535957">이벤트 순서</text>
+      <text x="278" y="74" text-anchor="middle" font-size="15" font-weight="570" fill="#535957">처리 후 대기 테이블</text>
+      <text x="464" y="74" text-anchor="middle" font-size="15" font-weight="570" fill="#535957">클라이언트 동작</text>
+      <path d="M184 59V289M373 59V289" stroke="#D8D9D1" stroke-width="1.2" fill="none"/>
+      <path d="M30 98V276" stroke="#9CB0AC" stroke-width="1.6" fill="none"/>
+    </g>
+    <g id="rpc-response-by-request-id-event-1">
+      <rect id="rpc-response-by-request-id-step-1" data-node="true" x="18" y="88" width="24" height="24" rx="6" fill="#E3ECF2"/>
+      <text x="30" y="105.25" text-anchor="middle" font-size="15" font-weight="530" fill="#315570">1</text>
+      <text x="53" y="105" text-anchor="start" font-size="15" font-weight="540" fill="#232A2B">A 등록 후 전송</text>
+      <rect id="rpc-response-by-request-id-pending-1A" data-node="true" x="195" y="85" width="79" height="30" rx="6" fill="#E3ECF2"/>
+      <text x="234.5" y="105.25" text-anchor="middle" font-size="15" font-weight="530" fill="#315570">Future A</text>
+      <rect id="rpc-response-by-request-id-action-1" data-node="true" x="385" y="84" width="170" height="32" rx="6" fill="#E3ECF2"/>
+      <text x="470" y="105.6" text-anchor="middle" font-size="16" font-weight="530" fill="#315570">A 대기</text>
+    </g>
+    <g id="rpc-response-by-request-id-event-2">
+      <rect id="rpc-response-by-request-id-step-2" data-node="true" x="18" y="132" width="24" height="24" rx="6" fill="#E3ECF2"/>
+      <text x="30" y="149.25" text-anchor="middle" font-size="15" font-weight="530" fill="#315570">2</text>
+      <text x="53" y="149" text-anchor="start" font-size="15" font-weight="540" fill="#232A2B">B 등록 후 전송</text>
+      <rect id="rpc-response-by-request-id-pending-2A" data-node="true" x="195" y="129" width="79" height="30" rx="6" fill="#E3ECF2"/>
+      <text x="234.5" y="149.25" text-anchor="middle" font-size="15" font-weight="530" fill="#315570">Future A</text>
+      <rect id="rpc-response-by-request-id-pending-2B" data-node="true" x="283" y="129" width="79" height="30" rx="6" fill="#E3ECF2"/>
+      <text x="322.5" y="149.25" text-anchor="middle" font-size="15" font-weight="530" fill="#315570">Future B</text>
+      <rect id="rpc-response-by-request-id-action-2" data-node="true" x="385" y="128" width="170" height="32" rx="6" fill="#E3ECF2"/>
+      <text x="470" y="149.6" text-anchor="middle" font-size="16" font-weight="530" fill="#315570">A, B 동시 대기</text>
+    </g>
+    <g id="rpc-response-by-request-id-event-3">
+      <rect id="rpc-response-by-request-id-step-3" data-node="true" x="18" y="176" width="24" height="24" rx="6" fill="#DDEFE5"/>
+      <text x="30" y="193.25" text-anchor="middle" font-size="15" font-weight="530" fill="#176648">3</text>
+      <text x="53" y="193" text-anchor="start" font-size="15" font-weight="540" fill="#232A2B">B 응답 먼저 도착</text>
+      <rect id="rpc-response-by-request-id-pending-3A" data-node="true" x="195" y="173" width="79" height="30" rx="6" fill="#E3ECF2"/>
+      <text x="234.5" y="193.25" text-anchor="middle" font-size="15" font-weight="530" fill="#315570">Future A</text>
+      <rect id="rpc-response-by-request-id-action-3" data-node="true" x="385" y="172" width="170" height="32" rx="6" fill="#DDEFE5"/>
+      <text x="470" y="193.6" text-anchor="middle" font-size="16" font-weight="600" fill="#176648" data-text-role="key">B 꺼내 완료</text>
+    </g>
+    <g id="rpc-response-by-request-id-event-4">
+      <rect id="rpc-response-by-request-id-step-4" data-node="true" x="18" y="220" width="24" height="24" rx="6" fill="#F6E8CF"/>
+      <text x="30" y="237.25" text-anchor="middle" font-size="15" font-weight="530" fill="#8A4C0D">4</text>
+      <text x="53" y="237" text-anchor="start" font-size="15" font-weight="540" fill="#232A2B">A 타임아웃</text>
+      <text x="278" y="237" text-anchor="middle" font-size="15" font-weight="520" fill="#535957">비어 있음</text>
+      <rect id="rpc-response-by-request-id-action-4" data-node="true" x="385" y="216" width="170" height="32" rx="6" fill="#F6E8CF"/>
+      <text x="470" y="237.6" text-anchor="middle" font-size="16" font-weight="530" fill="#8A4C0D">A 기록 제거</text>
+    </g>
+    <g id="rpc-response-by-request-id-event-5">
+      <rect id="rpc-response-by-request-id-step-5" data-node="true" x="18" y="264" width="24" height="24" rx="6" fill="#F8E3DB"/>
+      <text x="30" y="281.25" text-anchor="middle" font-size="15" font-weight="530" fill="#A6351D">5</text>
+      <text x="53" y="281" text-anchor="start" font-size="15" font-weight="540" fill="#232A2B">A 응답 지연 도착</text>
+      <text x="278" y="281" text-anchor="middle" font-size="15" font-weight="520" fill="#535957">비어 있음</text>
+      <rect id="rpc-response-by-request-id-action-5" data-node="true" x="385" y="260" width="170" height="32" rx="6" fill="#F8E3DB"/>
+      <text x="470" y="281.6" text-anchor="middle" font-size="16" font-weight="600" fill="#A6351D" data-text-role="key">A 없음, 폐기</text>
+    </g>
+  </g>
+</svg>

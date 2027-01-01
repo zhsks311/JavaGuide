@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="590" height="582" viewBox="0 0 590 582" role="img" lang="ko" aria-labelledby="oidc-first-login-title oidc-first-login-desc">
+  <title id="oidc-first-login-title">처음 접속할 때 로그인은 어디에서 이루어질까요?</title>
+  <desc id="oidc-first-login-desc">인증 센터에 처음 로그인한 뒤, 브라우저가 인가 코드를 가지고 업무 사이트로 돌아오고 백엔드가 토큰을 교환합니다. 인가 코드는 한 번만 사용할 수 있습니다. 브라우저는 두 사이트의 세션 Cookie를 각각 저장합니다.</desc>
+  <rect width="590" height="582" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+    <g id="oidc-first-login-participants">
+      <rect x="16" y="15" width="124" height="37" rx="7" fill="#E3ECF2"/>
+      <text x="78" y="39" text-anchor="middle" font-size="16" font-weight="620" fill="#315570">브라우저</text>
+      <path d="M78 53V518" fill="none" stroke="#BDBEB7" stroke-width="1.3" stroke-dasharray="4 5"/>
+      <rect x="233" y="15" width="124" height="37" rx="7" fill="#E3ECF2"/>
+      <text x="295" y="39" text-anchor="middle" font-size="13.2" font-weight="620" fill="#315570">업무 사이트 백엔드</text>
+      <path d="M295 53V518" fill="none" stroke="#BDBEB7" stroke-width="1.3" stroke-dasharray="4 5"/>
+      <rect x="450" y="15" width="124" height="37" rx="7" fill="#DEF0E6"/>
+      <text x="512" y="39" text-anchor="middle" font-size="16" font-weight="620" fill="#196348">인증 센터</text>
+      <path d="M512 53V518" fill="none" stroke="#BDBEB7" stroke-width="1.3" stroke-dasharray="4 5"/>
+    </g>
+    <g id="oidc-first-login-step-1">
+      <path d="M78 86H295" fill="none" stroke="#315570" stroke-width="1.6"/>
+      <path d="M288 81L295 86l-7 5" fill="none" stroke="#315570" stroke-width="1.9"/>
+      <text x="186" y="78" text-anchor="middle" font-size="15" font-weight="500" fill="#315570">보호된 페이지 접속</text>
+    </g>
+    <g id="oidc-first-login-step-2">
+      <path d="M295 121H78" fill="none" stroke="#535957" stroke-width="1.6" stroke-dasharray="4 5"/>
+      <path d="M85 116L78 121l7 5" fill="none" stroke="#535957" stroke-width="1.9"/>
+      <text x="186" y="113" text-anchor="middle" font-size="15" font-weight="500" fill="#535957">인증 센터로 리디렉션</text>
+    </g>
+    <g id="oidc-first-login-step-3">
+      <rect x="148" y="131" width="294" height="22" rx="0" fill="#FAF9F6"/>
+      <path d="M78 156H512" fill="none" stroke="#315570" stroke-width="1.6"/>
+      <path d="M505 151L512 156l-7 5" fill="none" stroke="#315570" stroke-width="1.9"/>
+      <text x="295" y="148" text-anchor="middle" font-size="15" font-weight="500" fill="#315570">인가 요청 (state, PKCE 챌린지 포함)</text>
+    </g>
+    <g id="oidc-first-login-step-4">
+      <rect x="445" y="165" width="134" height="31" rx="7" fill="#F9E8C9"/>
+      <text x="512" y="186" text-anchor="middle" font-size="16" font-weight="620" fill="#915000" data-text-role="key">센터 세션 없음</text>
+    </g>
+    <g id="oidc-first-login-step-5">
+      <rect x="148" y="201" width="294" height="22" rx="0" fill="#FAF9F6"/>
+      <path d="M78 226H512" fill="none" stroke="#315570" stroke-width="1.6"/>
+      <path d="M505 221L512 226l-7 5" fill="none" stroke="#315570" stroke-width="1.9"/>
+      <text x="295" y="218" text-anchor="middle" font-size="15" font-weight="500" fill="#315570">인증 센터에서 사용자 인증 완료</text>
+    </g>
+    <g id="oidc-first-login-step-6">
+      <rect x="445" y="235" width="134" height="31" rx="7" fill="#DEF0E6"/>
+      <text x="512" y="256" text-anchor="middle" font-size="16" font-weight="620" fill="#196348" data-text-role="key">센터 세션 생성</text>
+    </g>
+    <g id="oidc-first-login-step-7">
+      <rect x="148" y="271" width="294" height="22" rx="0" fill="#FAF9F6"/>
+      <path d="M512 296H78" fill="none" stroke="#535957" stroke-width="1.6" stroke-dasharray="4 5"/>
+      <path d="M85 291L78 296l7 5" fill="none" stroke="#535957" stroke-width="1.9"/>
+      <text x="295" y="288" text-anchor="middle" font-size="15" font-weight="500" fill="#535957">등록된 콜백 주소로 리디렉션</text>
+    </g>
+    <g id="oidc-first-login-step-8">
+      <path d="M78 331H295" fill="none" stroke="#315570" stroke-width="1.6"/>
+      <path d="M288 326L295 331l-7 5" fill="none" stroke="#315570" stroke-width="1.9"/>
+      <text x="186" y="323" text-anchor="middle" font-size="15" font-weight="500" fill="#315570">콜백에 code, state 포함</text>
+    </g>
+    <g id="oidc-first-login-step-9">
+      <rect x="194" y="340" width="202" height="31" rx="7" fill="#E3ECF2"/>
+      <text x="295" y="361" text-anchor="middle" font-size="16" font-weight="620" fill="#315570">state 검증</text>
+    </g>
+    <g id="oidc-first-login-step-10">
+      <path d="M295 401H512" fill="none" stroke="#315570" stroke-width="1.6"/>
+      <path d="M505 396L512 401l-7 5" fill="none" stroke="#315570" stroke-width="1.9"/>
+      <text x="403" y="393" text-anchor="middle" font-size="15" font-weight="500" fill="#315570">code, PKCE 검증값 제출</text>
+    </g>
+    <g id="oidc-first-login-step-11">
+      <path d="M512 436H295" fill="none" stroke="#535957" stroke-width="1.6" stroke-dasharray="4 5"/>
+      <path d="M302 431L295 436l7 5" fill="none" stroke="#535957" stroke-width="1.9"/>
+      <text x="403" y="428" text-anchor="middle" font-size="15" font-weight="500" fill="#535957">ID Token 등 반환</text>
+    </g>
+    <g id="oidc-first-login-step-12">
+      <rect x="194" y="445" width="202" height="31" rx="7" fill="#DEF0E6"/>
+      <text x="295" y="466" text-anchor="middle" font-size="16" font-weight="620" fill="#196348" data-text-role="key">토큰 검증, 자체 세션 생성</text>
+    </g>
+    <g id="oidc-first-login-step-13">
+      <path d="M295 506H78" fill="none" stroke="#535957" stroke-width="1.6" stroke-dasharray="4 5"/>
+      <path d="M85 501L78 506l7 5" fill="none" stroke="#535957" stroke-width="1.9"/>
+      <text x="186" y="498" text-anchor="middle" font-size="15" font-weight="500" fill="#535957">자체 세션 Cookie 설정</text>
+    </g>
+    <g id="oidc-first-login-result">
+      <path d="M20 530H570" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
+      <text x="20" y="562" text-anchor="start" font-size="16" font-weight="570" fill="#535957">인가 코드는 한 번만 사용. 브라우저는 두 사이트의 세션 Cookie를 각각 저장.</text>
+    </g>
+  </g>
+  </svg>

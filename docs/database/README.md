@@ -40,7 +40,7 @@ head:
 2. [SQL 문법 기초 지식 정리](./sql/sql-syntax-summary.md): 조회, 필터링, 정렬, 집계, 조인, 서브쿼리, 삽입, 수정, 삭제 등 SQL 기본기를 보완합니다.
 3. [MySQL 주제](./mysql/README.md): 인덱스, 트랜잭션 격리, MVCC, 3대 로그, 실행 과정, 실행 계획을 중점적으로 학습합니다.
 4. [Redis 주제](./redis/README.md): 캐시 기초, 데이터 구조, 캐시 읽기/쓰기 전략, 영속성, 블로킹 문제, 메모리 단편화, 클러스터를 중점적으로 학습합니다.
-5. [MongoDB 주제](./mongodb/README.md): 직무 요구 사항에 따라 문서 데이터베이스 지식을 보충합니다.
+5. [MongoDB 주제](./mongodb/README.md)와 [Elasticsearch 자주 나오는 면접 질문 정리](./elasticsearch/elasticsearch-questions-01.md): 직무 요구 사항에 따라 문서 데이터베이스와 검색 엔진 지식을 보충합니다.
 
 ## 핵심 글
 
@@ -76,6 +76,7 @@ Redis는 캐시이면서 미들웨어 면접에서도 자주 나오는 주제입
 - [Redis 면접 질문 정리(상)](./redis/redis-questions-01.md)와 [Redis 면접 질문 정리(하)](./redis/redis-questions-02.md): Redis의 자주 나오는 질문 목록을 빠르게 잡을 수 있습니다.
 - [Redis 5가지 기본 데이터 타입 상세 설명](./redis/redis-data-structures-01.md): String, List, Hash, Set, Sorted Set의 활용 시나리오를 이해합니다.
 - [Redis 영속성 메커니즘 상세 설명](./redis/redis-persistence.md): RDB, AOF, AOF 재작성, 하이브리드 영속성을 이해합니다.
+- [Redis 클러스터 상세 설명](./redis/redis-cluster.md): 마스터-슬레이브 복제, 센티널, Cluster, 슬롯, 장애 조치를 이해합니다.
 
 ### NoSQL과 검색
 
@@ -83,6 +84,7 @@ Redis는 캐시이면서 미들웨어 면접에서도 자주 나오는 주제입
 
 - [MongoDB 주제](./mongodb/README.md): MongoDB 문서 모델, 인덱스, 레플리카 셋, 샤딩, 트랜잭션과 자주 나오는 면접 질문을 정리했습니다.
 - [MongoDB 면접 질문 정리(상)](./mongodb/mongodb-questions-01.md)와 [MongoDB 면접 질문 정리(하)](./mongodb/mongodb-questions-02.md): MongoDB의 핵심 개념과 실무 활용을 이해합니다.
+- [Elasticsearch 자주 나오는 면접 질문 정리](./elasticsearch/elasticsearch-questions-01.md): 역색인, 샤드, 복제본, 쓰기와 조회 흐름, 검색 활용 시나리오를 이해합니다.
 
 ## 자주 나오는 질문
 

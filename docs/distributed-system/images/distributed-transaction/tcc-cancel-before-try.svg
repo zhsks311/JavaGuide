@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="566" height="257" viewBox="0 0 566 257" lang="ko" role="img" aria-labelledby="tcc-cancel-before-try-title tcc-cancel-before-try-desc">
+  <title id="tcc-cancel-before-try-title">같은 TCC 분기에서 Cancel을 먼저 받으면, 뒤늦게 도착한 Try가 리소스를 예약할 수 있을까요?</title>
+  <desc id="tcc-cancel-before-try-desc">같은 분기에서 Cancel을 먼저 받으면 취소됨으로 기록합니다. 뒤늦게 도착한 Try는 거부되고, 중복 Cancel은 성공을 반환하며, 전체 과정에서 리소스를 예약하거나 해제하지 않습니다.</desc>
+  <rect width="566" height="257" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+    <g id="tcc-cancel-before-try-heading">
+      <text x="18" y="29" text-anchor="start" font-size="18" font-weight="650" fill="#232A2B">TCC · 같은 분기</text>
+      <text x="548" y="28" text-anchor="end" font-size="15" font-weight="500" fill="#535957">요청 도착 순서대로</text>
+      <path d="M18 43 L548 43" stroke="#D8D9D1" fill="none" stroke-width="1.2"/>
+    </g>
+    <g id="tcc-cancel-before-try-arrival">
+      <text x="17" y="81" text-anchor="start" font-size="15" font-weight="500" fill="#535957">도착</text>
+      <rect x="85" y="57" width="120" height="35" rx="7" fill="#E3ECF2" stroke="none" stroke-width="1.2"/>
+      <text x="145.0" y="80.8" text-anchor="middle" font-size="18" font-weight="600" fill="#315570" font-family="Menlo, Consolas, monospace">Cancel</text>
+      <rect x="242" y="57" width="120" height="35" rx="7" fill="#E3ECF2" stroke="none" stroke-width="1.2"/>
+      <text x="302.0" y="80.8" text-anchor="middle" font-size="18" font-weight="600" fill="#315570" font-family="Menlo, Consolas, monospace">Try</text>
+      <rect x="404" y="57" width="120" height="35" rx="7" fill="#E3ECF2" stroke="none" stroke-width="1.2"/>
+      <text x="464.0" y="80.8" text-anchor="middle" font-size="18" font-weight="600" fill="#315570" font-family="Menlo, Consolas, monospace">Cancel</text>
+      <path data-connector="true" d="M209 74 L238 74" stroke="#315570" fill="none" stroke-width="1.7"/>
+      <path d="M232 70 L238 74 L232 78" fill="none" stroke="#315570" stroke-width="1.8"/>
+      <path data-connector="true" d="M366 74 L400 74" stroke="#315570" fill="none" stroke-width="1.7"/>
+      <path d="M394 70 L400 74 L394 78" fill="none" stroke="#315570" stroke-width="1.8"/>
+    </g>
+    <g id="tcc-cancel-before-try-state">
+      <path d="M224 107 L224 240" stroke="#D8D9D1" fill="none" stroke-width="1.1" stroke-dasharray="4 5"/>
+      <path d="M382 107 L382 240" stroke="#D8D9D1" fill="none" stroke-width="1.1" stroke-dasharray="4 5"/>
+      <text x="17" y="122" text-anchor="start" font-size="15" font-weight="500" fill="#535957">기록 조회</text>
+      <text x="17" y="162" text-anchor="start" font-size="15" font-weight="500" fill="#535957">처리</text>
+      <text x="17" y="201" text-anchor="start" font-size="15" font-weight="500" fill="#535957">리소스</text>
+      <text x="17" y="233" text-anchor="start" font-size="15" font-weight="500" fill="#535957">결과</text>
+      <text x="145" y="122" text-anchor="middle" font-size="16" font-weight="500" fill="#232A2B">기록 없음</text>
+      <rect x="79" y="139" width="132" height="34" rx="7" fill="#FCEBC9" stroke="none" stroke-width="1.2"/>
+      <text x="145.0" y="161.95" text-anchor="middle" font-size="17" font-weight="600" fill="#8B4B07" data-text-role="key">취소됨 기록</text>
+      <text x="145" y="201" text-anchor="middle" font-size="15" font-weight="400" fill="#232A2B">해제할 리소스 없음</text>
+      <text x="145" y="233" text-anchor="middle" font-size="16" font-weight="600" fill="#8B4B07">공 롤백</text>
+      <text x="302" y="122" text-anchor="middle" font-size="16" font-weight="500" fill="#232A2B">취소됨</text>
+      <rect x="236" y="139" width="132" height="34" rx="7" fill="#F9E2DB" stroke="none" stroke-width="1.2"/>
+      <text x="302.0" y="161.95" text-anchor="middle" font-size="17" font-weight="600" fill="#A33925" data-text-role="key">Try 거부</text>
+      <text x="302" y="201" text-anchor="middle" font-size="15" font-weight="400" fill="#232A2B">예약 안 함</text>
+      <text x="302" y="233" text-anchor="middle" font-size="16" font-weight="600" fill="#A33925">서스펜션 방지</text>
+      <text x="464" y="122" text-anchor="middle" font-size="16" font-weight="500" fill="#232A2B">취소됨</text>
+      <rect x="398" y="139" width="132" height="34" rx="7" fill="#DBEEE6" stroke="none" stroke-width="1.2"/>
+      <text x="464.0" y="161.95" text-anchor="middle" font-size="17" font-weight="600" fill="#11664F">성공 반환</text>
+      <text x="464" y="201" text-anchor="middle" font-size="15" font-weight="400" fill="#232A2B">중복 해제 안 함</text>
+      <text x="464" y="233" text-anchor="middle" font-size="16" font-weight="600" fill="#11664F">멱등 반환</text>
+    </g>
+  </g>
+</svg>

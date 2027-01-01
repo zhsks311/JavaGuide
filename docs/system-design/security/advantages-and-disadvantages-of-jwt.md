@@ -145,12 +145,16 @@ JWT 인증에서는 갱신 문제를 어떻게 해결해야 할까요? 많은 �
 
 클라이언트는 로그인 후 매 요청에 access token을 담아 보냅니다. access token이 만료되면 클라이언트는 보호된 refresh token으로 새 access token을 발급받습니다. 브라우저 애플리케이션은 refresh token을 기본적으로 `localStorage`에 넣어서는 안 되며, BFF나 보호된 Cookie를 사용해 스크립트가 토큰을 직접 읽을 위험을 낮출 수 있습니다.
 
+OAuth 2.0을 예로 들어 보겠습니다. access token은 이미 만료되었지만 refresh token은 아직 유효하다고 가정합니다. 클라이언트는 refresh token을 인가 서버의 토큰 엔드포인트로 보내 새 access token을 받은 뒤, 리소스 요청을 다시 시도합니다.
+
+![클라이언트가 refresh token을 인가 서버의 토큰 엔드포인트로 보내 새 access token을 받은 뒤 리소스 서버에 다시 요청하는 과정](./images/advantages-and-disadvantages-of-jwt/access-refresh-token-routing.svg)
+
 이 방안의 단점은 다음과 같습니다.
 
 - 클라이언트의 협조가 필요합니다.
 - 사용자 로그아웃, 비밀번호 변경 또는 기타 보안 이벤트가 발생하면 해당 refresh 권한을 폐기해야 합니다.
 - JWT를 다시 요청해서 받는 동안 JWT를 잠시 사용할 수 없는 상황이 생깁니다(클라이언트에 타이머를 설정해 두고, accessJWT가 만료되기 직전에 미리 refreshJWT로 새 accessJWT를 받아 오는 방식으로 해결할 수 있습니다).
-- Public Client의 경우 인가 서버가 Refresh Token Rotation을 사용하고 이전 토큰의 재사용(Replay)을 탐지해야 하며, 또는 발신자 제약(Sender-Constrained) refresh token을 사용해야 합니다. 또한 refresh token은 클라이언트, 인가 범위, 리소스 서버에 바인딩하고 유휴 만료 시간도 설정해야 합니다.
+- Public Client의 경우 인가 서버가 Refresh Token Rotation을 사용하면서 이전 토큰의 재사용(Replay)을 탐지하거나, 발신자 제약(Sender-Constrained) refresh token을 사용해야 합니다. 또한 refresh token은 클라이언트, 인가 범위, 리소스 서버에 바인딩하고 유휴 만료 시간도 설정해야 합니다.
 
 ### JWT 크기가 너무 큼
 

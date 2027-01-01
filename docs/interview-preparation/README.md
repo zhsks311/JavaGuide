@@ -40,7 +40,8 @@ head:
 2. [Java 면접을 효율적으로 준비하려면?](./teach-you-how-to-prepare-for-the-interview-hand-in-hand.md): 구직 지향 학습, 스킬 목록, 복습 방법을 이해합니다.
 3. [개발자 이력서 작성 가이드](./resume-guide.md), [프로젝트 경험 가이드](./project-experience-guide.md), [백엔드 프로젝트는 면접에서 어떻게 설명할까?](./backend-project-interview-guide.md): 먼저 이력서와 프로젝트 경험을 깊이 파고드는 질문에 대응할 수 있도록 다듬은 뒤, 프로젝트 소개, 기술 선택, 난점, 장애 복기를 준비합니다.
 4. [2026 최신판 Java 백엔드 면접 핵심 정리](./key-points-of-interview.md): 출제 빈도가 높은 항목에 따라 기술적 약점을 집중 보완합니다.
-5. [면접에서 너무 긴장될 때는?](./how-to-handle-interview-nerves.md): 면접 전에 마인드, 표현, 현장 대응을 보완합니다.
+5. [자주 나오는 면접 질문 자가 점검](./self-test-of-common-interview-questions.md), [우수 면접 후기 모음](./interview-experience.md): 자가 점검과 면접 후기로 빠진 부분을 채웁니다.
+6. [면접에서 너무 긴장될 때는?](./how-to-handle-interview-nerves.md): 면접 전에 마인드, 표현, 현장 대응을 보완합니다.
 
 ## 핵심 글
 
@@ -60,9 +61,11 @@ head:
 ### 기술 핵심과 자료
 
 - [2026 최신판 Java 백엔드 면접 핵심 정리](./key-points-of-interview.md): Java 기초, 컬렉션, 동시성, MySQL, Redis, Spring, JVM, 프로젝트 경험 등 출제 빈도가 높은 핵심을 정리합니다.
+- [자주 나오는 면접 질문 자가 점검](./self-test-of-common-interview-questions.md): 꼬리 질문이 딸린 연습 문제 7개입니다. 먼저 직접 답해 본 다음 참고 답안을 펼쳐 보세요.
 
 ### 면접 후기 복기와 현장 컨디션
 
+- [우수 면접 후기 모음](./interview-experience.md): 인턴, 신입 공채, 경력 채용 경험을 싣고, 캐시 일관성 문제를 예로 들어 면접 후 복기하는 방법을 보여 줍니다.
 - [면접에서 너무 긴장될 때는?](./how-to-handle-interview-nerves.md): 마인드 조절, 준비 방식, 모의 면접, 면접 후 복기로 현장 불안을 줄입니다.
 
 ## 자주 묻는 질문

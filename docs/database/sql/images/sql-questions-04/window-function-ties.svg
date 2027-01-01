@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="590" height="273" viewBox="0 0 590 273" lang="ko" role="img" aria-labelledby="window-function-ties-title window-function-ties-desc">
+  <title id="window-function-ties-title">90점 두 명이 공동 순위일 때 80점은 몇 등일까요?</title>
+  <desc id="window-function-ties-desc">네 행을 점수 내림차순으로 정렬했으며, 점수가 같을 때 학번 오름차순으로 번호를 매기는 것은 ROW_NUMBER뿐입니다. 90점 두 명은 공동 2등이고, 80점 앞에는 3명이 있고 점수 종류는 2개이므로 RANK는 4, DENSE_RANK는 3입니다.</desc>
+  <rect width="590" height="273" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" text-anchor="middle" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+    <g id="window-function-ties-conditions">
+      <text x="18" y="29" font-size="17" fill="#232A2B" font-weight="600" text-anchor="start">점수 내림차순</text>
+      <text x="572" y="29" font-size="15" fill="#526362" text-anchor="end">ROW_NUMBER(): 동점 시 학번 오름차순</text>
+      <path d="M18 44L572 44" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+    </g>
+    <g id="window-function-ties-headers">
+      <text x="50" y="70" font-size="16" fill="#232A2B" font-weight="600">학번</text>
+      <text x="117" y="70" font-size="16" fill="#232A2B" font-weight="600">점수</text>
+      <text x="237" y="70" font-size="16" fill="#315570" font-weight="600" font-family="Menlo, Consolas, monospace">ROW_NUMBER()</text>
+      <text x="374" y="70" font-size="16" fill="#232A2B" font-weight="600" font-family="Menlo, Consolas, monospace">RANK()</text>
+      <text x="510" y="70" font-size="16" fill="#232A2B" font-weight="600" font-family="Menlo, Consolas, monospace">DENSE_RANK()</text>
+      <path d="M18 82L572 82" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+    </g>
+    <g id="window-function-ties-tie-group">
+      <rect x="82" y="121" width="490" height="72" rx="7" fill="#D9EFE5" stroke="none"/>
+      <path d="M153 52L153 230" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+      <path d="M316 52L316 230" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+      <path d="M438 52L438 230" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+      <path d="M94 157L560 157" stroke="#B6D7C9" stroke-width="1" fill="none" stroke-dasharray="3 5"/>
+    </g>
+    <g id="window-function-ties-student-101">
+      <text x="50" y="107" font-size="16" fill="#526362" font-family="Menlo, Consolas, monospace">101</text>
+      <text x="117" y="107" font-size="18" fill="#232A2B" font-family="Menlo, Consolas, monospace">95</text>
+      <text x="237" y="107" font-size="18" fill="#315570" font-family="Menlo, Consolas, monospace">1</text>
+      <text x="374" y="107" font-size="18" fill="#232A2B" font-family="Menlo, Consolas, monospace">1</text>
+      <text x="510" y="107" font-size="18" fill="#232A2B" font-family="Menlo, Consolas, monospace">1</text>
+    </g>
+    <g id="window-function-ties-student-102">
+      <text x="50" y="144" font-size="16" fill="#526362" font-family="Menlo, Consolas, monospace">102</text>
+      <text x="117" y="144" font-size="18" fill="#176653" font-weight="600" font-family="Menlo, Consolas, monospace">90</text>
+      <text x="237" y="144" font-size="18" fill="#315570" font-weight="600" font-family="Menlo, Consolas, monospace">2</text>
+      <text x="374" y="144" font-size="18" fill="#176653" font-weight="600" font-family="Menlo, Consolas, monospace">2</text>
+      <text x="510" y="144" font-size="18" fill="#176653" font-weight="600" font-family="Menlo, Consolas, monospace">2</text>
+    </g>
+    <g id="window-function-ties-student-103">
+      <text x="50" y="181" font-size="16" fill="#526362" font-family="Menlo, Consolas, monospace">103</text>
+      <text x="117" y="181" font-size="18" fill="#176653" font-weight="600" font-family="Menlo, Consolas, monospace">90</text>
+      <text x="237" y="181" font-size="18" fill="#315570" font-weight="600" font-family="Menlo, Consolas, monospace">3</text>
+      <text x="374" y="181" font-size="18" fill="#176653" font-weight="600" font-family="Menlo, Consolas, monospace">2</text>
+      <text x="510" y="181" font-size="18" fill="#176653" font-weight="600" font-family="Menlo, Consolas, monospace">2</text>
+    </g>
+    <g id="window-function-ties-student-104">
+      <text x="50" y="218" font-size="16" fill="#526362" font-family="Menlo, Consolas, monospace">104</text>
+      <text x="117" y="218" font-size="18" fill="#232A2B" font-family="Menlo, Consolas, monospace">80</text>
+      <text x="237" y="218" font-size="18" fill="#315570" font-family="Menlo, Consolas, monospace">4</text>
+      <rect x="345" y="196" width="58" height="32" rx="6" fill="#F9EDD4" stroke="none"/>
+      <text x="374" y="218.84" font-size="19" fill="#8A5010" font-weight="600" font-family="Menlo, Consolas, monospace" data-text-role="key">4</text>
+      <rect x="481" y="196" width="58" height="32" rx="6" fill="#F9EDD4" stroke="none"/>
+      <text x="510" y="218.84" font-size="19" fill="#8A5010" font-weight="600" font-family="Menlo, Consolas, monospace" data-text-role="key">3</text>
+    </g>
+    <g id="window-function-ties-explanation">
+      <path d="M18 235L572 235" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+      <text x="83" y="259" font-size="15" fill="#526362" font-weight="600">80점 행</text>
+      <text x="237" y="259" font-size="15" fill="#315570">4번째 행</text>
+      <text x="374" y="259" font-size="15" fill="#8A5010">3명이 더 높음</text>
+      <text x="510" y="259" font-size="15" fill="#8A5010">높은 점수 2종</text>
+    </g>
+  </g>
+</svg>

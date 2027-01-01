@@ -544,4 +544,6 @@ randomAccessFile.write(new byte[]{'H', 'I', 'J', 'K'});
 
 ![](../../images/oss/github/javaguide/java/io/20210609164749122.png)
 
+업로드 도중 네트워크가 끊겼다면, 클라이언트는 다시 연결한 뒤 어떤 조각이 아직 없는지 어떻게 알 수 있을까요? 서버가 업로드 작업별로 저장이 끝난 조각 번호를 기록해 두면 됩니다. 클라이언트는 먼저 이 번호들을 조회한 다음, 빠진 조각만 다시 업로드합니다.
+
 `RandomAccessFile`의 구현은 `FileDescriptor`(파일 디스크립터)와 `FileChannel`(메모리 매핑 파일)에 의존합니다.

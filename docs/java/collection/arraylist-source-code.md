@@ -740,6 +740,8 @@ private void grow(int minCapacity) {
 - 11번째 요소를 `add` 하여 `grow` 메서드에 들어가면 `newCapacity` 는 15 이고 `minCapacity`（11）보다 크므로 첫 번째 if 판단은 성립하지 않습니다. 새 용량이 배열 최대 size 를 넘지 않았으므로 `hugeCapacity` 메서드로 들어가지 않습니다. 배열 용량은 15 로 확장되고 add 메서드에서 return true, size 는 11 이 됩니다.
 - 이런 식으로 계속됩니다······
 
+![기본 생성자로 만든 뒤 요소를 하나씩 추가하면 10번째 요소에서 배열이 가득 차고, 11번째 추가 시 먼저 참조 10개를 복사한 다음 새 요소를 기록하며 용량이 15로 늘어납니다](./images/arraylist-source-code/arraylist-size-capacity.svg)
+
 **여기서 비교적 중요하지만 간과하기 쉬운 지식을 하나 보충합니다：**
 
 - Java 의 `length` 속성은 배열에 대한 것으로, 배열을 선언하고 그 길이를 알고 싶을 때 length 속성을 사용합니다.

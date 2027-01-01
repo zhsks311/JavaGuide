@@ -196,9 +196,9 @@ public String[] selectImports(AnnotationMetadata annotationMetadata) {
 
 여기서는 `getAutoConfigurationEntry()` 메서드에 주목해야 하며, 이 메서드는 주로 자동 구성 클래스를 로드하는 역할을 합니다.
 
-이 메서드의 호출 체인은 다음과 같습니다.
+아래 그림은 버전별로 자동 구성 후보 클래스를 로드하는 방식을 비교한 것입니다. 이후의 소스 코드 분석은 Spring Boot 2.1.x를 예로 듭니다.
 
-![](https://oss.javaguide.cn/github/javaguide/system-design/framework/spring/3c1200712655443ca4b38500d615bb70~tplv-k3u1fbpfcp-watermark.png)
+![Spring Boot 2.1.x는 spring.factories로 후보 자동 구성 클래스를 로드하고, 2.7은 두 가지 등록 방식을 모두 지원하며, 3.x는 AutoConfiguration.imports를 사용합니다. 후보 클래스는 제외 및 조건 필터링도 거쳐야 합니다](./images/spring-boot-auto-assembly-principles/auto-configuration-candidates.svg)
 
 이제 `getAutoConfigurationEntry()`의 소스 코드와 함께 자세히 분석해 보겠습니다.
 

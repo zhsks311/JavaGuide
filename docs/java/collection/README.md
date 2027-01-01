@@ -62,6 +62,7 @@ Java 컬렉션은 업무 개발에서 사용 빈도가 가장 높은 기본 라�
 - [ConcurrentHashMap 소스 코드 분석](./concurrent-hash-map-source-code.md): 세그먼트 락에서 CAS + synchronized로의 발전 과정을 이해합니다.
 - [CopyOnWriteArrayList 소스 코드 분석](./copyonwritearraylist-source-code.md): Copy-On-Write와 읽기가 많고 쓰기가 적은 시나리오를 이해합니다.
 - [ArrayBlockingQueue 소스 코드 분석](./arrayblockingqueue-source-code.md): 크기가 제한된 블로킹 큐, 락, 조건 큐를 이해합니다.
+- [PriorityQueue 소스 코드 분석](./priorityqueue-source-code.md): 삽입과 꺼내기 과정을 따라가며 최소 힙의 위로 올리기(siftUp), 아래로 내리기(siftDown), 일괄 힙 구성을 설명합니다.
 - [DelayQueue 소스 코드 분석](./delayqueue-source-code.md): 지연 큐, 우선순위 큐, 스케줄링 작업 시나리오를 이해합니다.
 
 ## 자주 나오는 질문

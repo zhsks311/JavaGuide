@@ -128,6 +128,8 @@ ABA 문제는 CAS 알고리즘에서 가장 흔한 문제입니다.
 
 ABA 문제의 해결 방법은 변수 앞에 **버전 번호나 타임스탬프**를 덧붙이는 것입니다. JDK 1.5 이후의 `AtomicStampedReference` 클래스가 ABA 문제를 해결하기 위한 것으로, 이 클래스의 `compareAndSet()` 메서드는 먼저 현재 참조가 기대하는 참조와 같은지, 그리고 현재 스탬프가 기대하는 스탬프와 같은지 검사합니다. 모두 같으면 해당 참조와 스탬프의 값을 주어진 갱신 값으로 원자적으로 설정합니다.
 
+![참조가 A에서 B로 바뀌었다가 다시 A로 돌아와도 일반 CAS는 여전히 일치하지만, 버전 번호가 있는 CAS는 버전이 1에서 3으로 증가했기 때문에 실패합니다](./images/cas/cas-stamp-check.svg)
+
 ```java
 public boolean compareAndSet(V   expectedReference,
                              V   newReference,

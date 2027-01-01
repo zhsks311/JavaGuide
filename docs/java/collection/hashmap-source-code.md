@@ -414,6 +414,8 @@ final Node<K,V> getNode(int hash, Object key) {
 
 확장할 때는 hash 테이블의 요소를 순회하면서 노드가 이미 가진 hash 값과 기존 용량을 이용해 새 배열에서의 노드 위치를 판단하므로 매우 오래 걸립니다. 프로그램을 작성할 때는 resize를 가능한 한 피해야 합니다. resize 메서드는 사실상 table 초기화와 table 확장을 하나로 합친 것으로, 내부 동작은 모두 table에 새 배열을 대입하는 것입니다.
 
+![HashMap이 8개 버킷에서 16개 버킷으로 확장될 때, 기존 버킷 4의 두 노드가 hash의 오른쪽에서 4번째 비트에 따라 버킷 4와 버킷 12로 나뉘는 모습](./images/hashmap-source-code/hashmap-resize-split.svg)
+
 ```java
 final Node<K,V>[] resize() {
     Node<K,V>[] oldTab = table;

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="616" height="240" viewBox="0 0 616 240" lang="ko" role="img" aria-labelledby="binlog-replay-boundary-title binlog-replay-boundary-desc">
+  <title id="binlog-replay-boundary-title">실수로 데이터를 삭제한 뒤 binlog 재생은 어디서 멈춰야 할까요?</title>
+  <desc id="binlog-replay-boundary-desc">먼저 02:00의 전체 백업을 복구한 다음, binlog.000120의 위치 154부터 순서대로 재생합니다. 10:21을 기준으로 실수로 삭제한 트랜잭션을 찾아, 그 트랜잭션의 시작 위치를 포함하지 않는 중지 경계로 사용합니다.</desc>
+  <defs><marker id="binlog-replay-boundary-tip-526362" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="#526362"/></marker></defs>
+  <rect width="616" height="240" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" text-anchor="middle" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+    <g id="binlog-replay-boundary-conditions">
+      <text x="18" y="29" font-size="17" fill="#232A2B" font-weight="600" text-anchor="start">MySQL · 삭제 복구</text>
+      <text x="598" y="29" font-size="15" fill="#526362" text-anchor="end">10:21 order_item 레코드 실수 삭제</text>
+      <path d="M18 44L598 44" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+    </g>
+    <g id="binlog-replay-boundary-checkpoints">
+      <text x="18" y="77" font-size="16" fill="#315570" font-weight="600" text-anchor="start">02:00 전체 백업</text>
+      <text x="167" y="77" font-size="16" fill="#176653" font-weight="600" text-anchor="start" font-family="Menlo, Consolas, monospace" data-text-role="key">binlog.000120:154</text>
+      <text x="595" y="77" font-size="16" fill="#A34232" font-weight="600" text-anchor="end">10:21 삭제 트랜잭션</text>
+      <path d="M18 96L597 96" stroke="#526362" stroke-width="1.5" fill="none" marker-end="url(#binlog-replay-boundary-tip-526362)"/>
+      <path d="M160 93L160 183" stroke="#176653" stroke-width="1.8" fill="none" stroke-dasharray="3 4"/>
+      <circle cx="160" cy="96" r="5" fill="#176653" stroke="none" stroke-width="1"/>
+      <path d="M445 93L445 183" stroke="#A34232" stroke-width="1.8" fill="none" stroke-dasharray="3 4"/>
+      <circle cx="445" cy="96" r="5" fill="#A34232" stroke="none" stroke-width="1"/>
+    </g>
+    <g id="binlog-replay-boundary-actions">
+      <rect x="18" y="114" width="131" height="58" rx="7" fill="#E4EDF3" stroke="none"/>
+      <text x="83" y="149" font-size="15.8" fill="#315570" font-weight="600">백업 먼저 임포트</text>
+      <rect x="171" y="114" width="82" height="58" rx="7" fill="#D9EFE5" stroke="none"/>
+      <text x="212" y="149" font-size="14.9" fill="#176653" font-weight="600">트랜잭션 1</text>
+      <rect x="262" y="114" width="82" height="58" rx="7" fill="#D9EFE5" stroke="none"/>
+      <text x="303" y="149" font-size="17" fill="#176653" font-weight="600">…</text>
+      <rect x="350" y="114" width="82" height="58" rx="7" fill="#D9EFE5" stroke="none"/>
+      <text x="391" y="149" font-size="14.2" fill="#176653" font-weight="600">트랜잭션 N</text>
+      <rect x="457" y="114" width="141" height="58" rx="7" fill="#F7E1D9" stroke="none"/>
+      <text x="527" y="138" font-size="16" fill="#A34232" font-weight="600">삭제 트랜잭션</text>
+      <text x="527" y="161" font-size="17" fill="#A34232" font-weight="600" data-text-role="key">재생 안 함</text>
+    </g>
+    <g id="binlog-replay-boundary-range">
+      <path d="M160 189L445 189" stroke="#176653" stroke-width="2" fill="none"/>
+      <path d="M160 184L160 194" stroke="#176653" stroke-width="2" fill="none"/>
+      <path d="M445 184L445 194" stroke="#176653" stroke-width="2" fill="none"/>
+      <text x="302" y="214" font-size="16" fill="#176653" font-weight="600">완전한 트랜잭션 순차 재생</text>
+      <text x="445" y="214" font-size="15" fill="#A34232" font-weight="600" text-anchor="start">트랜잭션 시작 전 중지</text>
+    </g>
+  </g>
+</svg>

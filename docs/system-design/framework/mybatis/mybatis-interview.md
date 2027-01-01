@@ -84,14 +84,16 @@ Java에서는 Mapper 인터페이스에 오버로딩된 메서드를 선언할 �
 2. Mapper XML 또는 애너테이션을 파싱하여 SQL, 파라미터 매핑, 결과 매핑 등을 `MappedStatement`, `ResultMap`, `SqlSource`로 등록합니다.
 3. `SqlSessionFactory`를 생성하고, Spring 프로젝트에서는 Mapper 프록시를 추가로 등록합니다.
 
-런타임:
+런타임은 2차 캐시를 사용하지 않고 1차 캐시에도 없는 일반 조회를 예로 듭니다.
 
-1. Mapper 프록시를 호출하면 인터페이스 이름과 메서드 이름으로 `MappedStatement`를 찾습니다.
-2. `SqlSource`가 실제 인자에 따라 `BoundSql`을 생성합니다.
-3. `Executor`가 규칙에 따라 먼저 1차 캐시를 확인하고, 캐시에 없으면 데이터베이스에 접근합니다.
+1. Mapper 프록시가 `SqlSession`을 호출하면, `SqlSession`이 구문 ID로 `MappedStatement`를 찾습니다.
+2. `Executor`가 `MappedStatement.getBoundSql()`을 호출하면, `SqlSource`가 실제 인자에 따라 `BoundSql`을 생성합니다.
+3. `Executor`가 캐시 키를 만들어 1차 캐시를 확인합니다. 캐시에 없으면 데이터베이스에 접근합니다.
 4. `StatementHandler`가 JDBC Statement를 생성하고 `ParameterHandler`가 파라미터를 설정합니다.
 5. JDBC가 SQL을 실행하고 `ResultSetHandler`가 결과를 객체로 매핑합니다.
-6. 결과는 규칙에 따라 캐시에 기록된 뒤 반환되며, 트랜잭션이 끝나면 커밋 또는 롤백됩니다.
+6. `Executor`가 규칙에 따라 결과를 캐시한 뒤 반환합니다.
+
+![MyBatis는 시작 시 매핑을 등록하고, 쿼리 실행 시 파라미터에 따라 BoundSql을 생성하며, 캐시에 없으면 파라미터를 바인딩하고 SQL을 실행한 뒤 결과를 매핑합니다](./images/mybatis-interview/mybatis-query-execution.svg)
 
 플러그인은 `Executor`, `StatementHandler`, `ParameterHandler`, `ResultSetHandler`를 감쌀 수 있으므로, 페이징, 감사, SQL 재작성이 이 경로에 끼어들 수 있습니다.
 
@@ -232,6 +234,10 @@ N개의 주 레코드를 먼저 조회한 뒤 각 레코드마다 연관 객체�
 - GraphQL/DataLoader 같은 상황에서는 같은 묶음의 요청을 일괄로 병합합니다.
 - 소수의 연관 프로퍼티에만 실제로 접근할 때만 지연 로딩을 사용하고, SQL 모니터링으로 쿼리 횟수를 확인합니다.
 
+예를 들어, 먼저 SQL 한 번으로 주문 3건을 조회합니다. 각 주문의 상세 내역을 가져오려면 주문마다 하나씩 조회할 수도 있고, 주문 ID 3개를 하나의 `IN` 조건에 넣어 일괄 조회할 수도 있습니다.
+
+![주문 3건 조회 시, 주문별로 상세 내역을 조회하면 SQL이 총 4개 필요하고 IN으로 일괄 조회하면 총 2개가 필요합니다](../../../images/oss/github/javaguide/system-design/framework/mybatis/mybatis-orders-batch-details.webp)
+
 Join이 많다고 항상 좋은 것도 아닙니다. 일대다 계층이 깊으면 카르테시안 곱 때문에 결과 집합이 급격히 커지므로, 두 번으로 나누어 일괄 조회하는 편이 제어하기 더 쉬운 경우가 많습니다.
 
 ### MyBatis는 지연 로딩을 지원하는가? 원리는?
@@ -288,6 +294,10 @@ MyBatis SQL 로그를 켤 때는 최종 파라미터도 함께 관찰해야 합�
 ### Spring 프로젝트에서 1차 캐시가 적용되지 않는 것처럼 느껴지는 이유는?
 
 1차 캐시는 실제 `SqlSession`을 따라갑니다. Spring에서 `SqlSessionTemplate`은 현재 트랜잭션에 바인딩된 `SqlSession`을 재사용하며, 트랜잭션이 없으면 Mapper 호출이 끝날 때마다 해당 호출에서 만든 Session을 닫으므로 다음 호출은 이미 새로운 Session일 수 있습니다.
+
+같은 Mapper로 동일한 사용자를 ID로 연속 두 번 조회하고, 그 사이에 데이터를 수정하거나 캐시를 비우지 않았다고 가정해 보겠습니다. 아래에서는 두 호출이 하나의 `SqlSession`을 공유하는 경우와 각각 새로운 `SqlSession`을 사용하는 경우를 비교합니다.
+
+![MyBatis 기본 1차 캐시를 사용할 때, 동일한 쿼리를 두 번 실행하면 같은 세션을 공유하는 경우 DB를 한 번만 조회하고, 서로 다른 새 세션으로 나뉘면 DB를 두 번 조회합니다](./images/mybatis-interview/mybatis-session-cache-scope.svg)
 
 따라서 같은 Service 메서드에서 Mapper를 연속해서 두 번 호출하더라도 Spring 트랜잭션에 들어가 있지 않다면 둘이 반드시 1차 캐시를 공유한다고 가정해서는 안 됩니다. 또한 "캐시 적중"을 위해 트랜잭션 범위를 함부로 넓혀서도 안 되며, 트랜잭션 길이는 여전히 비즈니스 일관성으로 결정해야 합니다.
 

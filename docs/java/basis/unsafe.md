@@ -219,6 +219,8 @@ Value at newAddr (full 8 bytes): 144680345659310337
 
 `DirectByteBuffer`는 Java에서 오프힙 메모리를 구현하는 중요한 클래스로, 통신 과정에서 버퍼 풀로 흔히 쓰이며 Netty, MINA 같은 NIO 프레임워크에서 널리 활용됩니다. `DirectByteBuffer`의 오프힙 메모리 생성, 사용, 소멸 로직은 모두 Unsafe가 제공하는 오프힙 메모리 API로 구현됩니다.
 
+![DirectByteBuffer 객체는 Java 힙에 위치하고, 버퍼 데이터는 오프힙 메모리에 저장됩니다](../jvm/images/memory-area/direct-byte-buffer.svg)
+
 **왜 오프힙 메모리를 사용할까요?**
 
 - 가비지 컬렉션 중단 시간(pause)이 개선됩니다. 오프힙 메모리는 JVM이 아니라 운영체제가 직접 관리하므로, 오프힙 메모리를 사용하면 힙 내 메모리 규모를 작게 유지할 수 있습니다. 그 결과 GC 시 회수로 인한 중단이 애플리케이션에 미치는 영향이 줄어듭니다.

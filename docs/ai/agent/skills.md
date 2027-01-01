@@ -176,7 +176,7 @@ PDF 추출 작업에 해당한다고 판단된 뒤에야 Agent는 어떤 라이�
 
 본문이 일단 로드되면 대화 기록, 시스템 프롬프트와 컨텍스트를 함께 씁니다. 불필요한 설명을 덜어 내는 것은 파일 경로와 처리 조건을 더 쉽게 찾을 수 있게 하기 위해서입니다.
 
-![컨텍스트는 왜 효력을 잃는가](../../images/oss/github/javaguide/ai/context-engineering/why-does-the-following-content-fail.png)
+![주문 내보내기 시 이전 대화가 테넌트 간 접근 금지 요구 사항을 묻어 버리기 쉽고, 컨텍스트를 줄이면 테넌트를 더 쉽게 확인할 수 있습니다](../../images/oss/github/javaguide/ai/coding/shared/context-focus-4f10af1ebb.webp)
 
 어떤 설명을 남겨야 하는지 확인하려면, 그 설명을 지웠을 때 실행이 달라지는지 보면 됩니다. 예를 들어 기본 라이브러리, 출력 경로, 오류 처리는 동작을 바꿉니다. "PDF는 흔한 파일 형식이다"는 보통 동작을 바꾸지 않습니다.
 
@@ -290,19 +290,15 @@ python scripts/migrate.py --verify --backup
 
 **먼저 모델이 어떤 Skill이 있는지 알게 하고, 선택된 뒤에 본문을 읽게 하며, 특정 단계에 이르렀을 때 해당 참고 자료를 보게 합니다.** 이렇게 내용을 여러 번에 나누어 모델에 전달하는 방식을 점진적 공개라고 합니다. 당장 쓰이지 않는 내용을 필요할 때까지 미뤄 두었다가 읽는 것이 바로 지연 로딩입니다.
 
-![Skill 점진적 공개](../../images/oss/github/javaguide/ai/skills/agent-skills-progressive-disclosure.webp)
-
 ### 왜 모든 Skill을 한꺼번에 넣으면 안 될까?
 
 Skill 본문을 하나 읽어 들일 때마다 사용자 질문, 도구 결과, 히스토리 메시지에 쓸 수 있는 공간이 그만큼 줄어듭니다. 사용자가 PDF 텍스트 추출만 요청했다면 양식 작성 매뉴얼은 디스크에 그대로 두면 됩니다.
 
 이렇게 하면 관련 없는 내용이 차지하는 공간을 줄일 수 있습니다. 답변이 더 정확해지는지는 구체적인 작업으로 확인해야 합니다. **Context Rot**(컨텍스트 부패)은 컨텍스트가 길어진 뒤의 정보 활용 문제를 다루고, **Lost in the Middle**은 관련 정보가 위치한 곳에 주목합니다. 입력 길이만으로는 어느 쪽 문제인지 알 수 없으며, 구체적인 차이는 [컨텍스트는 왜 효력을 잃는가](./context-engineering.md#컨텍스트는-왜-효력을-잃는가)를 참고하세요.
 
-![점진적 공개](../../images/oss/github/javaguide/ai/skills/skills-progressive-disclosure.svg)
+PDF 텍스트 추출을 예로 들어, 호스트가 언제 어떤 내용을 로드하는지 살펴보겠습니다.
 
-이 PDF Skill을 예로 들면, 3단계 로딩은 각각 다른 내용을 읽습니다.
-
-![점진적 공개(3계층 모델)](../../images/oss/github/javaguide/ai/skills/skills-progressive-disclosure-three-layer-model.png)
+![PDF 텍스트를 추출할 때는 먼저 Skill 목록을 읽고, 일치하면 추출 명령을 읽으며, 양식 작성 가이드는 아직 로드하지 않는다](../../images/oss/github/javaguide/ai/skills/pdf-skill-loading-dc525e4a73.webp)
 
 **1. 광고 계층: 먼저 모델이 이 Skill의 존재를 알게 한다**
 

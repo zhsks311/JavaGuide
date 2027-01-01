@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="584" height="250" viewBox="0 0 584 250" role="img" lang="ko" aria-labelledby="http-connection-reuse-title http-connection-reuse-desc">
+  <title id="http-connection-reuse-title">같은 사이트에 대한 두 번의 요청, TCP 연결은 몇 개를 맺을까요?</title>
+  <desc id="http-connection-reuse-desc">HTTP/1.0은 기본적으로 단기 연결을, HTTP/1.1은 기본적으로 지속 연결을 사용합니다. 예시는 서버가 연결을 미리 닫지 않았다고 가정하고, 클라이언트가 두 리소스를 순차적으로 요청하는 상황입니다.</desc>
+  <rect width="584" height="250" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+    <g id="http-connection-reuse-header">
+      <text x="20" y="32" text-anchor="start" font-size="18" font-weight="640" fill="#232A2B">같은 사이트, 페이지 후 이미지 요청</text>
+      <text x="476" y="31" text-anchor="start" font-size="15" font-weight="500" fill="#535957">시간</text>
+      <path d="M519 25H563m-6 -5 6 5-6 5" fill="none" stroke="#535957" stroke-width="1.8"/>
+      <path d="M20 48H564" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
+    </g>
+    <g id="http-connection-reuse-http10">
+      <text x="69" y="85" text-anchor="middle" font-size="17" font-weight="640" fill="#232A2B">HTTP/1.0</text>
+      <text x="69" y="109" text-anchor="middle" font-size="15" font-weight="500" fill="#535957">기본은 닫음</text>
+      <rect x="135" y="66" width="188" height="55" rx="7" fill="#E3ECF2"/>
+      <rect x="374" y="66" width="188" height="55" rx="7" fill="#E3ECF2"/>
+      <text x="229" y="88" text-anchor="middle" font-size="17" font-weight="670" fill="#315570" data-text-role="key">TCP A</text>
+      <text x="229" y="110" text-anchor="middle" font-size="15" font-weight="500" fill="#232A2B" font-family="Menlo, Consolas, monospace">GET /</text>
+      <text x="468" y="88" text-anchor="middle" font-size="17" font-weight="670" fill="#315570" data-text-role="key">TCP B</text>
+      <text x="468" y="110" text-anchor="middle" font-size="15" font-weight="500" fill="#232A2B" font-family="Menlo, Consolas, monospace">GET /a.png</text>
+      <text x="348" y="99" text-anchor="middle" font-size="15" font-weight="600" fill="#A33932">종료</text>
+    </g>
+    <g id="http-connection-reuse-http11">
+      <text x="69" y="155" text-anchor="middle" font-size="17" font-weight="640" fill="#232A2B">HTTP/1.1</text>
+      <text x="69" y="179" text-anchor="middle" font-size="15" font-weight="500" fill="#535957">기본은 재사용</text>
+      <rect x="135" y="136" width="427" height="55" rx="7" fill="#DEF0E6"/>
+      <text x="229" y="158" text-anchor="middle" font-size="17" font-weight="670" fill="#196348" data-text-role="key">TCP A</text>
+      <text x="229" y="180" text-anchor="middle" font-size="15" font-weight="500" fill="#232A2B" font-family="Menlo, Consolas, monospace">GET /</text>
+      <text x="468" y="158" text-anchor="middle" font-size="17" font-weight="670" fill="#196348" data-text-role="key">TCP A</text>
+      <text x="468" y="180" text-anchor="middle" font-size="15" font-weight="500" fill="#232A2B" font-family="Menlo, Consolas, monospace">GET /a.png</text>
+      <path d="M288 164H406m-6 -5 6 5-6 5" fill="none" stroke="#196348" stroke-width="1.8"/>
+    </g>
+    <g id="http-connection-reuse-result">
+      <path d="M20 198H564" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
+      <text x="20" y="230" text-anchor="start" font-size="15" font-weight="570" fill="#535957">기본 동작 기준 비교. 1.0도 협상으로 연결 유지 가능, 1.1도 명시적으로 종료 가능.</text>
+    </g>
+  </g>
+  </svg>

@@ -208,7 +208,7 @@ Prompt는 대규모 언어 모델에 주는 지시와 컨텍스트입니다. Pro
 
 Prompt Engineering은 지시를 어떻게 표현할지에 초점을 두고, Context Engineering은 정보가 어디에서 오는지, 언제 로드하고 언제 내보내는지까지 다룹니다. 한 번의 호출에서 규칙, 메모리, 도구 설명, 관찰 결과가 함께 Token 예산을 차지합니다.
 
-![Context Engineering과 Prompt Engineering의 차이](../../images/oss/github/javaguide/ai/context-engineering/context-engineering-vs-context-engineering-dimension-comparison.png)
+![사용자가 반품 가능 여부를 추가로 물을 때, 지시는 어떻게 답할지를 설명하고, 컨텍스트는 수령 날짜와 적용 정책을 제공하며, 전체 물류 추적 기록은 백그라운드에 남겨 둡니다](../../images/oss/github/javaguide/ai/context-engineering/return-prompt-context-25b8a420af.webp)
 
 이 부분은 내용이 많아 따로 두 편으로 보시면 좋습니다. [《프롬프트 엔지니어링(Prompt Engineering)》](./prompt-engineering.md)과 [《컨텍스트 엔지니어링(Context Engineering)》](./context-engineering.md)입니다.
 
@@ -222,11 +222,11 @@ API를 점검할 때 다음에 무엇을 조사할지는 조사하면서 정할 
 
 Shunyu Yao 등은 2022년 논문 [《ReAct: Synergizing Reasoning and Acting in Language Models》](https://react-lm.github.io/)에서 추론(Reasoning)과 행동(Acting)을 번갈아 수행하는 이 방법을 제안했습니다. LangChain, LlamaIndex, AgentScope의 일부 Agent 구현이 비슷한 방식을 채택했습니다.
 
-![ReAct-LLM](https://oss.javaguide.cn/github/javaguide/ai/agent/ReAct-LLM.png)
-
 다시 `user-service` 장애 조사로 돌아가 보겠습니다. 이번에는 먼저 오전 9시부터 9시 30분까지의 느린 SQL 로그를 조회해 1.8초가 걸린 기록 하나를 찾았다고 가정합니다. 이 기록이 앞서 2초가 걸린 요청 A를 설명할 수 있을까요?
 
 먼저 `traceId`를 대조합니다. 호출 체인에서 요청 A가 이 SQL을 기다리느라 1.8초를 썼다고 나온다면, 다음 단계로 실행 계획을 조회해 풀 테이블 스캔이 있는지 확인할 수 있습니다. 반대로 이 SQL이 요청 B에 속한다면, 모델은 요청 A의 호출 체인을 따라 계속 조사해 가장 오래 걸린 단계를 찾아내야 합니다.
+
+![ReAct로 느린 요청을 조사할 때 먼저 traceId를 대조한 뒤, SQL 실행 계획을 조회할지 요청 A의 호출 체인을 계속 조사할지 결정하는 흐름](./images/agent-basis/trace-id-branch.svg)
 
 보고서를 정리한 뒤, 애플리케이션은 주소록 도구로 담당자를 찾아내고 수신자와 권한을 확인한 다음 메일 서비스를 호출해 전송합니다. 만약 메일 서비스가 타임아웃되었다면, 작업 기록에는 "전송 결과 확인 대기"라고 적어야 하며, 사용자에게 곧바로 "전송했습니다"라고 알려서는 안 됩니다.
 
@@ -237,8 +237,6 @@ Shunyu Yao 등은 2022년 논문 [《ReAct: Synergizing Reasoning and Acting in 
 3. 이미 확보한 정보를 바탕으로 다음 동작을 결정하는 모델
 4. 모니터링과 로그를 조회하는 도구, 그리고 선택적으로 사용하는 장애 조사 Skill
 5. 피드백 관찰 메커니즘: 도구 응답을 수집해 컨텍스트에 다시 추가
-
-![ReAct 패턴 흐름](../../images/oss/github/javaguide/ai/agent/agent-react-flow.png)
 
 여러 번 조회하면 그만큼 시간이 더 걸립니다. 도구가 모두 성공적으로 실행되었더라도, 모델이 요청 B의 느린 SQL을 요청 A의 조사 보고서에 써 넣을 수 있습니다. 각 단계의 도구 요청과 반환 결과를 남겨 두면, 나중에 보고서의 결론에 근거가 있는지 대조해 볼 수 있습니다.
 
@@ -280,11 +278,11 @@ Reflection은 보통 ReAct나 Plan-and-Execute 위에 얹습니다. 실행 과�
 
 구조화된 작업 계약은 이런 내용을 `TaskID`, `Dependencies`, `AcceptanceCriteria` 같은 점검 가능한 필드로 나눕니다. 개발 Agent가 JSON Payload를 받으면 프로그램이 필수 항목과 의존 상태를 먼저 점검한 뒤 실행 흐름에 들어갑니다. 요구 사항 설명은 여전히 자연어일 수 있으며, 다만 명확한 용도를 가진 필드 안에 담길 뿐입니다.
 
+![작업, 의존성, 검수 조건으로 개발 작업을 인계하고 만료된 자격 증명은 거부해야 함을 명시한다](../../images/oss/github/javaguide/ai/agent/contract-handoff-e656c122ea.webp)
+
 이 방식은 서비스 간에 DTO를 전달하는 것과 비슷합니다. Schema는 필드 누락과 타입 오류를 발견할 수 있지만, 검수 조건이 합리적인지는 판단하지 못하므로 증거와 비즈니스 규칙은 따로 확인해야 합니다.
 
 이런 구조화된 인도가 A2A 프로토콜을 구현했다는 뜻은 아닙니다. 프로세스를 넘나드는 Agent의 기능 발견, 작업 상태, 산출물 전달은 [멀티 Agent 편의 A2A 절](./multi-agent.md#a2a는-무엇을-해결하고-무엇을-해결하지-못하는가)을 참고하세요.
-
-![A2A 프로토콜 아키텍처](../../images/oss/github/javaguide/ai/agent/agent-a2a.png)
 
 ### Agentic Workflows
 

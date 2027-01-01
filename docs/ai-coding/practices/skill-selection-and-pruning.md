@@ -49,7 +49,7 @@ Codex는 세션이 시작될 때 모든 `SKILL.md`의 전문을 읽지 않습니
 
 컨텍스트 윈도우가 커졌다고 이 문제가 사라지는 것도 아닙니다. 지난 대화, 도구 설명, Skill 설명이 전부 들어갈 수는 있지만, 프로젝트에서 정말 중요한 제약은 몇 줄뿐인 경우가 많습니다. 내용이 잡다할수록 핵심 요구 사항은 묻히기 쉽습니다.
 
-![컨텍스트는 왜 실패하는가](../../images/oss/github/javaguide/ai/context-engineering/why-does-the-following-content-fail.png)
+![주문 내보내기에서 지난 대화가 테넌트 간 접근 금지 요구 사항을 묻어 버리기 쉽고, 컨텍스트를 줄이면 테넌트를 더 쉽게 확인할 수 있음](../../images/oss/github/javaguide/ai/coding/shared/context-focus-4f10af1ebb.webp)
 
 Skill은 브라우저 북마크와 꽤 비슷합니다. 처음에는 눈에 보이는 건 다 저장하고 싶고, 나중에 쓸 일이 있을 것 같습니다. 반년 뒤에 돌아보면 자주 쓰는 건 결국 몇 개뿐입니다.
 
@@ -69,7 +69,7 @@ Skill이 나온 이후 지금까지, 제가 자주 쓰고 오래 관리할 의�
 
 Skill은 스크립트, 참고 자료, 템플릿을 함께 담을 수 있고, 작업에 매칭된 뒤 필요할 때 로드됩니다. 팀 차원에서 일괄 설치와 배포가 필요할 때 Plugin으로 이런 기능들을 패키징하면 됩니다.
 
-![Progressive Disclosure(3계층 모델)](../../images/oss/github/javaguide/ai/skills/skills-progressive-disclosure-three-layer-model.png)
+![PDF 텍스트를 추출할 때는 먼저 Skill 목록을 읽고, 매칭되면 추출 명령을 읽으며, 양식 작성 가이드는 아직 로드하지 않습니다](../../images/oss/github/javaguide/ai/skills/pdf-skill-loading-dc525e4a73.webp)
 
 Skill이 Prompt, MCP, Function Calling과 어떻게 역할을 나누는지 체계적으로 알고 싶다면 [Agent Skills란 무엇인가? Prompt, MCP와는 정확히 무엇이 다른가?](../../ai/agent/skills.md)를 참고하세요. 이 글에서는 어떻게 고르고 어떻게 지울지만 다루며, 기술적인 구현은 반복해서 설명하지 않습니다.
 
@@ -117,7 +117,7 @@ Superpowers가 하나의 완전한 방법론으로 개발 과정을 덮는다면
 
 ## grilling으로 실제 요구 사항을 정리한 사례
 
-이 사례는 제 오픈소스 프로젝트 《SpringAI 스마트 면접 플랫폼》(중국어 기반 프로젝트, 2.0 버전 오픈소스 공개)에서 나왔습니다. 당시 저는 모의 면접과 지식베이스를 연결하려고 했고, `grilling`에 준 과제도 단순했습니다. 이 일을 제대로 생각할 수 있게 도와 달라는 것이었습니다.
+이 사례는 제 오픈소스 프로젝트 [AI 모의 면접 2.0](https://github.com/Snailclimb/interview-guide)에서 나왔습니다. 당시 저는 모의 면접과 지식베이스를 연결하려고 했고, `grilling`에 준 과제도 단순했습니다. 이 일을 제대로 생각할 수 있게 도와 달라는 것이었습니다.
 
 기존 구현은 제가 예상한 것보다 이미 "연결"에 가까웠습니다. 지식베이스 면접과 일반 모의 면접이 모두 `InterviewSession`을 사용하고 있었고, 답변, 평가, 일부 프런트엔드 페이지도 이미 재사용되고 있었습니다. 이번에는 먼저 하위 계층을 바꿀 필요가 없었고, 1차 제품 범위부터 정해야 했습니다.
 

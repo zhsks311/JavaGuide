@@ -39,7 +39,7 @@ Redis는 백엔드 개발에서 가장 많이 쓰이는 캐시이자 고성능 �
 2. [Redis 면접 질문 정리(상)](./redis-questions-01.md), [Redis 면접 질문 정리(하)](./redis-questions-02.md): Redis 빈출 질문 목록을 만듭니다.
 3. [Redis 5가지 기본 데이터 타입 상세 설명](./redis-data-structures-01.md), [Redis 3가지 특수 데이터 타입 상세 설명](./redis-data-structures-02.md): 데이터 구조와 활용 시나리오를 체계적으로 익힙니다.
 4. [자주 쓰는 3가지 캐시 읽기/쓰기 전략 상세 설명](./3-commonly-used-cache-read-and-write-strategies.md), [Redis 영속성 메커니즘 상세 설명](./redis-persistence.md): 캐시 일관성과 데이터 복구 능력을 보완합니다.
-5. [Redis 주요 블로킹 원인 정리](./redis-common-blocking-problems-summary.md): Redis를 프로덕션 환경 관점에서 이해합니다.
+5. [Redis 주요 블로킹 원인 정리](./redis-common-blocking-problems-summary.md), [Redis 클러스터 상세 설명](./redis-cluster.md): Redis를 프로덕션 환경 관점에서 이해합니다.
 
 ## 핵심 글
 
@@ -62,6 +62,7 @@ Redis는 백엔드 개발에서 가장 많이 쓰이는 캐시이자 고성능 �
 - [Redis 영속성 메커니즘 상세 설명](./redis-persistence.md): RDB, AOF, AOF 리라이트, 혼합 영속성을 체계적으로 설명합니다.
 - [Redis 메모리 단편화 상세 설명](./redis-memory-fragmentation.md): 메모리 단편화의 발생 원인, 지표 관찰, 정리 전략을 이해합니다.
 - [Redis 주요 블로킹 원인 정리](./redis-common-blocking-problems-summary.md): 느린 명령, Big Key, 영속성, 마스터-슬레이브 동기화, CPU, 네트워크 등 블로킹 원인을 정리했습니다.
+- [Redis 클러스터 상세 설명](./redis-cluster.md): 마스터-슬레이브 복제, 센티널, Cluster, 슬롯 마이그레이션, 장애 조치를 이해합니다.
 
 ## 빈출 질문
 

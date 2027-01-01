@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="620" height="296" viewBox="0 0 620 296" lang="ko" role="img" aria-labelledby="spring-early-reference-title spring-early-reference-desc">
+  <title id="spring-early-reference-title">순환 의존성에서 B가 얻는 A는 어느 것일까요?</title>
+  <desc id="spring-early-reference-desc">싱글톤 필드 주입이고 순환 참조를 허용하는 경우, A를 인스턴스화한 뒤에야 팩토리를 등록합니다. B가 A를 요청하면 팩토리가 early 참조를 생성해 2단계 캐시에 넣고, A의 초기화가 끝나면 싱글톤이 1단계 캐시에 들어갑니다. 생성자로 서로 직접 의존하면 팩토리를 등록하는 단계까지 갈 수 없습니다.</desc>
+  <defs><marker id="spring-early-reference-arrow-A34232" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="#A34232"/></marker></defs>
+  <defs><marker id="spring-early-reference-arrow-315570" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="#315570"/></marker></defs>
+  <rect width="620" height="296" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" text-anchor="middle" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+    <g id="spring-early-reference-preconditions">
+      <text x="18" y="29" fill="#315570" font-size="17" font-weight="600" text-anchor="start">싱글톤 필드 주입</text>
+      <text x="602" y="29" fill="#526362" font-size="15" text-anchor="end">순환 참조 허용</text>
+      <path d="M18 44H602" fill="none" stroke="#CDD8D5" stroke-width="1"/>
+    </g>
+    <g id="spring-early-reference-creation">
+      <text x="99" y="76" fill="#232A2B" font-size="16" font-weight="600">A 인스턴스화</text>
+      <text x="310" y="76" fill="#232A2B" font-size="16" font-weight="600">B 생성 시 A 필요</text>
+      <text x="521" y="76" fill="#232A2B" font-size="16" font-weight="600">A 초기화 완료</text>
+      <path d="M156 70H230" fill="none" stroke="#315570" stroke-width="1.8" marker-end="url(#spring-early-reference-arrow-315570)"/>
+      <path d="M391 70H465" fill="none" stroke="#315570" stroke-width="1.8" marker-end="url(#spring-early-reference-arrow-315570)"/>
+    </g>
+    <g id="spring-early-reference-factory">
+      <rect id="spring-early-reference-stage-0" data-node="true" x="18" y="95" width="162" height="76" rx="9" fill="#E7EFF4" stroke="none"/>
+      <text x="99" y="121" fill="#315570" font-size="15">3단계 캐시</text>
+      <text x="99" y="151" fill="#315570" font-size="18" font-weight="600">ObjectFactory</text>
+      <text x="99" y="197" fill="#526362" font-size="15">팩토리 등록 후 B 생성 시작</text>
+      <path d="M180 139H229" fill="none" stroke="#315570" stroke-width="1.8" marker-end="url(#spring-early-reference-arrow-315570)"/>
+      <text x="204" y="127" fill="#315570" font-size="14">호출</text>
+    </g>
+    <g id="spring-early-reference-early">
+      <rect id="spring-early-reference-stage-1" data-node="true" x="229" y="95" width="162" height="76" rx="9" fill="#F9EDD4" stroke="none"/>
+      <text x="310" y="121" fill="#8A5A18" font-size="15">2단계 캐시</text>
+      <text x="310" y="151" fill="#8A5A18" font-size="18" font-weight="600" data-text-role="key">A의 early 참조</text>
+      <text x="310" y="197" fill="#526362" font-size="15">팩토리 제거, 참조를 B에 주입</text>
+      <path d="M391 139H440" fill="none" stroke="#315570" stroke-width="1.8" marker-end="url(#spring-early-reference-arrow-315570)"/>
+      <text x="415" y="127" fill="#315570" font-size="14">완료</text>
+    </g>
+    <g id="spring-early-reference-singleton">
+      <rect id="spring-early-reference-stage-2" data-node="true" x="440" y="95" width="162" height="76" rx="9" fill="#D9EFE5" stroke="none"/>
+      <text x="521" y="121" fill="#176653" font-size="15">1단계 캐시</text>
+      <text x="521" y="151" fill="#176653" font-size="18" font-weight="600">최종 싱글톤 A</text>
+      <text x="521" y="197" fill="#526362" font-size="15">2단계 캐시의 A 제거</text>
+    </g>
+    <g id="spring-early-reference-constructor">
+      <path d="M18 218H602" fill="none" stroke="#CDD8D5" stroke-width="1"/>
+      <text x="19" y="248" fill="#A34232" font-size="16" font-weight="600" text-anchor="start">생성자 상호 의존</text>
+      <text x="19" y="275" fill="#232A2B" font-size="15" text-anchor="start">A 생성에 B 필요</text>
+      <path d="M133 270H180" fill="none" stroke="#315570" stroke-width="1.8" marker-end="url(#spring-early-reference-arrow-315570)"/>
+      <text x="196" y="275" fill="#232A2B" font-size="15" text-anchor="start">B 생성에 A 필요</text>
+      <path d="M326 270H374" fill="none" stroke="#A34232" stroke-width="1.8" marker-end="url(#spring-early-reference-arrow-A34232)"/>
+      <text x="390" y="275" fill="#A34232" font-size="15" font-weight="600" text-anchor="start">A 인스턴스화 전, 등록 불가</text>
+    </g>
+  </g>
+</svg>

@@ -11,7 +11,7 @@ icon: mdi:code-tags
 head:
   - - meta
     - name: keywords
-      content: AI 코딩,AI 지원 코딩,AI 코딩 실전,AI 코딩 팁,AI 코딩 면접 질문,AI 코딩 도구,Claude Code,Claude Code 튜토리얼,Claude Code 사용 팁,Claude Code 원리,Claude Code 컨텍스트 관리,AutoCompact,CLAUDE.md,Claude Code Hooks,Auto Memory,Multi-Agent,Cursor,OpenAI Codex,Codex 모범 사례,oh-my-pi,Trae,CLI vs IDE,Spec Coding,AI Skills,AI 코드 리뷰,drawio-chart,draw.io 기술 다이어그램
+      content: AI 코딩,AI 지원 코딩,AI 코딩 실전,AI 코딩 팁,AI 코딩 면접 질문,AI 코딩 도구,Claude Code,Claude Code 튜토리얼,Claude Code 사용 팁,Claude Code 원리,Claude Code 컨텍스트 관리,AutoCompact,CLAUDE.md,Claude Code Hooks,Auto Memory,Multi-Agent,Cursor,OpenAI Codex,Codex 모범 사례,oh-my-pi,Trae,CLI vs IDE,Spec Coding,AI Skills,AI 코드 리뷰,xg-drawio,draw.io 기술 다이어그램
   - - meta
     - property: og:title
       content: "AI 코딩 실전 가이드: Claude Code, Cursor, Codex, Trae 사용 팁과 면접 질문"
@@ -20,11 +20,13 @@ head:
       content: Claude Code, Cursor, OpenAI Codex, Trae, oh-my-pi 등 AI 코딩 도구의 활용 범위, 컨텍스트 관리, 동작 원리, 규칙 파일, 코드 리뷰, 실제 프로젝트 적용 경험을 정리했습니다.
 ---
 
+원본 JavaGuide의 AI 코딩 주제는 별도 사이트인 [AI Coding Guide](https://ai.javaguide.cn/) (원본, 중국어)로 옮겨졌고, 새 글은 그곳에 올라옵니다. 이 한국어판에서는 아래 글을 그대로 읽을 수 있습니다.
+
 AI 코딩 도구가 쓸 만한지는 정말 모델만으로 결정되지 않습니다. 컨텍스트를 어떻게 주는지, 작업을 어떻게 쪼개는지, diff를 어떻게 보는지에서 차이가 나는 경우가 많습니다.
 
 물론 모델이 중요하지 않다는 뜻은 아닙니다. 모델 품질은 기반이지만, 같은 모델이라도 쓰는 사람에 따라 결과가 크게 달라질 수 있습니다.
 
-AI 코딩을 "요구사항을 던져 넣으면 코드가 알아서 완성된다"고 생각하지 마세요. 실제 프로젝트는 그렇게 수월하지 않습니다. 더 흔한 상황은 이렇습니다. AI가 작성 도중 방향이 틀어져서 다시 붙잡아 와야 하고, 한 번에 너무 많은 파일을 바꾸면 잘게 나눠야 하고, 테스트가 실패하면 에러를 따라 거꾸로 추적해야 하고, AI가 그럴듯한 표정으로 지어낸 내용은 알아볼 수 있어야 합니다.
+AI 코딩을 "요구사항을 던져 넣으면 코드가 알아서 완성된다"고 생각하지 마세요. 실제 프로젝트는 그렇게 수월하지 않습니다. 더 흔한 상황은 이렇습니다. AI가 작성 도중 방향이 틀어져서 다시 붙잡아 와야 하고, 한 번에 너무 많은 파일을 바꾸면 잘게 나눠야 하고, 테스트가 실패하면 에러를 따라 거꾸로 추적해야 하고, AI가 그럴듯하게 지어낸 내용은 알아챌 수 있어야 합니다.
 
 그래서 이 주제는 "어떤 도구가 가장 강한가"만 이야기하지 않습니다. Claude Code, Cursor, OpenAI Codex, Trae 모두 도움이 되는 부분이 있습니다. 중요한 것은 언제 AI에게 코드를 쓰게 하고, 언제 자료 조사나 코드 읽기를 시키고, 언제 직접 나서야 하는지 아는 것입니다. 더 중요한 점도 있습니다. 문제가 생긴 뒤 어떻게 롤백하고 영향 범위를 어떻게 통제하는지입니다.
 
@@ -80,7 +82,7 @@ AI가 생성한 코드는 반드시 테스트, 리뷰, 되돌릴 수 있는 커�
 - [AI 코딩 필수 Skills 추천](./practices/programmer-essential-skills.md): TDD, 코드 리뷰, UI 디자인, 웹 자동화, Skill 개발 워크플로우를 작업 시나리오별로 정리하고, 어떤 경우에는 설치할 가치가 없는지도 설명합니다.
 - [강력한 모델 시대에도 AI 코딩 Skills를 설치할 필요가 있을까?](./practices/skill-selection-and-pruning.md): Superpowers와 `grilling`의 실제 사용 경험에서 출발해 어떤 Skill을 남길 만한지, Skill 목록을 어떻게 덜어낼지 논의합니다.
 - [mattpocock/skills 사용 가이드](./practices/mattpocock-skills.md): 지식 베이스 면접, SDK 업그레이드, 주문 내보내기 사례로 요구사항 인터뷰, 자료 검증, 버그 진단, 코드 리뷰를 설명합니다.
-- [drawio-chart Skill 오픈소스 공개](./practices/drawio-chart-skill.md): Agent로 편집 가능한 draw.io 기술 다이어그램을 자동 생성하는 방법을 공유하며, 플로 차트, 아키텍처 다이어그램, 모듈 관계도에 적합합니다.
+- [xg-drawio 다이어그램 Skill](./practices/drawio-chart-skill.md): Agent로 편집 가능한 draw.io 기술 다이어그램을 자동 생성하는 방법을 공유하며, 플로 차트, 아키텍처 다이어그램, 모듈 관계도에 적합합니다.
 - [Gemini와 Antigravity 실용 팁 15가지](./practices/gemini-antigravity-tips.md): 원작자의 예제 프로젝트인 지식 서가의 주문 및 댓글 심사 사례로 설계 리뷰, 코드에 리뷰 의견 달기, 화면 검수를 설명합니다.
 - [DeepSeek Harness 사용법과 원리](./practices/deepseek-harness-guide.md): DSH의 포지셔닝과 장점, 시작을 위한 7가지 팁, "모든 것이 플러그인"이라는 기반 아키텍처와 Cordis 플러그인 메커니즘을 체계적으로 정리합니다.
 - [설치할 만한 DeepSeek Harness 플러그인 10가지](./practices/deepseek-harness-plugins.md): 멀티 백엔드 터미널, 사이드바 작업 공간, 계획 주석, 컨텍스트 분석, 페이슈(Feishu)/위챗 봇을 아우르는 실용성 높은 DSH 플러그인 10가지와 오픈소스 클라이언트를 엄선했습니다.

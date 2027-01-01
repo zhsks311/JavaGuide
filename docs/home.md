@@ -35,6 +35,8 @@ JavaGuide는 체계적으로 정리된 **Java 면접 가이드**이자 **백엔�
 - [Java 학습 로드맵(최신판, 4만 자 이상)](./interview-preparation/java-roadmap.md)
 - [개발자 이력서 작성 가이드](./interview-preparation/resume-guide.md)
 - [프로젝트 경험 가이드](./interview-preparation/project-experience-guide.md)
+- [자주 나오는 면접 질문 자가 테스트](./interview-preparation/self-test-of-common-interview-questions.md)
+- [우수 면접 후기 모음](./interview-preparation/interview-experience.md)
 - [면접에서 너무 긴장될 때는?](./interview-preparation/how-to-handle-interview-nerves.md)
 - [신입 공채에서 인턴 경험이 없다면? 인턴 경험은 어떻게 쓸까?](./interview-preparation/internship-experience.md)
 
@@ -77,6 +79,8 @@ JavaGuide는 체계적으로 정리된 **Java 면접 가이드**이자 **백엔�
 - [LinkedHashMap 핵심 소스 코드 분석](./java/collection/linkedhashmap-source-code.md)
 - [CopyOnWriteArrayList 핵심 소스 코드 분석](./java/collection/copyonwritearraylist-source-code.md)
 - [ArrayBlockingQueue 핵심 소스 코드 분석](./java/collection/arrayblockingqueue-source-code.md)
+- [PriorityQueue 핵심 소스 코드 분석](./java/collection/priorityqueue-source-code.md)
+- [DelayQueue 핵심 소스 코드 분석](./java/collection/delayqueue-source-code.md)
 
 ### IO
 
@@ -204,11 +208,16 @@ JVM 파트는 주로 [JVM 가상 머신 사양-Java8](https://docs.oracle.com/ja
 - [Redis 영속화 메커니즘 상세 설명](./database/redis/redis-persistence.md)
 - [Redis 메모리 단편화 상세 설명](./database/redis/redis-memory-fragmentation.md)
 - [Redis 주요 블로킹 원인 정리](./database/redis/redis-common-blocking-problems-summary.md)
+- [Redis 클러스터 상세 설명](./database/redis/redis-cluster.md)
 
 ### MongoDB
 
 - [MongoDB 주요 지식 포인트 & 면접 질문 정리(상)](./database/mongodb/mongodb-questions-01.md)
 - [MongoDB 주요 지식 포인트 & 면접 질문 정리(하)](./database/mongodb/mongodb-questions-02.md)
+
+## 검색 엔진
+
+[Elasticsearch 자주 나오는 면접 질문 정리](./database/elasticsearch/elasticsearch-questions-01.md)
 
 ## 개발 도구
 
@@ -246,6 +255,8 @@ JVM 파트는 주로 [JVM 가상 머신 사양-Java8](https://docs.oracle.com/ja
 
 ## 시스템 설계
 
+- [⭐시스템 설계 단골 면접 질문 정리](./system-design/system-design-questions.md)
+- [⭐디자인 패턴 단골 면접 질문 정리](./system-design/design-pattern.md)
 
 ### 기초
 
@@ -262,6 +273,7 @@ JVM 파트는 주로 [JVM 가상 머신 사양-Java8](https://docs.oracle.com/ja
 **지식 포인트/면접 질문 정리** :
 
 - [Spring 주요 지식 포인트 & 면접 질문 정리](./system-design/framework/spring/spring-knowledge-and-questions-summary.md)
+- [Spring Boot 주요 지식 포인트 & 면접 질문 정리](./system-design/framework/spring/springboot-knowledge-and-questions-summary.md)
 - [Spring/Spring Boot 주요 애너테이션 정리](./system-design/framework/spring/spring-common-annotations.md)
 - [SpringBoot 입문 가이드](https://github.com/Snailclimb/springboot-guide)
 

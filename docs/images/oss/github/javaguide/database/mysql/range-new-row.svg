@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="232" viewBox="0 0 560 232" role="img" lang="ko" aria-labelledby="range-new-row-title range-new-row-desc">
+  <title id="range-new-row-title">같은 조건으로 조회했는데 왜 행이 하나 더 나올까?</title>
+  <desc id="range-new-row-desc">처음에는 id가 1부터 20까지인 레코드만 있습니다. 트랜잭션 2가 먼저 20개 행을 조회하고, 트랜잭션 1이 id가 21인 레코드를 삽입하고 커밋한 뒤, 트랜잭션 2가 같은 조건으로 다시 조회하면 21개 행이 나옵니다.</desc>
+  <rect width="560" height="232" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+    <g id="range-new-row-header">
+      <text x="20" y="32" text-anchor="start" font-size="18" font-weight="640" fill="#232A2B">Read Committed · 1 ≤ id ≤ 30 조회</text>
+      <text x="452" y="31" text-anchor="start" font-size="15" font-weight="500" fill="#535957">시간</text>
+      <path d="M495 25H539m-6 -5 6 5-6 5" fill="none" stroke="#535957" stroke-width="1.8"/>
+      <path d="M20 48H540" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
+    </g>
+    <g id="range-new-row-timeline">
+      <path d="M132 60V167" fill="none" stroke="#C9CCC4" stroke-width="1.2" stroke-dasharray="4 5"/>
+      <path d="M252 60V167" fill="none" stroke="#C9CCC4" stroke-width="1.2" stroke-dasharray="4 5"/>
+      <path d="M372 60V167" fill="none" stroke="#C9CCC4" stroke-width="1.2" stroke-dasharray="4 5"/>
+      <path d="M492 60V167" fill="none" stroke="#C9CCC4" stroke-width="1.2" stroke-dasharray="4 5"/>
+      <text x="21" y="93" text-anchor="start" font-size="10.9" font-weight="610" fill="#232A2B">트랜잭션 1</text>
+      <path d="M85 87H540" fill="none" stroke="#BDC6C3" stroke-width="1.5"/>
+      <text x="21" y="148" text-anchor="start" font-size="10.9" font-weight="610" fill="#232A2B">트랜잭션 2</text>
+      <path d="M85 142H540" fill="none" stroke="#BDC6C3" stroke-width="1.5"/>
+    </g>
+    <g id="range-new-row-event-1">
+      <rect x="78" y="122" width="108" height="40" rx="7" fill="#E3ECF2"/>
+      <text x="132" y="148" text-anchor="middle" font-size="14.1" font-weight="620" fill="#315570" data-text-role="key">20개 행 조회</text>
+    </g>
+    <g id="range-new-row-event-2">
+      <rect x="198" y="67" width="108" height="40" rx="7" fill="#F9E8C9"/>
+      <text x="252" y="93" text-anchor="middle" font-size="17" font-weight="620" fill="#915000" data-text-role="key">id=21 삽입</text>
+    </g>
+    <g id="range-new-row-event-3">
+      <rect x="318" y="67" width="108" height="40" rx="7" fill="#DEF0E6"/>
+      <text x="372" y="93" text-anchor="middle" font-size="17" font-weight="620" fill="#196348" data-text-role="key">커밋</text>
+    </g>
+    <g id="range-new-row-event-4">
+      <rect x="438" y="122" width="108" height="40" rx="7" fill="#DEF0E6"/>
+      <text x="492" y="148" text-anchor="middle" font-size="17" font-weight="620" fill="#196348" data-text-role="key">21개 행 조회</text>
+    </g>
+    <g id="range-new-row-result">
+      <path d="M20 180H540" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
+      <text x="20" y="212" text-anchor="start" font-size="16" font-weight="570" fill="#535957">조회 범위는 같지만 두 번째 결과에 id = 21 행이 추가됨</text>
+    </g>
+  </g>
+</svg>

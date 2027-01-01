@@ -198,7 +198,7 @@ public interface PlatformTransactionManager {
 
 주된 이유는 트랜잭션 관리 행위를 추상화하고 각 플랫폼이 이를 구현하게 함으로써, 외부에 제공하는 행위는 변하지 않도록 보장하고 확장을 쉽게 하기 위해서입니다.
 
-**"왜 우리는 인터페이스를 사용해야 할까?"** 에 대해 제가 얼마 전에 공유한 내용이 있습니다.
+제가 예전에 **왜 인터페이스를 사용해야 하는지**에 대해 쓴 글이 있는데, 여기에 발췌해 소개합니다.
 
 > 《디자인 패턴》(GoF 책)은 아주 오래전부터 구현이 아닌 인터페이스에 맞춰 프로그래밍하라고 말해 왔는데, 왜 인터페이스 기반으로 프로그래밍해야 하는지 정말 알고 계신가요?
 >
@@ -290,7 +290,7 @@ public interface TransactionStatus{
 
 예를 들어 A 클래스의 `aMethod()` 메서드에서 B 클래스의 `bMethod()` 메서드를 호출한다고 합시다. 이때 비즈니스 계층 메서드 간 상호 호출에 따른 트랜잭션 문제가 생깁니다. `bMethod()`에서 예외가 발생해 롤백해야 한다면, `aMethod()`도 함께 롤백되게 하려면 트랜잭션 전파 행위를 어떻게 설정해야 할까요? 이때 트랜잭션 전파 행위에 대한 지식이 필요하므로, 모르신다면 꼭 잘 살펴보시기 바랍니다.
 
-아래 전파 행위 코드는 모두 import와 일부 구현 세부를 생략한 예시 코드 조각이며, 여기서 `Propagation.xxx`는 교체해야 하는 자리 표시자일 뿐 그대로 컴파일 가능한 완전한 클래스가 아닙니다.
+아래 전파 행위 코드는 모두 import와 일부 구현 세부를 생략한 예시 코드 조각이며, 여기서 `Propagation.xxx`는 실제 값으로 바꿔야 하는 자리 표시자입니다. 따라서 이 코드는 그대로 컴파일할 수 있는 완전한 클래스가 아닙니다.
 
 ```java
 @Service
@@ -425,23 +425,23 @@ class B {
 
 **3.`TransactionDefinition.PROPAGATION_NESTED`**:
 
-현재 트랜잭션이 존재하면 현재 트랜잭션의 중첩 트랜잭션으로 새 트랜잭션을 생성해 실행하고, 현재 트랜잭션이 없으면 `TransactionDefinition.PROPAGATION_REQUIRED`와 비슷하게 동작합니다. 즉 다음과 같습니다.
+JDBC 세이브포인트를 지원하는 `DataSourceTransactionManager`를 예로 들면, `PROPAGATION_NESTED`의 동작은 호출 시점에 트랜잭션이 있는지 여부에 따라 달라집니다.
 
-- 외부 메서드가 트랜잭션을 시작한 경우, 내부에서 새 트랜잭션을 시작하여 중첩 트랜잭션으로 존재합니다.
-- 외부 메서드에 트랜잭션이 없다면 별도의 트랜잭션을 시작하며, `PROPAGATION_REQUIRED`와 비슷합니다.
+- 이미 트랜잭션이 있을 때는 Spring이 같은 물리 트랜잭션 안에 세이브포인트를 생성합니다. 내부 메서드는 세이브포인트까지 롤백할 수 있으며, 그 이전에 외부 트랜잭션에서 수행한 변경은 유지됩니다. 내부 메서드가 정상적으로 반환되더라도 외부 트랜잭션이 롤백되면 내부의 쓰기 작업도 함께 취소됩니다.
+- 트랜잭션이 없을 때는 `PROPAGATION_REQUIRED`와 동작이 같으며, Spring이 트랜잭션을 새로 시작합니다.
 
-`TransactionDefinition.PROPAGATION_NESTED`가 나타내는 중첩 트랜잭션은 부모-자식 관계로 표현되며, 핵심 개념은 자식 트랜잭션이 독립적으로 커밋되지 않고 부모 트랜잭션에 의존하여 부모 트랜잭션 안에서 실행된다는 것입니다. 부모 트랜잭션이 커밋되면 자식 트랜잭션도 함께 커밋되고, 당연히 부모 트랜잭션이 롤백되면 자식 트랜잭션도 롤백됩니다.
+반면 `PROPAGATION_REQUIRES_NEW`는 기존 트랜잭션을 일시 중단(suspend)하고 독립적인 물리 트랜잭션을 시작합니다. 내부 트랜잭션이 일단 커밋되면 외부 트랜잭션이 롤백되더라도 이 커밋은 취소되지 않습니다.
 
-> `TransactionDefinition.PROPAGATION_REQUIRES_NEW`와의 차이점: `PROPAGATION_REQUIRES_NEW`는 독립 트랜잭션으로, 외부 트랜잭션에 의존하지 않고 동등한 관계로 나타나며, 실행이 끝나면 즉시 커밋되고 외부 트랜잭션과 무관합니다.
+A가 이미 트랜잭션을 시작했고 프록시를 통해 B를 호출한다고 가정합니다. B가 정상적으로 반환된 뒤 A가 롤백되었다면, B의 쓰기 작업은 남아 있을까요?
 
-자식 트랜잭션은 자체적인 특성도 있어서 독립적으로 롤백할 수 있고 부모 트랜잭션의 롤백을 유발하지 않습니다. 단, 자식 트랜잭션의 예외를 처리해서 예외가 부모 트랜잭션에 감지되어 외부 트랜잭션이 롤백되는 일을 피해야 한다는 전제가 있습니다.
+![A가 프록시를 통해 B를 호출한 뒤 롤백하면, REQUIRED와 NESTED의 쓰기는 함께 롤백되고 REQUIRES_NEW로 이미 독립 커밋된 B의 쓰기는 유지됩니다](./images/spring-transaction/spring-inner-commit.svg)
 
-예를 들어:
+이어서 `NESTED`의 예외 처리를 살펴보겠습니다. `aMethod()`가 프록시를 통해 `bMethod()`를 호출하고, 두 메서드 모두 기본 롤백 규칙을 사용한다고 가정합니다.
 
-- `aMethod()`가 롤백되면 중첩 트랜잭션인 `bMethod()`도 롤백됩니다.
-- `bMethod()`가 롤백될 때 `aMethod()`가 롤백되는지는 `bMethod()`의 예외가 처리되었는지에 달려 있습니다.
+- `aMethod()`가 롤백되면 `bMethod()`의 쓰기 작업도 롤백됩니다.
+- `bMethod()`가 `RuntimeException`을 던지면, 예외가 B의 트랜잭션 인터셉터에 전달될 때 Spring이 먼저 세이브포인트까지 롤백합니다. 이후에는 A가 이 예외를 어떻게 처리하는지에 따라 달라집니다.
 
-  - `bMethod()`의 예외가 처리되지 않은 경우, 즉 `bMethod()` 내부에서 예외를 처리하지 않고 `aMethod()`도 예외를 처리하지 않았다면 `aMethod()`가 예외를 감지하게 되어 전체가 롤백됩니다.
+  - `aMethod()`가 예외를 잡지 않으면 예외가 A의 트랜잭션 인터셉터까지 전달되어 전체 트랜잭션이 롤백됩니다.
 
     ```java
     @Service
@@ -464,7 +464,7 @@ class B {
     }
     ```
 
-  - `bMethod()`가 예외를 처리하거나 `aMethod()`가 예외를 처리하면 `aMethod()`는 롤백되지 않습니다.
+  - `aMethod()`가 예외를 잡으면 계속 실행할 수 있고, 정상적으로 끝나면 나머지 변경 사항을 커밋할 수 있습니다. 만약 `bMethod()`가 스스로 예외를 삼켜 버리면 트랜잭션 인터셉터가 이 예외를 볼 수 없으므로, 세이브포인트로의 롤백도 자동으로 일어나지 않습니다.
 
     ```java
     @Service
@@ -699,11 +699,9 @@ public class DefaultAopProxyFactory implements AopProxyFactory, Serializable {
 
 #### Spring AOP 자기 호출(self-invocation) 문제
 
-메서드에 `@Transactional` 애너테이션이 붙어 있어도, Spring 트랜잭션 관리자는 다른 클래스의 메서드에서 호출될 때만 동작하고, 같은 클래스 안의 메서드에서 호출될 때는 동작하지 않습니다.
+Spring 기본 프록시 모드에서 `@Transactional`이 적용되는지 판단하려면, 먼저 이번 호출이 [프록시 객체](https://docs.spring.io/spring-framework/reference/core/aop/proxying.html)를 거쳤는지 확인해야 합니다.
 
-이는 Spring AOP의 동작 원리 때문입니다. Spring AOP는 동적 프록시로 트랜잭션 관리를 구현하므로, 런타임에 `@Transactional` 애너테이션이 있는 메서드에 대해 프록시 객체를 생성하고 메서드 호출 전후에 트랜잭션 로직을 적용합니다. 해당 메서드가 다른 클래스에서 호출되면 프록시 객체가 메서드 호출을 가로채 트랜잭션을 처리합니다. 하지만 같은 클래스의 다른 메서드 내부에서 호출하면 프록시 객체가 이 내부 호출을 가로챌 수 없으므로 트랜잭션이 적용되지 않습니다.
-
-`MyService` 클래스의 `method1()`에서 `method2()`를 호출하면 `method2()`의 트랜잭션이 적용되지 않습니다.
+아래 `method1()`은 같은 `MyService` 객체에서 `method2()`를 직접 호출하며, 이는 `this.method2()`와 같습니다. 호출이 프록시를 우회하므로 트랜잭션 인터셉터가 `method2()`에 설정된 트랜잭션을 적용하지 않습니다.
 
 ```java
 @Service
@@ -719,6 +717,10 @@ private void method1() {
   }
 }
 ```
+
+![Spring 프록시는 외부에서 method2()를 호출할 때는 가로채지만, MyService 내부에서 직접 호출하면 프록시를 우회합니다](../../../images/oss/github/javaguide/system-design/framework/spring/spring-proxy-self-invocation.webp)
+
+여기서 우회되는 것은 `method2()`의 트랜잭션 인터셉트입니다. 호출한 쪽에서 이미 트랜잭션을 시작했다면, `method2()` 안의 데이터베이스 작업은 여전히 바깥 트랜잭션에 참여할 수 있습니다.
 
 해결 방법은 같은 클래스 안에서의 자기 호출을 피하거나, Spring AOP 프록시 대신 AspectJ를 사용하는 것입니다.
 
@@ -757,7 +759,6 @@ private void method1() {
 - Spring 공식 문서: [https://docs.spring.io/spring/docs/4.2.x/spring-framework-reference/html/transaction.html](https://docs.spring.io/spring/docs/4.2.x/spring-framework-reference/html/transaction.html)
 - 《Spring5 고급 프로그래밍》
 - Spring의 @transactional 사용법을 철저히 파악하기: [https://www.ibm.com/developerworks/cn/java/j-master-spring-transactional-use/index.html](https://www.ibm.com/developerworks/cn/java/j-master-spring-transactional-use/index.html)
-- Spring 트랜잭션의 전파 특성: [원문 링크 (중국어 글)](https://github.com/love-somnus/Spring/wiki/Spring事务的传播特性)
+- Spring 트랜잭션의 전파 특성: [원문 링크 (중국어 글)](https://web.archive.org/web/20201224142019/https://github.com/love-somnus/Spring/wiki/Spring%E4%BA%8B%E5%8A%A1%E7%9A%84%E4%BC%A0%E6%92%AD%E7%89%B9%E6%80%A7)
 - [Spring 트랜잭션 전파 행위 상세](https://segmentfault.com/a/1190000013341344) (중국어): [https://segmentfault.com/a/1190000013341344](https://segmentfault.com/a/1190000013341344) (중국어)
 - Spring의 프로그래밍 방식 트랜잭션 관리와 선언적 트랜잭션 관리 전면 분석: [https://www.ibm.com/developerworks/cn/education/opensource/os-cn-spring-trans/index.html](https://www.ibm.com/developerworks/cn/education/opensource/os-cn-spring-trans/index.html)
-

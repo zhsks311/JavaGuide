@@ -198,9 +198,9 @@ Spring에서 `JdbcTemplate`, `HibernateTemplate`처럼 Template으로 끝나는 
 
 #### 이벤트 역할
 
-`ApplicationEvent`(`org.springframework.context` 패키지 아래)가 이벤트 역할을 합니다. 이는 추상 클래스이며, `java.util.EventObject`를 상속하고 `java.io.Serializable` 인터페이스를 구현합니다.
+Spring에 내장된 애플리케이션 이벤트는 `org.springframework.context.ApplicationEvent`를 상속합니다. 이는 추상 클래스이며, `java.util.EventObject`를 상속합니다. 사용자 정의 이벤트는 `ApplicationEvent`를 상속해도 되고, 일반 Java 객체를 그대로 사용해도 됩니다.
 
-Spring에는 기본적으로 다음 이벤트들이 존재하며, 모두 `ApplicationContextEvent`의 구현(`ApplicationContextEvent`를 상속)입니다.
+다음과 같은 대표적인 컨테이너 이벤트들은 모두 `ApplicationContextEvent`를 상속합니다.
 
 - `ContextStartedEvent`: `ApplicationContext`가 시작된 후 발생하는 이벤트
 - `ContextStoppedEvent`: `ApplicationContext`가 중지된 후 발생하는 이벤트
@@ -211,14 +211,14 @@ Spring에는 기본적으로 다음 이벤트들이 존재하며, 모두 `Applic
 
 #### 이벤트 리스너 역할
 
-`ApplicationListener`가 이벤트 리스너 역할을 하며, `ApplicationEvent`를 처리하는 `onApplicationEvent()` 메서드 하나만 정의된 인터페이스입니다. `ApplicationListener` 인터페이스의 소스 코드는 다음과 같으며, 인터페이스 정의를 보면 이벤트가 `ApplicationEvent`를 구현하기만 하면 된다는 것을 알 수 있습니다. 따라서 Spring에서는 `ApplicationListener` 인터페이스의 `onApplicationEvent()` 메서드만 구현하면 이벤트 리스닝을 완성할 수 있습니다.
+`ApplicationListener`는 Spring에서 제공하는 이벤트 리스너 인터페이스입니다. 이 인터페이스를 구현할 때 제네릭 파라미터 `E`는 반드시 `ApplicationEvent` 또는 그 하위 클래스여야 합니다. 인터페이스를 구현하는 방법 외에 `@EventListener` 어노테이션으로도 이벤트를 리스닝할 수 있으며, 이는 뒤에서 예제로 설명하겠습니다.
 
 ```java
 package org.springframework.context;
 import java.util.EventListener;
 @FunctionalInterface
 public interface ApplicationListener<E extends ApplicationEvent> extends EventListener {
-    void onApplicationEvent(E var1);
+    void onApplicationEvent(E event);
 }
 ```
 
@@ -233,7 +233,7 @@ public interface ApplicationEventPublisher {
         this.publishEvent((Object)event);
     }
 
-    void publishEvent(Object var1);
+    void publishEvent(Object event);
 }
 
 ```
@@ -242,57 +242,57 @@ public interface ApplicationEventPublisher {
 
 ### Spring 이벤트 흐름 정리
 
-1. 이벤트 정의: `ApplicationEvent`를 상속하는 클래스를 구현하고 해당 생성자를 작성합니다.
-2. 이벤트 리스너 정의: `ApplicationListener` 인터페이스를 구현하고 `onApplicationEvent()` 메서드를 재정의합니다.
-3. 이벤트 발행자로 메시지 발행: `ApplicationEventPublisher`의 `publishEvent()` 메서드로 메시지를 발행할 수 있습니다.
+예를 들어 메시지를 발행한 뒤 메시지 내용을 콘솔에 출력하고 싶다고 가정해 보겠습니다. Spring의 이벤트 메커니즘을 사용하면 세 단계로 구현할 수 있습니다.
 
-Example:
+1. 이벤트 정의: Spring 4.2부터 [`publishEvent(Object event)`](<https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/context/ApplicationEventPublisher.html#publishEvent(java.lang.Object)>)가 도입되어, 일반 Java 클래스만으로도 메시지 이벤트를 표현할 수 있습니다.
 
-```java
-// 이벤트를 정의한다. ApplicationEvent를 상속하고 해당 생성자를 작성한다.
-public class DemoEvent extends ApplicationEvent{
-    private static final long serialVersionUID = 1L;
+   ```java
+   public class DemoEvent {
+       private final String message;
 
-    private String message;
+       public DemoEvent(String message) {
+           this.message = message;
+       }
 
-    public DemoEvent(Object source,String message){
-        super(source);
-        this.message = message;
-    }
+       public String getMessage() {
+           return message;
+       }
+   }
+   ```
 
-    public String getMessage() {
-         return message;
-          }
+2. 이벤트 리스닝: Spring Bean의 메서드에 `@EventListener`를 붙이면, Spring이 메서드의 파라미터 타입을 기준으로 이벤트를 매칭합니다. 여기서 `onMessage()` 메서드는 `DemoEvent`와 그 하위 클래스의 인스턴스만 처리합니다.
 
+   ```java
+   @Component
+   public class DemoListener {
+       @EventListener
+       public void onMessage(DemoEvent event) {
+           System.out.println("수신한 메시지: " + event.getMessage());
+       }
+   }
+   ```
 
-// 이벤트 리스너를 정의한다. ApplicationListener 인터페이스를 구현하고 onApplicationEvent() 메서드를 재정의한다.
-@Component
-public class DemoListener implements ApplicationListener<DemoEvent>{
+3. 이벤트 발행: `ApplicationEventPublisher`를 주입받아 `publishEvent()` 메서드를 호출합니다.
 
-    // onApplicationEvent로 메시지를 수신
-    @Override
-    public void onApplicationEvent(DemoEvent event) {
-        String msg = event.getMessage();
-        System.out.println("수신한 메시지: "+msg);
-    }
+   ```java
+   @Component
+   public class DemoPublisher {
+       private final ApplicationEventPublisher publisher;
 
-}
-// 이벤트를 발행한다. ApplicationEventPublisher의 publishEvent() 메서드로 메시지를 발행할 수 있다.
-@Component
-public class DemoPublisher {
+       @Autowired
+       public DemoPublisher(ApplicationEventPublisher publisher) {
+           this.publisher = publisher;
+       }
 
-    @Autowired
-    ApplicationContext applicationContext;
+       public void publish(String message) {
+           publisher.publishEvent(new DemoEvent(message));
+       }
+   }
+   ```
 
-    public void publish(String message){
-        // 이벤트 발행
-        applicationContext.publishEvent(new DemoEvent(this, message));
-    }
-}
+`demoPublisher.publish("안녕하세요")`를 호출하면 콘솔에 `수신한 메시지: 안녕하세요`가 출력됩니다.
 
-```
-
-`DemoPublisher`의 `publish()` 메서드를 호출하면, 예를 들어 `demoPublisher.publish("안녕하세요")`를 호출하면 콘솔에 `수신한 메시지: 안녕하세요`가 출력됩니다.
+앞서 언급한 `ApplicationListener<E extends ApplicationEvent>`는 이벤트 타입을 제한하는데, 그렇다면 일반 Java 객체는 어떻게 리스너에 전달될까요? Spring은 이를 `PayloadApplicationEvent`로 감싸고, 위의 `@EventListener` 메서드를 호출할 때 그 안에서 `DemoEvent`를 꺼내 파라미터로 전달합니다.
 
 ## 어댑터 패턴
 

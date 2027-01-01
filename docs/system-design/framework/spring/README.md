@@ -43,11 +43,12 @@ Spring Boot는 여기서 한 걸음 더 나아가 설정, 의존성 관리, 자�
 3. [Spring&SpringMVC&SpringBoot 자주 쓰는 애너테이션 정리](./spring-common-annotations.md): 자주 쓰는 애너테이션을 컨테이너 기능과 연결해 봅니다.
 4. [Spring 트랜잭션 상세 해설](./spring-transaction.md): 트랜잭션 전파, 격리 수준, 롤백 규칙, 적용되지 않는 상황을 중점적으로 익힙니다.
 5. [SpringBoot 자동 구성 원리 상세 해설](./spring-boot-auto-assembly-principles.md): Spring Boot가 왜 별도 설정 없이 바로 쓸 수 있는지 이해합니다.
-6. 이후 필요에 따라 [Spring의 디자인 패턴 상세 해설](./spring-design-patterns-summary.md), [Async 애너테이션 원리 분석](./async.md)을 읽습니다.
+6. 이후 필요에 따라 [Spring의 디자인 패턴 상세 해설](./spring-design-patterns-summary.md), [Async 애너테이션 원리 분석](./async.md), [Spring Boot 핵심 소스 코드 해설](./springboot-source-code.md)을 읽습니다.
 
 ## 핵심 글
 
 - [Spring 자주 나오는 면접 질문 정리](./spring-knowledge-and-questions-summary.md): IoC 컨테이너, AOP 원리, Bean 생명주기, 의존성 주입 등 Spring 핵심 지식을 다룹니다.
+- [Spring Boot 자주 나오는 면접 질문 정리](./springboot-knowledge-and-questions-summary.md): 자동 구성 원리, Starter 메커니즘, 설정 파일 로딩, Actuator 모니터링 등을 다룹니다.
 - [IoC & AOP 상세 해설(빠르게 이해하기)](./ioc-and-aop.md): 제어의 역전, 의존성 주입, 관점 지향 프로그래밍, 동적 프록시 구현 메커니즘을 설명합니다.
 - [Spring&SpringMVC&SpringBoot 자주 쓰는 애너테이션 정리](./spring-common-annotations.md): `@Autowired`, `@Component`, `@RequestMapping` 등 자주 쓰는 애너테이션을 정리합니다.
 - [Spring 트랜잭션 상세 해설](./spring-transaction.md): `@Transactional`, 트랜잭션 전파 속성, 격리 수준, 트랜잭션이 적용되지 않는 상황, 롤백 규칙을 다룹니다.
@@ -55,6 +56,7 @@ Spring Boot는 여기서 한 걸음 더 나아가 설정, 의존성 관리, 자�
 - [Spring Boot의 JAR은 왜 바로 실행될까?](./spring-boot-executable-jar.md): Manifest, Boot Loader, 중첩 의존성 로딩, 실행 가능한 JAR의 패키징 과정을 이해합니다.
 - [Spring의 디자인 패턴 상세 해설](./spring-design-patterns-summary.md): 팩토리 패턴, 프록시 패턴, 싱글톤 패턴, 템플릿 메서드 등이 Spring에서 어떻게 쓰이는지 이해합니다.
 - [Async 애너테이션 원리 분석](./async.md): 비동기 작업 설정, 스레드 풀 설정, `@EnableAsync` 메커니즘을 이해합니다.
+- [Spring Boot 핵심 소스 코드 해설](./springboot-source-code.md): 소스 코드 관점에서 시작 과정, 자동 구성 메커니즘, SpringApplication을 이해합니다.
 
 ## 빈출 질문
 
@@ -76,5 +78,6 @@ Spring Boot는 여기서 한 걸음 더 나아가 설정, 의존성 관리, 자�
 
 - [시스템 설계 지식 체계](../../README.md)
 - [시스템 설계 기초 주제](../../basis/README.md)
+- [디자인 패턴 자주 나오는 면접 질문 정리](../../design-pattern.md)
 - [MyBatis 자주 나오는 면접 질문 정리](../mybatis/mybatis-interview.md)
 - [분산 시스템 지식 체계](../../../distributed-system/README.md)

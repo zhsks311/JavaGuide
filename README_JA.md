@@ -53,7 +53,7 @@
 - [LinkedHashMap コアソースコード解析](https://zhsks311.github.io/JavaGuide/java/collection/linkedhashmap-source-code)
 - [CopyOnWriteArrayList コアソースコード解析](https://zhsks311.github.io/JavaGuide/java/collection/copyonwritearraylist-source-code)
 - [ArrayBlockingQueue コアソースコード解析](https://zhsks311.github.io/JavaGuide/java/collection/arrayblockingqueue-source-code)
-- [PriorityQueue コアソースコード解析](https://javaguide.cn/java/collection/priorityqueue-source-code.html)（原文・中国語）
+- [PriorityQueue コアソースコード解析](https://zhsks311.github.io/JavaGuide/java/collection/priorityqueue-source-code)
 - [DelayQueue コアソースコード解析](https://zhsks311.github.io/JavaGuide/java/collection/delayqueue-source-code)
 
 ### IO
@@ -237,7 +237,7 @@ JVM の部分は主に [JVM 仕様 - Java 8](https://docs.oracle.com/javase/spec
 - [Redis 永続化メカニズム詳解](https://zhsks311.github.io/JavaGuide/database/redis/redis-persistence)
 - [Redis メモリ断片化詳解](https://zhsks311.github.io/JavaGuide/database/redis/redis-memory-fragmentation)
 - [Redis ブロッキングのよくある原因まとめ](https://zhsks311.github.io/JavaGuide/database/redis/redis-common-blocking-problems-summary)
-- [Redis クラスタ詳解](https://javaguide.cn/database/redis/redis-cluster.html)（原文・中国語）
+- [Redis クラスタ詳解](https://zhsks311.github.io/JavaGuide/database/redis/redis-cluster)
 
 ### MongoDB
 
@@ -246,7 +246,7 @@ JVM の部分は主に [JVM 仕様 - Java 8](https://docs.oracle.com/javase/spec
 
 ## 検索エンジン
 
-[Elasticsearch のよく出る面接問題まとめ（有料）](https://javaguide.cn/database/elasticsearch/elasticsearch-questions-01.html)（原文・中国語）
+[Elasticsearch のよく出る面接問題まとめ](https://zhsks311.github.io/JavaGuide/database/elasticsearch/elasticsearch-questions-01)
 
 ![JavaGuide 公式公衆号](https://oss.javaguide.cn/github/javaguide/gongzhonghaoxuanchuan.png)
 
@@ -280,8 +280,8 @@ JVM の部分は主に [JVM 仕様 - Java 8](https://docs.oracle.com/javase/spec
 
 ## システム設計
 
-- [よく出るシステム設計の面接問題まとめ](https://javaguide.cn/system-design/system-design-questions.html)（原文・中国語）
-- [よく出るデザインパターンの面接問題まとめ](https://javaguide.cn/system-design/design-pattern.html)（原文・中国語）
+- [よく出るシステム設計の面接問題まとめ](https://zhsks311.github.io/JavaGuide/system-design/system-design-questions)
+- [よく出るデザインパターンの面接問題まとめ](https://zhsks311.github.io/JavaGuide/system-design/design-pattern)
 
 ### 基礎
 
@@ -298,7 +298,7 @@ JVM の部分は主に [JVM 仕様 - Java 8](https://docs.oracle.com/javase/spec
 **知識ポイント／面接問題のまとめ**:
 
 - [Spring のよく出る知識ポイント＆面接問題まとめ](https://zhsks311.github.io/JavaGuide/system-design/framework/spring/spring-knowledge-and-questions-summary)
-- [SpringBoot のよく出る知識ポイント＆面接問題まとめ](https://javaguide.cn/system-design/framework/spring/springboot-knowledge-and-questions-summary.html)（原文・中国語）
+- [SpringBoot のよく出る知識ポイント＆面接問題まとめ](https://zhsks311.github.io/JavaGuide/system-design/framework/spring/springboot-knowledge-and-questions-summary)
 - [Spring/SpringBoot のよく使うアノテーションまとめ](https://zhsks311.github.io/JavaGuide/system-design/framework/spring/spring-common-annotations)
 - [SpringBoot 初心者ガイド](https://github.com/Snailclimb/springboot-guide)
 

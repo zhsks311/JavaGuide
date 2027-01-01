@@ -445,7 +445,7 @@ Skills는 `SKILL.md`를 통해 Coding Agent의 능력을 확장합니다. Coding
 
 Skill의 본문은 사용할 때만 컨텍스트에 로드되므로(점진적 로딩), 긴 절차, 체크리스트, 프로젝트 지식, 스크립트, 참고 자료를 축적하는 데 매우 적합합니다.
 
-![Skill 점진적 공개](../../images/oss/github/javaguide/ai/skills/agent-skills-progressive-disclosure.webp)
+![PDF 텍스트를 추출할 때는 먼저 Skill 목록을 읽고, 일치하는 항목이 있으면 추출 명령을 읽으며, 양식 작성 가이드는 아직 로드하지 않는다](../../images/oss/github/javaguide/ai/skills/pdf-skill-loading-dc525e4a73.webp)
 
 Skills와 Prompt, MCP, Function Calling의 역할 분담을 체계적으로 이해하고 싶다면 [Agent Skills란? Prompt, MCP와 정확히 무엇이 다른가?](../../ai/agent/skills.md)를 보세요.
 

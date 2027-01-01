@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="232" viewBox="0 0 560 232" role="img" lang="ko" aria-labelledby="stale-writeback-title stale-writeback-desc">
+  <title id="stale-writeback-title">1을 두 번 뺐는데 왜 1만 줄어들까요?</title>
+  <desc id="stale-writeback-desc">두 트랜잭션이 모두 20을 읽고, 애플리케이션이 각각 19를 계산합니다. 트랜잭션 1이 19를 다시 쓰고 커밋한 뒤, 트랜잭션 2도 19를 다시 쓰고 커밋하여 결과적으로 1만 줄어듭니다.</desc>
+  <rect width="560" height="232" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+    <g id="stale-writeback-header">
+      <text x="20" y="32" text-anchor="start" font-size="18" font-weight="640" fill="#232A2B">앱이 읽고 계산 · 초기값 A = 20</text>
+      <text x="452" y="31" text-anchor="start" font-size="15" font-weight="500" fill="#535957">시간</text>
+      <path d="M495 25H539m-6 -5 6 5-6 5" fill="none" stroke="#535957" stroke-width="1.8"/>
+      <path d="M20 48H540" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
+    </g>
+    <g id="stale-writeback-timeline">
+      <path d="M132 60V167" fill="none" stroke="#C9CCC4" stroke-width="1.2" stroke-dasharray="4 5"/>
+      <path d="M252 60V167" fill="none" stroke="#C9CCC4" stroke-width="1.2" stroke-dasharray="4 5"/>
+      <path d="M372 60V167" fill="none" stroke="#C9CCC4" stroke-width="1.2" stroke-dasharray="4 5"/>
+      <path d="M492 60V167" fill="none" stroke="#C9CCC4" stroke-width="1.2" stroke-dasharray="4 5"/>
+      <text x="21" y="93" text-anchor="start" font-size="10.9" font-weight="610" fill="#232A2B">트랜잭션 1</text>
+      <path d="M85 87H540" fill="none" stroke="#BDC6C3" stroke-width="1.5"/>
+      <text x="21" y="148" text-anchor="start" font-size="10.9" font-weight="610" fill="#232A2B">트랜잭션 2</text>
+      <path d="M85 142H540" fill="none" stroke="#BDC6C3" stroke-width="1.5"/>
+    </g>
+    <g id="stale-writeback-event-1">
+      <rect x="78" y="67" width="108" height="40" rx="7" fill="#E3ECF2"/>
+      <text x="132" y="93" text-anchor="middle" font-size="17" font-weight="620" fill="#315570" data-text-role="key">20 읽음</text>
+    </g>
+    <g id="stale-writeback-event-2">
+      <rect x="198" y="122" width="108" height="40" rx="7" fill="#E3ECF2"/>
+      <text x="252" y="148" text-anchor="middle" font-size="17" font-weight="620" fill="#315570" data-text-role="key">20 읽음</text>
+    </g>
+    <g id="stale-writeback-event-3">
+      <rect x="318" y="67" width="108" height="40" rx="7" fill="#DEF0E6"/>
+      <text x="372" y="93" text-anchor="middle" font-size="17" font-weight="620" fill="#196348" data-text-role="key">A = 19 커밋</text>
+    </g>
+    <g id="stale-writeback-event-4">
+      <rect x="438" y="122" width="108" height="40" rx="7" fill="#F9E4DE"/>
+      <text x="492" y="148" text-anchor="middle" font-size="17" font-weight="620" fill="#A33932" data-text-role="key">19 다시 씀</text>
+    </g>
+    <g id="stale-writeback-result">
+      <path d="M20 180H540" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
+      <text x="20" y="212" text-anchor="start" font-size="16" font-weight="570" fill="#535957">두 트랜잭션 모두 20에서 1을 빼서 19를 씁니다.</text>
+    </g>
+  </g>
+</svg>

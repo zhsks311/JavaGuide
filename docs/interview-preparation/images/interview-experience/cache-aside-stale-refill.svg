@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="280" viewBox="0 0 600 280" role="img" lang="ko" aria-labelledby="stale-refill-title stale-refill-desc">
+  <title id="stale-refill-title">판매자가 캐시를 삭제한 뒤, 샤오왕의 읽기 요청이 이전 가격을 다시 써 넣음</title>
+  <desc id="stale-refill-desc">샤오왕이 상품 상세 페이지를 열었을 때 캐시 미스가 나서 MySQL에서 99위안을 조회합니다. 읽기 요청이 아직 캐시를 채우기 전에 판매자가 가격을 89위안으로 바꾸고, 트랜잭션을 커밋한 뒤 캐시를 삭제합니다. 이후 샤오왕의 요청이 이전 가격을 Redis에 다시 씁니다. 결국 MySQL에는 89위안이, Redis에는 99위안이 남습니다.</desc>
+  <rect width="600" height="280" rx="12" fill="#FAF9F6" data-node="false"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="17" fill="#232A2B" text-anchor="middle" stroke-linecap="round" stroke-linejoin="round">
+    <g id="stale-refill-time" data-text-role="aux">
+      <text x="49" y="33" fill="#535957">시간</text>
+      <path id="stale-refill-time-axis" data-connector="true" d="M94 27H579" fill="none" stroke="#535957" stroke-width="1.7"/>
+      <path d="M571 21L579 27L571 33" fill="none" stroke="#535957" stroke-width="1.7"/>
+      <path d="M246 44V211M426 44V211" fill="none" stroke="#BDBEB7" stroke-width="1.4" stroke-dasharray="4 5"/>
+    </g>
+    <g id="stale-refill-reader">
+      <text x="49" y="78" font-weight="600">샤오왕</text>
+      <text x="49" y="102" fill="#535957">읽기 요청</text>
+      <rect id="stale-refill-read" data-node="true" x="92" y="50" width="143" height="72" rx="8" fill="#E3ECF2"/>
+      <text x="163.5" y="77" fill="#315570">캐시 미스</text>
+      <text x="163.5" y="106" fill="#315570" font-size="18.4" font-weight="600">DB 조회 99위안</text>
+      <text x="336" y="78" fill="#315570">아직 캐시에 안 씀</text>
+      <path id="stale-refill-wait" data-connector="true" d="M257 94H415" fill="none" stroke="#315570" stroke-width="1.8"/>
+      <path d="M408 89L415 94L408 99" fill="none" stroke="#315570" stroke-width="1.8"/>
+      <rect id="stale-refill-backfill" data-node="true" x="437" y="50" width="143" height="72" rx="8" fill="#F8E6DF"/>
+      <text x="508.5" y="77" fill="#913E2E">Redis에 기록</text>
+      <text x="508.5" y="106" fill="#913E2E" font-size="17" font-weight="600">이전 가격 99위안</text>
+    </g>
+    <g id="stale-refill-writer">
+      <text x="49" y="165" font-weight="600">판매자</text>
+      <text x="49" y="189" fill="#535957">쓰기 요청</text>
+      <rect id="stale-refill-update" data-node="true" x="257" y="137" width="158" height="72" rx="8" fill="#DDEFE5"/>
+      <text x="336" y="166" fill="#216A53" font-size="16.1" font-weight="600">새 가격 89위안 커밋</text>
+      <text x="336" y="193" fill="#216A53">이후 캐시 삭제</text>
+    </g>
+    <g id="stale-refill-result">
+      <path d="M20 224H580" stroke="#D8D9D1" stroke-width="1.4"/>
+      <text x="49" y="258" font-weight="600">최종</text>
+      <g font-size="23" font-weight="600" data-text-role="key">
+        <text x="210" y="259" fill="#216A53">MySQL 89위안</text>
+        <text x="467" y="259" fill="#913E2E">Redis 99위안</text>
+      </g>
+      <text x="336" y="259" font-size="24" fill="#535957">≠</text>
+    </g>
+  </g>
+</svg>

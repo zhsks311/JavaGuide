@@ -359,10 +359,6 @@ System.out.println(person1.getAddress() == person1Copy.getAddress());
 
 **그렇다면 참조 복사란 무엇일까요?** 간단히 말해 참조 복사는 서로 다른 두 참조가 같은 객체를 가리키는 것입니다.
 
-얕은 복사, 깊은 복사, 참조 복사를 설명하기 위해 따로 그림을 하나 그렸습니다.
-
-![얕은 복사, 깊은 복사, 참조 복사 도해](../../images/oss/github/javaguide/java/basis/shallow&deep-copy.png)
-
 ## ⭐️ Object
 
 ### Object 클래스의 주요 메서드는?
@@ -545,14 +541,18 @@ public native int hashCode();
 
 `equals()`를 재정의하면서 `hashCode()` 메서드를 재정의하지 않으면, `equals` 메서드로는 같다고 판단되는 두 객체의 `hashCode` 값이 다를 수 있습니다.
 
-**생각해 보기**: `equals()`를 재정의하면서 `hashCode()` 메서드를 재정의하지 않으면 `HashMap`을 사용할 때 어떤 문제가 생길 수 있을까요?
+`a`와 `b`가 서로 다른 두 객체이고 `a.equals(b)`와 `b.equals(a)`가 모두 `true`라고 가정해 봅시다. 비어 있는 `HashMap`에 `map.put(a, v)`를 실행한 뒤 `map.get(b)`를 호출하면, 반드시 `v`를 얻을 수 있을까요?
+
+![서로 같은 키가 서로 다른 버킷으로 해시되면 a를 저장한 뒤 b로 조회해도 값을 찾지 못하고, hashCode를 고치면 같은 항목을 찾아냅니다](./images/java-basic-questions-02/hashmap-equal-key-buckets.svg)
+
+서로 같은 키가 서로 다른 버킷에 배정되면, `get(b)`는 다른 버킷에 저장된 `a`를 찾지 못합니다.
 
 **정리**:
 
 - `equals` 메서드가 두 객체를 같다고 판단하면 두 객체의 `hashCode` 값도 같아야 합니다.
 - 두 객체의 `hashCode` 값이 같아도 반드시 같은 객체는 아닙니다(해시 충돌).
 
-`hashCode()`와 `equals()`에 관한 더 많은 내용은 [Java hashCode()와 equals()에 관한 여러 문제 해설](https://www.cnblogs.com/skywang12345/p/3324958.html) (중국어)(중국어 글)에서 볼 수 있습니다.
+`hashCode()`와 `equals()`에 관한 더 많은 내용은 [Java hashCode()와 equals()에 관한 여러 문제 해설](https://www.cnblogs.com/skywang12345/p/3324958.html) (중국어)에서 볼 수 있습니다.
 
 ## String
 
@@ -713,6 +713,8 @@ String aa = "ab";
 String bb = "ab";
 System.out.println(aa==bb); // true
 ```
+
+![aa와 bb는 모두 문자열 풀의 같은 ab 객체를 참조하므로 참조가 같습니다](../jvm/images/memory-area/string-intern-table.svg)
 
 문자열 상수 풀에 대한 더 자세한 설명은 [Java 메모리 영역 상세 설명](../jvm/memory-area.md)(중국어 글) 글을 참고하세요.
 

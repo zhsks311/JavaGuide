@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="608" height="304" viewBox="0 0 608 304" lang="ko" role="img" aria-labelledby="redis-persistence-paths-title redis-persistence-paths-desc">
+  <title id="redis-persistence-paths-title">Redis 7.0+는 메모리 데이터와 쓰기 명령을 어떻게 영속화할까요?</title>
+  <desc id="redis-persistence-paths-desc">RDB는 메모리 스냅샷을 파일에 기록합니다. AOF를 켜면 쓰기 명령이 INCR에 추가되고, rewrite 시 자식 프로세스가 새 BASE를 생성하며, 부모 프로세스는 새 INCR에 이후 쓰기를 추가하고, 마지막으로 매니페스트를 원자적으로 전환합니다.</desc>
+  <rect width="608" height="304" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+    <g id="redis-persistence-paths-heading">
+      <text x="20" y="32" font-size="18" font-weight="650" fill="#232A2B" text-anchor="start">Redis 7.0+ · 영속화</text>
+      <text x="588" y="31" font-size="15" font-weight="500" fill="#535957" text-anchor="end">RDB와 AOF는 각각 활성화 가능</text>
+      <path d="M20 48H588" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
+    </g>
+    <g id="redis-persistence-paths-rdb">
+      <text x="20" y="85" font-size="17" font-weight="640" fill="#315570" text-anchor="start">RDB</text>
+      <text x="20" y="106" font-size="15" font-weight="500" fill="#535957" text-anchor="start">스냅샷</text>
+      <rect x="107" y="63" width="122" height="58" rx="7" fill="#E3ECF2"/>
+      <text x="168.0" y="88.0" font-size="17" font-weight="635" fill="#315570" text-anchor="middle">메모리 데이터</text>
+      <text x="168.0" y="111.0" font-size="15" font-weight="490" fill="#315570" text-anchor="middle">특정 시점</text>
+      <path d="M233 92L263 92" fill="none" stroke="#315570" stroke-width="1.8" data-connector="true"/>
+      <path d="M256.4 96.6L263 92 256.4 87.4" fill="none" stroke="#315570" stroke-width="1.8"/>
+      <rect x="267" y="72" width="138" height="40" rx="7" fill="#E3ECF2"/>
+      <text x="336.0" y="97.0" font-size="14.8" font-weight="600" fill="#315570" text-anchor="middle">자식이 스냅샷 기록</text>
+      <path d="M409 92L441 92" fill="none" stroke="#315570" stroke-width="1.8" data-connector="true"/>
+      <path d="M434.4 96.6L441 92 434.4 87.4" fill="none" stroke="#315570" stroke-width="1.8"/>
+      <rect x="445" y="72" width="143" height="40" rx="7" fill="#DEF0E6"/>
+      <text x="516.5" y="98.0" font-size="17" font-weight="610" fill="#196348" text-anchor="middle" font-family="Menlo, Consolas, monospace" data-text-role="key">dump.rdb</text>
+      <path d="M20 134H588" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
+    </g>
+    <g id="redis-persistence-paths-aof">
+      <text x="20" y="172" font-size="17" font-weight="640" fill="#315570" text-anchor="start">AOF</text>
+      <text x="20" y="193" font-size="15" font-weight="500" fill="#535957" text-anchor="start">일반 추가</text>
+      <rect x="107" y="150" width="122" height="58" rx="7" fill="#E3ECF2"/>
+      <text x="168.0" y="175.0" font-size="17" font-weight="635" fill="#315570" text-anchor="middle">쓰기 명령</text>
+      <text x="168.0" y="198.0" font-size="15" font-weight="490" fill="#315570" text-anchor="middle">AOF 버퍼</text>
+      <path d="M233 179L263 179" fill="none" stroke="#315570" stroke-width="1.8" data-connector="true"/>
+      <path d="M256.4 183.6L263 179 256.4 174.4" fill="none" stroke="#315570" stroke-width="1.8"/>
+      <rect x="267" y="150" width="138" height="58" rx="7" fill="#E3ECF2"/>
+      <text x="336.0" y="175.0" font-size="17" font-weight="635" fill="#315570" text-anchor="middle">write</text>
+      <text x="336.0" y="198.0" font-size="15" font-weight="490" fill="#315570" text-anchor="middle">INCR에 추가</text>
+      <path d="M409 179L441 179" fill="none" stroke="#315570" stroke-width="1.8" data-connector="true"/>
+      <path d="M434.4 183.6L441 179 434.4 174.4" fill="none" stroke="#315570" stroke-width="1.8"/>
+      <rect x="445" y="159" width="143" height="40" rx="7" fill="#DEF0E6"/>
+      <text x="516.5" y="185.0" font-size="17" font-weight="610" fill="#196348" text-anchor="middle" data-text-role="key">정책대로 flush</text>
+    </g>
+    <g id="redis-persistence-paths-rewrite">
+      <text x="20" y="254" font-size="17" font-weight="640" fill="#68568A" text-anchor="start">AOF</text>
+      <text x="20" y="275" font-size="15" font-weight="500" fill="#535957" text-anchor="start">rewrite 중</text>
+      <rect x="107" y="222" width="298" height="30" rx="7" fill="#EDE7F5"/>
+      <text x="256.0" y="242.0" font-size="16" font-weight="600" fill="#68568A" text-anchor="middle">자식 프로세스가 새 BASE 생성</text>
+      <rect x="107" y="259" width="298" height="30" rx="7" fill="#EDE7F5"/>
+      <text x="256.0" y="279.0" font-size="16" font-weight="600" fill="#68568A" text-anchor="middle">부모가 이후 쓰기를 새 INCR에 추가</text>
+      <path d="M409 237H425V274H409" fill="none" stroke="#68568A" stroke-width="1.7"/>
+      <path d="M425 255L441 255" fill="none" stroke="#68568A" stroke-width="1.8" data-connector="true"/>
+      <path d="M434.4 259.6L441 255 434.4 250.4" fill="none" stroke="#68568A" stroke-width="1.8"/>
+      <rect x="445" y="226" width="143" height="58" rx="7" fill="#DEF0E6"/>
+      <text x="516.5" y="251.0" font-size="13.8" font-weight="635" fill="#196348" text-anchor="middle">매니페스트 원자 전환</text>
+      <text x="516.5" y="274.0" font-size="15" font-weight="490" fill="#196348" text-anchor="middle">BASE + INCR</text>
+    </g>
+  </g>
+</svg>

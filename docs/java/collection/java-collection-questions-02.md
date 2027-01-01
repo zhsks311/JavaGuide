@@ -239,6 +239,8 @@ JDK1.8의 hash 메서드와 비교하면 JDK 1.7의 hash 메서드는 4번 교�
 
 소스 코드와 함께 `HashMap`에서 연결 리스트가 레드-블랙 트리로 변환되는 과정을 분석해 보겠습니다.
 
+![HashMap 삽입 시 treeifyBin이 호출되었을 때 배열 길이가 64보다 작으면 먼저 확장한다](./images/hashmap-source-code/hashmap-put-flow.svg)
+
 **1. `putVal` 메서드에서 연결 리스트를 레드-블랙 트리로 바꿀지 판단하는 로직.**
 
 연결 리스트의 길이가 8보다 커지면 `treeifyBin`(레드-블랙 트리 변환) 로직을 실행합니다.
@@ -332,6 +334,8 @@ index       = 00001100  (12)
 1. 상위 비트가 0: 위치가 바뀌지 않음.
 2. 상위 비트가 1: 새 위치로 이동(기존 인덱스 위치 + 기존 용량).
 ```
+
+![HashMap이 버킷 8개에서 16개로 확장될 때, 기존 버킷 4의 두 노드가 hash의 오른쪽에서 네 번째 비트에 따라 버킷 4와 버킷 12로 나뉘는 모습](./images/hashmap-source-code/hashmap-resize-split.svg)
 
 ⚠️주의: 여기서 든 예시는 네 번째 이진 비트를 보지만, 더 정확히는 (오른쪽에서 센) 상위 비트를 보는 것입니다. 예를 들어 `length = 32`이면 `length - 1 = 31`이고 이진수는 `11111`이므로 이때는 다섯 번째 이진 비트를 봅니다.
 
@@ -468,11 +472,11 @@ Test.parallelStream     avgt    5   186345456.667 ±  3210435.590  ns/op
 
 **JDK1.8의 ConcurrentHashMap**:
 
-![Java8 ConcurrentHashMap 저장 구조](../../images/oss/github/javaguide/java/collection/java8_concurrenthashmap.png)
+![확장 중이 아닐 때는 빈 버킷에 CAS로 첫 노드를 설치하고, 비어 있지 않은 버킷은 버킷 헤드를 잠근 뒤 다시 확인하여 연결 리스트를 갱신하거나 TreeBin이 레드-블랙 트리를 조작합니다](../../images/oss/github/javaguide/java/collection/concurrent-map-write-bins.svg)
 
-JDK1.8의 `ConcurrentHashMap`은 더 이상 **Segment 배열 + HashEntry 배열 + 연결 리스트**가 아니라 **Node 배열 + 연결 리스트 / 레드-블랙 트리**입니다. 다만 Node는 연결 리스트의 경우에만 사용할 수 있고, 레드-블랙 트리의 경우에는 **`TreeNode`**를 사용해야 합니다. 충돌 연결 리스트가 일정 길이에 도달하면 연결 리스트가 레드-블랙 트리로 변환됩니다.
+JDK 8의 `ConcurrentHashMap`은 `Node` 배열을 사용합니다. 일반 연결 리스트 버킷의 버킷 헤드는 연결 리스트의 첫 노드이고, 트리 버킷의 버킷 헤드는 `TreeBin`입니다. 새 키를 삽입할 때 버킷 안에 연결 리스트 노드가 이미 8개 이상 있으면 트리화를 시도합니다. 이때 배열 길이가 64보다 작으면 먼저 확장을 시도합니다.
 
-`TreeNode`는 레드-블랙 트리 노드를 저장하며 `TreeBin`에 의해 감싸집니다. `TreeBin`은 `root` 속성으로 레드-블랙 트리의 루트 노드를 관리합니다. 레드-블랙 트리가 회전할 때 루트 노드가 원래의 자식 노드로 교체될 수 있는데, 이 시점에 다른 스레드가 이 레드-블랙 트리에 쓰기를 하면 스레드 안전 문제가 발생합니다. 그래서 `ConcurrentHashMap`에서는 `TreeBin`이 `waiter` 속성으로 현재 이 레드-블랙 트리를 사용 중인 스레드를 관리하여 다른 스레드의 진입을 막습니다.
+`TreeBin.root`는 레드-블랙 트리의 루트 노드를 가리키며, 회전할 때 루트 노드가 바뀔 수 있습니다. 트리 버킷을 갱신할 때 쓰기 스레드는 먼저 버킷 헤드를 잠그고 다시 확인합니다. 트리 구조를 조정해야 할 때는 `lockState`를 통해 읽기와 쓰기를 조율합니다. `waiter`는 내부 쓰기 락을 기다리고 있는 스레드를 기록해 두었다가, 마지막 읽기 스레드가 빠져나갈 때 해당 스레드를 깨울 수 있게 합니다.
 
 ```java
 static final class TreeBin<K,V> extends Node<K,V> {
@@ -511,11 +515,11 @@ static class Segment<K,V> extends ReentrantLock implements Serializable {
 
 #### JDK1.8 이후
 
-![Java8 ConcurrentHashMap 저장 구조](../../images/oss/github/javaguide/java/collection/java8_concurrenthashmap.png)
+![확장 중이 아닐 때는 빈 버킷에 CAS로 첫 노드를 설치하고, 비어 있지 않은 버킷은 버킷 헤드를 잠근 뒤 다시 확인하고 나서 연결 리스트를 갱신하거나 TreeBin이 레드-블랙 트리를 조작합니다](../../images/oss/github/javaguide/java/collection/concurrent-map-write-bins.svg)
 
 Java 8은 `ConcurrentHashMap`을 거의 완전히 다시 작성했으며, 코드 양이 Java 7의 1000여 줄에서 현재 6000여 줄로 늘었습니다.
 
-`ConcurrentHashMap`은 `Segment` 세그먼트 락을 없애고 `Node + CAS + synchronized`로 동시성 안전을 보장합니다. 자료구조는 `HashMap` 1.8과 비슷하게 배열 + 연결 리스트/레드-블랙 이진 트리입니다. Java 8에서는 연결 리스트 길이가 일정 임계값(8)을 넘으면 연결 리스트(탐색 시간 복잡도 O(N))를 레드-블랙 트리(탐색 시간 복잡도 O(log(N)))로 변환합니다.
+JDK 8의 `ConcurrentHashMap`은 `Segment` 세그먼트 락을 없애고 `Node + CAS + synchronized`로 동시성 안전을 보장합니다. 새 키를 삽입할 때 버킷 안에 이미 연결 리스트 노드가 8개 이상 있으면 트리화를 시도합니다. 이때 배열 길이가 64보다 작으면 확장을 먼저 시도합니다.
 
 Java 8에서는 락 단위가 더 세밀해졌습니다. 비어 있지 않은 버킷을 갱신할 때는 보통 `synchronized`로 버킷의 첫 노드를 잠그며, 서로 다른 버킷에 대한 갱신은 보통 병렬로 실행될 수 있고 읽기 연산도 이런 버킷 락을 사용하지 않습니다.
 
@@ -560,7 +564,7 @@ public static final Object NULL = new Object();
 
 `ConcurrentHashMap`이 스레드 안전하다는 것은, 여러 스레드가 동시에 읽고 쓰더라도 데이터 불일치가 발생하지 않으며 JDK1.7 및 그 이전 버전의 `HashMap`에서 멀티스레드 조작 때문에 생기던 무한 루프 문제도 일으키지 않는다는 의미입니다. 하지만 모든 복합 연산의 원자성까지 보장한다는 뜻은 아니므로 절대 혼동하지 마세요!
 
-복합 연산이란 여러 기본 연산(`put`, `get`, `remove`, `containsKey` 등)으로 이루어진 연산을 말합니다. 예를 들어 먼저 `containsKey(key)`로 어떤 키가 존재하는지 확인한 다음, 결과에 따라 `put(key, value)`로 삽입하거나 갱신하는 경우입니다. 이런 연산은 실행 도중 다른 스레드에 의해 끼어들어질 수 있어 결과가 예상과 달라질 수 있습니다.
+복합 연산이란 여러 기본 연산(`put`, `get`, `remove`, `containsKey` 등)으로 이루어진 연산을 말합니다. 예를 들어 먼저 `containsKey(key)`로 어떤 키가 존재하는지 확인한 다음, 결과에 따라 `put(key, value)`로 삽입하거나 갱신하는 경우입니다. 이런 연산은 실행 도중 다른 스레드가 끼어들 수 있어 결과가 예상과 달라질 수 있습니다.
 
 예를 들어 두 스레드 A와 B가 동시에 `ConcurrentHashMap`에 대해 다음과 같은 복합 연산을 한다고 해 보겠습니다.
 
@@ -584,9 +588,13 @@ map.put(key, anotherValue);
 
 최종 결과는 예상한 (key, anotherValue)가 아니라 (key, value)가 됩니다. 이것이 복합 연산의 비원자성 때문에 생기는 문제입니다.
 
+B가 같은 키를 먼저 쓴다고 가정해 보겠습니다. 이때 A가 `putIfAbsent`를 사용하면 결과가 어떻게 달라질까요?
+
+![B가 먼저 쓴 뒤, A의 일반 put은 기존 값을 덮어쓰지만 putIfAbsent는 B의 값을 유지합니다](./images/java-collection-questions-02/concurrent-map-check-then-put.svg)
+
 **그렇다면 `ConcurrentHashMap` 복합 연산의 원자성은 어떻게 보장할까요?**
 
-`ConcurrentHashMap`은 `putIfAbsent`, `compute`, `computeIfAbsent`, `computeIfPresent`, `merge` 같은 원자적 복합 연산을 제공합니다. 이 메서드들은 함수를 인자로 받아 주어진 key와 value로 새 value를 계산하고 이를 map에 갱신합니다.
+`ConcurrentHashMap`은 원자적으로 실행되는 복합 연산을 제공합니다. `putIfAbsent(key, value)`는 키가 없을 때만 전달한 값을 씁니다. 함수로 새 값을 계산해야 한다면 `compute`, `computeIfAbsent`, `computeIfPresent` 또는 `merge`를 사용할 수 있습니다.
 
 위 코드는 다음과 같이 바꿀 수 있습니다.
 

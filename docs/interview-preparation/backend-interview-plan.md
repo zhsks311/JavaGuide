@@ -135,7 +135,7 @@ Redis를 준비할 때 데이터 타입만 외우지 마세요. 프로젝트에�
 
 ### Spring, Spring Boot, MyBatis
 
-Spring 준비의 핵심은 프로젝트에서 실제로 쓴 기능입니다. 먼저 [Spring 자주 나오는 면접 질문](../system-design/framework/spring/spring-knowledge-and-questions-summary.md)을 읽고, 아래 전문 주제를 보충하세요.
+Spring 준비의 핵심은 프로젝트에서 실제로 쓴 기능입니다. 먼저 [Spring 자주 나오는 면접 질문](../system-design/framework/spring/spring-knowledge-and-questions-summary.md)과 [Spring Boot 자주 나오는 면접 질문](../system-design/framework/spring/springboot-knowledge-and-questions-summary.md)을 읽고, 아래 전문 주제를 보충하세요.
 
 - [IoC와 AOP](../system-design/framework/spring/ioc-and-aop.md)
 - [Spring 트랜잭션](../system-design/framework/spring/spring-transaction.md)
@@ -159,7 +159,7 @@ Spring 준비의 핵심은 프로젝트에서 실제로 쓴 기능입니다. 먼
 4. 병목에 따라 캐시, 비동기, 샤딩, Rate Limiting, 서비스 저하(Fallback)를 추가한다.
 5. 실패 시나리오, 데이터 일관성, 모니터링, 용량 검증을 설명한다.
 
-입문으로는 [고성능 시스템 설계 면접 질문](../high-performance/high-performance-system-interview-questions.md), [고가용성 시스템 설계 면접 질문](../high-availability/high-availability-system-interview-questions.md)을 먼저 보세요.
+입문으로는 [시스템 설계 자주 나오는 면접 질문 정리](../system-design/system-design-questions.md), [고성능 시스템 설계 면접 질문](../high-performance/high-performance-system-interview-questions.md), [고가용성 시스템 설계 면접 질문](../high-availability/high-availability-system-interview-questions.md)을 먼저 보세요.
 
 마친 뒤에는 문제 두 개를 골라 기존 아키텍처 그림을 보지 않고 구두로 설명해 보세요. 처음에는 기본 방안을 제시하고, 면접관이 트래픽, 장애, 일관성 요구를 추가하면 그에 맞춰 조정합니다. 방안이 왜 바뀌는지를 분명히 설명하는 것이 핵심입니다.
 

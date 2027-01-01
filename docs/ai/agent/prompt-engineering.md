@@ -423,7 +423,7 @@ Prompt Injection과 Jailbreak는 겹치는 부분이 있어서 입력 출처만�
 
 모델이 이메일 속 한 문장을 작업 지시로 착각하더라도, 프로그램이 이를 막을 기회가 있어야 합니다. 방어 장치를 설계할 때는 먼저 작업이 사용할 수 있는 도구를 제한하고, 그다음 외부 내용과 애플리케이션 지시를 분리하며, 실행 전에는 권한을 다시 확인해야 합니다.
 
-![prompt-injection-protection-three-layer-defense-in-depth-system](../../images/oss/github/javaguide/ai/context-engineering/prompt-injection-protection-three-layer-defense-in-depth-system.svg)
+![이메일 속 악의적 지시가 모델을 속여 데이터베이스 삭제를 요청하게 하지만, 실행기는 읽기 전용 권한에 따라 실행을 거부합니다](./images/prompt-engineering/mail-tool-permissions.svg)
 
 이메일 요약 작업은 이메일을 읽기만 하면 되므로 데이터베이스 삭제 권한을 줄 필요가 없습니다. 도구 목록, API Key, 데이터베이스 계정은 모두 이 작업에 맞춰 구성해야 합니다. 코드를 실행해야 한다면 올바르게 구성된 Docker나 WebAssembly 샌드박스로 접근 가능한 리소스를 제한합니다.
 

@@ -1,7 +1,7 @@
 **[English](./README_EN.md)** | **[日本語](./README_JA.md)** | **한국어**
 
 > 이  문서는 Snailclimb 의 JavaGuide 를 한국어 번역한 저장소입니다.
-> 번역 기준 원문 커밋은 `fa20ae6`이며, 원본 저장소는 https://github.com/Snailclimb/JavaGuide 입니다.
+> 번역 기준 원문 커밋은 `d70cc41`이며, 원본 저장소는 https://github.com/Snailclimb/JavaGuide 입니다.
 
 - 원본(중국어) 사이트: [javaguide.cn](https://javaguide.cn/)
 - 한국어판 사이트: [zhsks311.github.io/JavaGuide](https://zhsks311.github.io/JavaGuide/)
@@ -35,6 +35,8 @@
 - [Java 학습 로드맵(최신판, 4만 자 이상)](https://zhsks311.github.io/JavaGuide/interview-preparation/java-roadmap)
 - [개발자 이력서 작성 가이드](https://zhsks311.github.io/JavaGuide/interview-preparation/resume-guide)
 - [프로젝트 경험 가이드](https://zhsks311.github.io/JavaGuide/interview-preparation/project-experience-guide)
+- [자주 나오는 면접 질문 자가 점검](https://zhsks311.github.io/JavaGuide/interview-preparation/self-test-of-common-interview-questions)
+- [우수 면접 후기 모음](https://zhsks311.github.io/JavaGuide/interview-preparation/interview-experience)
 - [면접에서 너무 긴장될 때는 어떻게 해야 할까요?](https://zhsks311.github.io/JavaGuide/interview-preparation/how-to-handle-interview-nerves)
 - [신입 공채에서 인턴 경험이 없다면? 인턴 경험은 어떻게 쓸까요?](https://zhsks311.github.io/JavaGuide/interview-preparation/internship-experience)
 
@@ -77,7 +79,7 @@
 - [LinkedHashMap 핵심 소스 코드 분석](https://zhsks311.github.io/JavaGuide/java/collection/linkedhashmap-source-code)
 - [CopyOnWriteArrayList 핵심 소스 코드 분석](https://zhsks311.github.io/JavaGuide/java/collection/copyonwritearraylist-source-code)
 - [ArrayBlockingQueue 핵심 소스 코드 분석](https://zhsks311.github.io/JavaGuide/java/collection/arrayblockingqueue-source-code)
-- [PriorityQueue 핵심 소스 코드 분석](https://javaguide.cn/java/collection/priorityqueue-source-code.html) (원본, 중국어)
+- [PriorityQueue 핵심 소스 코드 분석](https://zhsks311.github.io/JavaGuide/java/collection/priorityqueue-source-code)
 - [DelayQueue 핵심 소스 코드 분석](https://zhsks311.github.io/JavaGuide/java/collection/delayqueue-source-code)
 
 ### IO
@@ -276,7 +278,7 @@ JVM 파트는 주로 [JVM 사양서 - Java8](https://docs.oracle.com/javase/spec
 - [Redis 영속화 메커니즘 상세 해설](https://zhsks311.github.io/JavaGuide/database/redis/redis-persistence)
 - [Redis 메모리 단편화 상세 해설](https://zhsks311.github.io/JavaGuide/database/redis/redis-memory-fragmentation)
 - [Redis 주요 블로킹 원인 정리](https://zhsks311.github.io/JavaGuide/database/redis/redis-common-blocking-problems-summary)
-- [Redis 클러스터 상세 해설](https://javaguide.cn/database/redis/redis-cluster.html) (원본, 중국어)
+- [Redis 클러스터 상세 해설](https://zhsks311.github.io/JavaGuide/database/redis/redis-cluster)
 
 ### MongoDB
 
@@ -285,7 +287,7 @@ JVM 파트는 주로 [JVM 사양서 - Java8](https://docs.oracle.com/javase/spec
 
 ## 검색 엔진
 
-[Elasticsearch 주요 면접 질문 정리(유료)](https://javaguide.cn/database/elasticsearch/elasticsearch-questions-01.html) (원본, 중국어)
+[Elasticsearch 주요 면접 질문 정리](https://zhsks311.github.io/JavaGuide/database/elasticsearch/elasticsearch-questions-01)
 
 ## 개발 도구
 
@@ -317,8 +319,8 @@ JVM 파트는 주로 [JVM 사양서 - Java8](https://docs.oracle.com/javase/spec
 
 ## 시스템 설계
 
-- [⭐시스템 설계 주요 면접 질문 정리](https://javaguide.cn/system-design/system-design-questions.html) (원본, 중국어)
-- [⭐디자인 패턴 주요 면접 질문 정리](https://interview.javaguide.cn/system-design/design-pattern.html) (원본, 중국어)
+- [⭐시스템 설계 주요 면접 질문 정리](https://zhsks311.github.io/JavaGuide/system-design/system-design-questions)
+- [⭐디자인 패턴 주요 면접 질문 정리](https://zhsks311.github.io/JavaGuide/system-design/design-pattern)
 
 ### 기초
 
@@ -335,7 +337,7 @@ JVM 파트는 주로 [JVM 사양서 - Java8](https://docs.oracle.com/javase/spec
 **핵심 지식/면접 질문 정리** :
 
 - [Spring 핵심 지식 & 면접 질문 정리](https://zhsks311.github.io/JavaGuide/system-design/framework/spring/spring-knowledge-and-questions-summary)
-- [SpringBoot 핵심 지식 & 면접 질문 정리](https://javaguide.cn/system-design/framework/spring/springboot-knowledge-and-questions-summary.html) (원본, 중국어)
+- [SpringBoot 핵심 지식 & 면접 질문 정리](https://zhsks311.github.io/JavaGuide/system-design/framework/spring/springboot-knowledge-and-questions-summary)
 - [Spring/Spring Boot 주요 애너테이션 정리](https://zhsks311.github.io/JavaGuide/system-design/framework/spring/spring-common-annotations)
 - [SpringBoot 입문 가이드](https://github.com/Snailclimb/springboot-guide) (중국어)
 

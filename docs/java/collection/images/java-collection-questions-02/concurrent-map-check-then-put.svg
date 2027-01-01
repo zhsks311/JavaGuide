@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="596" height="277" viewBox="0 0 596 277" role="img" lang="ko" aria-labelledby="concurrent-map-check-then-put-title concurrent-map-check-then-put-desc">
+  <title id="concurrent-map-check-then-put-title">ConcurrentHashMap에서 먼저 확인한 뒤 쓰면 한 번만 쓰는 것이 보장될까요?</title>
+  <desc id="concurrent-map-check-then-put-desc">두 실험 모두 처음에는 같은 key가 존재하지 않습니다. 확인과 쓰기를 분리하면 스레드 A와 B 모두 키가 없다고 판단하고, 이후 A가 B의 값을 덮어씁니다. B가 먼저 putIfAbsent로 쓰면 나중에 putIfAbsent를 호출한 A는 B의 값을 그대로 유지합니다.</desc>
+  <rect width="596" height="277" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+    <g id="concurrent-map-check-then-put-context">
+      <text x="18" y="30" text-anchor="start" font-size="17" font-weight="625" fill="#232A2B">ConcurrentHashMap · 같은 key</text>
+      <text x="578" y="30" text-anchor="end" font-size="15" font-weight="480" fill="#535957">두 실험 모두 빈 맵에서 시작</text>
+      <path d="M18 46H578" stroke="#D8D9D1" stroke-width="1.2" fill="none"/>
+    </g>
+    <g id="concurrent-map-check-then-put-non-atomic">
+      <text x="18" y="75" text-anchor="start" font-size="16" font-weight="610" fill="#232A2B" font-family="Menlo, Consolas, monospace">containsKey + put</text>
+      <text x="577" y="75" text-anchor="end" font-size="15" font-weight="480" fill="#535957">확인과 쓰기를 분리 실행</text>
+      <rect id="concurrent-map-check-then-put-test-a" data-node="true" x="18" y="88" width="110" height="38" rx="6" fill="#E3ECF2"/>
+      <text x="73" y="112.25" text-anchor="middle" font-size="14.4" font-weight="530" fill="#315570">A: 키 없음 확인</text>
+      <path d="M131 107H145m-5 -4 5 4-5 4" stroke="#315570" stroke-width="1.8" fill="none" data-connector="true"/>
+      <rect id="concurrent-map-check-then-put-test-b" data-node="true" x="148" y="88" width="110" height="38" rx="6" fill="#E3ECF2"/>
+      <text x="203" y="112.25" text-anchor="middle" font-size="14.6" font-weight="530" fill="#315570">B: 키 없음 확인</text>
+      <path d="M261 107H275m-5 -4 5 4-5 4" stroke="#315570" stroke-width="1.8" fill="none" data-connector="true"/>
+      <rect id="concurrent-map-check-then-put-put-b" data-node="true" x="278" y="88" width="152" height="38" rx="6" fill="#F6E8CF"/>
+      <text x="354" y="112.6" text-anchor="middle" font-size="16" font-weight="530" fill="#8A4C0D">B 쓰기</text>
+      <path d="M433 107H447m-5 -4 5 4-5 4" stroke="#315570" stroke-width="1.8" fill="none" data-connector="true"/>
+      <rect id="concurrent-map-check-then-put-put-a" data-node="true" x="450" y="88" width="128" height="38" rx="6" fill="#F8E3DB"/>
+      <text x="514" y="112.95" text-anchor="middle" font-size="17" font-weight="600" fill="#A6351D" data-text-role="key">A 덮어쓰기</text>
+      <text x="354" y="150" text-anchor="middle" font-size="16" font-weight="600" fill="#8A4C0D" font-family="Menlo, Consolas, monospace">anotherValue</text>
+      <text x="514" y="150" text-anchor="middle" font-size="17" font-weight="650" fill="#A6351D" font-family="Menlo, Consolas, monospace" data-text-role="key">value</text>
+      <path d="M18 165H578" stroke="#D8D9D1" stroke-width="1.2" fill="none"/>
+    </g>
+    <g id="concurrent-map-check-then-put-atomic">
+      <text x="18" y="191" text-anchor="start" font-size="16" font-weight="610" fill="#232A2B" font-family="Menlo, Consolas, monospace">putIfAbsent</text>
+      <text x="577" y="191" text-anchor="end" font-size="15" font-weight="480" fill="#535957">한 번의 호출로 판단과 쓰기 완료</text>
+      <rect id="concurrent-map-check-then-put-insert-b" data-node="true" x="18" y="204" width="238" height="38" rx="6" fill="#E3ECF2"/>
+      <text x="137" y="228.6" text-anchor="middle" font-size="16" font-weight="530" fill="#315570">B 확인 후 쓰기</text>
+      <path d="M260 223H285m-5 -4 5 4-5 4" stroke="#315570" stroke-width="1.8" fill="none" data-connector="true"/>
+      <rect id="concurrent-map-check-then-put-keep-b" data-node="true" x="290" y="204" width="288" height="38" rx="6" fill="#DDEFE5"/>
+      <text x="434" y="228.6" text-anchor="middle" font-size="16" font-weight="600" fill="#176648" data-text-role="key">A: 키 존재 확인, 기존 값 유지</text>
+      <text x="137" y="264" text-anchor="middle" font-size="16" font-weight="600" fill="#315570" font-family="Menlo, Consolas, monospace">anotherValue</text>
+      <text x="434" y="264" text-anchor="middle" font-size="16" font-weight="630" fill="#176648" font-family="Menlo, Consolas, monospace" data-text-role="key">anotherValue</text>
+    </g>
+  </g>
+</svg>

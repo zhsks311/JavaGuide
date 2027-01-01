@@ -76,7 +76,7 @@ Kafka의 주요 활용 시나리오는 크게 두 가지입니다.
 
 Kafka는 생산자가 발행한 메시지를 **Topic(토픽)** 으로 보내고, 해당 메시지가 필요한 소비자는 이 **Topic(토픽)** 을 구독할 수 있습니다. 아래 그림과 같습니다.
 
-![](../../images/oss/github/javaguide/high-performance/message-queue20210507200944439.png)
+![Topic 주문에는 두 개의 파티션이 있고, 각 파티션의 Leader는 서로 다른 Broker에 분산되어 있습니다. 소비자 그룹 A는 두 소비자가 파티션을 나누어 맡고, 그룹 B의 소비자 한 명은 두 파티션을 독립적으로 읽을 수 있습니다](../../images/oss/github/javaguide/high-performance/message-queue/kafka-topic-layout.svg)
 
 위 그림은 Kafka의 몇 가지 중요한 개념을 보여 줍니다.
 
@@ -198,11 +198,11 @@ if (sendResult.getRecordMetadata() != null) {
 
 #### 소비자가 메시지를 잃어버리는 경우
 
-메시지가 Partition(파티션)에 추가될 때마다 특정 오프셋(offset)이 할당된다는 것은 이미 알고 있습니다. 오프셋(offset)은 Consumer가 현재 소비한 Partition(파티션)의 위치를 나타냅니다. Kafka는 오프셋(offset)을 통해 파티션 내 메시지의 순서를 보장할 수 있습니다.
+Kafka는 파티션 내의 각 메시지에 오프셋(offset)을 할당합니다. 소비자가 어디까지 가져왔는지, 비즈니스 로직이 실제로 어디까지 처리했는지, 소비자 그룹이 어떤 오프셋을 커밋했는지, 이 세 가지는 서로 다를 수 있습니다. 커밋된 오프셋은 나중에 소비를 재개할 때 읽기 시작할 위치를 나타냅니다.
 
-![kafka offset](https://oss.javaguide.cn/github/javaguide/high-performance/message-queue/kafka-offset.jpg)
+![같은 소비자 그룹이 8~11을 가져왔지만 8과 9만 처리를 마쳤습니다. 다음 오프셋 12를 미리 커밋하면 크래시 후 재시작 시 10과 11을 건너뜁니다](../../images/oss/github/javaguide/high-performance/message-queue/kafka-offset-skip.svg)
 
-소비자가 파티션의 어떤 메시지를 가져오면 소비자는 offset을 자동으로 커밋합니다. 자동 커밋에는 문제가 있습니다. 소비자가 메시지를 막 받아서 실제로 소비하려는 순간 갑자기 죽었다고 생각해 보세요. 메시지는 실제로 소비되지 않았는데 offset은 이미 자동으로 커밋되어 버립니다.
+그림에서 소비자는 8~11을 가져왔고 8과 9만 처리를 마쳤는데, 이미 오프셋 12를 커밋했습니다. 이때 프로세스가 크래시되면 재시작 후 12부터 읽게 되므로 아직 처리하지 못한 10과 11을 건너뛰게 됩니다. 예를 들어 자동 커밋을 켠 상태에서 메시지를 다른 스레드에 넘겨 비동기로 처리하고, 소비 스레드는 계속 `poll()`을 호출하는 경우 이런 상황이 발생할 수 있습니다.
 
 **해결 방법은 꽤 투박합니다. 자동 offset 커밋을 수동으로 끄고, 메시지를 실제로 다 소비한 뒤에 직접 offset을 수동 커밋하는 것입니다.** 그러나 꼼꼼한 분이라면 이렇게 하면 메시지가 다시 소비되는 문제가 생긴다는 것을 알아챘을 것입니다. 예를 들어 메시지를 방금 소비했는데 offset을 커밋하기 전에 소비자가 죽으면, 이 메시지는 이론적으로 두 번 소비됩니다.
 
@@ -216,7 +216,7 @@ Kafka가 파티션(Partition)에 다중 복제본(Replica) 메커니즘을 도�
 
 해결 방법은 **acks = all**로 설정하는 것입니다. acks는 Kafka 생산자(Producer)의 매우 중요한 매개변수입니다.
 
-acks의 기본값은 1이며, 이는 메시지가 leader 복제본에 수신되기만 하면 성공적으로 전송된 것으로 간주한다는 뜻입니다. **acks = all**로 설정하면 ISR 목록의 모든 복제본이 메시지를 받았을 때에야 생산자가 서버로부터 응답을 받습니다. 이 모드는 가장 높은 수준이자 가장 안전한 모드로, 둘 이상의 Broker가 메시지를 받았음을 보장할 수 있습니다. 이 모드는 지연 시간이 매우 길어집니다.
+`acks=1`로 설정하면 Leader는 메시지를 로컬 로그에 기록한 직후 생산자에게 성공을 확인해 줍니다. [`acks=all`](https://kafka.apache.org/40/configuration/producer-configs/#acks)로 설정하면 Leader는 동기화 복제본 집합(ISR)에 있는 모든 복제본의 확인을 기다립니다. 그렇다면 ISR에 Leader만 남아 있는 경우에도 여러 복제본이 메시지를 저장했다고 보장할 수 있을까요?
 
 **replication.factor >= 3 설정**
 
@@ -224,9 +224,13 @@ leader 복제본의 메시지를 동기화해 갈 follower 복제본이 있도�
 
 **min.insync.replicas > 1 설정**
 
-보통 **min.insync.replicas> 1**도 설정해야 하는데, 이 설정은 메시지가 최소 2개의 복제본에 기록되어야 성공적으로 전송된 것으로 본다는 뜻입니다. **min.insync.replicas**의 기본값은 1이며, 실제 운영에서는 기본값 1을 가능한 한 피해야 합니다.
+[`min.insync.replicas`](https://kafka.apache.org/40/configuration/broker-configs/#min.insync.replicas)는 `acks=all` 쓰기가 성공하기 위해 필요한 최소 동기화 복제본 수를 결정합니다. 예를 들어 2로 설정하면 ISR에 Leader만 남았을 때는 쓰기에 성공할 수 없습니다.
 
-하지만 Kafka 서비스 전체의 고가용성을 보장하려면 **replication.factor > min.insync.replicas**여야 합니다. 왜일까요? 둘이 같다면 복제본 하나만 죽어도 파티션 전체가 정상적으로 동작하지 못한다고 생각해 보세요. 이는 분명히 고가용성에 위배됩니다! 일반적으로 **replication.factor = min.insync.replicas + 1**로 설정하길 권장합니다.
+복제본 하나에 장애가 발생해도 쓰기를 계속할 수 있도록, 보통 복제본 수 `replication.factor`를 이 기준값보다 높게 설정합니다. 예를 들어 복제본 3개 중 1개가 ISR에서 빠져도 나머지 2개가 요구 조건을 만족합니다.
+
+한 파티션에 복제본이 3개 있고 `min.insync.replicas=2`이며, 각 쓰기 동안 ISR이 변하지 않는다고 가정해 봅시다. ISR에 복제본이 3개 있을 때 `acks=all`은 몇 개의 복제본이 확인해 줄 때까지 기다려야 할까요?
+
+![최소 동기화 복제본 수가 2이고 ISR이 안정적일 때 acks=all은 ISR의 모든 복제본을 기다리며, ISR에 1개만 남으면 쓰기를 거부합니다](./images/kafka-questions-01/kafka-acks-isr.svg)
 
 **unclean.leader.election.enable = false 설정**
 
@@ -259,6 +263,10 @@ Kafka의 신뢰성은 어느 한 가지 매개변수가 결정하는 것이 아�
 ## Rebalance에는 어떤 위험이 있나요? 영향을 어떻게 줄이나요?
 
 Consumer Group 내 소비자 수의 변화, 구독 Topic의 변화, 소비자가 오랫동안 heartbeat를 보내지 않는 경우 모두 Rebalance를 유발할 수 있습니다. Rebalance 동안 파티션이 재할당되고 일부 소비자는 소비를 일시 중단하며, 심한 경우 소비 불안정과 중복 소비가 발생할 수 있습니다.
+
+소비자 그룹이 이 파티션에서 커밋한 offset이 10이라고 가정해 보겠습니다. 소비자 A가 offset 10인 메시지를 데이터베이스에 기록했지만, 다음 offset인 11을 미처 커밋하기 전에 파티션이 같은 그룹의 B에게 넘어갔습니다. B는 어디서부터 읽기 시작할까요?
+
+![소비자 그룹이 커밋한 offset은 여전히 10이므로, B가 파티션을 넘겨받으면 A가 이미 처리한 메시지 10을 다시 읽게 됩니다](./images/kafka-questions-01/kafka-rebalance-replay.svg)
 
 일반적인 최적화 방향은 다음과 같습니다.
 

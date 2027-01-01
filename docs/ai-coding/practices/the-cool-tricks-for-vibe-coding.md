@@ -87,7 +87,7 @@ git worktree add ../project-refactor-user -b feat/refactor-user
 
 Agent 하나에 디렉터리 하나, 브랜치 하나, 작업 하나입니다. 이렇게 하면 Agent들이 아무리 어지럽혀도 자기 작업 영역 안에서만 어지럽힙니다.
 
-![Claude Code Git Worktree](../../images/oss/github/javaguide/ai/coding/claude-code-git-worktree.png)
+![같은 저장소에서 인증 작업과 결제 작업이 각각 독립된 디렉터리와 브랜치를 사용하고, 따로 리뷰한 뒤 메인 브랜치에 병합되는 모습](../../images/oss/github/javaguide/ai/coding/git-worktrees.svg)
 
 ## 시작하기 전에 범위를 좁게 써 두세요
 
@@ -124,7 +124,7 @@ AI에게 무엇을 시킬지는 가능한 한 구체적으로 말하고, 스스�
 
 이것을 설계 검토 문서처럼 쓸 필요는 없습니다.
 
-![Spec Coding 4단계 파이프라인](../../images/oss/github/javaguide/ai/coding/spec-coding-pipeline-flow.png)
+![Spec Coding 4단계 예시: 이메일 유일성 확정, 인터페이스 설계, 작업 분할, 구현 순으로 진행하고 최초 가입은 201, 중복 가입은 409를 반환하는지 검수합니다](../../images/oss/github/javaguide/ai/coding/spec-pipeline.svg)
 
 작은 작업은 목표, 제약, 검수만 분명히 쓰면 충분합니다. 중간 규모 작업이라면 인터페이스 형식, 에러 코드, 테이블 구조를 보충하고, 더 큰 요구 사항이라면 `requirements.md`, `design.md`, `tasks.md`로 나눕니다. 처음부터 절차를 최대로 끌어올릴 필요는 없습니다. 그러다 보면 문서에 먼저 질려 버립니다.
 
@@ -173,13 +173,13 @@ Skill은 어떤 유형의 작업을 만났을 때 어떻게 해야 하는지를 
 
 샤오 G는 예전에 관련 글을 두 편 썼습니다. [Agent Skills란 무엇인가? Prompt, MCP와는 정확히 무엇이 다른가?](../../ai/agent/skills.md)와 [AI 코딩 Skills 선택 목록](./programmer-essential-skills.md)입니다.
 
-간단히 말해 Skill은 Agent가 필요할 때 로드할 수 있는 작업 설명서입니다. 플러그인도 아니고 MCP 도구 자체도 아니며, 어떤 유형의 작업에 대한 절차, 제약, 점검 항목, 함정 경험을 `SKILL.md`에 적어 둔 것입니다.
+간단히 말해 Skill은 Agent가 필요할 때 로드할 수 있는 작업 설명서입니다. 플러그인도 아니고 MCP 도구 자체도 아니며, 특정 유형의 작업에 대한 절차, 제약, 점검 항목, 시행착오에서 얻은 경험을 `SKILL.md`에 적어 둔 것입니다.
 
-![Agent 실행 경로](../../images/oss/github/javaguide/ai/skills/skills-agent-execution-link.png)
+![Agent가 Skill 이름과 설명으로 작업을 매칭하고, 일치하지 않으면 건너뛰며, 일치하면 SKILL.md를 읽고 필요에 따라 자료를 찾아봅니다](../../images/oss/github/javaguide/ai/coding/skills/skill-loading-e9af18573f.webp)
 
 예를 들어 다음과 같은 일들은 Skill로 쌓아 두기 아주 좋습니다.
 
-- 기능을 쓰기 전에 TDD로 진행: 먼저 실패하는 테스트를 쓰고, 그다음 구현을 씁니다.
+- 기능을 구현할 때 TDD로 진행합니다. 먼저 실패하는 테스트를 작성하고, 그다음 구현 코드를 작성합니다.
 - 코드 리뷰를 할 때 보안, 트랜잭션, 성능, 경계 조건, 프로젝트 규약을 고정적으로 점검합니다.
 - 프런트엔드 페이지를 쓸 때 반응형, hover 상태, 접근성, 디자인 시스템을 고정적으로 점검합니다.
 - 웹 조사를 할 때 검색, 크롤링, 브라우저 자동화 같은 도구를 고르는 순서를 고정합니다.
@@ -275,11 +275,11 @@ pnpm lint
 
 샤오 G는 예전에 [Context Engineering](../../ai/agent/context-engineering.md)이라는 글을 썼는데, 그 안의 관점 하나가 Vibe Coding에도 아주 잘 들어맞습니다. **컨텍스트 윈도우가 크다고 효과가 좋은 것은 아닙니다. 윈도우는 더 많은 것을 담을 수 있지만, 모델이 핵심을 안정적으로 찾아낼 수 있는지는 별개의 문제입니다.**
 
-![컨텍스트는 왜 실패하는가](../../images/oss/github/javaguide/ai/context-engineering/why-does-the-following-content-fail.png)
+![주문 내보내기 시 옛 대화가 테넌트 간 접근 금지 요구 사항을 묻어 버리기 쉽고, 컨텍스트를 간추리면 테넌트를 더 쉽게 확인할 수 있다](../../images/oss/github/javaguide/ai/coding/shared/context-focus-4f10af1ebb.webp)
 
 한 세션에서 먼저 로그인을 쓰고, 다음에 결제를 고치고, 그다음 캐시를 리팩터링하고, 마지막에 왜 테스트가 깨졌는지 묻는다면, 모델은 조만간 옛 제약, 실패한 시도, 폐기된 방안을 뒤섞게 됩니다. 완전한 이력을 줬다고 생각하겠지만 모델이 받은 것은 잡음 덩어리일 수 있습니다.
 
-Vibe Coding에서 컨텍스트는 세 가지를 관리해야 합니다.
+Vibe Coding에서 컨텍스트를 관리할 때는 세 가지를 챙겨야 합니다.
 
 **첫째, 저장소를 통째로 쑤셔 넣지 마세요.** 현재 작업에는 Spec, 관련 파일, 에러 로그, 검수 명령, 소수의 참고 구현만 있으면 됩니다. 나머지는 우선 경로, 파일 이름, 디렉터리 구조로만 걸어 두고, 필요해지면 Agent가 읽게 합니다. Claude Code가 큰 저장소를 분석할 때도 이런 접근입니다. 먼저 검색과 디렉터리로 위치를 잡고, 이어서 구체적인 파일을 하나씩 읽으며, 처음부터 전체 코드를 삼키지 않습니다.
 
@@ -301,7 +301,7 @@ Vibe Coding에서 컨텍스트는 세 가지를 관리해야 합니다.
 - 다음 Agent가 먼저 읽어야 할 파일
 ```
 
-이렇게 하면 새 세션을 열어도 한참 동안 다시 설명할 필요가 없습니다. 채팅 기록은 길어지고, 어지러워지고, 낡아지지만 구조화된 노트는 오히려 더 안정적입니다.
+이렇게 하면 새 세션을 열어도 한참 동안 다시 설명할 필요가 없습니다. 채팅 기록은 갈수록 길어지고 어지러워지고 낡아 가지만 구조화된 노트는 오히려 더 안정적입니다.
 
 샤오 G의 습관은 이렇습니다. 세션 하나에는 작업 하나만 처리하고, 두 번 넘게 바로잡았는데도 맞지 않으면 새 세션을 엽니다. 새 세션에는 현재 Spec, 관련 파일, 실패 로그, 검수 명령, 이전 라운드의 handoff만 가져갑니다. 컨텍스트 패키지가 얼마나 커야 하는지에 대한 통용되는 임계값은 없으며, 모델이 제약을 안정적으로 찾아내 작업을 완수하고 검수를 통과할 수 있는지를 기준으로 삼아야 합니다. 꼭 필요한 최소한의 자료부터 시작해서 부족하면 보충하면 됩니다.
 
@@ -370,7 +370,7 @@ subagent도 이 김에 짚고 넘어가겠습니다.
 
 Claude Code를 예로 들면, subagent는 "특정 종류의 일만 전담하는 작은 조수"로 이해할 수 있습니다. 자체 컨텍스트, 시스템 프롬프트, 도구 권한을 가지고 있어서 코드 리뷰, 테스트 보충, 로그 분석, 문서 정리처럼 경계가 비교적 분명한 작업을 처리하기에 적합합니다. 공식 문서에도 subagent가 독립된 컨텍스트에서 실행되어 메인 세션의 컨텍스트 부담을 줄일 수 있고, 작업마다 다른 도구 접근 권한을 설정할 수 있다고 나와 있습니다.
 
-![Claude Code Sub-Agent: 메인 대화를 깨끗하게 유지](../../images/oss/github/javaguide/ai/coding/claudecode-sub-agent.png)
+![서브에이전트가 코드, 로그, 테스트 결과를 독립적으로 살펴보고, OrderDao.ts 쿼리에 테넌트 필터가 빠져 있다는 결론만 메인 세션으로 가져오는 모습](../../images/oss/github/javaguide/ai/coding/subagent-context.svg)
 
 이것은 앞서 말한 멀티 Agent 병렬과는 다릅니다. 멀티 Agent는 협업 방식에 가깝고, subagent는 작업 위임에 가깝습니다. 예를 들어 메인 세션에서 주문 내보내기 기능을 구현하고 있다면, "이번 diff에 권한 우회 위험이 있는지 점검"은 Review subagent에게, "현재 코드를 바탕으로 단위 테스트 보충"은 Test subagent에게 맡길 수 있습니다. 각자 끝내면 결론을 메인 세션에 돌려줍니다.
 

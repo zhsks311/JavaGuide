@@ -19,26 +19,40 @@ head:
 
 MySQL 8.0 버전부터 윈도우 함수를 지원합니다. 다음은 MySQL에서 자주 쓰는 윈도우 함수와 그 사용법입니다.
 
-1. `ROW_NUMBER()`: 쿼리 결과 집합의 각 행에 고유한 정수 값을 부여합니다.
+1. `ROW_NUMBER()`는 파티션 내 각 행에 순서대로 고유한 행 번호를 부여합니다. 아래에서는 성적 테이블 `scores`를 예로 들며, 점수가 같으면 학번 오름차순으로 번호를 매깁니다.
 
 ```sql
-SELECT col1, col2, ROW_NUMBER() OVER (ORDER BY col1) AS row_num
-FROM table;
+SELECT student_id, score,
+       ROW_NUMBER() OVER (ORDER BY score DESC, student_id) AS row_num
+FROM scores
+ORDER BY score DESC, student_id;
 ```
 
-2. `RANK()`: 정렬 결과에서 각 행의 순위를 계산합니다.
+2. `RANK()`는 점수가 같은 학생을 공동 순위로 처리하고, 그다음 순위는 건너뜁니다.
 
 ```sql
-SELECT col1, col2, RANK() OVER (ORDER BY col1 DESC) AS ranking
-FROM table;
+SELECT student_id, score,
+       RANK() OVER (ORDER BY score DESC) AS ranking
+FROM scores
+ORDER BY score DESC, student_id;
 ```
 
-3. `DENSE_RANK()`: 정렬 결과에서 각 행의 순위를 계산하며, 동일한 순위를 유지합니다.
+3. `DENSE_RANK()`도 공동 순위를 유지하지만, 그다음 순위는 건너뛰지 않고 이어집니다.
 
 ```sql
-SELECT col1, col2, DENSE_RANK() OVER (ORDER BY col1 DESC) AS ranking
-FROM table;
+SELECT student_id, score,
+       DENSE_RANK() OVER (ORDER BY score DESC) AS ranking
+FROM scores
+ORDER BY score DESC, student_id;
 ```
+
+학생이 4명이고 점수가 각각 95, 90, 90, 80이라고 가정해 보겠습니다. 90점 두 명이 공동 2등이 된 뒤, 80점은 몇 등일까요?
+
+![두 90점의 행 번호는 각각 2와 3이고 순위는 모두 2이며, 80점의 RANK는 4, DENSE_RANK는 3입니다](./images/sql-questions-04/window-function-ties.svg)
+
+80점 앞에 3명이 있으므로 `RANK()`는 4등을 반환합니다. 80점보다 높은 점수는 95와 90 두 종류뿐이므로 `DENSE_RANK()`는 3등을 반환합니다.
+
+이 세 쿼리의 가장 바깥쪽 `ORDER BY`는 결과를 보여 주는 순서만 결정합니다. 순위를 계산할 때는 `ROW_NUMBER()`의 `OVER (...)`에만 학번을 추가했습니다. 고유한 학번을 나머지 두 윈도우의 정렬 조건에도 넣으면 점수가 같은 학생도 공동 순위가 되지 않습니다.
 
 4. `NTILE(n)`: 결과를 n개의 거의 균등한 버킷으로 나누고, 각 버킷에 식별 번호를 부여합니다.
 

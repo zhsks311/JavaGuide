@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="590" height="296" viewBox="0 0 590 296" lang="ko" role="img" aria-labelledby="slow-sql-pool-queue-title slow-sql-pool-queue-desc">
+  <title id="slow-sql-pool-queue-title">슬로우 SQL 하나가 후속 요청을 데이터베이스 커넥션 대기 상태로 만드는 이유</title>
+  <desc id="slow-sql-pool-queue-desc">풀에 A, B가 함께 쓸 수 있는 커넥션이 하나뿐이라고 가정합니다. 원래는 B가 도착하기 전에 A가 커넥션을 반납했습니다. A의 쿼리가 느려지면 B는 A가 커넥션을 반납할 때까지 기다린 뒤에야 자신의 쿼리를 실행할 수 있습니다. 그림의 시간 길이는 설명용입니다.</desc>
+  <defs><marker id="slow-sql-pool-queue-tip-526362" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="#526362"/></marker></defs>
+  <rect width="590" height="296" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" text-anchor="middle" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+    <g id="slow-sql-pool-queue-conditions">
+      <text x="18" y="29" font-size="15.9" fill="#232A2B" font-weight="600" text-anchor="start">주문 조회 · 슬로우 SQL과 커넥션 대기</text>
+      <text x="572" y="29" font-size="14" fill="#526362" text-anchor="end">사용 가능 커넥션 1개 공유 · 시간은 예시</text>
+      <path d="M18 44L572 44" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+    </g>
+    <g id="slow-sql-pool-queue-time">
+      <text x="18" y="72" font-size="15" fill="#526362" font-weight="600" text-anchor="start">시간</text>
+      <path d="M66 67L102 67" stroke="#526362" stroke-width="1.4" fill="none" marker-end="url(#slow-sql-pool-queue-tip-526362)"/>
+      <text x="141" y="72" font-size="15" fill="#232A2B" font-weight="600">A 도착</text>
+      <text x="295" y="72" font-size="15" fill="#232A2B" font-weight="600">B 도착</text>
+      <path d="M141 80L141 277" stroke="#B5C2C0" stroke-width="1.15" fill="none" stroke-dasharray="3 5"/>
+      <path d="M295 80L295 277" stroke="#B5C2C0" stroke-width="1.15" fill="none" stroke-dasharray="3 5"/>
+      <path d="M83 87L83 275" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+      <path d="M18 181L572 181" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+    </g>
+    <g id="slow-sql-pool-queue-short-query">
+      <text x="47" y="133" font-size="16" fill="#232A2B" font-weight="600">원래</text>
+      <text x="112" y="112" font-size="17" fill="#232A2B" font-weight="600" font-family="Menlo, Consolas, monospace">A</text>
+      <text x="112" y="154" font-size="17" fill="#232A2B" font-weight="600" font-family="Menlo, Consolas, monospace">B</text>
+      <rect x="141" y="89" width="109" height="34" rx="6" fill="#E4EDF3" stroke="none"/>
+      <text x="195.5" y="111.76" font-size="16" fill="#315570" font-weight="600">SQL 실행</text>
+      <text x="258" y="112" font-size="15" fill="#176653" font-weight="600" text-anchor="start">반납</text>
+      <path d="M250 91L250 121" stroke="#176653" stroke-width="2.7" fill="none"/>
+      <text x="449" y="154" font-size="15" fill="#176653" font-weight="600" text-anchor="start">커넥션 바로 획득</text>
+      <rect x="295" y="131" width="127" height="34" rx="6" fill="#E4EDF3" stroke="none"/>
+      <text x="358.5" y="153.76" font-size="16" fill="#315570" font-weight="600">SQL 실행</text>
+    </g>
+    <g id="slow-sql-pool-queue-long-query">
+      <text x="47" y="234" font-size="16" fill="#A34232" font-weight="600">느려진 후</text>
+      <text x="112" y="213" font-size="17" fill="#232A2B" font-weight="600" font-family="Menlo, Consolas, monospace">A</text>
+      <text x="112" y="255" font-size="17" fill="#232A2B" font-weight="600" font-family="Menlo, Consolas, monospace">B</text>
+      <rect x="141" y="190" width="291" height="34" rx="6" fill="#F7E1D9" stroke="none"/>
+      <text x="286.5" y="212.76" font-size="16" fill="#A34232" font-weight="600">슬로우 SQL 실행, 커넥션 계속 점유</text>
+      <text x="440" y="213" font-size="15" fill="#176653" font-weight="600" text-anchor="start">커넥션 반납</text>
+      <path d="M432 192L432 222" stroke="#176653" stroke-width="2.7" fill="none"/>
+      <rect x="295" y="232" width="137" height="34" rx="6" fill="#F9EDD4" stroke="none"/>
+      <text x="363.5" y="255.12" font-size="17" fill="#8A5010" font-weight="600" data-text-role="key">커넥션 대기</text>
+      <path d="M432 225L432 232" stroke="#176653" stroke-width="1.6" fill="none"/>
+      <rect x="432" y="232" width="127" height="34" rx="6" fill="#E4EDF3" stroke="none"/>
+      <text x="495.5" y="254.76" font-size="16" fill="#315570" font-weight="600">SQL 실행</text>
+    </g>
+  </g>
+</svg>

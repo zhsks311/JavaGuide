@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="558" height="237" viewBox="0 0 558 237" role="img" lang="ko" aria-labelledby="tcp-sack-byte-gap-title tcp-sack-byte-gap-desc">
+  <title id="tcp-sack-byte-gap-title">ACK가 1000일 때 SACK은 어떤 바이트를 받았다고 보고할까요?</title>
+  <desc id="tcp-sack-byte-gap-desc">두 번째 구간은 아직 도착하지 않아 누적 ACK가 바이트 1000에 머물러 있습니다. 뒤의 두 구간은 연속되어 있으므로 수신 측은 SACK 블록 하나로 [2000, 4000)을 보고할 수 있고, 송신 측은 이를 통해 빈틈 [1000, 2000)을 찾아냅니다.</desc>
+  <rect width="558" height="237" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+    <g id="tcp-sack-byte-gap-context">
+      <text x="18" y="30" text-anchor="start" font-size="17" font-weight="625" fill="#232A2B">TCP · 수신 측이 본 바이트 구간</text>
+      <text x="540" y="30" text-anchor="end" font-size="15" font-weight="480" fill="#535957">왼쪽 포함, 오른쪽 미포함</text>
+      <path d="M18 46H540" stroke="#D8D9D1" stroke-width="1.2" fill="none"/>
+    </g>
+    <g id="tcp-sack-byte-gap-sequence">
+      <text x="35" y="74" text-anchor="middle" font-size="16" font-weight="590" fill="#232A2B" font-family="Menlo, Consolas, monospace">0</text>
+      <path d="M35 81V88" stroke="#535957" stroke-width="1.4" fill="none"/>
+      <text x="157" y="74" text-anchor="middle" font-size="16" font-weight="590" fill="#232A2B" font-family="Menlo, Consolas, monospace">1000</text>
+      <path d="M157 81V88" stroke="#535957" stroke-width="1.4" fill="none"/>
+      <text x="279" y="74" text-anchor="middle" font-size="16" font-weight="590" fill="#232A2B" font-family="Menlo, Consolas, monospace">2000</text>
+      <path d="M279 81V88" stroke="#535957" stroke-width="1.4" fill="none"/>
+      <text x="401" y="74" text-anchor="middle" font-size="16" font-weight="590" fill="#232A2B" font-family="Menlo, Consolas, monospace">3000</text>
+      <path d="M401 81V88" stroke="#535957" stroke-width="1.4" fill="none"/>
+      <text x="523" y="74" text-anchor="middle" font-size="16" font-weight="590" fill="#232A2B" font-family="Menlo, Consolas, monospace">4000</text>
+      <path d="M523 81V88" stroke="#535957" stroke-width="1.4" fill="none"/>
+      <rect id="tcp-sack-byte-gap-segment-1" data-node="true" x="36" y="92" width="120" height="42" rx="6" fill="#DDEFE5"/>
+      <text x="96" y="118.6" text-anchor="middle" font-size="16" font-weight="530" fill="#176648">순서대로 수신</text>
+      <rect id="tcp-sack-byte-gap-segment-2" data-node="true" x="158" y="92" width="120" height="42" rx="6" fill="#F8E3DB"/>
+      <text x="218" y="118.6" text-anchor="middle" font-size="16" font-weight="600" fill="#A6351D" data-text-role="key">아직 미수신</text>
+      <rect id="tcp-sack-byte-gap-segment-3" data-node="true" x="280" y="92" width="120" height="42" rx="6" fill="#E3ECF2"/>
+      <text x="340" y="118.6" text-anchor="middle" font-size="16" font-weight="530" fill="#315570">비순차 수신</text>
+      <rect id="tcp-sack-byte-gap-segment-4" data-node="true" x="402" y="92" width="120" height="42" rx="6" fill="#E3ECF2"/>
+      <text x="462" y="118.6" text-anchor="middle" font-size="16" font-weight="530" fill="#315570">비순차 수신</text>
+    </g>
+    <g id="tcp-sack-byte-gap-ack">
+      <path d="M35 141V149H156V141" stroke="#176648" stroke-width="1.8" fill="none"/>
+      <path d="M159 141V149H278V141" stroke="#A6351D" stroke-width="1.8" fill="none"/>
+      <path d="M280 141V149H523V141" stroke="#315570" stroke-width="1.8" fill="none"/>
+      <text x="96" y="175" text-anchor="middle" font-size="17" font-weight="630" fill="#176648" font-family="Menlo, Consolas, monospace" data-text-role="key">ACK = 1000</text>
+      <text x="218" y="174" text-anchor="middle" font-size="16" font-weight="580" fill="#A6351D">빈틈</text>
+      <text x="401" y="175" text-anchor="middle" font-size="17" font-weight="620" fill="#315570" font-family="Menlo, Consolas, monospace" data-text-role="key">SACK [2000, 4000)</text>
+      <text x="96" y="210" text-anchor="middle" font-size="14" font-weight="470" fill="#535957">다음 기대 번호</text>
+      <text x="218" y="210" text-anchor="middle" font-size="15" font-weight="560" fill="#A6351D" font-family="Menlo, Consolas, monospace">[1000, 2000)</text>
+      <text x="401" y="210" text-anchor="middle" font-size="15" font-weight="470" fill="#535957">연속된 두 구간을 합쳐 보고</text>
+    </g>
+  </g>
+</svg>

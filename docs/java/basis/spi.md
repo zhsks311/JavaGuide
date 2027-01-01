@@ -295,7 +295,7 @@ A facility to load implementations of a service.
 
 이것은 JDK 공식 주석으로, **서비스 구현을 로드하는 도구**라는 뜻입니다.
 
-더 보면 이 클래스는 `final` 타입이어서 상속하여 수정할 수 없고, `Iterable` 인터페이스를 구현한다는 것을 알 수 있습니다. 이터레이터를 구현한 이유는 이후에 반복을 통해 해당 서비스 구현을 편리하게 얻을 수 있도록 하기 위함입니다.
+`ServiceLoader`는 `final` 클래스이므로 상속할 수 없습니다. `Iterable<S>` 인터페이스를 구현하고 있어서 향상된 `for` 루프로 서비스 구현을 순회할 수 있습니다. 순회를 시작할 때마다 루프는 `iterator()`를 호출해 새로운 이터레이터를 얻습니다.
 
 ```java
 public final class ServiceLoader<S> implements Iterable<S>{ xxx...}
@@ -305,7 +305,7 @@ public final class ServiceLoader<S> implements Iterable<S>{ xxx...}
 
 `private static final String PREFIX = "META-INF/services/";`
 
-다음은 `load` 메서드입니다. `load` 메서드는 두 가지 오버로딩된 매개변수를 지원합니다.
+다음은 `load` 메서드입니다. `load` 메서드는 매개변수가 서로 다른 두 가지 형태로 오버로딩되어 있습니다.
 
 ```java
 public static <S> ServiceLoader<S> load(Class<S> service) {
@@ -335,9 +335,15 @@ public void reload() {
 
 스레드 컨텍스트 클래스 로더는 기본적으로 애플리케이션 클래스 로더(Application ClassLoader)이며, classpath 위의 클래스를 로드하는 역할을 합니다. 핵심 라이브러리가 애플리케이션이 제공하는 클래스를 로드해야 할 때 스레드 컨텍스트 클래스 로더를 사용할 수 있습니다. 이렇게 하면 부트스트랩 클래스 로더가 로드한 핵심 라이브러리 코드도 애플리케이션 클래스 로더가 로드한 클래스를 로드해 사용할 수 있습니다.
 
-코드 호출 순서상 `reload()` 메서드에서는 내부 클래스 `LazyIterator`를 통해 구현됩니다. 일단 계속 아래를 보겠습니다.
+`load(Logger.class)`로 `ServiceLoader`를 생성하면 `reload()`가 호출되어 인스턴스 캐시를 비우고 `LazyIterator`를 생성합니다. 이 시점에는 아직 `META-INF/services/` 아래의 설정 파일을 읽지 않습니다.
 
-`ServiceLoader`는 `Iterable` 인터페이스의 메서드를 구현함으로써 반복 능력을 갖게 되었으며, 이 `iterator` 메서드가 호출되면 먼저 `ServiceLoader`의 `Provider` 캐시에서 찾고, 캐시에서 찾지 못하면 `LazyIterator`에서 찾습니다.
+`iterator()`는 새로운 이터레이터를 반환합니다. 순회할 때 `hasNext()`와 `next()`는 먼저 `providers`에 이미 캐시된 인스턴스를 확인합니다. 캐시를 모두 순회한 뒤에야 `LazyIterator`에 넘겨 계속 찾습니다.
+
+앞의 예제를 이어서, `Logback` 구현 하나만 설정했다고 가정해 보겠습니다. 같은 `ServiceLoader`로 두 번 연달아 순회하면 `Logback`의 생성자는 몇 번 실행될까요?
+
+![JDK 8의 ServiceLoader는 첫 번째 순회에서 hasNext()가 설정을 읽고, next()가 인스턴스를 생성해 캐시하며, 다시 순회하면 같은 인스턴스를 먼저 반환합니다](./images/spi/jdk8-spi-lazy-iteration.svg)
+
+한 번만 실행됩니다. 처음 향상된 `for` 루프로 순회할 때 `hasNext()`가 먼저 구현 클래스 이름을 찾고, `next()`가 구현 클래스를 로드해 인스턴스를 생성하고 캐시합니다. 중간에 `reload()`를 호출하지 않는 한, 두 번째 순회에서는 이 인스턴스를 먼저 꺼내 반환합니다.
 
 ```java
 
@@ -390,7 +396,7 @@ private boolean hasNextService() {
     }
     if (configs == null) {
         try {
-            //PREFIX(META-INF/services/)와 클래스 이름으로 해당 설정 파일을 얻어 구체적인 구현 클래스를 알아냅니다
+            // 서비스 인터페이스의 정규화된 이름(FQCN)으로 설정 파일을 찾고, 이후 그 파일에서 구현 클래스 이름을 파싱합니다
             String fullName = PREFIX + service.getName();
             if (loader == null)
                 configs = ClassLoader.getSystemResources(fullName);

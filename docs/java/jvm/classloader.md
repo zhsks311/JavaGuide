@@ -291,6 +291,10 @@ protected Class<?> loadClass(String name, boolean resolve)
 
 JVM이 런타임 타입을 구분하는 기준에는 클래스나 인터페이스의 바이너리 이름과 그것을 정의한 클래스 로더가 포함됩니다. 부모 위임은 플랫폼 클래스가 해당 내장 클래스 로더에 의해 우선 정의되도록 하지만, 모든 핵심 또는 플랫폼 API를 부트스트랩 클래스 로더가 로딩하는 것은 아닙니다. JDK 9 이후에는 플랫폼 클래스를 정의하는 플랫폼 클래스 로더도 있습니다.
 
+클래스 로더 A와 B가 모두 `demo.User`를 로딩해 달라는 요청을 받았다고 가정해 보겠습니다. 두 쪽이 얻은 것이 같은 `Class` 객체인지 판단하려면, 결국 누가 그 클래스를 정의했는지가 핵심입니다.
+
+![같은 이름의 클래스를 같은 부모 로더가 정의하면 같은 타입이고, 두 로더가 각자 정의하면 서로 다른 타입입니다](../../images/oss/github/javaguide/java/jvm/class-identity-defining-loader.webp)
+
 예를 들어 JVM은 `java.lang.Object` 같은 핵심 클래스의 로딩 요청을 우선 `BootstrapClassLoader`에 넘겨 처리합니다. 하지만 실제로는 `ClassLoader#preDefineClass`가 정의 단계에서 클래스 이름도 검증하여 `java.`로 시작하는 모든 클래스 이름을 거부하므로, 커스텀 로더로 핵심 클래스를 위조할 수는 없습니다.
 
 많은 분들이 이렇게 말할 것입니다. "그럼 부모 위임 모델을 우회하면 되잖아요?"

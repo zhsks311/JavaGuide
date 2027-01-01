@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="606" height="274" viewBox="0 0 606 274" lang="ko" role="img" aria-labelledby="replica-read-window-title replica-read-window-desc">
+  <title id="replica-read-window-title">주 데이터베이스에 쓴 직후 왜 바로 조회되지 않을까?</title>
+  <desc id="replica-read-window-desc">같은 결제 건이 커밋된 뒤 복제 데이터베이스가 로그를 받는 시점과 트랜잭션을 적용하는 시점은 서로 다릅니다. 그 사이에 새 조회를 보내면 복제 데이터베이스를 직접 읽을 때는 여전히 미결제로 표시되고, 주 데이터베이스를 읽으면 결제 완료로 표시됩니다. 대상 GTID가 실행 완료된 뒤 새 조회를 보내면 복제 데이터베이스도 결제 완료로 표시됩니다.</desc>
+  <defs><marker id="replica-read-window-arrow-315570" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="#315570"/></marker></defs>
+  <rect width="606" height="274" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" text-anchor="middle" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+    <g id="replica-read-window-events">
+      <text x="173" y="29" fill="#526362" font-size="15" font-weight="600">주 DB 커밋</text>
+      <path d="M173 50V190" fill="none" stroke="#B5C2C0" stroke-width="1.4" stroke-dasharray="3 4"/>
+      <text x="288" y="29" fill="#526362" font-size="15" font-weight="600">복제 DB 로그 수신</text>
+      <path d="M288 50V190" fill="none" stroke="#B5C2C0" stroke-width="1.4" stroke-dasharray="3 4"/>
+      <text x="472" y="29" fill="#526362" font-size="15" font-weight="600">복제 DB 적용 완료</text>
+      <path d="M472 50V190" fill="none" stroke="#B5C2C0" stroke-width="1.4" stroke-dasharray="3 4"/>
+      <path d="M90 46H587" fill="none" stroke="#315570" stroke-width="1.8" marker-end="url(#replica-read-window-arrow-315570)"/>
+      <circle cx="173" cy="46" r="4" fill="#315570" stroke="none" stroke-width="1"/>
+      <circle cx="288" cy="46" r="4" fill="#315570" stroke="none" stroke-width="1"/>
+      <circle cx="472" cy="46" r="4" fill="#315570" stroke="none" stroke-width="1"/>
+    </g>
+    <g id="replica-read-window-state">
+      <text x="18" y="91" fill="#232A2B" font-size="16" font-weight="600" text-anchor="start">주 DB</text>
+      <rect x="90" y="67" width="83" height="36" rx="5" fill="#F9EDD4" stroke="none"/>
+      <rect x="173" y="67" width="414" height="36" rx="5" fill="#D9EFE5" stroke="none"/>
+      <text x="131" y="91" fill="#8A5A18" font-size="15">미결제</text>
+      <text x="229" y="91" fill="#176653" font-size="15">결제 완료</text>
+      <text x="527" y="91" fill="#176653" font-size="16" font-weight="600">결제 완료</text>
+      <text x="18" y="149" fill="#232A2B" font-size="16" font-weight="600" text-anchor="start">복제 DB</text>
+      <rect x="90" y="125" width="382" height="36" rx="5" fill="#F9EDD4" stroke="none"/>
+      <rect x="472" y="125" width="115" height="36" rx="5" fill="#D9EFE5" stroke="none"/>
+      <text x="131" y="149" fill="#8A5A18" font-size="15">미결제</text>
+      <text x="229" y="149" fill="#8A5A18" font-size="15">미결제</text>
+      <text x="527" y="149" fill="#176653" font-size="16" font-weight="600" data-text-role="key">결제 완료</text>
+    </g>
+    <g id="replica-read-window-read">
+      <rect x="334" y="67" width="94" height="36" rx="8" fill="#FFFEFA" stroke="#176653"/>
+      <text x="381" y="91" fill="#176653" font-size="17" font-weight="600" data-text-role="key">결제 완료</text>
+      <rect x="334" y="125" width="94" height="36" rx="8" fill="#FFFEFA" stroke="#8A5A18"/>
+      <text x="381" y="149" fill="#8A5A18" font-size="17" font-weight="600" data-text-role="key">미결제</text>
+      <path d="M381 103V125M381 161V183" fill="none" stroke="#315570" stroke-width="1.5" stroke-dasharray="3 4"/>
+      <text x="381" y="201" fill="#315570" font-size="15" font-weight="600">이때 조회 요청</text>
+    </g>
+    <g id="replica-read-window-wait">
+      <path d="M381 213V221H527V163" fill="none" stroke="#315570" stroke-width="1.8" marker-end="url(#replica-read-window-arrow-315570)"/>
+      <text x="18" y="205" fill="#526362" font-size="15" text-anchor="start">같은 주문</text>
+      <text x="18" y="231" fill="#526362" font-size="15" text-anchor="start">조회마다 새 스냅샷 사용</text>
+      <text x="452" y="247" fill="#315570" font-size="15" font-weight="600">대상 GTID 실행 완료 후 복제 DB 조회</text>
+    </g>
+  </g>
+</svg>

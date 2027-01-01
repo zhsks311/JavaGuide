@@ -119,20 +119,18 @@ MySQL만 죽은 경우에는 데이터 유실이 전혀 없지만, 서버가 다
 
 이 **로그 파일 그룹**에는 중요한 속성이 두 가지 더 있는데, `write pos`와 `checkpoint`입니다.
 
-- **write pos**는 현재 기록하는 위치로, 쓰면서 뒤로 이동합니다.
-- **checkpoint**는 현재 지워야 하는 위치로, 역시 뒤로 이동합니다.
+- **write pos**는 다음에 기록할 위치를 가리킵니다.
+- **checkpoint**는 장애 복구(crash recovery)에 필요해서 계속 보존해야 하는 가장 오래된 로그의 위치를 표시합니다.
 
-redo log 레코드를 **로그 파일 그룹**에 플러시할 때마다 `write pos` 위치가 뒤로 이동하며 갱신됩니다.
+redo log를 기록할 때마다 `write pos`는 앞으로 이동합니다. 관련된 더티 페이지(dirty page)가 디스크에 기록되면 InnoDB는 `checkpoint`를 앞으로 밀 수 있고, 오래된 로그가 차지하던 공간은 다시 사용할 수 있게 됩니다.
 
-MySQL이 **로그 파일 그룹**을 로드해 데이터를 복구할 때마다 로드가 끝난 redo log 레코드는 지워지고 `checkpoint`가 뒤로 이동하며 갱신됩니다.
+쓰기 방향을 따라 `write pos`에서 `checkpoint`까지의 빈 구간에는 새로운 로그를 쓸 수 있습니다.
 
-`write pos`와 `checkpoint` 사이의 비어 있는 부분은 새로운 redo log 레코드를 쓰는 데 사용할 수 있습니다.
+![시계 방향으로 write pos에서 checkpoint까지는 재사용 가능한 공간이고, checkpoint에서 write pos까지의 로그는 계속 보존해야 합니다](./images/mysql-logs/redo-ring-free-space.svg)
 
-![](https://oss.javaguide.cn/github/javaguide/11.png)
+`write pos`가 `checkpoint`를 따라잡으면 사용 가능한 공간이 모두 소진되었다는 뜻입니다. 이때는 관련 더티 페이지가 디스크에 기록되고 체크포인트가 앞으로 이동할 때까지 기다려야 다시 쓸 수 있습니다.
 
-`write pos`가 `checkpoint`를 따라잡으면 **로그 파일 그룹**이 가득 찼다는 뜻이므로 더 이상 새로운 redo log 레코드를 쓸 수 없습니다. 이때 MySQL은 작업을 멈추고 일부 레코드를 지워 `checkpoint`를 앞으로 밀어야 합니다.
-
-![](https://oss.javaguide.cn/github/javaguide/12.png)
+![더티 페이지가 디스크에 기록되면 checkpoint가 앞으로 이동하고, 기존 체크포인트와 새 체크포인트 사이의 로그 구간은 재사용할 수 있으므로 write pos가 계속 쓸 수 있습니다](./images/mysql-logs/redo-checkpoint-advance.svg)
 
 MySQL 8.0.30부터는 로그 파일 그룹에 약간의 변화가 있습니다.
 
@@ -310,15 +308,15 @@ binlog를 다 쓰기 전에 예외가 발생했으므로 binlog에는 해당 수
 
 ![](../../images/oss/github/javaguide/04-20220305234956774.png)
 
-**2단계 커밋**을 사용하면 binlog를 쓰는 중에 예외가 발생해도 영향이 없습니다. MySQL이 redo log 로그로 데이터를 복구할 때 redo log가 아직 `prepare` 단계이고 대응하는 binlog 로그가 없음을 발견하면 해당 트랜잭션을 롤백하기 때문입니다.
+binlog를 쓰는 중에 서버가 다운되면, 복구 시 트랜잭션이 여전히 `prepare` 단계이고 binlog에서 대응하는 완전한 트랜잭션 기록을 찾을 수 없으므로 MySQL은 해당 트랜잭션을 롤백합니다.
 
-![](https://oss.javaguide.cn/github/javaguide/05-20220305234937243.png)
+![트랜잭션 42는 크래시 이후에도 prepare 상태이고, binlog에서 대응하는 완전한 트랜잭션 기록을 찾을 수 없어 복구 시 롤백됩니다](./images/mysql-logs/recover-rollback.svg)
 
-다른 시나리오를 보겠습니다. redo log를 `commit` 단계로 설정하다가 예외가 발생하면 트랜잭션이 롤백될까요?
+binlog는 온전히 다 썼는데 redo log에 `commit`을 기록하기 전에 서버가 다운되면, 이때도 복구 시 롤백될까요?
 
-![](https://oss.javaguide.cn/github/javaguide/06-20220305234907651.png)
+![트랜잭션 42는 크래시 이후에도 prepare 상태이지만, binlog에 대응하는 완전한 트랜잭션 기록이 있어 복구 시 커밋됩니다](./images/mysql-logs/recover-commit.svg)
 
-롤백되지 않습니다. 위 그림에서 박스로 표시한 로직을 실행합니다. redo log가 `prepare` 단계이기는 하지만 트랜잭션 `id`로 대응하는 binlog 로그를 찾을 수 있으므로 MySQL은 완전하다고 판단하여 트랜잭션을 커밋하고 데이터를 복구합니다.
+이 경우에는 트랜잭션을 커밋합니다. redo log가 여전히 `prepare` 단계이기는 하지만, 복구 시 XID로 binlog에서 대응하는 완전한 트랜잭션 기록을 찾을 수 있기 때문입니다.
 
 ## undo log
 

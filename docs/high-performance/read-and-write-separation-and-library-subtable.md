@@ -56,9 +56,9 @@ MySQL binlog(binary log, 즉 바이너리 로그 파일)는 주로 MySQL 데이�
 
 아래에서는 한국어로 읽기 편하도록 여전히 "주 데이터베이스/복제 데이터베이스"라는 표현을 씁니다. MySQL 8.0부터 공식적으로 master/slave를 Source/Replica로 점진적으로 대체하고 있습니다. 8.0.22부터 `START REPLICA` 등의 별칭을 권장하고, 8.0.23부터 `CHANGE REPLICATION SOURCE TO` 등의 새 명령을 권장하며, MySQL 8.4에서는 `START SLAVE`, `CHANGE MASTER TO` 등 예전 SQL 문이 제거되었습니다. 새 스크립트와 모니터링 항목에는 가능한 한 새 명칭을 사용하세요. 예를 들면 `SHOW REPLICA STATUS`, `replica_parallel_workers`, `rpl_semi_sync_source_wait_point` 등입니다.
 
-더 구체적이고 상세한 과정은 다음과 같습니다(그림 출처: [《MySQL Master-Slave Replication on the Same Machine》](https://www.toptal.com/mysql/mysql-master-slave-replication-tutorial)).
+복제 데이터베이스가 요청을 보내면 주 데이터베이스가 복제 데이터베이스로 로그 이벤트를 전송합니다(참고: [《MySQL Master-Slave Replication on the Same Machine》](https://www.toptal.com/mysql/mysql-master-slave-replication-tutorial)).
 
-![MySQL 주-복제 복제](https://oss.javaguide.cn/java-guide-blog/78816271d3ab52424bfd5ad3086c1a0f.png)
+![복제 데이터베이스가 주 데이터베이스의 binlog 이벤트를 요청하면 주 데이터베이스의 dump 스레드가 이벤트를 전송합니다. 복제 데이터베이스의 수신 스레드는 이를 relay log에 기록하고, 재생 스레드가 로컬에 적용합니다](./images/read-and-write-separation-and-library-subtable/mysql-replica-events.svg)
 
 1. 주 데이터베이스가 데이터베이스 안의 데이터 변경을 binlog에 기록합니다.
 2. 복제 데이터베이스가 주 데이터베이스에 연결하여 binlog의 업데이트 이벤트를 요청합니다.
@@ -114,6 +114,10 @@ try (HintManager hintManager = HintManager.getInstance()) {
 GTID를 사용한다면, 쓰기에 성공한 뒤 이번 트랜잭션에 해당하는 GTID를 받아 두고, 복제 데이터베이스에서 `WAIT_FOR_EXECUTED_GTID_SET(gtid_set, timeout)`을 호출하여 복제 데이터베이스가 그 위치까지 적용할 때까지 기다린 다음 읽을 수도 있습니다. 비슷하게 `SOURCE_POS_WAIT()`는 레플리카가 지정한 binlog 위치까지 읽고 적용할 때까지 기다릴 수 있습니다.
 
 이 방식은 "지정한 복제 데이터베이스를 읽기 전에 그것이 따라잡을 때까지 기다리기"를 구현할 수 있지만 읽기 지연과 구현 복잡도를 늘리므로 모든 고빈도 요청에 적합하지는 않습니다. 고동시성 핵심 경로에서 더 흔한 방식은 여전히 쓰기 후 짧은 시간 동안 주 데이터베이스를 읽거나, session/user 단위로 read-your-writes 라우팅을 하는 것입니다.
+
+결제 성공 후 주문을 조회하는 경우를 예로 들어 보겠습니다. 복제 데이터베이스가 로그를 받은 시점에는 주문 상태가 아직 바뀌지 않았을 수 있습니다. 복제 데이터베이스가 이 트랜잭션을 모두 실행할 때까지 기다린 다음 새로운 스냅샷 읽기를 수행해야 이번 업데이트를 볼 수 있습니다.
+
+![복제 데이터베이스가 로그를 받았지만 아직 적용하지 않은 시점에는 주 데이터베이스의 주문은 결제 완료 상태이지만 복제 데이터베이스에는 여전히 미결제로 표시되며, 대상 GTID가 실행 완료된 뒤에 조회해야 이번 업데이트를 볼 수 있다](./images/read-and-write-separation-and-library-subtable/replica-read-window.svg)
 
 #### 정리
 
@@ -248,7 +252,7 @@ MySQL 주-복제 동기화 지연이란 복제 데이터베이스의 데이터�
 - 안정성이 있어야 합니다. 즉 샤딩 키의 값이 변하지 않아서 데이터 마이그레이션과 일관성 문제를 피해야 합니다.
 - 확장성이 있어야 합니다. 즉 샤드의 동적 증감을 지원할 수 있어 데이터 재샤딩의 오버헤드를 피해야 합니다.
 
-실제 프로젝트에서 샤딩 키가 위에서 언급한 모든 특징을 만족하기는 어려우므로 절충이 필요합니다. 일부 비즈니스는 논리 샤드 번호를 비즈니스 ID에 써 넣기도 합니다. 예를 들어 주문 ID 안에 `buyer_route` 구간을 남겨 두면, 주문 ID만 가지고도 라우팅을 유도할 수 있습니다. 다만 사용자 ID의 뒤 몇 자리를 그대로 라우팅 키로 쓰는 것은 권장하지 않습니다. 사용자 ID가 Snowflake, 자동 증가 구간 또는 규칙성이 있는 다른 생성기에서 나온 것이라면 하위 비트가 균등하다는 보장이 없으므로, 보통은 먼저 해시한 뒤 나머지 연산을 해야 합니다.
+실제 프로젝트에서 샤딩 키가 위에서 언급한 모든 특징을 만족하기는 어려우므로 절충이 필요합니다. 일부 비즈니스는 논리 샤드 번호를 비즈니스 ID에 써 넣기도 합니다. 예를 들어 주문 ID 안에 `buyer_route` 구간을 남겨 두면, 주문 ID만 가지고도 라우팅 대상을 알아낼 수 있습니다. 다만 사용자 ID의 뒤 몇 자리를 그대로 라우팅 키로 쓰는 것은 권장하지 않습니다. 사용자 ID가 Snowflake, 자동 증가 구간 또는 규칙성이 있는 다른 생성기에서 나온 것이라면 하위 자릿수가 고르게 분포한다는 보장이 없으므로, 보통은 먼저 해시한 뒤 나머지 연산을 해야 합니다.
 
 흔한 비즈니스의 샤딩 키 선택은 다음을 참고할 수 있습니다.
 
@@ -285,6 +289,10 @@ table_index = slot % table_count
 여기서 틀리기 쉬운 것은 `db_index`입니다. `slot`을 먼저 각 데이터베이스의 테이블 수로 나누어야 데이터베이스 번호를 얻을 수 있고, 그다음 테이블 수로 나머지를 구해야 테이블 번호를 얻습니다.
 
 `buyer_id`로만 샤딩하는 것으로는 충분하지 않습니다. `order_id`로 조회할 때 흔한 방법은 두 가지입니다. `order_id -> buyer_route` 라우팅 테이블을 유지하거나, `buyer_route`를 주문 ID의 고정된 위치에 써 넣는 것입니다. 전자는 쿼리가 한 번 더 필요하고 저장 공간이 한 벌 더 필요하며, 후자는 주문 ID 생성 규칙의 자릿수를 미리 설계해 두어야 합니다.
+
+앞에서 언급한 논리 샤드 방식으로 바꿔서 생각해 보겠습니다. 논리 샤드가 모두 512개이고, 샤드 `037`이 현재 물리 데이터베이스 `DB 2`에 매핑되어 있다고 가정합니다. `hash(buyer_id) = 549`라면 `549 % 512 = 37`입니다. 주문 번호 `A-037-826`을 생성할 때는 샤드 번호를 가운데 세 자리에 써 넣습니다. 이후 주문 번호만 있어도 `037`을 추출하고, 매핑을 조회해 `DB 2`를 찾을 수 있습니다.
+
+![구매자 ID의 해시값을 512로 나눈 나머지를 구하거나 주문 번호에서 buyer_route를 추출하면 모두 논리 샤드 037을 얻고, 다시 매핑을 조회해 물리 데이터베이스 DB 2를 찾아냅니다](./images/read-and-write-separation-and-library-subtable/order-buyer-shard-routing.svg)
 
 판매자 차원도 따로 처리해야 합니다. B2C 시나리오에서 판매자와 구매자는 보통 다대다 관계이므로, 구매자 라우팅을 주문 ID에 써 넣는 방식으로는 판매자 조회를 해결할 수 없습니다. 판매자 백오피스가 저빈도 조회라면 시간 범위를 제한하고 Elasticsearch, ClickHouse 또는 와이드 테이블에 맡길 수 있습니다. 고빈도 핵심 경로라면 보통 `seller_id`로 샤딩한 판매자 주문 인덱스 테이블을 만들거나 판매자 주문 읽기 모델을 중복 저장해야 합니다.
 

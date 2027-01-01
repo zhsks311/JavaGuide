@@ -48,7 +48,7 @@ head:
 
 `CLAUDE.md`의 로딩 순서는 대체로 전역에서 로컬로 향합니다. 프로젝트 루트의 파일 하나 외에도 규칙을 둘 수 있는 곳이 몇 군데 더 있습니다.
 
-![CLAUDE.md 계층과 우선순위](../../images/oss/github/javaguide/ai/coding/claudecode/claude-md-best-practices-file-hierarchy.png)
+![루트 디렉터리에서 시작할 때 기본 규칙을 로드하고, api/orders.ts를 읽은 뒤 api/CLAUDE.md를 추가로 로드하며, 기존 규칙은 그대로 유지됩니다](../../images/oss/github/javaguide/ai/coding/claude-rule-loading.svg)
 
 | 계층   | 경로                                                                                                                                                      | 용도                                                      |
 | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
@@ -213,15 +213,15 @@ Skill에는 코드 리뷰, 테스트 작성, 프런트엔드 페이지 수정, �
 
 저는 [Agent Skills란? Prompt, MCP와 정확히 무엇이 다른가?](../../ai/agent/skills.md)(중국어 글)에서 Skill과 Prompt, MCP의 차이를 자세히 다뤘습니다.
 
-Skill은 필요할 때 로드되는 작업 설명서입니다. 어떤 종류의 작업을 어떻게 하는지, 어떤 제약이 있는지, 무엇을 점검해야 하는지, 어떤 함정을 밟았었는지를 모두 `SKILL.md`에 적습니다.
+Skill은 필요할 때 로드되는 작업 설명서입니다. 어떤 종류의 작업을 어떻게 하는지, 어떤 제약이 있는지, 무엇을 점검해야 하는지, 그동안 어떤 문제를 겪었는지를 모두 `SKILL.md`에 적습니다.
 
 `CLAUDE.md`와의 차이점 하나는 로딩 시점입니다. Claude는 기본적으로 Skill의 이름과 설명만 보고 호출할지 판단하며, 그 Skill을 호출할 때 `SKILL.md` 본문과 관련 리소스가 컨텍스트에 들어옵니다. 사용자 수준 Skill은 `~/.claude/skills/`에, 프로젝트 수준 Skill은 `.claude/skills/`에 둡니다.
 
 버전 변화도 하나 유의해야 합니다. Claude Code에서 custom commands는 이미 Skills에 통합되었습니다. `.claude/commands/deploy.md`와 `.claude/skills/deploy/SKILL.md`는 모두 `/deploy` 같은 명령을 만들 수 있습니다. 예전의 `.claude/commands/`도 여전히 쓸 수 있지만, 새 내용은 Skill 방식으로 구성하는 것을 더 권장합니다.
 
-![Agent 실행 경로](../../images/oss/github/javaguide/ai/skills/skills-agent-execution-link.png)
+![Agent가 Skill 이름과 설명으로 작업을 매칭하고, 매칭되지 않으면 건너뛰며, 매칭되면 SKILL.md를 읽고 필요에 따라 자료를 조회하는 과정](../../images/oss/github/javaguide/ai/coding/skills/skill-loading-e9af18573f.webp)
 
-반복성이 강한 절차는 모두 Skill로 만들어 둘 수 있습니다. 기능을 만들기 전에는 항상 TDD로 가서 실패하는 테스트를 먼저 쓰고 구현하기, 코드 리뷰 때는 항상 보안, 트랜잭션, 성능, 경계 조건을 점검하기, 기술 문서를 쓸 때는 항상 사실의 출처, 인용, 제목 계층, AI 티를 확인하기 같은 것들입니다.
+반복성이 강한 절차는 모두 Skill로 만들어 둘 수 있습니다. 기능을 만들 때는 항상 TDD 절차에 따라 실패하는 테스트를 먼저 쓴 뒤 구현하기, 코드 리뷰 때는 항상 보안, 트랜잭션, 성능, 경계 조건을 점검하기, 기술 문서를 쓸 때는 항상 사실의 출처, 인용, 제목 계층, AI 티를 확인하기 같은 것들입니다.
 
 매번 prompt에 긴 당부를 덧붙이는 것보다 훨씬 안정적입니다. 공식 문서가 내리는 Skill의 정의도 비슷한 뜻입니다. Claude가 어떤 종류의 작업을 정해진 절차대로 처리하게 하는, 재사용 가능한 지침, 스크립트, 리소스의 묶음입니다.
 
@@ -249,7 +249,7 @@ Skills, MCP, Hooks를 처음부터 직접 구성하고 싶지 않다면, 먼저 
 
 저는 Sub-Agent를 꽤 많이 씁니다.
 
-![Claude Code Sub-Agent: 메인 대화를 깨끗하게 유지](../../images/oss/github/javaguide/ai/coding/claudecode-sub-agent.png)
+![서브 에이전트가 코드, 로그, 테스트 결과를 독립적으로 조사하고, OrderDao.ts 쿼리에 테넌트 필터가 빠져 있다는 결론만 메인 세션에 가져옵니다](../../images/oss/github/javaguide/ai/coding/subagent-context.svg)
 
 복잡한 문제를 조사할 때 Claude는 수십 개의 파일을 읽고, 많은 코드를 검색하고, 명령을 여러 개 실행해야 하는 경우가 많습니다. 메인 세션이 금세 로그, 검색 결과, 파일 내용으로 가득 차서, 그 뒤에 코드를 계속 쓰려 하면 쉽게 방향을 잃습니다.
 
@@ -446,9 +446,9 @@ cd ../project-auth
 claude
 ```
 
-각 Worktree는 독립된 디렉터리와 브랜치를 가집니다. 한 세션이 인증 모듈을 고치고 다른 세션이 결제 버그를 고쳐도 파일이 서로 밟히지 않습니다. 공식 데스크톱 앱도 새 세션을 위해 Worktree를 자동으로 만들며, 이 방향은 CLI와 일치합니다.
+각 Worktree는 독립된 디렉터리와 브랜치를 가집니다. 한 세션이 인증 모듈을 고치고 다른 세션이 결제 버그를 고쳐도 서로의 파일을 덮어쓰거나 충돌시키지 않습니다. 공식 데스크톱 앱도 새 세션을 위해 Worktree를 자동으로 만들며, 이 방향은 CLI와 일치합니다.
 
-![Claude Code Git Worktree](../../images/oss/github/javaguide/ai/coding/claude-code-git-worktree.png)
+![같은 저장소에서 인증 작업과 결제 작업이 각각 독립된 디렉터리와 브랜치를 사용하고, 따로 검토한 뒤 메인 브랜치에 병합되는 과정](../../images/oss/github/javaguide/ai/coding/git-worktrees.svg)
 
 이미 백그라운드 세션이 여러 개 있다면 다음을 쓸 수 있습니다.
 
@@ -458,7 +458,7 @@ claude agents
 
 Agent View는 백그라운드 session을 하나의 화면에 모아서, 어떤 것이 실행 중이고 어떤 것이 사용자의 확인을 기다리고 어떤 것이 이미 끝났는지 보여 줍니다. 다중 세션을 오래 쓰다 보면 터미널 창을 한 줄 가득 띄워 놓는 것보다 훨씬 깔끔합니다.
 
-여기서 밟기 쉬운 함정이 하나 있습니다. 백그라운드 세션은 파일을 고치기 전에 `.claude/worktrees/` 아래의 독립된 worktree로 자동으로 옮겨 가서, 여러 세션이 같은 작업 영역을 밟는 것을 막습니다. 하지만 프로젝트에 생성 산출물이 많거나 pre-commit hook이 경로를 까다롭게 따진다면, 반복되는 격리가 오히려 부담이 됩니다. 이런 경우 `.claude/settings.json`에서 `worktree.bgIsolation`을 `"none"`으로 설정하면(v2.1.143 이상 필요) 백그라운드 세션이 작업 영역을 직접 고치게 할 수 있습니다. 대가도 분명합니다. 동시에 실행되는 세션이 서로를 밟을 가능성이 있으므로 프로젝트 상황에 맞게 저울질하세요.
+여기서 밟기 쉬운 함정이 하나 있습니다. 백그라운드 세션은 파일을 고치기 전에 `.claude/worktrees/` 아래의 독립된 worktree로 자동으로 옮겨 가서, 여러 세션이 같은 작업 영역을 동시에 건드려 충돌하는 것을 막습니다. 하지만 프로젝트에 생성 산출물이 많거나 pre-commit hook이 경로를 까다롭게 따진다면, 반복되는 격리가 오히려 부담이 됩니다. 이런 경우 `.claude/settings.json`에서 `worktree.bgIsolation`을 `"none"`으로 설정하면(v2.1.143 이상 필요) 백그라운드 세션이 작업 영역을 직접 고치게 할 수 있습니다. 대가도 분명합니다. 동시에 실행되는 세션끼리 변경 사항이 충돌할 가능성이 있으므로 프로젝트 상황에 맞게 저울질하세요.
 
 `.worktreeinclude`로 `.env`, `.env.local`, `config/secrets.json` 같은 gitignore 대상 파일을 새 worktree에 복사하도록 했다면, 그 안에 있는 것이 운영 자격 증명이 아니라 로컬 개발용 자격 증명뿐인지 반드시 확인하세요. Worktree가 격리하는 것은 파일 변경이지, 키의 위험까지 격리해 주는 것은 아닙니다.
 

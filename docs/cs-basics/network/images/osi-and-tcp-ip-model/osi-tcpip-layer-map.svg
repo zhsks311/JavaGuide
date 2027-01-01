@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="566" height="344" viewBox="0 0 566 344" role="img" lang="ko" aria-labelledby="osi-tcpip-layer-map-title osi-tcpip-layer-map-desc">
+  <title id="osi-tcpip-layer-map-title">OSI 7계층과 TCP/IP 4계층은 어떻게 대응될까요?</title>
+  <desc id="osi-tcpip-layer-map-desc">기능 기준으로 대략 대응시키면, OSI 상위 3개 계층은 흔히 TCP/IP 애플리케이션 계층에, 하위 2개 계층은 네트워크 인터페이스 계층에 속하며, 전송 계층과 네트워크 계층은 각각 대응됩니다.</desc>
+  <rect width="566" height="344" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+    <g id="osi-tcpip-layer-map-headings">
+      <text x="102" y="31" text-anchor="middle" font-size="17" font-weight="640" fill="#232A2B">OSI 7계층</text>
+      <text x="259" y="31" text-anchor="middle" font-size="17" font-weight="640" fill="#232A2B">주요 역할</text>
+      <text x="452" y="31" text-anchor="middle" font-size="17" font-weight="640" fill="#232A2B">TCP/IP 4계층</text>
+    </g>
+    <g id="osi-tcpip-layer-map-layer-7">
+      <rect x="18" y="46" width="166" height="32" rx="5" fill="#DEF0E6"/>
+      <text x="38" y="68" text-anchor="middle" font-size="16" font-weight="620" fill="#196348">7</text>
+      <text x="114" y="68" text-anchor="middle" font-size="16" font-weight="600" fill="#196348">애플리케이션 계층</text>
+      <text x="259" y="68" text-anchor="middle" font-size="15" font-weight="500" fill="#232A2B">네트워크 서비스 제공</text>
+      <rect x="357" y="46" width="191" height="104" rx="6" fill="#DEF0E6"/>
+      <text x="452" y="104" text-anchor="middle" font-size="18" font-weight="660" fill="#196348" data-text-role="key">애플리케이션 계층</text>
+    </g>
+    <g id="osi-tcpip-layer-map-layer-6">
+      <rect x="18" y="82" width="166" height="32" rx="5" fill="#DEF0E6"/>
+      <text x="38" y="104" text-anchor="middle" font-size="16" font-weight="620" fill="#196348">6</text>
+      <text x="114" y="104" text-anchor="middle" font-size="16" font-weight="600" fill="#196348">표현 계층</text>
+      <text x="259" y="104" text-anchor="middle" font-size="15" font-weight="500" fill="#232A2B">데이터 표현 변환</text>
+    </g>
+    <g id="osi-tcpip-layer-map-layer-5">
+      <rect x="18" y="118" width="166" height="32" rx="5" fill="#DEF0E6"/>
+      <text x="38" y="140" text-anchor="middle" font-size="16" font-weight="620" fill="#196348">5</text>
+      <text x="114" y="140" text-anchor="middle" font-size="16" font-weight="600" fill="#196348">세션 계층</text>
+      <text x="259" y="140" text-anchor="middle" font-size="15" font-weight="500" fill="#232A2B">세션 관리</text>
+    </g>
+    <g id="osi-tcpip-layer-map-layer-4">
+      <rect x="18" y="154" width="166" height="32" rx="5" fill="#E3ECF2"/>
+      <text x="38" y="176" text-anchor="middle" font-size="16" font-weight="620" fill="#315570">4</text>
+      <text x="114" y="176" text-anchor="middle" font-size="16" font-weight="600" fill="#315570">전송 계층</text>
+      <text x="259" y="176" text-anchor="middle" font-size="15" font-weight="500" fill="#232A2B">종단 간 전송</text>
+      <rect x="357" y="154" width="191" height="32" rx="6" fill="#E3ECF2"/>
+      <text x="452" y="176" text-anchor="middle" font-size="18" font-weight="660" fill="#315570">전송 계층</text>
+    </g>
+    <g id="osi-tcpip-layer-map-layer-3">
+      <rect x="18" y="190" width="166" height="32" rx="5" fill="#F9E8C9"/>
+      <text x="38" y="212" text-anchor="middle" font-size="16" font-weight="620" fill="#915000">3</text>
+      <text x="114" y="212" text-anchor="middle" font-size="16" font-weight="600" fill="#915000">네트워크 계층</text>
+      <text x="259" y="212" text-anchor="middle" font-size="15" font-weight="500" fill="#232A2B">주소 지정과 라우팅</text>
+      <rect x="357" y="190" width="191" height="32" rx="6" fill="#F9E8C9"/>
+      <text x="452" y="212" text-anchor="middle" font-size="18" font-weight="660" fill="#915000">네트워크 계층</text>
+    </g>
+    <g id="osi-tcpip-layer-map-layer-2">
+      <rect x="18" y="226" width="166" height="32" rx="5" fill="#EEEFEA"/>
+      <text x="38" y="248" text-anchor="middle" font-size="16" font-weight="620" fill="#535957">2</text>
+      <text x="114" y="248" text-anchor="middle" font-size="16" font-weight="600" fill="#535957">데이터 링크 계층</text>
+      <text x="259" y="248" text-anchor="middle" font-size="15" font-weight="500" fill="#232A2B">프레이밍과 링크 전송</text>
+      <rect x="357" y="226" width="191" height="68" rx="6" fill="#EEEFEA"/>
+      <text x="452" y="266" text-anchor="middle" font-size="18" font-weight="660" fill="#535957" data-text-role="key">네트워크 인터페이스</text>
+    </g>
+    <g id="osi-tcpip-layer-map-layer-1">
+      <rect x="18" y="262" width="166" height="32" rx="5" fill="#EEEFEA"/>
+      <text x="38" y="284" text-anchor="middle" font-size="16" font-weight="620" fill="#535957">1</text>
+      <text x="114" y="284" text-anchor="middle" font-size="16" font-weight="600" fill="#535957">물리 계층</text>
+      <text x="259" y="284" text-anchor="middle" font-size="15" font-weight="500" fill="#232A2B">비트 전송</text>
+    </g>
+    <g id="osi-tcpip-layer-map-mapping">
+      <text x="283" y="323" text-anchor="middle" font-size="15" font-weight="500" fill="#535957">기능 기준 근사 대응, 계층별 프로토콜 경계는 완전히 일치하지 않음</text>
+    </g>
+  </g>
+  </svg>

@@ -701,11 +701,15 @@ PushConsumer로 소비할 때는 다음 방식으로 메시지를 처리해서�
 
 ### SimpleConsumer
 
-SimpleConsumer는 인터페이스 원자형 Consumer 유형으로, 메시지 가져오기, 소비 상태 커밋, 소비 재시도를 모두 Consumer의 비즈니스 로직이 능동적으로 호출해 수행합니다.
+SimpleConsumer를 사용하면 비즈니스 코드가 직접 `receive()`를 호출해 메시지를 가져오고, 처리에 성공하면 `ack()`를 호출해 확인합니다. 비가시 시간이 만료될 때까지 메시지가 확인되지 않으면 서버가 재시도 정책에 따라 처리하므로, 비즈니스 코드가 별도로 재시도를 수행할 필요는 없습니다.
 
 **메시지 비가시 시간(Invisible Time):**
 
-SimpleConsumer의 핵심 메커니즘은 **메시지 비가시 시간**입니다. Consumer가 메시지를 가져온 뒤, 그 메시지는 지정된 비가시 시간 동안 다른 Consumer에게 보이지 않습니다. 비가시 시간 안에 소비를 마치고 ACK를 커밋하면 메시지는 소비 완료로 표시되고, 시간 내에 ACK를 커밋하지 않으면 메시지는 다시 가시 상태가 되어 다른 Consumer가 가져갈 수 있습니다. 이는 PushConsumer의 예약 재시도 큐 메커니즘과 다르며, SimpleConsumer는 비가시 시간을 동적으로 수정하여 더 유연한 재시도 제어를 구현합니다.
+A와 B가 같은 소비자 그룹에 속한다고 가정합니다. A가 `receive(10, Duration.ofSeconds(30))`를 호출해 일반 메시지를 가져오면, 한 번에 최대 10개를 가져오고 각 메시지의 비가시 시간은 30초입니다. 그중 메시지 하나를 예로 들어, A가 비가시 시간을 연장하지 않았고 메시지도 아직 재시도 한도에 도달하지 않았다고 가정합니다.
+
+![A가 15초에 확인에 성공하면 타임아웃 재시도가 발생하지 않습니다. 30초가 지나도 확인되지 않으면 같은 그룹의 B가 메시지를 가져갈 수 있으며, 이때 A는 여전히 처리 중일 수 있습니다](./images/rocketmq-questions/simple-consumer-ack-timeout.svg)
+
+A가 15초에 ACK를 커밋하는 데 성공하면, 이 메시지는 이번 타임아웃 때문에 재시도되지 않습니다. 30초가 지나도 확인되지 않으면 B가 같은 메시지를 가져갈 수 있습니다. 이때 A의 비즈니스 코드가 아직 실행 중일 수 있으므로 소비 로직은 멱등성을 보장해야 합니다. 처리 시간이 길다면 만료되기 전에 `changeInvisibleDuration()`을 호출해 비가시 시간을 연장할 수 있습니다.
 
 공식 사이트의 예시입니다.
 
@@ -1401,7 +1405,7 @@ RocketMQ에서는 이 문제를 DLedger로 해결합니다. DLedger는 메시지
 
 정리하면 전체 메시지 저장 구조에서 가장 핵심은 `CommitLog`와 ConsumeQueue입니다. MessageQueue는 Topic 아래의 논리 큐이고, ConsumeQueue는 이 논리 큐에 대응하는 물리 인덱스 파일이므로 둘을 완전히 같은 것으로 보아서는 안 됩니다.
 
-![](https://oss.javaguide.cn/github/javaguide/high-performance/message-queue/16ef3884c02acc72.png)
+![주문 큐와 결제 큐가 각자 ConsumeQueue 인덱스를 유지하고, 같은 Broker에서 물리 오프셋으로 공유 CommitLog 안에 섞여 저장된 메시지를 찾아가는 구조](./images/rocketmq-questions/rocketmq-log-layout.svg)
 
 RocketMQ는 **혼합형 저장 구조**를 채택하고 있습니다. 즉 Broker 인스턴스 하나 안의 모든 큐가 하나의 로그 데이터 파일(CommitLog)을 공유해 메시지를 저장합니다. 반면 Kafka는 파티션(Partition)마다 독립된 저장 파일을 할당합니다.
 
@@ -1409,19 +1413,15 @@ RocketMQ가 이렇게 한 이유는 **데이터 쓰기 효율을 높이기 위�
 
 그래서 RocketMQ는 각 큐의 인덱스 파일로 ConsumeQueue를 사용해 **메시지 읽기 효율을 높입니다**. 큐 내 메시지 순번으로 인덱스의 전역 위치(인덱스 순번 × 인덱스 고정 길이 20)를 바로 계산하고, 그 인덱스를 직접 읽은 뒤, 인덱스에 기록된 메시지의 전역 위치로 메시지를 찾을 수 있습니다.
 
-아키텍처 그림과 함께 저장 구조를 이해해 보겠습니다.
+주문 큐 Q0에서 순번이 1인 메시지를 예로 들어, 인덱스에서 메시지 본문을 찾아가는 과정을 살펴보겠습니다.
 
-![](https://oss.javaguide.cn/github/javaguide/high-performance/message-queue/16ef388763c25c62.jpg)
+![ConsumeQueue에서 바이트 오프셋 20에 있는 인덱스 항목을 찾고, offset 400 B와 size 160 B로 CommitLog에서 주문 C를 읽어 오는 과정](./images/rocketmq-questions/rocketmq-offset-lookup.svg)
 
-> 위 설명이 이해되지 않았다면 아래의 흐름 분석을 꼭 주의 깊게 읽어 보세요!
+1. 큐 순번은 0부터 시작합니다. 인덱스 항목 하나가 20바이트이므로, 순번 1에 해당하는 인덱스 항목은 바이트 오프셋 20에서 시작합니다.
+2. 이 인덱스 항목에서 `offset = 400`, `size = 160`을 읽습니다. 단위는 모두 바이트입니다.
+3. CommitLog의 물리 오프셋 400부터 160바이트를 읽으면 주문 C를 얻을 수 있습니다.
 
-먼저 그림 맨 위에서 `ConsumeQueue`를 어떤 MessageQueue의 인덱스 파일로 이해할 수 있으며, 메시지 본문 자체가 아닙니다.
-
-그림의 맨 왼쪽에서 빨간 사각형은 기록된 메시지를, 점선 사각형은 기록을 기다리는 메시지를 나타냅니다. 왼쪽의 Producer가 메시지를 보낼 때 Topic, `QueueId`, 구체적인 메시지 내용을 지정하지만, Broker에서는 메시지 유형을 구분하지 않고 **전부 CommitLog에 순차적으로 저장**합니다. Producer가 지정한 Topic과 `QueueId`에 따라, 이 메시지의 CommitLog 내 오프셋(offset), 메시지 크기, tag의 해시 값을 해당 ConsumeQueue 인덱스 파일에 저장합니다.
-
-각 큐에는 `ConsumeOffset`, 즉 각 Consumer Group의 소비 위치가 저장되어 있어, Consumer가 메시지를 가져와 소비할 때는 `ConsumeOffset`을 기준으로 다음에 소비되지 않은 메시지를 가져오기만 하면 됩니다.
-
-이것이 RocketMQ 저장 아키텍처의 핵심 원리입니다.
+Consumer Group은 각 큐마다 소비 진행 위치(ConsumeOffset)를 관리합니다. 여기서 큐 순번과 CommitLog의 물리 오프셋은 서로 다른 종류의 위치입니다.
 
 마지막으로 생각해 볼 문제를 하나 남깁니다. **CommitLog 파일은 왜 고정된 크기로 설계했을까요?** 힌트: **메모리 맵 메커니즘(mmap)**과 관련이 있습니다.
 

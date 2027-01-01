@@ -28,9 +28,9 @@ JDK 21에는 총 15개의 새로운 기능이 있으며, 이 글에서는 그중
 
 주로 운영 환경 업그레이드에 관심이 있다면 Sequenced Collections, 세대별 ZGC, 가상 스레드부터 살펴보면 좋습니다. String Templates는 JDK 21, 22에서만 프리뷰 구현이 제공되었고 이후 제안이 철회되어, 현재 JDK에서는 이 API와 문법을 더 이상 제공하지 않습니다.
 
-아래 그림은 JDK 8부터 JDK 24까지 각 버전의 업데이트에서 추가된 새로운 기능의 수와 출시 시점입니다.
+아래 그림은 JDK 8부터 JDK 25까지 각 버전의 출시 시점과 새로운 기능의 수를 비교한 것입니다.
 
-![](https://oss.javaguide.cn/github/javaguide/java/new-features/jdk8~jdk24.png)
+![JDK 8부터 JDK 25까지의 출시 시점과 새로운 기능 수](https://oss.javaguide.cn/github/javaguide/java/new-features/jdk8~jdk24.png)
 
 ## JEP 430: String Templates (문자열 템플릿, 프리뷰)
 

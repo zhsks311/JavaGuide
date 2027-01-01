@@ -54,7 +54,7 @@ Gossip 프로토콜은 분산 시스템에서 널리 활용됩니다.
 
 **Redis Cluster**(3.0+)를 예로 들어 보겠습니다.
 
-Redis Cluster는 분산형 분산 캐시 방안으로, 각 노드는 Gossip 프로토콜로 클러스터 상태를 교환합니다. 여기에는 노드 정보, 슬롯 할당, 노드 상태(온라인/PFAIL/FAIL)가 포함됩니다.
+Redis Cluster는 탈중앙화된 분산 캐시 솔루션으로, 각 노드는 Gossip 프로토콜로 클러스터 상태를 교환합니다. 여기에는 노드 정보, 슬롯 할당, 노드 상태(온라인/PFAIL/FAIL)가 포함됩니다.
 
 ![Redis의 공식 클러스터 솔루션](../../images/oss/github/javaguide/distributed-system/protocol/up-fcacc1eefca6e51354a5f1fc9f2919f51ec.png)
 
@@ -79,6 +79,8 @@ Redis Cluster는 분산형 분산 캐시 방안으로, 각 노드는 Gossip 프�
 ![Redis Cluster 각 노드 사이에서 Gossip으로 통신](https://oss.javaguide.cn/github/javaguide/distributed-system/protocol/redis-cluster-gossip.png)
 
 > 참고: Redis Cluster는 주로 PING/PONG의 증분 gossip(타임스탬프/플래그 비트 등 포함)으로 노드/슬롯/장애 정보를 전파하며, Dynamo처럼 Merkle tree 기반의 안티 엔트로피 대조 절차를 사용하지는 않습니다.
+
+Redis Cluster의 노드 간 통신과 장애 조치(failover)를 복습하고 싶다면 [Redis 클러스터 상세 설명](../../database/redis/redis-cluster.md)을 참고하세요.
 
 ## Gossip 프로토콜 전파 모드
 

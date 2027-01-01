@@ -193,7 +193,9 @@ Thread ──→ ThreadLocalMap ──→ Entry ─── key（WeakReference）
 하지만 **스레드 풀** 환경에서는 문제가 크게 증폭됩니다. 스레드 풀의 코어 스레드는 기본적으로 소멸하지 않고, 서로 다른 작업을 실행하기 위해 반복해서 재사용됩니다. 이는 다음을 의미합니다.
 
 1. **메모리 누수가 누적될 수 있습니다**: 작업이 계속 새로운 임시 `ThreadLocal`을 만들거나, 여러 `ThreadLocal`을 사용하면서 정리하지 않으면, 강한 참조를 잃은 key가 회수된 뒤에도 대응하는 value가 재사용되는 스레드의 `ThreadLocalMap`에 남아 있을 수 있습니다. 여전히 도달 가능한 같은 `ThreadLocal`에 반복해서 `set()`을 호출하면 보통 이전 value를 교체하지만, 최신 value는 덮어쓰이거나, 제거되거나, 정리되거나, 스레드가 종료될 때까지 계속 유지됩니다.
-2. **데이터 오염(더티 데이터)**: 이전 작업이 설정한 `ThreadLocal` 값을 정리하지 않으면, 같은 스레드에 배정된 다음 작업이 그 잔여 값을 읽을 수 있습니다. 이는 사용자 A의 요청이 사용자 B의 신원 정보를 읽어 버리는 것과 같은 심각한 비즈니스 로직 오류로 이어질 수 있습니다.
+2. **데이터 오염(더티 데이터)**: 같은 워커 스레드가 사용자 A의 요청을 먼저 처리하고, 이어서 사용자 B의 요청을 처리한다고 가정해 보겠습니다. A의 요청이 사용자 번호 `11`을 `ThreadLocal`에 기록한 뒤 정리하지 않았습니다. B의 요청이 자신의 번호를 기록하기 전에 같은 `ThreadLocal`을 읽으면 A의 번호를 읽게 됩니다.
+
+![같은 워커 스레드가 A를 실행한 뒤 B를 실행할 때, A가 정리하지 않으면 B는 11을 읽고, finally에서 remove()를 호출하면 B는 기본 초기값 null을 읽습니다](./images/java-concurrent-questions-03/threadlocal-pool-reuse.svg)
 
 **메이퇀(중국의 배달·생활서비스 기업) 기술 팀의 실제 장애 사례:**
 
@@ -242,11 +244,11 @@ public void processRequest(HttpServletRequest request) {
 Thread → ThreadLocalMap → Entry(ThreadLocal, value)
 ```
 
-`ThreadLocal`의 데이터 구조는 아래 그림과 같습니다.
+예를 들어, 같은 `ThreadLocal` 객체 `userId`가 스레드 A와 스레드 B에서 각각 11과 27에 연결되어 있다고 해 보겠습니다.
 
-![ThreadLocal 데이터 구조](../../images/oss/github/javaguide/java/concurrent/threadlocal-data-structure.png)
+![두 스레드가 각자 ThreadLocalMap을 관리하며, 같은 userId 키로 각각 11과 27을 가져옴](./images/thread-local/threadlocal-overview.svg)
 
-비동기 실행은 흔히 작업이 현재 스레드에서 다른 스레드(예: 스레드 풀의 워커 스레드)로 넘어가 실행된다는 뜻입니다. 스레드마다 독립적인 `ThreadLocalMap`을 따로 관리하므로, 기본적으로 `ThreadLocal`의 컨텍스트는 비동기 실행 시 자동으로 전달되지 않습니다.
+스레드 A가 작업을 스레드 B에 넘기고, 그 작업이 B에서 `userId.get()`을 호출하면 B 자신의 `ThreadLocalMap`을 조회합니다. 그림에서 읽히는 값은 27입니다. A의 11은 작업을 제출한다고 해서 자동으로 전달되지 않습니다.
 
 **스레드 간에 ThreadLocal 값을 전달하려면 어떻게 해야 할까요?**
 
@@ -556,7 +558,7 @@ public ScheduledThreadPoolExecutor(int corePoolSize) {
 
 - `corePoolSize`: 기본적으로 유휴 상태여도 스레드 풀에 계속 유지되는 스레드 수입니다. 코어 스레드 타임아웃이 활성화되지 않았고 워커 스레드가 이 값보다 적으면, 새 작업이 들어올 때 우선 스레드 생성이 일어납니다.
 - `maximumPoolSize`: 스레드 풀에 존재할 수 있는 최대 워커 스레드 수입니다.
-- `workQueue`: 워커 스레드 수가 `corePoolSize`에 도달하면 새 작업은 먼저 큐에 넣으려고 시도합니다. 큐에 넣지 못하고 워커 스레드 수가 `maximumPoolSize`보다 작을 때만 스레드 풀이 스레드를 더 만듭니다.
+- `workQueue`: 워커 스레드 수가 `corePoolSize`에 도달하면 스레드 풀은 새 작업을 먼저 큐에 넣으려고 시도합니다. 큐에 넣지 못하고 워커 스레드 수가 `maximumPoolSize`보다 작을 때만 스레드 풀이 스레드를 더 만듭니다.
 
 `ThreadPoolExecutor`의 그 밖의 주요 파라미터:
 
@@ -565,9 +567,9 @@ public ScheduledThreadPoolExecutor(int corePoolSize) {
 - `threadFactory`: executor가 새 스레드를 만들 때 사용합니다.
 - `handler`: 거부 정책입니다(뒤에서 따로 자세히 설명합니다).
 
-아래 그림은 스레드 풀의 각 파라미터가 서로 어떤 관계인지 이해하는 데 도움이 됩니다(그림 출처: 《Java 성능 튜닝 실전》(중국어 도서)).
+아래에서는 스레드 풀 예시 하나로 각 파라미터가 어떻게 함께 동작하는지 설명합니다(참고: 《Java 성능 튜닝 실전》(중국어 도서)).
 
-![스레드 풀 파라미터 간의 관계](../../images/oss/github/javaguide/java/concurrent/relationship-between-thread-pool-parameters.png)
+![스레드 풀이 정상 동작할 때 워커 스레드 수가 코어 값인 2에 도달하면 이후 작업은 우선 큐에 들어갑니다. 큐가 가득 차면 워커 스레드를 최대 4개까지 늘릴 수 있고, 큐가 가득 차고 상한에 도달하면 거부 정책이 실행됩니다](../../images/oss/github/javaguide/java/concurrent/pool-size-and-queue.svg)
 
 ### 스레드 풀의 코어 스레드도 회수되나요?
 
@@ -857,14 +859,14 @@ new RejectedExecutionHandler() {
 
 ### ⭐️ 스레드 풀의 스레드에서 예외가 발생하면 소멸하나요, 재사용하나요?
 
-결론부터 말하면 두 경우로 나누어 봐야 합니다.
+`ThreadPoolExecutor`의 기본 구현을 예로 들어 보겠습니다. 일반적인 `Runnable`이 워커 스레드에서 잡히지 않은 `RuntimeException`을 던졌다고 가정합니다.
 
-- **`execute()`로 작업을 제출한 경우**: 작업이 `execute()`로 스레드 풀에 제출되어 실행 중 예외를 던졌을 때, 그 예외가 작업 안에서 잡히지 않으면 예외로 인해 현재 스레드가 종료되고 예외는 콘솔이나 로그 파일에 출력됩니다. 스레드 풀은 이런 스레드 종료를 감지해 새 스레드를 만들어 대체하므로, 설정된 스레드 수는 그대로 유지됩니다.
-- **`submit()`으로 작업을 제출한 경우**: `submit()`으로 제출한 작업에서 실행 중 예외가 발생하면 그 예외는 직접 출력되지 않습니다. 대신 예외는 `submit()`이 반환한 `Future` 객체에 담깁니다. `Future.get()` 메서드를 호출하면 `ExecutionException`을 잡을 수 있습니다. 이 경우 스레드는 예외 때문에 종료되지 않고 스레드 풀에 계속 남아 이후 작업을 실행할 준비를 합니다.
+- **`execute()`** 로 제출하면 예외가 `run()`에서 던져집니다. 워커 스레드가 예외로 종료되기 전에 JVM이 해당 스레드의 `UncaughtExceptionHandler`를 호출합니다. 스레드 풀은 실행 상태와 워커 스레드 수를 보고 스레드를 보충할지 결정합니다.
+- **`submit()`** 으로 제출하면 `FutureTask`가 예외를 잡아서 저장합니다. 호출자가 `get()`을 호출하지 않더라도 워커 스레드는 계속 다른 작업을 실행할 수 있습니다. `Future.get()`을 호출하면 `ExecutionException`이 던져지며, `getCause()`로 원래 예외를 가져올 수 있습니다.
 
-간단히 정리하면, `execute()`를 쓸 때는 잡히지 않은 예외로 스레드가 종료되고 스레드 풀이 새 스레드를 만들어 대체합니다. `submit()`을 쓸 때는 예외가 `Future`에 담기고 스레드는 계속 재사용됩니다.
+![일반 작업이 잡히지 않은 예외를 던지면 execute의 워커 스레드는 종료되고, submit은 호출자가 Future.get으로 예외를 알 수 있게 합니다](../../images/oss/github/javaguide/java/concurrent/thread-pool-task-exceptions.webp)
 
-이런 설계 덕분에 `submit()`은 호출자가 예외를 어떻게 처리할지 결정할 수 있어 더 유연한 오류 처리 메커니즘을 제공하고, `execute()`는 실행 결과에 신경 쓸 필요가 없는 시나리오에 적합합니다.
+호출자가 `submit()`이 반환한 `Future`를 버리고 작업 내부에서도 예외를 기록하지 않으면, 비즈니스 로그에서 이번 실패를 확인하지 못할 수 있습니다.
 
 구체적인 소스 분석은 이 글을 참고하세요: [스레드 풀의 스레드에서 예외가 발생하면: 소멸할까, 재사용할까? - 징둥 기술(중국어 글)](https://mp.weixin.qq.com/s/9ODjdUU-EwQFF5PrnzOGfw).
 
@@ -980,6 +982,8 @@ CPU 집약적 작업은 간단히 말해 CPU의 계산 능력을 쓰는 작업�
 최종적으로 구현된 스레드 풀 파라미터 동적 수정 효과는 다음과 같습니다. 👏👏👏
 
 ![스레드 풀 파라미터 동적 설정 최종 효과](../../images/oss/github/javaguide/java/concurrent/meituan-dynamically-configuring-thread-pool-parameters.png)
+
+축소 실험을 해 볼 수 있습니다. 먼저 큐에 작업 6개를 쌓아 둔 뒤 용량을 8에서 4로 줄이고, 이미 큐에 들어 있던 작업이 끝까지 실행되는지, 그리고 큐가 언제부터 새 작업을 받을 수 있는지 관찰해 보세요.
 
 우리 프로젝트에서도 이런 효과를 내고 싶다면 기존 오픈소스 프로젝트를 활용할 수 있습니다.
 
@@ -1116,7 +1120,7 @@ public class CompletableFuture<T> implements Future<T>, CompletionStage<T> {
 
 ### ⭐️ 한 작업이 다른 두 작업의 실행이 끝난 뒤에 실행되어야 한다면 어떻게 설계하나요?
 
-이런 작업 오케스트레이션 시나리오는 `CompletableFuture`로 구현하기에 아주 적합합니다. 여기서는 T3가 T2와 T1이 실행된 뒤에 실행되도록 구현한다고 가정하겠습니다.
+`CompletableFuture`로 작업을 조합할 수 있습니다. 여기서는 T1과 T2가 모두 정상적으로 완료된 경우에만 T3를 실행할 수 있다고 가정하겠습니다.
 
 코드는 다음과 같습니다(코드를 간단히 하기 위해 Hutool의 스레드 유틸리티 클래스 `ThreadUtil`과 날짜/시간 유틸리티 클래스 `DateUtil`을 사용했습니다).
 
@@ -1133,15 +1137,18 @@ CompletableFuture<Void> futureT2 = CompletableFuture.runAsync(() -> {
     ThreadUtil.sleep(1000);
 });
 
-// allOf() 메서드로 T1과 T2의 CompletableFuture를 합쳐 둘 다 완료되기를 기다린다
+// T1과 T2의 완료 상태를 조합한다
 CompletableFuture<Void> bothCompleted = CompletableFuture.allOf(futureT1, futureT2);
-// T1과 T2가 모두 완료되면 T3를 실행한다
-bothCompleted.thenRunAsync(() -> System.out.println("T3 is executing after T1 and T2 have completed.Current time：" + DateUtil.now()));
-// 모든 작업이 완료되기를 기다려 효과를 확인한다
-ThreadUtil.sleep(3000);
+// T1과 T2가 모두 정상적으로 완료되어야만 T3를 스케줄링한다
+CompletableFuture<Void> futureT3 = bothCompleted.thenRunAsync(() ->
+    System.out.println("T3 is executing. Current time：" + DateUtil.now())
+);
+futureT3.join();
 ```
 
-`T1`과 `T2`는 앞에서 `runAsync()`로 시작되었고, `allOf()`는 그 완료 상태만 조합합니다. 둘 다 완료되면 T3를 실행합니다. 병렬로 실행되는지는 작업을 만드는 방식과 실행기에 달려 있으며 `allOf()` 자체와는 상관이 없습니다.
+두 번의 `runAsync()`가 각각 T1과 T2를 제출합니다. 둘이 병렬로 실행되는지는 실행기에 달려 있습니다. 그림에서는 T1이 먼저 끝난다고 가정했습니다. T1이 실패하더라도 `allOf()`가 반환한 단계는 T2가 끝날 때까지 기다린 뒤에야 예외로 완료됩니다. 이때 T3는 건너뛰어지고, `futureT3.join()`은 `CompletionException`을 던집니다.
+
+![T1이 먼저 끝나도 allOf는 T2를 계속 기다리며, 둘 다 성공해야만 thenRunAsync로 T3가 스케줄링된다](./images/java-concurrent-questions-03/completablefuture-allof-join.svg)
 
 ### ⭐️ CompletableFuture를 사용할 때 한 작업이 실패하면 예외는 어떻게 처리하나요?
 
@@ -1197,7 +1204,7 @@ AQS의 핵심 사상은 다음과 같습니다. 요청한 공유 리소스가 �
 
 **CLH 락**은 스핀 락을 개선한 것으로, 단일 연결 리스트 기반의 스핀 락입니다. 멀티스레드 환경에서 락 획득을 요청한 스레드들을 단방향 큐로 구성하고, 대기 중인 각 스레드는 스핀을 하며 앞 스레드 노드의 상태를 확인하다가 앞 노드가 락을 해제한 뒤에야 현재 노드가 락을 획득할 수 있습니다. **CLH 락**의 큐 구조는 아래 그림과 같습니다.
 
-![CLH 락의 큐 구조](../../images/oss/github/javaguide/open-source-project/clh-lock-queue-structure.png)
+![CLH 락에서 C는 큐에 들어간 뒤 큐의 꼬리가 되고, C는 스핀하며 B의 상태를 읽습니다. A가 락을 해제할 때 이 변화를 직접 관찰하는 쪽은 B입니다](../../images/oss/github/javaguide/java/concurrent/clh-predecessor-spin.svg)
 
 AQS에서 사용하는 **대기 큐**는 CLH 락 큐의 변형입니다(이하 CLH 변형 큐).
 
@@ -1210,11 +1217,11 @@ AQS는 공유 리소스를 요청하는 각 스레드를 CLH 변형 큐의 노�
 
 AQS의 CLH 변형 큐 구조는 아래 그림과 같습니다.
 
-![CLH 변형 큐 구조](https://oss.javaguide.cn/github/javaguide/java/concurrent/clh-queue-structure-bianti.png)
+![JDK 8의 AQS 동기화 큐는 prev로 이전 노드를, next로 다음 노드를 가리킵니다. 예시에서 B와 C는 모두 대기(park) 상태이며, 이전 노드의 SIGNAL은 락을 해제할 때 다음 노드를 깨워야 한다는 뜻입니다](./images/aqs/aqs-node-links.svg)
 
 AQS(`AbstractQueuedSynchronizer`)의 핵심 원리도:
 
-![CLH 변형 큐](https://oss.javaguide.cn/github/javaguide/java/concurrent/clh-queue-state.png)
+![JDK 8의 ReentrantLock을 예로 들면, A가 락을 해제한 뒤 B를 깨웁니다. B는 다시 락 획득을 시도하고, 성공한 뒤에야 헤드 노드를 갱신하며 C는 계속 대기합니다](../../images/oss/github/javaguide/java/concurrent/aqs-retry-after-wakeup.svg)
 
 AQS는 **int 멤버 변수 `state`로 동기화 상태를 나타내고**, 내장된 **스레드 대기 큐**로 리소스를 획득하려는 스레드의 줄 세우기를 처리합니다.
 
@@ -1288,7 +1295,9 @@ public Semaphore(int permits, boolean fair) {
 
 `Semaphore`는 공유 락의 한 구현으로, 기본적으로 AQS의 `state` 값을 `permits`로 초기화합니다. `permits` 값을 허가증의 수로 이해하면 되며, 허가증을 얻은 스레드만 실행할 수 있습니다.
 
-`semaphore.acquire()`를 호출하면 스레드가 허가증 획득을 시도하며, `state >= 0`이면 획득에 성공할 수 있다는 뜻입니다. 획득에 성공하면 CAS 연산으로 `state`의 값을 `state=state-1`로 수정합니다. `state<0`이면 허가증이 부족하다는 뜻이며, 이때는 Node 노드를 만들어 블로킹 큐에 추가하고 현재 스레드를 대기(suspend) 상태로 만듭니다.
+비공정 모드의 `semaphore.acquire()`를 예로 들면, 스레드는 현재 사용 가능한 허가증 수 `available`을 읽고, 허가증 1개를 획득한 뒤 남는 수량 `remaining = available - 1`을 계산합니다. `remaining >= 0`이면서 CAS로 `state`를 `available`에서 `remaining`으로 업데이트하는 데 성공해야만 스레드가 허가증을 얻습니다. CAS가 실패하면 스레드는 값을 다시 읽고 계산합니다.
+
+예를 들어 `state`가 1에서 0으로 성공적으로 업데이트되면 마지막 허가증을 얻었다는 뜻입니다. 이때 허가증 1개를 다시 요청하면 계산된 `remaining`은 -1이 되고, 스레드는 다른 스레드가 허가증을 해제할 때까지 기다려야 하며 -1을 `state`에 기록하지는 않습니다.
 
 ```java
 /**
@@ -1298,19 +1307,19 @@ public void acquire() throws InterruptedException {
     sync.acquireSharedInterruptibly(1);
 }
 /**
- * 공유 모드에서 허가증을 획득한다. 성공하면 반환하고, 실패하면 블로킹 큐에 추가해 스레드를 대기시킨다
+ * 공유 모드에서 허가증을 획득한다. 성공하면 반환하고, 실패하면 대기 큐에 들어간다
  */
 public final void acquireSharedInterruptibly(int arg)
     throws InterruptedException {
     if (Thread.interrupted())
       throw new InterruptedException();
-        // 허가증 획득을 시도한다. arg는 획득할 허가증 수이며, 사용 가능한 허가증 수에서 현재 획득한 허가증 수를 뺀 결과가 0보다 작으면 노드를 만들어 블로킹 큐에 추가하고 현재 스레드를 대기시킨다.
+    // arg는 요청한 허가증 수이며, 음수가 반환되면 이번 획득이 실패했다는 뜻이다
     if (tryAcquireShared(arg) < 0)
       doAcquireSharedInterruptibly(arg);
 }
 ```
 
-`semaphore.release();`를 호출하면 스레드가 허가증 해제를 시도하고 CAS 연산으로 `state`의 값을 `state=state+1`로 수정합니다. 허가증 해제에 성공하면 동시에 동기화 큐의 스레드 하나를 깨웁니다. 깨어난 스레드는 다시 `state`의 값을 `state=state-1`로 수정하려고 시도하며, `state>=0`이면 토큰 획득에 성공하고, 아니면 다시 블로킹 큐에 들어가 스레드가 대기 상태가 됩니다.
+`semaphore.release()`를 호출하면 스레드가 CAS로 `state`를 1 증가시키고, 이어서 AQS가 대기 중인 스레드를 깨우려고 시도합니다. 깨어난 스레드도 허가증을 얻으려면 다시 경쟁해야 합니다. 허가증을 이미 다른 스레드가 가져갔다면 계속 대기해야 합니다.
 
 ```java
 // 허가증 하나를 해제한다
@@ -1318,11 +1327,11 @@ public void release() {
     sync.releaseShared(1);
 }
 
-// 공유 락을 해제하며, 동시에 동기화 큐의 스레드 하나를 깨운다.
+// 공유 자원을 해제하고, 대기 중인 스레드를 깨우려고 시도한다
 public final boolean releaseShared(int arg) {
     //공유 락을 해제한다
     if (tryReleaseShared(arg)) {
-      //동기화 큐의 스레드 하나를 깨운다
+      // 후속 노드에서 대기 중인 스레드를 깨우려고 시도한다
       doReleaseShared();
       return true;
     }

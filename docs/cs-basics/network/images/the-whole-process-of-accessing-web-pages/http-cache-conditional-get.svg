@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="588" height="281" viewBox="0 0 588 281" lang="ko" role="img" aria-labelledby="http-cache-conditional-get-title http-cache-conditional-get-desc">
+  <title id="http-cache-conditional-get-title">브라우저는 언제 캐시를 바로 읽고, 언제 304 또는 200을 받을까요?</title>
+  <desc id="http-cache-conditional-get-desc">재사용할 수 있는 GET 캐시 사본이 있을 때 신선한 사본은 바로 사용합니다. 만료되면 ETag를 포함해 검증하고, 304를 받으면 기존 본문을 재사용하며, 200을 받으면 서버가 반환한 새 본문을 사용합니다.</desc>
+  <rect width="588" height="281" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+    <g id="http-cache-conditional-get-heading">
+      <text x="18" y="29" text-anchor="start" font-size="18" font-weight="650" fill="#232A2B">HTTP 캐시 · GET</text>
+      <text x="570" y="28" text-anchor="end" font-size="15" font-weight="500" fill="#535957">사본 있음, ETag "v1"</text>
+      <path d="M18 43 L570 43" stroke="#D8D9D1" fill="none" stroke-width="1.2"/>
+    </g>
+    <g id="http-cache-conditional-get-columns">
+      <text x="69" y="73" text-anchor="middle" font-size="15" font-weight="550" fill="#535957">캐시</text>
+      <text x="213" y="73" text-anchor="middle" font-size="15" font-weight="550" fill="#535957">요청</text>
+      <text x="378" y="73" text-anchor="middle" font-size="15" font-weight="550" fill="#535957">응답</text>
+      <text x="517" y="73" text-anchor="middle" font-size="15" font-weight="550" fill="#535957">본문 출처</text>
+    </g>
+    <g id="http-cache-conditional-get-fresh">
+      <rect x="17" y="87" width="101" height="46" rx="7" fill="#DBEEE6" stroke="none" stroke-width="1.2"/>
+      <text x="67.5" y="115.6" text-anchor="middle" font-size="16" font-weight="600" fill="#11664F">신선함</text>
+      <text x="213" y="115" text-anchor="middle" font-size="15" font-weight="500" fill="#535957">요청 안 함</text>
+      <text x="378" y="115" text-anchor="middle" font-size="15" font-weight="400" fill="#535957">응답 없음</text>
+      <rect x="461" y="87" width="111" height="46" rx="7" fill="#E3ECF2" stroke="none" stroke-width="1.2"/>
+      <text x="516.5" y="115.95" text-anchor="middle" font-size="17" font-weight="600" fill="#315570" data-text-role="key">로컬 v1</text>
+    </g>
+    <g id="http-cache-conditional-get-unchanged">
+      <rect x="17" y="145" width="101" height="46" rx="7" fill="#FCEBC9" stroke="none" stroke-width="1.2"/>
+      <text x="67.5" y="173.6" text-anchor="middle" font-size="16" font-weight="600" fill="#8B4B07">만료됨</text>
+      <text x="213" y="173" text-anchor="middle" font-size="14" font-weight="500" fill="#315570" font-family="Menlo, Consolas, monospace">If-None-Match: &quot;v1&quot;</text>
+      <path data-connector="true" d="M304 168 L332 168" stroke="#315570" fill="none" stroke-width="1.7"/>
+      <path d="M326 164 L332 168 L326 172" fill="none" stroke="#315570" stroke-width="1.8"/>
+      <rect x="342" y="145" width="72" height="46" rx="7" fill="#E3ECF2" stroke="none" stroke-width="1.2"/>
+      <text x="378.0" y="174.65" text-anchor="middle" font-size="19" font-weight="600" fill="#315570" data-text-role="key" font-family="Menlo, Consolas, monospace">304</text>
+      <rect x="461" y="145" width="111" height="46" rx="7" fill="#E3ECF2" stroke="none" stroke-width="1.2"/>
+      <text x="516.5" y="173.95" text-anchor="middle" font-size="17" font-weight="600" fill="#315570" data-text-role="key">로컬 v1</text>
+    </g>
+    <g id="http-cache-conditional-get-changed">
+      <rect x="17" y="203" width="101" height="46" rx="7" fill="#FCEBC9" stroke="none" stroke-width="1.2"/>
+      <text x="67.5" y="231.6" text-anchor="middle" font-size="16" font-weight="600" fill="#8B4B07">만료됨</text>
+      <text x="213" y="231" text-anchor="middle" font-size="14" font-weight="500" fill="#315570" font-family="Menlo, Consolas, monospace">If-None-Match: &quot;v1&quot;</text>
+      <path data-connector="true" d="M304 226 L332 226" stroke="#315570" fill="none" stroke-width="1.7"/>
+      <path d="M326 222 L332 226 L326 230" fill="none" stroke="#315570" stroke-width="1.8"/>
+      <rect x="342" y="203" width="72" height="46" rx="7" fill="#DBEEE6" stroke="none" stroke-width="1.2"/>
+      <text x="378.0" y="232.65" text-anchor="middle" font-size="19" font-weight="600" fill="#11664F" data-text-role="key" font-family="Menlo, Consolas, monospace">200</text>
+      <rect x="461" y="203" width="111" height="46" rx="7" fill="#DBEEE6" stroke="none" stroke-width="1.2"/>
+      <text x="516.5" y="231.95" text-anchor="middle" font-size="17" font-weight="600" fill="#11664F" data-text-role="key">네트워크 v2</text>
+    </g>
+    <g id="http-cache-conditional-get-legend">
+      <text x="294" y="270" text-anchor="middle" font-size="15" font-weight="500" fill="#535957">서버 ETag가 "v1"이면 304, "v2"로 바뀌면 200 반환</text>
+    </g>
+  </g>
+</svg>

@@ -220,11 +220,11 @@ OpenAI, Anthropic, Gemini는 모두 네이티브 구조화 출력 기능을 제�
 | 대표적인 용도 | 단순한 JSON 출력 | 데이터 계약과 검증 규칙 정의 | 분류, 추출, 함수 인자 생성, Agent 중간 결과 |
 | 서버 검증 필요 여부 | 필요 | 필요 | 여전히 필요 |
 
-![생성 단계의 세 계층 제약: JSON Mode는 문법을, JSON Schema는 계약을 담당하고, Structured Outputs는 계약을 모델 생성 단계로 앞당긴다](../../images/oss/github/javaguide/ai/llm/structured-output-function-calling-three-layer-constraint.webp)
-
 JSON Mode는 문법을 제약하고, JSON Schema는 계약을 기술하며, Structured Outputs는 생성 단계에서 계약을 적용합니다. 서버는 여전히 거부 응답, 잘림, 권한, 업무 상태를 검증해야 합니다.
 
-![JSON Mode는 문법을, JSON Schema는 계약을 기술하고, Structured Outputs는 생성 시 지원되는 제약을 적용한다](./images/structured-output-function-calling/schema-capabilities.svg)
+앞의 결제 티켓으로 돌아가 보겠습니다. `category` 필드만 보면 `"LOGISTICS"`와 `"PAYMENT"` 모두 enum 검증을 통과하지만, 사용자가 설명한 문제에 맞는 것은 후자뿐입니다.
+
+![결제 티켓의 분류 필드는 JSON과 enum 검증을 통과하더라도 물류 카테고리로 잘못 분류될 수 있다](./images/structured-output-function-calling/schema-capabilities.svg)
 
 구조화 출력이 엔지니어링에서 자리 잡는 곳은 흔히 두 가지입니다.
 

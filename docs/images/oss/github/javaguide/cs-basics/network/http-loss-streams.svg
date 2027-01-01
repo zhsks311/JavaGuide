@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="598" height="258" viewBox="0 0 598 258" role="img" lang="ko" aria-labelledby="http-loss-streams-title http-loss-streams-desc">
+  <title id="http-loss-streams-title">스트림 A의 데이터가 유실되면 스트림 B도 막히나요?</title>
+  <desc id="http-loss-streams-desc">같은 연결에서 먼저 보낸 A의 데이터는 유실되고 나중에 도착한 B의 데이터는 온전합니다. TCP는 앞쪽의 빈 구간을 기다리지만, QUIC은 스트림 B를 독립적으로 전달할 수 있습니다.</desc>
+  <rect width="598" height="258" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+    <g id="http-loss-streams-header">
+      <text x="20" y="32" text-anchor="start" font-size="18" font-weight="640" fill="#232A2B">수신 측이 빈 구간을 확인, 뒤의 B 데이터는 모두 도착</text>
+      <path d="M20 48H578" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
+    </g>
+    <g id="http-loss-streams-tcp">
+      <text x="69" y="84" text-anchor="middle" font-size="18" font-weight="670" fill="#232A2B">HTTP/2</text>
+      <text x="69" y="108" text-anchor="middle" font-size="16" font-weight="600" fill="#535957">TCP</text>
+      <rect x="131" y="64" width="117" height="54" rx="7" fill="#F9E4DE"/>
+      <text x="189" y="97" text-anchor="middle" font-size="17" font-weight="620" fill="#A33932">A 유실</text>
+      <rect x="256" y="64" width="117" height="54" rx="7" fill="#E3ECF2"/>
+      <text x="314" y="97" text-anchor="middle" font-size="17" font-weight="620" fill="#315570">B 도착</text>
+      <path d="M387 91H419m-6 -5 6 5-6 5" fill="none" stroke="#915000" stroke-width="1.8"/>
+      <rect x="431" y="64" width="149" height="54" rx="7" fill="#F9E8C9"/>
+      <text x="505" y="97" text-anchor="middle" font-size="18" font-weight="620" fill="#915000" data-text-role="key">A 복구 대기</text>
+    </g>
+    <g id="http-loss-streams-quic">
+      <text x="69" y="157" text-anchor="middle" font-size="18" font-weight="670" fill="#232A2B">HTTP/3</text>
+      <text x="69" y="181" text-anchor="middle" font-size="16" font-weight="600" fill="#535957">QUIC</text>
+      <rect x="131" y="137" width="117" height="54" rx="7" fill="#F9E4DE"/>
+      <text x="189" y="170" text-anchor="middle" font-size="17" font-weight="620" fill="#A33932">A 유실</text>
+      <rect x="256" y="137" width="117" height="54" rx="7" fill="#E3ECF2"/>
+      <text x="314" y="170" text-anchor="middle" font-size="17" font-weight="620" fill="#315570">B 도착</text>
+      <path d="M387 164H419m-6 -5 6 5-6 5" fill="none" stroke="#196348" stroke-width="1.8"/>
+      <rect x="431" y="137" width="149" height="54" rx="7" fill="#DEF0E6"/>
+      <text x="505" y="170" text-anchor="middle" font-size="18" font-weight="620" fill="#196348" data-text-role="key">B 독립 전달 가능</text>
+    </g>
+    <g id="http-loss-streams-result">
+      <path d="M20 206H578" fill="none" stroke="#D8D9D1" stroke-width="1.2"/>
+      <text x="20" y="238" text-anchor="start" font-size="16" font-weight="570" fill="#535957">두 스트림은 독립 가정. QUIC에서도 A는 자기 스트림의 유실 복구를 대기</text>
+    </g>
+  </g>
+  </svg>

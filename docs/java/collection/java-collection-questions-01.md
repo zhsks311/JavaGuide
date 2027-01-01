@@ -20,9 +20,9 @@ Java 컬렉션은 컨테이너라고도 하며, 크게 두 개의 인터페이�
 
 Java 컬렉션 프레임워크는 다음 그림과 같습니다.
 
-![Java 컬렉션 프레임워크 개요](https://oss.javaguide.cn/github/javaguide/java/collection/java-collection-hierarchy.png)
+![List, Queue, Set은 Collection 계층에 속하며, Deque는 Queue를 상속하고, LinkedList는 List와 Deque를 모두 구현합니다. Map은 키-값 쌍을 독립적으로 관리합니다](./images/java-collection-questions-01/collection-and-map-interfaces.svg)
 
-참고: 그림에는 주요 상속·파생 관계만 나타냈으며 모든 관계를 나열하지는 않았습니다. 예를 들어 `AbstractList`, `NavigableSet` 같은 추상 클래스와 기타 보조 클래스는 생략했습니다. 더 깊이 알고 싶다면 소스 코드를 직접 확인해 보세요.
+그림에는 자주 쓰는 인터페이스와 구현체만 나타냈으며, 일부 중간 계층은 생략했습니다. 예를 들어 `LinkedList`는 `List`를 구현하면서 `Deque`도 구현합니다.
 
 ### ⭐️ List, Set, Queue, Map의 차이점을 설명해 주세요.
 
@@ -49,7 +49,7 @@ Java 컬렉션 프레임워크는 다음 그림과 같습니다.
 
 #### Queue
 
-- `PriorityQueue`: `Object[]` 배열로 최소 힙을 구현합니다.
+- `PriorityQueue`: `Object[]` 배열로 최소 힙을 구현합니다. 자세한 내용은 [PriorityQueue 소스 코드 분석](./priorityqueue-source-code.md)을 참고하세요.
 - `DelayQueue`: `PriorityQueue`. 자세한 내용은 [DelayQueue 소스 코드 분석](./delayqueue-source-code.md)을 참고하세요.
 - `ArrayDeque`: 확장 가능한 동적 양방향 배열.
 
@@ -249,6 +249,12 @@ public interface RandomAccess {
 
 ### ⭐️ ArrayList의 확장 메커니즘을 설명해 주세요
 
+JDK 8의 기본 생성자를 예로 들어, 정수 1부터 11까지 차례로 추가해 보겠습니다. `size`는 이미 들어 있는 요소의 개수를 기록하고, 용량(capacity)은 내부 배열의 길이입니다.
+
+![기본 생성자로 생성한 뒤 하나씩 추가하면 10번째 요소에서 배열이 가득 차고, 11번째 추가 시 먼저 참조 10개를 복사한 다음 새 요소를 쓰며 용량이 15로 늘어납니다](./images/arraylist-source-code/arraylist-size-capacity.svg)
+
+10번째 요소를 추가하면 배열이 딱 가득 찹니다. 11번째 요소를 추가할 때 비로소 다음 확장이 일어나며, 새 요소를 쓰고 나면 빈 자리가 4개 남습니다.
+
 필자의 이 글을 참고하세요: [ArrayList 확장 메커니즘 분석](./arraylist-source-code.md#arraylist-확장-메커니즘-분석).
 
 ### ⭐️ 컬렉션의 fail-fast와 fail-safe는 무엇인가요?
@@ -335,7 +341,7 @@ Final list state: [0, 2, 3, 4]
         }
 
 final void checkForComodification() {
-		//현재 루프 순회 횟수와 예상 수정 횟수가 일치하지 않으면 ConcurrentModificationException을 던짐
+		//현재 수정 횟수(modCount)와 예상 수정 횟수(expectedModCount)가 일치하지 않으면 ConcurrentModificationException을 던짐
             if (modCount != expectedModCount)
                 throw new ConcurrentModificationException();
         }
@@ -348,7 +354,7 @@ final void checkForComodification() {
 
 이 개념은 동시성 컨테이너에 자주 쓰이며, 가장 대표적인 구현이 `CopyOnWriteArrayList`입니다. 쓰기 시 복사(Copy-On-Write) 방식으로, 수정 연산을 할 때 스냅샷을 복사해 만들고 이 스냅샷을 기반으로 추가나 삭제 연산을 마친 뒤 `CopyOnWriteArrayList` 내부 배열 참조를 새 배열 공간으로 향하게 합니다. 이렇게 하면 반복 중 동시 수정에 방해받아 생기는 동시성 안전 문제를 피할 수 있습니다. 물론 이 방식에도 단점이 있는데, 순회 연산을 할 때 실시간 결과를 얻을 수 없다는 것입니다.
 
-![](../../images/oss/github/javaguide/java/collection/fail-fast-and-fail-safe-copyonwritearraylist.png)
+![CopyOnWriteArrayList에 C를 추가할 때 새 배열을 복사해 게시하며, 기존 이터레이터는 A, B만 담긴 원래 배열을 계속 참조하고 이후에 생성된 이터레이터는 C를 읽을 수 있음](../../images/oss/github/javaguide/java/collection/cow-iterator-snapshots.svg)
 
 이에 대응하여 `CopyOnWriteArrayList`가 `fail-safe`를 구현하는 핵심 코드도 소개합니다. `getArray`로 배열 참조를 가져온 뒤 `Arrays.copyOf`로 배열의 스냅샷을 만들고, 이 스냅샷을 기반으로 추가 연산을 완료한 다음 내부 `array` 변수가 가리키는 참조 주소를 바꿈으로써 쓰기 시 복사를 완성하는 것을 볼 수 있습니다.
 
@@ -569,6 +575,8 @@ Output：
 - `PriorityQueue`는 힙 요소의 상향 이동(sift-up)과 하향 이동(sift-down)을 통해 O(logn)의 시간 복잡도로 요소를 삽입하고 힙의 루트 요소를 삭제합니다.
 - `PriorityQueue`는 스레드에 안전하지 않으며 `NULL` 저장을 지원하지 않습니다. `Comparator`가 제공되지 않으면 요소가 `Comparable`을 구현해야 하고, `Comparator`가 제공되면 요소들이 해당 비교기로 서로 비교될 수 있어야 합니다.
 - `PriorityQueue`는 기본적으로 최소 힙이지만, 생성자 인자로 `Comparator`를 받아 요소 우선순위의 선후를 사용자 정의할 수 있습니다.
+
+![최소 힙은 부모 노드가 자식 노드보다 크지 않을 것만 요구하며, 배열에서 인접한 요소가 반드시 정렬되어 있는 것은 아닙니다](./images/priorityqueue-source-code/priorityqueue-array-heap.svg)
 
 `PriorityQueue`는 면접에서 알고리즘을 직접 구현하는 문제에 자주 등장하며, 대표적인 예제로 힙 정렬, K번째로 큰 수 구하기, 가중치 그래프 순회 등이 있으므로 능숙하게 사용할 줄 알아야 합니다.
 

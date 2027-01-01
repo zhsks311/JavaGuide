@@ -83,7 +83,7 @@ SSE는 보통 HTTP 응답으로 전달되며, 미디어 타입은 `text/event-st
 
 **빈 줄이 이벤트 구분자입니다.** 단일 줄바꿈은 현재 필드 행을 끝낼 뿐 이벤트를 바로 끝내지는 않습니다. 서버에서 `data:`를 직접 쓸 때 본문의 각 줄에 필드 접두사를 붙이지 않으면 클라이언트가 이후 줄을 버릴 수 있고, 불필요한 빈 줄을 쓰면 이벤트가 일찍 끝나 버립니다. Markdown 목록과 코드 블록에서 이런 상황이 쉽게 발생합니다.
 
-샤오 G는 지식 베이스 질의응답에서 SSE를 사용했습니다. 모델이 생성하는 대로 브라우저가 바로 보여 줍니다.
+저는 [AI 모의 면접 2.0](https://github.com/Snailclimb/interview-guide)의 지식 베이스 질의응답에서 SSE를 사용했습니다. 모델이 생성하는 대로 브라우저가 바로 보여 줍니다.
 
 ### Spring Boot + Spring AI의 SSE 작성법
 
@@ -373,7 +373,9 @@ HTTP 429는 요청이 너무 많다는 뜻입니다. 백엔드에서 429를 처�
 | Structured Outputs          | 더 강함   | 공급자가 디코딩 또는 SDK 계층에서 제약을 강화 | 모델, SDK, Schema 부분 집합의 제한을 받음 |
 | Function Calling / Tool Use | 동작 지향 | 모델이 도구와 파라미터를 선택하게 하는 데 적합 | 최종 자연어 답변을 대체하는 만능 수단은 아님 |
 
-![JSON Mode는 문법을 보장하고, JSON Schema는 계약을 정의하며, Structured Outputs는 생성 단계에서 계약을 적용합니다](../../images/oss/github/javaguide/ai/llm/structured-output-function-calling-three-layer-constraint.webp)
+티켓 분류를 예로 들면, `category` 값이 enum 요구 사항을 만족하더라도 모델이 결제 문제를 물류 유형으로 분류할 수 있습니다.
+
+![결제 티켓의 분류 필드가 JSON과 enum 검증을 통과하더라도 물류 유형으로 잘못 분류될 수 있습니다](./images/structured-output-function-calling/schema-capabilities.svg)
 
 OpenAI 공식 Structured Outputs 문서는 출력이 개발자가 제공한 JSON Schema를 따르도록 할 수 있다고 강조하며 `strict` 관련 설정을 제공합니다. Gemini 공식 문서는 structured output이 `response_format`과 JSON Schema를 사용하며 JSON Schema의 부분 집합만 지원한다고 설명합니다. Anthropic 공식 문서도 Structured Outputs와 Strict tool use를 제공하는데, 두 기능이 해결하는 문제는 완전히 같지 않습니다. 구체적인 모델, 필드, Schema 부분 집합은 변화가 빠르므로 여전히 공식 문서의 최신 내용을 기준으로 하세요.
 
@@ -703,7 +705,6 @@ delta 하나에 필드의 절반만 들어 있을 수 있으며, 이때 바로 `
 관측 기록은 `messageId`, `attemptId`, `providerRequestId`를 하나로 엮을 수 있어야 하며, TTFT, 총 소요 시간, usage, 종료 사유, 파싱 결과를 저장해야 합니다. 이 중 하나라도 빠지면 연결 끊김, 중복 실행, 청구 이상을 재현하기 어려워집니다.
 
 ## 참고 자료
-
 
 - [OpenAI Streaming API responses](https://developers.openai.com/api/docs/guides/streaming-responses)
 - [OpenAI Structured model outputs](https://developers.openai.com/api/docs/guides/structured-outputs)

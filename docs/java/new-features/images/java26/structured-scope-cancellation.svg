@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="620" height="302" viewBox="0 0 620 302" lang="ko" role="img" aria-labelledby="structured-scope-cancellation-title structured-scope-cancellation-desc">
+  <title id="structured-scope-cancellation-title">JDK 26 기본 구조적 동시성 정책에서 join이 예외를 던질 때 다른 하위 작업은 반드시 끝나 있을까요?</title>
+  <desc id="structured-scope-cancellation-desc">JDK 26의 여섯 번째 프리뷰에서 기본 StructuredTaskScope.open()은 모든 하위 작업이 성공하면 join이 정상적으로 완료됩니다. A가 실패했을 때 B가 아직 실행 중이면 스코프는 취소를 요청하고 B의 스레드를 인터럽트합니다. 예제에서는 join이 FailedException을 던진 뒤에도 close가 B의 스레드가 끝나기를 기다려야 합니다.</desc>
+  <defs><marker id="structured-scope-cancellation-tip-315570" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="#315570"/></marker></defs>
+  <rect width="620" height="302" rx="12" fill="#FAF9F6"/>
+  <g font-family="system-ui, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" text-anchor="middle" fill="#232A2B" stroke-linecap="round" stroke-linejoin="round">
+    <g id="structured-scope-cancellation-conditions">
+      <text x="18" y="29" font-size="17" fill="#232A2B" font-weight="600" text-anchor="start">StructuredTaskScope.open()</text>
+      <text x="602" y="29" font-size="15" fill="#526362" text-anchor="end">JDK 26 프리뷰 · 기본 정책</text>
+      <path d="M18 44L602 44" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+    </g>
+    <g id="structured-scope-cancellation-both-succeed">
+      <text x="18" y="71" font-size="16" fill="#232A2B" font-weight="600" text-anchor="start">A, B 각각 fork</text>
+      <text x="602" y="71" font-size="15" fill="#176653" font-weight="600" text-anchor="end">두 하위 작업 모두 성공</text>
+      <rect id="structured-scope-cancellation-both" data-node="true" x="18" y="83" width="132" height="36" rx="6" fill="#D9EFE5" stroke="none"/>
+      <text x="84" y="106.76" font-size="16" fill="#176653" font-weight="600">A, B 모두 성공</text>
+      <rect id="structured-scope-cancellation-joined" data-node="true" x="177" y="83" width="145" height="36" rx="6" fill="#D9EFE5" stroke="none"/>
+      <text x="249.5" y="106.76" font-size="16" fill="#176653" font-weight="600">join 정상 반환</text>
+      <rect id="structured-scope-cancellation-results" data-node="true" x="349" y="83" width="124" height="36" rx="6" fill="#E4EDF3" stroke="none"/>
+      <text x="411" y="106.76" font-size="16" fill="#315570" font-weight="600">결과 읽기</text>
+      <rect id="structured-scope-cancellation-close" data-node="true" x="500" y="83" width="102" height="36" rx="6" fill="#E4EDF3" stroke="none"/>
+      <text x="551" y="106.76" font-size="16" fill="#315570" font-weight="600">close()</text>
+      <path d="M150 101L177 101" stroke="#315570" stroke-width="1.65" fill="none" marker-end="url(#structured-scope-cancellation-tip-315570)" data-from="structured-scope-cancellation-both" data-to="structured-scope-cancellation-joined"/>
+      <path d="M322 101L349 101" stroke="#315570" stroke-width="1.65" fill="none" marker-end="url(#structured-scope-cancellation-tip-315570)" data-from="structured-scope-cancellation-joined" data-to="structured-scope-cancellation-results"/>
+      <path d="M473 101L500 101" stroke="#315570" stroke-width="1.65" fill="none" marker-end="url(#structured-scope-cancellation-tip-315570)" data-from="structured-scope-cancellation-results" data-to="structured-scope-cancellation-close"/>
+      <path d="M18 136L602 136" stroke="#CDD8D5" stroke-width="1" fill="none"/>
+    </g>
+    <g id="structured-scope-cancellation-failure">
+      <text x="18" y="164" font-size="16" fill="#A34232" font-weight="600" text-anchor="start">A 먼저 실패, B 실행 중</text>
+      <text x="602" y="164" font-size="15" fill="#A34232" font-weight="600" text-anchor="end">스코프 취소, B에 인터럽트 요청</text>
+      <text x="18" y="201" font-size="13.9" fill="#232A2B" font-weight="600" text-anchor="start">부모 스레드</text>
+      <rect x="96" y="178" width="118" height="35" rx="6" fill="#E4EDF3" stroke="none"/>
+      <text x="155" y="201.26" font-size="16" fill="#315570" font-weight="600">join 대기</text>
+      <rect x="218" y="178" width="205" height="35" rx="6" fill="#F7E1D9" stroke="none"/>
+      <text x="320.5" y="201.26" font-size="16" fill="#A34232" font-weight="600" data-text-role="key">FailedException 발생</text>
+      <rect x="427" y="178" width="175" height="35" rx="6" fill="#F9EDD4" stroke="none"/>
+      <text x="514.5" y="201.26" font-size="15.4" fill="#8A5010" font-weight="600" data-text-role="key">close: 스레드 종료 대기</text>
+      <text x="18" y="245" font-size="13.9" fill="#232A2B" font-weight="600" text-anchor="start">하위 작업 B</text>
+      <rect x="96" y="222" width="118" height="35" rx="6" fill="#E4EDF3" stroke="none"/>
+      <text x="155" y="245.26" font-size="16" fill="#315570" font-weight="600">실행 중</text>
+      <rect x="218" y="222" width="384" height="35" rx="6" fill="#F9EDD4" stroke="none"/>
+      <text x="410" y="245.26" font-size="16" fill="#8A5010" font-weight="600">인터럽트 수신, 리소스 정리 계속</text>
+      <path d="M216 176L216 263" stroke="#A34232" stroke-width="1.65" fill="none" stroke-dasharray="3 4"/>
+      <path d="M602 216L602 258" stroke="#176653" stroke-width="2.5" fill="none"/>
+      <text x="216" y="284" font-size="15" fill="#A34232" font-weight="600">A 실패</text>
+      <text x="602" y="284" font-size="15" fill="#176653" font-weight="600" text-anchor="end">B 스레드 종료</text>
+    </g>
+  </g>
+</svg>

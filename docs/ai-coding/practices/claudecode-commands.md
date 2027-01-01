@@ -56,7 +56,7 @@ Claude Code v2.1.154부터 공식 문서는 `/simplify`를 **cleanup-only review
 
 변경 사항을 받으면 네 개의 Agent가 같은 diff를 병렬로 읽습니다.
 
-![네 개의 Agent가 같은 diff에서 코드 재사용, 복잡도, 효율, 추상화 수준을 동시에 점검한 뒤 결과를 취합해 정리성 수정을 적용하는 과정](./images/claudecode-commands/simplify-parallel-review.svg)
+![네 개의 Agent가 같은 diff에서 코드 재사용, 복잡도, 효율, 추상화 수준을 동시에 점검한 뒤 결과를 취합해 정리성 수정을 적용하는 과정](../../images/oss/github/javaguide/ai/coding/simplify-parallel-review.svg)
 
 Code Reuse Agent는 먼저 프로젝트에서 이미 있는 구현을 찾습니다. 예를 들어 새로 작성한 `requireNonBlank()`가 `InputValidator.requireNonBlank()`와 중복되면 후자를 재사용하라고 제안합니다. Simplification Agent는 비슷한 메서드, 불필요한 임시 상태, 지나치게 깊은 분기를 처리하고, Efficiency Agent는 반복문 안에서 객체를 반복 생성하는 것, 불필요한 동시성 컨테이너, 중복 계산을 눈여겨봅니다.
 
