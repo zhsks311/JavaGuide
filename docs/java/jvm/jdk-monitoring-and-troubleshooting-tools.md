@@ -121,7 +121,7 @@ Heap dump file created
 
 ### **`jhat`**: heapdump 파일 분석
 
-**`jhat`**은 heapdump 파일을 분석하는 데 사용하며, HTTP/HTML 서버를 띄워 사용자가 브라우저에서 분석 결과를 볼 수 있게 해 줍니다.
+**`jhat`은** heapdump 파일을 분석하는 데 사용하며, HTTP/HTML 서버를 띄워 사용자가 브라우저에서 분석 결과를 볼 수 있게 해 줍니다.
 
 ```powershell
 C:\Users\SnailClimb>jhat C:\Users\SnailClimb\Desktop\heap.hprof

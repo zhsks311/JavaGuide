@@ -87,7 +87,7 @@ SSE는 보통 HTTP 응답으로 전달되며, 미디어 타입은 `text/event-st
 
 ### Spring Boot + Spring AI의 SSE 작성법
 
-Java 쪽에서 흔히 쓰는 방법은 **`Content-Type: text/event-stream`**을 지정하고 리액티브 스트림으로 밀어내는 것입니다. Spring은 `ServerSentEvent<T>`를 제공하므로 `data:`와 `\n\n`을 직접 문자열로 이어 붙이다 생기는 실수를 피할 수 있습니다.
+Java 쪽에서 흔히 쓰는 방법은 **`Content-Type: text/event-stream`을** 지정하고 리액티브 스트림으로 밀어내는 것입니다. Spring은 `ServerSentEvent<T>`를 제공하므로 `data:`와 `\n\n`을 직접 문자열로 이어 붙이다 생기는 실수를 피할 수 있습니다.
 
 ```java
 @GetMapping(value = "/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)

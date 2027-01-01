@@ -353,7 +353,7 @@ console.log(getTotal({ total: 10 }) + 1); // 11
 
 여기서 `null`을 따로 제외해야 하는 이유는 `typeof null`의 결과도 `"object"`이고, `"total" in null`을 그대로 실행하면 에러가 발생하기 때문입니다.
 
-이 판단들을 거치면 TypeScript는 `return data.total`의 `data.total`이 숫자임을 확정할 수 있습니다. 이 과정을 **타입 좁히기(type narrowing)**라고 합니다. 사용자 목록을 쓰려면 `records`가 배열인지, 안의 사용자 데이터가 약속된 형식에 맞는지도 검사해야 합니다. 프로젝트에 이미 만들어 둔 검증 메서드가 있다면 그대로 재사용하면 됩니다.
+이 판단들을 거치면 TypeScript는 `return data.total`의 `data.total`이 숫자임을 확정할 수 있습니다. 이 과정을 **타입 좁히기**(type narrowing)라고 합니다. 사용자 목록을 쓰려면 `records`가 배열인지, 안의 사용자 데이터가 약속된 형식에 맞는지도 검사해야 합니다. 프로젝트에 이미 만들어 둔 검증 메서드가 있다면 그대로 재사용하면 됩니다.
 
 ### Pick과 Omit으로 객체의 속성을 삭제할 수 있을까?
 

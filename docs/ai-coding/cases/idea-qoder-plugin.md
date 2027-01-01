@@ -31,7 +31,7 @@ Claude Code, Gemini CLI 같은 터미널 도구가 좋지 않냐고 하실 수�
 
 ### 설치와 설정
 
-**1단계**: **Settings | Plugins**에서 **"qoder"**를 검색하고, Qoder - Agentic AI Coding Platform을 선택해 설치합니다.
+**1단계**: **Settings | Plugins**에서 "**qoder**"를 검색하고, Qoder - Agentic AI Coding Platform을 선택해 설치합니다.
 
 ![플러그인 설치 화면](https://oss.javaguide.cn/github/javaguide/ai/coding/qoder/idea-plugin/plugin-install-interface.png)
 

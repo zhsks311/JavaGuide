@@ -195,7 +195,7 @@ mysql/mysql-server                Optimized MySQL Server Docker images. Create�
 
 Docker의 개념은 대부분 설명했으니 이제 Build, Ship, and Run에 대해 이야기해 보겠습니다.
 
-Docker 공식 사이트를 검색하면 **"Docker - Build, Ship, and Run Any App, Anywhere"**라는 문구를 볼 수 있습니다. 그렇다면 Build, Ship, and Run은 구체적으로 무엇을 하는 것일까요?
+Docker 공식 사이트를 검색하면 "**Docker - Build, Ship, and Run Any App, Anywhere**"라는 문구를 볼 수 있습니다. 그렇다면 Build, Ship, and Run은 구체적으로 무엇을 하는 것일까요?
 
 ![](https://oss.javaguide.cn/github/javaguide/tools/docker/docker-build-ship-run.jpg)
 

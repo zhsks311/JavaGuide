@@ -215,7 +215,7 @@ RocketMQ의 메시지 모델은 **Topic 모델**에 따라 구현되어 있습�
 
 **로드 밸런싱 전략 비교**
 
-아래는 **같은 Consumer Group 내의 클러스터 소비(공유 소비)**를 비교한 것입니다. 로드 밸런싱의 단위는 클라이언트 유형과 소비 프로토콜에 따라 달라지므로 Broker 버전만 봐서는 안 됩니다. 전통적인 3.x/4.x Remoting SDK의 Consumer는 큐 단위를 사용하고, 5.x 신규 SDK의 PushConsumer와 SimpleConsumer는 메시지 단위를 사용하며, PullConsumer는 여전히 큐 단위를 사용합니다.
+아래는 **같은 Consumer Group 내의 클러스터 소비**(공유 소비)를 비교한 것입니다. 로드 밸런싱의 단위는 클라이언트 유형과 소비 프로토콜에 따라 달라지므로 Broker 버전만 봐서는 안 됩니다. 전통적인 3.x/4.x Remoting SDK의 Consumer는 큐 단위를 사용하고, 5.x 신규 SDK의 PushConsumer와 SimpleConsumer는 메시지 단위를 사용하며, PullConsumer는 여전히 큐 단위를 사용합니다.
 
 ![큐 단위로 할당하면 네 번째 Consumer는 유휴 상태가 되고, 메시지 단위로 할당하면 같은 큐의 일반 메시지를 서로 다른 Consumer에게 넘길 수 있습니다](./images/rocketmq-questions/balance-granularity.svg)
 
@@ -401,7 +401,7 @@ NameServer는 **무상태이며 노드 간에 서로 통신하지 않습니다**
 
 셋째, Producer가 Broker에 메시지를 보내려면 **먼저 NameServer에서 Broker의 라우팅 정보를 가져와야** 합니다. 그런 다음 **라운드 로빈** 방식으로 각 큐에 데이터를 생산하여 **로드 밸런싱** 효과를 얻습니다.
 
-넷째, Consumer는 NameServer에서 모든 Broker의 라우팅 정보를 가져온 뒤 Broker에 `Pull` 요청을 보내 메시지 데이터를 가져옵니다. Consumer는 두 가지 모드로 시작할 수 있습니다. **브로드캐스트(Broadcast)와 클러스터(Cluster)**입니다. 브로드캐스트 모드에서는 하나의 메시지가 **같은 Consumer Group의 모든 Consumer**에게 전송되고, 클러스터 모드에서는 메시지가 하나의 Consumer에게만 전송됩니다.
+넷째, Consumer는 NameServer에서 모든 Broker의 라우팅 정보를 가져온 뒤 Broker에 `Pull` 요청을 보내 메시지 데이터를 가져옵니다. Consumer는 두 가지 모드로 시작할 수 있습니다. **브로드캐스트(Broadcast)와 클러스터(Cluster)입니다**. 브로드캐스트 모드에서는 하나의 메시지가 **같은 Consumer Group의 모든 Consumer**에게 전송되고, 클러스터 모드에서는 메시지가 하나의 Consumer에게만 전송됩니다.
 
 ## RocketMQ 메시지
 
@@ -584,7 +584,7 @@ RocketMQ 트랜잭션 메시지 방식은 고성능, 확장성, 쉬운 비즈니
 2. 서버가 메시지를 성공적으로 영속화한 뒤 Producer에게 Ack를 반환해 메시지 전송이 성공했음을 알립니다. 이때 메시지는 "전달 불가"로 표시되며, 이 상태의 메시지를 **하프 트랜잭션 메시지**라고 합니다
 3. Producer가 로컬 트랜잭션 로직을 실행하기 시작합니다
 4. Producer가 로컬 트랜잭션 실행 결과에 따라 서버에 2차 확인 결과(Commit 또는 Rollback)를 제출합니다
-5. 서버가 2차 확인 결과를 받지 못했거나 받은 결과가 Unknown이면, 일정 시간이 지난 뒤 서버가 메시지 Producer에게 **메시지 회신 조회(Check Back)**를 시작합니다
+5. 서버가 2차 확인 결과를 받지 못했거나 받은 결과가 Unknown이면, 일정 시간이 지난 뒤 서버가 메시지 Producer에게 **메시지 회신 조회**(Check Back)를 시작합니다
 6. Producer는 회신 조회를 받으면 해당 메시지의 로컬 트랜잭션 실행의 최종 결과를 확인해야 합니다
 7. Producer는 확인한 로컬 트랜잭션의 최종 상태에 따라 2차 확인을 다시 제출합니다
 
@@ -1260,7 +1260,7 @@ public class ConsumerAddViewHistory implements RocketMQListener<Message> {
 
 ## 메시지 적체 문제는 어떻게 해결할까?
 
-앞에서 메시지 큐의 매우 중요한 기능으로 **Peak Shaving(피크 완화)**을 언급했습니다. 그런데 피크가 너무 커서 메시지가 큐에 적체되면 어떻게 해야 할까요?
+앞에서 메시지 큐의 매우 중요한 기능으로 **Peak Shaving**(피크 완화)을 언급했습니다. 그런데 피크가 너무 커서 메시지가 큐에 적체되면 어떻게 해야 할까요?
 
 사실 이 문제는 일반화할 수 있습니다. 메시지 적체가 생기는 근본 원인은 두 가지뿐이기 때문입니다. Producer가 너무 빠르게 생산하거나 Consumer가 너무 느리게 소비하는 것입니다.
 
@@ -1423,7 +1423,7 @@ RocketMQ가 이렇게 한 이유는 **데이터 쓰기 효율을 높이기 위�
 
 Consumer Group은 각 큐마다 소비 진행 위치(ConsumeOffset)를 관리합니다. 여기서 큐 순번과 CommitLog의 물리 오프셋은 서로 다른 종류의 위치입니다.
 
-마지막으로 생각해 볼 문제를 하나 남깁니다. **CommitLog 파일은 왜 고정된 크기로 설계했을까요?** 힌트: **메모리 맵 메커니즘(mmap)**과 관련이 있습니다.
+마지막으로 생각해 볼 문제를 하나 남깁니다. **CommitLog 파일은 왜 고정된 크기로 설계했을까요?** 힌트: **메모리 맵 메커니즘**(mmap)과 관련이 있습니다.
 
 ## 정리
 

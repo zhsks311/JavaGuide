@@ -291,7 +291,7 @@ curl -i http://127.0.0.1:18080/assets/missing.js
 | `index-B59bsV6j.js` | `public, max-age=31536000, immutable` |
 
 - **`no-cache`는 캐시를 허용하되, 다시 사용하기 전에 먼저 서버에 검증하도록 합니다.** 지난 응답에 `ETag: "v1"`이 있었다면, 브라우저는 `If-None-Match: "v1"`을 붙여 요청할 수 있습니다. 파일이 바뀌지 않았다면 서버가 304를 반환하고, 브라우저는 로컬 HTML을 재사용할 수 있습니다.
-- 앞의 Nginx 설정에서는 **`no-store`**를 썼는데, 이는 캐시가 이번 응답을 저장하지 못하게 합니다. 브라우저에 로컬 사본이 없으므로 파일이 바뀌지 않았어도 다시 내려받아야 합니다.
+- 앞의 Nginx 설정에서는 **`no-store`를** 썼는데, 이는 캐시가 이번 응답을 저장하지 못하게 합니다. 브라우저에 로컬 사본이 없으므로 파일이 바뀌지 않았어도 다시 내려받아야 합니다.
 
 ![파일이 바뀌지 않았을 때, no-cache는 검증 후 재사용할 수 있고 no-store는 다시 내려받아야 합니다](./images/frontend-backend-deployment/html-revalidation.svg)
 

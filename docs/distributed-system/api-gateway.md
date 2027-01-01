@@ -176,7 +176,7 @@ Kong은 [OpenResty](https://github.com/openresty/)(Nginx + Lua)를 기반으로 
 
 ![](https://oss.javaguide.cn/github/javaguide/system-design/distributed-system/api-gateway/kong-way.webp)
 
-Kong의 전통적인 모드는 외부 데이터베이스에 설정을 저장하므로 아키텍처가 비교적 복잡하고, 데이터베이스 계층의 고가용성을 별도로 보장해야 합니다. 하지만 **Kong 1.1** 버전부터는 **DB-less 모드(무 데이터베이스 모드)**를 지원합니다.
+Kong의 전통적인 모드는 외부 데이터베이스에 설정을 저장하므로 아키텍처가 비교적 복잡하고, 데이터베이스 계층의 고가용성을 별도로 보장해야 합니다. 하지만 **Kong 1.1** 버전부터는 **DB-less 모드**(무 데이터베이스 모드)를 지원합니다.
 
 - **전통 모드**: PostgreSQL에 설정을 저장하며, Admin API를 통해 API 데이터를 영속적으로 관리해야 하는 시나리오에 적합합니다
 - **DB-less 모드**: 선언형 설정 파일로 관리하며, 데이터베이스를 배포할 필요가 없어 아키텍처가 더 가볍습니다

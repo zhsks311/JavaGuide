@@ -103,7 +103,7 @@ Proposer는 절반을 넘는 Acceptor의 Promise 응답을 받으면, 응답 중
 
 #### 수렴 조건
 
-Proposer가 절반을 넘는 Acceptor로부터 `Accept(n, v)`에 대한 응답을 받으면 제안 v가 **선택(chosen)**됩니다. Proposer는 모든 Learner에게 제안이 선택되었음을 알립니다.
+Proposer가 절반을 넘는 Acceptor로부터 `Accept(n, v)`에 대한 응답을 받으면 제안 v가 **선택**(chosen)됩니다. Proposer는 모든 Learner에게 제안이 선택되었음을 알립니다.
 
 ### 안전성 보장
 
@@ -186,7 +186,7 @@ Multi-Paxos의 핵심 최적화 아이디어는 **Leader 재사용**입니다. B
 
 #### 3. 로그 번호
 
-- 각 제안에 증가하는 **로그 인덱스(log index)**를 할당합니다.
+- 각 제안에 증가하는 **로그 인덱스**(log index)를 할당합니다.
 - 전역 순서 보장: Leader는 순서대로 로그를 추가하고, Acceptor는 번호 순서대로 수락합니다.
 - **공백**을 지원합니다: 어떤 위치의 제안은 Leader 교체로 인해 일시적으로 비어 있을 수 있으며, 이후 채울 수 있습니다.
 

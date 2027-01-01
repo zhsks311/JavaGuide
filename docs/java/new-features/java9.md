@@ -85,7 +85,7 @@ Java 9의 모듈화를 더 깊이 이해하고 싶다면 다음 글들을 참고
 
 ## JEP 248: G1 Becomes the Default Garbage Collector(G1이 기본 가비지 컬렉터가 되다)
 
-Java 8의 기본 가비지 컬렉터는 Parallel Scavenge(Young 영역) + Parallel Old(Old 영역)였습니다. Java 9에서는 CMS 가비지 컬렉터가 폐기(deprecated)되었고 **G1(Garbage-First Garbage Collector)**이 기본 가비지 컬렉터가 되었습니다.
+Java 8의 기본 가비지 컬렉터는 Parallel Scavenge(Young 영역) + Parallel Old(Old 영역)였습니다. Java 9에서는 CMS 가비지 컬렉터가 폐기(deprecated)되었고 **G1**(Garbage-First Garbage Collector)이 기본 가비지 컬렉터가 되었습니다.
 
 G1은 Java 7에서 처음 도입되었고, 두 버전 동안 우수한 성능을 보여 기본 가비지 컬렉터가 되었습니다.
 
@@ -101,7 +101,7 @@ G1은 Java 7에서 처음 도입되었고, 두 버전 동안 우수한 성능을
 
 모든 API 변경이 JEP(Java Enhancement Proposal)를 통해 발표되는 것은 아닙니다.
 
-JDK 개발 프로세스에서 **JEP**는 새로운 언어 기능, 새로운 JVM 메커니즘, 대규모 라이브러리 리팩터링처럼 중대한 변경에 주로 쓰입니다. `List.of()`처럼 기존 클래스에 팩토리 메서드 몇 개를 추가하는 작업은 보통 일반적인 라이브러리 유지보수로 간주됩니다. 이런 변경은 JDK 개발자가 **JBS(JDK Bug System)**의 티켓(Ticket)으로 직접 제출하고 리뷰한 뒤 버전과 함께 그대로 릴리스됩니다.
+JDK 개발 프로세스에서 **JEP**는 새로운 언어 기능, 새로운 JVM 메커니즘, 대규모 라이브러리 리팩터링처럼 중대한 변경에 주로 쓰입니다. `List.of()`처럼 기존 클래스에 팩토리 메서드 몇 개를 추가하는 작업은 보통 일반적인 라이브러리 유지보수로 간주됩니다. 이런 변경은 JDK 개발자가 **JBS**(JDK Bug System)의 티켓(Ticket)으로 직접 제출하고 리뷰한 뒤 버전과 함께 그대로 릴리스됩니다.
 
 ### 컬렉션 개선
 

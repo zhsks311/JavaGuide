@@ -49,7 +49,7 @@ reply = chain.invoke(data)
 - `model`은 이 메시지를 바탕으로 응답 하나를 생성합니다. 응답에는 본문 외에 Token 사용량 같은 정보도 들어 있을 수 있습니다.
 - `parser`는 응답에서 텍스트를 추출하므로, 최종적으로 얻는 `reply`는 문자열입니다.
 
-타입이 서로 다른 이 객체들을 왜 `|`로 연결할 수 있을까요? 모두 [Runnable](https://reference.langchain.com/python/langchain-core/runnables/base/Runnable) 인터페이스를 구현했기 때문입니다. `|`는 이들을 하나의 `RunnableSequence`로 조합합니다. 조합된 객체 자체도 Runnable이므로 계속 다른 것과 조합할 수 있습니다. 이런 작성 방식을 **LangChain Expression Language(LCEL)**라고 합니다.
+타입이 서로 다른 이 객체들을 왜 `|`로 연결할 수 있을까요? 모두 [Runnable](https://reference.langchain.com/python/langchain-core/runnables/base/Runnable) 인터페이스를 구현했기 때문입니다. `|`는 이들을 하나의 `RunnableSequence`로 조합합니다. 조합된 객체 자체도 Runnable이므로 계속 다른 것과 조합할 수 있습니다. 이런 작성 방식을 **LangChain Expression Language**(LCEL)라고 합니다.
 
 Runnable은 단일 호출, 배치 처리, 스트리밍 반환에 각각 쓰는 `invoke`, `batch`, `stream` 등의 메서드를 제공합니다. 열 명의 사용자에게 각각 주문 설명을 만들어 주려면 열 개의 입력을 `chain.batch`에 넘기면 됩니다. 그러면 각 입력이 이 체인을 따로따로 한 번씩 거칩니다. 한 사용자의 주문 두 건을 비교하려면 두 주문을 같은 입력에 넣어야 모델이 둘을 동시에 볼 수 있습니다.
 

@@ -38,11 +38,11 @@ head:
 
 **1. 작업(`Runnable` /`Callable`)**
 
-작업을 실행하려면 **`Runnable` 인터페이스** 또는 **`Callable` 인터페이스**를 구현해야 합니다. **`Runnable` 인터페이스**나 **`Callable` 인터페이스**의 구현 클래스는 모두 **`ThreadPoolExecutor`** 또는 **`ScheduledThreadPoolExecutor`**가 실행할 수 있습니다.
+작업을 실행하려면 **`Runnable` 인터페이스** 또는 **`Callable` 인터페이스**를 구현해야 합니다. **`Runnable` 인터페이스**나 **`Callable` 인터페이스**의 구현 클래스는 모두 **`ThreadPoolExecutor`** 또는 **`ScheduledThreadPoolExecutor`가** 실행할 수 있습니다.
 
 **2. 작업의 실행(`Executor`)**
 
-아래 그림처럼 작업 실행 메커니즘의 핵심 인터페이스인 **`Executor`**와, `Executor` 인터페이스를 상속한 **`ExecutorService` 인터페이스**가 있습니다. **`ThreadPoolExecutor`**와 **`ScheduledThreadPoolExecutor`**라는 두 핵심 클래스가 **`ExecutorService`** 인터페이스를 구현합니다.
+아래 그림처럼 작업 실행 메커니즘의 핵심 인터페이스인 **`Executor`와**, `Executor` 인터페이스를 상속한 **`ExecutorService` 인터페이스**가 있습니다. **`ThreadPoolExecutor`와** **`ScheduledThreadPoolExecutor`라는** 두 핵심 클래스가 **`ExecutorService`** 인터페이스를 구현합니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/java/concurrent/executor-class-diagram.png)
 
@@ -70,7 +70,7 @@ public class ScheduledThreadPoolExecutor
 
 **`Future`** 인터페이스와 `Future` 인터페이스의 구현 클래스인 **`FutureTask`** 클래스는 모두 비동기 계산의 결과를 나타낼 수 있습니다.
 
-`Runnable` 인터페이스나 `Callable` 인터페이스의 구현 클래스를 **`ThreadPoolExecutor`** 또는 **`ScheduledThreadPoolExecutor`**에 제출해 실행하면, `submit()`을 호출했을 때 `Future` 인터페이스를 구현한 객체가 반환됩니다. 구체적인 구현이 반드시 `FutureTask`인 것은 아니며, 예를 들어 스케줄링 스레드 풀은 해당하는 `RunnableScheduledFuture` 구현을 반환합니다.
+`Runnable` 인터페이스나 `Callable` 인터페이스의 구현 클래스를 **`ThreadPoolExecutor`** 또는 **`ScheduledThreadPoolExecutor`에** 제출해 실행하면, `submit()`을 호출했을 때 `Future` 인터페이스를 구현한 객체가 반환됩니다. 구체적인 구현이 반드시 `FutureTask`인 것은 아니며, 예를 들어 스케줄링 스레드 풀은 해당하는 `RunnableScheduledFuture` 구현을 반환합니다.
 
 **`Executor` 프레임워크 사용 도식**:
 
@@ -682,8 +682,8 @@ Exception in thread "main" java.util.concurrent.TimeoutException
 
 #### `isTerminated()` VS `isShutdown()`
 
-- **`isShutDown`**은 `shutdown()` 메서드를 호출한 뒤 true를 반환합니다.
-- **`isTerminated`**는 `shutdown()` 메서드를 호출한 뒤 제출된 모든 작업이 완료되면 true를 반환합니다.
+- **`isShutDown`은** `shutdown()` 메서드를 호출한 뒤 true를 반환합니다.
+- **`isTerminated`는** `shutdown()` 메서드를 호출한 뒤 제출된 모든 작업이 완료되면 true를 반환합니다.
 
 ## 자주 쓰는 내장 스레드 풀
 

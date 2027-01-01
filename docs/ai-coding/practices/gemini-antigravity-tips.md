@@ -144,7 +144,7 @@ Agent가 한 번에 파일을 여러 개 고쳤는데 그중 두 줄만 되돌�
 
 Antigravity App의 [Review](https://antigravity.google/docs/review-changes)에서는 변경된 코드 줄에 바로 주석을 남길 수 있습니다. 여러 의견이 서로 다른 파일에 흩어져 있어도 괜찮습니다. 다 본 다음 한꺼번에 보내면 Agent는 각 주석에 해당하는 파일 이름과 줄 번호를 볼 수 있습니다.
 
-Review를 열고 고치고 싶은 줄 위에 마우스를 올린 다음, 줄 맨 앞의 **+**를 누릅니다. 테스트 케이스 전체에 의견을 남기려면 그 줄들을 선택하고 팝업 메뉴에서 **Comment**를 누르면 됩니다.
+Review를 열고 고치고 싶은 줄 위에 마우스를 올린 다음, 줄 맨 앞의 **+를** 누릅니다. 테스트 케이스 전체에 의견을 남기려면 그 줄들을 선택하고 팝업 메뉴에서 **Comment**를 누르면 됩니다.
 
 입력창 위에는 주석이 몇 개 쌓였는지도 표시되며, 메시지를 보낼 때 한꺼번에 Agent에게 넘깁니다.
 
@@ -261,7 +261,7 @@ Gemini가 타임아웃 후 주문 생성 요청을 한 번 더 보낼 수 있다
 
 > 두 규칙 파일에 적힌 명령을 프로젝트 스크립트와 대조해서, 이미 낡았거나, 양쪽에 중복되었거나, 표현이 서로 맞지 않는 것을 원문 그대로 붙여 줘. 파라미터 설명 중 `--help`로 조회할 수 있는 것도 표시해 줘. 한쪽 파일에만 있는 프로젝트 관례도 나열해 줘. 내가 보고 나서 합칠게.
 
-[Codex](https://developers.openai.com/codex/guides/agents-md/)와 [Antigravity](https://antigravity.google/docs/rules/)를 함께 쓴다면, 공용 저장소에는 **`AGENTS.md`**를 남겨 두기를 권합니다. Codex는 기본적으로 이 파일을 찾고, Antigravity는 두 파일을 모두 읽습니다. 옛 파일에서 아직 쓰이는 고유한 관례를 합친 뒤 프로젝트의 `GEMINI.md`를 삭제하세요. Antigravity만 쓴다면 원래의 파일 이름을 그대로 쓰면 됩니다.
+[Codex](https://developers.openai.com/codex/guides/agents-md/)와 [Antigravity](https://antigravity.google/docs/rules/)를 함께 쓴다면, 공용 저장소에는 **`AGENTS.md`를** 남겨 두기를 권합니다. Codex는 기본적으로 이 파일을 찾고, Antigravity는 두 파일을 모두 읽습니다. 옛 파일에서 아직 쓰이는 고유한 관례를 합친 뒤 프로젝트의 `GEMINI.md`를 삭제하세요. Antigravity만 쓴다면 원래의 파일 이름을 그대로 쓰면 됩니다.
 
 저는 지식 책장 프로젝트의 `AGENTS.md`를 Antigravity에게 보여 주었고, Antigravity는 미리보기 포트 항목을 유지하라고 제안했습니다. README에는 미리보기에 `4396`을 쓴다고 이미 적혀 있지만, 새로 열린 세션은 포트가 점유되었을 때 어떻게 처리해야 하는지도 알아야 합니다. 이 포트에서 이미 책장이 실행 중이라면 그대로 쓰면 됩니다. 포트를 점유한 것이 다른 프로세스라면 먼저 원인을 확인해야 하며, 임의로 다른 포트를 골라 하나 더 띄워서는 안 됩니다.
 

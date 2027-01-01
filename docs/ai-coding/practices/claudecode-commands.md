@@ -519,7 +519,7 @@ CC Switch를 실행하고 오른쪽 위의 `+`를 클릭한 뒤, 미리 설정�
 
 ### 3. 적용되었는지 확인하기
 
-아무 디렉터리에서나 `claude` 명령어를 입력하면 Claude Code가 시작되며, **이 폴더를 신뢰함(Trust This Folder)**을 선택합니다.
+아무 디렉터리에서나 `claude` 명령어를 입력하면 Claude Code가 시작되며, **이 폴더를 신뢰함**(Trust This Folder)을 선택합니다.
 
 ![적용 여부 확인](https://oss.javaguide.cn/github/javaguide/ai/coding/claude-code-trust-folder.png)
 

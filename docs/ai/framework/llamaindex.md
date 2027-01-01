@@ -83,7 +83,7 @@ node.excluded_embed_metadata_keys = ["page"]
 
 ### IngestionPipeline은 어디에 쓰나요?
 
-파일을 읽은 뒤에는 머리글·바닥글 정리, 본문 분할, 제목 추출, 벡터 계산 같은 작업이 필요할 수 있습니다. LlamaIndex는 이런 처리 단계를 **Transformation(변환)**이라 부르며, [IngestionPipeline](https://developers.llamaindex.ai/python/framework/module_guides/loading/ingestion_pipeline/)으로 이들을 엮을 수 있습니다.
+파일을 읽은 뒤에는 머리글·바닥글 정리, 본문 분할, 제목 추출, 벡터 계산 같은 작업이 필요할 수 있습니다. LlamaIndex는 이런 처리 단계를 **Transformation**(변환)이라 부르며, [IngestionPipeline](https://developers.llamaindex.ai/python/framework/module_guides/loading/ingestion_pipeline/)으로 이들을 엮을 수 있습니다.
 
 어제 매뉴얼 전체를 이미 처리했고, 오늘 운영 담당자가 9페이지의 배송비 규정만 고쳤다고 해 봅시다. 나머지 11페이지를 다시 처리해야 할까요?
 
@@ -117,7 +117,7 @@ index = VectorStoreIndex(
 )
 ```
 
-[VectorStoreIndex](https://developers.llamaindex.ai/python/framework/module_guides/indexing/vector_store_index/)는 아직 벡터가 없는 노드에 대해 벡터를 계산하고, 이를 하위의 **Vector Store(벡터 저장소)**에 맡겨 저장합니다. 사용자가 질문하면 이 인덱스와 짝을 이루는 검색기가 조회를 수행합니다.
+[VectorStoreIndex](https://developers.llamaindex.ai/python/framework/module_guides/indexing/vector_store_index/)는 아직 벡터가 없는 노드에 대해 벡터를 계산하고, 이를 하위의 **Vector Store**(벡터 저장소)에 맡겨 저장합니다. 사용자가 질문하면 이 인덱스와 짝을 이루는 검색기가 조회를 수행합니다.
 
 벡터 저장소가 ID 두 개와 유사도 점수 두 개를 돌려주더라도, 모델이 "배송비는 누가 부담하나요"에 답하려면 대응하는 원문을 읽을 수 있어야 합니다. ID를 따라 원문을 찾는 과정을 보면 아래 Store들의 역할 분담이 드러납니다.
 
@@ -183,9 +183,9 @@ response = engine.query(question)
 
 이번에 받은 `response`에는 이미 답변이 들어 있습니다. 일반적인 [RetrieverQueryEngine](https://developers.llamaindex.ai/python/framework/module_guides/querying/)에서 한 번의 질의는 다음 단계를 거칩니다.
 
-1. **Retriever(검색기)**가 쓸모 있을 만한 노드를 찾아 노드와 점수를 반환합니다.
-2. **Node Postprocessor(노드 후처리기)**는 점수가 낮은 노드를 걸러 내거나, 순서를 다시 매기거나, 인접한 내용을 보충할 수 있습니다.
-3. **Response Synthesizer(답변 합성기)**는 질문과 처리된 자료를 모델 입력으로 구성해 답변을 생성합니다.
+1. **Retriever**(검색기)가 쓸모 있을 만한 노드를 찾아 노드와 점수를 반환합니다.
+2. **Node Postprocessor**(노드 후처리기)는 점수가 낮은 노드를 걸러 내거나, 순서를 다시 매기거나, 인접한 내용을 보충할 수 있습니다.
+3. **Response Synthesizer**(답변 합성기)는 질문과 처리된 자료를 모델 입력으로 구성해 답변을 생성합니다.
 
 ![검색기가 노드와 점수를 반환하고, 쿼리 엔진은 검색 후 노드를 후처리한 다음 질문과 자료를 결합해 답변을 생성합니다](../../images/oss/github/javaguide/ai/framework/retriever-query-engine.webp)
 
@@ -201,7 +201,7 @@ response = engine.query(question)
 
 > 재발송을 신청할 수 있습니다 `[1][2]`. 출고 시 누락된 것으로 확인되면 재발송 배송비는 쇼핑몰이 부담합니다 `[3]`.
 
-검색 결과에서 배송비 조항은 2위였는데 답변에서는 `[3]`으로 표시되었습니다. 일반 쿼리 엔진을 **CitationQueryEngine(인용 쿼리 엔진)**으로 바꿔서, 원문을 모델에 넘기기 전에 어떤 일을 하는지 보겠습니다.
+검색 결과에서 배송비 조항은 2위였는데 답변에서는 `[3]`으로 표시되었습니다. 일반 쿼리 엔진을 **CitationQueryEngine**(인용 쿼리 엔진)으로 바꿔서, 원문을 모델에 넘기기 전에 어떤 일을 하는지 보겠습니다.
 
 ### 인용 번호는 어느 단계에서 생성되나요?
 

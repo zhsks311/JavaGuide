@@ -99,7 +99,7 @@ Git에는 세 가지 상태가 있으며, 파일은 그중 하나에 속하게 �
 2. **수정됨(modified)**: 파일을 수정했지만 아직 데이터베이스에 저장하지 않은 상태입니다.
 3. **스테이징됨(staged)**: 수정된 파일의 현재 버전에 표시를 해서, 다음 커밋의 스냅샷에 포함되도록 한 상태입니다.
 
-이로부터 Git 프로젝트의 세 가지 작업 영역 개념, 즉 **Git 저장소(.git directory)**, **작업 디렉터리(Working Directory)**, **스테이징 영역(Staging Area)**이 나옵니다.
+이로부터 Git 프로젝트의 세 가지 작업 영역 개념, 즉 **Git 저장소(.git directory)**, **작업 디렉터리(Working Directory)**, **스테이징 영역**(Staging Area)이 나옵니다.
 
 ![](https://oss.javaguide.cn/github/javaguide/tools/git/2019-3areas.png)
 
