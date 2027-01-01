@@ -1,5 +1,5 @@
 ---
-title: Model Context Protocol(MCP)란 무엇인가? Function Calling, Agent와는 어떤 관계인가?
+title: MCP란 무엇인가? Function Calling, AI Agent와는 어떤 관계인가?
 description: Git 커밋 기록을 읽는 예시를 통해 MCP의 Host, Client, Server를 구분하고, 도구 발견, JSON-RPC 메시지, 전송 방식, MCP Server 디버깅 방법을 소개합니다.
 category: AI 애플리케이션 개발
 head:

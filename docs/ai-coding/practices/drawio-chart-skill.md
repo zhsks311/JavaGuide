@@ -1,5 +1,5 @@
 ---
-title: "JavaGuide 전용 draw.io 다이어그램 Skill 오픈소스 공개: Agent로 편집 가능한 draw.io 기술 다이어그램 자동 생성"
+title: 오픈소스 draw.io Skill로 Agent에게 편집 가능한 기술 다이어그램을 그리게 하기
 description: xg-drawio Skill의 설계 아이디어, 설치 방법, 사용 흐름을 소개하고, 기술 문서의 그림은 왜 draw.io 원본 파일로 남겨 두는 편이 좋은지, 그리고 Agent로 유지보수하기 쉬운 순서도·아키텍처도·모듈 관계도를 어떻게 생성하는지 설명합니다.
 category: AI 코딩 실전
 tag:

@@ -1,5 +1,5 @@
 ---
-title: "AI Agent 핵심 개념: Agent Loop, Plan-and-Execute, 구조화된 작업 계약, Agentic Workflows, Tools 등록"
+title: AI Agent 핵심 개념 상세 해설 (Agent Loop, 도구 호출, ReAct, 워크플로)
 description: Java 서비스의 API가 느려진 사례를 통해 Agent Loop, 도구 호출, ReAct, Plan-and-Execute를 소개하고, 언제 Agent를 쓰고 언제 워크플로를 쓰는지 설명합니다.
 category: AI 애플리케이션 개발
 head:

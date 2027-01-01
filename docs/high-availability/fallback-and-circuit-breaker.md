@@ -1,5 +1,5 @@
 ---
-title: "서비스 저하와 Circuit Breaker 상세 해설: Fallback, Circuit Breaker 상태 머신, Sentinel / Hystrix / Resilience4j 선택"
+title: 서비스 저하와 Circuit Breaker 원리 및 선택 가이드 (Sentinel, Hystrix, Resilience4j)
 description: 서비스 저하와 Circuit Breaker 메커니즘을 상세히 설명합니다. Fallback, 서비스 저하 스위치, Circuit Breaker의 Closed/Open/Half-Open 상태 머신, 눈사태 효과, 격리 전략, 그리고 Sentinel, Hystrix, Resilience4j의 선택 비교를 다룹니다.
 category: 고가용성
 icon: "mdi:electric-switch"

@@ -1,5 +1,5 @@
 ---
-title: "API 게이트웨이 상세 해설: 핵심 기능, 동작 원리와 Spring Cloud Gateway / Kong / APISIX 선정"
+title: API 게이트웨이 원리와 선택 가이드 (Spring Cloud Gateway, Kong, APISIX)
 category: 분산
 description: API 게이트웨이 핵심 지식 상세 해설. 요청 라우팅, 인증·인가, Rate Limiting과 Circuit Breaker, 로드 밸런싱, 카나리 릴리스, 2계층 게이트웨이 아키텍처를 다루고, Spring Cloud Gateway, Kong, APISIX, ShenYu 등 대표적인 게이트웨이의 선정 비교를 제공합니다.
 tag:

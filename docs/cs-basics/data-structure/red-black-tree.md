@@ -10,8 +10,6 @@ head:
       content: 레드-블랙 트리,자가 균형,회전,삽입 삭제,성질,블랙 높이,시간 복잡도
 ---
 
-# 레드-블랙 트리
-
 ## 레드-블랙 트리 소개
 
 레드-블랙 트리(Red Black Tree)는 자가 균형 이진 탐색 트리입니다. 1972년 Rudolf Bayer가 고안했으며, 당시에는 균형 이진 B 트리(symmetric binary B-trees)라고 불렸습니다. 이후 1978년 Leo J. Guibas와 Robert Sedgewick이 이를 수정해 오늘날의 "레드-블랙 트리"가 되었습니다.

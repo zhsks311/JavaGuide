@@ -1,5 +1,5 @@
 ---
-title: "운영체제 락과 동기화 메커니즘 상세 정리: mutex, semaphore, condition variable, spinlock, futex"
+title: 운영체제 락과 동기화 메커니즘 상세 정리 (뮤텍스, 스핀락, 세마포어, 조건 변수, futex)
 description: 운영체제 락과 동기화 메커니즘 관련 면접 단골 질문을 정리했습니다. 임계 구역, mutex, spinlock, semaphore, condition variable, futex, 원자 명령어, 메모리 순서, 우선순위 역전, 그리고 사용자 영역 락과 Linux 커널 락의 차이를 설명합니다.
 category: 컴퓨터 기초
 tag:

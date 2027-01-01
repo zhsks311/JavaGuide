@@ -1,5 +1,5 @@
 ---
-title: "분산 설정 센터 상세 해설: Apollo, Nacos, Spring Cloud Config와 K8s ConfigMap 비교"
+title: 분산 설정 센터 선택 가이드 (Apollo, Nacos, Spring Cloud Config, ConfigMap)
 description: 분산 설정 센터의 원리와 선정을 상세히 해설합니다. Apollo, Nacos, Spring Cloud Config, Kubernetes ConfigMap의 아키텍처 차이, 설정 푸시 메커니즘, 카나리 릴리스, 고가용성 설계와 면접 빈출 포인트를 다룹니다.
 category: 분산
 keywords:

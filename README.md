@@ -1,7 +1,7 @@
 **[English](./README_EN.md)** | **[日本語](./README_JA.md)** | **한국어**
 
 > 이  문서는 Snailclimb 의 JavaGuide 를 한국어 번역한 저장소입니다.
-> 번역 기준 원문 커밋은 `d70cc41`이며, 원본 저장소는 https://github.com/Snailclimb/JavaGuide 입니다.
+> 번역 기준 원문 커밋은 `9417d64`이며, 원본 저장소는 https://github.com/Snailclimb/JavaGuide 입니다.
 
 - 원본(중국어) 사이트: [javaguide.cn](https://javaguide.cn/)
 - 한국어판 사이트: [zhsks311.github.io/JavaGuide](https://zhsks311.github.io/JavaGuide/)

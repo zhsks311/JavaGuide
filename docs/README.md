@@ -4,6 +4,7 @@ icon: "mdi:home-outline"
 title: JavaGuide（Java 면접 가이드 & 백엔드 + AI 풀스택 개발）
 description: JavaGuide는 무료 오픈소스 Java 면접 가이드이자 백엔드 + AI 풀스택 학습 가이드로, Java, Go, Python, 컴퓨터 기초, 데이터베이스, 분산, 고동시성, 시스템 설계, 프런트엔드 개발, AI 애플리케이션 개발, AI 코딩을 체계적으로 다룹니다. 신입 공채, 경력 채용, 이직 면접 및 풀스택 개발 역량 향상에 적합합니다.
 heroImage: /logo.svg
+heroAlt: JavaGuide 로고
 heroText: JavaGuide
 tagline: Java 면접부터 백엔드 + AI 풀스택 개발까지, Java, Go, Python, 컴퓨터 기초, 데이터베이스, 분산, 고동시성, 시스템 설계, AI 애플리케이션 개발, AI 코딩을 다룹니다.
 sitemap:
